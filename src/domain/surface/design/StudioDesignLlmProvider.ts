@@ -21,6 +21,7 @@ export function createStudioLlmProvider(
         modelName: options?.modelName,
         temperature: options?.temperature,
         maxTokens: options?.maxTokens,
+        reasoningEffort: options?.reasoningEffort,
         signal: options?.signal,
       }),
   };

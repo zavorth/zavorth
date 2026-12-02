@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   IconArrowUpRight,
   IconLayoutSidebarRight,
@@ -115,7 +115,7 @@ const PrismImageBlock: React.FC<{
     >
       <img
         src={src}
-        alt={alt ?? title ?? 'Visual asset'}
+        alt={alt ?? title ?? ''}
         className="max-h-64 w-auto max-w-full object-contain transition-opacity duration-150 group-hover/img:opacity-95"
       />
     </button>
@@ -146,6 +146,27 @@ function interpolateIntent(
   });
 }
 
+function readPersistedBlockState(raw: unknown): Record<string, string | number> {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+  const persisted: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'string' || typeof value === 'number') {
+      persisted[key] = value;
+    }
+  }
+  return persisted;
+}
+
+function sameBlockState(
+  left: Readonly<Record<string, string | number>>,
+  right: Readonly<Record<string, string | number>>,
+): boolean {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) return false;
+  return leftKeys.every((key) => left[key] === right[key]);
+}
+
 export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
   widget,
   onSendIntent,
@@ -155,7 +176,16 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
   const doc = useMemo(() => parsePrismBlockTree(widget.report), [widget.report]);
   const [state, setState] = useState<Record<string, string | number>>(() => ({
     ...doc.initialState,
+    ...readPersistedBlockState(widget.state),
   }));
+
+  useEffect(() => {
+    const next = {
+      ...doc.initialState,
+      ...readPersistedBlockState(widget.state),
+    };
+    setState((previous) => (sameBlockState(previous, next) ? previous : next));
+  }, [doc.initialState, widget.state]);
 
   const updateField = (key: string, value: string | number): void => {
     setState((prev) => {
@@ -254,7 +284,7 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
                 const nextVal =
                   node.inputType === 'number'
                     ? e.target.value === ''
-                      ? 0
+                      ? ''
                       : Number(e.target.value)
                     : e.target.value;
                 updateField(node.stateKey, nextVal);
@@ -531,7 +561,7 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
                 >
                   <img
                     src={entry.src}
-                    alt={entry.alt ?? entry.title ?? 'Visual asset'}
+                    alt={entry.alt ?? entry.title ?? ''}
                     loading="lazy"
                     className="size-full object-cover transition-transform duration-200 group-hover/tile:scale-[1.03] block"
                   />
@@ -550,7 +580,11 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
   };
 
   if (doc.blocks.length === 0) {
-    return null;
+    return (
+      <div className="p-4 text-center text-[12px] text-zv-muted" data-testid="native-prism-empty">
+        {t('common.empty')}
+      </div>
+    );
   }
 
   return (

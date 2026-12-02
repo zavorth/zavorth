@@ -19,7 +19,7 @@ import type {
 } from './types.js';
 import { ackSessionViewed, setTriageFilter, unreadSessionIdsStore } from './sessionUnreadStore.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
-import { rightRailOpenStore, rightRailTabStore } from '../shell/LayoutBus.js';
+import { openRightPaneTab } from '../workspace/workspaceLayoutStorage.js';
 import { fetchGatewayHttpJson } from '../gateway/gatewayHttpClient.js';
 import { buildAmbientContextPreambleIfChanged } from '../workspace/ambientPanelContext.js';
 import {
@@ -883,8 +883,7 @@ export const pendingTerminalCwdStore = atom<string | null>(null);
 
 export function openProjectInTerminal(projectPath: string): void {
   pendingTerminalCwdStore.set(projectPath);
-  rightRailTabStore.set('terminal');
-  rightRailOpenStore.set(true);
+  openRightPaneTab('terminal');
 }
 
 export function openProjectInExplorer(projectPath: string): void {

@@ -48,19 +48,23 @@ export class McpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
   }
 
   public async transcribe(input: SttTranscribeInput): Promise<SttTranscribeOutput> {
+    input.signal?.throwIfAborted();
+    const modelId = input.modelId?.trim() || this.modelId;
     const client = await this.ensureClient();
+    input.signal?.throwIfAborted();
     const response = (await client.callTool({
       name: this.config.toolName,
       arguments: {
         audio: input.audio.toString('base64'),
         contentType: input.contentType,
-        model: this.modelId || undefined,
+        model: modelId || undefined,
         language: input.languageHint || undefined,
         word_timestamps: input.wordTimestamps || undefined,
         temperature: typeof input.temperature === 'number' ? input.temperature : undefined,
         prompt: input.prompt || undefined,
       },
-    })) as CallToolResult;
+    }, undefined, { signal: input.signal })) as CallToolResult;
+    input.signal?.throwIfAborted();
 
     if (response.isError) {
       throw new Error(`${this.providerId} mcp adapter: tool "${this.config.toolName}" returned an error.`);
@@ -85,15 +89,15 @@ export class McpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
           text = fromPath;
         }
       }
-    } catch (parseError: unknown) {
-      // plain text transcript — keep `joined`.
+    } catch {
+      // Plain text transcript; keep the joined content.
     }
 
     return {
       text,
       language: input.languageHint || null,
       segments: sttBuildSegments(payload, text, input.speakerLabels),
-      providerEvidence: sttEvidence(this.providerId, this.modelId, {
+      providerEvidence: sttEvidence(this.providerId, modelId, {
         mode: 'batch',
         transport: 'mcp',
         server: this.config.mcpServerId,
@@ -124,8 +128,8 @@ export class McpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     if (this.clientTransport) {
       try {
         await this.clientTransport.close();
-      } catch (error: unknown) {
-        // noop
+      } catch {
+        // Transport disposal is best-effort during adapter shutdown.
       }
     }
     this.clientTransport = null;

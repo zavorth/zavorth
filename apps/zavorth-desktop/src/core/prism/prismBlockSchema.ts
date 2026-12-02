@@ -577,8 +577,9 @@ export function evaluatePrismFormula(
     if (tok.kind === 'ident') {
       pos += 1;
       const raw = state[tok.name];
+      if (raw === undefined || raw === '') return null;
       const num = typeof raw === 'number' ? raw : Number(raw);
-      return Number.isFinite(num) ? num : 0;
+      return Number.isFinite(num) ? num : null;
     }
     if (tok.kind === 'op' && tok.op === '(') {
       pos += 1;

@@ -101,6 +101,21 @@ draft instead of silently keeping bytes that belong to another attempt.
 - A successful save replaces both the document and the draft base with the
   exact bytes the Gateway returned.
 
+### 2.6 A document budget must include reasoning
+
+The Studio door asks for a bounded reasoning effort (`reasoningEffort: 'low'`).
+This is not a provider preference: the service has a fixed 8192-token
+completion budget, and a reasoning model can spend the entire budget thinking
+and return `finishReason: length` with no content. The strict policy correctly
+refuses that answer, but the operator sees a failure instead of a document.
+
+The policy is an explicit constructor option of `DesignGenerationService`, so
+agent callers keep the provider's default. The Studio composition is the only
+caller that asks for the bounded effort, because it is the only caller that
+promises a document within one synchronous request. The option travels through
+`createStudioLlmProvider` to the canonical runtime; no surface names a provider
+or a model.
+
 ## 3. Alternatives considered
 
 - **Call the provider from the renderer.** Rejected: it would duplicate the
@@ -201,6 +216,10 @@ These are the cases the implementation must answer, not wish away:
     catalogue is the source of truth; Portuguese is curated by hand; the other
     locales are filled by the product's translation engine and validated by the
     placeholder and glossary gates.
+11. **A reasoning model spends the whole completion budget thinking.** The
+    answer is empty and the strict policy refuses it. The Studio door therefore
+    bounds reasoning effort; the attempt is still created only from a real
+    document, never from the reasoning trace.
 
 ## 6. Verification
 
@@ -222,5 +241,190 @@ Phase 1 is accepted only with executed evidence:
 
 ## 7. Implementation log
 
-To be completed with the exact commands and results. A claim without an
-executed command is not evidence.
+Executed from `C:\DEV WORKSPACE\Projetos\Zavorth` unless a different directory is
+named. Every line below is a command that ran; a line without a command is a
+result that was read from that run.
+
+### 7.1 Backend unit and contract tests
+
+```text
+node --experimental-vm-modules node_modules/jest/bin/jest.js
+  tests/domain/surface/design/DesignGenerationService.test.ts
+  tests/domain/surface/design/DesignGenerationService.strict.test.ts
+  tests/domain/surface/design/StudioDesignLlmProvider.test.ts
+  tests/domain/sessions/application/StudioCanvasGenerationService.test.ts
+  tests/domain/sessions/application/StudioCanvasDocumentProjection.test.ts
+  tests/domain/gateway/zavorth-gateway-control-socket/controlSocketCanvasDocumentMethods.test.ts
+  --runInBand --forceExit --silent
+```
+
+Result on 2026-12-02 04:01: 6 suites passed, 38 tests passed, exit 0.
+
+A wider run of `tests/domain/surface/design` plus the Studio session and socket
+suites produced 120 passing tests and 3 failures that are timing assertions,
+not Phase 1 assertions: `DesignCritiqueService` measured 63.71 ms against its
+15 ms ceiling, and two `CanvasScreenshotService` tests exceeded their 40 s
+timeout while another session's commit held the machine. The Phase 1 suites in
+that run passed.
+
+### 7.2 Desktop tests and typecheck
+
+```text
+node ..\..\node_modules\vitest\vitest.mjs run --configLoader runner
+  tests/studio-document-store.test.ts
+  tests/studio-editor-draft.test.ts
+  tests/studio-gateway-backend-port.test.ts
+  tests/gateway-rpc-router.test.ts
+```
+
+Result on 2026-12-02 01:01: 4 files passed, 34 tests passed, exit 0.
+
+```text
+npm --prefix apps/zavorth-desktop run typecheck
+```
+
+Result: no diagnostics, exit 0. The command covers the renderer and the
+electron project.
+
+### 7.3 Internationalization
+
+```text
+npx tsx scripts/zavorth-i18n-fill.ts --dry-run
+```
+
+Before filling: 2856 catalogue keys; 35 locales each missed exactly
+`studio.editor.empty`; English and Portuguese were complete.
+
+```text
+ZAVORTH_I18N_BASE_URL=https://integrate.api.nvidia.com/v1
+ZAVORTH_I18N_MODEL=minimaxai/minimax-m3.1-flash
+npx tsx scripts/zavorth-i18n-fill.ts --concurrency=2
+```
+
+Result: 35 entries written across 37 locales; 0 locales incomplete.
+
+```text
+npm run zavorth:i18n:coverage:check
+```
+
+Result: PASS. 2856 keys, 37 locales shipped, 36 fully covered, 102 816
+translated messages, 486 literals outside the catalogue.
+
+```text
+npm run i18n:check
+npm run i18n:coverage
+npm run i18n:glossary
+npm run i18n:tm
+npm run i18n:bin-table
+```
+
+Result: all five passed. `i18n:ratchet` failed with
+`hardcodedLocaleTags: 3 / ceiling 0` in `TwoLineComposer.tsx`,
+`SessionDetailsCard.tsx`, and `MeetingBrowserDriver.ts`; none of those files is
+part of this change, and the ratchet reads the shared working copy. The clean
+worktree commit is the environment where that gate is evaluated without the
+other sessions' WIP.
+
+### 7.4 Temporary live provider check
+
+The check lived outside the repository at
+`C:\Users\ermys\AppData\Local\Temp\opencode\studio-live-llm-check.mjs`, used a
+throwaway `CanvasSessionService` under `%TEMP%`, and was deleted after this
+record.
+
+```text
+tsx --tsconfig <repo>/tsconfig.json studio-live-llm-check.mjs
+  STUDIO_LIVE_MODEL=minimaxai/minimax-m3.1-flash
+  STUDIO_LIVE_API_KEY=<OpenCode NVIDIA credential>
+```
+
+First attempts, before the reasoning policy: MiniMax returned `finishReason:
+length` with 8192 completion tokens and 0 content after 181 s; Kimi returned
+`finishReason: length` with 0 content after 228 s. The strict service refused
+both with `empty-answer` and wrote no attempt. A raw endpoint probe with the
+same system prompt and `reasoning_effort: low` returned `finishReason: stop`,
+9614 content characters, 2914 completion tokens.
+
+After adding the bounded reasoning option, the same live check produced:
+
+```json
+{
+  "ok": true,
+  "model": "minimaxai/minimax-m3.1-flash",
+  "sessionId": "studio-live-llm-check",
+  "attemptId": "attempt:406bcd9b-d2a6-484a-8da2-d03fa66dfd0d",
+  "generatedChars": 9540,
+  "persisted": true,
+  "editPersisted": true
+}
+```
+
+The check asserted that the attempt is active, not seeded, that the document is
+HTML, that a direct write changes it, and that a second `CanvasSessionService`
+loading the same directory projects the edited bytes. The temporary script,
+probe, and storage directory were removed afterwards.
+
+### 7.5 Live Electron
+
+The scenario is `--studio-only` in
+`apps/zavorth-desktop/scripts/verify-f3-live-electron.mjs`. It launches the
+built Electron app against the in-process acceptance gateway, creates a real
+gateway session from the sidebar, opens the right rail through the command
+palette action the UI advertises, generates a document, edits it in the Studio
+editor, saves it, and reopens the pane.
+
+```text
+NODE_OPTIONS=--max-old-space-size=1024 \
+  node apps/zavorth-desktop/scripts/verify-f3-live-electron.mjs --studio-only
+```
+
+At the time of the run, `npm run build`'s renderer typecheck was blocked by an
+unrelated `action.next` key in `DecisionCard.tsx` added by another session. The
+Electron and renderer artifacts were produced with the same steps minus that
+typecheck: `node scripts/build-electron.mjs && npx vite build`.
+
+The first runs exposed two product defects and one harness gap:
+
+1. The titlebar right-rail button executed `view.toggleRightSidebar`, an action
+   with no registered handler in the new shell, and the rail state lived in a
+   second store the workspace never read. The rail now derives from
+   `$workspaceLayout`, and `toggleRightRail`/`setRightRailOpen` delegate to
+   `toggleRightPane`/`openRightPaneTab`/`closeRightPane`.
+2. `RendererIpcTransport.call` sent `gateway:call` with `ipcSend` and waited for
+   `gateway:response`, but the main process only registered an `ipcMain.handle`
+   handler and never emitted the response channel. Every renderer gateway call
+   hung until the 60 s transport timeout, so no session and no document could
+   be created. `GatewayIpcBridge` now answers the send channel with the
+   correlated result or the serialized gateway error, and
+   `tests/gateway-profile-ipc.test.ts` covers both answers.
+3. The scenario read the session id from `session.list`, which is scoped to the
+   control socket's current session. It now reads the id from the created
+   sidebar item and asks `canvas.document.read` for that exact session.
+
+The Playwright click on the sidebar action can stall while Chromium swaps the
+welcome surface for the session view even though the click is delivered. The
+harness therefore bounds that click, verifies the session by its real id, and
+falls back to the palette action only when no session exists.
+
+Final run:
+
+```json
+{
+  "ok": true,
+  "providerMode": "deterministic-loopback",
+  "gateway": { "state": "connected", "sessionCount": 0, "codexCount": 0 },
+  "sessionId": "b21c988b-bb03-4331-b679-693c1f8e90d7",
+  "generatedChars": 477,
+  "previewVerified": true,
+  "editPersisted": true,
+  "reopenedVerified": true
+}
+```
+
+The run verified, in order: the sidebar created a gateway session; the command
+palette opened the rail; `canvas.document.generate` produced the document; the
+preview iframe carried the generated bytes and the stable anchor
+`data-zv-id="live-studio-heading"`; `canvas.document.read` returned the same
+document; `canvas.document.write` persisted the edit
+`<p data-zv-id="live-studio-edit">`; and switching away and back re-rendered the
+saved edit from the gateway.

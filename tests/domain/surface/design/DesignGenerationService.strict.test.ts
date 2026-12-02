@@ -142,6 +142,32 @@ describe('DesignGenerationService strict synthesis policy', () => {
     expect(session?.attempts[0]?.metadata?.['title']).toBe('Living Prototype');
   });
 
+  it('asks the provider for a bounded reasoning effort when configured', async () => {
+    const sessionService = createSessions(tempDir);
+    const chat = jest.fn(async () => ({
+      content: '<section><h1>Bounded</h1></section>',
+      toolCalls: [],
+      finishReason: 'stop' as const,
+    }));
+    const service = new DesignGenerationService({
+      sessionService,
+      llmProvider: { name: 'bounded-mock', chat },
+      synthesis: 'forbidden',
+      reasoningEffort: 'low',
+    });
+
+    await service.generate({ prompt: 'Build a dashboard' });
+
+    expect(chat).toHaveBeenCalledWith(
+      expect.any(Array),
+      undefined,
+      expect.objectContaining({
+        reasoningEffort: 'low',
+        maxTokens: 8192,
+      }),
+    );
+  });
+
   it('keeps synthesizing for callers that allow it', async () => {
     const sessionService = createSessions(tempDir);
     const service = new DesignGenerationService({ sessionService });

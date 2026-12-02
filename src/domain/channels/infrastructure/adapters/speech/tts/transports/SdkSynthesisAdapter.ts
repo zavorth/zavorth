@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { createRequire } from 'node:module';
 import type { SdkTtsProviderConfig } from '../TtsProviderConfigSchema.js';
 import { resolveTtsApiKey } from '../TtsProviderConfigSchema.js';
 import type {
@@ -11,6 +12,8 @@ import type {
 import { ttsEvidence, ttsReadPath, ttsStringOrEmpty } from '../TtsAdapterUtils.js';
 
 type ModuleLoader = (_modulePath: string) => unknown;
+
+const runtimeRequire = createRequire(__filename);
 
 /**
  * SDK transport adapter.
@@ -36,7 +39,7 @@ export class SdkSynthesisAdapter implements ISpeechSynthesisAdapter {
     this.modelId = config.modelId || null;
     this.defaultVoiceId = config.defaultVoiceId || null;
     this.apiKey = resolveTtsApiKey(config);
-    this.loader = deps.loader || ((modulePath: string) => require(modulePath));
+    this.loader = deps.loader || ((modulePath: string) => runtimeRequire(modulePath));
   }
 
   public get meetingCapabilities() {
@@ -57,6 +60,8 @@ export class SdkSynthesisAdapter implements ISpeechSynthesisAdapter {
   }
 
   public async synthesize(input: TtsSynthesizeInput): Promise<TtsSynthesizeOutput> {
+    input.signal?.throwIfAborted();
+    const modelId = input.modelId?.trim() || this.modelId;
     const mod = this.loader(this.config.sdkModule) as Record<string, unknown>;
     const factory = mod[this.config.factoryFunction];
     if (typeof factory !== 'function') {
@@ -66,8 +71,8 @@ export class SdkSynthesisAdapter implements ISpeechSynthesisAdapter {
     if (this.apiKey) {
       clientOptions[this.config.configField || 'apiKey'] = this.apiKey;
     }
-    if (this.modelId) {
-      clientOptions.model = this.modelId;
+    if (modelId) {
+      clientOptions.model = modelId;
     }
     const client = (factory as (_options: Record<string, unknown>) => unknown)(clientOptions);
     const synthesizeFn = this.pickSynthesizeFn(client);
@@ -84,7 +89,7 @@ export class SdkSynthesisAdapter implements ISpeechSynthesisAdapter {
         speed: typeof input.speed === 'number' ? input.speed : undefined,
         pitch: typeof input.pitch === 'number' ? input.pitch : undefined,
         format: input.outputFormat || this.config.responseFormat || 'mp3',
-        model: input.modelId || this.modelId || undefined,
+        model: modelId || undefined,
         signal: input.signal,
       },
     );
@@ -98,7 +103,7 @@ export class SdkSynthesisAdapter implements ISpeechSynthesisAdapter {
       audio,
       format,
       contentType: this.config.responseContentType,
-      providerEvidence: ttsEvidence(this.providerId, this.modelId, {
+      providerEvidence: ttsEvidence(this.providerId, modelId, {
         mode: 'batch',
         transport: 'sdk',
         module: this.config.sdkModule,
@@ -155,7 +160,7 @@ export class SdkSynthesisAdapter implements ISpeechSynthesisAdapter {
       if (record.path && typeof record.path === 'string') {
         try {
           return fs.readFileSync(record.path);
-        } catch (error: unknown) {
+        } catch {
           return null;
         }
       }
@@ -163,7 +168,7 @@ export class SdkSynthesisAdapter implements ISpeechSynthesisAdapter {
       if (text) {
         try {
           return fs.readFileSync(text);
-        } catch (error: unknown) {
+        } catch {
           return null;
         }
       }

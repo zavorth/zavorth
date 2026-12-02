@@ -142,5 +142,29 @@ describe('SttProviderConfigSchema', () => {
       });
       expect(resolveSttApiKey(config)).toBe('secret-123');
     });
+
+    it('uses credential aliases in order when the primary env var is absent', () => {
+      const primary = process.env.GEMINI_API_KEY;
+      const fallback = process.env.GOOGLE_API_KEY;
+      delete process.env.GEMINI_API_KEY;
+      process.env.GOOGLE_API_KEY = 'fallback-secret';
+      try {
+        const config = sttProviderConfigSchema.parse({
+          providerId: 'gemini',
+          transport: 'http',
+          transcribeUrl: 'https://example.com/{model}',
+          apiKeyEnvVar: 'GEMINI_API_KEY',
+          apiKeyEnvVarAliases: ['GOOGLE_API_KEY'],
+          meeting: { pcm16WavInput: true, aliases: ['google'] },
+        });
+        expect(resolveSttApiKey(config)).toBe('fallback-secret');
+        expect(config.meeting?.aliases).toEqual(['google']);
+      } finally {
+        if (primary === undefined) delete process.env.GEMINI_API_KEY;
+        else process.env.GEMINI_API_KEY = primary;
+        if (fallback === undefined) delete process.env.GOOGLE_API_KEY;
+        else process.env.GOOGLE_API_KEY = fallback;
+      }
+    });
   });
 });

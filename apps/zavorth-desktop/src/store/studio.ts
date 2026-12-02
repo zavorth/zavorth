@@ -1,10 +1,10 @@
 import { atom } from 'nanostores';
 import { persistentAtom } from '@/lib/persisted';
 import {
-  rightRailTabStore,
-  setRightRailOpen,
-  toggleRightRail,
-} from '@/core/shell/LayoutBus';
+  $workspaceLayout,
+  closeRightPane,
+  openRightPaneTab,
+} from '@/core/workspace/workspaceLayoutStorage';
 
 export const STUDIO_PANE_ID = 'studio';
 
@@ -33,16 +33,20 @@ export const $studioActiveTab = atom<StudioTab>('preview');
 
 /** Studio is a tab of the right rail; opening it is a re-home, not a new overlay. */
 export function openStudio(): void {
-  rightRailTabStore.set(STUDIO_PANE_ID);
-  setRightRailOpen(true);
+  openRightPaneTab(STUDIO_PANE_ID);
 }
 
 export function closeStudio(): void {
-  if (rightRailTabStore.get() === STUDIO_PANE_ID) {
-    setRightRailOpen(false);
+  if ($workspaceLayout.get().rightPanelTab === STUDIO_PANE_ID) {
+    closeRightPane();
   }
 }
 
 export function toggleStudio(): void {
-  toggleRightRail(STUDIO_PANE_ID);
+  const layout = $workspaceLayout.get();
+  if (layout.isRightPaneOpen && layout.rightPanelTab === STUDIO_PANE_ID) {
+    closeRightPane();
+    return;
+  }
+  openRightPaneTab(STUDIO_PANE_ID);
 }

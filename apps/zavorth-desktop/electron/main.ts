@@ -18,7 +18,10 @@ let cleanupBridge: (() => void) | null = null;
 let cleanupLocalizationBridge: (() => void) | null = null;
 let cleanupGatewayIpc: (() => void) | null = null;
 
-const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+// The live acceptance harness sets this to exercise the built renderer while
+// Electron is still unpackaged.
+const forceDist = process.env.ZAVORTH_FORCE_DIST === '1';
+const isDev = !forceDist && (process.env.NODE_ENV === 'development' || !app.isPackaged);
 const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
 
 function cleanupRegisteredBridges(): void {

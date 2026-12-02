@@ -85,18 +85,19 @@ function triggerBlobDownload(filename: string, content: string, mimeType: string
  */
 export function generateStandaloneWidgetBundle(
   spec: DesktopWidgetSpec,
-  compiledInnerHtml: string,
-  isDark = true
+  widgetCode: string,
+  isDark: boolean,
+  locale: string,
 ): string {
-  const title = spec.title || 'Zavorth Living Surface';
+  const title = spec.title;
   const initialStateJson = JSON.stringify(spec.state ?? {});
 
   return `<!DOCTYPE html>
-<html lang="en" data-theme="${isDark ? 'dark' : 'light'}">
+<html lang="${escapeHtml(locale)}" data-theme="${isDark ? 'dark' : 'light'}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(title)} - Zavorth Standalone Export</title>
+  <title>${escapeHtml(title)}</title>
   <style>
     :root {
       --zv-canvas: ${isDark ? '#090a0f' : '#f8fafc'};
@@ -106,10 +107,6 @@ export function generateStandaloneWidgetBundle(
       --zv-raised: ${isDark ? '#141721' : '#ffffff'};
       --zv-accent: #10b981;
       --export-canvas: ${isDark ? '#090a0f' : '#f8fafc'};
-      --export-muted: ${isDark ? '#94a3b8' : '#64748b'};
-      --export-line: ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'};
-      --export-raised: ${isDark ? '#141721' : '#ffffff'};
-      --export-accent: #10b981;
       --text-heading: ${isDark ? '#f4f4f5' : '#09090b'};
       --text-body: ${isDark ? '#d4d4d8' : '#27272a'};
       --text-muted: ${isDark ? '#a1a1aa' : '#71717a'};
@@ -134,23 +131,6 @@ export function generateStandaloneWidgetBundle(
       font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       font-size: 13px;
       line-height: 1.5;
-    }
-    .zv-standalone-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 16px;
-      background: var(--export-raised);
-      border-bottom: 1px solid var(--export-line);
-      font-size: 11px;
-      color: var(--export-muted);
-    }
-    .zv-standalone-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 600;
-      color: var(--export-accent);
     }
     #prism-root {
       width: 100%;
@@ -190,20 +170,15 @@ export function generateStandaloneWidgetBundle(
       };
       window.zavorth = {
         send: function(prompt) {
-          console.log('[Zavorth Standalone] Prompt action dispatched:', prompt);
-          alert('Action dispatched (offline preview):\\n' + prompt);
+          alert(prompt);
         }
       };
     })();
   </script>
 </head>
 <body>
-  <aside class="zv-standalone-banner">
-    <span class="zv-standalone-badge">● Zavorth PrismUI Standalone Export</span>
-    <span>Generated: ${new Date().toLocaleDateString()}</span>
-  </aside>
   <main id="prism-root">
-    ${compiledInnerHtml}
+    ${widgetCode}
   </main>
 </body>
 </html>`;

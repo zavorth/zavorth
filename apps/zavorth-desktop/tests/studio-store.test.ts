@@ -2,11 +2,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 async function loadStudio(): Promise<{
-  layout: typeof import('../src/core/shell/LayoutBus');
+  layout: typeof import('../src/core/workspace/workspaceLayoutStorage');
   studio: typeof import('../src/store/studio');
 }> {
   vi.resetModules();
-  const layout = await import('../src/core/shell/LayoutBus');
+  const layout = await import('../src/core/workspace/workspaceLayoutStorage');
   const studio = await import('../src/store/studio');
   return { layout, studio };
 }
@@ -18,39 +18,37 @@ describe('Studio right-rail routing', () => {
 
   it('opens Studio on its right-rail tab, even when the rail was closed', async () => {
     const { layout, studio } = await loadStudio();
-    layout.setRightRailOpen(false);
-    layout.rightRailTabStore.set('files');
+    layout.openRightPaneTab('files');
+    layout.closeRightPane();
 
     studio.openStudio();
 
-    expect(layout.rightRailTabStore.get()).toBe(studio.STUDIO_PANE_ID);
-    expect(layout.rightRailOpenStore.get()).toBe(true);
+    expect(layout.$workspaceLayout.get().rightPanelTab).toBe(studio.STUDIO_PANE_ID);
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(true);
   });
 
   it('closes the rail only while Studio is the surface being closed', async () => {
     const { layout, studio } = await loadStudio();
-    layout.rightRailOpenStore.set(true);
-    layout.rightRailTabStore.set('terminal');
+    layout.openRightPaneTab('terminal');
 
     studio.closeStudio();
-    expect(layout.rightRailOpenStore.get()).toBe(true);
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(true);
 
-    layout.rightRailTabStore.set(studio.STUDIO_PANE_ID);
+    layout.openRightPaneTab(studio.STUDIO_PANE_ID);
     studio.closeStudio();
-    expect(layout.rightRailOpenStore.get()).toBe(false);
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(false);
   });
 
   it('toggles Studio from another tab and closes it when it is already active', async () => {
     const { layout, studio } = await loadStudio();
-    layout.rightRailTabStore.set('files');
-    layout.rightRailOpenStore.set(true);
+    layout.openRightPaneTab('files');
 
     studio.toggleStudio();
-    expect(layout.rightRailTabStore.get()).toBe(studio.STUDIO_PANE_ID);
-    expect(layout.rightRailOpenStore.get()).toBe(true);
+    expect(layout.$workspaceLayout.get().rightPanelTab).toBe(studio.STUDIO_PANE_ID);
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(true);
 
     studio.toggleStudio();
-    expect(layout.rightRailOpenStore.get()).toBe(false);
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(false);
   });
 
   it('keeps a known viewport and decodes an unknown stored value to the phone', async () => {

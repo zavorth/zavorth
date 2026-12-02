@@ -44,12 +44,8 @@ import {
   downloadWidgetSnapshot,
   generateStandaloneWidgetBundle,
 } from '@/core/prism/export';
-import {
-  DesktopPrismWidgetHost,
-  compileWidgetContent,
-  type DesktopPrismWidgetHostHandle,
-} from './DesktopPrismWidgetHost';
-import { NativePrismWidget, isNativePrismTemplate } from './NativePrismWidget';
+import type { DesktopPrismWidgetHostHandle } from './DesktopPrismWidgetHost';
+import { PrismWidgetSurface } from './PrismWidgetSurface';
 
 export interface PrismWidgetCardProps {
   readonly spec: Partial<DesktopWidgetSpec> & { title: string };
@@ -90,7 +86,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
     const now = Date.now();
     return {
       id: stableId,
-      title: spec.title.trim() || 'Interactive Widget',
+      title: spec.title.trim() || spec.template || stableId,
       template: spec.template,
       widgetCode: spec.widgetCode,
       report: spec.report,
@@ -183,12 +179,14 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
     setIsMenuOpen(false);
   }, [widget]);
 
+  const hasWidgetCode = Boolean(widget.widgetCode && widget.widgetCode.trim().length > 0);
+
   const handleDownloadBundle = useCallback(() => {
-    const innerHtml = compileWidgetContent(widget, false);
-    const bundle = generateStandaloneWidgetBundle(widget, innerHtml, isDark);
+    if (!hasWidgetCode) return;
+    const bundle = generateStandaloneWidgetBundle(widget, widget.widgetCode ?? '', isDark, t.locale);
     downloadWidgetHtml(widget.title, bundle);
     setIsMenuOpen(false);
-  }, [widget, isDark]);
+  }, [widget, isDark, hasWidgetCode, t.locale]);
 
   const handleCopySnapshot = useCallback(async () => {
     const iframe = hostRef.current?.getIframe();
@@ -344,39 +342,46 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
             <span>JSON</span>
           </button>
 
-          <button
-            type="button"
-            role="menuitem"
-            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-            onClick={handleDownloadBundle}
-          >
-            <IconFileCode size={13} />
-            <span>{t('prism.widget.downloadHtml')}</span>
-          </button>
+          {hasWidgetCode && (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="prism-widget-download-html"
+                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                onClick={handleDownloadBundle}
+              >
+                <IconFileCode size={13} />
+                <span>{t('prism.widget.downloadHtml')}</span>
+              </button>
 
-          <button
-            type="button"
-            role="menuitem"
-            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-            onClick={handleCopySnapshot}
-          >
-            {copiedSnapshot ? (
-              <IconCheck size={13} className="text-zv-success" />
-            ) : (
-              <IconPhoto size={13} />
-            )}
-            <span>{copiedSnapshot ? t('prism.widget.stateCopied') : 'PNG'}</span>
-          </button>
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="prism-widget-copy-snapshot"
+                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                onClick={handleCopySnapshot}
+              >
+                {copiedSnapshot ? (
+                  <IconCheck size={13} className="text-zv-success" />
+                ) : (
+                  <IconPhoto size={13} />
+                )}
+                <span>{copiedSnapshot ? t('action.copied') : t('prism.widget.copySnapshot')}</span>
+              </button>
 
-          <button
-            type="button"
-            role="menuitem"
-            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-            onClick={handleDownloadSnapshot}
-          >
-            <IconDownload size={13} />
-            <span>PNG</span>
-          </button>
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="prism-widget-download-snapshot"
+                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                onClick={handleDownloadSnapshot}
+              >
+                <IconDownload size={13} />
+                <span>{t('prism.widget.downloadSnapshot')}</span>
+              </button>
+            </>
+          )}
 
           <button
             type="button"
@@ -446,22 +451,13 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
           </div>
         ) : (
           <div className="relative w-full p-0 overflow-hidden rounded-3xl">
-            {!widget.widgetCode && isNativePrismTemplate(widget.template) ? (
-              <NativePrismWidget
-                key={remountKey}
-                widget={widget}
-                onIntent={onIntent}
-                onOpenLightbox={onOpenLightbox}
-              />
-            ) : (
-              <DesktopPrismWidgetHost
-                ref={hostRef}
-                key={remountKey}
-                spec={widget}
-                widgetId={widget.id}
-                onIntent={onIntent}
-              />
-            )}
+            <PrismWidgetSurface
+              hostRef={hostRef}
+              key={remountKey}
+              widget={widget}
+              onIntent={onIntent}
+              onOpenLightbox={onOpenLightbox}
+            />
           </div>
         )}
       </div>
@@ -493,22 +489,13 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
 
       {!isCollapsed && (
         <div className="relative w-full p-0">
-          {!widget.widgetCode && isNativePrismTemplate(widget.template) ? (
-            <NativePrismWidget
-              key={remountKey}
-              widget={widget}
-              onIntent={onIntent}
-              onOpenLightbox={onOpenLightbox}
-            />
-          ) : (
-            <DesktopPrismWidgetHost
-              ref={hostRef}
-              key={remountKey}
-              spec={widget}
-              widgetId={widget.id}
-              onIntent={onIntent}
-            />
-          )}
+          <PrismWidgetSurface
+            hostRef={hostRef}
+            key={remountKey}
+            widget={widget}
+            onIntent={onIntent}
+            onOpenLightbox={onOpenLightbox}
+          />
         </div>
       )}
     </div>

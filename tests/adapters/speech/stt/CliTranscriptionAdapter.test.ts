@@ -149,4 +149,58 @@ describe('CliTranscriptionAdapter', () => {
     expect(callArgs[1]).toContain('txt');
     expect(callArgs[1]).not.toContain('json');
   });
+
+  it('expands the effective per-call model in command arguments and evidence', async () => {
+    const spawnImpl = makeSpawn('model transcript');
+    const config = sttProviderConfigSchema.parse({
+      providerId: 'whisper.cpp',
+      transport: 'cli',
+      command: 'whisper',
+      args: ['{audio}', '--model', '{model}'],
+      modelId: 'default-model',
+    });
+    const adapter = new CliTranscriptionAdapter(config, { spawn: spawnImpl });
+    const output = await adapter.transcribe({ audio, contentType: 'audio/wav', modelId: 'meeting-model' });
+
+    const callArgs = spawnImpl.mock.calls[0] as [string, string[]];
+    expect(callArgs[1]).toEqual(expect.arrayContaining(['--model', 'meeting-model']));
+    expect(callArgs[1]).not.toContain('default-model');
+    expect(output.providerEvidence.modelId).toBe('meeting-model');
+  });
+
+  it('kills the child process on cancellation and removes the temporary input', async () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stt-cli-abort-'));
+    const child = new EventEmitter() as ChildProcess & EventEmitter;
+    const stdoutEmitter = new EventEmitter();
+    const stderrEmitter = new EventEmitter();
+    stdoutEmitter.setEncoding = jest.fn();
+    stderrEmitter.setEncoding = jest.fn();
+    (child as unknown as { stdout?: EventEmitter }).stdout = stdoutEmitter;
+    (child as unknown as { stderr?: EventEmitter }).stderr = stderrEmitter;
+    child.kill = jest.fn() as unknown as ChildProcess['kill'];
+    let spawned!: () => void;
+    const started = new Promise<void>((resolve) => {
+      spawned = resolve;
+    });
+    const spawnImpl = jest.fn().mockImplementation(() => {
+      spawned();
+      return child;
+    });
+    const config = sttProviderConfigSchema.parse({
+      providerId: 'whisper.cpp',
+      transport: 'cli',
+      command: 'whisper',
+      timeoutMs: 60_000,
+    });
+    const adapter = new CliTranscriptionAdapter(config, { spawn: spawnImpl, tempDir });
+    const controller = new AbortController();
+    const pending = adapter.transcribe({ audio, contentType: 'audio/wav', signal: controller.signal });
+    await started;
+
+    controller.abort(new Error('Stop local STT.'));
+    await expect(pending).rejects.toThrow('Stop local STT.');
+    expect(child.kill).toHaveBeenCalledTimes(1);
+    expect(fs.readdirSync(tempDir)).toEqual([]);
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
 });

@@ -172,6 +172,18 @@
         "svg"
       ]
     },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/native/ChartViewRenderer.tsx": {
+      "reason": "Data visualization: SVG chart, area, and line geometry rendered from runtime report data, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/native/MetricCardRenderer.tsx": {
+      "reason": "Data visualization: SVG sparkline geometry rendered from runtime report data, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
     "apps/zavorth-desktop/src/core/studio/StudioStore.ts": {
       "reason": "Sample artwork: the default canvas illustration that Zavorth Studio opens with is hand-authored sample artwork, not an interface icon.",
       "categories": [

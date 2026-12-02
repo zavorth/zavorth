@@ -103,24 +103,29 @@ describe('HttpTranscriptionAdapter', () => {
     delete process.env.AZURE_SPEECH_REGION;
   });
 
-  it('extracts transcripts from gemini-shaped payloads', async () => {
+  it('uses declarative Gemini auth and the effective per-call model without a duplicate auth header', async () => {
     const fetchImpl = makeFetchMock({
       candidates: [{ content: { parts: [{ text: 'gemini words' }] } }],
     });
     const config = sttProviderConfigSchema.parse({
       providerId: 'gemini',
       transport: 'http',
-      transcribeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={apiKey}',
+      transcribeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
       requestStyle: 'template',
+      authQueryParam: 'key',
       transcriptPath: 'candidates.0.content.parts.0.text',
       apiKeyEnvVar: 'GEMINI_API_KEY',
+      modelId: 'gemini-default',
     });
     process.env.GEMINI_API_KEY = 'gemini-key';
     const adapter = new HttpTranscriptionAdapter(config, { fetch: fetchImpl });
-    const output = await adapter.transcribe({ audio, contentType: 'audio/mpeg' });
+    const output = await adapter.transcribe({ audio, contentType: 'audio/wav', modelId: 'gemini-meeting' });
     expect(output.text).toBe('gemini words');
+    expect(output.providerEvidence.modelId).toBe('gemini-meeting');
     const call = fetchImpl.mock.calls[0] as [string, RequestInit];
-    expect(call[0]).toContain('key=gemini-key');
+    expect(call[0]).toContain('/models/gemini-meeting:generateContent');
+    expect(call[0].match(/[?&]key=/g)).toHaveLength(1);
+    expect(call[1].headers).not.toHaveProperty('Authorization');
     delete process.env.GEMINI_API_KEY;
   });
 
@@ -308,5 +313,45 @@ describe('HttpTranscriptionAdapter', () => {
     const adapter = new HttpTranscriptionAdapter(config, { fetch: fetchImpl });
     const output = await adapter.transcribe({ audio, contentType: 'audio/mpeg' });
     expect(output.words).toEqual([]);
+  });
+
+  it('aborts the linked HTTP request and preserves the caller abort reason', async () => {
+    const fetchImpl = jest.fn().mockImplementation((_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true });
+      }));
+    const config = sttProviderConfigSchema.parse({
+      providerId: 'generic-stt',
+      transport: 'http',
+      transcribeUrl: 'https://example.com/transcribe',
+      timeoutMs: 60_000,
+    });
+    const adapter = new HttpTranscriptionAdapter(config, { fetch: fetchImpl });
+    const controller = new AbortController();
+    const pending = adapter.transcribe({ audio, contentType: 'audio/wav', signal: controller.signal });
+    await Promise.resolve();
+
+    controller.abort(new Error('Meeting STT interrupted.'));
+    await expect(pending).rejects.toThrow('Meeting STT interrupted.');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start an HTTP request for an already aborted signal', async () => {
+    const fetchImpl = makeFetchMock({ text: 'unused' });
+    const config = sttProviderConfigSchema.parse({
+      providerId: 'generic-stt',
+      transport: 'http',
+      transcribeUrl: 'https://example.com/transcribe',
+    });
+    const adapter = new HttpTranscriptionAdapter(config, { fetch: fetchImpl });
+    const controller = new AbortController();
+    controller.abort(new Error('Already stopped.'));
+
+    await expect(adapter.transcribe({
+      audio,
+      contentType: 'audio/wav',
+      signal: controller.signal,
+    })).rejects.toThrow('Already stopped.');
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

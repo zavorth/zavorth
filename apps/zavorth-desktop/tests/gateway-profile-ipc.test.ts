@@ -24,6 +24,7 @@ interface TransportDouble {
 
 const bridge = vi.hoisted(() => {
   const handlers = new Map<string, IpcHandler>();
+  const listeners = new Map<string, (event: unknown, payload?: unknown) => void>();
   const readiness = new Map<string, Promise<GatewayReadyPayload>>();
   const connectErrors = new Map<string, Error>();
   const savedRegistries: DesktopProfileRegistry[] = [];
@@ -57,6 +58,7 @@ const bridge = vi.hoisted(() => {
 
   return {
     handlers,
+    listeners,
     readiness,
     connectErrors,
     savedRegistries,
@@ -73,8 +75,10 @@ vi.mock('electron', () => ({
   ipcMain: {
     handle: (channel: string, handler: IpcHandler) => bridge.handlers.set(channel, handler),
     removeHandler: (channel: string) => { bridge.handlers.delete(channel); },
-    on: vi.fn(),
-    removeListener: vi.fn(),
+    on: (channel: string, listener: (event: unknown, payload?: unknown) => void) => {
+      bridge.listeners.set(channel, listener);
+    },
+    removeListener: (channel: string) => { bridge.listeners.delete(channel); },
   },
 }));
 
@@ -109,6 +113,7 @@ vi.mock('@zavorth/gateway-client-core', () => {
       disconnect: () => transport.disconnect(),
       waitUntilReady: () => bridge.readiness.get(transport.config.url)
         ?? Promise.resolve(readyPayload(transport.config.url)),
+      listSessions: () => Promise.resolve({ sessions: [] }),
     } as unknown as GatewayClient;
     bridge.clients.set(transport, client);
     return client;
@@ -157,6 +162,7 @@ beforeEach(async () => {
       { id: 'personal', label: 'Personal', url: 'ws://127.0.0.1:18791' },
     ],
   };
+  bridge.listeners.clear();
   bridge.readiness.clear();
   bridge.connectErrors.clear();
   bridge.savedRegistries.length = 0;
@@ -238,5 +244,57 @@ describe('Gateway IPC transactional profile switching', () => {
     expect(getActiveGatewayConnection()?.id).toBe('personal');
     expect(bridge.savedRegistries.map((registry) => registry.activeProfileId)).toEqual(['personal']);
     expect(bridge.transports.find((transport) => transport.config.url.endsWith('18790'))?.state).toBe('disconnected');
+  });
+});
+
+describe('Gateway IPC send-based RPC bridge', () => {
+  interface SentMessage {
+    readonly channel: string;
+    readonly message: unknown;
+  }
+
+  function createCallEvent(sent: SentMessage[]) {
+    return {
+      sender: {
+        isDestroyed: () => false,
+        send: (channel: string, message: unknown) => {
+          sent.push({ channel, message });
+        },
+      },
+    };
+  }
+
+  it('answers a renderer call on gateway:response with the correlated result', async () => {
+    const listener = bridge.listeners.get('gateway:call');
+    expect(typeof listener).toBe('function');
+    const sent: SentMessage[] = [];
+
+    listener!(createCallEvent(sent), { id: 'req-42', method: 'session.list', params: {} });
+
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({
+      channel: 'gateway:response',
+      message: { id: 'req-42', result: { sessions: [] } },
+    });
+  });
+
+  it('answers a failed renderer call with the gateway error code', async () => {
+    const listener = bridge.listeners.get('gateway:call');
+    expect(typeof listener).toBe('function');
+    const sent: SentMessage[] = [];
+
+    listener!(createCallEvent(sent), { id: 'req-43', method: 'method.does.not.exist', params: {} });
+
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({
+      channel: 'gateway:response',
+      message: {
+        id: 'req-43',
+        error: {
+          code: 'gateway-call-failed',
+          message: 'Unsupported gateway method: method.does.not.exist',
+        },
+      },
+    });
   });
 });

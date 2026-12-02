@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import type { InProcessTtsProviderConfig } from '../TtsProviderConfigSchema.js';
 import type {
   ISpeechSynthesisAdapter,
@@ -9,6 +10,8 @@ import type {
 import { ttsEvidence, ttsStringOrEmpty } from '../TtsAdapterUtils.js';
 
 type ModuleLoader = (_modulePath: string) => unknown;
+
+const runtimeRequire = createRequire(__filename);
 
 /**
  * In-process transport adapter.
@@ -33,7 +36,7 @@ export class InProcessSynthesisAdapter implements ISpeechSynthesisAdapter {
     this.providerId = config.providerId;
     this.modelId = config.modelId || null;
     this.defaultVoiceId = config.defaultVoiceId || null;
-    this.loader = deps.loader || ((modulePath: string) => require(modulePath));
+    this.loader = deps.loader || ((modulePath: string) => runtimeRequire(modulePath));
   }
 
   public get meetingCapabilities() {
@@ -46,10 +49,9 @@ export class InProcessSynthesisAdapter implements ISpeechSynthesisAdapter {
 
   private moduleResolvable(): boolean {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      require.resolve(this.config.engineModule);
+      runtimeRequire.resolve(this.config.engineModule);
       return true;
-    } catch (error: unknown) {
+    } catch {
       return false;
     }
   }
@@ -59,6 +61,8 @@ export class InProcessSynthesisAdapter implements ISpeechSynthesisAdapter {
   }
 
   public async synthesize(input: TtsSynthesizeInput): Promise<TtsSynthesizeOutput> {
+    input.signal?.throwIfAborted();
+    const modelId = input.modelId?.trim() || this.modelId;
     const mod = this.loader(this.config.engineModule) as Record<string, unknown>;
     const fn = mod[this.config.engineFunction];
     if (typeof fn !== 'function') {
@@ -71,7 +75,7 @@ export class InProcessSynthesisAdapter implements ISpeechSynthesisAdapter {
       speed: typeof input.speed === 'number' ? input.speed : undefined,
       pitch: typeof input.pitch === 'number' ? input.pitch : undefined,
       format: input.outputFormat || this.config.responseFormat || 'mp3',
-      model: input.modelId || this.modelId || undefined,
+      model: modelId || undefined,
       signal: input.signal,
     });
     input.signal?.throwIfAborted();
@@ -84,7 +88,7 @@ export class InProcessSynthesisAdapter implements ISpeechSynthesisAdapter {
       audio,
       format,
       contentType: this.config.responseContentType,
-      providerEvidence: ttsEvidence(this.providerId, this.modelId, {
+      providerEvidence: ttsEvidence(this.providerId, modelId, {
         mode: 'batch',
         transport: 'in-process',
         engine: this.config.engineModule,

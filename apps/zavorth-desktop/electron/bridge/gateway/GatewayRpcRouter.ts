@@ -1,6 +1,7 @@
 import type { GatewayClient } from '@zavorth/gateway-client-core';
 
 export interface GatewayRpcRequest {
+  readonly id?: string | number;
   readonly method: string;
   readonly params?: unknown;
 }

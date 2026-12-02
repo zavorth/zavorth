@@ -36,9 +36,10 @@ export const StudioGenerateBar: React.FC<StudioGenerateBarProps> = ({ sessionId 
   }, [canGenerate, prompt, sessionId]);
 
   return (
-    <div className="shrink-0 border-b border-zv-line bg-zv-raised px-3 py-2">
+    <div data-testid="studio-generate-bar" className="shrink-0 border-b border-zv-line bg-zv-raised px-3 py-2">
       <div className="flex items-end gap-2">
         <textarea
+          data-testid="studio-generate-input"
           aria-label={t('studio.generate.label')}
           className="min-h-[34px] flex-1 resize-none rounded border border-zv-line bg-zv-sunken px-2 py-1.5 text-[11px] leading-snug text-zv-primary outline-none focus:border-zv-accent disabled:opacity-60"
           placeholder={t('studio.generate.placeholder')}

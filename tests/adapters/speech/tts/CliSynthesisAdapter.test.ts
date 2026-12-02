@@ -36,17 +36,21 @@ describe('CliSynthesisAdapter', () => {
       providerId: 'local',
       transport: 'cli',
       command: 'say',
-      args: ['-o', '{output}', '{text}'],
+      args: ['--model', '{model}', '-o', '{output}', '{text}'],
       outputFormat: 'wav',
       responseContentType: 'audio/wav',
+      modelId: 'default-model',
       rateMode: 'multiply',
       rateBase: 175,
     });
     const adapter = new CliSynthesisAdapter(config, { spawn: spawnImpl, tempDir });
-    const output = await adapter.synthesize({ text: 'hello world', speed: 1.0 });
+    const output = await adapter.synthesize({ text: 'hello world', speed: 1.0, modelId: 'meeting-model' });
     expect(output.format).toBe('wav');
     expect(output.contentType).toBe('audio/wav');
     expect(output.audio.equals(WAV_BYTES)).toBe(true);
+    expect(output.providerEvidence.modelId).toBe('meeting-model');
+    const [, args] = spawnImpl.mock.calls[0] as [string, string[]];
+    expect(args).toEqual(expect.arrayContaining(['--model', 'meeting-model']));
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
@@ -112,6 +116,41 @@ describe('CliSynthesisAdapter', () => {
     });
     const adapter = new CliSynthesisAdapter(config, { spawn: spawnImpl, tempDir });
     await expect(adapter.synthesize({ text: 'x' })).rejects.toThrow('exited with 1');
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('kills the child process on cancellation and removes temporary files', async () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tts-cli-abort-'));
+    const child = new EventEmitter() as ChildProcess & EventEmitter;
+    const stderrEmitter = new EventEmitter();
+    stderrEmitter.setEncoding = jest.fn();
+    (child as unknown as { stderr?: EventEmitter }).stderr = stderrEmitter;
+    child.kill = jest.fn() as unknown as ChildProcess['kill'];
+    let spawned!: () => void;
+    const started = new Promise<void>((resolve) => {
+      spawned = resolve;
+    });
+    const spawnImpl = jest.fn().mockImplementation(() => {
+      spawned();
+      return child;
+    });
+    const config = ttsProviderConfigSchema.parse({
+      providerId: 'local',
+      transport: 'cli',
+      command: 'say',
+      args: ['-o', '{output}', '{text}'],
+      outputFormat: 'wav',
+      timeoutMs: 60_000,
+    });
+    const adapter = new CliSynthesisAdapter(config, { spawn: spawnImpl, tempDir });
+    const controller = new AbortController();
+    const pending = adapter.synthesize({ text: 'interrupt', signal: controller.signal });
+    await started;
+
+    controller.abort(new Error('Stop local TTS.'));
+    await expect(pending).rejects.toThrow('Stop local TTS.');
+    expect(child.kill).toHaveBeenCalledTimes(1);
+    expect(fs.readdirSync(tempDir)).toEqual([]);
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 });

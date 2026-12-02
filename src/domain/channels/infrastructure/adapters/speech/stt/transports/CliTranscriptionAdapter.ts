@@ -17,6 +17,7 @@ import {
   sttReadPath,
   sttStringOrEmpty,
 } from '../SttAdapterUtils.js';
+import { speechAbortReason } from '../../SpeechAbort.js';
 
 type SpawnLike = typeof spawn;
 
@@ -53,6 +54,8 @@ export class CliTranscriptionAdapter implements ISpeechTranscriptionAdapter {
   }
 
   public async transcribe(input: SttTranscribeInput): Promise<SttTranscribeOutput> {
+    input.signal?.throwIfAborted();
+    const modelId = input.modelId?.trim() || this.modelId;
     await fs.promises.mkdir(this.tempDir, { recursive: true });
     const audioPath = path.join(this.tempDir, `audio-${Date.now()}-${randomUUID()}.${extensionFor(input.contentType)}`);
     await fs.promises.writeFile(audioPath, input.audio);
@@ -67,8 +70,10 @@ export class CliTranscriptionAdapter implements ISpeechTranscriptionAdapter {
           language: input.languageHint || '',
           prompt: input.prompt || '',
           temperature: typeof input.temperature === 'number' ? String(input.temperature) : '',
+          model: modelId || '',
         }));
-      const stdout = await this.runCommand(args);
+      const stdout = await this.runCommand(args, input.signal);
+      input.signal?.throwIfAborted();
 
       const payload = this.parseJsonOutput(stdout);
       const text = this.readTranscript(stdout, payload);
@@ -83,7 +88,7 @@ export class CliTranscriptionAdapter implements ISpeechTranscriptionAdapter {
           ? sttBuildSegments(payload, text, input.speakerLabels, this.config.segmentsPath, this.config.timeUnit)
           : sttBuildSegments({ segments: [{ text }] }, text, input.speakerLabels),
         words: payload ? sttBuildWords(payload, this.config.wordsPath, this.config.timeUnit) : [],
-        providerEvidence: sttEvidence(this.providerId, this.modelId, {
+        providerEvidence: sttEvidence(this.providerId, modelId, {
           mode: 'batch',
           transport: 'cli',
           command: this.config.command,
@@ -95,7 +100,8 @@ export class CliTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     }
   }
 
-  private async runCommand(args: string[]): Promise<string> {
+  private async runCommand(args: string[], signal?: AbortSignal): Promise<string> {
+    signal?.throwIfAborted();
     return new Promise((resolve, reject) => {
       const child: ChildProcess = this.spawnImpl(this.config.command, args, {
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -103,14 +109,28 @@ export class CliTranscriptionAdapter implements ISpeechTranscriptionAdapter {
       });
       let stdout = '';
       let stderr = '';
+      let settled = false;
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', abort);
+        if (error) reject(error);
+        else resolve(stdout);
+      };
+      const abort = () => {
+        child.kill();
+        finish(speechAbortReason(signal, `${this.providerId} cli transcription aborted.`));
+      };
       const timer = setTimeout(() => {
-        try {
-          child.kill();
-        } catch (error: unknown) {
-          // noop
-        }
-        reject(new Error(`${this.providerId} cli adapter timed out after ${this.timeoutMs}ms.`));
+        child.kill();
+        finish(new Error(`${this.providerId} cli adapter timed out after ${this.timeoutMs}ms.`));
       }, this.timeoutMs);
+      if (signal?.aborted) {
+        abort();
+        return;
+      }
+      signal?.addEventListener('abort', abort, { once: true });
 
       child.stdout?.setEncoding('utf8');
       child.stdout?.on('data', (chunk) => {
@@ -120,17 +140,17 @@ export class CliTranscriptionAdapter implements ISpeechTranscriptionAdapter {
       child.stderr?.on('data', (chunk) => {
         stderr += String(chunk || '');
       });
-      child.once('error', (error) => {
-        clearTimeout(timer);
-        reject(error);
-      });
+      child.once('error', (error) => finish(error));
       child.once('close', (code) => {
-        clearTimeout(timer);
-        if (code !== 0) {
-          reject(new Error(`${this.providerId} cli adapter exited with ${String(code)}.${stderr ? ` stderr: ${stderr.trim()}` : ''}`));
+        if (signal?.aborted) {
+          finish(speechAbortReason(signal, `${this.providerId} cli transcription aborted.`));
           return;
         }
-        resolve(stdout);
+        if (code !== 0) {
+          finish(new Error(`${this.providerId} cli adapter exited with ${String(code)}.${stderr ? ` stderr: ${stderr.trim()}` : ''}`));
+          return;
+        }
+        finish();
       });
     });
   }
@@ -167,17 +187,21 @@ export class CliTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     }
     try {
       return JSON.parse(stdout);
-    } catch (error: unknown) {
+    } catch {
       return null;
     }
   }
 
-  private expandArg(arg: string, ctx: { audioPath: string; language: string; prompt: string; temperature: string }): string {
+  private expandArg(
+    arg: string,
+    ctx: { audioPath: string; language: string; prompt: string; temperature: string; model: string },
+  ): string {
     return arg
       .replace(/\{audio\}/g, ctx.audioPath)
       .replace(/\{language\}/g, ctx.language)
       .replace(/\{prompt\}/g, ctx.prompt)
-      .replace(/\{temperature\}/g, ctx.temperature);
+      .replace(/\{temperature\}/g, ctx.temperature)
+      .replace(/\{model\}/g, ctx.model);
   }
 }
 

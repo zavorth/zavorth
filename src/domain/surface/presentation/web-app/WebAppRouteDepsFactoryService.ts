@@ -733,6 +733,7 @@ export class WebAppRouteDepsFactoryService {
             getRuntimeCompositionRoot('web-app').getLlmRuntimeService(),
           ),
           synthesis: 'forbidden',
+          reasoningEffort: 'low',
         });
         return {
           document: await createStudioCanvasGenerationService(sessions, generation)

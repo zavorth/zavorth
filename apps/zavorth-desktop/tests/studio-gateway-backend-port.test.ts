@@ -17,6 +17,7 @@ function createClient() {
   return {
     readCanvasDocument: vi.fn(async () => ({ document: DOCUMENT })),
     writeCanvasDocument: vi.fn(async () => ({ document: DOCUMENT })),
+    generateCanvasDocument: vi.fn(async () => ({ document: DOCUMENT })),
   };
 }
 
@@ -59,6 +60,11 @@ describe('StudioGatewayBackendPort', () => {
     await expect(new StudioGatewayBackendPort({}).writeDocument({
       sessionId: 'session-1',
       html: '<html></html>',
+    })).rejects.toMatchObject({ code: 'methods-unavailable' });
+
+    await expect(new StudioGatewayBackendPort({}).generateDocument({
+      sessionId: 'session-1',
+      prompt: 'Build a dashboard',
     })).rejects.toMatchObject({ code: 'methods-unavailable' });
   });
 
@@ -118,5 +124,55 @@ describe('StudioGatewayBackendPort', () => {
         code: 'write-rejected',
         message: 'The canvas session has no saved document to update.',
       });
+  });
+
+  it('generates through the control socket and returns the persisted document', async () => {
+    const client = createClient();
+    const port = new StudioGatewayBackendPort(client);
+
+    const document = await port.generateDocument({
+      sessionId: 'session-1',
+      prompt: 'Build an operations dashboard',
+    });
+
+    expect(document.attemptId).toBe('attempt-1');
+    expect(client.generateCanvasDocument).toHaveBeenCalledWith({
+      sessionId: 'session-1',
+      prompt: 'Build an operations dashboard',
+    });
+    expect(client.writeCanvasDocument).not.toHaveBeenCalled();
+  });
+
+  it('names a rejected generation instead of reporting a document', async () => {
+    const client = {
+      ...createClient(),
+      generateCanvasDocument: vi.fn(async () => {
+        throw new Error('Design generation failed: upstream 503');
+      }),
+    };
+    const port = new StudioGatewayBackendPort(client);
+
+    await expect(port.generateDocument({
+      sessionId: 'session-1',
+      prompt: 'Build a dashboard',
+    })).rejects.toMatchObject({
+      code: 'generation-rejected',
+      message: 'Design generation failed: upstream 503',
+    });
+  });
+
+  it('rejects a generated document owned by another session', async () => {
+    const client = {
+      ...createClient(),
+      generateCanvasDocument: vi.fn(async () => ({
+        document: { ...DOCUMENT, sessionId: 'session-other' },
+      })),
+    };
+    const port = new StudioGatewayBackendPort(client);
+
+    await expect(port.generateDocument({
+      sessionId: 'session-1',
+      prompt: 'Build a dashboard',
+    })).rejects.toMatchObject({ code: 'invalid-response' });
   });
 });

@@ -68,6 +68,30 @@ describe('TtsProviderConfigSchema', () => {
     expect(resolveTtsApiKey(config)).toBeNull();
   });
 
+  it('resolves credential aliases and preserves Meeting capability aliases', () => {
+    const primary = process.env.GEMINI_API_KEY;
+    const fallback = process.env.GOOGLE_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    process.env.GOOGLE_API_KEY = 'fallback-secret';
+    try {
+      const config = ttsProviderConfigSchema.parse({
+        providerId: 'gemini',
+        transport: 'http',
+        synthesizeUrl: 'https://example.com/{model}',
+        apiKeyEnvVar: 'GEMINI_API_KEY',
+        apiKeyEnvVarAliases: ['GOOGLE_API_KEY'],
+        meeting: { pcm16WavOutput: true, aliases: ['google'] },
+      });
+      expect(resolveTtsApiKey(config)).toBe('fallback-secret');
+      expect(config.meeting?.aliases).toEqual(['google']);
+    } finally {
+      if (primary === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = primary;
+      if (fallback === undefined) delete process.env.GOOGLE_API_KEY;
+      else process.env.GOOGLE_API_KEY = fallback;
+    }
+  });
+
   it('exposes all TTS transport types', () => {
     expect(TTS_TRANSPORT_TYPES).toEqual(['http', 'sdk', 'cli', 'in-process', 'mcp']);
   });

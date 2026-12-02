@@ -59,11 +59,12 @@ export const StudioEditorPanel: React.FC<StudioEditorPanelProps> = ({
   }, [busy]);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col">
+    <div data-testid="studio-editor-panel" className="flex h-full min-h-0 w-full flex-col">
       <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-zv-line px-3 text-[11px]">
         <span className="truncate font-mono text-zv-muted">{document.fileName}</span>
         <div className="flex items-center gap-2">
           <span
+            data-testid="studio-editor-status"
             role="status"
             className={cn('text-[10px]', dirty ? 'text-zv-warning' : 'text-zv-muted')}
           >
@@ -101,6 +102,7 @@ export const StudioEditorPanel: React.FC<StudioEditorPanelProps> = ({
       )}
 
       <textarea
+        data-testid="studio-editor-textarea"
         aria-label={t('studio.editor.label')}
         aria-keyshortcuts="Control+S Meta+S"
         className="min-h-0 flex-1 resize-none bg-zv-sunken p-3 font-mono text-[11px] leading-relaxed text-zv-secondary outline-none"

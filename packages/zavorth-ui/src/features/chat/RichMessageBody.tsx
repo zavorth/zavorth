@@ -175,7 +175,9 @@ export function tryParsePrismFence(language: string, code: string): RichWidgetSp
       ? (record.title as string).trim()
       : hasTemplate
       ? (record.template as string).trim()
-      : 'Interactive Widget';
+      : typeof record.id === 'string'
+      ? record.id.trim()
+      : '';
 
     return {
       id: typeof record.id === 'string' && record.id.trim() ? record.id.trim() : undefined,

@@ -15,6 +15,20 @@ import type {
   MeetingTranscriptionProviderEvents,
 } from '../../../src/domain/meeting/MeetingAgentParticipationContract.js';
 import type { ZavorthPluginSpecializedBinding } from '../../../src/contracts/core/PluginRuntimeContract.js';
+import type {
+  ISpeechTranscriptionAdapter,
+  SttTranscribeInput,
+} from '../../../src/domain/channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
+import type {
+  ISpeechSynthesisAdapter,
+  TtsSynthesizeInput,
+} from '../../../src/domain/channels/infrastructure/adapters/speech/tts/SpeechSynthesisContract.js';
+import { AdapterFabricRegistry } from '../../../src/domain/providers/infrastructure/fabric/AdapterFabricRegistry.js';
+import {
+  describeSpeechSynthesisAdapter,
+  describeSpeechTranscriptionAdapter,
+} from '../../../src/domain/providers/infrastructure/fabric/AdapterFabricAbsorption.js';
+import { wrapMeetingPcm16Wav } from '../../../src/domain/meeting/MeetingPcm16Audio.js';
 
 function audioHealth(overrides: Partial<MeetingBrowserAudioHealth> = {}): MeetingBrowserAudioHealth {
   return {
@@ -513,6 +527,169 @@ describe('CanonicalMeetingParticipationFactory', () => {
     expect(participation.health()).toMatchObject({ providerConnected: false, realtimeReady: false });
     expect(provider.closeCalls).toBe(1);
     expect(page.stopCalls).toBe(1);
+  });
+  it('runs the complete agent audio path through Fabric STT and TTS with canonical aliases', async () => {
+    const sttInputs: SttTranscribeInput[] = [];
+    const ttsInputs: TtsSynthesizeInput[] = [];
+    const stt: ISpeechTranscriptionAdapter = {
+      providerId: 'fabric-stt',
+      transport: 'http',
+      modelId: 'default-stt',
+      meetingCapabilities: { pcm16WavInput: true, aliases: ['meeting-stt'] },
+      isAvailable: () => true,
+      hasCredentials: () => true,
+      transcribe: async (input) => {
+        sttInputs.push(input);
+        return {
+          text: 'Question through Fabric',
+          language: 'en',
+          segments: [],
+          providerEvidence: { providerId: 'fabric-stt', modelId: input.modelId ?? null, metadata: {} },
+        };
+      },
+    };
+    const tts: ISpeechSynthesisAdapter = {
+      providerId: 'fabric-tts',
+      transport: 'http',
+      modelId: 'default-tts',
+      defaultVoiceId: 'Kore',
+      meetingCapabilities: { pcm16WavOutput: true, aliases: ['meeting-tts'] },
+      isAvailable: () => true,
+      hasCredentials: () => true,
+      listVoices: () => [],
+      synthesize: async (input) => {
+        ttsInputs.push(input);
+        return {
+          audio: wrapMeetingPcm16Wav(Buffer.from([3, 0, 4, 0]), 16_000),
+          format: 'wav',
+          contentType: 'audio/wav',
+          providerEvidence: { providerId: 'fabric-tts', modelId: input.modelId ?? null, metadata: {} },
+        };
+      },
+    };
+    const fabric = new AdapterFabricRegistry();
+    fabric.register(describeSpeechTranscriptionAdapter(stt));
+    fabric.register(describeSpeechSynthesisAdapter(tts));
+    let consulted!: () => void;
+    const consultationStarted = new Promise<void>((resolve) => {
+      consulted = resolve;
+    });
+    const factory = new CanonicalMeetingParticipationFactory({
+      fabric,
+      consultAgent: async (request) => {
+        expect(request.question).toBe('Question through Fabric');
+        consulted();
+        return { text: 'Answer through Fabric' };
+      },
+    });
+    const page = new FakeAudioPage();
+    const transcript: Array<{ speaker?: string; text: string }> = [];
+    const config = {
+      transcriptionProvider: 'meeting-stt',
+      ttsProvider: 'meeting-tts',
+      turnDebounceMs: 0,
+      providers: {
+        'fabric-stt': {
+          inputSampleRate: 8_000,
+          preRollMs: 0,
+          minSpeechDurationMs: 20,
+          silenceDurationMs: 100,
+          language: 'en',
+          model: 'scoped-stt-model',
+        },
+        'fabric-tts': { model: 'scoped-tts-model', voice: 'Puck', speed: 1.25 },
+      },
+    };
+    const request = requestFor(page, (line) => transcript.push(line), { mode: 'agent', config });
+    await factory.prepare(request);
+    const participation = await factory.start(request);
+    const speechFrame = Buffer.alloc(320);
+    for (let offset = 0; offset < speechFrame.byteLength; offset += 2) speechFrame.writeInt16LE(10_000, offset);
+    page.emitInput(1, Buffer.concat([speechFrame, Buffer.alloc(5 * 320)]));
+    await consultationStarted;
+    await flushPromises();
+    await flushPromises();
+
+    expect(sttInputs[0]).toMatchObject({
+      contentType: 'audio/wav',
+      languageHint: 'en',
+      modelId: 'scoped-stt-model',
+    });
+    expect(ttsInputs[0]).toMatchObject({
+      text: 'Answer through Fabric',
+      outputFormat: 'wav',
+      modelId: 'scoped-tts-model',
+      voiceId: 'Puck',
+      speed: 1.25,
+    });
+    expect(page.outputSampleRates).toEqual([16_000]);
+    expect(transcript).toEqual([
+      { speaker: 'Meeting audio', text: 'Question through Fabric' },
+      { speaker: 'Zavorth', text: 'Answer through Fabric' },
+    ]);
+    await participation.stop();
+  });
+
+  it('scopes configuration by canonical provider id and removes every nested provider map', () => {
+    const sttConfigs: Array<Readonly<Record<string, unknown>>> = [];
+    const ttsConfigs: Array<Readonly<Record<string, unknown>>> = [];
+    const transcription: MeetingTranscriptionProvider = {
+      id: 'canonical-stt',
+      aliases: ['stt-alias'],
+      readiness: (config) => {
+        sttConfigs.push(config);
+        return { ready: true, message: 'STT ready.' };
+      },
+      hasCredentials: () => true,
+      connect: async () => {
+        throw new Error('Not used by this readiness test.');
+      },
+    };
+    const speech: MeetingSpeechProvider = {
+      id: 'canonical-tts',
+      aliases: ['tts-alias'],
+      readiness: (config) => {
+        ttsConfigs.push(config);
+        return { ready: true, message: 'TTS ready.' };
+      },
+      synthesize: async () => {
+        throw new Error('Not used by this readiness test.');
+      },
+    };
+    const factory = new CanonicalMeetingParticipationFactory({
+      transcriptionProviders: [transcription],
+      speechProviders: [speech],
+      consultAgent: async () => ({ text: 'unused' }),
+    });
+    const config = {
+      transcriptionProvider: 'stt-alias',
+      ttsProvider: 'tts-alias',
+      shared: 'preserved',
+      providers: {
+        'canonical-stt': { model: 'stt-model', sttOnly: true },
+        'canonical-tts': { model: 'tts-model', ttsOnly: true },
+        unrelated: { apiKey: 'must-not-cross-provider-boundaries' },
+      },
+    };
+
+    expect(factory.readiness(config, 'agent').ready).toBe(true);
+    expect(sttConfigs).toEqual([{
+      transcriptionProvider: 'stt-alias',
+      ttsProvider: 'tts-alias',
+      shared: 'preserved',
+      model: 'stt-model',
+      sttOnly: true,
+    }]);
+    expect(ttsConfigs).toEqual([{
+      transcriptionProvider: 'stt-alias',
+      ttsProvider: 'tts-alias',
+      shared: 'preserved',
+      model: 'tts-model',
+      ttsOnly: true,
+    }]);
+    expect(sttConfigs[0]).not.toHaveProperty('providers');
+    expect(sttConfigs[0]).not.toHaveProperty('ttsOnly');
+    expect(ttsConfigs[0]).not.toHaveProperty('sttOnly');
   });
 });
 

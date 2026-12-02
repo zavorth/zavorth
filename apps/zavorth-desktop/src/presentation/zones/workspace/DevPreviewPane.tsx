@@ -35,8 +35,7 @@ import { useTranslator, type MessageKey } from '@zavorth/ui';
 import { readScopedSetting } from '@/core/settings/ScopedSettingsStore';
 import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId, $desktopWidgets } from '@/core/prism/widgetsStore';
-import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
-import { NativePrismWidget, isNativePrismTemplate } from './prism/NativePrismWidget';
+import { PrismWidgetSurface } from './prism/PrismWidgetSurface';
 import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
 import { openFileInStudio } from '@/core/studio/StudioStore';
 import { SessionDetailsCard } from './SessionDetailsCard';
@@ -1077,15 +1076,17 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       case 'widget':
         return (
           <div className="flex-1 h-full overflow-y-auto p-3 bg-zv-canvas">
-            {activeRailWidget && !activeRailWidget.widgetCode && isNativePrismTemplate(activeRailWidget.template) ? (
-              <div className="rounded-2xl border border-zv-line/70 bg-transparent">
-                <NativePrismWidget widget={activeRailWidget} />
-              </div>
-            ) : activeRailWidgetId ? (
-              <DesktopPrismWidgetHost widgetId={activeRailWidgetId} fullView={true} />
+            {activeRailWidget ? (
+              activeRailWidget.widgetCode ? (
+                <PrismWidgetSurface widget={activeRailWidget} fullView />
+              ) : (
+                <div className="rounded-2xl border border-zv-line/70 bg-transparent">
+                  <PrismWidgetSurface widget={activeRailWidget} />
+                </div>
+              )
             ) : (
               <div className="h-full flex items-center justify-center text-zv-muted text-[12px]">
-                No living surface selected
+                {t('prism.widget.noSurfaceSelected')}
               </div>
             )}
           </div>
@@ -1119,6 +1120,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                 <button
                   key={tabItem.id}
                   type="button"
+                  data-testid={`dev-preview-tab-${tabItem.id}`}
                   onClick={() => {
                     onTabChange(tabItem.id);
                     setIsTabMenuOpen(false);

@@ -514,6 +514,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const [isRoomSending, setIsRoomSending] = useState(false);
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [slashDismissed, setSlashDismissed] = useState(false);
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [isPermissionOpen, setIsPermissionOpen] = useState(false);
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
@@ -1051,6 +1053,86 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     });
   };
 
+  const slashCandidates = useMemo(
+    () => [
+      { id: '/split', description: t('commandPalette.action.toggleSplit') },
+      { id: '/usage', description: t('blocoC.usage.title') },
+      { id: '/connectors', description: t('composer.commandMenu.mcpTools') },
+      { id: '/export', description: t('composer.commandMenu.exportZip') },
+      { id: '/rewind', description: t('rewind.openButton') },
+    ],
+    [t],
+  );
+
+  const slashQuery = useMemo(() => {
+    if (slashDismissed) return null;
+    if (!prompt.startsWith('/')) return null;
+    if (prompt.includes(' ') || prompt.includes('\n')) return null;
+    return prompt.slice(1).toLowerCase();
+  }, [prompt, slashDismissed]);
+
+  const slashMatches = useMemo(() => {
+    if (slashQuery === null) return [];
+    return slashCandidates.filter(
+      (cmd) =>
+        cmd.id.slice(1).toLowerCase().includes(slashQuery) ||
+        cmd.description.toLowerCase().includes(slashQuery),
+    );
+  }, [slashCandidates, slashQuery]);
+
+  const isSlashOpen = slashQuery !== null && slashMatches.length > 0;
+
+  useEffect(() => {
+    setSlashIndex(0);
+    if (!prompt.startsWith('/')) {
+      setSlashDismissed(false);
+    }
+  }, [prompt]);
+
+  const handleExportMarkdown = useCallback(() => {
+    const session = getActiveSession();
+    const title = session?.title ?? t('chat.thread.fallbackTitle');
+    const gatewayMessages =
+      chatSessionIdStore.get() === activeSessionId ? chatMessagesStore.get() : [];
+    const sourceMessages = gatewayMessages.length > 0 ? gatewayMessages : (session?.messages ?? []);
+    const exportable: readonly ExportableMessage[] = sourceMessages.map((m) => {
+      const wm = m as WorkspaceMessage;
+      return {
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        timestamp: m.timestamp,
+        model: wm.tokenomics?.modelName,
+        thinkingText: wm.thoughts,
+      };
+    });
+    const markdown = formatSessionAsMarkdown(title, exportable);
+    triggerFileDownload(`${slugifyFilename(title)}.md`, markdown, 'text/markdown;charset=utf-8');
+    toast.success(t('toast.success.sessionExported'));
+  }, [activeSessionId, t, toast]);
+
+  const executeInlineSlashCommand = useCallback(
+    (cmdId: string) => {
+      setPrompt('');
+      setSlashDismissed(false);
+      if (cmdId === '/split') {
+        setSplitSession(splitSessionIdStore.get() ? null : activeSessionId);
+      } else if (cmdId === '/usage') {
+        openSettings('usage');
+      } else if (cmdId === '/connectors') {
+        setIsConnectorsOpen(true);
+      } else if (cmdId === '/export') {
+        handleExportMarkdown();
+      } else if (cmdId === '/rewind') {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker'));
+        }
+      }
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    },
+    [activeSessionId, handleExportMarkdown],
+  );
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (handleDraftUndoKeyDown(e)) {
       return;
@@ -1088,6 +1170,31 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         } else {
           lastEscTimeRef.current = now;
         }
+        return;
+      }
+    }
+
+    if (isSlashOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSlashDismissed(true);
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSlashIndex((index) => (index + 1) % slashMatches.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlashIndex((index) => (index - 1 + slashMatches.length) % slashMatches.length);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        const chosen = slashMatches[slashIndex];
+        if (!chosen) return;
+        e.preventDefault();
+        executeInlineSlashCommand(chosen.id);
         return;
       }
     }
@@ -1130,10 +1237,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       e.preventDefault();
       handleSend();
       return;
-    }
-
-    if (e.key === '/' && prompt === '') {
-      setIsCommandMenuOpen(true);
     }
   };
 
@@ -1225,28 +1328,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       recognitionRef.current = null;
     };
   }, []);
-
-  const handleExportMarkdown = useCallback(() => {
-    const session = getActiveSession();
-    const title = session?.title ?? t('chat.thread.fallbackTitle');
-    const gatewayMessages =
-      chatSessionIdStore.get() === activeSessionId ? chatMessagesStore.get() : [];
-    const sourceMessages = gatewayMessages.length > 0 ? gatewayMessages : (session?.messages ?? []);
-    const exportable: readonly ExportableMessage[] = sourceMessages.map((m) => {
-      const wm = m as WorkspaceMessage;
-      return {
-        id: m.id,
-        role: m.role,
-        content: m.content,
-        timestamp: m.timestamp,
-        model: wm.tokenomics?.modelName,
-        thinkingText: wm.thoughts,
-      };
-    });
-    const markdown = formatSessionAsMarkdown(title, exportable);
-    triggerFileDownload(`${slugifyFilename(title)}.md`, markdown, 'text/markdown;charset=utf-8');
-    toast.success(t('toast.success.sessionExported'));
-  }, [activeSessionId, t, toast]);
 
   const handleToggleVoice = useCallback(() => {
     if (isRecordingVoice) {
@@ -1826,6 +1907,40 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       })}
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Inline / Slash Command Autocomplete Popover */}
+              {isSlashOpen && (
+                <div
+                  role="listbox"
+                  data-testid="composer-slash-autocomplete"
+                  className="absolute bottom-full left-0 right-0 mb-2 z-50 rounded-2xl border border-zv-line/80 bg-zv-surface/95 backdrop-blur-xl p-1.5 shadow-zv-xl flex flex-col gap-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
+                >
+                  {slashMatches.map((cmd, idx) => {
+                    const active = idx === slashIndex;
+                    return (
+                      <button
+                        key={cmd.id}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onMouseEnter={() => setSlashIndex(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          executeInlineSlashCommand(cmd.id);
+                        }}
+                        className={`flex items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-left text-[12px] transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-zv-hover text-zv-primary'
+                            : 'text-zv-secondary hover:bg-zv-hover/60 hover:text-zv-primary'
+                        }`}
+                      >
+                        <span className="font-mono font-medium text-zv-primary">{cmd.id}</span>
+                        <span className="text-[11px] text-zv-muted truncate">{cmd.description}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 

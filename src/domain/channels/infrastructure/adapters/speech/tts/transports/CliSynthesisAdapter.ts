@@ -65,6 +65,8 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
   }
 
   public async synthesize(input: TtsSynthesizeInput): Promise<TtsSynthesizeOutput> {
+    input.signal?.throwIfAborted();
+    const modelId = input.modelId?.trim() || this.modelId;
     const platform = this.platformCommand();
     if (!platform) {
       throw new Error(`${this.providerId} cli adapter has no command for platform ${process.platform}.`);
@@ -80,7 +82,7 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
     await fs.promises.writeFile(textFilePath, input.text, 'utf8');
 
     try {
-      const args = this.buildArgs(platform, input, outputPath, textFilePath);
+      const args = this.buildArgs(platform, input, outputPath, textFilePath, modelId || '');
       await this.runCommand(platform.command, args, input.signal);
       const audio = await fs.promises.readFile(outputPath);
       input.signal?.throwIfAborted();
@@ -91,7 +93,7 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
         audio,
         format: outputFormat,
         contentType: this.config.responseContentType || ttsContentTypeFor(outputFormat),
-        providerEvidence: ttsEvidence(this.providerId, this.modelId, {
+        providerEvidence: ttsEvidence(this.providerId, modelId, {
           mode: 'batch',
           transport: 'cli',
           command: platform.command,
@@ -112,11 +114,14 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
       return override;
     }
     return { command: this.config.command, args: this.config.args };
-  }  private buildArgs(
+  }
+
+  private buildArgs(
     platform: PlatformCommand,
     input: TtsSynthesizeInput,
     outputPath: string,
     textFilePath: string,
+    model: string,
   ): string[] {
     const voice = input.voiceId || this.defaultVoiceId || '';
     const speed = typeof input.speed === 'number' ? input.speed : 1.0;
@@ -133,6 +138,7 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
       rate: String(rate),
       pitch: String(pitch),
       speed: String(speed),
+      model,
     }));
 
     if (voice && platform.voiceArgs && platform.voiceArgs.length > 0) {
@@ -145,6 +151,7 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
         rate: String(rate),
         pitch: String(pitch),
         speed: String(speed),
+        model,
       }));
       const textIndex = base.findIndex((arg) => arg === input.text);
       if (textIndex >= 0) {
@@ -176,6 +183,7 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
       rate: string;
       pitch: string;
       speed: string;
+      model: string;
     },
   ): string {
     return arg
@@ -186,7 +194,8 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
       .replace(/\{language\}/g, ctx.language)
       .replace(/\{rate\}/g, ctx.rate)
       .replace(/\{pitch\}/g, ctx.pitch)
-      .replace(/\{speed\}/g, ctx.speed);
+      .replace(/\{speed\}/g, ctx.speed)
+      .replace(/\{model\}/g, ctx.model);
   }
 
   private runCommand(command: string, args: string[], signal?: AbortSignal): Promise<void> {

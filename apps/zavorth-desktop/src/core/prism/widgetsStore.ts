@@ -66,7 +66,7 @@ export function upsertDesktopWidget(spec: Partial<DesktopWidgetSpec> & { title: 
 
   const merged: DesktopWidgetSpec = {
     id: widgetId,
-    title: spec.title.trim() || 'Interactive Widget',
+    title: spec.title.trim() || spec.template || widgetId,
     template: spec.template || existing?.template,
     widgetCode: spec.widgetCode !== undefined ? spec.widgetCode : existing?.widgetCode,
     report: spec.report !== undefined ? spec.report : existing?.report,

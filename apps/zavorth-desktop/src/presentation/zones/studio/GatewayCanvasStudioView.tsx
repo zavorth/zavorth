@@ -355,7 +355,10 @@ export const GatewayCanvasStudioView: React.FC = () => {
   );
 
   return (
-    <aside className="flex h-full w-full select-none flex-col bg-zv-canvas text-zv-primary">
+    <aside
+      data-testid="studio-canvas-view"
+      className="flex h-full w-full select-none flex-col bg-zv-canvas text-zv-primary"
+    >
       <div className="flex h-10 shrink-0 items-center justify-between border-b border-zv-line px-3">
         <span className="font-mono text-xs font-semibold uppercase tracking-wide">
           {t('common.studio')}
@@ -441,6 +444,7 @@ export const GatewayCanvasStudioView: React.FC = () => {
           <button
             key={id}
             type="button"
+            data-testid={`studio-tab-${id}`}
             aria-pressed={activeTab === id}
             className={cn(
               'border-b-2 py-1 font-medium transition-colors',

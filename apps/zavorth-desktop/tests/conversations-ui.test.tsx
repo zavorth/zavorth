@@ -785,7 +785,7 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
     expect(card?.getAttribute('dir')).toBe('ltr');
     expect(card?.innerHTML).not.toMatch(/\b(bg-zinc-|border-amber-|bg-emerald-|bg-rose-|bg-amber-)\b/);
     const statusEl = rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]') as HTMLElement | null;
-    expect(statusEl?.innerHTML).toContain('--zv-alias-accent-solid');
+    expect(statusEl?.textContent).toBe('Pending decision');
     expect(statusEl?.getAttribute('role')).toBe('status');
     expect(statusEl?.getAttribute('aria-live')).toBe('polite');
     expect(statusEl?.getAttribute('aria-atomic')).toBe('true');
@@ -820,8 +820,8 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
     expect(document.activeElement).toBe(
       rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]'),
     );
-    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.innerHTML).toContain(
-      '--zv-alias-success-solid',
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toBe(
+      'Approved',
     );
     expect(rootEl.querySelector('[data-testid="approval-native-actions-apr-ds-1"]')).toBeNull();
 
@@ -838,8 +838,8 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
         </I18nProvider>,
       );
     });
-    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.innerHTML).toContain(
-      '--zv-alias-danger-solid',
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toBe(
+      'Approved — execution failed',
     );
     expect(rootEl.querySelector('[data-testid="approval-execution-warning-apr-ds-1"]')).toBeTruthy();
 
@@ -858,8 +858,8 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
         </I18nProvider>,
       );
     });
-    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.innerHTML).toContain(
-      '--zv-alias-warning-solid',
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toContain(
+      'Approved',
     );
     expect(rootEl.querySelector('[role="alert"]')?.textContent).toContain('Network timeout');
     const reconcileOk = rootEl.querySelector(
@@ -885,8 +885,8 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
         </I18nProvider>,
       );
     });
-    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.innerHTML).toContain(
-      '--zv-alias-danger-solid',
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toBe(
+      'Rejected',
     );
 
     act(() => {
@@ -900,8 +900,8 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
         </I18nProvider>,
       );
     });
-    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.innerHTML).toContain(
-      '--zv-alias-text-muted',
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toBe(
+      'Expired',
     );
 
     // Arabic RTL
@@ -966,7 +966,7 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
     );
 
     expect(rootEl.textContent).toContain('Canary 25%');
-    expect(rootEl.textContent).toContain('(Recommended)');
+    expect(rootEl.textContent).toContain('Recommended');
     expect(rootEl.textContent).toContain('Full rollout');
 
     const canaryBtn = Array.from(rootEl.querySelectorAll('button')).find((b) =>

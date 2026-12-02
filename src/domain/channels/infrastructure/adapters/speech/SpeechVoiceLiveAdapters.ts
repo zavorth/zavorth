@@ -377,7 +377,8 @@ export class LocalCliSpeechSynthesisLiveAdapter implements ISpeechSynthesisLiveA
       const timer = setTimeout(() => {
         try {
           child.kill();
-        } catch (error: unknown) {// noop
+        } catch {
+          // The timeout error below is authoritative if process termination fails.
         }
         reject(new Error(`${this.adapterId} local TTS command timed out.`));
       }, this.config.timeoutMs);
@@ -417,7 +418,8 @@ export class LocalCliSpeechSynthesisLiveAdapter implements ISpeechSynthesisLiveA
 async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
-  } catch (error: unknown) {return null;
+  } catch {
+    return null;
   }
 }
 

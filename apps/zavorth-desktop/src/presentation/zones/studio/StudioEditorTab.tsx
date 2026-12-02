@@ -61,7 +61,7 @@ export const StudioEditorTab: React.FC<StudioEditorTabProps> = ({
 
   return (
     <p className="max-w-xs text-center text-xs leading-relaxed text-zv-muted">
-      {t('studio.empty.description')}
+      {t('studio.editor.empty')}
     </p>
   );
 };

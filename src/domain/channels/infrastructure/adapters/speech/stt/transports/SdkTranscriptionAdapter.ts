@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import type { SdkSttProviderConfig } from '../SttProviderConfigSchema.js';
 import { resolveSttApiKey } from '../SttProviderConfigSchema.js';
 import type {
@@ -14,6 +15,8 @@ import {
 } from '../SttAdapterUtils.js';
 
 type ModuleLoader = (_modulePath: string) => unknown;
+
+const runtimeRequire = createRequire(__filename);
 
 /**
  * SDK transport adapter.
@@ -37,7 +40,7 @@ export class SdkTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     this.providerId = config.providerId;
     this.modelId = config.modelId || null;
     this.apiKey = resolveSttApiKey(config);
-    this.loader = deps.loader || ((modulePath: string) => require(modulePath));
+    this.loader = deps.loader || ((modulePath: string) => runtimeRequire(modulePath));
   }
 
   public get meetingCapabilities() {
@@ -54,6 +57,8 @@ export class SdkTranscriptionAdapter implements ISpeechTranscriptionAdapter {
   }
 
   public async transcribe(input: SttTranscribeInput): Promise<SttTranscribeOutput> {
+    input.signal?.throwIfAborted();
+    const modelId = input.modelId?.trim() || this.modelId;
     const mod = this.loader(this.config.sdkModule) as Record<string, unknown>;
     const factory = mod[this.config.factoryFunction];
     if (typeof factory !== 'function') {
@@ -63,8 +68,8 @@ export class SdkTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     if (this.apiKey) {
       clientOptions[this.config.configField || 'apiKey'] = this.apiKey;
     }
-    if (this.modelId) {
-      clientOptions.model = this.modelId;
+    if (modelId) {
+      clientOptions.model = modelId;
     }
 
     const client = (factory as (_options: Record<string, unknown>) => unknown)(clientOptions);
@@ -79,12 +84,14 @@ export class SdkTranscriptionAdapter implements ISpeechTranscriptionAdapter {
         buffer: input.audio,
         contentType: input.contentType,
         language: input.languageHint || undefined,
-        model: this.modelId || undefined,
+        model: modelId || undefined,
         wordTimestamps: input.wordTimestamps || undefined,
         temperature: typeof input.temperature === 'number' ? input.temperature : undefined,
         prompt: input.prompt || undefined,
+        signal: input.signal,
       },
     );
+    input.signal?.throwIfAborted();
 
     if (typeof result === 'string') {
       const text = sttStringOrEmpty(result);
@@ -92,7 +99,7 @@ export class SdkTranscriptionAdapter implements ISpeechTranscriptionAdapter {
         text,
         language: input.languageHint || null,
         segments: sttBuildSegments({}, text, input.speakerLabels),
-        providerEvidence: sttEvidence(this.providerId, this.modelId, {
+        providerEvidence: sttEvidence(this.providerId, modelId, {
           mode: 'batch',
           transport: 'sdk',
           module: this.config.sdkModule,
@@ -109,7 +116,7 @@ export class SdkTranscriptionAdapter implements ISpeechTranscriptionAdapter {
       text,
       language: input.languageHint || null,
       segments: sttBuildSegments(record, text, input.speakerLabels),
-      providerEvidence: sttEvidence(this.providerId, this.modelId, {
+      providerEvidence: sttEvidence(this.providerId, modelId, {
         mode: 'batch',
         transport: 'sdk',
         module: this.config.sdkModule,

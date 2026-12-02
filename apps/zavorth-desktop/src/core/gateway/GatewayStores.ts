@@ -416,7 +416,7 @@ function registerCandidateWidgetSpec(
   const title =
     (typeof candidate.title === 'string' && candidate.title.trim()) ||
     (typeof candidate.template === 'string' && candidate.template.trim()) ||
-    'Interactive Widget';
+    id;
   const template =
     typeof candidate.template === 'string' && candidate.template.trim()
       ? candidate.template.trim()

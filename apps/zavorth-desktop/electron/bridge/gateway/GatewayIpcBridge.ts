@@ -1,4 +1,4 @@
-import { ipcMain, IpcMainInvokeEvent, BrowserWindow } from 'electron';
+import { ipcMain, IpcMainEvent, IpcMainInvokeEvent, BrowserWindow } from 'electron';
 import {
   DESKTOP_DEVICE_IDENTITY_FILE,
   resolveGatewayConnectionProfile,
@@ -147,6 +147,7 @@ const GATEWAY_IPC_CHANNELS = {
 
   // Events (main -> renderer)
   EVENT: 'gateway:event',
+  RESPONSE: 'gateway:response',
   SERVER_REQUEST: 'gateway:server-request',
   SERVER_RESPONSE: 'gateway:server-response',
   STATE_CHANGE: 'gateway:state-change',
@@ -198,6 +199,28 @@ function buildSafeConnectionMetadata(
     gatewayUrl,
     hasToken,
   };
+}
+
+/**
+ * Serializes a gateway failure for the renderer transport.
+ *
+ * The renderer needs the code, not only the message: the surface uses it to
+ * explain the failure in the operator's language.
+ */
+function serializeGatewayError(error: unknown): { code: string; message: string } {
+  if (error && typeof error === 'object') {
+    const record = error as { code?: unknown; message?: unknown };
+    const code =
+      typeof record.code === 'string' || typeof record.code === 'number'
+        ? String(record.code)
+        : 'gateway-call-failed';
+    const message =
+      typeof record.message === 'string' && record.message.trim()
+        ? record.message
+        : 'Gateway call failed';
+    return { code, message };
+  }
+  return { code: 'gateway-call-failed', message: String(error ?? 'Gateway call failed') };
 }
 
 function normalizeTransportSessionId(payload: unknown): unknown {
@@ -470,6 +493,39 @@ export function initializeGatewayIpcBridge(
     profileBackendManager.touchProfile(activeConnection);
     return dispatchGatewayRpc(gatewayClient, request);
   });
+
+  // The renderer transport sends JSON-RPC calls with ipcSend and waits for the
+  // answer on gateway:response. Both halves are required: without this listener
+  // every renderer gateway call hangs until the transport timeout.
+  const handleGatewayCall = (event: IpcMainEvent, request: GatewayRpcRequest): void => {
+    const respond = (message: unknown): void => {
+      if (!event.sender.isDestroyed()) {
+        event.sender.send(GATEWAY_IPC_CHANNELS.RESPONSE, message);
+      }
+    };
+    const requestId =
+      request && typeof request === 'object' ? request.id : undefined;
+    if (!gatewayClient) {
+      respond({
+        id: requestId,
+        error: { code: 'gateway-unavailable', message: 'Gateway client not initialized' },
+      });
+      return;
+    }
+    if (!request || typeof request.method !== 'string' || !request.method.trim()) {
+      respond({
+        id: requestId,
+        error: { code: 'invalid-request', message: 'Invalid gateway RPC request' },
+      });
+      return;
+    }
+    profileBackendManager.touchProfile(activeConnection);
+    void dispatchGatewayRpc(gatewayClient, request).then(
+      (result) => respond({ id: requestId, result }),
+      (error: unknown) => respond({ id: requestId, error: serializeGatewayError(error) }),
+    );
+  };
+  ipcMain.on(GATEWAY_IPC_CHANNELS.CALL, handleGatewayCall);
 
   ipcMain.handle(GATEWAY_IPC_CHANNELS.REALTIME_TICKET, async () => ({
     ticket: await issueGatewayRealtimeTicket(activeConnection),
@@ -964,6 +1020,7 @@ export function initializeGatewayIpcBridge(
     }
     if (typeof ipcMain.removeListener === 'function') {
       ipcMain.removeListener(GATEWAY_IPC_CHANNELS.NOTIFY, handleGatewayNotify);
+      ipcMain.removeListener(GATEWAY_IPC_CHANNELS.CALL, handleGatewayCall);
     }
     if (gatewayClient) {
       gatewayClient.disconnect();

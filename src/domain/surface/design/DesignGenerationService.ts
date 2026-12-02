@@ -10,7 +10,12 @@ import type {
   DesignViewport,
   DesignReference,
 } from '../../../contracts/design/DesignArtifactContract.js';
-import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import type {
+  ILlmProvider,
+  ChatMessage,
+  LlmResponse,
+  ProviderChatOptions,
+} from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { createCanvasLiveBridgeScript } from '../canvas/infrastructure/live/CanvasLiveDataBridge.js';
 import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
 import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
@@ -116,15 +121,23 @@ export class DesignGenerationService {
   private readonly sessionService: CanvasSessionService;
   private readonly llmProvider: ILlmProvider | null;
   private readonly synthesis: DesignSynthesisPolicy;
+  private readonly reasoningEffort: ProviderChatOptions['reasoningEffort'];
 
   public constructor(options?: {
     sessionService?: CanvasSessionService;
     llmProvider?: ILlmProvider | null;
     synthesis?: DesignSynthesisPolicy;
+    /**
+     * How much provider reasoning this generation may spend before writing the
+     * document. Omitted keeps the provider's default; a surface that promises a
+     * document within a fixed completion budget asks for a bounded effort.
+     */
+    reasoningEffort?: ProviderChatOptions['reasoningEffort'];
   }) {
     this.sessionService = options?.sessionService ?? getRuntimeEngineApiState().canvasSessions;
     this.llmProvider = options?.llmProvider ?? null;
     this.synthesis = options?.synthesis ?? 'allowed';
+    this.reasoningEffort = options?.reasoningEffort;
   }
 
   public estimateCost(prompt: string, modelName?: string): CanvasAttemptUsage {
@@ -211,6 +224,7 @@ export class DesignGenerationService {
           modelName: input.model,
           temperature: 0.2,
           maxTokens: 8192,
+          ...(this.reasoningEffort ? { reasoningEffort: this.reasoningEffort } : {}),
         });
         const elapsed = Date.now() - startTime;
         logger.info(`[DesignGenerationService] LLM responded in ${elapsed}ms (${response.content?.length ?? 0} chars)`);

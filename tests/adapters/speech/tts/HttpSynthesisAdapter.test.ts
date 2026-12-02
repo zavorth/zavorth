@@ -127,13 +127,14 @@ describe('HttpSynthesisAdapter', () => {
       }),
     );
     const adapter = new HttpSynthesisAdapter(config, { fetch: fetchImpl });
-    const output = await adapter.synthesize({ text: 'hello' });
+    const output = await adapter.synthesize({ text: 'hello', modelId: 'gemini-meeting-tts' });
     expect(output.format).toBe('wav');
     expect(output.contentType).toBe('audio/wav');
+    expect(output.providerEvidence.modelId).toBe('gemini-meeting-tts');
     const header = output.audio.subarray(0, 4).toString('ascii');
     expect(header).toBe('RIFF');
     const [url, init] = fetchImpl.mock.calls[0];
-    expect(url).toContain('gemini-2.5-flash-preview-tts');
+    expect(url).toContain('gemini-meeting-tts');
     expect(url.match(/[?&]key=/g)).toHaveLength(1);
     expect(init.headers).not.toHaveProperty('Authorization');
     expect(String(init.body)).toContain('responseModalities');
@@ -154,5 +155,26 @@ describe('HttpSynthesisAdapter', () => {
     const adapter = new HttpSynthesisAdapter(config, { fetch: fetchImpl });
     await expect(adapter.synthesize({ text: 'x' })).rejects.toThrow('nope');
     delete process.env.TTS_HTTP_TEST_KEY;
+  });
+
+  it('aborts the linked HTTP synthesis request and suppresses its late result', async () => {
+    const config = ttsProviderConfigSchema.parse({
+      providerId: 'generic-tts',
+      transport: 'http',
+      synthesizeUrl: 'https://example.com/synthesize',
+      timeoutMs: 60_000,
+    });
+    const fetchImpl = jest.fn().mockImplementation((_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true });
+      }));
+    const adapter = new HttpSynthesisAdapter(config, { fetch: fetchImpl });
+    const controller = new AbortController();
+    const pending = adapter.synthesize({ text: 'interrupt', signal: controller.signal });
+    await Promise.resolve();
+
+    controller.abort(new Error('Meeting TTS interrupted.'));
+    await expect(pending).rejects.toThrow('Meeting TTS interrupted.');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

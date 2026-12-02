@@ -74,7 +74,7 @@ export function sttReadError(payload: unknown, status: number): string {
 export async function sttReadJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
-  } catch (error: unknown) {
+  } catch {
     return null;
   }
 }
