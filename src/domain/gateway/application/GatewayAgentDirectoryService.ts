@@ -13,7 +13,9 @@ import os from 'node:os';
 
 import { PersonaRegistryService } from '../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import {
+  PERSONA_ISOLATION_MODES,
   type Persona,
+  type PersonaIsolationMode,
   sanitizePersonaId,
 } from '../../execution/infrastructure/agent/roster/PersonaContract.js';
 
@@ -53,6 +55,20 @@ export type GatewayAgentUpdateInput = {
 function normalizeOptional(value: string | null | undefined): string | null {
   const trimmed = String(value ?? '').trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Narrows the wire's isolation mode onto the contract's own vocabulary.
+ */
+function toIsolationMode(value: string | null | undefined): PersonaIsolationMode {
+  const trimmed = String(value ?? '').trim();
+  if (trimmed.length === 0) {
+    return 'direct';
+  }
+  if ((PERSONA_ISOLATION_MODES as readonly string[]).includes(trimmed)) {
+    return trimmed as PersonaIsolationMode;
+  }
+  throw new Error(`Invalid isolationMode '${trimmed}'. Valid modes: ${PERSONA_ISOLATION_MODES.join(', ')}`);
 }
 
 function mapPersona(persona: Persona): GatewayAgentSummary {
@@ -100,10 +116,7 @@ export class GatewayAgentDirectoryService {
       role: normalizeOptional(input.role) ?? name,
       systemPrompt: `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
       modelPreference: normalizeOptional(input.modelProfile),
-      // `registerPersona` validates this value against the isolation-mode
-      // allow-list and throws on an unknown mode, so the assertion cannot widen
-      // what the domain accepts.
-      isolationMode: (normalizeOptional(input.isolationMode) ?? 'direct') as Persona['isolationMode'],
+      isolationMode: toIsolationMode(input.isolationMode),
       mayAddress: input.mayAddress ?? null,
     });
     return mapPersona(persona);
