@@ -5,8 +5,8 @@ import {
   FirecrawlWebExtractLiveAdapter,
   ReadabilityWebExtractLiveAdapter,
   SearchProviderLiveAdapter,
-} from '../src/adapters/web/WebResearchLiveAdapters.js';
-import type { SearchProviderRequestStyle } from '../src/adapters/web/WebResearchLiveAdapters.js';
+} from '../src/domain/execution/infrastructure/adapters/WebResearchLiveAdapters.js';
+import type { SearchProviderRequestStyle } from '../src/domain/execution/infrastructure/adapters/WebResearchLiveAdapters.js';
 import type { WebResearchLiveEntry } from '../src/contracts/core/WebResearchLivePlaneContract.js';
 import { SearchQueryService } from '../src/domain/ecosystem/application/SearchQueryService.js';
 import { WebExtractService } from '../src/application/services/WebExtractService.js';

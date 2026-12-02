@@ -1,5 +1,6 @@
 import { Log } from "../util"
 import { Effect } from "effect"
+import { ConfigEnv } from "../config/env"
 
 const log = Log.create({ service: "llm-classifier" })
 
@@ -14,9 +15,7 @@ async function callLlmForClassification(
   userPrompt: string
 ): Promise<string> {
   // Get config from environment or use defaults
-  const apiKey = process.env.OPENAI_API_KEY || process.env.ZAVORTH_API_KEY
-  const baseUrl = process.env.OPENAI_BASE_URL || "https://api.openai.com/v1"
-  const model = process.env.ZAVORTH_CLASSIFICATION_MODEL || "gpt-4o-mini"
+  const { apiKey, baseUrl, model } = ConfigEnv.classificationLlm()
 
   if (!apiKey) {
     throw new Error("No API key configured for LLM classification")

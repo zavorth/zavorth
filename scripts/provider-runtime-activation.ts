@@ -2,7 +2,7 @@ import {
   AnthropicCompatibleProviderLiveClient,
   GeminiRestProviderLiveClient,
   OpenAICompatibleProviderLiveClient,
-} from '../src/adapters/providers/ProviderP0LiveClients.js';
+} from '../src/domain/providers/infrastructure/adapters/ProviderP0LiveClients.js';
 import type { ProviderRuntimeActivationEntry } from '../src/contracts/provider/ProviderRuntimeActivationContract.js';
 import { ProviderRuntimeActivationService } from '../src/domain/providers/application/services/ProviderRuntimeActivationService.js';
 

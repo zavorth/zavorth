@@ -30,7 +30,7 @@ async function runSmokeTest() {
   const { ZavorthControlCoreRouteService } = await import('../src/domain/gateway/application/ZavorthControlCoreRouteService.js');
   const { SecurityAuditLogger } = await import('../src/domain/security/application/services/SecurityAuditLogger.js');
   const { LogRepository } = await import('../src/shared/infrastructure/storage/LogRepository.js');
-  const { McpToolWrapper } = await import('../src/domain/ecosystem/tools/McpToolWrapper.ts.js');
+  const { McpToolWrapper } = await import('../src/domain/ecosystem/tools/McpToolWrapper.js');
   const { ZavorthControlAuthService } = await import('../src/domain/security/application/ZavorthControlAuthService.js');
 
   // 2. Initialize real database, services, and route service

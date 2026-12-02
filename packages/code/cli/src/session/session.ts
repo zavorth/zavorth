@@ -10,6 +10,7 @@ import { InstallationVersion } from "../installation/version"
 
 import { Database, NotFoundError, eq, and, gte, isNull, desc, like, inArray, lt } from "../storage"
 import { SyncEvent } from "../sync"
+import { usageCacheWriteTokens } from "../provider/usage-metadata"
 import type { SQL } from "../storage"
 import { PartTable, SessionTable, MessageTable } from "./session.sql"
 import { ProjectTable } from "../project/project.sql"
@@ -292,13 +293,7 @@ export const getUsage = (input: { model: Provider.Model; usage: LanguageModelUsa
     input.usage.inputTokenDetails?.cacheReadTokens ?? input.usage.cachedInputTokens ?? 0,
   )
   const cacheWriteInputTokens = safe(
-    Number(
-      input.usage.inputTokenDetails?.cacheWriteTokens ??         input.metadata?.["anthropic"]?.["cacheCreationInputTokens"] ??         // google-vertex-anthropic returns metadata under "vertex" key
-        // (AnthropicMessagesLanguageModel custom provider key from 'vertex.anthropic.messages')
-        input.metadata?.["vertex"]?.["cacheCreationInputTokens"] ??         // @ts-expect-error
-        input.metadata?.["bedrock"]?.["usage"]?.["cacheWriteInputTokens"] ??         // @ts-expect-error
-        input.metadata?.["venice"]?.["usage"]?.["cacheCreationInputTokens"] ??         0,
-    ),
+    input.usage.inputTokenDetails?.cacheWriteTokens ?? usageCacheWriteTokens(input.metadata) ?? 0,
   )
 
   // AI SDK v6 normalized inputTokens to include cached tokens across all providers

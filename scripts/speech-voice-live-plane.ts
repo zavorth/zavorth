@@ -4,7 +4,7 @@ import {
   HttpSpeechSynthesisLiveAdapter,
   HttpSpeechTranscriptionLiveAdapter,
   LocalCliSpeechSynthesisLiveAdapter,
-} from '../src/adapters/speech/SpeechVoiceLiveAdapters.js';
+} from '../src/domain/channels/infrastructure/adapters/speech/SpeechVoiceLiveAdapters.js';
 import type { SpeechVoiceLiveEntry } from '../src/contracts/core/SpeechVoiceLivePlaneContract.js';
 import type { SpeechArtifactRef } from '../src/contracts/core/SpeechContract.js';
 import { SpeechRuntimeService } from '../src/domain/infrastructure/application/SpeechRuntimeService.js';

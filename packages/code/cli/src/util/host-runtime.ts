@@ -10,6 +10,7 @@
 import fs from "fs"
 import os from "os"
 import path from "path"
+import { ANTHROPIC_PROVIDER_ID, isAnthropicProviderId } from "../provider/anthropic-routing"
 
 export const DEFAULT_GATEWAY_BASE_URL = "http://localhost:20128"
 
@@ -199,10 +200,6 @@ export function isAnthropicProductRouteEnabled(env: NodeJS.ProcessEnv = process.
   return isProductHosted(env)
 }
 
-function isAnthropicProviderId(providerID: string): boolean {
-  return providerID === "anthropic" || providerID.startsWith("anthropic")
-}
-
 /**
  * OpenAI-compatible product gateway routing (non-Anthropic allowlist).
  *
@@ -300,7 +297,7 @@ export function resolveAnthropicCompatibleBaseUrl(
   if (existing) return existing
   if (!isProductHosted(env)) return undefined
   if (!isAnthropicProductRouteEnabled(env)) return undefined
-  const providerID = opts.providerID ?? "anthropic"
+  const providerID = opts.providerID ?? ANTHROPIC_PROVIDER_ID
   if (!isProductRoutableProvider(providerID, env)) return undefined
   return productAnthropicCompatibleBaseUrl(env)
 }

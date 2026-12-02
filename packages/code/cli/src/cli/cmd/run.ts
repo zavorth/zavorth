@@ -9,6 +9,7 @@ import { bootstrap } from "../bootstrap"
 import { EOL } from "os"
 import { Filesystem, Log } from "../../util"
 import { createZavorthClient, type ZavorthClient, type ToolPart } from "@zavorth/sdk/v2"
+import { ConfigEnv } from "../../config/env"
 import { Server } from "../../server/server"
 import { Provider } from "../../provider"
 import { Agent } from "../../agent/agent"
@@ -673,11 +674,10 @@ export const RunCommand = cmd({
 
     if (args.attach) {
       const headers = (() => {
-        const password = args.password ?? process.env.zavorth_SERVER_PASSWORD
-        if (!password) return undefined
-        const username = process.env.zavorth_SERVER_USERNAME ?? "zavorth"
-        const auth = `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`
-        return { Authorization: auth }
+        const auth = ConfigEnv.serverBasicAuth(args.password)
+        if (!auth) return undefined
+        const encoded = `Basic ${Buffer.from(`${auth.username}:${auth.password}`).toString("base64")}`
+        return { Authorization: encoded }
       })()
       const sdk = createZavorthClient({ baseUrl: args.attach, directory, headers })
       return await execute(sdk)

@@ -3,6 +3,7 @@ import { UI } from "@/cli/ui"
 import { tui } from "./app"
 import { win32DisableProcessedInput, win32InstallCtrlCGuard } from "./win32"
 import { TuiConfig } from "@/cli/cmd/tui/config/tui"
+import { ConfigEnv } from "../../../config/env"
 
 export const AttachCommand = cmd({
   command: "attach <url>",
@@ -59,11 +60,10 @@ export const AttachCommand = cmd({
         }
       })()
       const headers = (() => {
-        const password = args.password ?? process.env.zavorth_SERVER_PASSWORD
-        if (!password) return undefined
-        const username = process.env.zavorth_SERVER_USERNAME ?? "zavorth"
-        const auth = `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`
-        return { Authorization: auth }
+        const auth = ConfigEnv.serverBasicAuth(args.password)
+        if (!auth) return undefined
+        const encoded = `Basic ${Buffer.from(`${auth.username}:${auth.password}`).toString("base64")}`
+        return { Authorization: encoded }
       })()
       const config = await TuiConfig.get()
       await tui({

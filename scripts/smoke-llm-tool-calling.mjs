@@ -8,7 +8,7 @@
  *   node scripts/smoke-llm-tool-calling.mjs
  */
 
-import { ZavorthEchoOrchestrator } from '../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.ts.js';
+import { ZavorthEchoOrchestrator } from '../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
 
 const BOLD = '\x1b[1m';
 const GREEN = '\x1b[32m';
