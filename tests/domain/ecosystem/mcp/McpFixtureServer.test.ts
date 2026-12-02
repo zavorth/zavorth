@@ -6,7 +6,7 @@ import { McpClientManager } from '../../../../src/domain/ecosystem/mcp/McpClient
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 type AnyAsPartial = {
   <T>(input: unknown): T;
 };
@@ -21,7 +21,7 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
   let sandboxDir: string;
   let originalEnv: NodeJS.ProcessEnv;
   let activeManagers: McpClientManager[];
-  let npxCmd: string;
+  let tsxCli: string;
   let serverScript: string;
 
   beforeEach(() => {
@@ -34,7 +34,10 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mcp-fixture-test-'));
     manifestPath = path.join(tempDir, 'mcp-servers.json');
     policyPath = path.join(tempDir, 'mcp-tool-policy.json');
-    npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+    // Spawn tsx directly: the npx wrapper pays an npm-cache/registry probe per
+    // invocation (tens of seconds on a cold HOME), while the fixture subject is
+    // the MCP stdio protocol, not the package runner.
+    tsxCli = path.resolve('node_modules/tsx/dist/cli.mjs');
     serverScript = path.resolve('scripts/mcp-fixture-server.ts');
     stateFilePath = path.join(tempDir, 'mcp-runtime-state.json');
 
@@ -61,8 +64,8 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
       {
         id: 'fixture',
         enabled: true,
-        command: npxCmd,
-        args: ['tsx', serverScript],
+        command: process.execPath,
+        args: [tsxCli, serverScript],
         allowedEnv: ['MCP_FIXTURE_DRIFT'],
       },
     ];
@@ -112,7 +115,7 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
 
   function runCli(args: string[]): string {
     const cliScript = path.resolve('scripts/zavorth-mcp-install.ts');
-    return execSync(`npx tsx "${cliScript}" ${args.join(' ')}`, {
+    return execFileSync(process.execPath, [tsxCli, cliScript, ...args], {
       env: process.env,
       stdio: 'pipe',
     }).toString();
@@ -254,8 +257,8 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
       {
         id: 'fixture',
         enabled: true,
-        command: npxCmd,
-        args: ['tsx', serverScript],
+        command: process.execPath,
+        args: [tsxCli, serverScript],
         env: { MCP_FIXTURE_DRIFT: 'schema' },
         allowedEnv: ['MCP_FIXTURE_DRIFT'],
       },
