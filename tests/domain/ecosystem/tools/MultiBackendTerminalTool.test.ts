@@ -51,6 +51,8 @@ describe('MultiBackendTerminalTool', () => {
     const result = await tool.execute({
       command: 'echo test_cmd',
       backend: 'cmd',
+      // Cold shell start can exceed the 30s product default on a busy host.
+      timeout_ms: 120_000,
     });
 
     expect(result).toContain('test_cmd');
@@ -62,6 +64,8 @@ describe('MultiBackendTerminalTool', () => {
     const result = await tool.execute({
       command: 'Write-Output test_ps',
       backend: 'powershell',
+      // Cold shell start can exceed the 30s product default on a busy host.
+      timeout_ms: 120_000,
     });
 
     expect(result).toContain('test_ps');

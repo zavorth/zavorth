@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { CreateFileTool } from '../../../../src/domain/ecosystem/tools/CreateFileTool.js';
+import { Database } from '../../../../src/shared/infrastructure/storage/Database.js';
 
 
 describe('CreateFileTool', () => {
@@ -16,8 +17,11 @@ describe('CreateFileTool', () => {
 
   afterEach(() => {
     process.chdir(originalCwd);
+    // The file-lock guard opens the project database lazily; on Windows the
+    // open handle blocks removing the temp workspace, so close it first.
+    Database.resetForTests();
     if (tempDir) {
-      fs.rmSync(tempDir, { recursive: true, force: true });
+      fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     }
   });
 

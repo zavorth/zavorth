@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ZavorthWorktreeTool } from '../../../../src/domain/ecosystem/tools/ZavorthWorktreeTool.js';
 import { GitWorktreeManager } from '../../../../src/domain/execution/agents/worktree/GitWorktreeManager.js';
+import { IsolationPlane } from '../../../../src/domain/workspace/isolation/isolationPlane.js';
 
 jest.setTimeout(120000);
 
@@ -25,8 +26,11 @@ describe('ZavorthWorktreeTool', () => {
     execFileSync('git', ['add', 'README.md'], { cwd: testRepoDir });
     execFileSync('git', ['commit', '-m', 'initial commit'], { cwd: testRepoDir });
 
+    // Point the lazily-created plane at the tiny fixture repo. Creating a
+    // worktree from the real checkout would check out the entire repository.
     const manager = new GitWorktreeManager(testRepoDir);
-    (ZavorthWorktreeTool as unknown as { globalManager: import('../../../../src/domain/execution/agents/worktree/GitWorktreeManager.ts').GitWorktreeManager }).globalManager = manager;
+    (ZavorthWorktreeTool as unknown as { globalPlane: IsolationPlane }).globalPlane =
+      new IsolationPlane({ mode: 'worktree', worktreeManager: manager });
   });
 
   afterAll(() => {
