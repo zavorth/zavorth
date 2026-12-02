@@ -177,6 +177,12 @@
       "categories": [
         "svg"
       ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/DesktopPrismWidgetHost.tsx": {
+      "reason": "Rasterization envelope: the foreignObject SVG that wraps a cloned widget DOM is the standard technique the PNG export uses to turn a live surface into a bitmap. It is an image envelope, not an icon.",
+      "categories": [
+        "svg"
+      ]
     }
   },
   "scanDirs": [
