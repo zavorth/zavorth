@@ -60,6 +60,7 @@ import {
   botsStore,
   sessionsStore,
   activeSessionIdStore,
+  appendMessageToSession,
   splitSessionIdStore,
   setSplitSession,
 } from '../../../core/session/SessionBus';
@@ -91,6 +92,7 @@ import {
 import type { WorkspaceMessage } from '../../../core/session/types';
 import {
   activeServerRequestStore,
+  serverRequestsStore,
   resolveApprovalServerRequest,
   resolveClarifyServerRequest,
   resolveValueServerRequest,
@@ -490,6 +492,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   }, [pickedElement, setDraftUndoAttachments]);
 
   const activeServerRequest = useStore(activeServerRequestStore);
+  const allServerRequests = useStore(serverRequestsStore);
   const pendingApprovals = useStore(approvalsStore);
   const activeTelemetry = useStore($activeReasoningTelemetry);
   const quotes = useStore($composerQuotes);
@@ -1428,6 +1431,19 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   // Morph in place: Server Requests or RPC Approvals
   const pendingServerApproval = activeServerRequest?.kind === 'approval' ? activeServerRequest : null;
   const pendingRpcApproval = pendingApprovals[0];
+  const isShowingRequestDock = Boolean(pendingServerApproval || pendingRpcApproval || activeServerRequest);
+  const nonServerRpcCount = pendingApprovals.filter((a) => a.source !== 'server-request').length;
+  const totalPendingQueueCount = allServerRequests.length + nonServerRpcCount;
+
+  const wasShowingRequestDockRef = useRef(false);
+  useEffect(() => {
+    if (wasShowingRequestDockRef.current && !isShowingRequestDock) {
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+      });
+    }
+    wasShowingRequestDockRef.current = isShowingRequestDock;
+  }, [isShowingRequestDock]);
 
   const handleResolvePendingApproval = (
     decision: 'allow' | 'deny',
@@ -1594,6 +1610,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             defaultScope={pendingServerApproval?.defaultScope ?? (typeof pendingRpcApproval?.defaultScope === 'string' ? (pendingRpcApproval.defaultScope as 'once' | 'session' | 'duration' | 'always') : undefined)}
             questions={pendingServerApproval?.questions ?? (Array.isArray(pendingRpcApproval?.questions) ? (pendingRpcApproval.questions as NonNullable<typeof pendingServerApproval>['questions']) : undefined)}
             allowDefer={pendingServerApproval?.allowDefer ?? Boolean(pendingRpcApproval?.allowDefer)}
+            queuePosition={1}
+            queueCount={totalPendingQueueCount}
             onAllow={(scope) => handleResolvePendingApproval('allow', undefined, scope)}
             onDeny={() => handleResolvePendingApproval('deny')}
             onDenyAndSteer={(correction) => handleResolvePendingApproval('deny', correction)}
@@ -1606,7 +1624,69 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             options={activeServerRequest.options}
             multiSelect={activeServerRequest.multiSelect}
             questions={activeServerRequest.questions}
-            onSubmit={(answer) => resolveClarifyServerRequest(activeServerRequest.id, answer)}
+            queuePosition={1}
+            queueCount={totalPendingQueueCount}
+            onSubmit={(answerOrAnswers) => {
+              const targetSid = activeServerRequest.sessionId ?? activeSessionId;
+              const normalizedQuestions =
+                activeServerRequest.questions && activeServerRequest.questions.length > 0
+                  ? activeServerRequest.questions
+                  : [
+                      {
+                        id: 'clarify-q1',
+                        question: activeServerRequest.question,
+                        isMultiSelect: activeServerRequest.multiSelect,
+                        options: activeServerRequest.options.map((opt) => ({ id: opt, label: opt })),
+                        allowWriteIn: true,
+                      },
+                    ];
+              const answersSummary = Array.isArray(answerOrAnswers) &&
+                answerOrAnswers.length > 0 &&
+                typeof answerOrAnswers[0] === 'object' &&
+                answerOrAnswers[0] !== null &&
+                'questionId' in answerOrAnswers[0]
+                ? (answerOrAnswers as readonly {
+                    readonly questionId: string;
+                    readonly selectedOptionIds: readonly string[];
+                    readonly writeInText?: string;
+                  }[])
+                : [
+                    {
+                      questionId: normalizedQuestions[0]?.id ?? 'clarify-q1',
+                      selectedOptionIds: Array.isArray(answerOrAnswers)
+                        ? (answerOrAnswers as readonly string[])
+                        : typeof answerOrAnswers === 'string' &&
+                            activeServerRequest.options.includes(answerOrAnswers)
+                          ? [answerOrAnswers]
+                          : [],
+                      ...(typeof answerOrAnswers === 'string' &&
+                      !activeServerRequest.options.includes(answerOrAnswers)
+                        ? { writeInText: answerOrAnswers }
+                        : {}),
+                    },
+                  ];
+              resolveClarifyServerRequest(activeServerRequest.id, answerOrAnswers);
+              if (targetSid) {
+                appendMessageToSession(targetSid, {
+                  id: `clarify-summary-${activeServerRequest.id}`,
+                  role: 'assistant',
+                  content: '',
+                  timestamp: Date.now(),
+                  approvalRequest: {
+                    id: `clarify-summary-${activeServerRequest.id}`,
+                    title: activeServerRequest.question || normalizedQuestions[0]?.question || t('approval.actionTitle'),
+                    description: '',
+                    commandOrDetails: '',
+                    toolName: 'clarify',
+                    riskLevel: 'low',
+                    blastRadius: '',
+                    status: 'approved',
+                    questions: normalizedQuestions,
+                    answers: answersSummary,
+                  },
+                });
+              }
+            }}
             onSkip={() => rejectServerRequest(activeServerRequest.id, 'User skipped clarify')}
           />
         ) : activeServerRequest?.kind === 'sudo' || activeServerRequest?.kind === 'secret' ? (

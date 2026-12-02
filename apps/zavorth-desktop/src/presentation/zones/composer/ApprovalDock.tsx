@@ -20,6 +20,8 @@ export interface ApprovalDockProps {
   readonly defaultScope?: ApprovalScope;
   readonly questions?: readonly DecisionCardQuestion[];
   readonly allowDefer?: boolean;
+  readonly queuePosition?: number;
+  readonly queueCount?: number;
   readonly onAllow: (scope?: ApprovalScope) => void;
   readonly onDeny: () => void;
   readonly onDenyAndSteer: (correction: string) => void;
@@ -52,6 +54,8 @@ export const ApprovalDock: React.FC<ApprovalDockProps> = ({
   defaultScope = 'once',
   questions,
   allowDefer = false,
+  queuePosition,
+  queueCount,
   onAllow,
   onDeny,
   onDenyAndSteer,
@@ -99,6 +103,9 @@ export const ApprovalDock: React.FC<ApprovalDockProps> = ({
         deferHint={t('approval.postponeHint')}
         feedbackHint={t('approval.sendInstructionsHint')}
         testIds={{ card: `approval-card-${id}` }}
+        collapsible
+        queuePosition={queuePosition}
+        queueCount={queueCount}
         onApprove={() => onAllow(selectedScope)}
         onReject={onDeny}
         onDefer={allowDefer && onDefer ? onDefer : undefined}

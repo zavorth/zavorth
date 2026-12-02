@@ -12,6 +12,8 @@ export interface ClarifyDockProps {
   readonly options: readonly string[];
   readonly multiSelect?: boolean;
   readonly questions?: readonly DecisionCardQuestion[];
+  readonly queuePosition?: number;
+  readonly queueCount?: number;
   readonly onSubmit: (
     answer: string | readonly string[] | readonly DecisionCardAnswerInput[],
   ) => void;
@@ -24,6 +26,8 @@ export const ClarifyDock: React.FC<ClarifyDockProps> = ({
   options,
   multiSelect = false,
   questions,
+  queuePosition,
+  queueCount,
   onSubmit,
   onSkip,
 }) => {
@@ -75,6 +79,9 @@ export const ClarifyDock: React.FC<ClarifyDockProps> = ({
         confirmLabel={t('action.confirm')}
         rejectLabel={t('composer.clarify.skip')}
         feedbackPlaceholder={t('composer.clarify.customPlaceholder')}
+        collapsible
+        queuePosition={queuePosition}
+        queueCount={queueCount}
         onSubmitAnswers={handleAnswers}
         onReject={onSkip}
       />
