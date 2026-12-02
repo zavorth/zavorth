@@ -17,7 +17,7 @@ const FORBIDDEN_HOTPATH_MARKERS: Array<{ label: string; re: RegExp; files: strin
   {
     label: 'pack pillar keyword RE dictionaries',
     re: /\b(WORKFLOW_RE|CONVO_RE|ABOUT_RE|KNOWLEDGE_RE)\b/,
-    files: ['src/services/learned-knowledge/LearnedKnowledgePlaneService.ts'],
+    files: ['src/domain/memory/learned-knowledge/LearnedKnowledgePlaneService.ts'],
   },
   {
     label: 'runtime maintenance free-text phrase packs',
@@ -42,20 +42,20 @@ const FORBIDDEN_HOTPATH_MARKERS: Array<{ label: string; re: RegExp; files: strin
   {
     label: 'UX router free-text feature phrase maps',
     re: /resuma o estado|link do PR|\b(resuma|mostre|me diga)\b.*kind\s*=/,
-    files: ['src/services/UserExperienceIntentRouter.ts'],
+    files: ['src/domain/gateway/application/UserExperienceIntentRouter.ts'],
   },
 ];
 
 const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string; re: RegExp }> }> = [
   {
-    file: 'src/services/UserExperienceIntentRouter.ts',
+    file: 'src/domain/gateway/application/UserExperienceIntentRouter.ts',
     markers: [
       { label: 'model-owned free text', re: /free-text-model-owned|model-owned/i },
       { label: 'no keyword scan comment or reason', re: /keyword/i },
     ],
   },
   {
-    file: 'src/services/learned-knowledge/LearnedKnowledgePlaneService.ts',
+    file: 'src/domain/memory/learned-knowledge/LearnedKnowledgePlaneService.ts',
     markers: [
       { label: 'equal pillar weights', re: /equalPillarWeights/ },
       { label: 'no keyword intent routing safety', re: /noKeywordIntentRouting:\s*true/ },
@@ -86,7 +86,7 @@ const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string;
     ],
   },
   {
-    file: 'src/presentation/cli//ZavorthCliRegistryExperience.ts',
+    file: 'src/presentation/cli/ZavorthCliRegistryExperience.ts',
     markers: [
       { label: 'explicit CLI profile tokens', re: /Explicit CLI profile tokens only|never free-text keyword/i },
     ],
@@ -108,7 +108,7 @@ const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string;
 /** Default EN product strings on critical free-text/approval paths (i18n via locale files only). */
 const EN_CRITICAL_FILES: Array<{ file: string; forbidden: RegExp; allowlist?: RegExp[] }> = [
   {
-    file: 'src/runtime/agent/UniversalApprovalIntentResolver.ts',
+    file: 'src/domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.ts',
     // Accented PT / common product PT leftovers in reason strings
     forbidden:
       /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]|\b(nao parece|Nenhum approval|Ha mais|Aprovado|Rejeitado|Confirmacao|Rejeicao resolvida|Approval resolvido)\b/,
@@ -122,19 +122,19 @@ const EN_CRITICAL_FILES: Array<{ file: string; forbidden: RegExp; allowlist?: Re
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]|\b(Lancar|intencao|pedido da run|Acoes de equipe|Sem intencao)\b/,
   },
   {
-    file: 'src/services/UserExperienceIntentRouter.ts',
+    file: 'src/domain/gateway/application/UserExperienceIntentRouter.ts',
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/,
   },
   {
-    file: 'src/services/learned-knowledge/LearnedKnowledgePlaneService.ts',
+    file: 'src/domain/memory/learned-knowledge/LearnedKnowledgePlaneService.ts',
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/,
   },
   {
-    file: 'src/services/learned-knowledge/LearnedKnowledgeAdvanced.ts',
+    file: 'src/domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.ts',
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/,
   },
   {
-    file: 'src/presentation/cli//ZavorthCliRegistryExperience.ts',
+    file: 'src/presentation/cli/ZavorthCliRegistryExperience.ts',
     forbidden: /neste runtime/,
   },
 ];

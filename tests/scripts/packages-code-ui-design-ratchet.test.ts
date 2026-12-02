@@ -17,10 +17,19 @@ const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 // Load ceilings from config file
 const UI_CONFIG = JSON.parse(
   fs.readFileSync(path.join(PROJECT_ROOT, 'config', 'packages-code-ui-design-system-ratchet.json'), 'utf8')
-) as { ceilings: Record<string, number>; scanDirs: string[] };
+) as {
+  ceilings: Record<string, number>;
+  scanDirs: string[];
+  exemptions?: Record<string, { reason: string; categories: string[] }>;
+};
 
 const UI_CEILINGS = UI_CONFIG.ceilings;
 const SCAN_DIRS = UI_CONFIG.scanDirs;
+const EXEMPTIONS = UI_CONFIG.exemptions ?? {};
+
+function isExempt(relPath: string, category: string): boolean {
+  return Boolean(EXEMPTIONS[relPath]?.categories.includes(category));
+}
 
 const EXTS = ['.ts', '.tsx', '.jsx', '.js'];
 
@@ -56,7 +65,7 @@ function scanFiles() {
         const lines = rawContent.split(/\r?\n/);
 
         // 1. Emoji check
-        if (UI_CEILINGS.emoji !== undefined) {
+        if (UI_CEILINGS.emoji !== undefined && !isExempt(relPath, 'emoji')) {
           for (let i = 0; i < lines.length; i++) {
             if (EMOJI_RE.test(lines[i])) {
               results.emoji.count++;
@@ -70,7 +79,7 @@ function scanFiles() {
         }
 
         // 2. Inline SVG check
-        if (UI_CEILINGS.svg !== undefined) {
+        if (UI_CEILINGS.svg !== undefined && !isExempt(relPath, 'svg')) {
           INLINE_SVG_RE.lastIndex = 0;
           let match;
           while ((match = INLINE_SVG_RE.exec(rawContent)) !== null) {
@@ -85,7 +94,7 @@ function scanFiles() {
         }
 
         // 3. Inline style color check
-        if (UI_CEILINGS.style !== undefined) {
+        if (UI_CEILINGS.style !== undefined && !isExempt(relPath, 'style')) {
           INLINE_STYLE_COLOR_RE.lastIndex = 0;
           let match;
           while ((match = INLINE_STYLE_COLOR_RE.exec(rawContent)) !== null) {
@@ -100,7 +109,7 @@ function scanFiles() {
         }
 
         // 4. Magic Tailwind classes check
-        if (UI_CEILINGS.tailwind !== undefined) {
+        if (UI_CEILINGS.tailwind !== undefined && !isExempt(relPath, 'tailwind')) {
           MAGIC_TW_RE.lastIndex = 0;
           let match;
           while ((match = MAGIC_TW_RE.exec(rawContent)) !== null) {

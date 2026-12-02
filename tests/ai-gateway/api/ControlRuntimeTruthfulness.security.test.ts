@@ -24,9 +24,8 @@ describe('Zavorth Control runtime truthfulness', () => {
 
   it('runs chat through Experience Core without synthetic mission ids or canned replies', () => {
     const chat = route('web', 'zavorthControl', 'chat-v1');
-    expect(chat).toContain('ensureExperienceAgentReady');
-    expect(chat).toContain('getExperienceCoreService().executeCommand');
-    expect(chat).toContain('requireControlAuth(request)');
+    expect(chat).toContain('askControlEngineExperience');
+    expect(chat).toContain('authorizeExperienceMutation(request, body)');
     expect(chat).not.toContain('mission-${Date.now()}');
     expect(chat).not.toContain('Velocity selected');
     expect(chat).not.toContain('Shield selected');
@@ -37,7 +36,7 @@ describe('Zavorth Control runtime truthfulness', () => {
     expect(actions).toContain('ProviderConnectionTestService.getInstance().testConnection');
     expect(actions).toContain('new ZavorthChannelActionService().execute');
     expect(actions).toContain('getExperienceCoreService().executeCommand');
-    expect(actions).toContain('requireControlAuth(request)');
+    expect(actions).toContain('authorizeExperienceMutation(request, body)');
     expect(actions).not.toContain('status: "recorded"');
     expect(actions).not.toContain('control-action-${Date.now()}');
   });
