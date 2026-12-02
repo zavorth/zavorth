@@ -1,68 +1,85 @@
-# Dockerfile — Zavorth Agent Root Container
+# syntax=docker/dockerfile:1
 #
-# Builds the Zavorth agent as a single container ("nascido em Docker").
-# O agent runtime (Node.js) roda dentro deste container. Todos os containers
-# filhos (sparks, browser, desktop sandbox) são gerenciados pelo CRM
-# (Container Runtime Manager) através de engines pluggables (Docker, Podman,
-# Firecracker, LocalJail, Wasm, RemoteSSH).
+# Zavorth — born-in-Docker (P8/S6). ONE canonical production image recipe.
 #
-# Escape hatch: este container é OPCIONAL. O mesmo código roda diretamente
-# no host via `npm install -g zavorth` + `zavorth start`. O CRM decide o
-# melhor engine em runtime — Docker nunca é obrigatório.
+# Shape (gated by ops/production/ProductionHardeningValidator):
+#   - hardened build: exactly what `npm run build` needs, nothing else
+#   - runtime: production artifacts + the declarative config the fail-closed
+#     boot reads from disk (config/ — the channel catalog aborts the boot
+#     when absent)
+#   - non-root DEDICATED user (zavorth, uid 10001, no shell)
+#   - dumb-init PID 1 + the production host supervisor (src/host.ts: worker
+#     heartbeat, crash-repair with backups) as the container command
+#   - healthcheck against the REAL route the runtime serves: /healthz
+#     (zavorth-control legacy route service), never a route that belongs
+#     to the separate Next.js ai-gateway surface
 #
-# Build:
-#   docker build -t zavorth/agent:latest .
-#
-# Run:
-#   docker run -d --name zavorth-agent --restart unless-stopped \
-#     -v ~/.zavorth:/home/zavorth/.zavorth:z \
-#     -e ZAVORTH_HOME=/home/zavorth/.zavorth \
-#     zavorth/agent:latest
+# Sibling sandbox boxes ("caixinhas irmãs") mount the host Docker socket
+# through the OPT-IN override deploy/docker-compose.sandbox.yml — never by
+# default: the socket is root-equivalent on the host.
 
-# =============================================================================
-# RUNTIME STAGE — imagem mínima para produção (roda TypeScript com tsx)
-# =============================================================================
+FROM node:22-bookworm-slim AS build
+
+WORKDIR /usr/src/app
+
+# Reproducible dependency install (the lockfile is REQUIRED and therefore
+# NOT excluded by .dockerignore).
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+
+# Exactly the build surface `npm run build` consumes:
+# runtime:build (tsc over src + devtools) + surfaces:check (reads
+# src surfaces through node_modules/typescript) + product:launchers:build
+# (tsconfig.ops.json over the ops scripts).
+COPY tsconfig.json tsconfig.ops.json ./
+COPY src ./src
+COPY devtools ./devtools
+COPY scripts/check-surface-syntax.mjs scripts/setup-v3.ts scripts/ops-go.ts scripts/ops-doctor.ts ./scripts/
+
+RUN npm run build && npm prune --omit=dev
+
+# ── Runtime ──────────────────────────────────────────────────────────────────
 FROM node:22-bookworm-slim AS runtime
 
-ENV DEBIAN_FRONTEND=noninteractive
-ENV NODE_ENV=production
-ENV ZAVORTH_HOME=/home/zavorth/.zavorth
-ENV NODE_OPTIONS="--max-old-space-size=4096"
+# dumb-init for proper PID 1 signal handling (SIGTERM, SIGINT) + the
+# dedicated non-root runtime user (no shell, no home writes outside /data).
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends dumb-init \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd -g 10001 zavorth \
+  && useradd -u 10001 -g zavorth -d /usr/src/app -s /usr/sbin/nologin zavorth
 
-# Instala dependências mínimas do sistema
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    curl \
-    dumb-init \
-    && rm -rf /var/lib/apt/lists/*
+WORKDIR /usr/src/app
 
-# Usuário não-root para o agente (princípio do menor privilégio)
-RUN groupadd -r zavorth && useradd -r -g zavorth -m -d /home/zavorth zavorth
+ENV NODE_ENV=production \
+    ZAVORTH_PROFILE=ops \
+    ZAVORTH_CAPABILITY_POLICY=ask-on-demand \
+    ZAVORTH_ALLOW_STARTUP_INSTALL=false
 
-WORKDIR /home/zavorth
+# Production artifacts only (owned by the runtime user — no root-owned files
+# inside the writable surface).
+COPY --from=build --chown=zavorth:zavorth /usr/src/app/package.json /usr/src/app/package-lock.json ./
+COPY --from=build --chown=zavorth:zavorth /usr/src/app/node_modules ./node_modules
+COPY --from=build --chown=zavorth:zavorth /usr/src/app/dist ./dist
 
-# Copia manifests e instala dependências de produção
-COPY package.json package-lock.json* ./
-RUN npm ci --only=production --ignore-scripts && npm cache clean --force
+# Declarative runtime assets: the boot reads config/ cwd-relative and is
+# fail-closed without the channel plugin catalog.
+COPY --from=build --chown=zavorth:zavorth /usr/src/app/config ./config
 
-# Copia código fonte
-COPY src/ ./src/
-COPY tsconfig.json ./
+# Persistent host-supervisor state (self-heal backups manifest etc.).
+VOLUME ["/usr/src/app/data", "/usr/src/app/tmp", "/usr/src/app/memory"]
 
-# Instala tsx globalmente para rodar TypeScript diretamente
-RUN npm install -g tsx
+EXPOSE 33333
 
-# Usuário não-root é dono da aplicação
-RUN chown -R zavorth:zavorth /home/zavorth
+# The runtime serves /healthz on the web console port (the real route —
+# verified in ZavorthControlLegacyRouteService).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:33333/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
+# Non-root, least privilege.
 USER zavorth
 
-# Health check: o CRM expõe health via ContainerRuntimeManager
-HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-    CMD node -e "require('./src/bootstrap/bootstrapRuntime.js')" || exit 1
-
-# dumb-init como PID 1 para tratamento correto de sinais
-ENTRYPOINT ["/usr/bin/dumb-init", "--"]
-
-# Comando padrão: inicia o runtime do Zavorth com tsx (roda TypeScript direto)
-CMD ["tsx", "src/bootstrap/bootstrapRuntime.js"]
+ENTRYPOINT ["dumb-init", "--"]
+# The production host supervisor (dist/src/host.js): forks the runtime worker
+# (dist/src/index.js), keeps the heartbeat, repairs crashes with backups.
+CMD ["node", "dist/src/host.js"]

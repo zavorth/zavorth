@@ -1,13 +1,13 @@
 [
   {
     "id": "filesystem",
-    "enabled": true,
+    "enabled": false,
     "transport": "stdio",
     "command": "npx.cmd",
     "args": [
       "-y",
       "@modelcontextprotocol/server-filesystem",
-      "C:\\DEV WORKSPACE\\Projetos\\Zavorth"
+      "${workspaceRoot}"
     ],
     "env": {},
     "allowedEnv": [

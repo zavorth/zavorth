@@ -263,8 +263,16 @@ function runGroup(group, timeoutMs, passThroughArgs) {
     .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
     .flatMap((entry) => ['--testPathIgnorePatterns', entry.replace(/\\/g, '/')]);
   const heavyGroupIds = new Set(['runtime-agent', 'platform', 'zavorth-control', 'domain-services', 'memory-bench']);
+  // Groups that repeatedly approached the heap ceiling under `--runInBand`.
+  // A single worker is still serial, but Jest recycles it between suites when
+  // the idle heap exceeds the limit, bounding cross-suite accumulation.
+  const memoryRecycledGroupIds = new Set(['platform', 'domain-services']);
   const isHeavy = heavyGroupIds.has(group.id);
-  const concurrencyArgs = isHeavy ? ['--runInBand'] : ['--maxWorkers=50%'];
+  const concurrencyArgs = isHeavy
+    ? memoryRecycledGroupIds.has(group.id)
+      ? ['--maxWorkers=1', '--workerIdleMemoryLimit=2048MB']
+      : ['--runInBand']
+    : ['--maxWorkers=50%'];
   const args = [
     jestBin,
     ...paths,

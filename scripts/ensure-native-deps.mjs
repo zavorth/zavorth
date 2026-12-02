@@ -24,6 +24,14 @@ const NATIVE_MODULES = [
       'node_modules/better-sqlite3/build/Debug/better_sqlite3.node',
     ],
   },
+  {
+    package: 'node-pty',
+    bindings: [
+      'node_modules/node-pty/build/Release/pty.node',
+      'node_modules/node-pty/build/Debug/pty.node',
+      `node_modules/node-pty/prebuilds/${process.platform}-${process.arch}/pty.node`,
+    ],
+  },
 ];
 
 function hasBinding(relativePaths) {
@@ -49,7 +57,7 @@ for (const module of NATIVE_MODULES) {
   if (result.status !== 0) {
     console.error(
       `[ensure-native-deps] ${module.package}: rebuild failed (exit ${result.status}). ` +
-        'Run "npm rebuild better-sqlite3" once the build tools are available.',
+        `Run "npm rebuild ${module.package}" once the build tools are available.`,
     );
     process.exitCode = 1;
     continue;

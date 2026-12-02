@@ -72,8 +72,8 @@ jobs:
 
       - name: Rebuild native modules
         run: |
-          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
-            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
 
       - name: Security tests
         run: npm run test:ci:security --silent
@@ -147,8 +147,8 @@ jobs:
 
       - name: Rebuild native modules
         run: |
-          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
-            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
 
       - name: Full grouped monorepo suite
         run: npm run test:ci --silent -- --timeout-ms=600000
@@ -180,8 +180,8 @@ jobs:
 
       - name: Rebuild native modules
         run: |
-          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
-            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
 
       - name: Install desktop test dependencies
         run: |
@@ -213,7 +213,7 @@ jobs:
   test-platform:
     name: Platform Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     needs: build
 
     steps:
@@ -235,8 +235,8 @@ jobs:
 
       - name: Rebuild native modules
         run: |
-          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
-            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
 
       - name: Platform tests
         run: npm run test:ci:platform --silent
