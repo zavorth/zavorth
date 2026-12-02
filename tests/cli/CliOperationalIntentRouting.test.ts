@@ -55,7 +55,7 @@ describe('CLI operational intent routing', () => {
     };
 
     const result = await executeCliUniversalAgentRuntime(
-      asPartial({ agentGateway, unifiedGateway }),
+      asPartial({ agentGateway, legacyUnifiedGateway: unifiedGateway }),
       'ola',
       createFlags(null),
       writer,
@@ -71,8 +71,8 @@ describe('CLI operational intent routing', () => {
           responsePath: 'fast-chat',
           shouldShowArtifactInChat: false,
         }),
-        unifiedGatewayAvailable: true,
-        unifiedGatewayBypassed: true,
+        legacyUnifiedGatewayAvailable: true,
+        legacyUnifiedGatewayBypassed: true,
       }),
     }));
     const rendered = output.join('\n');
@@ -98,7 +98,7 @@ describe('CLI operational intent routing', () => {
     const writer = { line: jest.fn(), error: jest.fn() };
 
     const result = await executeCliUniversalAgentRuntime(
-      asPartial({ agentGateway, unifiedGateway }),
+      asPartial({ agentGateway, legacyUnifiedGateway: unifiedGateway }),
       'ola',
       createFlags('task'),
       writer,
@@ -148,7 +148,7 @@ describe('CLI operational intent routing', () => {
     };
 
     const result = await executeCliUniversalAgentRuntime(
-      asPartial({ agentGateway, unifiedGateway }),
+      asPartial({ agentGateway, legacyUnifiedGateway: unifiedGateway }),
       'hello',
       createFlags(null),
       writer,

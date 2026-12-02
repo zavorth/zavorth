@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { CommandCompletionGenerator } from '../../../src/presentation/cli/completions/CommandCompletionGenerator.js';
-import { LazyCommandRegistry } from '../../../src/presentation/cli/descriptor/LazyCommandRegistry.js';
+import { LazyCommandRegistry } from '../../../src/presentation/cli/registry/LazyCommandRegistry.js';
 
 describe('CommandCompletionGenerator', () => {
   const registry = new LazyCommandRegistry();

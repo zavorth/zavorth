@@ -42,6 +42,7 @@ import {
 } from '../../domain/execution/infrastructure/agent/index.js';
 import { MemoryService } from '../../domain/memory/infrastructure/persistence/MemoryService.js';
 import { normalizeTerminalComposerInput } from './ZavorthCliTerminalComposer.js';
+import { isProviderOperation } from '../../domain/providers/application/services/ProviderOperationSelection.js';
 
 import { TaskLedgerService } from '../../domain/execution/application/TaskLedgerService.js';
 import { PermissionScopeLedgerService } from '../../domain/governance/application/services/PermissionScopeLedgerService.js';
@@ -630,6 +631,54 @@ export function parseZavorthCliFlags(argv: string[]): ZavorthCliFlags {
     if (token === '--workspace' && effectiveArgv[index + 1]) {
       flags.workspaceHint = String(effectiveArgv[index + 1]).trim() || null;
       index += 1;
+      continue;
+    }
+
+    const operationOverride = /^--(provider|model)-([a-z]+)(?:=(.*))?$/.exec(token);
+    if (operationOverride) {
+      const kind = operationOverride[1];
+      const operation = operationOverride[2];
+      if (!isProviderOperation(operation)) {
+        throw new Error(
+          `Unknown provider operation '${operation}' in '${token}'. ` +
+          'Expected one of: text, image, video, speech, transcription, music, embedding, search.',
+        );
+      }
+
+      const inlineValue = operationOverride[3];
+      const rawValue = inlineValue !== undefined ? inlineValue : effectiveArgv[index + 1];
+      const value = String(rawValue ?? '').trim();
+      if (!value || value.startsWith('--')) {
+        throw new Error(`--${kind}-${operation} requires a non-empty value.`);
+      }
+      if (inlineValue === undefined) {
+        index += 1;
+      }
+
+      const flagName = `--${kind}-${operation}`;
+      if (kind === 'provider') {
+        const overrides = flags.providerByOperation ?? {};
+        const existing = overrides[operation];
+        if (existing && existing.toLowerCase() !== value.toLowerCase()) {
+          throw new Error(
+            `Conflicting ${flagName} overrides: '${existing}' and '${value}'. ` +
+            'A session accepts a single provider per operation.',
+          );
+        }
+        overrides[operation] = value;
+        flags.providerByOperation = overrides;
+      } else {
+        const overrides = flags.modelByOperation ?? {};
+        const existing = overrides[operation];
+        if (existing && existing !== value) {
+          throw new Error(
+            `Conflicting ${flagName} overrides: '${existing}' and '${value}'. ` +
+            'A session accepts a single model per operation.',
+          );
+        }
+        overrides[operation] = value;
+        flags.modelByOperation = overrides;
+      }
       continue;
     }
 

@@ -1,6 +1,24 @@
 import { ZavorthCli } from '../../src/presentation/cli/ZavorthCli';
 
 describe('ZavorthCliDemoFlow Tests', () => {
+  let previousPluginOsTimeout: string | undefined;
+
+  beforeAll(() => {
+    // Boot wiring is what this flow exercises; keep the plugin-mesh soft wait
+    // short so a cold host does not spend the whole suite budget waiting on
+    // external readiness.
+    previousPluginOsTimeout = process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS;
+    process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS = '250';
+  });
+
+  afterAll(() => {
+    if (previousPluginOsTimeout === undefined) {
+      delete process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS;
+    } else {
+      process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS = previousPluginOsTimeout;
+    }
+  });
+
   it('verifies that CLI status output shows workspace, provider, and security details', async () => {
     const writes: string[] = [];
     const errors: string[] = [];

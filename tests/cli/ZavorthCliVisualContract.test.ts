@@ -11,7 +11,7 @@ import {
   formatOperationsCockpitSnapshot,
   formatOperatorBriefSnapshot,
 } from '../../src/presentation/cli/ZavorthCliNativeRenderers.runtime';
-import { formatCliOperationsCockpitSnapshot } from '../../src/cli/ZavorthCliOperationsCockpit';
+import { formatCliOperationsCockpitSnapshot } from '../../src/presentation/cli/ZavorthCliOperationsDashboard';
 import {
   formatZavorthOnboardBanner,
   formatZavorthOnboardNonInteractiveHint,
@@ -88,6 +88,24 @@ function makeAccessReport(ready: boolean): RuntimeOfficialAccessReport {
 }
 
 describe('Zavorth CLI visual anti-regression contract', () => {
+  let previousPluginOsTimeout: string | undefined;
+
+  beforeAll(() => {
+    // The REPL flow composes the default runtime, which waits on plugin mesh
+    // readiness. That wait is external and irrelevant to the visual contract;
+    // keep it short so the suite measures rendering, not plugin latency.
+    previousPluginOsTimeout = process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS;
+    process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS = '250';
+  });
+
+  afterAll(() => {
+    if (previousPluginOsTimeout === undefined) {
+      delete process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS;
+    } else {
+      process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS = previousPluginOsTimeout;
+    }
+  });
+
   it('keeps setup dry-run and JSON setup safe, redacted and side-effect free', () => {
     const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-setup-cli-'));
     const tsxCli = path.join(config.projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');

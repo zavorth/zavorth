@@ -1,11 +1,20 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import { executeZavorthCliCommand } from '../../../src/presentation/cli/ZavorthCliRegistry.js';
 import { globalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
 import { initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
 import { type UniversalCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/application/contracts/UniversalCommandContract.js';
-import { dispatchSharedSurfaceCommandPacks } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
+import {
+  dispatchSharedSurfaceBuiltinCommand,
+  dispatchSharedSurfaceCommandPacks,
+} from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
 import type { CliWriter, ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/presentation/cli/ZavorthCliContract.js';
 import type { IMessageContext } from '../../../src/contracts/core/IMessageBroker.js';
+
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('Dynamic Universal Command Routing (Omnichannel 3-in-1)', () => {
   const dummyFlags: ZavorthCliFlags = {
@@ -154,7 +163,51 @@ describe('Dynamic Universal Command Routing (Omnichannel 3-in-1)', () => {
       workflowGovernanceCommandPack: { maybeHandleCommand: async () => false },
     };
 
-    const handled = await dispatchSharedSurfaceCommandPacks(mockPacksContext);
+    // Pack dispatch does not own registry aliases. The builtin dispatch stage
+    // runs right after the packs in SharedSurfaceCommandService and reaches
+    // the universal registry, so dynamic commands work on every surface.
+    const packed = await dispatchSharedSurfaceCommandPacks(mockPacksContext);
+    expect(packed).toBe(false);
+
+    const handled = await dispatchSharedSurfaceBuiltinCommand(asPartial({
+      ctx: mockContext,
+      command: mockPacksContext.command,
+      runtimeDiagnostics: { writeSnapshot: () => ({}) },
+      presentationCommandPack: {
+        renderHelp: () => '',
+        handleCommandCatalog: async () => undefined,
+        handleStatus: async () => undefined,
+        formatSecurityMeshReply: async () => '',
+      },
+      desktopCommandPack: {
+        handleDoctor: jest.fn(),
+        handleProductMode: jest.fn(),
+        handleCompanion: jest.fn(),
+        handleWorkspace: jest.fn(),
+        handleProject: jest.fn(),
+      },
+      gatewayToolingCommandPack: {
+        handleModels: jest.fn(),
+        handleAIGateway: jest.fn(),
+        handleGateway: jest.fn(),
+        handleTools: jest.fn(),
+        handleHooks: jest.fn(),
+      },
+      codexRemoteCommandPack: { handle: jest.fn() },
+      zavorthBridgeMobileCommandPack: { handle: jest.fn() },
+      tenantGovernanceCommandPack: { handleTeams: jest.fn(), handleTenants: jest.fn() },
+      capabilityCommandPack: {
+        buildCapabilitiesReply: jest.fn(),
+        handleEnable: jest.fn(),
+        handleDisable: jest.fn(),
+      },
+      taskControlCommandPack: {
+        handleTaskApprovalCommand: jest.fn(),
+        handleTaskRejectionCommand: jest.fn(),
+        handleTaskUndoCommand: jest.fn(),
+      },
+    }));
+
     expect(handled).toBe(true);
     expect(replies.length).toBeGreaterThan(0);
     expect(replies[0]).toContain('activeProfile');

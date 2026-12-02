@@ -71,10 +71,11 @@ describe('Unified command terminal panels', () => {
     expect(panel).toContain('3. Scan this code to connect.');
     expect(result.data).toMatchObject({ channel: 'whatsapp', mode: 'pair' });
     expect(qrBlock).toMatchObject({ kind: 'qr', raw: 'zavorth://pair/whatsapp' });
-    // jest ESM cannot load the untransformed CJS qrcode package; the panel
-    // must degrade honestly to the placeholder. Real art on the production
-    // path (dist/tsx) is verified by the bin smoke, not in this unit test.
-    expect(panel).toContain('[QR CODE]');
+    // The terminal QR renderer is available in this runtime, so the panel must
+    // carry real art instead of the placeholder. The honest no-art degradation
+    // path stays covered by the dedicated placeholder test below.
+    expect(panel).toContain('█');
+    expect(panel).not.toContain('[QR CODE]');
     for (const line of lines) {
       expect(line).toHaveLength(80);
     }

@@ -47,13 +47,13 @@ async function compileCheck(writer: CliWriter): Promise<CliExecutionResult> {
   ];
 
   const lines = [
-    formatCliEventCard({ title: 'Compile Prerequisites IconCheck', tone: 'info' }),
+    formatCliEventCard({ title: 'Compile Prerequisites', tone: 'info' }),
     '',
   ];
 
   let allOk = true;
   for (const check of checks) {
-    const icon = check.ok ? '✓' : '✗';
+    const icon = check.ok ? '✅' : '❌';
     lines.push(`  ${icon} ${check.label}`);
     lines.push(`     ${check.detail}`);
     lines.push('');

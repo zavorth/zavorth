@@ -33,13 +33,14 @@ describe('Zavorth cron to Task Plane bridge', () => {
         'node -e "console.log(\\"token=abc\\")"',
         '--at',
         new Date(Date.now() - 1000).toISOString(),
+        '--legacy-cron',
       ],
     });
 
     const worker = await runZavorthLiveNamespaceCommand({
       projectRoot: root,
       command: 'cron',
-      args: ['worker', '--yes', '--task-plane', '--home', home, '--json'],
+      args: ['worker', '--yes', '--task-plane', '--home', home, '--json', '--legacy-cron'],
     });
     const payload = JSON.parse(worker.output);
     const cronRecords = JSON.parse(fs.readFileSync(path.join(root, '.zavorth', 'cron-jobs.json'), 'utf8'));
