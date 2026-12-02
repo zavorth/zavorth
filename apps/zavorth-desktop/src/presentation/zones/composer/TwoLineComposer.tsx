@@ -1915,7 +1915,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 <div
                   role="listbox"
                   data-testid="composer-slash-autocomplete"
-                  className="absolute bottom-full left-0 mb-2 z-50 w-[300px] max-w-full rounded-xl border border-zv-line/50 bg-zv-surface/90 backdrop-blur-xl p-1 shadow-zv-lg flex flex-col gap-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
+                  className="absolute bottom-full left-0 mb-2 z-50 w-[264px] max-w-full rounded-xl border border-zv-line/45 bg-zv-surface/95 backdrop-blur-xl p-1 shadow-zv-md flex flex-col gap-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
                 >
                   {slashMatches.map((cmd, idx) => {
                     const active = idx === slashIndex;
@@ -1930,9 +1930,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                           e.preventDefault();
                           executeInlineSlashCommand(cmd.id);
                         }}
-                        className={`flex items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-[12px] transition-colors cursor-pointer ${
+                        className={`flex items-center justify-between gap-2.5 rounded-lg px-2 py-1 text-left text-[11.5px] transition-colors cursor-pointer ${
                           active
-                            ? 'bg-zv-hover/80 text-zv-primary'
+                            ? 'bg-zv-hover/85 text-zv-primary'
                             : 'text-zv-secondary hover:bg-zv-hover/50 hover:text-zv-primary'
                         }`}
                       >

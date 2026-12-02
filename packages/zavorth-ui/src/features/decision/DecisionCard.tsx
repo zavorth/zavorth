@@ -5,6 +5,9 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconInfoCircle,
+  IconMessageReply,
+  IconShieldCheck,
+  IconTerminal2,
 } from '@tabler/icons-react';
 import { localeDirection, useLocale, useTranslator } from '../../i18n';
 
@@ -125,17 +128,8 @@ export interface DecisionCardProps {
   readonly className?: string;
 }
 
-function getStatusTextClass(
-  status: DecisionCardStatus,
-  riskLevel?: 'low' | 'medium' | 'high' | 'critical',
-): string {
+function getStatusTextClass(status: DecisionCardStatus): string {
   switch (status) {
-    case 'pending':
-      if (riskLevel === 'critical') return 'text-zv-danger';
-      if (riskLevel === 'high') return 'text-zv-warning';
-      return 'text-zv-muted';
-    case 'executing':
-      return 'text-zv-secondary';
     case 'approved':
     case 'completed':
       return 'text-zv-success';
@@ -144,6 +138,8 @@ function getStatusTextClass(
     case 'rejected':
     case 'failed':
       return 'text-zv-danger';
+    case 'pending':
+    case 'executing':
     case 'expired':
     case 'cancelled':
     default:
@@ -155,10 +151,10 @@ const PRIMARY_BTN_CLASS =
   'inline-flex h-7 items-center justify-center gap-1.5 rounded-lg bg-zv-inverse-surface px-3 text-[12px] font-medium text-zv-inverse transition-all duration-150 hover:bg-zv-inverse-surface-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer whitespace-nowrap';
 
 const SECONDARY_BTN_CLASS =
-  'inline-flex h-7 items-center justify-center gap-1.5 rounded-lg bg-zv-hover/55 px-2.5 text-[12px] font-medium text-zv-secondary transition-all duration-150 hover:bg-zv-hover hover:text-zv-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer whitespace-nowrap';
+  'inline-flex h-7 items-center justify-center gap-1.5 rounded-lg bg-zv-hover/65 px-2.5 text-[12px] font-medium text-zv-primary transition-all duration-150 hover:bg-zv-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer whitespace-nowrap';
 
 const GHOST_BTN_CLASS =
-  'inline-flex h-7 items-center justify-center gap-1 rounded-lg bg-transparent px-2 text-[11.5px] font-medium text-zv-muted transition-colors duration-150 hover:bg-zv-hover/60 hover:text-zv-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer whitespace-nowrap';
+  'inline-flex h-7 items-center justify-center gap-1.5 rounded-lg bg-transparent px-2 text-[11.5px] font-medium text-zv-secondary transition-colors duration-150 hover:bg-zv-hover/60 hover:text-zv-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer whitespace-nowrap';
 
 export const DecisionCard: React.FC<DecisionCardProps> = ({
   id,
@@ -220,9 +216,11 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   const [writeInOpenByQuestion, setWriteInOpenByQuestion] = useState<Record<string, boolean>>({});
   const [writeInByQuestion, setWriteInByQuestion] = useState<Record<string, string>>({});
   const [activeStepIndex, setActiveStepIndex] = useState(0);
+  const [stepDirection, setStepDirection] = useState<'forward' | 'back'>('forward');
 
   useEffect(() => {
     setActiveStepIndex(0);
+    setStepDirection('forward');
   }, [id]);
 
   useEffect(() => {
@@ -238,6 +236,12 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   const isMultiStep = isPending && hasCustomQuestions && totalQuestions > 1;
   const safeStepIndex = totalQuestions > 0 ? Math.min(activeStepIndex, totalQuestions - 1) : 0;
   const currentQuestion = questions?.[safeStepIndex];
+
+  const goToStep = (nextIndex: number): void => {
+    const clamped = Math.max(0, Math.min(totalQuestions - 1, nextIndex));
+    setStepDirection(clamped >= safeStepIndex ? 'forward' : 'back');
+    setActiveStepIndex(clamped);
+  };
 
   const isQuestionAnswered = (q: DecisionCardQuestion): boolean => {
     const selected = selectedByQuestion[q.id] ?? [];
@@ -282,7 +286,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
     if (!question.isMultiSelect) {
       setWriteInOpenByQuestion((prev) => ({ ...prev, [question.id]: false }));
       if (isMultiStep && safeStepIndex < totalQuestions - 1) {
-        setActiveStepIndex((prev) => Math.min(prev + 1, totalQuestions - 1));
+        goToStep(safeStepIndex + 1);
       }
     }
   };
@@ -326,19 +330,19 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
 
     if (isMultiStep && event.key === 'ArrowLeft' && safeStepIndex > 0) {
       event.preventDefault();
-      setActiveStepIndex((prev) => Math.max(0, prev - 1));
+      goToStep(safeStepIndex - 1);
       return;
     }
     if (isMultiStep && event.key === 'ArrowRight' && safeStepIndex < totalQuestions - 1) {
       event.preventDefault();
-      setActiveStepIndex((prev) => Math.min(totalQuestions - 1, prev + 1));
+      goToStep(safeStepIndex + 1);
       return;
     }
 
     if (event.key === 'Enter' && !target?.closest('button')) {
       if (isMultiStep && safeStepIndex < totalQuestions - 1 && isQuestionAnswered(currentQuestion)) {
         event.preventDefault();
-        setActiveStepIndex((prev) => Math.min(totalQuestions - 1, prev + 1));
+        goToStep(safeStepIndex + 1);
         return;
       }
       if (canSubmitCustomAnswers) {
@@ -387,6 +391,8 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       );
     });
 
+  const showRightStatus = !isPending || (!isMultiStep && riskLevel !== 'high' && riskLevel !== 'critical');
+
   return (
     <section
       ref={cardRef}
@@ -395,57 +401,68 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       aria-busy={busy}
       data-testid={testIds?.card ?? `decision-card-${id}`}
       onKeyDown={handleKeyDown}
-      className={`flex flex-col gap-2.5 rounded-2xl border border-zv-line/60 bg-zv-raised/90 px-4 py-3.5 text-[12.5px] text-zv-primary shadow-zv-lg backdrop-blur-xl transition-all duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150 ${className}`}
+      className={`flex flex-col gap-2.5 rounded-2xl border border-zv-line/65 bg-zv-surface/95 px-4 py-3 text-[12.5px] text-zv-primary shadow-zv-lg backdrop-blur-xl transition-all duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150 ${className}`}
     >
-      {/* Header: Calm hierarchy without nested boxes */}
+      {/* Header: OpenCode / Hermes style — subtle leading icon + crisp title + clean stepper */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <h4 className="m-0 min-w-0 break-words [overflow-wrap:anywhere] text-[13px] font-semibold tracking-tight leading-snug text-zv-primary">
-              {title}
-            </h4>
-            {badgeText ? (
-              <span className="font-mono text-[11px] text-zv-muted">
-                {badgeText}
-              </span>
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          {!hasCustomQuestions ? (
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-zv-sunken/80 text-zv-secondary"
+            >
+              {codeBlock ? <IconTerminal2 size={13} stroke={1.8} /> : <IconShieldCheck size={13} stroke={1.8} />}
+            </span>
+          ) : null}
+
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h4 className="m-0 min-w-0 break-words [overflow-wrap:anywhere] text-[13px] font-semibold tracking-tight leading-snug text-zv-primary">
+                {title}
+              </h4>
+              {badgeText ? (
+                <span className="font-mono text-[11px] text-zv-muted">
+                  {badgeText}
+                </span>
+              ) : null}
+            </div>
+            {description ? (
+              <p className="m-0 text-[12px] leading-relaxed text-zv-muted [overflow-wrap:anywhere]">
+                {description}
+              </p>
             ) : null}
           </div>
-          {description ? (
-            <p className="m-0 text-[12px] leading-relaxed text-zv-muted [overflow-wrap:anywhere]">
-              {description}
-            </p>
-          ) : null}
         </div>
 
-        {/* Right: Quiet stepper (< 1 / N >) OR clean minimal status */}
+        {/* Right: Multi-question stepper OR resolved status */}
         {isMultiStep ? (
           <div
-            className="inline-flex shrink-0 items-center gap-1"
+            className="inline-flex shrink-0 items-center gap-0.5"
             data-testid={`decision-stepper-${id}`}
           >
             <button
               type="button"
               disabled={safeStepIndex === 0 || busy}
-              onClick={() => setActiveStepIndex((prev) => Math.max(0, prev - 1))}
+              onClick={() => goToStep(safeStepIndex - 1)}
               aria-label={t('action.back')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
             >
               <IconChevronLeft size={14} stroke={1.8} />
             </button>
-            <span className="min-w-[28px] text-center font-mono text-[11px] tabular-nums text-zv-muted">
+            <span className="min-w-[26px] text-center font-mono text-[11px] tabular-nums text-zv-muted">
               {safeStepIndex + 1}/{totalQuestions}
             </span>
             <button
               type="button"
               disabled={safeStepIndex >= totalQuestions - 1 || busy}
-              onClick={() => setActiveStepIndex((prev) => Math.min(totalQuestions - 1, prev + 1))}
+              onClick={() => goToStep(safeStepIndex + 1)}
               aria-label={t('action.forward')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
             >
               <IconChevronRight size={14} stroke={1.8} />
             </button>
           </div>
-        ) : (
+        ) : showRightStatus ? (
           <span
             ref={statusRef}
             role="status"
@@ -453,28 +470,32 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             aria-atomic="true"
             tabIndex={-1}
             data-testid={testIds?.status ?? `decision-status-${id}`}
-            className={`shrink-0 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] ${getStatusTextClass(status, riskLevel)}`}
+            className={`shrink-0 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] ${getStatusTextClass(status)}`}
           >
             {statusLabel}
           </span>
-        )}
+        ) : null}
       </div>
 
-      {/* 1px hairline step progress for multi-question flows */}
+      {/* Stepped Question Pills / Progress Bar (clickable steps) */}
       {isMultiStep ? (
-        <div className="flex items-center gap-1" aria-hidden="true">
+        <div className="flex items-center gap-1.5" role="tablist" aria-label={title}>
           {questions!.map((q, idx) => {
             const answered = isQuestionAnswered(q);
             const active = idx === safeStepIndex;
             return (
-              <div
+              <button
                 key={q.id}
-                className={`h-px flex-1 rounded-full transition-all duration-200 ${
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => goToStep(idx)}
+                className={`h-[3px] flex-1 rounded-full transition-all duration-200 cursor-pointer ${
                   active
                     ? 'bg-zv-primary'
                     : answered
-                      ? 'bg-zv-secondary/60'
-                      : 'bg-zv-line/50'
+                      ? 'bg-zv-secondary/70 hover:bg-zv-secondary'
+                      : 'bg-zv-line/60 hover:bg-zv-line-strong'
                 }`}
               />
             );
@@ -502,9 +523,9 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
         </div>
       ) : null}
 
-      {/* Borderless tonal Command / Diff surface */}
+      {/* Command / Diff block */}
       {codeBlock ? (
-        <div className="overflow-x-auto rounded-xl bg-zv-sunken/70 px-3 py-2 font-mono text-[11.5px] select-text">
+        <div className="overflow-x-auto rounded-xl bg-zv-sunken/75 px-3 py-2 font-mono text-[11.5px] select-text">
           {isDiffBlock ? (
             renderCodeLines(codeBlock)
           ) : (
@@ -518,11 +539,13 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
         </div>
       ) : null}
 
-      {/* Clean Option List (borderless rows, quiet keycaps) */}
+      {/* OpenCode-style Option List with Radio/Checkbox Marks + Right Keycaps */}
       {isPending && hasCustomQuestions && currentQuestion ? (
         <div
           key={currentQuestion.id}
-          className="flex flex-col gap-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-150"
+          className={`flex flex-col gap-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 ${
+            stepDirection === 'forward' ? 'motion-safe:slide-in-from-right-2' : 'motion-safe:slide-in-from-left-2'
+          }`}
         >
           {(isMultiStep || currentQuestion.question.trim() !== title.trim()) ? (
             <div className="pb-1 text-[12.5px] font-medium text-zv-primary [overflow-wrap:anywhere]">
@@ -541,22 +564,32 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
                 aria-pressed={isSelected}
                 aria-keyshortcuts={String(idx + 1)}
                 onClick={() => toggleOption(currentQuestion, opt.id)}
-                className={`group flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-start transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`group flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-start transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
                   isSelected
                     ? 'bg-zv-hover/90 text-zv-primary'
                     : 'bg-transparent text-zv-secondary hover:bg-zv-hover/55 hover:text-zv-primary'
                 }`}
               >
+                {/* Radio / Checkbox mark (OpenCode style) */}
                 <span
                   aria-hidden="true"
-                  className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[10.5px] font-mono transition-colors duration-150 ${
+                  className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center transition-all duration-150 ${
+                    currentQuestion.isMultiSelect ? 'rounded-[4px]' : 'rounded-full'
+                  } ${
                     isSelected
-                      ? 'bg-zv-inverse-surface text-zv-inverse font-semibold'
-                      : 'text-zv-muted group-hover:text-zv-primary'
+                      ? 'bg-zv-inverse-surface text-zv-inverse'
+                      : 'border border-zv-line-strong/80 bg-transparent group-hover:border-zv-primary/60'
                   }`}
                 >
-                  {isSelected ? <IconCheck size={11} stroke={2.5} /> : idx + 1}
+                  {isSelected ? (
+                    currentQuestion.isMultiSelect ? (
+                      <IconCheck size={11} stroke={2.5} />
+                    ) : (
+                      <span className="h-1.5 w-1.5 rounded-full bg-zv-inverse" />
+                    )
+                  ) : null}
                 </span>
+
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline gap-1.5 text-[12.5px] font-medium leading-snug [overflow-wrap:anywhere]">
                     <span>{opt.label}</span>
@@ -572,6 +605,14 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
                     </span>
                   ) : null}
                 </span>
+
+                {/* Right-aligned subtle keybind hint */}
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 font-mono text-[10.5px] text-zv-muted/70 opacity-60 transition-opacity group-hover:opacity-100"
+                >
+                  {idx + 1}
+                </span>
               </button>
             );
           })}
@@ -579,12 +620,12 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
           {/* Option N: Custom write-in */}
           {currentQuestion.allowWriteIn ? (
             writeInOpenByQuestion[currentQuestion.id] ? (
-              <div className="flex items-start gap-2.5 rounded-xl bg-zv-sunken/70 px-2.5 py-2 transition-all duration-150">
+              <div className="flex items-start gap-2.5 rounded-xl bg-zv-sunken/75 px-2.5 py-2 transition-all duration-150">
                 <span
                   aria-hidden="true"
-                  className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-zv-inverse-surface text-[10.5px] font-mono font-semibold text-zv-inverse"
+                  className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-zv-inverse-surface text-zv-inverse"
                 >
-                  {currentQuestion.options.length + 1}
+                  <span className="h-1.5 w-1.5 rounded-full bg-zv-inverse" />
                 </span>
                 <textarea
                   rows={1}
@@ -602,7 +643,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
                       if (isMultiStep && safeStepIndex < totalQuestions - 1 && isQuestionAnswered(currentQuestion)) {
-                        setActiveStepIndex((prev) => Math.min(totalQuestions - 1, prev + 1));
+                        goToStep(safeStepIndex + 1);
                       } else if (canSubmitCustomAnswers) {
                         handleSubmitQuestions();
                       }
@@ -626,14 +667,18 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-[10.5px] font-mono text-zv-muted group-hover:text-zv-primary"
-                >
-                  {currentQuestion.options.length + 1}
-                </span>
+                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-zv-line-strong/70 group-hover:border-zv-primary/60"
+                />
                 <span className="min-w-0 flex-1 text-[12px] [overflow-wrap:anywhere]">
                   {currentQuestion.writeInPlaceholder ??
                     feedbackPlaceholder ??
                     t('approval.adjustInstructions')}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 font-mono text-[10.5px] text-zv-muted/70 opacity-60 transition-opacity group-hover:opacity-100"
+                >
+                  {currentQuestion.options.length + 1}
                 </span>
               </button>
             )
@@ -748,13 +793,13 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
         </div>
       ) : null}
 
-      {/* Airy Footer: Borderless scope pills + ghost instruction on left, clean actions on right */}
+      {/* Clean Footer: Clearly clickable reply chip + Scope selector on left, Primary actions on right */}
       {isPending && !isFeedbackOpen ? (
         <div
           data-testid={testIds?.actions ?? `decision-actions-${id}`}
           className="flex flex-wrap items-center justify-between gap-2 pt-0.5"
         >
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {!hasCustomQuestions && scopeOptions && scopeOptions.length > 1 && onScopeChange ? (
               <div
                 role="radiogroup"
@@ -787,12 +832,13 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             {!hasCustomQuestions && onFeedback ? (
               <button
                 type="button"
-                className={GHOST_BTN_CLASS}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-zv-line/60 bg-zv-sunken/40 px-2.5 text-[11.5px] font-medium text-zv-secondary transition-colors duration-150 hover:border-zv-line-strong hover:bg-zv-hover/65 hover:text-zv-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
                 disabled={busy}
                 title={feedbackHint}
                 onClick={() => setIsFeedbackOpen(true)}
               >
-                {feedbackLabel ?? t('approval.adjustInstructions')}
+                <IconMessageReply size={12} stroke={1.8} aria-hidden="true" />
+                <span>{feedbackLabel ?? t('approval.adjustInstructions')}</span>
               </button>
             ) : null}
 
@@ -834,7 +880,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
                     type="button"
                     className={PRIMARY_BTN_CLASS}
                     disabled={!currentQuestion || !isQuestionAnswered(currentQuestion) || busy}
-                    onClick={() => setActiveStepIndex((prev) => Math.min(totalQuestions - 1, prev + 1))}
+                    onClick={() => goToStep(safeStepIndex + 1)}
                   >
                     <span>{t('action.forward')}</span>
                     <IconChevronRight size={13} stroke={2} aria-hidden="true" />
