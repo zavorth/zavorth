@@ -1915,7 +1915,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 <div
                   role="listbox"
                   data-testid="composer-slash-autocomplete"
-                  className="absolute bottom-full left-0 right-0 mb-2 z-50 rounded-2xl border border-zv-line/80 bg-zv-surface/95 backdrop-blur-xl p-1.5 shadow-zv-xl flex flex-col gap-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
+                  className="absolute bottom-full left-0 mb-2 z-50 w-[300px] max-w-full rounded-xl border border-zv-line/50 bg-zv-surface/90 backdrop-blur-xl p-1 shadow-zv-lg flex flex-col gap-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
                 >
                   {slashMatches.map((cmd, idx) => {
                     const active = idx === slashIndex;
@@ -1930,13 +1930,13 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                           e.preventDefault();
                           executeInlineSlashCommand(cmd.id);
                         }}
-                        className={`flex items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-left text-[12px] transition-colors cursor-pointer ${
+                        className={`flex items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-[12px] transition-colors cursor-pointer ${
                           active
-                            ? 'bg-zv-hover text-zv-primary'
-                            : 'text-zv-secondary hover:bg-zv-hover/60 hover:text-zv-primary'
+                            ? 'bg-zv-hover/80 text-zv-primary'
+                            : 'text-zv-secondary hover:bg-zv-hover/50 hover:text-zv-primary'
                         }`}
                       >
-                        <span className="font-mono font-medium text-zv-primary">{cmd.id}</span>
+                        <span className="font-mono text-[11.5px] font-medium text-zv-primary shrink-0">{cmd.id}</span>
                         <span className="text-[11px] text-zv-muted truncate">{cmd.description}</span>
                       </button>
                     );
