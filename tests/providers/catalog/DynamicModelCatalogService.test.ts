@@ -1,11 +1,63 @@
-import { describe, it, expect } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { DynamicModelCatalogService } from '../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
+import { writeModelCatalogCache } from '../../../src/domain/providers/catalog/modelCatalogCacheEnvelope.js';
+import type { ModelCatalogSource } from '../../../src/domain/providers/catalog/ModelCatalogSource.js';
 import { DynamicCostEstimator } from '../../../src/domain/governance/pricing/DynamicCostEstimator.js';
 
+/**
+ * The service is the catalog's reader: these tests ship their own cache file
+ * instead of depending on the developer machine's ~/.cache/zavorth catalog.
+ */
+const FIXTURE_PROVIDERS = {
+  anthropic: {
+    id: 'anthropic',
+    name: 'Anthropic',
+    models: {
+      'claude-3-7-sonnet-20250219': {
+        id: 'claude-3-7-sonnet-20250219',
+        name: 'Claude 3.7 Sonnet',
+        reasoning: true,
+        limit: { context: 200_000, output: 8_192 },
+        cost: { input: 3, output: 15, cache_read: 0.3 },
+      },
+    },
+  },
+  openai: {
+    id: 'openai',
+    name: 'OpenAI',
+    models: {
+      'gpt-4o': {
+        id: 'gpt-4o',
+        name: 'GPT-4o',
+        limit: { context: 128_000, output: 16_384 },
+        cost: { input: 2.5, output: 10 },
+      },
+    },
+  },
+};
+
 describe('DynamicModelCatalogService', () => {
+  let fixtureDir: string;
+
+  beforeEach(() => {
+    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-catalog-fixture-'));
+    const cachePath = path.join(fixtureDir, 'models.json');
+    fs.writeFileSync(cachePath, writeModelCatalogCache(FIXTURE_PROVIDERS), 'utf8');
+    jest
+      .spyOn(DynamicModelCatalogService, 'getCachePaths')
+      .mockReturnValue([cachePath]);
+    DynamicModelCatalogService.invalidateCache();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    DynamicModelCatalogService.invalidateCache();
+    fs.rmSync(fixtureDir, { recursive: true, force: true });
+  });
+
   it('should load catalog and return providers', () => {
     const providers = DynamicModelCatalogService.getAllProviders();
     expect(providers.length).toBeGreaterThan(0);

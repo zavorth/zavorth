@@ -258,7 +258,7 @@ export class ProviderFactory {
     const isFirstClass = provider.runtimeSupported;
     const adapterKind = isFirstClass && provider.id !== 'ollama' ? (provider.openaiCompatible ? 'openai_compatible' : 'bespoke') : provider.protocol;
 
-    const dynamicProvider = DynamicModelCatalogService.getProvider(provider.id);
+    const dynamicProvider = this.getDynamicProviderOrNull(provider.id);
     const envKey = dynamicProvider?.env?.[0] || provider.envKey;
     const apiKey = (envKey ? process.env[envKey] : undefined) || process.env[provider.envKey];
 
@@ -305,7 +305,7 @@ export class ProviderFactory {
       throw new Error(`Provider ${target.providerName} cannot be used as a chat model`);
     }
 
-    const dynamicProvider = DynamicModelCatalogService.getProvider(entry.id);
+    const dynamicProvider = this.getDynamicProviderOrNull(entry.id);
     const envKey = dynamicProvider?.env?.[0] || entry.envKey;
     const apiKey = target.apiKey || (envKey ? process.env[envKey] : '') || process.env[entry.envKey] || '';
 
@@ -317,6 +317,19 @@ export class ProviderFactory {
       requestedModelName: target.modelName,
       pluginCapabilities: getProviderPlugin(entry.id)?.metadata.capabilities,
     });
+  }
+
+  /**
+   * The dynamic catalog enriches a registered provider (env keys, metadata);
+   * it is not a runtime precondition. A missing or unreadable cache must not
+   * make a statically registered provider look unsupported.
+   */
+  private static getDynamicProviderOrNull(providerId: string): ReturnType<typeof DynamicModelCatalogService.getProvider> {
+    try {
+      return DynamicModelCatalogService.getProvider(providerId);
+    } catch {
+      return null;
+    }
   }
 
   private static getBaseUrl(entry: ProviderCatalogEntry): string | undefined {

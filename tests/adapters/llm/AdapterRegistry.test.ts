@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import { AdapterRegistry } from '../../../src/domain/providers/infrastructure/adapters/AdapterRegistry.js';
+import { DynamicModelCatalogService } from '../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
 import type { LLMAdapter, ChatMessage, CompletionOptions, CompletionResult, StreamChunk, ModelMetadata } from '../../../src/domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 
 class MockTestAdapter implements LLMAdapter {
@@ -78,5 +79,41 @@ describe('AdapterRegistry (Universal Agnostic LLM Registry)', () => {
 
     expect(registry.resolveAdapterForModel('claude-sonnet-model')?.id).toBe('openai-compatible');
     expect(registry.resolveAdapterForModel('gemini-2-flash')?.id).toBe('openai-compatible');
+  });
+
+  it('falls back to the generic adapter when the catalog cannot be read', () => {
+    const openai = new MockTestAdapter('openai', 'OpenAI Engine');
+    const generic = new MockTestAdapter('openai-compatible', 'OpenAI Compatible');
+    registry.register(openai);
+    registry.register(generic);
+
+    const findModel = jest
+      .spyOn(DynamicModelCatalogService, 'findModel')
+      .mockImplementation(() => {
+        throw new Error('Model catalog is empty: no models.json cache found.');
+      });
+
+    try {
+      expect(registry.resolveAdapterForModel('gpt-4o')).toBe(generic);
+    } finally {
+      findModel.mockRestore();
+    }
+  });
+
+  it('falls back to the registered default when the catalog throws and no generic adapter exists', () => {
+    const custom = new MockTestAdapter('custom-runtime', 'Custom Runtime');
+    registry.register(custom, true);
+
+    const findModel = jest
+      .spyOn(DynamicModelCatalogService, 'findModel')
+      .mockImplementation(() => {
+        throw new Error('Model catalog is empty: no models.json cache found.');
+      });
+
+    try {
+      expect(registry.resolveAdapterForModel('unknown-model')).toBe(custom);
+    } finally {
+      findModel.mockRestore();
+    }
   });
 });

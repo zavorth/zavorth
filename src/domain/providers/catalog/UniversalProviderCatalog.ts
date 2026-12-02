@@ -124,6 +124,16 @@ export function findCatalogProvider(identifier: string): ProviderCatalogEntry | 
   ) ?? null;
 }
 
+function catalogEnvKeys(providerId: string): string[] {
+  // The dynamic catalog enriches credential detection; a missing cache must
+  // not make provider availability checks throw.
+  try {
+    return DynamicModelCatalogService.getProvider(providerId)?.env || [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Data-driven check if a provider is configured and available in runtime.
  */
@@ -161,7 +171,7 @@ export function isProviderConfigured(providerIdentifier: string): boolean {
   const candidateKeys = [
     ...(entry?.envKeys || []),
     ...(entry?.envKey ? [entry.envKey] : []),
-    ...(DynamicModelCatalogService.getProvider(normalized)?.env || []),
+    ...catalogEnvKeys(normalized),
     `${normalized.replace(/[^a-z0-9]+/g, '_').toUpperCase()}_API_KEY`,
   ];
 
@@ -201,10 +211,17 @@ export function resolveProviderDefaultModel(providerIdentifier: string): string 
     return selected.winner.modelId;
   }
 
-  const dynamicProvider = DynamicModelCatalogService.getProvider(normalized);
-  if (dynamicProvider && dynamicProvider.models) {
-    const firstModel = Object.keys(dynamicProvider.models)[0];
-    if (firstModel) return firstModel;
+  // Catalog lookup is enrichment, not a precondition: a missing or unreadable
+  // model cache degrades to "no default known" instead of breaking provider
+  // detection and the LLM request path.
+  try {
+    const dynamicProvider = DynamicModelCatalogService.getProvider(normalized);
+    if (dynamicProvider && dynamicProvider.models) {
+      const firstModel = Object.keys(dynamicProvider.models)[0];
+      if (firstModel) return firstModel;
+    }
+  } catch {
+    return '';
   }
 
   return '';
