@@ -5,6 +5,19 @@ import { ToolExposurePolicy } from '../../src/domain/execution/infrastructure/ag
 import { initializeBuiltinCommands } from '../../src/domain/execution/infrastructure/commands/index.js';
 
 describe('ToolSearch Real Runtime Loop Integration (No Mocks)', () => {
+  const previousPluginOsRuntime = process.env.ZAVORTH_PLUGIN_OS_RUNTIME;
+
+  beforeAll(() => {
+    // This suite exercises tool registry/execution only; keep the background
+    // plugin-OS bootstrap from outliving the test environment.
+    process.env.ZAVORTH_PLUGIN_OS_RUNTIME = '0';
+  });
+
+  afterAll(() => {
+    if (previousPluginOsRuntime === undefined) delete process.env.ZAVORTH_PLUGIN_OS_RUNTIME;
+    else process.env.ZAVORTH_PLUGIN_OS_RUNTIME = previousPluginOsRuntime;
+  });
+
   it('boots the official ToolRuntime and verifies tool_search is registered in the live registry and Ring Zero safe profile', () => {
     initializeBuiltinCommands();
     const logRepo = new LogRepository();

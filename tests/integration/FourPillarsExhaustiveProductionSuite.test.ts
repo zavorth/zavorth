@@ -39,6 +39,10 @@ import { ZavorthMemoryConsolidator } from '../../src/domain/memory/application/Z
 import { BackgroundSubAgentSpawner } from '../../src/domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
 
 describe('Four Pillars Exhaustive Production Integration Suite', () => {
+  // Sandbox validation and real runtime boots exceed Jest's 20s default when
+  // the suite runs in-band with the rest of the integration group.
+  jest.setTimeout(60_000);
+
   beforeEach(() => {
     resetSystemLifecycleBus();
     ServiceRegistry.resetForTests();
