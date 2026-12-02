@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator, type MessageKey } from '@zavorth/ui';
+import { useLocale, useTranslator, type MessageKey } from '@zavorth/ui';
 import {
   IconDeviceDesktop,
   IconFolder,
@@ -56,6 +56,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
   onReviewChanges,
 }) => {
   const t = useTranslator();
+  const locale = useLocale();
   const telemetry = useStore($activeReasoningTelemetry);
   const summary = useStore($sessionCumulativeSummary);
   const contextProjections = useStore($currentContextProjections);
@@ -241,7 +242,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
               <div className="flex justify-between items-baseline">
                 <span className="text-zv-muted">{t('common.tokenCount')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">
-                  {hasGatewayUsage ? totalTokens.toLocaleString('en-US') : formatTokens(totalTokens)}
+                  {hasGatewayUsage ? totalTokens.toLocaleString(locale) : formatTokens(totalTokens)}
                 </span>
               </div>
               <div className="flex justify-between items-baseline">

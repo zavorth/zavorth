@@ -80,12 +80,15 @@ describe('ZavorthCliVoiceCommand', () => {
     expect(lines.join('\n')).toContain('accepted');
   });
 
-  it('handles voice doctor', async () => {
+  it('no longer exposes voice doctor (voice checks live in the unified doctor)', async () => {
     const { params, lines } = createParams('voice', 'doctor');
     const result = await handleZavorthCliVoiceCommand(params);
+
+    // The doctor case was removed: it falls through to help instead.
     expect(result).toBeTruthy();
-    expect(result!.handled).toBe(true);
-    expect(lines.join('\n')).toContain('Voice Doctor');
+    expect(result!.ok).toBe(true);
+    expect(lines.join('\n')).toContain('Subcommands');
+    expect(lines.join('\n')).not.toContain('Voice Doctor');
   });
 
   it('handles unknown subcommand with help', async () => {

@@ -60,7 +60,8 @@ describe('Chat Feature Components', () => {
       expect(view.container.textContent).toContain('Run schema migration');
       expect(view.container.textContent).toContain('npm run migrate:database');
       expect(view.container.textContent).toContain('Alters production SQLite tables in place');
-      expect(view.container.textContent).toContain('High impact operation');
+      expect(view.container.textContent).toContain('Go');
+      expect(view.container.textContent).toContain('Deny');
 
       const goBtn = view.container.querySelector('button[title*="Approve"]');
       expect(goBtn).toBeTruthy();

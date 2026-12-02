@@ -1,13 +1,12 @@
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
 import { formatCliEventCard, formatCliSuccessEventCard } from './ZavorthCliEventCards.js';
-import { getLocalVoiceTTS, LocalVoiceTTS } from '../../domain/channels/voice/LocalVoiceTTS.js';
+import { getLocalVoiceTTS } from '../../domain/channels/voice/LocalVoiceTTS.js';
 import { LocalVoiceDictation } from '../../domain/channels/voice/LocalVoiceDictation.js';
 import { VoiceConsentService } from '../../domain/channels/voice/VoiceConsentService.js';
 import { VoiceStatusService } from '../../domain/channels/voice/VoiceStatusService.js';
 import { VoiceWakeRuntimeService } from '../../domain/channels/application/VoiceWakeRuntimeService.js';
 import { runZavorthCliVoiceDuplexLive } from './voice/ZavorthCliVoiceDuplexLive.js';
 import path from 'node:path';
-import fs from 'node:fs';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { loadVoiceYaml } from '../../shared/config/voiceGate.js';
 import { yamlFirst } from '../../shared/config/yamlPrecedence.js';
@@ -33,7 +32,6 @@ type VoiceCommandParams = {
  *   arm           — Arm wake word detector
  *   disarm        — Disarm wake word detector
  *   consent       — Show/accept voice privacy consent
- *   doctor        — Check prerequisites (Whisper binary, model, mic, TTS)
  */
 export async function handleZavorthCliVoiceCommand(
   params: VoiceCommandParams,
@@ -78,8 +76,6 @@ export async function handleZavorthCliVoiceCommand(
       return voiceDisarm(writer);
     case 'consent':
       return voiceConsent(subArgs, writer);
-    case 'doctor':
-      return voiceDoctor(writer);
     default:
       return voiceHelp(writer);
   }
@@ -238,65 +234,6 @@ async function voiceConsent(subArgs: string, writer: CliWriter): Promise<CliExec
   return { ok: true, handled: true, output: lines, error: null };
 }
 
-async function voiceDoctor(writer: CliWriter): Promise<CliExecutionResult> {
-  const tts = getLocalVoiceTTS();
-  const voiceYaml = loadVoiceYaml();
-  const whisperBinary = voiceYaml.whisperBinary || envString('ZAVORTH_WHISPER_BINARY') || null;
-  const whisperModel = voiceYaml.whisperModelPath || envString('ZAVORTH_WHISPER_MODEL_PATH') || path.join(process.cwd(), 'models', 'whisper', 'ggml-tiny.bin');
-  const micCommand = voiceYaml.micCommand || envString('ZAVORTH_VOICE_MIC_COMMAND') || null;
-
-  const checks = [
-    {
-      label: 'TTS Output',
-      ok: tts.isAvailable(),
-      detail: tts.isAvailable() ? `Available via ${tts.getToolName()}` : 'No TTS tool found. macOS: say, Windows: System.Speech, Linux: espeak',
-    },
-    {
-      label: 'Whisper Binary',
-      ok: whisperBinary ? fs.existsSync(whisperBinary) : false,
-      detail: whisperBinary
-        ? fs.existsSync(whisperBinary) ? `Found: ${whisperBinary}`
-          : `Not found: ${whisperBinary}`
-        : 'Set ZAVORTH_WHISPER_BINARY to your whisper.cpp binary path',
-    },
-    {
-      label: 'Whisper Model',
-      ok: fs.existsSync(whisperModel),
-      detail: fs.existsSync(whisperModel) ? `Found: ${whisperModel}`
-        : `Not found: ${whisperModel} — download from https://huggingface.co/ggerganov/whisper.cpp`,
-    },
-    {
-      label: 'Microphone Command',
-      ok: !!micCommand,
-      detail: micCommand ? `Configured: ${micCommand}`
-        : 'Set ZAVORTH_VOICE_MIC_COMMAND for continuous listening',
-    },
-  ];
-
-  const lines = [
-    formatCliEventCard({ title: 'Voice Doctor', tone: 'info' }),
-    '',
-  ];
-
-  let allOk = true;
-  for (const check of checks) {
-    const icon = check.ok ? '✅' : '❌';
-    lines.push(`  ${icon} ${check.label}`);
-    lines.push(`     ${check.detail}`);
-    lines.push('');
-    if (!check.ok) allOk = false;
-  }
-
-  if (allOk) {
-    lines.push(formatCliSuccessEventCard({ title: 'All voice prerequisites satisfied.' }));
-  } else {
-    lines.push(formatCliEventCard({ title: 'Some voice features are not available. See details above.', tone: 'warning' }));
-  }
-
-  writer.line(lines.join('\n'));
-  return { ok: allOk, handled: true, output: lines, error: allOk ? null : 'Some checks failed.' };
-}
-
 async function voiceHelp(writer: CliWriter): Promise<CliExecutionResult> {
   const lines = [
     formatCliEventCard({ title: 'Zavorth Voice & Live Mode', tone: 'info' }),
@@ -313,7 +250,6 @@ async function voiceHelp(writer: CliWriter): Promise<CliExecutionResult> {
     '    arm           — Arm wake word detector (--ttl <seconds>)',
     '    disarm        — Disarm wake word detector',
     '    consent       — Voice privacy consent (accept | revoke)',
-    '    doctor        — Check voice prerequisites',
     '',
     '  Environment variables:',
     '    ZAVORTH_WHISPER_BINARY       Path to whisper.cpp binary',

@@ -1353,7 +1353,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       const recognition = new RecognitionCtor();
       recognition.continuous = true;
       recognition.interimResults = false;
-      recognition.lang = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-US';
+      recognition.lang = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en';
 
       recognition.onresult = (event) => {
         const chunks: string[] = [];

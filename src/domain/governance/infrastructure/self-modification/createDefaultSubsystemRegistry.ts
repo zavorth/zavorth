@@ -11,6 +11,13 @@ import { ChannelTransportSubsystem } from '../../../channels/application/transpo
 import { DocumentSubsystem } from '../../../documents/application/DocumentSubsystem.js';
 import { WikiSubsystem } from '../../../memory/application/WikiSubsystem.js';
 import { DesktopIslandSubsystem } from '../../../surface/experience/DesktopIslandSubsystem.js';
+import { VoiceConsentService } from '../../../channels/voice/VoiceConsentService.js';
+import { VoiceDictationSubsystem } from '../../../channels/voice/VoiceDictationSubsystem.js';
+import { VoiceHotkeyService } from '../../../channels/voice/VoiceHotkeyService.js';
+import { createVoiceConsentFileStorage } from '../../../channels/infrastructure/adapters/voice/VoiceConsentFileStorage.js';
+import { VoiceDictationReadinessService } from '../../../channels/infrastructure/adapters/voice/VoiceDictationReadinessService.js';
+import { createVoiceHotkeyFileStorage } from '../../../channels/infrastructure/adapters/voice/VoiceHotkeyFileStorage.js';
+import { VOICE_DICTATION_OPERATOR_ID } from '../../../../contracts/voice/VoiceDictationContract.js';
 import type { TaskRouteService } from '../../../providers/infrastructure/llm/TaskRouteService.js';
 import {
   ModelPricingSubsystem,
@@ -26,6 +33,7 @@ export function createDefaultSubsystemRegistry(options?: {
   trustOptions?: TrustSubsystemOptions;
   pricingSubsystem?: ModelPricingSubsystem;
   pricingOptions?: ModelPricingSubsystemOptions;
+  projectRoot?: string;
 }): SubsystemRegistry {
   const registry = new SubsystemRegistry();
   registry.register(new TaskRouteSubsystem(options || {}));
@@ -40,6 +48,7 @@ export function createDefaultSubsystemRegistry(options?: {
   registry.register(new ConnectorsSubsystem());
   registry.register(new RuntimeGovernanceSubsystem());
   registry.register(new SurfacesConfigSubsystem());
+  registry.register(createVoiceDictationSubsystem(options?.projectRoot));
   const pricingSubsystem = options?.pricingSubsystem
     ?? (options?.pricingOptions
       ? new ModelPricingSubsystem(options.pricingOptions)
@@ -47,4 +56,28 @@ export function createDefaultSubsystemRegistry(options?: {
   registry.register(pricingSubsystem);
   bindTokenPricingPort(new ModelPricingSubsystemPricingAdapter(pricingSubsystem));
   return registry;
+}
+
+function createVoiceDictationSubsystem(projectRoot?: string): VoiceDictationSubsystem {
+  const consent = new VoiceConsentService(createVoiceConsentFileStorage(projectRoot));
+  const hotkeys = new VoiceHotkeyService(createVoiceHotkeyFileStorage(projectRoot));
+
+  let readiness: VoiceDictationReadinessService | null = null;
+
+  return new VoiceDictationSubsystem({
+    readiness: {
+      read: () => {
+        if (!readiness) {
+          readiness = new VoiceDictationReadinessService({
+            projectRoot,
+            operator: VOICE_DICTATION_OPERATOR_ID,
+            consent,
+          });
+        }
+        return readiness.read();
+      },
+    },
+    consent,
+    hotkeys,
+  });
 }

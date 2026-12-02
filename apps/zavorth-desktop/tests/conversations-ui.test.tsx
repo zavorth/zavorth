@@ -178,21 +178,21 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
       <ApprovalCard approval={approval} onApprove={vi.fn()} onReject={vi.fn()} />,
       'pt',
     );
-    expect(rootEl.textContent).toContain('Decisão pendente');
     expect(rootEl.textContent).toContain('Aprovar');
     expect(rootEl.textContent).toContain('Rejeitar');
 
     act(() => {
       activeRoot!.render(
         <I18nProvider locale="ar">
-          <ApprovalCard approval={approval} onApprove={vi.fn()} onReject={vi.fn()} />
+          <ApprovalCard approval={{ ...approval, status: 'approved', humanWaiting: false }} onApprove={vi.fn()} onReject={vi.fn()} />
         </I18nProvider>,
       );
     });
 
     const card = rootEl.querySelector('[data-testid="approval-card-apr-localized"]');
-    expect(card?.textContent).toContain('قرار معلق');
     expect(card?.getAttribute('dir')).toBe('rtl');
+    expect(card?.querySelector('[data-testid="approval-status-apr-localized"]')?.textContent?.trim()).toBeTruthy();
+    expect(card?.textContent).not.toContain('Approved');
   });
 
   it('announces the decided state and moves focus to it when the decision actions leave the DOM', () => {
@@ -784,11 +784,7 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
     expect(card).toBeTruthy();
     expect(card?.getAttribute('dir')).toBe('ltr');
     expect(card?.innerHTML).not.toMatch(/\b(bg-zinc-|border-amber-|bg-emerald-|bg-rose-|bg-amber-)\b/);
-    const statusEl = rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]') as HTMLElement | null;
-    expect(statusEl?.textContent).toBe('Pending decision');
-    expect(statusEl?.getAttribute('role')).toBe('status');
-    expect(statusEl?.getAttribute('aria-live')).toBe('polite');
-    expect(statusEl?.getAttribute('aria-atomic')).toBe('true');
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')).toBeNull();
 
     const decisionActions = rootEl.querySelector('[data-testid="approval-native-actions-apr-ds-1"]');
     expect(Array.from(decisionActions?.querySelectorAll('button') ?? []).map((button) => button.textContent))
@@ -817,12 +813,12 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
         </I18nProvider>,
       );
     });
-    expect(document.activeElement).toBe(
-      rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]'),
-    );
-    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toBe(
-      'Approved',
-    );
+    const decidedStatusEl = rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]') as HTMLElement | null;
+    expect(document.activeElement).toBe(decidedStatusEl);
+    expect(decidedStatusEl?.textContent).toBe('Approved');
+    expect(decidedStatusEl?.getAttribute('role')).toBe('status');
+    expect(decidedStatusEl?.getAttribute('aria-live')).toBe('polite');
+    expect(decidedStatusEl?.getAttribute('aria-atomic')).toBe('true');
     expect(rootEl.querySelector('[data-testid="approval-native-actions-apr-ds-1"]')).toBeNull();
 
     // Failed execution

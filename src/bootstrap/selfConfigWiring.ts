@@ -80,7 +80,8 @@ export function wireSelfConfigToolRuntime(
     .getQueueService()
     .attachStateStore(new JsonFileApprovalSnapshotStore<QueueSnapshotMap>({ directory: stateDirectory }));
 
-  const subsystemRegistry = options.subsystemRegistry ?? createDefaultSubsystemRegistry();
+  const subsystemRegistry =
+    options.subsystemRegistry ?? createDefaultSubsystemRegistry({ projectRoot });
   const registeredPricing = subsystemRegistry.get('pricing');
   if (!registeredPricing) {
     const pricingSubsystem = getSharedModelPricingSubsystem();

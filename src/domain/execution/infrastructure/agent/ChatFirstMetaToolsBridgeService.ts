@@ -20,6 +20,11 @@ import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 import type { ModeEscalationService } from '../../../../application/services/ModeEscalationService.js';
 import type { ZavorthProductMode } from '../../../../application/services/ProductModeService.js';
 import type { ModeEscalationEvaluation } from '../../../../contracts/core/ModeEscalationContract.js';
+import {
+  VOICE_DICTATION_HOTKEY_ACTION,
+  isValidVoiceAccelerator,
+} from '../../../../contracts/voice/VoiceHotkeyContract.js';
+import type { VoiceDictationConsentScope } from '../../../../contracts/voice/VoiceDictationContract.js';
 import type { ProofLedgerService } from '../proof/ProofLedgerService.js';
 import type { UniversalAgentToolRuntime } from './flows/AgentRunToolRuntimeHandsExecutor.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
@@ -164,7 +169,137 @@ export class ChatFirstMetaToolsBridgeService {
       };
     }
 
-    // 2. Auto-Config intents
+    // 2. Voice intents (read before the generic configuration intents, so a
+    // request about the shortcut is never mistaken for a request to configure
+    // the system).
+    //
+    // The **mutations** are decided before the reads, because a request to
+    // change a shortcut also names the shortcut: a change request contains
+    // the read phrase of the shortcut it wants to change, and a read decided
+    // first would answer the question the operator did not ask. The read
+    // phrases are the ones that name no verb of change.
+    const isVoiceStatusRead = (
+      text.includes('status da voz') ||
+      text.includes('status da ditação') ||
+      text.includes('status do ditado') ||
+      text.includes('status do microfone') ||
+      text.includes('estado da ditação') ||
+      text.includes('a voz está pronta') ||
+      text.includes('o microfone está pronto') ||
+      text.includes('voice status') ||
+      text.includes('dictation status') ||
+      text.includes('microphone status') ||
+      text.includes('is the voice ready') ||
+      text.includes('is dictation ready')
+    );
+
+    const isVoiceHotkeyRead = (
+      text.includes('atalho da ditação') ||
+      text.includes('atalho do ditado') ||
+      text.includes('atalho de voz') ||
+      text.includes('atalho da voz') ||
+      text.includes('qual o atalho') ||
+      text.includes('qual atalho') ||
+      text.includes('mostre o atalho') ||
+      text.includes('voice hotkey') ||
+      text.includes('dictation hotkey') ||
+      text.includes('what is the hotkey') ||
+      text.includes('show the hotkey')
+    );
+
+    const isVoiceHotkeyMutate = (
+      text.includes('mude o atalho') ||
+      text.includes('mudar o atalho') ||
+      text.includes('troque o atalho') ||
+      text.includes('trocar o atalho') ||
+      text.includes('defina o atalho') ||
+      text.includes('redefina o atalho') ||
+      text.includes('mude a tecla de atalho') ||
+      text.includes('change the hotkey') ||
+      text.includes('set the hotkey') ||
+      text.includes('rebind the hotkey') ||
+      text.includes('change the shortcut') ||
+      text.includes('set the shortcut')
+    );
+
+    const isVoiceConsentMutate = (
+      text.includes('autorize a voz') ||
+      text.includes('autorize o microfone') ||
+      text.includes('libere o microfone') ||
+      text.includes('libere a voz') ||
+      text.includes('permita o microfone') ||
+      text.includes('permita a voz') ||
+      text.includes('conceda o consentimento') ||
+      text.includes('conceda consentimento de voz') ||
+      text.includes('grant voice consent') ||
+      text.includes('grant voice capture') ||
+      text.includes('allow the microphone') ||
+      text.includes('allow voice capture') ||
+      text.includes('authorize the microphone')
+    );
+
+    if (isVoiceHotkeyMutate) {
+      const combo = extractVoiceHotkeyCombo(rawText);
+
+      return {
+        category: 'config',
+        actionType: 'mutate',
+        toolName: 'system_config',
+        confidence: 0.92,
+        summary: 'Changing the global shortcut that opens the dictation.',
+        parameters: {
+          action: 'configure',
+          subsystemId: 'voice-dictation',
+          change: {
+            action: 'set_hotkey',
+            hotkeyAction: VOICE_DICTATION_HOTKEY_ACTION,
+            combo,
+          },
+          rationale: rawText,
+          expectedOutcome: combo
+            ? `The dictation shortcut becomes "${combo}".`
+            : 'The dictation shortcut changes to the requested combination.',
+        },
+      };
+    }
+
+    if (isVoiceConsentMutate) {
+      const scope = extractVoiceConsentScope(text);
+
+      return {
+        category: 'config',
+        actionType: 'mutate',
+        toolName: 'system_config',
+        confidence: 0.92,
+        summary: 'Authorizing one voice capability of the dictation.',
+        parameters: {
+          action: 'configure',
+          subsystemId: 'voice-dictation',
+          change: {
+            action: 'grant_consent',
+            scope,
+          },
+          rationale: rawText,
+          expectedOutcome: `The capability "${scope}" is granted to the voice island.`,
+        },
+      };
+    }
+
+    if (isVoiceStatusRead || isVoiceHotkeyRead) {
+      return {
+        category: 'config',
+        actionType: 'read',
+        toolName: 'system_config',
+        confidence: 0.9,
+        summary: 'Inspecting the voice dictation of the island.',
+        parameters: {
+          action: 'get',
+          subsystemId: 'voice-dictation',
+        },
+      };
+    }
+
+    // 3. Auto-Config intents
     const isConfigRead = (
       text.includes('quais provedores') ||
       text.includes('show config') ||
@@ -213,7 +348,7 @@ export class ChatFirstMetaToolsBridgeService {
       };
     }
 
-    // 3. Container Engine intents (read/set active CRM engine)
+    // 4. Container Engine intents (read/set active CRM engine)
     const isEngineRead = (
       text.includes('qual engine') ||
       text.includes('qual container engine') ||
@@ -281,7 +416,7 @@ export class ChatFirstMetaToolsBridgeService {
       };
     }
 
-    // 3. Self-Modification intents (evaluate read before mutate to avoid eager prefix matches)
+    // 5. Self-Modification intents (evaluate read before mutate to avoid eager prefix matches)
     const isSelfmodRead = (
       text.includes('inspect preview') ||
       text.includes('mostre o preview') ||
@@ -532,4 +667,53 @@ export class ChatFirstMetaToolsBridgeService {
       return null;
     }
   }
+}
+
+/**
+ * The accelerator the operator asked for, or an empty string.
+ *
+ * Only a combination that is a real accelerator is taken: a sentence carries
+ * many words, and a shortcut that was guessed from one of them would bind the
+ * island to a chord nobody asked for. An empty string is a refusal the
+ * subsystem explains ("the combination is not a valid accelerator") instead of
+ * a silent wrong answer.
+ */
+function extractVoiceHotkeyCombo(rawText: string): string {
+  const candidates = rawText.match(/[A-Za-z][A-Za-z0-9]*(?:\+[A-Za-z0-9]+)+|F(?:[1-9]|1[0-9]|2[0-4])/g) ?? [];
+
+  for (const candidate of candidates) {
+    if (isValidVoiceAccelerator(candidate)) {
+      return candidate;
+    }
+  }
+
+  return '';
+}
+
+/**
+ * The capability the operator asked to authorize.
+ *
+ * The capture of the local microphone is the default because it is the one the
+ * island asks for first; the other two are named explicitly by the operator.
+ */
+function extractVoiceConsentScope(text: string): VoiceDictationConsentScope {
+  if (
+    text.includes('colar') ||
+    text.includes('paste') ||
+    text.includes('fora do zavorth') ||
+    text.includes('external')
+  ) {
+    return 'voice-paste-external';
+  }
+
+  if (
+    text.includes('silenciar') ||
+    text.includes('mute') ||
+    text.includes('outros aplicativos') ||
+    text.includes('other apps')
+  ) {
+    return 'voice-mute-other-apps';
+  }
+
+  return 'voice-capture-local';
 }

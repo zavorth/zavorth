@@ -76,7 +76,7 @@ export class PlaywrightMeetingBrowserDriver implements MeetingBrowserDriver {
       context = await chromium.launchPersistentContext(options.profileDirectory, {
         headless: options.headless,
         ...(options.executablePath ? { executablePath: options.executablePath } : {}),
-        locale: 'en-US',
+        locale: 'en',
         acceptDownloads: false,
         viewport: null,
         args: ['--autoplay-policy=no-user-gesture-required'],

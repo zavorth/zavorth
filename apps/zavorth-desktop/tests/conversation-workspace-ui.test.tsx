@@ -358,15 +358,18 @@ describe('Item 4 — WorkspaceConversationsView authoritative RPCs, realtime sub
     });
     expect(rootEl.textContent).toContain('The action could not be completed');
     expect(rootEl.textContent).not.toContain('Approval backend unreachable');
-    expect(rootEl.querySelector('[data-testid="approval-card-apr-host-1"]')?.textContent).toContain('Pending decision');
+    const failedApprovalCard = rootEl.querySelector('[data-testid="approval-card-apr-host-1"]');
+    expect(failedApprovalCard?.querySelector('[data-testid="approval-native-actions-apr-host-1"]')).toBeTruthy();
+    expect(failedApprovalCard?.textContent).not.toContain('Approved');
 
     failApproval = false;
     returnPendingApproval = true;
     await act(async () => {
       clickButton(rootEl, 'Approve');
     });
-    expect(rootEl.querySelector('[data-testid="approval-card-apr-host-1"]')?.textContent).toContain('Pending decision');
-    expect(rootEl.querySelector('[data-testid="approval-card-apr-host-1"]')?.textContent).not.toContain('Approved');
+    const pendingApprovalCard = rootEl.querySelector('[data-testid="approval-card-apr-host-1"]');
+    expect(pendingApprovalCard?.querySelector('[data-testid="approval-native-actions-apr-host-1"]')).toBeTruthy();
+    expect(pendingApprovalCard?.textContent).not.toContain('Approved');
 
     // Execution failure -> derives localized copy from canonical state and hides executionError.
     returnPendingApproval = false;
