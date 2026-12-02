@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { buildGeminiGenerateContentCurlArgs } from '../../../../src/domain/providers/infrastructure/adapters/MultimodalProviderSelector.js';
+import { builtinSttProviderConfigs } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/builtinSttProviderConfigs.js';
+import { HttpTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/HttpTranscriptionAdapter.js';
+import type { HttpSttProviderConfig } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
 
 /**
  * Transport security regression for the Gemini STT path: the transcription
@@ -8,56 +10,94 @@ import { buildGeminiGenerateContentCurlArgs } from '../../../../src/domain/provi
  * the vision path) and never in the URL query (`?key=...`), where it leaks
  * into logs, proxies and shell history.
  *
- * The selector resolves its transport through a dynamic
- * `import('child_process')`, which bypasses jest's module registry, so the
- * coverage targets the request-construction seam directly: the exported curl
- * argv builder used by the STT call, plus a source-level regression lock.
- * No network IO happens in this suite. The key value below is a test fake,
- * never a live secret.
+ * The suite exercises the canonical HTTP adapter with a fake fetch, so the
+ * assertion covers the real request construction. No network IO happens here.
+ * The key value below is a test fake, never a live secret.
  */
 
 const FAKE_KEY = 'fake-key-for-test';
+const CONFIG_SOURCE = path.resolve(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+  'src',
+  'domain',
+  'channels',
+  'infrastructure',
+  'adapters',
+  'speech',
+  'stt',
+  'builtinSttProviderConfigs.ts',
+);
 
-function selectorSource(): string {
-  return fs.readFileSync(
-    path.resolve(__dirname, '..', '..', '..', '..', 'src', 'services', 'plugins', 'MultimodalProviderSelector.ts'),
-    'utf8',
-  );
+function geminiConfig(): HttpSttProviderConfig {
+  const config = builtinSttProviderConfigs().find((entry) => entry.providerId === 'gemini');
+  expect(config?.transport).toBe('http');
+  return config as HttpSttProviderConfig;
 }
 
-describe('MultimodalProviderSelector Gemini STT transport (secret out of the URL)', () => {
-  it('builds the generateContent argv with the key in the header, never in the URL', () => {
-    const payloadFile = path.join('C:', 'tmp', 'stt_gemini_123.json');
+describe('Gemini STT transport (secret out of the URL)', () => {
+  it('declares header auth and no key placeholder in the builtin URL', () => {
+    const config = geminiConfig();
 
-    const args = buildGeminiGenerateContentCurlArgs({
-      modelId: 'gemini-2.0-flash',
-      payloadFile,
-      apiKey: FAKE_KEY,
-    });
-
-    const urlArg = args.find((arg) => arg.includes('generativelanguage.googleapis.com'));
-    expect(urlArg).toBe(
+    expect(config.transcribeUrl).toBe(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
     );
-    expect(urlArg).not.toContain('key=');
-    expect(urlArg).not.toContain(FAKE_KEY);
+    expect(config.transcribeUrl).not.toContain('key=');
+    expect(config.transcribeUrl).not.toContain('{apiKey}');
+    expect(config.authHeaderName).toBe('x-goog-api-key');
+    expect(config.authScheme).toBeNull();
+  });
 
-    const headerArg = args.find((arg) => arg.startsWith('x-goog-api-key:'));
-    expect(headerArg).toBe(`x-goog-api-key: ${FAKE_KEY}`);
+  it('sends the key in the header and never in the URL or body', async () => {
+    const originalKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = FAKE_KEY;
+    try {
+      let observedUrl = '';
+      let observedInit: RequestInit | undefined;
+      const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+        observedUrl = String(url);
+        observedInit = init;
+        return new Response(
+          JSON.stringify({ candidates: [{ content: { parts: [{ text: 'transcribed audio' }] } }] }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }) as typeof fetch;
 
-    // The key value travels exactly once: inside the header argument.
-    const argsCarryingTheKey = args.filter((arg) => arg.includes(FAKE_KEY));
-    expect(argsCarryingTheKey).toEqual([`x-goog-api-key: ${FAKE_KEY}`]);
+      const adapter = new HttpTranscriptionAdapter(geminiConfig(), { fetch: fakeFetch });
+      const result = await adapter.transcribe({
+        audio: Buffer.from('fake audio bytes'),
+        contentType: 'audio/wav',
+      });
 
-    // The payload travels by file reference only.
-    expect(args).toContain('-d');
-    expect(args[args.indexOf('-d') + 1]).toBe(`@${payloadFile}`);
+      expect(result.text).toBe('transcribed audio');
+      expect(observedUrl).not.toContain('key=');
+      expect(observedUrl).not.toContain(FAKE_KEY);
+
+      const headers = (observedInit?.headers ?? {}) as Record<string, string>;
+      expect(headers['x-goog-api-key']).toBe(FAKE_KEY);
+
+      // The key value travels exactly once: inside the header.
+      const argsCarryingTheKey = Object.entries(headers)
+        .filter(([, value]) => value.includes(FAKE_KEY))
+        .map(([name]) => name);
+      expect(argsCarryingTheKey).toEqual(['x-goog-api-key']);
+      expect(String(observedInit?.body ?? '')).not.toContain(FAKE_KEY);
+    } finally {
+      if (originalKey === undefined) {
+        delete process.env.GEMINI_API_KEY;
+      } else {
+        process.env.GEMINI_API_KEY = originalKey;
+      }
+    }
   });
 
   it('keeps the regression locked at source level: no key in any Gemini URL', () => {
-    const source = selectorSource();
+    const source = fs.readFileSync(CONFIG_SOURCE, 'utf8');
 
     expect(source).not.toContain(':generateContent?key=');
-    expect(source.match(/x-goog-api-key/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(source).toContain("authHeaderName: 'x-goog-api-key'");
   });
 });

@@ -47,8 +47,12 @@ export function builtinSttProviderConfigs(): SttProviderConfig[] {
       providerId: 'gemini',
       label: 'Gemini',
       transport: 'http',
-      transcribeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={apiKey}',
+      transcribeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
       requestStyle: 'template',
+      // The key travels in the header, never in the URL: query strings leak into
+      // logs, proxies and shell history.
+      authHeaderName: 'x-goog-api-key',
+      authScheme: null,
       apiKeyEnvVar: 'GEMINI_API_KEY',
       transcriptPath: 'candidates.0.content.parts.0.text',
       payloadTemplate:

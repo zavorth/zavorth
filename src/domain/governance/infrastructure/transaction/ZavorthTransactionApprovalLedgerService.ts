@@ -471,11 +471,35 @@ function stableStringify(value: unknown): string {
     .join(',')}}`;
 }
 
+/**
+ * Labeled settlement identifiers (BACEN E2E IDs, transaction ids) are evidence
+ * of the operation, not credentials. They can be long hex strings, so the
+ * generic hex redactor would erase them. They are protected before redaction
+ * and restored afterwards; any other secret-like content is still redacted.
+ */
+const LABELED_LEDGER_ID_PATTERN =
+  /\b(e2e(?:Id)?|endToEndId|transactionId|txid)\b(\s*[:=]\s*)([A-Za-z0-9_-]{16,})\b/gi;
+
 function sanitizeLedgerText(text: string): string {
-  return redactSecretText(
-    text,
+  const preservedIds: string[] = [];
+  const protectedText = text.replace(
+    LABELED_LEDGER_ID_PATTERN,
+    (_match, label: string, separator: string, value: string) => {
+      const token = `[[ledger-id-${preservedIds.length}]]`;
+      preservedIds.push(value);
+      return `${label}${separator}${token}`;
+    },
+  );
+
+  const redacted = redactSecretText(
+    protectedText,
     '[redacted-secret]',
     { minTokenBodyLength: 12 }
   )
   .replace(/\b(api[_-]?key|token|secret|private[_-]?key|senha|password)\b\s*[:=]\s*([^\s,;]+)/gi, '$1=[REDACTED]');
+
+  return redacted.replace(
+    /\[\[ledger-id-(\d+)]]/g,
+    (_match, index: string) => preservedIds[Number(index)] ?? '[redacted-secret]',
+  );
 }
