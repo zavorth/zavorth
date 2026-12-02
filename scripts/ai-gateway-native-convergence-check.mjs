@@ -12,15 +12,15 @@ const rules = [
     label: 'C8 native hygiene convergence service exists',
     target: 'AI Gateway convergence is evaluated through a Zavorth-native snapshot',
     files: [
-      'src/services/AIGatewayNativeConvergenceService.ts',
-      'tests/services/AIGatewayNativeConvergenceService.test.ts',
+      'src/domain/gateway/application/AIGatewayNativeConvergenceService.ts',
+      'tests/domain/gateway/application/AIGatewayNativeConvergenceService.test.ts',
     ],
   }),
   ruleContainsAll({
     id: 'runtime-attaches-c8-snapshot',
     label: 'runtime attaches C8 snapshot',
     target: 'ZavorthGatewayRuntimeService exposes aiGatewayConvergence from real runtime inputs',
-    files: ['src/services/ZavorthGatewayRuntimeService.ts'],
+    files: ['src/domain/gateway/application/ZavorthGatewayRuntimeService.ts'],
     needles: [
       'aiGatewayConvergence',
       'AIGatewayNativeConvergenceService',
@@ -47,7 +47,7 @@ const rules = [
     label: 'provider plane is Model Picker backed',
     target: 'Gateway Control API keeps provider/model state behind ModelPickerContract',
     files: [
-      'src/services/ZavorthGatewayRuntimeService.ts',
+      'src/domain/gateway/application/ZavorthGatewayRuntimeService.ts',
       'src/domain/providers/catalog/ProviderMeshOnboardingProductService.ts',
     ],
     needles: [
@@ -75,8 +75,8 @@ const rules = [
     label: 'proxy and SSE remain adapters',
     target: 'transport compatibility is exposed as descriptors, not a new runtime core',
     files: [
-      'src/services/ZavorthGatewayRuntimeService.ts',
-      'src/services/ZavorthGatewayAgentHandoffAdapterService.ts',
+      'src/domain/gateway/application/ZavorthGatewayRuntimeService.ts',
+      'src/domain/execution/application/ZavorthGatewayAgentHandoffAdapterService.ts',
     ],
     needles: [
       'availableTransports',

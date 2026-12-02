@@ -1,19 +1,18 @@
 /**
  * Dynamic AI translation for the CLI copy sections.
  *
- * Curated locales (English base, Portuguese) hold repository-owned copy.
- * Every other locale is an equal citizen: its `cli`/`command` sections are
- * translated on demand by the LLM bridge (falling back to the English
- * seeds the catalogs already carry) and registered as a dynamic catalog,
- * which `resolveInLocale` ranks ahead of the builtin one. The on-demand
- * service persists translations to disk, so later starts translate only
- * what is missing. Best-effort: no provider or a failure degrades to
- * English, never crashes the CLI.
+ * The English source is never machine-translated. Every other locale is an
+ * equal citizen: its `cli`/`command` sections are translated on demand by the
+ * LLM bridge (falling back to the English seeds the catalogs already carry)
+ * and registered as a dynamic catalog, which `resolveInLocale` ranks ahead of
+ * the builtin one. The on-demand service persists translations to disk, so
+ * later starts translate only what is missing. Best-effort: no provider or a
+ * failure degrades to English, never crashes the CLI.
  */
 
 import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 import type { LocalizationCatalog } from '../../../../i18n/localization/localeContracts.js';
-import { CURATED_LOCALES } from '../../../../i18n/localization/localeContracts.js';
+import { DEFAULT_LOCALE } from '../../../../i18n/types.js';
 
 /** Flatten a nested section into `dotted.key -> string` for the translator. */
 function flattenSection(value: unknown, prefix = '', out: Record<string, string> = {}): Record<string, string> {
@@ -105,7 +104,7 @@ export async function primeCliTranslations(locale?: string): Promise<{
 }> {
   const i18n = getI18nService();
   const target = (locale || i18n.getLocale()).toLowerCase();
-  if (CURATED_LOCALES.includes(target as typeof CURATED_LOCALES[number])) {
+  if (target === DEFAULT_LOCALE) {
     return { locale: target, status: 'curated', keys: 0 };
   }
 

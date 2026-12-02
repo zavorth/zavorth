@@ -392,5 +392,174 @@ export const he: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "התצוגה המקדימה נרשמה. לסביבת הריצה הזו אין רישום אישורים מרכזי, לכן אין מה להחליט כאן."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "גיבוי",
+      "reset": "איפוס מצב"
+    },
+    "channels": {
+      "description": "ערוצים מחוברים",
+      "doctor": "אבחון ערוצים",
+      "gateway": "שער ערוץ",
+      "message": "שליחת הודעה בערוץ",
+      "pair": "צימוד ערוץ",
+      "status": "מצב ערוצים",
+      "webhooks": "וובחוקים של ערוץ"
+    },
+    "chat": {
+      "description": "צ'אט עם הסוכן"
+    },
+    "config": {
+      "description": "תצורה",
+      "locale": "הגדרות שפה",
+      "rules": "כללים",
+      "setup": "התקנה מודרכת",
+      "skin": "מראה"
+    },
+    "daemon": {
+      "deploy": "פריסת דמון",
+      "description": "מחזור חיים של דמון",
+      "start": "הפעלת דמון",
+      "status": "מצב דמון",
+      "stop": "עצירת דמון"
+    },
+    "docs": {
+      "description": "תיעוד"
+    },
+    "doctor": {
+      "description": "אבחון מערכת",
+      "dns": "בדיקת DNS",
+      "explain": "הסבר בדיקה",
+      "proxy": "בדיקת פרוקסי"
+    },
+    "help": {
+      "description": "עזרת פקודות"
+    },
+    "home": {
+      "description": "מצב תמציתי והשלב הבא"
+    },
+    "install": {
+      "browse": "עיון בתוספים",
+      "description": "התקנת תוספים",
+      "packages": "ניהול חבילות",
+      "plugins": "ניהול תוספים",
+      "skills": "ניהול כישורים"
+    },
+    "memory": {
+      "description": "שכבת זיכרון",
+      "search": "חיפוש בזיכרון"
+    },
+    "network": {
+      "description": "רשת",
+      "nodes": "צמתי רשת",
+      "satellite": "לוויין"
+    },
+    "security": {
+      "description": "אבטחה",
+      "pairing": "צימוד",
+      "qr": "קודי QR",
+      "sandbox": "ארגז חול",
+      "secrets": "סודות"
+    },
+    "tasks": {
+      "board": "לוח משימות",
+      "cron": "משימות מתוזמנות",
+      "description": "משימות ואוטומציה",
+      "goals": "מטרות",
+      "swarm": "עבודה מקבילה",
+      "workflows": "תהליכי עבודה"
+    },
+    "version": {
+      "description": "גרסת המוצר"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "חיפוש פעולה",
+          "preview": "תצוגה מוקדמת לפעולה"
+        },
+        "approvals": {
+          "open": "בדיקת אישורים"
+        },
+        "diff": {
+          "open": "פתיחת הבדלים"
+        },
+        "ide": {
+          "open": "פתיחה בעורך"
+        },
+        "providers": {
+          "pick": "בחירת מודל"
+        },
+        "sandbox": {
+          "status": "מצב ארגז חול"
+        },
+        "satellite": {
+          "foundation": "בדיקת בסיס המכשירים"
+        },
+        "swarm": {
+          "cloud-pool": "בדיקת מאגר הענן של הנחיל",
+          "configure": "הגדרת הרצת נחיל",
+          "plan": "תכנון עבודה מקבילה"
+        },
+        "voice": {
+          "toggle": "החלפת התעוררות קולית"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "ערוצים",
+        "config": "תצורה",
+        "core": "עיקריים",
+        "operations": "תפעול",
+        "plugins": "תוספים",
+        "runtime": "ריצה",
+        "security": "אבטחה",
+        "system": "מערכת"
+      }
+    },
+    "panel": {
+      "backupHint": "הרץ `zavorth backup create` ליצירת תמונת מצב.",
+      "channelsHint": "הרץ `zavorth channels <שם> pair` לצימוד ערוץ.",
+      "channelsStatus": "מלאי הערוצים מסופק דרך הנתיב המקומי `zavorth channels`.",
+      "chatHint": "הרץ `zavorth chat` להפעלת ממשק הצ'אט בטרמינל.",
+      "chatStatus": "הפעלת הצ'אט האינטראקטיבי מתבצעת על ידי סביבת הרצת הסוכן.",
+      "configHint": "הרץ `zavorth config setup` לאשף המודריך.",
+      "daemonHint": "הרץ `zavorth daemon start` להפעלת סביבת הרצה 24/7.",
+      "daemonStatus": "מחזור חייו של הדמון מסופק דרך הנתיב המקומי `zavorth daemon`.",
+      "docsHint": "יצירת התיעוד מתבצעת על ידי שירות docs.",
+      "doctorHint": "הרץ `zavorth doctor` לבדיקות בריאות, רשת ומסד נתונים.",
+      "doctorStatus": "האבחון המלא מסופק דרך הנתיב המקומי `zavorth doctor`.",
+      "helpHint": "הרץ `zavorth <פקודה>` או לחץ / בתוך הצ'אט.",
+      "installHint": "הרץ `zavorth install plugins` או `zavorth install skills` לניהול תוספים.",
+      "memoryHint": "חיפוש ובחינה בזיכרון מתבצעים על ידי שירות mnemos.",
+      "networkHint": "צמתי רשת, לוויינים ו-DNS נבחנים כאן.",
+      "securityHint": "הרץ `zavorth secrets` או `zavorth sandbox` למצב חי.",
+      "securityStatus": "מצב הכספת וארגז החול מסופק דרך נתיבי האבטחה המקומיים.",
+      "tasksHint": "לוחות משימות, תהליכים, מטרות ו-cron מנוהלים כאן.",
+      "versionHint": "הרץ `zavorth doctor` לאבחון המערכת המלא.",
+      "versionStatus": "גרסת המוצר מדווחת דרך הנתיב המקומי `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Enter שולח. Shift+Enter מוסיף שורה. / פותח פקודות. v מחליף קול.",
+      "multilineHint": "Shift+Enter לשורה חדשה",
+      "opsHint": "Tab מחליף אזורים. a מאשר. r מסרב. d מעכב. Ctrl+C מפסיק בבטחה.",
+      "placeholder": "שאל את Zavorth",
+      "section": {
+        "approvals": "אישורים",
+        "channels": "ערוצים",
+        "chat": "צ'אט",
+        "diffs": "הבדלים",
+        "logs": "יומנים",
+        "memory": "זיכרון",
+        "providers": "ספקים",
+        "sandbox": "ארגז חול",
+        "tasks": "משימות",
+        "voice": "קול"
+      }
+    }
   }
 });

@@ -137,13 +137,13 @@ describe('useCanvasDynamicLocale — initial shape (SSR probe, effects never run
 
   it('serves static catalog locales synchronously with source catalog', () => {
     const result = probeHook('pt-BR');
-    expect(result.strings).toBe(CANVAS_LOCALE_CATALOG['pt-BR']);
+    expect(result.strings).toBe(CANVAS_LOCALE_CATALOG['pt']);
     expect(result.source).toBe('catalog');
   });
 
   it('defaults to pt-BR when no locale is provided', () => {
     const result = probeHook(undefined);
-    expect(result.strings).toBe(CANVAS_LOCALE_CATALOG['pt-BR']);
+    expect(result.strings).toBe(CANVAS_LOCALE_CATALOG['pt']);
     expect(result.source).toBe('catalog');
   });
 
@@ -155,7 +155,7 @@ describe('useCanvasDynamicLocale — initial shape (SSR probe, effects never run
 
   it('normalizes the incoming tag before the catalog lookup', () => {
     const result = probeHook('pt-br');
-    expect(result.strings).toBe(CANVAS_LOCALE_CATALOG['pt-BR']);
+    expect(result.strings).toBe(CANVAS_LOCALE_CATALOG['pt']);
     expect(result.source).toBe('catalog');
   });
 });

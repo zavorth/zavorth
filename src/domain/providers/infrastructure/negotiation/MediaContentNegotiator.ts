@@ -31,6 +31,16 @@ export interface MediaNegotiationResult {
 
 const fallbackSessionRegistry = new Set<string>();
 
+function catalogModel(target: MediaNegotiationTarget) {
+  // Attachment evidence is optional enrichment; a missing catalog cache must
+  // fall through to protocol/provider heuristics.
+  try {
+    return DynamicModelCatalogService.getModel(target.modelId, target.providerId);
+  } catch {
+    return null;
+  }
+}
+
 export function markMultimodalFallbackRequired(target: {
   sessionId?: string;
   providerId: string;
@@ -132,7 +142,7 @@ export function isMediaSupportedNatively(
     if (target.modelSupportsVision) {
       return true;
     }
-    const modelDef = DynamicModelCatalogService.getModel(target.modelId, target.providerId);
+    const modelDef = catalogModel(target);
     if (modelDef?.attachment === true) {
       return true;
     }
@@ -155,7 +165,7 @@ export function isMediaSupportedNatively(
     if (provider.includes('gemini') || provider.includes('anthropic') || provider.includes('claude')) {
       return true;
     }
-    const modelDef = DynamicModelCatalogService.getModel(target.modelId, target.providerId);
+    const modelDef = catalogModel(target);
     if (modelDef?.family?.includes('gemini') || modelDef?.family?.includes('claude')) {
       return true;
     }

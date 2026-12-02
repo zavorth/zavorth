@@ -36,9 +36,15 @@ export function resolveCatalogBaseUrl(entry: ProviderCatalogEntry | undefined | 
   if (!entry) {
     return undefined;
   }
-  const dynamicProvider = DynamicModelCatalogService.getProvider(entry.id);
-  if (dynamicProvider?.api) {
-    return dynamicProvider.api;
+  // The dynamic catalog enriches the static entry; a missing cache must not
+  // prevent a registered provider from resolving its static base URL.
+  try {
+    const dynamicProvider = DynamicModelCatalogService.getProvider(entry.id);
+    if (dynamicProvider?.api) {
+      return dynamicProvider.api;
+    }
+  } catch {
+    // fall through to the static entry
   }
   return entry.baseUrl || undefined;
 }
@@ -49,13 +55,13 @@ export function resolveProviderCapabilities(
   modelName: string | undefined,
   pluginCapabilities?: ProviderPluginCapabilities,
 ): { capabilities: ModelCapabilities; pluginVision: boolean | undefined } {
+  // Catalog data refines capabilities; it is optional enrichment. Provider
+  // construction must keep working when the dynamic cache is absent.
   const model = modelName
-    ? DynamicModelCatalogService.getModel(modelName, providerId)
+    ? lookupCatalogModel(modelName, providerId)
     : null;
   const variants = modelName
-    ? DynamicModelCatalogService.getModelVariants(modelName, providerId)
-        .map((variant) => variant.effort)
-        .filter((effort): effort is string => typeof effort === 'string')
+    ? lookupCatalogVariantEfforts(modelName, providerId)
     : [];
   const vision = resolveVisionSync({
     providerId,
@@ -77,6 +83,24 @@ export function resolveProviderCapabilities(
   };
 }
 
+function lookupCatalogModel(modelName: string, providerId: string) {
+  try {
+    return DynamicModelCatalogService.getModel(modelName, providerId);
+  } catch {
+    return null;
+  }
+}
+
+function lookupCatalogVariantEfforts(modelName: string, providerId: string): string[] {
+  try {
+    return DynamicModelCatalogService.getModelVariants(modelName, providerId)
+      .map((variant) => variant.effort)
+      .filter((effort): effort is string => typeof effort === 'string');
+  } catch {
+    return [];
+  }
+}
+
 export function resolveProviderUnitPrices(
   providerId: string,
   modelName: string | undefined,
@@ -84,7 +108,7 @@ export function resolveProviderUnitPrices(
   if (!modelName) {
     return undefined;
   }
-  const cost = DynamicModelCatalogService.getModel(modelName, providerId)?.cost;
+  const cost = lookupCatalogModel(modelName, providerId)?.cost;
   if (!cost) {
     return undefined;
   }

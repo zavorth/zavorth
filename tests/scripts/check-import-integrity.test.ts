@@ -5,7 +5,7 @@
  * These tests build real files in a temporary directory and assert the gate
  * resolves the ones that exist and reports the ones that do not.
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

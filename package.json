@@ -194,11 +194,11 @@
         "!packages/code/cli/dist/**/*.map"
     ],
     "scripts": {
-        "cockpit:dev": "vite apps/zavorth-cockpit",
+        "cockpit:dev": "vite --config apps/zavorth-cockpit/ui/vite.config.ts apps/zavorth-cockpit/ui",
         "cockpit:build": "vite build --config apps/zavorth-cockpit/ui/vite.config.ts apps/zavorth-cockpit/ui",
-        "cockpit:preview": "vite preview --config apps/zavorth-cockpit/vite.config.ts apps/zavorth-cockpit",
-        "cockpit:typecheck": "tsc -p apps/zavorth-cockpit/tsconfig.json --noEmit",
-        "cockpit:test": "node apps/zavorth-cockpit/scripts/verify_dna_integrity.mjs",
+        "cockpit:preview": "vite preview --config apps/zavorth-cockpit/ui/vite.config.ts apps/zavorth-cockpit/ui",
+        "cockpit:typecheck": "tsc -p apps/zavorth-cockpit/ui/tsconfig.json --noEmit",
+        "cockpit:test": "npm --prefix apps/zavorth-cockpit/ui run test",
         "build": "npm run runtime:build --silent && npm run surfaces:check --silent && npm run product:launchers:build --silent",
         "android:version": "node --import tsx scripts/android-version.ts",
         "android:version:check": "node --import tsx scripts/android-sync-versioning.ts --check",

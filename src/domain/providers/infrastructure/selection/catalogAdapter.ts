@@ -3,8 +3,9 @@ import type { CandidateModel } from './types.js';
 import { curatedModalityTags, readsMediaInput } from './modelModalityCurator.js';
 
 export function loadCatalogCandidates(): CandidateModel[] {
-  const catalog = DynamicModelCatalogService.loadCatalog();
+  const catalog = DynamicModelCatalogService.tryLoadCatalog();
   const candidates: CandidateModel[] = [];
+  if (!catalog) return candidates;
 
   for (const provider of catalog.values()) {
     const apiKeyEnvs = provider.env ?? [];

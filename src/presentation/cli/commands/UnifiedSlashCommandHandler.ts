@@ -35,6 +35,11 @@ import { detectSource } from '../../../domain/ecosystem/skills/marketplace/Skill
 import { EnvFileService } from '../../../domain/workspace/application/EnvFileService.js';
 import { config } from '../../../shared/config/index.js';
 import { getUnifiedDoctorService } from '../../../domain/governance/application/ZavorthUnifiedDoctorService.js';
+import {
+  getGlobalAgentOutputStyleService,
+  type OutputStyleId,
+} from '../../../domain/surface/experience/AgentOutputStyleService.js';
+import { getGlobalExecutiveBriefService } from '../../../domain/channels/companion/application/services/SovereignExecutiveBriefService.js';
 import { envString } from '@zavorth/config/runtimeEnv';
 import { setEnvEntry } from '@zavorth/config/processEnvironment.js';
 
@@ -139,6 +144,8 @@ export class UnifiedSlashCommandHandler {
       'timeline', 'diagram', 'mermaid',
       'companion', 'pair', 'watchdog',
       'doctor',
+      'output_style', 'output-style',
+      'brief', 'morning_brief',
       'clear', 'reset'
     ].includes(cmd)) {
       return true;
@@ -985,6 +992,67 @@ export class UnifiedSlashCommandHandler {
         const output = lines.join('\n');
         writer.line(output);
         return { ok: report.overallStatus !== 'critical', handled: true, output: [output], error: null };
+      }
+
+      case 'output_style':
+      case 'output-style': {
+        const service = getGlobalAgentOutputStyleService();
+        const sub = (args[0] || '').toLowerCase().trim();
+        const availableIds = service.listAvailableStyles().map((style) => style.id);
+
+        if (!sub || sub === 'list' || sub === 'show') {
+          const activeStyle = service.getActiveStyle(currentSessionId);
+          const lines: string[] = [
+            TerminalTheme.colors.primary('=== Zavorth Output Styles ==='),
+            '',
+          ];
+          for (const style of service.listAvailableStyles()) {
+            const isCurrent = style.id === activeStyle.id;
+            const mark = isCurrent
+              ? TerminalTheme.colors.success('● [ACTIVE]')
+              : TerminalTheme.colors.dim('○');
+            lines.push(`  ${mark} ${TerminalTheme.colors.bold(style.name)} (${style.id})`);
+            lines.push(`    ${TerminalTheme.colors.dim(style.description)}`);
+          }
+          lines.push('');
+          lines.push(TerminalTheme.colors.dim(`Usage: /output_style <${availableIds.join(' | ')} | custom>`));
+          const output = lines.join('\n');
+          writer.line(output);
+          return { ok: true, handled: true, output: [output], error: null };
+        }
+
+        if (!availableIds.includes(sub as OutputStyleId)) {
+          const err = `Invalid output style "${sub}". Available styles: ${availableIds.join(', ')}`;
+          writer.error(err);
+          return { ok: false, handled: true, output: [err], error: err };
+        }
+
+        const updated = service.setActiveStyle(sub as OutputStyleId, currentSessionId);
+        const output = `${TerminalTheme.symbols.check} Output style updated to: ${TerminalTheme.colors.bold(updated.name)} (${updated.id}) for session ${currentSessionId}`;
+        writer.line(output);
+        return { ok: true, handled: true, output: [output], error: null };
+      }
+
+      case 'brief':
+      case 'morning_brief': {
+        const brief = await getGlobalExecutiveBriefService().generateBrief();
+        const lines: string[] = [
+          TerminalTheme.colors.primary('=== Zavorth Sovereign Morning Executive Brief ==='),
+          TerminalTheme.colors.dim(`Timestamp: ${brief.generatedAt} | Posture: ${brief.posture.toUpperCase()}`),
+          '',
+          brief.formattedSummary,
+        ];
+        if (args.includes('--voice') || args.includes('-v')) {
+          lines.push('');
+          lines.push(
+            TerminalTheme.colors.success(
+              `[Natural Voice Synthesis Ready — Script (${brief.ttsVoiceScript.length} chars)]`,
+            ),
+          );
+        }
+        const output = lines.join('\n');
+        writer.line(output);
+        return { ok: true, handled: true, output: [output], error: null };
       }
 
       case 'new':

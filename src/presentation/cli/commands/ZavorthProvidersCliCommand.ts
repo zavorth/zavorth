@@ -15,6 +15,10 @@ import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 import { ProviderInterviewService } from '../../../domain/providers/infrastructure/interview/ProviderInterviewService.js';
+import {
+  ProviderSecretMigrationService,
+  type ProviderSecretMigrationReport,
+} from '../../../domain/providers/infrastructure/migration/ProviderSecretMigrationService.js';
 import { TerminalInterviewRenderer } from '../../../domain/providers/infrastructure/interview/TerminalInterviewRenderer.js';
 import { loadZavorthYaml } from '../../../shared/config/zavorthYaml.js';
 import { envEntry } from '@zavorth/config/processEnvironment.js';
@@ -407,6 +411,57 @@ export async function handleZavorthProvidersCliCommand(params: {
     }
 
     return { ok: true, handled: true, output: [], error: null };
+  }
+
+  // 4. zavorth providers secret migrate [--dry-run]
+  if (subCommand === 'secret') {
+    const secretAction = (args[1] || '').trim().toLowerCase();
+    if (secretAction !== 'migrate') {
+      writer.line(
+        TerminalTheme.colors.error(
+          `Unknown secret action "${secretAction || '(missing)'}". Supported: migrate.`,
+        ),
+      );
+      return { ok: false, handled: true, output: [], error: 'Unknown secret action' };
+    }
+
+    const dryRun = args.includes('--dry-run');
+    let report: ProviderSecretMigrationReport;
+    try {
+      const migration = new ProviderSecretMigrationService();
+      report = await migration.migrate({ dryRun });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      writer.line(TerminalTheme.colors.error(`Secret migration failed: ${message}`));
+      return { ok: false, handled: true, output: [], error: message };
+    }
+
+    if (flags.json) {
+      const jsonStr = JSON.stringify(report);
+      writer.line(jsonStr);
+      return { ok: true, handled: true, output: [jsonStr], error: null };
+    }
+
+    const lines: string[] = [];
+    if (report.entries.length === 0) {
+      lines.push('No plaintext provider credentials found.');
+    } else {
+      if (report.dryRun) {
+        lines.push('DRY RUN: no changes will be written.');
+      }
+      for (const entry of report.entries) {
+        const target = entry.secretRef ?? 'vault on apply';
+        lines.push(` ${TerminalTheme.symbols.dot} ${entry.providerId} (${entry.kind}): ••••${entry.keySuffix} -> ${target}`);
+      }
+      if (report.dryRun) {
+        lines.push('Dry run only. Re-run without --dry-run to apply.');
+      } else if (report.backupPath) {
+        lines.push(`Backup: ${report.backupPath}`);
+      }
+    }
+    const out = lines.join('\n');
+    writer.line(out);
+    return { ok: true, handled: true, output: lines, error: null };
   }
 
   writer.line(TerminalTheme.colors.error(`Unknown providers subcommand "${subCommand}". Options: list, add, doctor.`));

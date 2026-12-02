@@ -392,5 +392,174 @@ export const de: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Vorschau aufgezeichnet. Diese Laufzeitumgebung hat keine zentrale Genehmigungsregistry, daher gibt es hier nichts zu entscheiden."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Sicherung",
+      "reset": "Zurücksetzen"
+    },
+    "channels": {
+      "description": "Verbundene Kanäle",
+      "doctor": "Kanal-Diagnose",
+      "gateway": "Kanal-Gateway",
+      "message": "Kanalnachricht senden",
+      "pair": "Kanal koppeln",
+      "status": "Kanalstatus",
+      "webhooks": "Kanal-Webhooks"
+    },
+    "chat": {
+      "description": "Mit dem Agent chatten"
+    },
+    "config": {
+      "description": "Konfiguration",
+      "locale": "Spracheinstellungen",
+      "rules": "Regeln",
+      "setup": "Geführte Einrichtung",
+      "skin": "Erscheinungsbild"
+    },
+    "daemon": {
+      "deploy": "Daemon bereitstellen",
+      "description": "Daemon-Lebenszyklus",
+      "start": "Daemon starten",
+      "status": "Daemon-Status",
+      "stop": "Daemon stoppen"
+    },
+    "docs": {
+      "description": "Dokumentation"
+    },
+    "doctor": {
+      "description": "Systemdiagnose",
+      "dns": "DNS-Prüfung",
+      "explain": "Prüfung erklären",
+      "proxy": "Proxy-Prüfung"
+    },
+    "help": {
+      "description": "Befehlsübersicht"
+    },
+    "home": {
+      "description": "Kurzstatus und nächster Schritt"
+    },
+    "install": {
+      "browse": "Add-ons durchsuchen",
+      "description": "Add-ons installieren",
+      "packages": "Pakete verwalten",
+      "plugins": "Plugins verwalten",
+      "skills": "Skills verwalten"
+    },
+    "memory": {
+      "description": "Speicherebene",
+      "search": "Speicher durchsuchen"
+    },
+    "network": {
+      "description": "Netzwerk",
+      "nodes": "Mesh-Knoten",
+      "satellite": "Satellit"
+    },
+    "security": {
+      "description": "Sicherheit",
+      "pairing": "Kopplung",
+      "qr": "QR-Codes",
+      "sandbox": "Sandbox",
+      "secrets": "Geheimnisse"
+    },
+    "tasks": {
+      "board": "Aufgabenboard",
+      "cron": "Geplante Aufgaben",
+      "description": "Aufgaben und Automatisierung",
+      "goals": "Ziele",
+      "swarm": "Parallele Arbeit",
+      "workflows": "Workflows"
+    },
+    "version": {
+      "description": "Produktversion"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Aktion suchen",
+          "preview": "Aktion vorschau"
+        },
+        "approvals": {
+          "open": "Freigaben prüfen"
+        },
+        "diff": {
+          "open": "Diffs öffnen"
+        },
+        "ide": {
+          "open": "Im Editor öffnen"
+        },
+        "providers": {
+          "pick": "Modell wählen"
+        },
+        "sandbox": {
+          "status": "Sandbox-Status"
+        },
+        "satellite": {
+          "foundation": "Gerätebasis prüfen"
+        },
+        "swarm": {
+          "cloud-pool": "Swarm-Cloud-Pool prüfen",
+          "configure": "Swarm-Lauf konfigurieren",
+          "plan": "Parallele Arbeit planen"
+        },
+        "voice": {
+          "toggle": "Sprachsteuerung umschalten"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Kanäle",
+        "config": "Konfiguration",
+        "core": "Allgemein",
+        "operations": "Betrieb",
+        "plugins": "Plugins",
+        "runtime": "Laufzeit",
+        "security": "Sicherheit",
+        "system": "System"
+      }
+    },
+    "panel": {
+      "backupHint": "Führe `zavorth backup create` aus, um eine Sicherung zu erstellen.",
+      "channelsHint": "Führe `zavorth channels <name> pair` aus, um einen Kanal zu koppeln.",
+      "channelsStatus": "Die Kanalübersicht wird über den nativen `zavorth channels`-Pfad bereitgestellt.",
+      "chatHint": "Führe `zavorth chat` aus, um die Terminal-Chat-Oberfläche zu starten.",
+      "chatStatus": "Die interaktive Chat-Sitzung wird vom Agent-Laufzeit gestartet.",
+      "configHint": "Führe `zavorth config setup` für den geführten Assistenten aus.",
+      "daemonHint": "Führe `zavorth daemon start` aus, um die 24/7-Laufzeit zu starten.",
+      "daemonStatus": "Der Daemon-Lebenszyklus wird über den nativen `zavorth daemon`-Pfad bereitgestellt.",
+      "docsHint": "Die Dokumentationserstellung übernimmt der Docs-Dienst.",
+      "doctorHint": "Führe `zavorth doctor` für Integritäts-, Netzwerk- und Datenbankprüfungen aus.",
+      "doctorStatus": "Die vollständige Systemdiagnose wird über den nativen `zavorth doctor`-Pfad bereitgestellt.",
+      "helpHint": "Führe `zavorth <Befehl>` aus oder drücke / im Chat.",
+      "installHint": "Führe `zavorth install plugins` oder `zavorth install skills` aus, um Add-ons zu verwalten.",
+      "memoryHint": "Speichersuche und -inspektion übernimmt der Mnemos-Dienst.",
+      "networkHint": "Mesh-Knoten, Satelliten und DNS werden hier inspiziert.",
+      "securityHint": "Führe `zavorth secrets` oder `zavorth sandbox` für den Live-Status aus.",
+      "securityStatus": "Der Status von Tresor und Sandbox wird über die nativen Sicherheitspfade bereitgestellt.",
+      "tasksHint": "Aufgabenboards, Workflows, Ziele und Cron werden hier verwaltet.",
+      "versionHint": "Führe `zavorth doctor` für die vollständige Systemdiagnose aus.",
+      "versionStatus": "Die Produktversion wird über den nativen `zavorth --version`-Pfad ausgegeben."
+    },
+    "shell": {
+      "dailyHint": "Enter sendet. Shift+Enter fügt eine Zeile hinzu. / öffnet Befehle. v schaltet die Sprache um.",
+      "multilineHint": "Shift+Enter für neue Zeile",
+      "opsHint": "Tab wechselt Bereiche. a genehmigt. r lehnt ab. d verschiebt. Strg+C unterbricht sicher.",
+      "placeholder": "Frag Zavorth",
+      "section": {
+        "approvals": "Freigaben",
+        "channels": "Kanäle",
+        "chat": "Chat",
+        "diffs": "Diffs",
+        "logs": "Protokolle",
+        "memory": "Speicher",
+        "providers": "Anbieter",
+        "sandbox": "Sandbox",
+        "tasks": "Aufgaben",
+        "voice": "Sprache"
+      }
+    }
   }
 });

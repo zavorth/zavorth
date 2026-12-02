@@ -12,15 +12,15 @@ const rules = [
     label: 'C9 productization contract service exists',
     target: 'Productization is represented by one reusable ZavorthProductizationContractSnapshot',
     files: [
-      'src/services/ZavorthProductizationContractService.ts',
-      'tests/services/ZavorthProductizationContractService.test.ts',
+      'src/application/services/ZavorthProductizationContractService.ts',
+      'tests/application/services/ZavorthProductizationContractService.test.ts',
     ],
   }),
   ruleContainsAll({
     id: 'control-contract-items',
     label: '/zavorthControl required C9 items are modeled',
     target: '/zavorthControl can show mode, trust, permissions, approvals, receipts, sandbox, provider route and capabilities',
-    files: ['src/services/ZavorthProductizationContractService.ts'],
+    files: ['src/application/services/ZavorthProductizationContractService.ts'],
     needles: [
       'experience-mode',
       'trust-posture',
@@ -36,7 +36,7 @@ const rules = [
     id: 'runtime-attaches-c9-snapshot',
     label: 'runtime attaches C9 snapshot',
     target: 'ZavorthGatewayRuntimeService exposes productization from real runtime inputs',
-    files: ['src/services/ZavorthGatewayRuntimeService.ts'],
+    files: ['src/domain/gateway/application/ZavorthGatewayRuntimeService.ts'],
     needles: [
       'productization',
       'ZavorthProductizationContractService',
@@ -78,7 +78,7 @@ const rules = [
     label: 'onboarding, docs and website are covered',
     target: 'C9 checks first-run onboarding, docs paths and website promise policy',
     files: [
-      'src/services/ZavorthProductizationContractService.ts',
+      'src/application/services/ZavorthProductizationContractService.ts',
       'docs/README.md',
     ],
     needles: [

@@ -1,8 +1,20 @@
+# Zavorth — born-in-Docker production compose (P8/S6).
+#
+# Hardened defaults: read-only rootfs, no capabilities, no-new-privileges,
+# bounded memory/cpu/pids, predictable log rotation, healthcheck against the
+# REAL runtime route (/healthz — zavorth-control), persistent state on named
+# volumes (data/tmp/memory + the governance approval state in .zavorth).
+#
+# Sibling sandbox boxes ("caixinhas irmãs") are OPT-IN: they require the host
+# Docker socket, which is root-equivalent on the host. NEVER mount it by
+# default — use the override:
+#   docker compose -f deploy/docker-compose.prod.yml -f deploy/docker-compose.sandbox.yml up
+
 services:
   zavorth:
     build:
       context: ../
-      dockerfile: deploy/production.Dockerfile
+      dockerfile: Dockerfile
     image: zavorth/runtime:latest
     restart: unless-stopped
     environment:
@@ -19,9 +31,13 @@ services:
     ports:
       - "33333:33333"
     volumes:
-      - zavorth_data:/app/data
-      - zavorth_tmp:/tmp
-      - zavorth_memory:/app/memory
+      - zavorth_data:/usr/src/app/data
+      - zavorth_tmp:/usr/src/app/tmp
+      - zavorth_memory:/usr/src/app/memory
+      # Governance state (unified approval harness snapshots + receipts).
+      # The rootfs is read-only; without this volume approval journaling
+      # would silently fail inside the container.
+      - zavorth_state:/usr/src/app/.zavorth
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -30,26 +46,23 @@ services:
     tmpfs:
       - /tmp:size=256M
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:33333/api/auth/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:33333/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 90s
     logging:
       driver: json-file
       options:
         max-size: "25m"
         max-file: "5"
-    deploy:
-      resources:
-        limits:
-          memory: 2048M
-          cpus: "2"
-        reservations:
-          memory: 512M
-          cpus: "0.5"
+    # NOTE (P8/S6): resource limits live ONCE at the service level
+    # (mem_limit / cpus / pids_limit — the form the ProductionHardeningValidator
+    # gates). The deploy.resources block duplicated them and modern compose
+    # rejects the pids duplication.
 
 volumes:
   zavorth_data:
   zavorth_tmp:
   zavorth_memory:
+  zavorth_state:

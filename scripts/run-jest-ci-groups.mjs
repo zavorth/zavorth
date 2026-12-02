@@ -355,8 +355,13 @@ function runGroup(group, timeoutMs, passThroughArgs, executionOptions) {
   const ignorePatterns = (group.exclude || [])
     .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
     .flatMap((entry) => ['--testPathIgnorePatterns', entry.replace(/\\/g, '/')]);
+  const memoryRecycledGroupIds = new Set(['platform', 'domain-services']);
   const isHeavy = HEAVY_GROUP_IDS.has(group.id);
-  const concurrencyArgs = isHeavy ? ['--runInBand'] : ['--maxWorkers=50%'];
+  const concurrencyArgs = isHeavy
+    ? memoryRecycledGroupIds.has(group.id)
+      ? ['--maxWorkers=1', '--workerIdleMemoryLimit=2048MB']
+      : ['--runInBand']
+    : ['--maxWorkers=50%'];
   const args = [
     jestBin,
     ...paths,

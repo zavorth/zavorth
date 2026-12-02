@@ -71,7 +71,11 @@ describe('RuntimeCompositionRoot (Phase 6)', () => {
   });
 
   it('resolves the route late on every entrypoint (no provider frozen at composition)', () => {
+    // Route resolution must not depend on a host model cache: pin the default
+    // models so the assertion stays about late provider binding.
     process.env.LLM_PROVIDER = 'openrouter';
+    process.env.OPENROUTER_MODEL = 'openrouter/auto';
+    process.env.GROQ_MODEL = 'llama-3.3-70b';
     const root = getRuntimeCompositionRoot('late-binding');
     const before = root.getLlmRuntimeService().resolveRoute();
     expect(before.providerId).toBe('openrouter');

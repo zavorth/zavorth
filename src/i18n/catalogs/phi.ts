@@ -392,5 +392,174 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Naitala ang pag-preview. Ang runtime na ito ay walang sentral na rehistro ng pag-apruba, kaya walang dapat pagpasyahan dito."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Backup",
+      "reset": "I-reset ang estado"
+    },
+    "channels": {
+      "description": "Mga nakakonektang channel",
+      "doctor": "Diagnostika ng channel",
+      "gateway": "Channel gateway",
+      "message": "Magpadala ng mensahe sa channel",
+      "pair": "I-pair ang channel",
+      "status": "Status ng channel",
+      "webhooks": "Mga webhook ng channel"
+    },
+    "chat": {
+      "description": "Kumausap sa agent"
+    },
+    "config": {
+      "description": "Konfigurasyon",
+      "locale": "Mga setting ng wika",
+      "rules": "Mga patakaran",
+      "setup": "Ginabayang setup",
+      "skin": "Anyo"
+    },
+    "daemon": {
+      "deploy": "I-deploy ang daemon",
+      "description": "Lifecycle ng daemon",
+      "start": "Simulan ang daemon",
+      "status": "Status ng daemon",
+      "stop": "Itigil ang daemon"
+    },
+    "docs": {
+      "description": "Dokumentasyon"
+    },
+    "doctor": {
+      "description": "Diagnostika ng sistema",
+      "dns": "Pagsusuri ng DNS",
+      "explain": "Ipaliwanag ang pagsusuri",
+      "proxy": "Pagsusuri ng proxy"
+    },
+    "help": {
+      "description": "Tulong sa mga utos"
+    },
+    "home": {
+      "description": "Maikling status at susunod na hakbang"
+    },
+    "install": {
+      "browse": "Mag-browse ng mga add-on",
+      "description": "Mag-install ng mga add-on",
+      "packages": "Pamahalaan ang mga package",
+      "plugins": "Pamahalaan ang mga plugin",
+      "skills": "Pamahalaan ang mga kasanayan"
+    },
+    "memory": {
+      "description": "Layer ng memorya",
+      "search": "Maghanap sa memorya"
+    },
+    "network": {
+      "description": "Network",
+      "nodes": "Mga mesh node",
+      "satellite": "Satelayt"
+    },
+    "security": {
+      "description": "Seguridad",
+      "pairing": "Pag-papair",
+      "qr": "Mga QR code",
+      "sandbox": "Sandbox",
+      "secrets": "Mga lihim"
+    },
+    "tasks": {
+      "board": "Task board",
+      "cron": "Mga naka-schedule na gawain",
+      "description": "Mga gawain at automation",
+      "goals": "Mga layunin",
+      "swarm": "Parallel na trabaho",
+      "workflows": "Mga workflow"
+    },
+    "version": {
+      "description": "Bersyon ng produkto"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Maghanap ng aksyon",
+          "preview": "I-preview ang aksyon"
+        },
+        "approvals": {
+          "open": "Suriin ang mga pag-aprub"
+        },
+        "diff": {
+          "open": "Buksan ang mga diff"
+        },
+        "ide": {
+          "open": "Buksan sa editor"
+        },
+        "providers": {
+          "pick": "Pumili ng modelo"
+        },
+        "sandbox": {
+          "status": "Status ng sandbox"
+        },
+        "satellite": {
+          "foundation": "Suriin ang pundasyon ng device"
+        },
+        "swarm": {
+          "cloud-pool": "Suriin ang swarm cloud pool",
+          "configure": "I-configure ang swarm run",
+          "plan": "Magplano ng parallel na trabaho"
+        },
+        "voice": {
+          "toggle": "I-toggle ang voice wake"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Mga channel",
+        "config": "Konfigurasyon",
+        "core": "Pangunahin",
+        "operations": "Operasyon",
+        "plugins": "Mga plugin",
+        "runtime": "Runtime",
+        "security": "Seguridad",
+        "system": "Sistema"
+      }
+    },
+    "panel": {
+      "backupHint": "Patakbuhin ang `zavorth backup create` para makagawa ng snapshot.",
+      "channelsHint": "Patakbuhin ang `zavorth channels <pangalan> pair` para mag-pair ng channel.",
+      "channelsStatus": "Ang inventory ng channel ay mula sa native na `zavorth channels` path.",
+      "chatHint": "Patakbuhin ang `zavorth chat` para simulan ang terminal chat.",
+      "chatStatus": "Ang interactive na chat session ay sinisimulan ng agent runtime.",
+      "configHint": "Patakbuhin ang `zavorth config setup` para sa ginabayang wizard.",
+      "daemonHint": "Patakbuhin ang `zavorth daemon start` para simulan ang 24/7 runtime.",
+      "daemonStatus": "Ang lifecycle ng daemon ay mula sa native na `zavorth daemon` path.",
+      "docsHint": "Ang pagbuo ng dokumentasyon ay hawak ng docs service.",
+      "doctorHint": "Patakbuhin ang `zavorth doctor` para sa mga pagsusuri ng kalusugan, network at database.",
+      "doctorStatus": "Ang buong diagnostika ng sistema ay mula sa native na `zavorth doctor` path.",
+      "helpHint": "Patakbuhin ang `zavorth <utos>` o pindutin ang / sa loob ng chat.",
+      "installHint": "Patakbuhin ang `zavorth install plugins` o `zavorth install skills` para pamahalaan ang mga add-on.",
+      "memoryHint": "Ang paghahanap at inspeksyon ng memorya ay hawak ng mnemos service.",
+      "networkHint": "Ang mga mesh node, satelayt at DNS ay sinisiyasat dito.",
+      "securityHint": "Patakbuhin ang `zavorth secrets` o `zavorth sandbox` para sa live na status.",
+      "securityStatus": "Ang status ng vault at sandbox ay mula sa mga native na path ng seguridad.",
+      "tasksHint": "Ang mga task board, workflow, layunin at cron ay pinamamahalaan dito.",
+      "versionHint": "Patakbuhin ang `zavorth doctor` para sa buong diagnostika ng sistema.",
+      "versionStatus": "Ang bersyon ng produkto ay iniuulat mula sa native na `zavorth --version` path."
+    },
+    "shell": {
+      "dailyHint": "Ipapadala ng Enter. Nagdadagdag ng linya ang Shift+Enter. Buklukin ng / ang mga utos. Ini-toggle ng v ang boses.",
+      "multilineHint": "Shift+Enter para sa bagong linya",
+      "opsHint": "Nagpapalit ng section ang Tab. Aprubahan ng a. Tinatanggihan ng r. Inaantala ng d. Ligtas na pumapatay ng Ctrl+C.",
+      "placeholder": "Magtanong kay Zavorth",
+      "section": {
+        "approvals": "Mga pag-aprub",
+        "channels": "Mga channel",
+        "chat": "Chat",
+        "diffs": "Mga diff",
+        "logs": "Mga log",
+        "memory": "Memorya",
+        "providers": "Mga provider",
+        "sandbox": "Sandbox",
+        "tasks": "Mga gawain",
+        "voice": "Boses"
+      }
+    }
   }
 });

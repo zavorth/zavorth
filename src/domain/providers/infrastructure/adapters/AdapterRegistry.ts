@@ -69,7 +69,15 @@ export class AdapterRegistry {
       return this.adapters.get(hint)!;
     }
 
-    const modelDef = DynamicModelCatalogService.findModel(modelId);
+    // The catalog is a data source, not a runtime precondition: a missing or
+    // unreadable catalog must degrade to the generic compatible adapter, never
+    // abort an explicitly injected legacy registry.
+    let modelDef: ReturnType<typeof DynamicModelCatalogService.findModel> = null;
+    try {
+      modelDef = DynamicModelCatalogService.findModel(modelId);
+    } catch {
+      modelDef = null;
+    }
     if (modelDef?.providerId) {
       const providerId = modelDef.providerId.toLowerCase();
       if (this.adapters.has(providerId)) {

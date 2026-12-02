@@ -47,7 +47,7 @@ describe('RuntimePersonaStateHygiene', () => {
 
   it('keeps first-run personalization defaults as the regeneration source of truth', () => {
     const personalizationSource = fs.readFileSync(
-      path.join(root, 'src', 'services', 'FirstRunPersonalizationService.ts'),
+      path.join(root, 'src', 'application', 'services', 'FirstRunPersonalizationService.ts'),
       'utf8',
     );
     for (const constantName of ['DEFAULT_IDENTITY', 'DEFAULT_SOUL', 'DEFAULT_USER', 'DEFAULT_DOMAIN']) {

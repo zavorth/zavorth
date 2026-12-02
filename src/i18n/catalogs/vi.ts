@@ -392,5 +392,174 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Đã ghi lại bản xem trước. Runtime này không có sổ phê duyệt tập trung, nên không có gì để quyết định ở đây."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Bản sao lưu",
+      "reset": "Đặt lại trạng thái"
+    },
+    "channels": {
+      "description": "Kênh đã kết nối",
+      "doctor": "Chẩn đoán kênh",
+      "gateway": "Cổng kênh",
+      "message": "Gửi tin nhắn kênh",
+      "pair": "Ghép kênh",
+      "status": "Trạng thái kênh",
+      "webhooks": "Webhook kênh"
+    },
+    "chat": {
+      "description": "Trò chuyện với tác nhân"
+    },
+    "config": {
+      "description": "Cấu hình",
+      "locale": "Cài đặt ngôn ngữ",
+      "rules": "Quy tắc",
+      "setup": "Thiết lập có hướng dẫn",
+      "skin": "Hiển thị"
+    },
+    "daemon": {
+      "deploy": "Triển khai daemon",
+      "description": "Vòng đời daemon",
+      "start": "Bắt đầu daemon",
+      "status": "Trạng thái daemon",
+      "stop": "Dừng daemon"
+    },
+    "docs": {
+      "description": "Tài liệu"
+    },
+    "doctor": {
+      "description": "Chẩn đoán hệ thống",
+      "dns": "Kiểm tra DNS",
+      "explain": "Giải thích kiểm tra",
+      "proxy": "Kiểm tra proxy"
+    },
+    "help": {
+      "description": "Trợ giúp lệnh"
+    },
+    "home": {
+      "description": "Trạng thái ngắn và bước tiếp theo"
+    },
+    "install": {
+      "browse": "Duyệt tiện ích",
+      "description": "Cài đặt tiện ích",
+      "packages": "Quản lý gói",
+      "plugins": "Quản lý plugin",
+      "skills": "Quản lý kỹ năng"
+    },
+    "memory": {
+      "description": "Lớp bộ nhớ",
+      "search": "Tìm trong bộ nhớ"
+    },
+    "network": {
+      "description": "Mạng",
+      "nodes": "Nút lưới",
+      "satellite": "Vệ tinh"
+    },
+    "security": {
+      "description": "Bảo mật",
+      "pairing": "Ghép đôi",
+      "qr": "Mã QR",
+      "sandbox": "Hộp cát",
+      "secrets": "Bí mật"
+    },
+    "tasks": {
+      "board": "Bảng nhiệm vụ",
+      "cron": "Nhiệm vụ định thời",
+      "description": "Nhiệm vụ và tự động hóa",
+      "goals": "Mục tiêu",
+      "swarm": "Làm việc song song",
+      "workflows": "Luồng công việc"
+    },
+    "version": {
+      "description": "Phiên bản sản phẩm"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Tìm hành động",
+          "preview": "Xem trước hành động"
+        },
+        "approvals": {
+          "open": "Xem xét phê duyệt"
+        },
+        "diff": {
+          "open": "Mở khác biệt"
+        },
+        "ide": {
+          "open": "Mở trong trình soạn thảo"
+        },
+        "providers": {
+          "pick": "Chọn mô hình"
+        },
+        "sandbox": {
+          "status": "Trạng thái hộp cát"
+        },
+        "satellite": {
+          "foundation": "Kiểm tra nền tảng thiết bị"
+        },
+        "swarm": {
+          "cloud-pool": "Kiểm tra cloud pool của swarm",
+          "configure": "Cấu hình chạy swarm",
+          "plan": "Lập kế hoạch song song"
+        },
+        "voice": {
+          "toggle": "Chuyển đánh thức bằng giọng nói"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Kênh",
+        "config": "Cấu hình",
+        "core": "Cơ bản",
+        "operations": "Vận hành",
+        "plugins": "Plugin",
+        "runtime": "Thực thi",
+        "security": "Bảo mật",
+        "system": "Hệ thống"
+      }
+    },
+    "panel": {
+      "backupHint": "Chạy `zavorth backup create` để tạo bản sao lưu.",
+      "channelsHint": "Chạy `zavorth channels <tên> pair` để ghép một kênh.",
+      "channelsStatus": "Danh mục kênh được cung cấp bởi đường dẫn gốc `zavorth channels`.",
+      "chatHint": "Chạy `zavorth chat` để khởi động giao diện chat terminal.",
+      "chatStatus": "Phiên chat tương tác được khởi động bởi runtime tác nhân.",
+      "configHint": "Chạy `zavorth config setup` để mở trình hướng dẫn.",
+      "daemonHint": "Chạy `zavorth daemon start` để khởi động runtime 24/7.",
+      "daemonStatus": "Vòng đời daemon được cung cấp bởi đường dẫn gốc `zavorth daemon`.",
+      "docsHint": "Việc tạo tài liệu do dịch vụ docs đảm nhiệm.",
+      "doctorHint": "Chạy `zavorth doctor` để kiểm tra sức khỏe, mạng và cơ sở dữ liệu.",
+      "doctorStatus": "Chẩn đoán hệ thống đầy đủ được cung cấp bởi đường dẫn gốc `zavorth doctor`.",
+      "helpHint": "Chạy `zavorth <lệnh>` hoặc nhấn / trong chat.",
+      "installHint": "Chạy `zavorth install plugins` hoặc `zavorth install skills` để quản lý tiện ích.",
+      "memoryHint": "Tìm kiếm và kiểm tra bộ nhớ do dịch vụ mnemos đảm nhiệm.",
+      "networkHint": "Các nút lưới, vệ tinh và DNS được kiểm tra tại đây.",
+      "securityHint": "Chạy `zavorth secrets` hoặc `zavorth sandbox` để xem trạng thái trực tiếp.",
+      "securityStatus": "Trạng thái két và hộp cát được cung cấp bởi các đường dẫn bảo mật gốc.",
+      "tasksHint": "Bảng nhiệm vụ, luồng công việc, mục tiêu và cron được quản lý tại đây.",
+      "versionHint": "Chạy `zavorth doctor` để chẩn đoán hệ thống đầy đủ.",
+      "versionStatus": "Phiên bản sản phẩm được báo cáo bởi đường dẫn gốc `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Enter gửi. Shift+Enter thêm dòng. / mở lệnh. v chuyển giọng nói.",
+      "multilineHint": "Shift+Enter để thêm dòng mới",
+      "opsHint": "Tab chuyển khu vực. a phê duyệt. r từ chối. d hoãn. Ctrl+C dừng an toàn.",
+      "placeholder": "Hỏi Zavorth",
+      "section": {
+        "approvals": "Phê duyệt",
+        "channels": "Kênh",
+        "chat": "Chat",
+        "diffs": "Khác biệt",
+        "logs": "Nhật ký",
+        "memory": "Bộ nhớ",
+        "providers": "Nhà cung cấp",
+        "sandbox": "Hộp cát",
+        "tasks": "Nhiệm vụ",
+        "voice": "Giọng nói"
+      }
+    }
   }
 });

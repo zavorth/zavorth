@@ -392,5 +392,174 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Previzualizare înregistrată. Acest runtime nu are un registru central de aprobări, deci nu există nimic de decis aici."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Copie de rezervă",
+      "reset": "Resetează starea"
+    },
+    "channels": {
+      "description": "Canale conectate",
+      "doctor": "Diagnostic canale",
+      "gateway": "Gateway canal",
+      "message": "Trimite mesaj pe canal",
+      "pair": "Asociază un canal",
+      "status": "Status canale",
+      "webhooks": "Webhook-uri canal"
+    },
+    "chat": {
+      "description": "Discută cu agentul"
+    },
+    "config": {
+      "description": "Configurare",
+      "locale": "Setări de limbă",
+      "rules": "Reguli",
+      "setup": "Configurare ghidată",
+      "skin": "Aspect"
+    },
+    "daemon": {
+      "deploy": "Desfășoară daemonul",
+      "description": "Ciclu de viață daemon",
+      "start": "Pornește daemonul",
+      "status": "Status daemon",
+      "stop": "Oprește daemonul"
+    },
+    "docs": {
+      "description": "Documentație"
+    },
+    "doctor": {
+      "description": "Diagnostic sistem",
+      "dns": "Verificare DNS",
+      "explain": "Explică o verificare",
+      "proxy": "Verificare proxy"
+    },
+    "help": {
+      "description": "Ajutor comenzi"
+    },
+    "home": {
+      "description": "Status scurt și pasul următor"
+    },
+    "install": {
+      "browse": "Răsfoiește suplimente",
+      "description": "Instalează suplimente",
+      "packages": "Gestionează pachetele",
+      "plugins": "Gestionează pluginurile",
+      "skills": "Gestionează abilitățile"
+    },
+    "memory": {
+      "description": "Plan de memorie",
+      "search": "Caută în memorie"
+    },
+    "network": {
+      "description": "Rețea",
+      "nodes": "Noduri mesh",
+      "satellite": "Satelit"
+    },
+    "security": {
+      "description": "Securitate",
+      "pairing": "Asociere",
+      "qr": "Coduri QR",
+      "sandbox": "Sandbox",
+      "secrets": "Secrete"
+    },
+    "tasks": {
+      "board": "Tablă de sarcini",
+      "cron": "Sarcini programate",
+      "description": "Sarcini și automatizare",
+      "goals": "Obiective",
+      "swarm": "Lucru paralel",
+      "workflows": "Fluxuri de lucru"
+    },
+    "version": {
+      "description": "Versiune produs"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Caută acțiune",
+          "preview": "Previzualizează acțiune"
+        },
+        "approvals": {
+          "open": "Examinează aprobările"
+        },
+        "diff": {
+          "open": "Deschide diff-urile"
+        },
+        "ide": {
+          "open": "Deschide în editor"
+        },
+        "providers": {
+          "pick": "Alege modelul"
+        },
+        "sandbox": {
+          "status": "Status sandbox"
+        },
+        "satellite": {
+          "foundation": "Verifică fundația dispozitivelor"
+        },
+        "swarm": {
+          "cloud-pool": "Verifică poolul cloud swarm",
+          "configure": "Configurează execuția swarm",
+          "plan": "Planifică lucru paralel"
+        },
+        "voice": {
+          "toggle": "Comută trezirea vocală"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Canale",
+        "config": "Configurare",
+        "core": "Principal",
+        "operations": "Operații",
+        "plugins": "Pluginuri",
+        "runtime": "Execuție",
+        "security": "Securitate",
+        "system": "Sistem"
+      }
+    },
+    "panel": {
+      "backupHint": "Rulează `zavorth backup create` pentru a crea un snapshot.",
+      "channelsHint": "Rulează `zavorth channels <nume> pair` pentru a asocia un canal.",
+      "channelsStatus": "Inventarul de canale este servit de calea nativă `zavorth channels`.",
+      "chatHint": "Rulează `zavorth chat` pentru a porni suprafața de chat din terminal.",
+      "chatStatus": "Sesiunea de chat interactivă este lansată de runtime-ul agent.",
+      "configHint": "Rulează `zavorth config setup` pentru asistentul ghidat.",
+      "daemonHint": "Rulează `zavorth daemon start` pentru a lansa runtime-ul 24/7.",
+      "daemonStatus": "Ciclul de viață al daemonului este servit de calea nativă `zavorth daemon`.",
+      "docsHint": "Generarea de documentație este gestionată de serviciul docs.",
+      "doctorHint": "Rulează `zavorth doctor` pentru verificări de sănătate, rețea și bază de date.",
+      "doctorStatus": "Diagnosticul complet al sistemului este servit de calea nativă `zavorth doctor`.",
+      "helpHint": "Rulează `zavorth <comandă>` sau apasă / în chat.",
+      "installHint": "Rulează `zavorth install plugins` sau `zavorth install skills` pentru a gestiona suplimente.",
+      "memoryHint": "Căutarea și inspecția memoriei sunt gestionate de serviciul mnemos.",
+      "networkHint": "Nodurile mesh, sateliții și DNS-ul sunt inspectate aici.",
+      "securityHint": "Rulează `zavorth secrets` sau `zavorth sandbox` pentru status live.",
+      "securityStatus": "Statusul seifului și al sandboxului este servit de căile native de securitate.",
+      "tasksHint": "Tablele de sarcini, fluxurile, obiectivele și cron sunt gestionate aici.",
+      "versionHint": "Rulează `zavorth doctor` pentru diagnosticul complet al sistemului.",
+      "versionStatus": "Versiunea produsului este raportată de calea nativă `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Enter trimite. Shift+Enter adaugă o linie. / deschide comenzile. v comută vocea.",
+      "multilineHint": "Shift+Enter pentru linie nouă",
+      "opsHint": "Tab schimbă secțiunile. a aprobă. r respinge. d amână. Ctrl+C întrerupe în siguranță.",
+      "placeholder": "Întreabă-l pe Zavorth",
+      "section": {
+        "approvals": "Aprobări",
+        "channels": "Canale",
+        "chat": "Chat",
+        "diffs": "Diff-uri",
+        "logs": "Jurnale",
+        "memory": "Memorie",
+        "providers": "Furnizori",
+        "sandbox": "Sandbox",
+        "tasks": "Sarcini",
+        "voice": "Voce"
+      }
+    }
   }
 });

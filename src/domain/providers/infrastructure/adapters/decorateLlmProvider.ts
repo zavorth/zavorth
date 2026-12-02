@@ -30,8 +30,13 @@ export function decorateLlmProvider(
     providerType: options.providerType,
     protocolFamily: options.protocolFamily ?? providerCatalogRegistry.get(options.providerType)?.protocol,
     compressContext: options.compressContext ?? process.env.ZAVORTH_COMPRESS_CONTEXT === '1',
-    modelResolver: (modelName?: string) =>
-      DynamicModelCatalogService.getModel(modelName || '', options.providerType),
+    modelResolver: (modelName?: string) => {
+      try {
+        return DynamicModelCatalogService.getModel(modelName || '', options.providerType);
+      } catch {
+        return null;
+      }
+    },
   });
   return new ContentNegotiationInterceptor(emulated, {
     providerType: options.providerType,

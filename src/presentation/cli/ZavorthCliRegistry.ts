@@ -808,14 +808,6 @@ async function executeZavorthCliCommandInner(params: {
   }
 
   initializeBuiltinCommands();
-  if (commandName && globalCommandRegistry.hasAlias(commandName)) {
-    return await executeCliRegistryUniversalCommand({
-      commandName,
-      args,
-      effectiveFlags,
-      writer,
-    });
-  }
 
   const replies: string[] = [];
   const ctx: IMessageContext = {
@@ -854,6 +846,17 @@ async function executeZavorthCliCommandInner(params: {
     : null;
 
   if (!result || result.status === 'not_handled') {
+    // The canonical surface API gets first refusal on shared slash commands.
+    // Registry aliases are the fallback for commands the surface does not own
+    // (dynamic/plugin commands), never a shortcut around the boundary.
+    if (commandName && globalCommandRegistry.hasAlias(commandName)) {
+      return await executeCliRegistryUniversalCommand({
+        commandName,
+        args,
+        effectiveFlags,
+        writer,
+      });
+    }
     if (runtime.experienceCoreService && (commandName === 'task' || !normalized.startsWith('/'))) {
       const experienceResult = await runtime.experienceCoreService.executeCommand({
         contractVersion: 'ExperienceCommand/v1',

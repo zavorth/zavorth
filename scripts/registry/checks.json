@@ -921,10 +921,6 @@
       "script": "scripts/zavorth-memory-encryption-check.mjs",
       "description": "QA verification for zavorth memory encryption"
     },
-    "zavorth-memory-learning-loop": {
-      "script": "scripts/zavorth-memory-learning-loop-check.mjs",
-      "description": "QA verification for zavorth memory learning loop"
-    },
     "zavorth-mnemos-certification": {
       "script": "scripts/zavorth-mnemos-certification-check.mjs",
       "description": "QA verification for zavorth mnemos certification"

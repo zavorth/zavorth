@@ -392,5 +392,174 @@ export const fa: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "پیش‌نمایش ثبت شد. این زمان اجرا فهرست تأیید مرکزی ندارد، بنابراین چیزی برای تصمیم‌گیری در اینجا وجود ندارد."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "پشتیبان",
+      "reset": "بازنشانی وضعیت"
+    },
+    "channels": {
+      "description": "کانال‌های متصل",
+      "doctor": "عیب‌یابی کانال‌ها",
+      "gateway": "دروازه کانال",
+      "message": "ارسال پیام کانال",
+      "pair": "تطبیق کانال",
+      "status": "وضعیت کانال‌ها",
+      "webhooks": "وبهوک‌های کانال"
+    },
+    "chat": {
+      "description": "گفتگو با عامل"
+    },
+    "config": {
+      "description": "پیکربندی",
+      "locale": "تنظیمات زبان",
+      "rules": "قواعد",
+      "setup": "راه‌اندازی راهنما",
+      "skin": "ظاهر"
+    },
+    "daemon": {
+      "deploy": "استقرار دیمن",
+      "description": "چرخه حیات دیمن",
+      "start": "راه‌اندازی دیمن",
+      "status": "وضعیت دیمن",
+      "stop": "توقف دیمن"
+    },
+    "docs": {
+      "description": "مستندسازی"
+    },
+    "doctor": {
+      "description": "عیب‌یابی سیستم",
+      "dns": "بررسی DNS",
+      "explain": "توضیح بررسی",
+      "proxy": "بررسی پروکسی"
+    },
+    "help": {
+      "description": "راهنمای دستورات"
+    },
+    "home": {
+      "description": "وضعیت کوتاه و گام بعدی"
+    },
+    "install": {
+      "browse": "مرور افزودنی‌ها",
+      "description": "نصب افزودنی‌ها",
+      "packages": "مدیریت بسته‌ها",
+      "plugins": "مدیریت افزونه‌ها",
+      "skills": "مدیریت مهارت‌ها"
+    },
+    "memory": {
+      "description": "لایه حافظه",
+      "search": "جستجو در حافظه"
+    },
+    "network": {
+      "description": "شبکه",
+      "nodes": "گره‌های مش",
+      "satellite": "ماهواره"
+    },
+    "security": {
+      "description": "امنیت",
+      "pairing": "تطبیق",
+      "qr": "کدهای QR",
+      "sandbox": "سندباکس",
+      "secrets": "اسرار"
+    },
+    "tasks": {
+      "board": "تخته وظایف",
+      "cron": "وظایف زمان‌بندی‌شده",
+      "description": "وظایف و خودکارسازی",
+      "goals": "اهداف",
+      "swarm": "کار موازی",
+      "workflows": "گردش‌های کاری"
+    },
+    "version": {
+      "description": "نسخه محصول"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "جستجوی کنش",
+          "preview": "پیش‌نمایش کنش"
+        },
+        "approvals": {
+          "open": "بررسی تأییدها"
+        },
+        "diff": {
+          "open": "باز کردن تفاوت‌ها"
+        },
+        "ide": {
+          "open": "باز کردن در ویرایشگر"
+        },
+        "providers": {
+          "pick": "انتخاب مدل"
+        },
+        "sandbox": {
+          "status": "وضعیت سندباکس"
+        },
+        "satellite": {
+          "foundation": "بررسی زیرساخت دستگاه"
+        },
+        "swarm": {
+          "cloud-pool": "بررسی استخر ابری گروه",
+          "configure": "پیکربندی اجرای گروه",
+          "plan": "برنامه‌ریزی کار موازی"
+        },
+        "voice": {
+          "toggle": "تغییر بیدار شدن صوتی"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "کانال‌ها",
+        "config": "پیکربندی",
+        "core": "اصلی",
+        "operations": "عملیات",
+        "plugins": "افزونه‌ها",
+        "runtime": "اجرا",
+        "security": "امنیت",
+        "system": "سیستم"
+      }
+    },
+    "panel": {
+      "backupHint": "برای ایجاد تصویر لحظه‌ای `zavorth backup create` را اجرا کنید.",
+      "channelsHint": "برای تطبیق کانال `zavorth channels <نام> pair` را اجرا کنید.",
+      "channelsStatus": "فهرست کانال‌ها از مسیر بومی `zavorth channels` ارائه می‌شود.",
+      "chatHint": "برای شروع بخش گفتگو ترمینال، `zavorth chat` را اجرا کنید.",
+      "chatStatus": "نشست گفتگوی تعاملی توسط محیط اجرای عامل آغاز می‌شود.",
+      "configHint": "برای جادوارگر راهنما `zavorth config setup` را اجرا کنید.",
+      "daemonHint": "برای آغاز محیط ۲۴/۷ `zavorth daemon start` را اجرا کنید.",
+      "daemonStatus": "چرخه حیات دیمن از مسیر بومی `zavorth daemon` ارائه می‌شود.",
+      "docsHint": "تولید مستندات توسط سرویس docs انجام می‌شود.",
+      "doctorHint": "برای بررسی‌های سلامت، شبکه و پایگاه داده `zavorth doctor` را اجرا کنید.",
+      "doctorStatus": "عیب‌یابی کامل سیستم از مسیر بومی `zavorth doctor` ارائه می‌شود.",
+      "helpHint": "`zavorth <دستور>` را اجرا کنید یا در گفتگو / را بزنید.",
+      "installHint": "برای مدیریت افزودنی‌ها `zavorth install plugins` یا `zavorth install skills` را اجرا کنید.",
+      "memoryHint": "جستجو و بازرسی حافظه توسط سرویس mnemos انجام می‌شود.",
+      "networkHint": "گره‌های مش، ماهواره‌ها و DNS اینجا بررسی می‌شوند.",
+      "securityHint": "برای وضعیت زنده `zavorth secrets` یا `zavorth sandbox` را اجرا کنید.",
+      "securityStatus": "وضعیت گاوصندوق و سندباکس از مسیرهای بومی امنیت ارائه می‌شود.",
+      "tasksHint": "تخته‌های وظایف، گردش‌ها، اهداف و cron اینجا مدیریت می‌شوند.",
+      "versionHint": "برای عیب‌یابی کامل سیستم `zavorth doctor` را اجرا کنید.",
+      "versionStatus": "نسخه محصول از مسیر بومی `zavorth --version` اعلام می‌شود."
+    },
+    "shell": {
+      "dailyHint": "Enter می‌فرستد. Shift+Enter خط اضافه می‌کند. / دستورها را باز می‌کند. v صدا را عوض می‌کند.",
+      "multilineHint": "Shift+Enter برای خط جدید",
+      "opsHint": "Tab بخش‌ها را عوض می‌کند. a تأیید. r رد. d تعویق. Ctrl+C با امنیت قطع می‌کند.",
+      "placeholder": "از Zavorth بپرسید",
+      "section": {
+        "approvals": "تأییدها",
+        "channels": "کانال‌ها",
+        "chat": "گفتگو",
+        "diffs": "تفاوت‌ها",
+        "logs": "گزارش‌ها",
+        "memory": "حافظه",
+        "providers": "ارائه‌دهندگان",
+        "sandbox": "سندباکس",
+        "tasks": "وظایف",
+        "voice": "صدا"
+      }
+    }
   }
 });

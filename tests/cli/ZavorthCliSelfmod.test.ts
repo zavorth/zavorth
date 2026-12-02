@@ -83,7 +83,7 @@ describe('zavorth selfmod CLI under the central approval registry', () => {
     fs.mkdirSync(path.join(root, 'tmp', 'selfmod-shadow-workspaces'), { recursive: true });
     fs.mkdirSync(path.join(root, 'data', 'runtime', 'selfmod-history'), { recursive: true });
     fs.copyFileSync(
-      path.join(__dirname, '..', 'services', 'config', 'selfmod-path-policy.json'),
+      path.join(__dirname, '..', '..', 'config', 'selfmod-path-policy.json'),
       path.join(root, 'config', 'selfmod-path-policy.json'),
     );
     fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'tmp' }), 'utf8');

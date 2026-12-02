@@ -49,6 +49,22 @@ export class WorkspacePathGuard {
     }
   }
 
+  /**
+   * Lexical containment already passed, so an escaping realpath can only come
+   * from a link/junction planted inside the workspace. Name that threat
+   * explicitly instead of reporting a plain traversal.
+   */
+  private validateRealPathContainment(realPath: string, inputPath: string): void {
+    try {
+      this.validateContainment(realPath);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('Path traversal detected')) {
+        throw new Error(`Dangerous symlink outside workspace detected: ${inputPath}`);
+      }
+      throw error;
+    }
+  }
+
   private validateBlocklist(targetPath: string): void {
     const relative = path.relative(this.rootPath, targetPath).replace(/\\/g, '/');
     const ruleId = this.blocklist.evaluate(relative, targetPath);
@@ -75,7 +91,7 @@ export class WorkspacePathGuard {
       throw new Error(`Path does not exist: ${inputPath}`);
     }
     const realPath = fs.realpathSync(resolvedPath);
-    this.validateContainment(realPath);
+    this.validateRealPathContainment(realPath, inputPath);
     this.validateBlocklist(resolvedPath);
     this.validateBlocklist(realPath);
     return resolvedPath;
@@ -100,14 +116,17 @@ export class WorkspacePathGuard {
     }
 
     const realParent = fs.realpathSync(parent);
-    this.validateContainment(realParent);
+    // Lexical containment first: a plain `../` or absolute outside path is a
+    // traversal, not a symlink. Only a lexically-contained path whose real
+    // target escapes can be attributed to a planted link/junction.
     this.validateContainment(resolvedPath);
+    this.validateRealPathContainment(realParent, inputPath);
     this.validateBlocklist(resolvedPath);
 
     // If target itself exists, validate its resolved realpath too
     if (fs.existsSync(resolvedPath)) {
       const realPath = fs.realpathSync(resolvedPath);
-      this.validateContainment(realPath);
+      this.validateRealPathContainment(realPath, inputPath);
       this.validateBlocklist(realPath);
     }
 

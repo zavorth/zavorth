@@ -36,6 +36,8 @@ export interface ListRulesOptions {
 export class ProjectEvolutionMemoryService {
   private static rules: MemoryRule[] = [];
   private static initialized = false;
+  /** Monotonic suffix so two rules added in the same millisecond stay distinct. */
+  private static sequence = 0;
 
   private static getMemoryFilePath(): string {
     const localDir = path.join(process.cwd(), '.zavorth');
@@ -91,7 +93,7 @@ export class ProjectEvolutionMemoryService {
   static addRule(category: MemoryRule['category'], ruleText: string): MemoryRule {
     this.init();
     const rule: MemoryRule = {
-      id: `mem_${Date.now()}`,
+      id: `mem_${Date.now()}_${this.sequence++}`,
       category,
       rule: ruleText.trim(),
       learnedAt: new Date().toISOString(),

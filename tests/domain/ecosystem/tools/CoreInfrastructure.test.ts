@@ -102,12 +102,12 @@ describe('Source Code Structure', () => {
     expect(fs.existsSync('src/domain/ecosystem/tools/')).toBe(true);
   });
 
-  it('src/services directory exists', () => {
-    expect(fs.existsSync('src/services')).toBe(true);
+  it('src/application/services directory exists', () => {
+    expect(fs.existsSync('src/application/services')).toBe(true);
   });
 
-  it('src/security directory exists', () => {
-    expect(fs.existsSync('src/security')).toBe(true);
+  it('src/domain/security directory exists', () => {
+    expect(fs.existsSync('src/domain/security')).toBe(true);
   });
 
   it('src/bootstrap directory exists', () => {

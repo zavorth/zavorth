@@ -130,6 +130,36 @@ export class DynamicModelCatalogService {
   }
 
   /**
+   * Lookup-safe accessor. Returns null when no catalog cache is available.
+   *
+   * Enrichment callers (cost, capabilities, media negotiation, pickers,
+   * routing) must degrade: an absent cache is the normal state of a fresh
+   * install and of CI, never a reason to break provider resolution or boot.
+   * Explicit catalog sync/doctor flows keep using `loadCatalog()` so a real
+   * absence is still reported where it matters.
+   */
+  static tryLoadCatalog(): Map<string, ProviderDefinition> | null {
+    try {
+      return this.loadCatalog();
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Map used by registration paths: onboarding a custom provider must work
+   * even before any catalog cache exists.
+   */
+  private static loadCatalogForMutation(): Map<string, ProviderDefinition> {
+    const catalog = this.tryLoadCatalog();
+    if (catalog) return catalog;
+    if (!this.cachedProviders) {
+      this.cachedProviders = new Map();
+    }
+    return this.cachedProviders;
+  }
+
+  /**
    * Loads all provider and model definitions from local cache or fallback.
    */
   static loadCatalog(): Map<string, ProviderDefinition> {
@@ -268,21 +298,22 @@ export class DynamicModelCatalogService {
    * Returns all loaded providers.
    */
   static getAllProviders(): ProviderDefinition[] {
-    return Array.from(this.loadCatalog().values());
+    return Array.from(this.tryLoadCatalog()?.values() ?? []);
   }
 
   /**
    * Returns a specific provider by ID.
    */
   static getProvider(providerId: string): ProviderDefinition | null {
-    return this.loadCatalog().get(providerId.toLowerCase()) || null;
+    return this.tryLoadCatalog()?.get(providerId.toLowerCase()) || null;
   }
 
   /**
    * Finds a model definition by ID across all providers or within a specific provider.
    */
   static getModel(modelId: string, providerId?: string): ModelDefinition | null {
-    const catalog = this.loadCatalog();
+    const catalog = this.tryLoadCatalog();
+    if (!catalog) return null;
     const cleanModelId = modelId.trim();
 
     if (providerId) {
@@ -320,7 +351,7 @@ export class DynamicModelCatalogService {
    * Dynamically registers a new custom provider at runtime.
    */
   static registerProvider(provider: ProviderDefinition): void {
-    const catalog = this.loadCatalog();
+    const catalog = this.loadCatalogForMutation();
     catalog.set(provider.id.toLowerCase(), provider);
   }
 
@@ -328,7 +359,7 @@ export class DynamicModelCatalogService {
    * Dynamically registers a new model under an existing or new provider.
    */
   static registerModel(providerId: string, model: ModelDefinition): void {
-    const catalog = this.loadCatalog();
+    const catalog = this.loadCatalogForMutation();
     const cleanProviderId = providerId.toLowerCase();
     let provider = catalog.get(cleanProviderId);
 

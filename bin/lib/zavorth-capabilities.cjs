@@ -298,12 +298,12 @@ const CODING_OWNED = new Set([
     if (!command || handKeys.has(command) || CODING_OWNED.has(command)) continue;
     const aliases = (Array.isArray(entry && entry.aliases) ? entry.aliases : [])
       .map((alias) => String(alias).trim().toLowerCase())
-      .filter((alias) => alias && !alias.startsWith('-') && !handKeys.has(alias));
+      .filter((alias) => alias && !alias.startsWith('-') && !handKeys.has(alias) && !CODING_OWNED.has(alias));
     CAPABILITY_DEFS.push({
       command,
       aliases,
       cluster: CATEGORY_TO_CLUSTER[String((entry && entry.category) || '')] || 'operator',
-      strategy: 'native',
+      strategy: 'delegated',
       summary: String((entry && entry.summary) || `${command} (agent runtime)`),
     });
   }
@@ -3334,6 +3334,15 @@ async function runDelegated(def, rest, opts) {
  * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv, exit?: boolean }} [opts]
  * @returns {Promise<number|null>}
  */
+/**
+ * UCR roots cleared for production dispatch. Only roots whose handlers
+ * render catalog-derived or verified data may intercept a command here;
+ * every other root keeps its real legacy native/hybrid/delegated path
+ * until its handler carries real domain data. ZAVORTH_UCR_ALL=1 forces
+ * full UCR routing (dogfooding new handlers).
+ */
+const UCR_PRODUCTION_ROOTS = new Set(['help']);
+
 async function tryUnifiedDispatch(command, rest, opts) {
   const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
   const registryPath = path.join(projectRoot, 'dist', 'src', 'domain', 'execution', 'infrastructure', 'commands', 'UnifiedCommandRegistry.js');
@@ -3355,6 +3364,13 @@ async function tryUnifiedDispatch(command, rest, opts) {
       return null;
     }
     const env = (opts && opts.env) || process.env;
+    // Production routing: a placeholder panel must never intercept a working
+    // command or print data it did not verify. Roots outside the production
+    // set fall through to their real legacy implementations.
+    const forceAllUcr = env.ZAVORTH_UCR_ALL === '1' || env.ZAVORTH_UCR_ALL === 'true';
+    if (!forceAllUcr && !UCR_PRODUCTION_ROOTS.has(canonical)) {
+      return null;
+    }
     const result = await unifiedCommandRegistry.execute(canonical, {
       surface: {
         kind: 'cli',
@@ -3439,6 +3455,8 @@ async function executeCapability(def, rest, opts) {
 
 module.exports = {
   CAPABILITY_DEFS,
+  CODING_OWNED,
+  UCR_PRODUCTION_ROOTS,
   PROVIDER_CATALOG,
   SETUP_LOCAL_ENV_BASENAME,
   SETUP_PREFERENCE_BASENAME,

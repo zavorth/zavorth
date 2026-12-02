@@ -49,10 +49,10 @@ jobs:
       - name: Build TypeScript runtime
         run: npm run build --silent
 
-      - name: Rebuild native addons (better-sqlite3)
+      - name: Rebuild native addons (better-sqlite3, node-pty)
         run: |
-          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
-            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
 
       - name: Build standalone distribution
         run: node scripts/build-dist.mjs --no-verify

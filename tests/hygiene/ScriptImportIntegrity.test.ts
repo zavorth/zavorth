@@ -83,9 +83,18 @@ function namedImportBindings(file: string): Array<{ specifier: string; names: st
 
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      const namedBindings = node.importClause?.namedBindings;
+      const clause = node.importClause;
+      // Type-only imports are erased by the compiler; they do not need a
+      // runtime export and may legitimately point at an emitted .js stub.
+      if (!clause || clause.isTypeOnly) {
+        ts.forEachChild(node, visit);
+        return;
+      }
+      const namedBindings = clause.namedBindings;
       if (namedBindings && ts.isNamedImports(namedBindings)) {
-        const names = namedBindings.elements.map((element) => element.name.text);
+        const names = namedBindings.elements
+          .filter((element) => !element.isTypeOnly)
+          .map((element) => element.name.text);
         if (names.length > 0) bindings.push({ specifier: node.moduleSpecifier.text, names });
       }
     }
@@ -104,7 +113,11 @@ describe('script import integrity', () => {
       const fileDir = path.dirname(file);
       for (const specifier of moduleSpecifiers(file)) {
         if (!specifier.startsWith('.')) continue;
-        if (resolveModuleFile(path.resolve(fileDir, specifier)) !== null) continue;
+        const basePath = path.resolve(fileDir, specifier);
+        // dist/ is generated, gitignored build output; it only exists after a
+        // build and never represents a moved or deleted source module.
+        if (relativeToRoot(basePath).startsWith('dist/')) continue;
+        if (resolveModuleFile(basePath) !== null) continue;
         broken.push(`${relativeToRoot(file)} -> ${specifier}`);
       }
     }

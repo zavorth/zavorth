@@ -11,14 +11,17 @@ import { DynamicModelCatalogService } from '../domain/providers/catalog/DynamicM
 
 export function createLLMRouterService(): LLMRouterService {
   const llmRouter = new LLMRouterService();
-  const importedFromCatalog = llmRouter.importFromDynamicCatalog(
-    DynamicModelCatalogService.loadCatalog(),
-  );
-  if (importedFromCatalog.imported > 0) {
-    logger.info(
-      `LLMRouter: imported ${importedFromCatalog.imported} model profile(s) from the dynamic catalog ` +
-      `(${importedFromCatalog.skipped} already present).`,
-    );
+  // Router profiles are catalog enrichment; boot must survive a fresh install
+  // (or CI) where no models.json cache has been synced yet.
+  const catalog = DynamicModelCatalogService.tryLoadCatalog();
+  if (catalog) {
+    const importedFromCatalog = llmRouter.importFromDynamicCatalog(catalog);
+    if (importedFromCatalog.imported > 0) {
+      logger.info(
+        `LLMRouter: imported ${importedFromCatalog.imported} model profile(s) from the dynamic catalog ` +
+        `(${importedFromCatalog.skipped} already present).`,
+      );
+    }
   }
   return llmRouter;
 }

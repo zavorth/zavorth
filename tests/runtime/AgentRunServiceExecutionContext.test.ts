@@ -44,18 +44,23 @@ describe('AgentRunService execution context isolation', () => {
   });
 
   it('carries the developer profile bundle into the governed turn', async () => {
+    let executed = false;
     const service = new AgentRunService({
       idFactory: (prefix) => `${prefix}-stable`,
-      executor: () => ({ status: 'completed', summary: 'x', replyText: 'x' }),
+      executor: () => {
+        executed = true;
+        return { status: 'completed', summary: 'x', replyText: 'x' };
+      },
     });
 
     const result = await service.run(runRequest('capture execution context', 'developer'));
 
-    // The developer profile requires sandbox execution, so the governed turn
-    // parks at the approval gate before the executor is dispatched. The run
-    // must carry the resolved profile bundle for the approval decision.
+    // The developer profile binds its sandbox-required runtime policy to the
+    // governed turn. A plain text turn has no tool to gate, so it executes;
+    // the bundle must still travel with the run for tool/approval decisions.
     expect(result.ok).toBe(true);
-    expect(result.run.status).toBe('waiting_approval');
+    expect(executed).toBe(true);
+    expect(result.run.status).toBe('completed');
     const profileBundle = result.run.metadata?.profileBundle as Record<string, unknown> | undefined;
     const runtimePolicyBundle = result.run.metadata?.runtimePolicyBundle as Record<string, unknown> | undefined;
     expect(profileBundle?.id).toBe('developer');

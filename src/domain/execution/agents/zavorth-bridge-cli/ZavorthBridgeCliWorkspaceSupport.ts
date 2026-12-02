@@ -181,16 +181,34 @@ export async function isWindowSurfaceCompatible(input: {
   }
 
   const expectedWindowLabel = getWorkspaceWindowLabel(input.workspace);
-  if (!expectedWindowLabel) {
-    return false;
-  }
+  const bridgeWindowTitle = String(config.zavorthBridgeWindowTitle || '').trim().toLowerCase();
+  const bridgeProfileName = String(config.zavorthBridgeProfileName || '').trim().toLowerCase();
 
   const focusedWindow = await input.windowAutomator.focusWindow(0).catch(() => null);
   const visibleWindowTitle = String((focusedWindow as Record<string, unknown> | null)?.windowTitle || '')
     .trim()
     .toLowerCase();
 
-  return Boolean(visibleWindowTitle) && visibleWindowTitle.includes(expectedWindowLabel);
+  if (!visibleWindowTitle) {
+    return false;
+  }
+
+  if (expectedWindowLabel && visibleWindowTitle.includes(expectedWindowLabel)) {
+    return true;
+  }
+
+  // The companion snapshot is the primary workspace evidence. Some bridge
+  // builds return an empty folder list, so the configured bridge window title
+  // (and profile, when set) is the only discriminator left. Never fall back to
+  // a title match while the snapshot claims a different workspace.
+  const snapshotCannotConfirmWorkspace = (input.status.workspaceFolders || []).length === 0;
+  if (!snapshotCannotConfirmWorkspace || !bridgeWindowTitle) {
+    return false;
+  }
+
+  const matchesBridgeWindow = visibleWindowTitle.includes(bridgeWindowTitle);
+  const matchesProfile = !bridgeProfileName || visibleWindowTitle.includes(bridgeProfileName);
+  return matchesBridgeWindow && matchesProfile;
 }
 
 export function getWorkspaceWindowLabel(workspace: string): string {

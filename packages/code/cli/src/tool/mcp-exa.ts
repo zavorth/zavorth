@@ -1,7 +1,9 @@
 import { Duration, Effect, Schema } from "effect"
 import { HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { ConfigEnv } from "../config/env"
 
-const URL = process.env.EXA_API_KEY ? `https://mcp.exa.ai/mcp...exaApiKey=${encodeURIComponent(process.env.EXA_API_KEY)}`
+const exaApiKey = ConfigEnv.exaApiKey()
+const URL = exaApiKey ? `https://mcp.exa.ai/mcp...exaApiKey=${encodeURIComponent(exaApiKey)}`
   : "https://mcp.exa.ai/mcp"
 
 const McpResult = Schema.Struct({

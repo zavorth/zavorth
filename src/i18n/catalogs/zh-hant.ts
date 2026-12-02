@@ -392,5 +392,174 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "預覽已記錄。此執行環境沒有中央核准登錄檔，因此此處無需做出決定。"
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "備份",
+      "reset": "重設狀態"
+    },
+    "channels": {
+      "description": "已連線的頻道",
+      "doctor": "頻道診斷",
+      "gateway": "頻道閘道",
+      "message": "發送頻道訊息",
+      "pair": "配對頻道",
+      "status": "頻道狀態",
+      "webhooks": "頻道 Webhook"
+    },
+    "chat": {
+      "description": "與代理人聊天"
+    },
+    "config": {
+      "description": "設定",
+      "locale": "語言設定",
+      "rules": "規則",
+      "setup": "引導式設定",
+      "skin": "外觀"
+    },
+    "daemon": {
+      "deploy": "部署守護程序",
+      "description": "守護程序生命週期",
+      "start": "啟動守護程序",
+      "status": "守護程序狀態",
+      "stop": "停止守護程序"
+    },
+    "docs": {
+      "description": "文件"
+    },
+    "doctor": {
+      "description": "系統診斷",
+      "dns": "DNS 檢查",
+      "explain": "解釋檢查項",
+      "proxy": "代理檢查"
+    },
+    "help": {
+      "description": "命令說明"
+    },
+    "home": {
+      "description": "簡要狀態和下一步"
+    },
+    "install": {
+      "browse": "瀏覽附加元件",
+      "description": "安裝附加元件",
+      "packages": "管理套件",
+      "plugins": "管理外掛",
+      "skills": "管理技能"
+    },
+    "memory": {
+      "description": "記憶體層",
+      "search": "搜尋記憶體"
+    },
+    "network": {
+      "description": "網路",
+      "nodes": "網格節點",
+      "satellite": "衛星"
+    },
+    "security": {
+      "description": "安全性",
+      "pairing": "配對",
+      "qr": "QR 碼",
+      "sandbox": "沙盒",
+      "secrets": "機密"
+    },
+    "tasks": {
+      "board": "任務板",
+      "cron": "排程任務",
+      "description": "任務與自動化",
+      "goals": "目標",
+      "swarm": "平行工作",
+      "workflows": "工作流程"
+    },
+    "version": {
+      "description": "產品版本"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "尋找動作",
+          "preview": "預覽動作"
+        },
+        "approvals": {
+          "open": "檢視核准"
+        },
+        "diff": {
+          "open": "開啟差異"
+        },
+        "ide": {
+          "open": "在編輯器中開啟"
+        },
+        "providers": {
+          "pick": "選擇模型"
+        },
+        "sandbox": {
+          "status": "沙盒狀態"
+        },
+        "satellite": {
+          "foundation": "檢查裝置基礎"
+        },
+        "swarm": {
+          "cloud-pool": "檢查群體雲端集區",
+          "configure": "設定群體執行",
+          "plan": "規劃平行工作"
+        },
+        "voice": {
+          "toggle": "切換語音喚醒"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "頻道",
+        "config": "設定",
+        "core": "基本",
+        "operations": "營運",
+        "plugins": "外掛",
+        "runtime": "執行階段",
+        "security": "安全性",
+        "system": "系統"
+      }
+    },
+    "panel": {
+      "backupHint": "執行 `zavorth backup create` 以建立快照。",
+      "channelsHint": "執行 `zavorth channels <名稱> pair` 以配對頻道。",
+      "channelsStatus": "頻道清單由原生路徑 `zavorth channels` 提供。",
+      "chatHint": "執行 `zavorth chat` 以啟動終端機聊天。",
+      "chatStatus": "互動式聊天工作階段由代理人執行階段啟動。",
+      "configHint": "執行 `zavorth config setup` 以開啟引導精靈。",
+      "daemonHint": "執行 `zavorth daemon start` 以啟動 24/7 執行階段。",
+      "daemonStatus": "守護程序生命週期由原生路徑 `zavorth daemon` 提供。",
+      "docsHint": "文件生成由 docs 服務處理。",
+      "doctorHint": "執行 `zavorth doctor` 以檢查健康、網路和資料庫。",
+      "doctorStatus": "完整的系統診斷由原生路徑 `zavorth doctor` 提供。",
+      "helpHint": "執行 `zavorth <命令>` 或在聊天中按 /。",
+      "installHint": "執行 `zavorth install plugins` 或 `zavorth install skills` 以管理附加元件。",
+      "memoryHint": "記憶體搜尋與檢查由 mnemos 服務處理。",
+      "networkHint": "網格節點、衛星和 DNS 在這裡檢查。",
+      "securityHint": "執行 `zavorth secrets` 或 `zavorth sandbox` 以檢視即時狀態。",
+      "securityStatus": "保存庫和沙盒狀態由原生安全性路徑提供。",
+      "tasksHint": "任務板、工作流程、目標和 cron 在這裡管理。",
+      "versionHint": "執行 `zavorth doctor` 以取得完整的系統診斷。",
+      "versionStatus": "產品版本由原生路徑 `zavorth --version` 回報。"
+    },
+    "shell": {
+      "dailyHint": "Enter 傳送。Shift+Enter 換行。/ 開啟命令。v 切換語音。",
+      "multilineHint": "Shift+Enter 換行",
+      "opsHint": "Tab 切換區段。a 核准。r 拒絕。d 延後。Ctrl+C 安全中斷。",
+      "placeholder": "詢問 Zavorth",
+      "section": {
+        "approvals": "核准",
+        "channels": "頻道",
+        "chat": "聊天",
+        "diffs": "差異",
+        "logs": "記錄",
+        "memory": "記憶體",
+        "providers": "提供者",
+        "sandbox": "沙盒",
+        "tasks": "工作",
+        "voice": "語音"
+      }
+    }
   }
 });

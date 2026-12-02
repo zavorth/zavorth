@@ -18,7 +18,7 @@ describe('Agent tools golden path', () => {
     (asPartial(config)).llmProvider = 'gemini';
     jest.spyOn(ProviderFactory, 'normalizeProviderName').mockImplementation((name: string) => {
       if (!name || name.trim() === '') return 'gemini';
-      return name.toLowerCase() === 'gemini' ? 'gemini' : originalNormalize(name);
+      return name.toLowerCase() === 'gemini' ? 'gemini' : originalNormalize.call(ProviderFactory, name);
     });
   });
 

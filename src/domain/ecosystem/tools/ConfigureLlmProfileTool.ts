@@ -1,7 +1,7 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { EnvFileService } from '../../workspace/application/EnvFileService.js';
-import { config, getModelForProvider } from '../../../shared/config/index.js';
+import { config, findModelForProvider } from '../../../shared/config/index.js';
 import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { ProviderOnboardingService } from '../../../domain/providers/catalog/ProviderOnboardingService.js';
 import type { ProviderCompatibilityKind } from '../../../domain/providers/catalog/ProviderCompatibilityClassifier.js';
@@ -330,6 +330,12 @@ Use "set" to save the change.`,
 
   private handleList(): Record<string, unknown> {
     const isAvailable = (key: string) => Boolean(key && key.trim().length > 0);
+    // The catalog is optional enrichment: listing providers must not fail when
+    // the local models.json cache is absent (fresh install / CI).
+    const suggested = (providerId: string): string[] => {
+      const model = findModelForProvider(providerId);
+      return model ? [model] : [];
+    };
 
     return {
       status: 'success',
@@ -345,37 +351,39 @@ Use "set" to save the change.`,
       available_providers: {
         opencode: {
           enabled: isAvailable(config.openCodeApiKey),
-          suggested_models: [getModelForProvider('opencode')],
+          suggested_models: suggested('opencode'),
           note: 'Accepts any API-compatible model ID.'
         },
         gemini: {
           enabled: isAvailable(resolveGeminiCredential()),
-          suggested_models: [getModelForProvider(PROVIDER_IDS.gemini)]
+          suggested_models: suggested(PROVIDER_IDS.gemini)
         },
         openai: {
           enabled: isAvailable(config.openaiApiKey),
-          suggested_models: [getModelForProvider(PROVIDER_IDS.openai)]
+          suggested_models: suggested(PROVIDER_IDS.openai)
         },
         deepseek: {
           enabled: isAvailable(config.deepseekApiKey),
-          suggested_models: [getModelForProvider('deepseek')]
+          suggested_models: suggested('deepseek')
         },
         openrouter: {
           enabled: isAvailable(config.openRouterApiKey),
-          suggested_models: [getModelForProvider('openrouter')],
+          suggested_models: suggested('openrouter'),
           note: 'Accepts any model ID supported by OpenRouter.'
         },
         qwen: {
           enabled: isAvailable(config.puterAuthToken),
-          suggested_models: [getModelForProvider('qwen')]
+          suggested_models: suggested('qwen')
         },
         minimax: {
           enabled: isAvailable(config.minimaxApiKey),
-          suggested_models: [getModelForProvider('minimax')]
+          suggested_models: suggested('minimax')
         },
         aigateway: {
           enabled: isAvailable(config.AIGatewayBaseUrl),
-          suggested_models: [config.AIGatewayModel || getModelForProvider('aigateway')],
+          suggested_models: config.AIGatewayModel
+            ? [config.AIGatewayModel]
+            : suggested('aigateway'),
           note: 'local/hybrid OpenAI-compatible route.'
         }
       },

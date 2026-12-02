@@ -58,7 +58,12 @@ export class ModelCapabilityRegistry {
       return direct;
     }
 
-    const catalogDef = DynamicModelCatalogService.getModel(model, providerId);
+    let catalogDef: ReturnType<typeof DynamicModelCatalogService.getModel> = null;
+    try {
+      catalogDef = DynamicModelCatalogService.getModel(model, providerId);
+    } catch {
+      catalogDef = null;
+    }
     if (catalogDef?.supportsImageCompression) {
       return {
         supportsImages: true,

@@ -14,7 +14,7 @@ const mockRuntime = {
   })),
 };
 
-jest.mock('../../src/domain/providers/infrastructure/llm/LlmRuntimeService', () => ({
+jest.mock('../../../src/domain/providers/infrastructure/llm/LlmRuntimeService', () => ({
   LlmRuntimeService: jest.fn().mockImplementation(() => mockRuntime),
 }));
 

@@ -16,21 +16,46 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
-function buildAgent(responseContent: string) {
-  const llmRuntime = asPartial({
-    isProviderAvailable: jest.fn(() => true),
-    chatDetailed: jest.fn().mockResolvedValue({
+function buildAgent(responseContent: string, unreceiptedToolAttempt?: string) {
+  const chatDetailed = jest.fn();
+  if (unreceiptedToolAttempt) {
+    // First round: the model asks for a tool that is not registered, so the
+    // turn attempted governed execution but produced no receipt.
+    chatDetailed.mockResolvedValueOnce({
+      providerName: 'gemini',
+      response: {
+        content: '',
+        toolCalls: [{ id: 'call-1', name: unreceiptedToolAttempt, arguments: {} }],
+      },
+    });
+    chatDetailed.mockResolvedValueOnce({
       providerName: 'gemini',
       response: { content: responseContent },
-    }),
-  });
+    });
+  } else {
+    chatDetailed.mockResolvedValue({
+      providerName: 'gemini',
+      response: { content: responseContent },
+    });
+  }
   const toolRuntime = {
-    getToolDefinitions: jest.fn().mockReturnValue([]),
+    getToolDefinitions: jest.fn().mockReturnValue(
+      unreceiptedToolAttempt
+        ? [
+            {
+              name: 'known_tool',
+              description: 'A registered tool used to keep the tool loop active.',
+              parameters: { type: 'object', properties: {} },
+            },
+          ]
+        : [],
+    ),
     executeTool: jest.fn(),
   };
   return {
-    llmRuntime,
-    agent: new ConversationalAgent(asPartial({ llmRuntime, toolRuntime })),
+    llmRuntime: { isProviderAvailable: jest.fn(() => true), chatDetailed },
+    toolRuntime,
+    agent: new ConversationalAgent(asPartial({ llmRuntime: { isProviderAvailable: jest.fn(() => true), chatDetailed }, toolRuntime })),
   };
 }
 
@@ -44,21 +69,33 @@ describe('ConversationalAgent anti-hallucination wiring', () => {
   afterEach(() => {
     (asPartial(config)).llmProvider = originalProvider;
   });
-  it('mitigates an execution claim the turn has no receipt for', async () => {
-    const { agent } = buildAgent('I already deployed the fix and all tests passed.');
+  it('mitigates an execution claim when the turn attempted execution without a receipt', async () => {
+    const { agent } = buildAgent(
+      'I already deployed the fix and all tests passed.',
+      'deploy_fix',
+    );
 
     const result = await agent.chat('deploy the fix', undefined, { mode: 'direct' });
 
-    expect(String(result.text ?? '')).toContain('I do not have an execution receipt');
+    expect(String(result.text ?? '')).toContain('no execution receipt');
     expect(String(result.text ?? '')).not.toBe('I already deployed the fix and all tests passed.');
   });
 
-  it('mitigates an execution claim written in Portuguese', async () => {
+  it('mitigates a Portuguese execution claim when the turn attempted execution without a receipt', async () => {
+    const { agent } = buildAgent('Rodei os testes e tudo passou.', 'run_tests');
+
+    const result = await agent.chat('rode os testes', undefined, { mode: 'direct' });
+
+    expect(String(result.text ?? '')).toContain('no execution receipt');
+  });
+
+  it('does not treat claim-looking prose as fabrication without a governed execution attempt', async () => {
     const { agent } = buildAgent('Rodei os testes e tudo passou.');
 
     const result = await agent.chat('rode os testes', undefined, { mode: 'direct' });
 
-    expect(String(result.text ?? '')).toContain('I do not have an execution receipt');
+    expect(String(result.text ?? '')).toBe('Rodei os testes e tudo passou.');
+    expect(String(result.text ?? '')).not.toContain('no execution receipt');
   });
 
   it('mitigates a current-fact answer with no evidence attached', async () => {
@@ -78,11 +115,12 @@ describe('ConversationalAgent anti-hallucination wiring', () => {
     expect(String(result.text ?? '')).not.toContain('Reliability note');
   });
 
-  it('does not add a note when the model already flags its own uncertainty', async () => {
+  it('does not trust a model self-declaration of uncertainty as evidence', async () => {
     const { agent } = buildAgent('I am not sure; I could not verify that number.');
 
     const result = await agent.chat('What is the latest revenue figure?', undefined, { mode: 'direct' });
 
-    expect(String(result.text ?? '')).not.toContain('I need to verify before treating it as fact');
+    // Evidence sensitivity is structural: prose cannot switch the guard off.
+    expect(String(result.text ?? '')).toContain('I need to verify before treating it as fact');
   });
 });

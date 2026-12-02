@@ -178,6 +178,7 @@ const CATALOG_SERVICE_FILES = [
   'ProviderCatalogContracts.ts',
   'ProviderCompatibilityClassifier.ts',
   'ProviderExternalImportService.ts',
+  'ProviderIdentifiers.ts',
   'ProviderIntegrationManifest.ts',
   'ProviderIntegrationRegistry.ts',
   'ProviderMeshOnboardingProductService.ts',
@@ -969,7 +970,7 @@ describe('ProviderFactory dedicated OpenAI-compatible providers', () => {
   const universalCatalogContent = readCatalogFile('UniversalProviderCatalog.ts');
 
   it('resolves default models through the shared model config', () => {
-    expect(bootstrapContent).toMatch(/getModelForProvider/);
+    expect(bootstrapContent).toMatch(/findModelForProvider/);
     expect(bootstrapContent).toMatch(/function\s+bootstrapDefaultModel/);
   });
 
@@ -1040,6 +1041,10 @@ describe('ProviderFactory mesh expansion providers', () => {
         })
         .join('');
       const adapterCandidates = [
+        path.resolve(
+          __dirname,
+          `../../src/domain/providers/infrastructure/adapters/${pascal}ProviderAdapter.ts`,
+        ),
         path.resolve(__dirname, `../../src/adapters/providers/${pascal}ProviderAdapter.ts`),
         path.resolve(
           __dirname,
@@ -1071,24 +1076,24 @@ describe('ProviderFactory mesh expansion providers', () => {
 
   it('anthropic-direct has adapter', () => {
     expect(
-      fs.existsSync(path.resolve(__dirname, '../../src/adapters/providers/AnthropicDirectProviderAdapter.ts')),
+      fs.existsSync(path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/AnthropicDirectProviderAdapter.ts')),
     ).toBe(true);
   });
 
   it('anthropic-vertex has adapter', () => {
     expect(
-      fs.existsSync(path.resolve(__dirname, '../../src/adapters/providers/AnthropicVertexProviderAdapter.ts')),
+      fs.existsSync(path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/AnthropicVertexProviderAdapter.ts')),
     ).toBe(true);
   });
 
   it('bedrock-claude has adapter', () => {
-    expect(fs.existsSync(path.resolve(__dirname, '../../src/adapters/providers/BedrockClaudeProviderAdapter.ts'))).toBe(
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/BedrockClaudeProviderAdapter.ts'))).toBe(
       true,
     );
   });
 
   it('google-genai has adapter', () => {
-    expect(fs.existsSync(path.resolve(__dirname, '../../src/adapters/providers/GoogleGenAiProviderAdapter.ts'))).toBe(
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/GoogleGenAiProviderAdapter.ts'))).toBe(
       true,
     );
   });

@@ -392,5 +392,174 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "미리보기가 기록되었습니다. 이 런타임에는 중앙 승인 레지스트리가 없으므로 여기에서 결정할 사항이 없습니다."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "백업",
+      "reset": "상태 초기화"
+    },
+    "channels": {
+      "description": "연결된 채널",
+      "doctor": "채널 진단",
+      "gateway": "채널 게이트웨이",
+      "message": "채널 메시지 보내기",
+      "pair": "채널 페어링",
+      "status": "채널 상태",
+      "webhooks": "채널 웹훅"
+    },
+    "chat": {
+      "description": "에이전트와 채팅"
+    },
+    "config": {
+      "description": "구성",
+      "locale": "언어 설정",
+      "rules": "규칙",
+      "setup": "안내 설정",
+      "skin": "모양"
+    },
+    "daemon": {
+      "deploy": "데몬 배포",
+      "description": "데몬 수명 주기",
+      "start": "데몬 시작",
+      "status": "데몬 상태",
+      "stop": "데몬 중지"
+    },
+    "docs": {
+      "description": "문서"
+    },
+    "doctor": {
+      "description": "시스템 진단",
+      "dns": "DNS 검사",
+      "explain": "검사 설명",
+      "proxy": "프록시 검사"
+    },
+    "help": {
+      "description": "명령 도움말"
+    },
+    "home": {
+      "description": "간단한 상태와 다음 단계"
+    },
+    "install": {
+      "browse": "추가 기능 찾아보기",
+      "description": "추가 기능 설치",
+      "packages": "패키지 관리",
+      "plugins": "플러그인 관리",
+      "skills": "스킬 관리"
+    },
+    "memory": {
+      "description": "메모리 평면",
+      "search": "메모리 검색"
+    },
+    "network": {
+      "description": "네트워크",
+      "nodes": "메시 노드",
+      "satellite": "위성"
+    },
+    "security": {
+      "description": "보안",
+      "pairing": "페어링",
+      "qr": "QR 코드",
+      "sandbox": "샌드박스",
+      "secrets": "비밀"
+    },
+    "tasks": {
+      "board": "작업 보드",
+      "cron": "예약된 작업",
+      "description": "작업 및 자동화",
+      "goals": "목표",
+      "swarm": "병렬 작업",
+      "workflows": "워크플로"
+    },
+    "version": {
+      "description": "제품 버전"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "동작 검색",
+          "preview": "동작 미리보기"
+        },
+        "approvals": {
+          "open": "승인 검토"
+        },
+        "diff": {
+          "open": "차이점 열기"
+        },
+        "ide": {
+          "open": "편집기에서 열기"
+        },
+        "providers": {
+          "pick": "모델 선택"
+        },
+        "sandbox": {
+          "status": "샌드박스 상태"
+        },
+        "satellite": {
+          "foundation": "기기 기반 확인"
+        },
+        "swarm": {
+          "cloud-pool": "스웜 클라우드 풀 확인",
+          "configure": "스웜 실행 구성",
+          "plan": "병렬 작업 계획"
+        },
+        "voice": {
+          "toggle": "음성 깨우기 전환"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "채널",
+        "config": "구성",
+        "core": "기본",
+        "operations": "운영",
+        "plugins": "플러그인",
+        "runtime": "런타임",
+        "security": "보안",
+        "system": "시스템"
+      }
+    },
+    "panel": {
+      "backupHint": "`zavorth backup create`를 실행하여 스냅샷을 만드세요.",
+      "channelsHint": "`zavorth channels <이름> pair`를 실행하여 채널을 페어링하세요.",
+      "channelsStatus": "채널 목록은 기본 `zavorth channels` 경로에서 제공됩니다.",
+      "chatHint": "`zavorth chat`를 실행하여 터미널 채팅을 시작하세요.",
+      "chatStatus": "대화형 채팅 세션은 에이전트 런타임이 시작합니다.",
+      "configHint": "`zavorth config setup`를 실행하여 안내 마법사를 여세요.",
+      "daemonHint": "`zavorth daemon start`를 실행하여 24/7 런타임을 시작하세요.",
+      "daemonStatus": "데몬 수명 주기는 기본 `zavorth daemon` 경로에서 제공됩니다.",
+      "docsHint": "문서 생성은 docs 서비스가 처리합니다.",
+      "doctorHint": "`zavorth doctor`를 실행하여 상태, 네트워크, 데이터베이스를 검사하세요.",
+      "doctorStatus": "전체 시스템 진단은 기본 `zavorth doctor` 경로에서 제공됩니다.",
+      "helpHint": "`zavorth <명령>`을 실행하거나 채팅에서 /를 누르세요.",
+      "installHint": "`zavorth install plugins` 또는 `zavorth install skills`를 실행하여 추가 기능을 관리하세요.",
+      "memoryHint": "메모리 검색과 검사는 mnemos 서비스가 처리합니다.",
+      "networkHint": "메시 노드, 위성, DNS가 여기서 검사됩니다.",
+      "securityHint": "`zavorth secrets` 또는 `zavorth sandbox`를 실행하여 실시간 상태를 확인하세요.",
+      "securityStatus": "금고와 샌드박스 상태는 기본 보안 경로에서 제공됩니다.",
+      "tasksHint": "작업 보드, 워크플로, 목표, cron이 여기서 관리됩니다.",
+      "versionHint": "`zavorth doctor`를 실행하여 전체 시스템 진단을 받으세요.",
+      "versionStatus": "제품 버전은 기본 `zavorth --version` 경로에서 보고됩니다."
+    },
+    "shell": {
+      "dailyHint": "Enter로 보냅니다. Shift+Enter로 줄을 추가합니다. /로 명령을 엽니다. v로 음성을 전환합니다.",
+      "multilineHint": "새 줄은 Shift+Enter",
+      "opsHint": "Tab으로 섹션 전환. a 승인. r 거부. d 연기. Ctrl+C로 안전하게 중단합니다.",
+      "placeholder": "Zavorth에게 질문",
+      "section": {
+        "approvals": "승인",
+        "channels": "채널",
+        "chat": "채팅",
+        "diffs": "차이점",
+        "logs": "로그",
+        "memory": "메모리",
+        "providers": "공급자",
+        "sandbox": "샌드박스",
+        "tasks": "작업",
+        "voice": "음성"
+      }
+    }
   }
 });

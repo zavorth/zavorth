@@ -77,10 +77,18 @@ export function resolveDeclaredDefaultModel(
     return family?.defaultModelName ?? null;
   }
 
-  const dynamicProvider = DynamicModelCatalogService.getProvider(normalizedProviderId);
+  const dynamicProvider = dynamicCatalogProvider(normalizedProviderId);
   if (!dynamicProvider) {
     return null;
   }
   const modelIds = Object.keys(dynamicProvider.models);
   return modelIds.length === 1 ? modelIds[0] : null;
+}
+
+function dynamicCatalogProvider(providerId: string) {
+  try {
+    return DynamicModelCatalogService.getProvider(providerId);
+  } catch {
+    return null;
+  }
 }

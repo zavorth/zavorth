@@ -111,6 +111,7 @@ export class DesignGenerateTool extends BaseTool {
       `- **Tokens**: ${result.usage.totalTokens ?? 'N/A'} (Prompt: ${result.usage.promptTokens ?? 'N/A'}, Completion: ${result.usage.completionTokens ?? 'N/A'})`,
       `- **Estimated Cost**: ${costDisplay}`,
       `- **Files Generated**: ${result.files.map((file) => `\`${file.path}\``).join(', ')}`,
+      ...(reference ? [`- **Reference**: \`${reference.mimeType}\``] : []),
       `- **Summary**: ${result.summary}`,
     ].join('\n');
   }
