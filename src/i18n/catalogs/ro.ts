@@ -523,7 +523,7 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Rulează `zavorth backup create` pentru a crea un snapshot.",
-      "channelsHint": "Rulează `zavorth channels <nume> pair` pentru a asocia un canal.",
+      "channelsHint": "Rulează `zavorth channels <name> pair` pentru a asocia un canal.",
       "channelsStatus": "Inventarul de canale este servit de calea nativă `zavorth channels`.",
       "chatHint": "Rulează `zavorth chat` pentru a porni suprafața de chat din terminal.",
       "chatStatus": "Sesiunea de chat interactivă este lansată de runtime-ul agent.",
@@ -533,7 +533,7 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Generarea de documentație este gestionată de serviciul docs.",
       "doctorHint": "Rulează `zavorth doctor` pentru verificări de sănătate, rețea și bază de date.",
       "doctorStatus": "Diagnosticul complet al sistemului este servit de calea nativă `zavorth doctor`.",
-      "helpHint": "Rulează `zavorth <comandă>` sau apasă / în chat.",
+      "helpHint": "Rulează `zavorth <command>` sau apasă / în chat.",
       "installHint": "Rulează `zavorth install plugins` sau `zavorth install skills` pentru a gestiona suplimente.",
       "memoryHint": "Căutarea și inspecția memoriei sunt gestionate de serviciul mnemos.",
       "networkHint": "Nodurile mesh, sateliții și DNS-ul sunt inspectate aici.",

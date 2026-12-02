@@ -523,7 +523,7 @@ export const fa: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "برای ایجاد تصویر لحظه‌ای `zavorth backup create` را اجرا کنید.",
-      "channelsHint": "برای تطبیق کانال `zavorth channels <نام> pair` را اجرا کنید.",
+      "channelsHint": "برای تطبیق کانال `zavorth channels <name> pair` را اجرا کنید.",
       "channelsStatus": "فهرست کانال‌ها از مسیر بومی `zavorth channels` ارائه می‌شود.",
       "chatHint": "برای شروع بخش گفتگو ترمینال، `zavorth chat` را اجرا کنید.",
       "chatStatus": "نشست گفتگوی تعاملی توسط محیط اجرای عامل آغاز می‌شود.",
@@ -533,7 +533,7 @@ export const fa: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "تولید مستندات توسط سرویس docs انجام می‌شود.",
       "doctorHint": "برای بررسی‌های سلامت، شبکه و پایگاه داده `zavorth doctor` را اجرا کنید.",
       "doctorStatus": "عیب‌یابی کامل سیستم از مسیر بومی `zavorth doctor` ارائه می‌شود.",
-      "helpHint": "`zavorth <دستور>` را اجرا کنید یا در گفتگو / را بزنید.",
+      "helpHint": "`zavorth <command>` را اجرا کنید یا در گفتگو / را بزنید.",
       "installHint": "برای مدیریت افزودنی‌ها `zavorth install plugins` یا `zavorth install skills` را اجرا کنید.",
       "memoryHint": "جستجو و بازرسی حافظه توسط سرویس mnemos انجام می‌شود.",
       "networkHint": "گره‌های مش، ماهواره‌ها و DNS اینجا بررسی می‌شوند.",

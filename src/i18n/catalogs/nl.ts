@@ -523,7 +523,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Voer `zavorth backup create` uit om een back-up te maken.",
-      "channelsHint": "Voer `zavorth channels <naam> pair` uit om een kanaal te koppelen.",
+      "channelsHint": "Voer `zavorth channels <name> pair` uit om een kanaal te koppelen.",
       "channelsStatus": "De kanaalinventaris wordt geleverd via het native `zavorth channels`-pad.",
       "chatHint": "Voer `zavorth chat` uit om het terminal-chatoppervlak te starten.",
       "chatStatus": "De interactieve chatsessie wordt gestart door de agent-runtime.",
@@ -533,7 +533,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Documentatiegeneratie wordt uitgevoerd door de docs-service.",
       "doctorHint": "Voer `zavorth doctor` uit voor gezondheids-, netwerk- en databasecontroles.",
       "doctorStatus": "De volledige systeemdiagnose wordt geleverd via het native `zavorth doctor`-pad.",
-      "helpHint": "Voer `zavorth <commando>` uit of druk op / in de chat.",
+      "helpHint": "Voer `zavorth <command>` uit of druk op / in de chat.",
       "installHint": "Voer `zavorth install plugins` of `zavorth install skills` uit om add-ons te beheren.",
       "memoryHint": "Geheugen doorzoeken en inspecteren wordt uitgevoerd door de mnemos-service.",
       "networkHint": "Mesh-knooppunten, satellieten en DNS worden hier geïnspecteerd.",

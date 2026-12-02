@@ -523,7 +523,7 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Spusťte `zavorth backup create` pro vytvoření zálohy.",
-      "channelsHint": "Spusťte `zavorth channels <název> pair` pro spárování kanálu.",
+      "channelsHint": "Spusťte `zavorth channels <name> pair` pro spárování kanálu.",
       "channelsStatus": "Přehled kanálů je poskytován nativní cestou `zavorth channels`.",
       "chatHint": "Spusťte `zavorth chat` pro spuštění terminálového chatu.",
       "chatStatus": "Interaktivní sezení chatu spouští runtime agenta.",
@@ -533,7 +533,7 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Generování dokumentace zajišťuje služba docs.",
       "doctorHint": "Spusťte `zavorth doctor` pro kontroly zdraví, sítě a databáze.",
       "doctorStatus": "Úplná diagnostika systému je poskytována nativní cestou `zavorth doctor`.",
-      "helpHint": "Spusťte `zavorth <příkaz>` nebo stiskněte / v chatu.",
+      "helpHint": "Spusťte `zavorth <command>` nebo stiskněte / v chatu.",
       "installHint": "Spusťte `zavorth install plugins` nebo `zavorth install skills` pro správu doplňků.",
       "memoryHint": "Vyhledávání a inspekce paměti zajišťuje služba mnemos.",
       "networkHint": "Uzly sítě, satelity a DNS jsou zde kontrolovány.",

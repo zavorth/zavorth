@@ -523,7 +523,7 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Rith `zavorth backup create` chun léarscáil a chruthú.",
-      "channelsHint": "Rith `zavorth channels <ainm> pair` chun bealaí a phéireáil.",
+      "channelsHint": "Rith `zavorth channels <name> pair` chun bealaí a phéireáil.",
       "channelsStatus": "Déantar fardalán na mbealaí a sholáthar trí an mbealach dúchasach `zavorth channels`.",
       "chatHint": "Rith `zavorth chat` chun comhrá teirminéal a thosú.",
       "chatStatus": "Tosaíonn an t-am comhrá idirghníomhach ag rith-am an ghníomhaire.",
@@ -533,7 +533,7 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Déantar giniúint doiciméadú ag an tseirbhís docs.",
       "doctorHint": "Rith `zavorth doctor` le haghaidh seiceálacha sláinte, líonra agus bunachair sonraí.",
       "doctorStatus": "Déantar diagnóisc iomlán an chórais a sholáthar trí an mbealach dúchasach `zavorth doctor`.",
-      "helpHint": "Rith `zavorth <ordú>` nó brúigh / sa chomhrá.",
+      "helpHint": "Rith `zavorth <command>` nó brúigh / sa chomhrá.",
       "installHint": "Rith `zavorth install plugins` nó `zavorth install skills` chun breiseáin a bhainistiú.",
       "memoryHint": "Déantar cuardach agus cigireacht na cuimhne ag an tseirbhís mnemos.",
       "networkHint": "Déantar nóid mogha, satailítí agus DNS a chigireacht anseo.",

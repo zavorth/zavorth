@@ -523,7 +523,7 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Uruchom `zavorth backup create`, aby utworzyć migawkę.",
-      "channelsHint": "Uruchom `zavorth channels <nazwa> pair`, aby sparować kanał.",
+      "channelsHint": "Uruchom `zavorth channels <name> pair`, aby sparować kanał.",
       "channelsStatus": "Inwentarz kanałów jest dostarczany przez natywną ścieżkę `zavorth channels`.",
       "chatHint": "Uruchom `zavorth chat`, aby uruchomić powierzchnię czatu terminala.",
       "chatStatus": "Interaktywna sesja czatu jest uruchamiana przez środowisko agenta.",
@@ -533,7 +533,7 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Generowanie dokumentacji jest obsługiwane przez usługę docs.",
       "doctorHint": "Uruchom `zavorth doctor`, aby sprawdzić zdrowie, sieć i bazę danych.",
       "doctorStatus": "Pełna diagnostyka systemu jest dostarczana przez natywną ścieżkę `zavorth doctor`.",
-      "helpHint": "Uruchom `zavorth <komenda>` lub naciśnij / w czacie.",
+      "helpHint": "Uruchom `zavorth <command>` lub naciśnij / w czacie.",
       "installHint": "Uruchom `zavorth install plugins` lub `zavorth install skills`, aby zarządzać dodatkami.",
       "memoryHint": "Wyszukiwanie i inspekcja pamięci są obsługiwane przez usługę mnemos.",
       "networkHint": "Węzły sieci, satelity i DNS są tutaj sprawdzane.",

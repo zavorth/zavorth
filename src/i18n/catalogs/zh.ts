@@ -523,7 +523,7 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "运行 `zavorth backup create` 创建快照。",
-      "channelsHint": "运行 `zavorth channels <名称> pair` 配对渠道。",
+      "channelsHint": "运行 `zavorth channels <name> pair` 配对渠道。",
       "channelsStatus": "渠道清单由原生路径 `zavorth channels` 提供。",
       "chatHint": "运行 `zavorth chat` 启动终端聊天。",
       "chatStatus": "交互式聊天会话由代理运行时启动。",
@@ -533,7 +533,7 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "文档生成由 docs 服务处理。",
       "doctorHint": "运行 `zavorth doctor` 检查健康、网络和数据库。",
       "doctorStatus": "完整的系统诊断由原生路径 `zavorth doctor` 提供。",
-      "helpHint": "运行 `zavorth <命令>` 或在聊天中按 /。",
+      "helpHint": "运行 `zavorth <command>` 或在聊天中按 /。",
       "installHint": "运行 `zavorth install plugins` 或 `zavorth install skills` 管理加载项。",
       "memoryHint": "内存搜索和检查由 mnemos 服务处理。",
       "networkHint": "网格节点、卫星和 DNS 在此检查。",

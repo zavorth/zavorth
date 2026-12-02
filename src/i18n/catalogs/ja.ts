@@ -523,7 +523,7 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "`zavorth backup create` を実行してスナップショットを作成します。",
-      "channelsHint": "`zavorth channels <名前> pair` を実行してチャンネルをペアリングします。",
+      "channelsHint": "`zavorth channels <name> pair` を実行してチャンネルをペアリングします。",
       "channelsStatus": "チャンネル一覧はネイティブの `zavorth channels` パスから提供されます。",
       "chatHint": "`zavorth chat` を実行してターミナルチャットを開始します。",
       "chatStatus": "インタラクティブチャットセッションはエージェントランタイムによって起動されます。",
@@ -533,7 +533,7 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "ドキュメントの生成はdocsサービスが行います。",
       "doctorHint": "`zavorth doctor` を実行してヘルス、ネットワーク、データベースをチェックします。",
       "doctorStatus": "システム全体の診断はネイティブの `zavorth doctor` パスから提供されます。",
-      "helpHint": "`zavorth <コマンド>` を実行するか、チャット内で / を押します。",
+      "helpHint": "`zavorth <command>` を実行するか、チャット内で / を押します。",
       "installHint": "`zavorth install plugins` または `zavorth install skills` を実行してアドオンを管理します。",
       "memoryHint": "メモリの検索と検査はmnemosサービスが行います。",
       "networkHint": "メッシュノード、衛星、DNSはここで検査されます。",

@@ -523,7 +523,7 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Futtassa a `zavorth backup create` parancsot pillanatkép készítéséhez.",
-      "channelsHint": "Futtassa a `zavorth channels <név> pair` parancsot csatorna párosításához.",
+      "channelsHint": "Futtassa a `zavorth channels <name> pair` parancsot csatorna párosításához.",
       "channelsStatus": "A csatornalistát a natív `zavorth channels` útvonal szolgáltatja.",
       "chatHint": "Futtassa a `zavorth chat` parancsot a terminál csevegés indításához.",
       "chatStatus": "Az interaktív csevegést az ügynök futtatókörnyezete indítja el.",
@@ -533,7 +533,7 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "A dokumentációgenerálást a docs szolgáltatás végzi.",
       "doctorHint": "Futtassa a `zavorth doctor` parancsot egészség-, hálózat- és adatbázis-ellenőrzésekhez.",
       "doctorStatus": "A teljes rendszerdiagnosztikát a natív `zavorth doctor` útvonal szolgáltatja.",
-      "helpHint": "Futtassa a `zavorth <parancs>` parancsot, vagy nyomja meg a / billentyűt a csevegésben.",
+      "helpHint": "Futtassa a `zavorth <command>` parancsot, vagy nyomja meg a / billentyűt a csevegésben.",
       "installHint": "Futtassa a `zavorth install plugins` vagy `zavorth install skills` parancsot a bővítmények kezeléséhez.",
       "memoryHint": "A memóriakeresést és -vizsgálatot az mnemos szolgáltatás végzi.",
       "networkHint": "A hálócsomópontokat, műholdakat és DNS-t itt vizsgáljuk.",

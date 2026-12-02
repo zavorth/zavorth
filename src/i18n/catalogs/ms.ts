@@ -523,7 +523,7 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Jalankan `zavorth backup create` untuk membuat sandaran.",
-      "channelsHint": "Jalankan `zavorth channels <nama> pair` untuk memasangkan saluran.",
+      "channelsHint": "Jalankan `zavorth channels <name> pair` untuk memasangkan saluran.",
       "channelsStatus": "Inventori saluran disediakan oleh laluan asli `zavorth channels`.",
       "chatHint": "Jalankan `zavorth chat` untuk memulakan permukaan cakap terminal.",
       "chatStatus": "Sesi cakap interaktif dilancarkan oleh runtime ejen.",
@@ -533,7 +533,7 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Penjanaan dokumentasi dikendalikan oleh perkhidmatan docs.",
       "doctorHint": "Jalankan `zavorth doctor` untuk semakan kesihatan, rangkaian dan pangkalan data.",
       "doctorStatus": "Diagnostik sistem penuh disediakan oleh laluan asli `zavorth doctor`.",
-      "helpHint": "Jalankan `zavorth <perintah>` atau tekan / dalam cakap.",
+      "helpHint": "Jalankan `zavorth <command>` atau tekan / dalam cakap.",
       "installHint": "Jalankan `zavorth install plugins` atau `zavorth install skills` untuk mengurus tambahan.",
       "memoryHint": "Carian dan pemeriksaan memori dikendalikan oleh perkhidmatan mnemos.",
       "networkHint": "Nod mesh, satelit dan DNS diperiksa di sini.",

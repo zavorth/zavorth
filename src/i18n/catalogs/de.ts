@@ -533,7 +533,7 @@ export const de: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Die Dokumentationserstellung übernimmt der Docs-Dienst.",
       "doctorHint": "Führe `zavorth doctor` für Integritäts-, Netzwerk- und Datenbankprüfungen aus.",
       "doctorStatus": "Die vollständige Systemdiagnose wird über den nativen `zavorth doctor`-Pfad bereitgestellt.",
-      "helpHint": "Führe `zavorth <Befehl>` aus oder drücke / im Chat.",
+      "helpHint": "Führe `zavorth <command>` aus oder drücke / im Chat.",
       "installHint": "Führe `zavorth install plugins` oder `zavorth install skills` aus, um Add-ons zu verwalten.",
       "memoryHint": "Speichersuche und -inspektion übernimmt der Mnemos-Dienst.",
       "networkHint": "Mesh-Knoten, Satelliten und DNS werden hier inspiziert.",
