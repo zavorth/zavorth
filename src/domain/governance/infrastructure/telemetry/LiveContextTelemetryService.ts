@@ -53,9 +53,13 @@ export class LiveContextTelemetryService {
         return limit;
       }
     }
-    const modelDef = DynamicModelCatalogService.getModel(clean);
-    if (modelDef?.limit?.context) {
-      return modelDef.limit.context;
+    try {
+      const modelDef = DynamicModelCatalogService.getModel(clean);
+      if (modelDef?.limit?.context) {
+        return modelDef.limit.context;
+      }
+    } catch {
+      // Catalog context evidence is optional; keep the default window.
     }
     return 128_000;
   }

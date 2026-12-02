@@ -17,13 +17,19 @@ type LlmRuntimeDouble = {
 
 describe('ConversationalAgent', () => {
   const originalProvider = config.llmProvider;
+  const originalFallbackOrder = config.echoLlmFallbackOrder;
 
   beforeEach(() => {
     config.llmProvider = 'gemini';
+    // Hermetic: the repository zavorth.yml configures an operator fallback
+    // order. These suites assert the configured-provider strategy, so pin the
+    // fallback list empty instead of inheriting the checkout's YAML.
+    config.echoLlmFallbackOrder = [];
   });
 
   afterEach(() => {
     config.llmProvider = originalProvider;
+    config.echoLlmFallbackOrder = originalFallbackOrder;
   });
 
   it('builds a lean user-facing system instruction without dumping slash command catalogs', () => {
@@ -227,7 +233,7 @@ describe('ConversationalAgent', () => {
       undefined,
       expect.objectContaining({
         providerName: 'gemini',
-        modelName: config.graphResearchSummaryModel || config.aiStudioModel || config.geminiModel,
+        modelName: config.graphResearchSummaryModel || config.aiStudioModel || config.geminiModel || undefined,
         allowFallback: false,
       }),
     );

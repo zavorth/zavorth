@@ -80,6 +80,19 @@ function isSecretMetadataKey(key: string): boolean {
   return SECRET_METADATA_KEY_RE.test(k) || /secret|token|password|api[_-]?key|credential/i.test(k);
 }
 
+/**
+ * Integrity evidence is public proof material, not a credential. A value that
+ * is exactly a hex digest under a digest/signature key must survive redaction
+ * so operators can re-verify receipts offline; the key gate keeps a long token
+ * stored under an unrelated name redacted.
+ */
+const INTEGRITY_METADATA_KEY_RE = /(?:digest|signature|checksum|sha256|hmac)$/i;
+const HEX_INTEGRITY_VALUE_RE = /^[a-f0-9]{32,128}$/i;
+
+function isIntegrityEvidence(key: string, value: string): boolean {
+  return INTEGRITY_METADATA_KEY_RE.test(key) && HEX_INTEGRITY_VALUE_RE.test(value.trim());
+}
+
 /** Deep-redact proof metadata for storage and public export (S1). */
 export function redactProofMetadata(
   meta: Record<string, unknown> | undefined | null,
@@ -94,7 +107,7 @@ export function redactProofMetadata(
       continue;
     }
     if (typeof value === 'string') {
-      out[key] = redactProofSecretLikeText(value);
+      out[key] = isIntegrityEvidence(key, value) ? value : redactProofSecretLikeText(value);
       continue;
     }
     if (value && typeof value === 'object' && !Array.isArray(value)) {

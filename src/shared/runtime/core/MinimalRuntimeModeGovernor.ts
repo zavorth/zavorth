@@ -187,7 +187,12 @@ export class MinimalRuntimeModeGovernor {
       });
     }
 
-    if (!budget.ok) {
+    const budgetAppliesToCurrentProcess =
+      activationPlan.mode === 'deferred-import'
+      || activationPlan.mode === 'already-active'
+      || activationPlan.mode === 'scheduled';
+
+    if (!budget.ok && budgetAppliesToCurrentProcess) {
       return this.createPlan({
         status: 'blocked',
         action: 'blocked',

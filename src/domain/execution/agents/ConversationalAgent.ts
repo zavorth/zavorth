@@ -361,11 +361,18 @@ export class ConversationalAgent {
     const autoCompactEnabled = loadContextYaml().autoCompactTrajectory
       ?? yamlFirst(null, process.env.ZAVORTH_AUTO_COMPACT_TRAJECTORY, 'ZAVORTH_AUTO_COMPACT_TRAJECTORY', 'context.autoCompactTrajectory', (raw) => raw, '') !== '0';
     if (autoCompactEnabled && messages.length >= 6) {
-      const modelDef = DynamicModelCatalogService.getModel(
-        chatOptions.modelName || '',
-        chatOptions.providerName,
-      );
-      const contextLimitTokens = modelDef?.limit?.context || 128_000;
+      // The catalog refines the compaction budget; a missing cache must not
+      // fail the turn. Fall back to the conservative default window.
+      let contextLimitTokens = 128_000;
+      try {
+        const modelDef = DynamicModelCatalogService.getModel(
+          chatOptions.modelName || '',
+          chatOptions.providerName,
+        );
+        contextLimitTokens = modelDef?.limit?.context || contextLimitTokens;
+      } catch {
+        // keep the default budget
+      }
       const compactionResult = await this.trajectoryCompactor.compactMessagesIfNeeded(messages, {
         contextLimitTokens,
         currentTurnIndex: this.turnCounter,

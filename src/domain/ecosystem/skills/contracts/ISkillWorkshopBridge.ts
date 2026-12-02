@@ -1,4 +1,4 @@
-import type { SynthesizedSkillPackage } from '../../ecosystem/skills/ZavorthSkillLearningEngine.js';
+import type { SynthesizedSkillPackage } from '../ZavorthSkillLearningEngine.js';
 
 export type SkillProposalStatus =
   | 'proposed'

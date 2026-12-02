@@ -61,8 +61,9 @@ export class ZavorthOperationalReadinessService {
     ];
     const setupStudio = path.join(projectRoot, 'src', 'presentation', 'cli', 'setup-studio');
     const gatewayFiles = [
-      path.join(projectRoot, 'src', 'gateways', 'core', 'GatewayHostService.ts'),
+      path.join(projectRoot, 'src', 'infrastructure', 'gateway', 'src', 'gateways', 'core', 'GatewayHostService.ts'),
       [
+        path.join(projectRoot, 'src', 'domain', 'channels', 'infrastructure', 'runtime-access'),
         path.join(projectRoot, 'src', 'domain', 'gateway', 'application', 'runtime-access'),
         path.join(projectRoot, 'src', 'runtime', 'access'),
       ],
@@ -74,8 +75,8 @@ export class ZavorthOperationalReadinessService {
       path.join(projectRoot, 'src', 'presentation', 'cli', 'ZavorthCliChannelCommunicationSupport.ts'),
     ];
     const pluginFiles = [
-      path.join(projectRoot, 'src', 'services', 'PluginRegistryService.ts'),
-      path.join(projectRoot, 'src', 'services', 'PluginStateService.ts'),
+      path.join(projectRoot, 'src', 'domain', 'ecosystem', 'application', 'PluginRegistryService.ts'),
+      path.join(projectRoot, 'src', 'domain', 'ecosystem', 'application', 'PluginStateService.ts'),
       pluginsNamespaceFile,
     ];
     const qaFiles = [

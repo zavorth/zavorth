@@ -68,7 +68,7 @@ describe('Zavorth born-in-Docker (P8/S6) — structural honesty gate', () => {
     expect(compose).toContain('/healthz');
     // ...and the route is served by the zavorth-control legacy route service.
     const legacyRoutes = fs.readFileSync(
-      path.join(root, 'src', 'services', 'ZavorthControlLegacyRouteService.ts'),
+      path.join(root, 'src', 'domain', 'gateway', 'application', 'ZavorthControlLegacyRouteService.ts'),
       'utf8',
     );
     expect(legacyRoutes).toContain("pathname === '/healthz'");

@@ -130,9 +130,32 @@ describe('McpManifestLoader', () => {
     const servers = loader.load();
     const byId = new Map(servers.map((server) => [server.id, server]));
 
-    expect(Array.from(byId.keys()).sort()).toEqual(['filesystem', 'playwright', 'reasoning']);
+    expect(Array.from(byId.keys()).sort()).toEqual([
+      'filesystem',
+      'gdrive',
+      'github',
+      'gmail',
+      'playwright',
+      'reasoning',
+      'slack',
+      'stripe',
+    ]);
     expect(servers.every((server) => server.enabled === false)).toBe(true);
-    expect(servers.every((server) => server.allowedEnv.length === 1 && server.allowedEnv[0] === 'PATH')).toBe(true);
+    // Every candidate declares an explicit allowlist of env var NAMES - never
+    // a wildcard and never a value. Provider-backed candidates may name the
+    // credential their own server needs, but they stay disabled by default.
+    expect(
+      servers.every((server) =>
+        server.allowedEnv.every((name) => /^[A-Z][A-Z0-9_]*$/.test(name)),
+      ),
+    ).toBe(true);
+    expect(byId.get('filesystem')?.allowedEnv).toEqual(['PATH']);
+    expect(byId.get('reasoning')?.allowedEnv).toEqual(['PATH']);
+    expect(byId.get('playwright')?.allowedEnv).toEqual(['PATH']);
+    // Portability is a property of the SHIPPED manifest, not of the resolved
+    // args: placeholders are substituted with real paths at load time.
+    const rawManifest = fs.readFileSync(manifestPath, 'utf8');
+    expect(rawManifest).not.toMatch(/[A-Za-z]:[\\/]/);
     expect(servers.every((server) => !Object.keys(server.env).some((key) => /token|secret|key|password/i.test(key)))).toBe(true);
     expect(byId.get('filesystem')).toEqual(
       expect.objectContaining({

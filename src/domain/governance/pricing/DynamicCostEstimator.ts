@@ -32,7 +32,14 @@ export class DynamicCostEstimator {
    * Calculates token cost in USD for a given model and token counts.
    */
   static calculate(params: CostCalculationParams): CostCalculationResult {
-    const model = DynamicModelCatalogService.getModel(params.modelId, params.providerId);
+    // Cost estimation consumes catalog pricing when available; an absent or
+    // unreadable cache degrades to zero base rates instead of failing the call.
+    let model: ReturnType<typeof DynamicModelCatalogService.getModel> = null;
+    try {
+      model = DynamicModelCatalogService.getModel(params.modelId, params.providerId);
+    } catch {
+      model = null;
+    }
     const providerName = model?.providerName || params.providerId || 'Unknown Provider';
 
     const baseRates: ModelCost = model?.cost || {

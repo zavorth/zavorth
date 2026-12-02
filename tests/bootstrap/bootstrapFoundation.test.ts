@@ -7,8 +7,14 @@ describe('bootstrapFoundation', () => {
   let foundation: FoundationModule;
   let artifactService: unknown;
   let logService: unknown;
+  let previousPluginOsTimeout: string | undefined;
 
   beforeAll(() => {
+    // The composition contract does not depend on external plugin readiness;
+    // keep the soft wait short so the suite measures boot wiring, not the
+    // plugin mesh's remote readiness.
+    previousPluginOsTimeout = process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS;
+    process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS = '250';
     // Hermetic storage: point the process lock at a private temp file so the
     // test never collides with a live Zavorth instance in this workspace.
     // EVERY module that transitively reads config must load lazily here —
@@ -30,6 +36,14 @@ describe('bootstrapFoundation', () => {
     };
     artifactService = new artifacts.RuntimeArtifactMaintenanceService();
     logService = new logs.RuntimeLogMaintenanceService();
+  });
+
+  afterAll(() => {
+    if (previousPluginOsTimeout === undefined) {
+      delete process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS;
+    } else {
+      process.env.ZAVORTH_PLUGIN_OS_READY_TIMEOUT_MS = previousPluginOsTimeout;
+    }
   });
 
   it('runCapabilityPreflight returns preflight capabilities array', () => {

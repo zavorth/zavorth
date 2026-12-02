@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import yaml from 'js-yaml';
-import { logger } from '../../../ai-gateway/shared/utils/logger.js';
-import { ZavorthSkillLearningEngine, type SynthesizedSkillPackage } from '../../ecosystem/skills/ZavorthSkillLearningEngine.js';
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
+import { ZavorthSkillLearningEngine, type SynthesizedSkillPackage } from '../ZavorthSkillLearningEngine.js';
 import type {
   ISkillWorkshopBridge,
   SkillProposal,
@@ -12,7 +12,7 @@ import type {
   SkillDryRunResult,
   SkillWorkshopAuditChange,
 } from '../contracts/ISkillWorkshopBridge.js';
-import type { GovernedLearningPipelineService } from '../../workspace/application/GovernedLearningPipelineService.js';
+import type { GovernedLearningPipelineService } from '../../../workspace/application/GovernedLearningPipelineService.js';
 import { homeDirectory } from '@zavorth/config/processEnvironment.js';
 
 export interface SkillWorkshopBridgeOptions {
