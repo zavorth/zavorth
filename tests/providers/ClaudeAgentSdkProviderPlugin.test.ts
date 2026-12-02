@@ -8,7 +8,7 @@ import { ProviderPluginSeam } from '../../src/domain/providers/infrastructure/pl
 const mockChatDetailed = jest.fn();
 const mockIsAvailable = jest.fn().mockReturnValue(true);
 
-jest.mock('../../src/adapters/claude/ClaudeAgentSdkRuntimeAdapter.js', () => ({
+jest.mock('../../src/domain/providers/infrastructure/adapters/ClaudeAgentSdkRuntimeAdapter.js', () => ({
   createClaudeAgentSdkRuntimeFromEnv: () => ({
     chatDetailed: mockChatDetailed,
     isAvailable: mockIsAvailable,
