@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconAlertCircle,
   IconCheck,
+  IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
+  IconChevronUp,
+  IconHelpCircle,
   IconInfoCircle,
   IconMessageReply,
-  IconShieldCheck,
-  IconTerminal2,
+  IconX,
 } from '@tabler/icons-react';
 import { localeDirection, useLocale, useTranslator } from '../../i18n';
 
@@ -125,6 +127,9 @@ export interface DecisionCardProps {
   readonly onFeedback?: ((feedback: string) => void) | undefined;
   readonly onSubmitAnswers?: ((answers: readonly DecisionCardAnswerInput[]) => void) | undefined;
   readonly onReconcile?: ((outcome: 'succeeded' | 'failed') => void) | undefined;
+  readonly collapsible?: boolean;
+  readonly queuePosition?: number | undefined;
+  readonly queueCount?: number | undefined;
   readonly className?: string;
 }
 
@@ -199,6 +204,9 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   onFeedback,
   onSubmitAnswers,
   onReconcile,
+  collapsible = false,
+  queuePosition,
+  queueCount,
   className = '',
 }) => {
   const t = useTranslator();
@@ -217,10 +225,12 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   const [writeInByQuestion, setWriteInByQuestion] = useState<Record<string, string>>({});
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [stepDirection, setStepDirection] = useState<'forward' | 'back'>('forward');
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   useEffect(() => {
     setActiveStepIndex(0);
     setStepDirection('forward');
+    setIsCollapsed(false);
   }, [id]);
 
   useEffect(() => {
@@ -403,30 +413,35 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       onKeyDown={handleKeyDown}
       className={`flex flex-col gap-2.5 rounded-2xl border border-zv-line/65 bg-zv-surface/95 px-4 py-3 text-[12.5px] text-zv-primary shadow-zv-lg backdrop-blur-xl transition-all duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150 ${className}`}
     >
-      {/* Header: OpenCode / Hermes style — subtle leading icon + crisp title + clean stepper */}
+      {/* Header: Compact ? icon with blue dot + title + collapsible chevron / dismiss */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          {!hasCustomQuestions ? (
+          {isPending ? (
             <span
               aria-hidden="true"
-              className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-zv-sunken/80 text-zv-secondary"
+              className="relative mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center text-zv-secondary"
             >
-              {codeBlock ? <IconTerminal2 size={13} stroke={1.8} /> : <IconShieldCheck size={13} stroke={1.8} />}
+              <IconHelpCircle size={15} stroke={1.7} />
+              <span className="absolute top-0 right-0 h-1.5 w-1.5 rounded-full bg-zv-accent-solid motion-safe:animate-pulse" />
             </span>
           ) : null}
 
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <div className="flex flex-wrap items-baseline gap-2">
-              <h4 className="m-0 min-w-0 break-words [overflow-wrap:anywhere] text-[13px] font-semibold tracking-tight leading-snug text-zv-primary">
+              <h4
+                className={`m-0 min-w-0 break-words [overflow-wrap:anywhere] text-[13px] font-semibold tracking-tight leading-snug text-zv-primary ${
+                  isCollapsed ? 'truncate' : ''
+                }`}
+              >
                 {title}
               </h4>
-              {badgeText ? (
+              {badgeText && !isCollapsed ? (
                 <span className="font-mono text-[11px] text-zv-muted">
                   {badgeText}
                 </span>
               ) : null}
             </div>
-            {description ? (
+            {description && !isCollapsed ? (
               <p className="m-0 text-[12px] leading-relaxed text-zv-muted [overflow-wrap:anywhere]">
                 {description}
               </p>
@@ -434,48 +449,91 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
           </div>
         </div>
 
-        {/* Right: Multi-question stepper OR resolved status */}
-        {isMultiStep ? (
-          <div
-            className="inline-flex shrink-0 items-center gap-0.5"
-            data-testid={`decision-stepper-${id}`}
-          >
-            <button
-              type="button"
-              disabled={safeStepIndex === 0 || busy}
-              onClick={() => goToStep(safeStepIndex - 1)}
-              aria-label={t('action.back')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+        {/* Right: Queue badge + Multi-question stepper + Collapse (⌄) + Dismiss (×) */}
+        <div className="flex shrink-0 items-center gap-1">
+          {isPending && queueCount && queueCount > 1 ? (
+            <span
+              data-testid={`decision-queue-${id}`}
+              className="mr-1 rounded-md bg-zv-sunken/80 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-zv-muted"
             >
-              <IconChevronLeft size={14} stroke={1.8} />
-            </button>
-            <span className="min-w-[26px] text-center font-mono text-[11px] tabular-nums text-zv-muted">
-              {safeStepIndex + 1}/{totalQuestions}
+              {queuePosition ?? 1}/{queueCount}
             </span>
-            <button
-              type="button"
-              disabled={safeStepIndex >= totalQuestions - 1 || busy}
-              onClick={() => goToStep(safeStepIndex + 1)}
-              aria-label={t('action.forward')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+          ) : null}
+          {isMultiStep && !isCollapsed ? (
+            <div
+              className="inline-flex shrink-0 items-center gap-0.5 mr-1"
+              data-testid={`decision-stepper-${id}`}
             >
-              <IconChevronRight size={14} stroke={1.8} />
-            </button>
-          </div>
-        ) : showRightStatus ? (
-          <span
-            ref={statusRef}
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-            tabIndex={-1}
-            data-testid={testIds?.status ?? `decision-status-${id}`}
-            className={`shrink-0 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] ${getStatusTextClass(status)}`}
-          >
-            {statusLabel}
-          </span>
-        ) : null}
+              <button
+                type="button"
+                disabled={safeStepIndex === 0 || busy}
+                onClick={() => goToStep(safeStepIndex - 1)}
+                aria-label={t('action.back')}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <IconChevronLeft size={14} stroke={1.8} />
+              </button>
+              <span className="min-w-[26px] text-center font-mono text-[11px] tabular-nums text-zv-muted">
+                {safeStepIndex + 1}/{totalQuestions}
+              </span>
+              <button
+                type="button"
+                disabled={safeStepIndex >= totalQuestions - 1 || busy}
+                onClick={() => goToStep(safeStepIndex + 1)}
+                aria-label={t('action.forward')}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <IconChevronRight size={14} stroke={1.8} />
+              </button>
+            </div>
+          ) : !isPending && showRightStatus ? (
+            <span
+              ref={statusRef}
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              tabIndex={-1}
+              data-testid={testIds?.status ?? `decision-status-${id}`}
+              className={`shrink-0 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] ${getStatusTextClass(status)}`}
+            >
+              {statusLabel}
+            </span>
+          ) : null}
+
+          {isPending && collapsible ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsCollapsed((prev) => !prev)}
+                data-testid={`decision-collapse-${id}`}
+                aria-label={isCollapsed ? t('action.expandResponse') : t('action.collapseResponse')}
+                title={isCollapsed ? t('action.expandResponse') : t('action.collapseResponse')}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+              >
+                {isCollapsed ? <IconChevronUp size={14} stroke={1.8} /> : <IconChevronDown size={14} stroke={1.8} />}
+              </button>
+              {onReject ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    markFocusForDecision();
+                    onReject();
+                  }}
+                  aria-label={rejectLabel ?? t('action.deny')}
+                  title={rejectLabel ?? t('action.deny')}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-35 cursor-pointer"
+                >
+                  <IconX size={13} stroke={1.8} />
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
+
+      {!isCollapsed ? (
+      <>
 
       {/* Stepped Question Pills / Progress Bar (clickable steps) */}
       {isMultiStep ? (
@@ -963,6 +1021,8 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             {reconcileFailedLabel ?? t('action.deny')}
           </button>
         </div>
+      ) : null}
+      </>
       ) : null}
     </section>
   );

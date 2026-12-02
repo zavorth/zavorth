@@ -20,6 +20,7 @@ import {
   IconArrowUp,
   IconArrowDown,
   IconGitBranch,
+  IconShieldExclamation,
 } from '@tabler/icons-react';
 import { useTranslator } from '../../i18n';
 import {
@@ -465,14 +466,46 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     return ordered.filter((group) => group.items.length > 0);
   }, [unpinnedSessions, t]);
 
-  const renderStatusDot = (indicator?: 'blue' | 'amber' | 'green' | 'none') => {
-    if (!indicator || indicator === 'none') return null;
-    const colors = {
-      blue: 'bg-zv-accent-solid',
-      amber: 'bg-zv-warning-solid',
-      green: 'bg-zv-success-solid',
-    };
-    return <span className={`w-1.5 h-1.5 rounded-full ${colors[indicator]} shrink-0`} />;
+  const renderSessionStatusIndicator = (
+    triage: SidebarTriageStatus,
+    sessionId: string,
+  ) => {
+    if (triage === 'needs-attention') {
+      return (
+        <span
+          data-testid={`session-status-attention-${sessionId}`}
+          title={t('sidebar.triage.needsAttention')}
+          className="inline-flex items-center justify-center rounded-md bg-zv-warning-soft/50 p-0.5 text-zv-warning group-hover:hidden shrink-0 motion-safe:animate-pulse"
+        >
+          <IconShieldExclamation size={12} stroke={1.9} />
+        </span>
+      );
+    }
+    if (triage === 'working') {
+      return (
+        <span
+          data-testid={`session-status-working-${sessionId}`}
+          title={t('sidebar.triage.working')}
+          className="inline-flex h-3.5 items-end gap-[2px] px-0.5 group-hover:hidden shrink-0"
+          aria-label={t('sidebar.triage.working')}
+        >
+          <span className="w-[2px] h-2 rounded-full bg-zv-accent-solid motion-safe:animate-pulse" />
+          <span className="w-[2px] h-3 rounded-full bg-zv-primary/80 motion-safe:animate-pulse" />
+          <span className="w-[2px] h-1.5 rounded-full bg-zv-accent-solid motion-safe:animate-pulse" />
+        </span>
+      );
+    }
+    if (triage === 'unread') {
+      return (
+        <span
+          data-testid={`session-status-unread-${sessionId}`}
+          title={t('sidebar.triage.unread')}
+          className="h-2 w-2 rotate-45 rounded-[2px] bg-zv-accent-solid group-hover:hidden shrink-0"
+          aria-label={t('sidebar.triage.unread')}
+        />
+      );
+    }
+    return null;
   };
 
   const confirmDeleteLabel = t('sidebar.confirmDelete');
@@ -578,7 +611,6 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           ) : depth > 0 ? (
             <IconGitBranch size={11} className="text-zv-muted shrink-0" />
           ) : null}
-          {renderStatusDot(session.statusIndicator)}
           <span className="truncate">{session.title}</span>
           {effectiveDisplayFlags.showWorktree && session.worktreeBranch && (
             <span
@@ -629,6 +661,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
             </div>
           ) : (
             <>
+              {renderSessionStatusIndicator(resolveSessionTriage(session), session.id)}
               {diffBadge && (
                 <span
                   className="text-[10px] font-mono text-zv-muted group-hover:hidden"
