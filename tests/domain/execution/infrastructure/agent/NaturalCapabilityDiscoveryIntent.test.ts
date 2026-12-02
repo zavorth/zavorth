@@ -17,6 +17,8 @@ describe('Natural capability discovery — intent is the query, never the ambien
       'shell.exec',
     ]);
     expect(literalToolIdsFromText('nao rode nada de nada, obrigado')).toEqual([]);
+    expect(literalToolIdsFromText('olha isso aqui https://example.com/artigo')).toEqual([]);
+    expect(literalToolIdsFromText('veja www.example.org/docs')).toEqual([]);
     expect(literalToolIdsFromText('')).toEqual([]);
   });
 

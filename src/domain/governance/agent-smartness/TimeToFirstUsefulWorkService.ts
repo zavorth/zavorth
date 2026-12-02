@@ -164,6 +164,8 @@ export class TimeToFirstUsefulWorkService {
     });
 
     const starterAskCandidates = [
+      path.join(root, 'apps', 'zavorth-desktop', 'src', 'core', 'onboarding', 'onboardingClient.ts'),
+      path.join(root, 'apps', 'zavorth-desktop', 'src', 'core', 'onboarding', 'onboardingI18n.ts'),
       path.join(root, 'apps', 'zavorth-desktop', 'src', 'onboarding', 'desktopOnboarding.ts'),
       path.join(root, 'apps', 'zavorth-desktop', 'src', 'store', 'onboarding.ts'),
       path.join(root, 'apps', 'zavorth-desktop', 'src', 'app', 'contrib', 'onboarding-kickoff.ts'),

@@ -3,6 +3,27 @@ import { RuntimeIsolatedShellSidecarService } from '../../../../src/domain/infra
 describe('RuntimeIsolatedShellSidecarService', () => {
   const originalRequireMicrovm = process.env.ZAVORTH_REMOTE_SHELL_SIDECAR_REQUIRE_MICROVM;
 
+  function createCrm(result: {
+    stdout?: string;
+    stderr?: string;
+    exitCode?: number;
+    durationMs?: number;
+    engine?: string;
+  } = {}) {
+    const handle = { id: 'container-1', engine: result.engine || 'docker' } as never;
+    return {
+      handle,
+      create: jest.fn(async () => handle),
+      exec: jest.fn(async () => ({
+        stdout: result.stdout ?? 'container ok\n',
+        stderr: result.stderr ?? '',
+        exitCode: result.exitCode ?? 0,
+        durationMs: result.durationMs ?? 12,
+      })),
+      remove: jest.fn(async () => undefined),
+    };
+  }
+
   afterEach(() => {
     if (originalRequireMicrovm === undefined) {
       delete process.env.ZAVORTH_REMOTE_SHELL_SIDECAR_REQUIRE_MICROVM;
@@ -12,25 +33,13 @@ describe('RuntimeIsolatedShellSidecarService', () => {
   });
 
   it('runs broad shell commands in the container sandbox without host fallback', async () => {
-    const executeCode = jest.fn().mockResolvedValue({
-      stdout: 'container ok\n',
-      stderr: '',
-      exitCode: 0,
-      executionTimeMs: 12,
-      securityLevel: 'container',
-      runtime: 'DockerSandboxRuntime',
-    });
+    const crm = createCrm();
     const receiptService = {
       createAuditId: jest.fn(() => 'audit-container'),
       record: jest.fn(),
     };
     const service = new RuntimeIsolatedShellSidecarService({
-      sandbox: {
-        isDockerAvailable: () => true,
-        isFirecrackerAvailable: () => false,
-        executeCode,
-        executeCommandInMicrovm: jest.fn(),
-      },
+      crm: crm as never,
       receiptService,
     });
 
@@ -42,12 +51,24 @@ describe('RuntimeIsolatedShellSidecarService', () => {
 
     expect(result.policyLevel).toBe('container');
     expect(result.stdout).toContain('container ok');
-    expect(executeCode).toHaveBeenCalledWith(expect.objectContaining({
-      code: 'echo hello | wc -c',
-      language: 'shell',
-      preferredLevel: 'container',
-      timeoutMs: 5000,
+    expect(crm.create).toHaveBeenCalledWith(expect.objectContaining({
+      image: 'zavorth/sandbox:latest',
+      command: ['sh', '-lc', 'echo hello | wc -c'],
+      workingDir: '/workspace',
+      network: { type: 'none' },
+      security: expect.objectContaining({
+        capDropAll: true,
+        noNewPrivileges: true,
+        readOnlyRootfs: true,
+      }),
+      ttlMs: 5000,
     }));
+    expect(crm.exec).toHaveBeenCalledWith(crm.handle, {
+      command: 'sh',
+      args: ['-lc', 'echo hello | wc -c'],
+      timeoutMs: 5000,
+    });
+    expect(crm.remove).toHaveBeenCalledWith(crm.handle);
     expect(receiptService.record).toHaveBeenCalledWith(expect.objectContaining({
       sidecarId: 'runtime-shell-sidecar',
       kind: 'shell',
@@ -77,12 +98,6 @@ describe('RuntimeIsolatedShellSidecarService', () => {
 
   it('requires Firecracker when policy resolves to microvm', async () => {
     const service = new RuntimeIsolatedShellSidecarService({
-      sandbox: {
-        isDockerAvailable: () => true,
-        isFirecrackerAvailable: () => false,
-        executeCode: jest.fn(),
-        executeCommandInMicrovm: jest.fn(),
-      },
       receiptService: null,
     });
 
@@ -94,25 +109,17 @@ describe('RuntimeIsolatedShellSidecarService', () => {
   });
 
   it('runs in Firecracker when microvm is explicitly required and available', async () => {
-    const executeCommandInMicrovm = jest.fn().mockResolvedValue({
+    const crm = createCrm({
       stdout: 'microvm ok\n',
-      stderr: '',
-      exitCode: 0,
-      executionTimeMs: 21,
-      securityLevel: 'microvm',
-      runtime: 'FirecrackerSandboxRuntime',
+      durationMs: 21,
+      engine: 'firecracker',
     });
     const receiptService = {
       createAuditId: jest.fn(() => 'audit-microvm'),
       record: jest.fn(),
     };
     const service = new RuntimeIsolatedShellSidecarService({
-      sandbox: {
-        isDockerAvailable: () => true,
-        isFirecrackerAvailable: () => true,
-        executeCode: jest.fn(),
-        executeCommandInMicrovm,
-      },
+      crm: crm as never,
       receiptService,
     });
 
@@ -124,7 +131,11 @@ describe('RuntimeIsolatedShellSidecarService', () => {
 
     expect(result.policyLevel).toBe('microvm');
     expect(result.stdout).toContain('microvm ok');
-    expect(executeCommandInMicrovm).toHaveBeenCalledWith('echo isolated', 5000);
+    expect(crm.exec).toHaveBeenCalledWith(crm.handle, {
+      command: 'sh',
+      args: ['-lc', 'echo isolated'],
+      timeoutMs: 5000,
+    });
     expect(receiptService.record).toHaveBeenCalledWith(expect.objectContaining({
       action: 'echo#audit-microvm',
       isolationLevel: 'microvm',

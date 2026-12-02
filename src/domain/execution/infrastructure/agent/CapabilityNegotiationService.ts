@@ -1,4 +1,5 @@
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import { isIntrinsicMetaTool } from './IntrinsicMetaTools.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
@@ -575,8 +576,10 @@ nextSafeAction: 'review quarantine or remove tool from scope.',
     if (input.highestRisk === 'danger' || input.highestRisk === 'attention') {
       return true;
     }
-    const intrinsicMetaTools = new Set(['system_introspect', 'system_config', 'ui_extension', 'subagent_spawn', 'selfmod']);
-    const taskToolIds = toolIds.filter((toolId) => !intrinsicMetaTools.has(toolId.toLowerCase()));
+    // Single source of truth: every Tier-0 intrinsic meta-tool is ambient
+    // governance surface, never a request-scoped capability. A partial local
+    // list would leak the missing ids into the risk count below.
+    const taskToolIds = toolIds.filter((toolId) => !isIntrinsicMetaTool(toolId));
     const riskyNames = taskToolIds.some((toolId) => /write|shell|exec|deploy|commit|delete|watchmode|swarm/i.test(toolId));
     return riskyNames || taskToolIds.length > 2;
   }

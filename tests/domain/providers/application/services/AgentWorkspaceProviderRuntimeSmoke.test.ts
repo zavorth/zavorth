@@ -22,8 +22,8 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/domain/providers/application/services/ProviderRuntimeRouter');
-jest.mock('../../src/domain/providers/application/services/ProviderRuntimeClientFactory');
+jest.mock('../../../../../src/domain/providers/application/services/ProviderRuntimeRouter');
+jest.mock('../../../../../src/domain/providers/application/services/ProviderRuntimeClientFactory');
 
 const SMOKE_MARKER = 'sk-zavorth-e2e-runtime-smoke-DO-NOT-LEAK-21K-A';
 

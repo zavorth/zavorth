@@ -396,6 +396,9 @@ export type ZavorthRuntimeStateBusProjection = {
   capabilityPlane: {
     connections: ZavorthRuntimeCapabilityConnection[];
   };
+  personalOps: {
+    connectors: ZavorthRuntimeCapabilityConnection[];
+  };
   mcpTrust: {
     servers: ZavorthRuntimeMcpTrustServer[];
     policy: ZavorthRuntimeStateBusState['mcpTrust']['policy'];
@@ -443,6 +446,7 @@ export type ZavorthRuntimeStateBusActionInput = {
     providerConnection?: unknown;
     workspaceKnowledge?: unknown;
     capabilityConnection?: unknown;
+    personalConnector?: unknown;
     mcpTrust?: unknown;
     scheduledJobs?: unknown;
     streamSession?: unknown;

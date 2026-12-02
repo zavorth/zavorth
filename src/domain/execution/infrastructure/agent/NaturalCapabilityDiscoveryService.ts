@@ -40,9 +40,16 @@ const INTRINSIC_CANDIDATE_ID_PREFIX = 'intrinsic:';
  * by '_' or '.'), never by fuzzy keyword meaning — free text alone never
  * summons capabilities; the operator/pilot must actually name them.
  */
+/**
+ * URL spans are never tool mentions. A passive link share must not conjure a
+ * capability out of its host ("https://example.com/artigo" -> "example.com").
+ */
+const URL_SPAN_PATTERN = /\b(?:https?:\/\/|www\.)\S+/gi;
+
 export function literalToolIdsFromText(text: string): string[] {
   const tokens = String(text || '')
     .toLowerCase()
+    .replace(URL_SPAN_PATTERN, ' ')
     .split(/[^a-z0-9_.]+/)
     .filter(Boolean)
     .map((token) => token.replace(/^[._]+|[._]+$/g, ''));

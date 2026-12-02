@@ -549,6 +549,6 @@ export class IntegrationHealthService {
 
 
 function resolveGeminiCredential(): string {
-  return String(providerKeys.resolve(PROVIDER_IDS.gemini) || '').trim();
+  return String(config.geminiApiKey || providerKeys.resolve(PROVIDER_IDS.gemini) || '').trim();
 }
 

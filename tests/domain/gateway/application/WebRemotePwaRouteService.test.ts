@@ -16,7 +16,7 @@ describe('SatellitePwaRouteService', () => {
   });
 
   it('resolves the PWA shell and static JavaScript asset', () => {
-    const service = new SatellitePwaRouteService(path.resolve(__dirname, '..', '..'));
+    const service = new SatellitePwaRouteService(path.resolve(__dirname, '..', '..', '..', '..'));
 
     const shell = service.resolveAsset('/satellite');
     const script = service.resolveAsset('/satellite/satellite.js');

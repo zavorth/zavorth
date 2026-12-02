@@ -2,7 +2,7 @@ import { Context, InputFile } from 'grammy';
 import { createInternalSurfaceCommandApi } from '../../../../../../../api/internal/InternalSurfaceApiCompat.js';
 import type { IMessageContext } from '../../../../../../../contracts/core/IMessageBroker.js';
 import { getDefaultCapabilityRegistry } from '../../../../../../../capabilities/CapabilityRegistry.js';
-import { config, getModelForProvider } from '../../../../../../../shared/config/index.js';
+import { config, findModelForProvider } from '../../../../../../../shared/config/index.js';
 import { SurfaceOperationalIntentService } from '../../../../../../surface/application/SurfaceOperationalIntentService.js';
 import { WorkspaceResolver } from '../../../../../../../domain/security/WorkspaceResolver.js';
 import { parseTelegramCommand } from '../../BotGatewayHelpers.js';
@@ -359,7 +359,9 @@ function isAudioMimeType(mimeType: string | null | undefined): boolean {
 function resolveTelegramUniversalModelLabel(): string {
   const provider = String(config.llmProvider || 'runtime').trim();
   const normalizedProvider = provider.toLowerCase().replace(/[\s_-]+/g, '');
-  const centralModel = getModelForProvider(normalizedProvider);
+  // Label resolution must degrade: a provider without a configured model keeps
+  // the operator-facing label instead of aborting the message pipeline.
+  const centralModel = findModelForProvider(normalizedProvider);
   if (centralModel) {
     return centralModel;
   }

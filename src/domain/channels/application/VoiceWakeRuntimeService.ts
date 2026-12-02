@@ -19,6 +19,7 @@ type VoiceWakeRuntimeOptions = {
   now?: () => Date;
   sessionId?: string;
   defaultTtlSeconds?: number;
+  warn?: (message: string, ...metadata: unknown[]) => void;
 };
 
 const RECEIPT_LIMIT = 50;
@@ -29,12 +30,14 @@ export class VoiceWakeRuntimeService {
   private readonly now: () => Date;
   private readonly sessionId: string;
   private readonly defaultTtlSeconds: number;
+  private readonly warn: (message: string, ...metadata: unknown[]) => void;
 
   constructor(options: VoiceWakeRuntimeOptions) {
     this.stateFile = path.resolve(options.stateFile);
     this.env = options.env || process.env;
     this.now = options.now || (() => new Date());
     this.sessionId = options.sessionId || randomUUID();
+    this.warn = options.warn || ((message, ...metadata) => logger.warn(message, ...metadata));
     this.defaultTtlSeconds = Math.max(30, Number(options.defaultTtlSeconds || loadWakeYaml().ttlSeconds || yamlFirst(null, this.env.ZAVORTH_WAKE_TTL_SECONDS, 'ZAVORTH_WAKE_TTL_SECONDS', 'wake.ttlSeconds', (raw) => raw, '') || 900));
   }
 
@@ -145,7 +148,7 @@ export class VoiceWakeRuntimeService {
         safety: this.defaultSession().safety,
         receipts: Array.isArray(parsed.receipts) ? parsed.receipts.slice(-RECEIPT_LIMIT) : [],
       };
-    } catch (error: unknown) {logger.warn('[Voice Wake Runtime] JSON parse failed', error);
+    } catch (error: unknown) {this.warn('[Voice Wake Runtime] JSON parse failed', error);
     return this.defaultSession();
   }
   }

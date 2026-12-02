@@ -114,6 +114,7 @@ const CHANNEL_FEATURE_PROFILES: Readonly<Record<string, ChannelFeatureProfile>> 
   simplex: { ...MESSAGING_FEATURES, localBridge: true, transport: 'bridge' },
   bluebubbles: { ...MESSAGING_FEATURES, localBridge: true, transport: 'bridge' },
   dingtalk: { ...RICH_CHAT_FEATURES, transport: 'webhook' },
+  zulip: { ...RICH_CHAT_FEATURES, transport: 'webhook' },
 };
 
 const DEFAULT_PROFILE: ChannelFeatureProfile = { ...ALL_FALSE };

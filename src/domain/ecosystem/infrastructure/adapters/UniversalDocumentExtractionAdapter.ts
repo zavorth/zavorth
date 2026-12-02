@@ -435,8 +435,11 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
 function sanitizeFileName(rawName?: string): string {
   if (!rawName) return 'unknown_document';
   const cleaned = String(rawName).replace(/\0/g, '').trim();
-  const base = path.basename(cleaned);
-  return base.replace(/^[\\/]+/, '') || 'sanitized_document';
+  // The name may arrive from another host's path style; both separators are
+  // separators for sanitization purposes so traversal cannot survive.
+  const portable = cleaned.replace(/\\/g, '/');
+  const base = path.posix.basename(portable).replace(/^\.+$/, '');
+  return base || 'sanitized_document';
 }
 
 function sanitizeXmlPayload(rawXml: string): string {

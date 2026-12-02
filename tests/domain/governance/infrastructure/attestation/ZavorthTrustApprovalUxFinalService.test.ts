@@ -90,7 +90,7 @@ function policy(id: string, mode: 'standard' | 'break-glass' = 'standard') {
 }
 
 describe('ZavorthTrustApprovalUxFinalService', () => {
-  it('builds a unified ready snapshot with approval safety guarantees', () => {
+  it('builds a unified ready snapshot with approval safety guarantees', async () => {
     const service = new ZavorthTrustApprovalUxFinalService({
       now: () => NOW,
       workspaceRoot: 'C:/zavorth',
@@ -98,7 +98,7 @@ describe('ZavorthTrustApprovalUxFinalService', () => {
       persistentApprovalPolicyService: makePersistentApprovals(),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.contractVersion).toBe('zavorth-trust-approval-ux-final/1');
     expect(snapshot.status).toBe('ready');
@@ -113,7 +113,7 @@ describe('ZavorthTrustApprovalUxFinalService', () => {
     expect(snapshot.safety.rawSecretsSerialized).toBe(false);
   });
 
-  it('marks pending approvals and high risk capabilities as attention', () => {
+  it('marks pending approvals and high risk capabilities as attention', async () => {
     const service = new ZavorthTrustApprovalUxFinalService({
       now: () => NOW,
       trustOverviewService: makeTrustOverview({
@@ -126,7 +126,7 @@ describe('ZavorthTrustApprovalUxFinalService', () => {
       persistentApprovalPolicyService: makePersistentApprovals([policy('pap-one')]),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.status).toBe('attention');
     expect(snapshot.summary.pendingApprovals).toBe(2);
@@ -134,21 +134,21 @@ describe('ZavorthTrustApprovalUxFinalService', () => {
     expect(snapshot.actions.some((action) => action.id === 'review-pending-approvals')).toBe(true);
   });
 
-  it('marks active break glass as danger', () => {
+  it('marks active break glass as danger', async () => {
     const service = new ZavorthTrustApprovalUxFinalService({
       now: () => NOW,
       trustOverviewService: makeTrustOverview(),
       persistentApprovalPolicyService: makePersistentApprovals([policy('pap-bg', 'break-glass')]),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.status).toBe('danger');
     expect(snapshot.summary.activeBreakGlassPolicies).toBe(1);
     expect(snapshot.cards.find((card) => card.id === 'break-glass')?.status).toBe('danger');
   });
 
-  it('refuses revoke-all without explicit confirmation', () => {
+  it('refuses revoke-all without explicit confirmation', async () => {
     const approvals = makePersistentApprovals([policy('pap-one')]);
     const service = new ZavorthTrustApprovalUxFinalService({
       now: () => NOW,
@@ -156,14 +156,14 @@ describe('ZavorthTrustApprovalUxFinalService', () => {
       persistentApprovalPolicyService: approvals,
     });
 
-    const result = service.revokeAll({ confirm: false });
+    const result = await service.revokeAll({ confirm: false });
 
     expect(result.revokeResult.allowed).toBe(false);
     expect(result.revokeResult.revoked).toBe(0);
     expect(approvals.revoke).not.toHaveBeenCalled();
   });
 
-  it('revokes active persistent approvals only with explicit confirmation', () => {
+  it('revokes active persistent approvals only with explicit confirmation', async () => {
     const approvals = makePersistentApprovals([policy('pap-one'), policy('pap-bg', 'break-glass')]);
     const service = new ZavorthTrustApprovalUxFinalService({
       now: () => NOW,
@@ -171,7 +171,7 @@ describe('ZavorthTrustApprovalUxFinalService', () => {
       persistentApprovalPolicyService: approvals,
     });
 
-    const result = service.revokeAll({ confirm: true });
+    const result = await service.revokeAll({ confirm: true });
 
     expect(result.revokeResult.allowed).toBe(true);
     expect(result.revokeResult.revoked).toBe(2);

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { PluginOsMarketplaceService } from '../../../../src/domain/ecosystem/application/PluginOsMarketplaceService.js';
 
 
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '../../../..');
 
 describe('PluginOsMarketplaceService', () => {
   const tempRoots: string[] = [];

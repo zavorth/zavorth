@@ -1,4 +1,3 @@
-import path from 'node:path';
 import type {
   ConversationalPermissionRequest,
   TrustSliderLevel,
@@ -17,6 +16,7 @@ import type {
   UniversalIntentTrustMode,
   UniversalIntentUserRole,
 } from './UniversalIntentContracts.js';
+import { isPathWithinWorkspace } from './WorkspacePathContainment.js';
 
 export type TrustSliderPolicyInput = {
   level?: UniversalIntentTrustMode | null;
@@ -204,7 +204,7 @@ export class TrustSliderPolicyService {
     const targetPath = this.resolveTargetPath(input);
     const workspaceEscape = level === 'collaborator'
       && Boolean(workspaceRoot && targetPath)
-      && !this.isWithinWorkspace(targetPath, workspaceRoot);
+      && !isPathWithinWorkspace(targetPath, workspaceRoot);
     const ownerOrOperator = this.isOwnerOrOperator(input.userRole) || bool(input.ownerConfirmed);
     const killSwitchActive = bool(input.killSwitchActive);
     const permissionNeeded = this.requiresPermission(input, derived);
@@ -515,14 +515,4 @@ export class TrustSliderPolicyService {
     return role === 'owner' || role === 'operator' || role === 'overlord';
   }
 
-  private isWithinWorkspace(targetPath: string, workspaceRoot: string): boolean {
-    const root = normalizeText(workspaceRoot);
-    const target = normalizeText(targetPath);
-    if (!root || !target) {
-      return false;
-    }
-    const normalizedRoot = path.resolve(root).toLowerCase();
-    const normalizedTarget = path.resolve(target).toLowerCase();
-    return normalizedTarget === normalizedRoot || normalizedTarget.startsWith(`${normalizedRoot}${path.sep}`);
-  }
 }

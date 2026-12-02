@@ -33,7 +33,7 @@ describe('ZavorthSubagentInvocationGatewayService', () => {
       action: 'subagents.spawn',
       sourceSurface: 'cron',
       explicitSubagents: true,
-      executionMode: 'mock-live',
+      executionMode: 'governed-in-process',
     }));
     expect(execute).toHaveBeenNthCalledWith(2, expect.objectContaining({
       sourceSurface: 'skill',

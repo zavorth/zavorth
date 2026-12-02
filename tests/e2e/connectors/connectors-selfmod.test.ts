@@ -6,7 +6,7 @@
  * This test verifies the integration through SystemConfigTool's preview/apply/rollback.
  */
 
-import { describe, it, beforeAll, afterAll, expect } from 'vitest';
+import { describe, it, beforeAll, afterAll, expect } from '@jest/globals';
 import { SystemConfigTool } from '../../../src/domain/ecosystem/tools/SystemConfigTool.js';
 import { getUnifiedApprovalHarness } from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { SubsystemRegistry } from '../../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
@@ -17,7 +17,7 @@ import { getGlobalUserCredentialVault } from '../../../src/domain/security/vault
 import { getConnectorRegistry } from '../../../src/core/ConnectorRegistry.js';
 import { initializeConnectorRegistry } from '../../../src/core/ConnectorRegistryWrapper.js';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);

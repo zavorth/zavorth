@@ -8,13 +8,13 @@ describe('Builtin Wave Commands & Capabilities', () => {
     initializeBuiltinCommands();
   });
 
-  it('registers all 22 builtin wave commands across waves 1 to 6, governance/harness, redeem, retry and companion mode', () => {
-    // The wave descriptor set is the fixed contract: exactly 22 builtin wave
+  it('registers all 23 builtin wave commands across waves 1 to 6, governance/harness, redeem, retry, provider authoring and companion mode', () => {
+    // The wave descriptor set is the fixed contract: exactly 23 builtin wave
     // commands. The global registry also hosts CLI-bridged commands (via
     // registerCliCommandsInUniversalRegistry), so its total is
     // environment-dependent and must not be pinned here.
     const waveDescriptors = getBuiltinWaveCommandDescriptors();
-    expect(waveDescriptors.length).toBe(22);
+    expect(waveDescriptors.length).toBe(23);
 
     const waveIds = waveDescriptors.map((d) => d.id);
     expect(waveIds).toContain('checkpoint.manage');
@@ -36,6 +36,7 @@ describe('Builtin Wave Commands & Capabilities', () => {
     expect(waveIds).toContain('governance.resource_budget');
     expect(waveIds).toContain('session.retry');
     expect(waveIds).toContain('companion.mode');
+    expect(waveIds).toContain('provider.author');
 
     // Every wave descriptor must be present and resolvable in the global
     // registry by id, alongside the CLI-bridged commands.
@@ -45,7 +46,7 @@ describe('Builtin Wave Commands & Capabilities', () => {
   });
 
   it('classifies state-mutating commands behind explicit approval gates', () => {
-    for (const id of ['checkpoint.manage', 'patch.apply.anchored', 'tool.batch.codemode', 'satellite.pair', 'agent.harness']) {
+    for (const id of ['checkpoint.manage', 'patch.apply.anchored', 'tool.batch.codemode', 'satellite.pair', 'agent.harness', 'provider.author']) {
       const descriptor = globalCommandRegistry.getById(id);
       expect(descriptor?.requiresApproval).toBe(true);
       expect(descriptor?.riskLevel).toBe('sensitive_approval_required');

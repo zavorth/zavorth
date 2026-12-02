@@ -158,6 +158,24 @@ export class ChannelPluginAutoDiscoveryService {
     };
   }
 
+  /**
+   * Imports a dynamic plugin module, retrying without the cache-busting query
+   * when the active loader cannot resolve query-string specifiers. Cache
+   * busting is an optimization for hot reload; it must never be the reason a
+   * plugin fails to load.
+   */
+  private async importPluginModule(url: string): Promise<Record<string, any>> {
+    try {
+      return await import(url) as Record<string, any>;
+    } catch (error) {
+      const queryIndex = url.indexOf('?');
+      if (queryIndex < 0) {
+        throw error;
+      }
+      return await import(url.slice(0, queryIndex)) as Record<string, any>;
+    }
+  }
+
   public async loadFolderPlugin(folderPath: string, cacheBust = false): Promise<ChannelPlugin | null> {
     const manifestFile = resolveFileInDirectory(folderPath, MANIFEST_FILENAMES);
     if (!manifestFile) {
@@ -168,7 +186,7 @@ export class ChannelPluginAutoDiscoveryService {
       ? `${pathToFileURL(manifestFile).href}?t=${Date.now()}`
       : pathToFileURL(manifestFile).href;
 
-    const manifestExports = await import(manifestUrl);
+    const manifestExports = await this.importPluginModule(manifestUrl);
     const rawManifest = manifestExports.manifest ?? manifestExports.default ?? manifestExports;
     const validatedManifest: ChannelPluginManifest = parseChannelPluginManifest(rawManifest);
 
@@ -181,7 +199,7 @@ export class ChannelPluginAutoDiscoveryService {
       ? `${pathToFileURL(moduleFile).href}?t=${Date.now()}`
       : pathToFileURL(moduleFile).href;
 
-    const moduleExports = await import(moduleUrl);
+    const moduleExports = await this.importPluginModule(moduleUrl);
     const rawModule = (moduleExports.module ?? moduleExports.default ?? moduleExports) as ChannelPluginModule;
 
     // Optional companion files
@@ -192,7 +210,7 @@ export class ChannelPluginAutoDiscoveryService {
         const repairUrl = cacheBust
           ? `${pathToFileURL(repairFile).href}?t=${Date.now()}`
           : pathToFileURL(repairFile).href;
-        const repairExports = await import(repairUrl);
+        const repairExports = await this.importPluginModule(repairUrl);
         repairPolicy = repairExports.repairPolicy ?? repairExports.default;
       }
     }
@@ -208,7 +226,7 @@ export class ChannelPluginAutoDiscoveryService {
         const surfaceUrl = cacheBust
           ? `${pathToFileURL(surfaceFile).href}?t=${Date.now()}`
           : pathToFileURL(surfaceFile).href;
-        const surfaceExports = await import(surfaceUrl);
+        const surfaceExports = await this.importPluginModule(surfaceUrl);
         surface = surfaceExports.surfaceDeclaration ?? surfaceExports.surface ?? surfaceExports.default;
       }
     }

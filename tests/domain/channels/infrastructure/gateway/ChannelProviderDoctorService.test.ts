@@ -10,7 +10,13 @@ describe('ChannelProviderDoctorService', () => {
   const tempDirs: string[] = [];
 
   function loadService() {
-    Object.assign(config, buildZavorthConfig());
+    // `providerConfigured` is a derived live getter, not a writable config
+    // value; refresh every other key without tripping the getter-only setter.
+    const fresh = buildZavorthConfig();
+    Object.assign(
+      config,
+      Object.fromEntries(Object.entries(fresh).filter(([key]) => key !== 'providerConfigured')),
+    );
     return ChannelProviderDoctorService;
   }
 
@@ -355,9 +361,11 @@ describe('ChannelProviderDoctorService', () => {
     process.env.SLACK_ENABLED = 'true';
     process.env.SLACK_TRANSPORT = 'stub';
     process.env.SLACK_ALLOWED_CHANNEL_IDS = 'C-ops';
+    process.env.SLACK_STATUS_FILE = path.join(root, 'missing-slack-status.json');
     process.env.WHATSAPP_ENABLED = 'true';
     process.env.WHATSAPP_PROVIDER = 'stub';
     process.env.WHATSAPP_ALLOWED_CHAT_IDS = '5511999999999';
+    process.env.WHATSAPP_STATUS_FILE = path.join(root, 'missing-whatsapp-status.json');
     process.env.ZAVORTH_CHANNEL_PROVIDER_DOCTOR_REPORT_FILE = reportFile;
 
     const ChannelProviderDoctorService = loadService();

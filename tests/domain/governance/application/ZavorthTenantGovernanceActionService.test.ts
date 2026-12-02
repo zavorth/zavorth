@@ -189,7 +189,6 @@ describe('ZavorthTenantGovernanceActionService', () => {
         chatId: 'discord:1489',
         sessionId: null,
         sourceUserId: '956',
-        workspaceHint: 'C:/repo',
       }),
     );
     expect(result.action).toEqual(
@@ -235,7 +234,6 @@ describe('ZavorthTenantGovernanceActionService', () => {
         chatId: 'discord:1489',
         sessionId: null,
         sourceUserId: '956',
-        workspaceHint: 'C:/repo',
         limit: 8,
       }),
     );

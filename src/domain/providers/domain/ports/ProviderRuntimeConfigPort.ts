@@ -89,12 +89,20 @@ export class ProviderRuntimeConfigUnavailableError extends Error {
   }
 }
 
+export type ZavorthYamlProviderSelection =
+  | string
+  | { provider: string; model?: string };
+
 /**
  * Shallow mirror of the ZavorthYamlConfig slice the provider resolution
  * ladder reads (agent/provider pins and the providers default route).
  */
 export type ZavorthYamlRuntimeConfigSlice = {
-  agent?: { provider?: string; model?: string };
+  agent?: {
+    provider?: string;
+    model?: string;
+    providers?: Record<string, ZavorthYamlProviderSelection>;
+  };
   providers?: { default?: string };
 };
 
@@ -166,68 +174,10 @@ function loadConfigRoot(): ConfigRoot {
   if (cachedRoot) {
     return cachedRoot;
   }
-  
-  // In test environments, the config may not be fully initialized.
-  // Provide a minimal mock config that satisfies the port interface.
-  // This allows tests to run without requiring full config initialization.
-  if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test') {
-    const testConfig: ProviderRuntimeConfigPort = {
-      projectRoot: process.cwd(),
-      dataDir: '',
-      runtimeDir: '',
-      skillsDir: '',
-      operationalMemoryDir: '',
-      messageCharLimitOverrides: {},
-      skillsCurationEnabled: false,
-      skillsCurationArchiveAfterDays: 30,
-      llmProvider: 'gemini',
-      geminiModel: 'gemini-2.5-flash',
-      geminiDefaultModel: 'gemini-2.5-flash',
-      gemmaModel: '',
-      deepseekModel: '',
-      openaiModel: '',
-      minimaxModel: '',
-      AIGatewayModel: '',
-      openRouterModel: '',
-      openCodeModel: '',
-      qwenModel: '',
-      groqModel: '',
-      xaiModel: '',
-      mistralModel: '',
-      cerebrasModel: '',
-      togetherModel: '',
-      ai21Model: '',
-      inflectionModel: '',
-      AIGatewayBaseUrl: '',
-      AIGatewayApiKey: undefined,
-      AIGatewayUpstreamBaseUrl: '',
-      AIGatewayGatewayStatusFile: '',
-      AIGatewayOverlayFile: '',
-      zavorthAIGatewayGatewayEnabled: false,
-      zavorthAIGatewayGatewayHost: '',
-      zavorthAIGatewayGatewayPort: 0,
-      zavorthAIGatewayGatewayBaseUrl: '',
-      deepseekApiKey: '',
-      deepgramApiKey: '',
-      geminiApiKey: '',
-      geminiApiKeys: [],
-      minimaxApiKey: '',
-      openaiApiKey: '',
-      openaiApiKeys: [],
-      openCodeApiKey: '',
-      openRouterApiKey: '',
-      puterAuthToken: '',
-    };
-    
-    cachedRoot = {
-      config: testConfig,
-      getModelForProvider: (providerId: string) => providerId,
-      loadZavorthYaml: () => ({}),
-    };
-    return cachedRoot;
-  }
-  
-  // Production: import the real config through the binding
+
+  // Import the real config through the binding. There is deliberately no
+  // test-environment mock here: callers pass their own env/yaml, and a mock
+  // that ignores those arguments silently breaks provider resolution.
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const binding = require('../../../../shared/config/providerRuntimeConfigBinding.js');
@@ -250,15 +200,7 @@ function loadProviderConfigSection(): ProviderConfigSectionModule {
   if (cachedProviderConfigSection) {
     return cachedProviderConfigSection;
   }
-  
-  // Test environment fallback
-  if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test') {
-    cachedProviderConfigSection = {
-      getProviderSettings: () => ({}),
-    };
-    return cachedProviderConfigSection;
-  }
-  
+
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const providerConfig = require('../../../../shared/config/sections/providerConfig.js');

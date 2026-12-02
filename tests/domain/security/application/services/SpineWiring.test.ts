@@ -131,7 +131,7 @@ describe('Telegram permission controller spine wiring', () => {
 
   beforeAll(async () => {
     ({ TelegramPermissionController: TelegramPermissionControllerClass } = await import(
-      '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js'
+      '../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js'
     ));
   });
 

@@ -1,9 +1,11 @@
+import path from 'node:path';
 import {
   AgentRunService,
   UniversalIntentTrustEnforcementService,
   type UniversalAgentRun,
   type UniversalIntentTrustEnforcementSnapshot,
 } from '../../domain/execution/infrastructure/agent/index.js';
+import { config } from '../../shared/config/index.js';
 
 export function resolveUniversalIntentTrustCliText(args: string): string {
   const tokens = splitCliWords(String(args || '').trim());
@@ -19,6 +21,10 @@ export function buildUniversalIntentTrustCliSnapshot(input: {
   sessionId: string;
 }): UniversalIntentTrustEnforcementSnapshot {
   const text = input.text || 'Apply a patch to src/app.ts.';
+  // The snapshot describes a workspace mutation, so the paths must come from
+  // the active runtime workspace instead of a developer-machine constant.
+  const workspaceRoot = config.workspaceRoot;
+  const targetPath = path.join(workspaceRoot, 'src', 'app.ts');
   const service = new AgentRunService({
     now: () => new Date('2026-05-04T00:44:00.000Z'),
   });
@@ -27,12 +33,12 @@ export function buildUniversalIntentTrustCliSnapshot(input: {
     channel: 'cli',
     sessionId: input.sessionId,
     text,
-    workspace: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
+    workspace: workspaceRoot,
     requestedTools: ['write_file'],
     metadata: {
       trustMode: 'collaborator',
-      workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
-      targetPath: 'C:\\TESTES DEV\\zavorth-core\\Zavorth\\src\\app.ts',
+      workspaceRoot,
+      targetPath,
       hostScopeRequested: false,
       cliIntentText: text,
     },

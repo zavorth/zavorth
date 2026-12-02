@@ -139,6 +139,19 @@ module.exports = {
     '^@nanostores/react$': '<rootDir>/tests/mocks/nanostores-react.cjs.js',
     // `@iconify-icons/*` is ESM-only and cannot run under Jest's CommonJS runtime.
     '^@iconify-icons/(.*)$': '<rootDir>/tests/mocks/iconifyIcons.cjs',
+    // `@exodus/bytes` (a jsdom dependency) is ESM-only. Jest treats files in
+    // `"type": "module"` packages as ESM regardless of the transformer, so map
+    // the CJS requires to a shim built on Node's native encoding primitives.
+    '^@exodus/bytes/encoding\\.js$': '<rootDir>/tests/mocks/exodusBytes/encoding.cjs',
+    '^@exodus/bytes/encoding-lite\\.js$': '<rootDir>/tests/mocks/exodusBytes/encoding.cjs',
+    '^@exodus/bytes/base64\\.js$': '<rootDir>/tests/mocks/exodusBytes/base64.cjs',
+    // ESM packages loaded through Node's native require(esm) bridge because
+    // Jest's CommonJS runtime does not support it before Node 24.9.
+    '^@agentclientprotocol/sdk$': '<rootDir>/tests/mocks/agentClientProtocolSdk.cjs',
+    'strip-non-code\\.mjs$': '<rootDir>/tests/mocks/stripNonCodeBridge.cjs',
+    // The first-party WhatsApp plugin requires this ESM-only package; Node's
+    // native require(esm) loads the real implementation under Jest.
+    '^@whiskeysockets/baileys$': '<rootDir>/tests/mocks/baileysBridge.cjs',
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   transformIgnorePatterns: ['/node_modules/(?!(jose|@panva|openid-client)/)'],

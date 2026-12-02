@@ -81,7 +81,11 @@ describe('CliSynthesisAdapter', () => {
       command: 'say',
       args: ['-o', '{output}', '{text}'],
       platformCommands: {
+        // The assertion is platform-independent: every platform override must
+        // carry its own voiceArgs, so define one for each supported platform.
         win32: { command: 'powershell', args: ['-o', '{output}', '{text}'], voiceArgs: ['-v', '{voice}'], rateMode: 'multiply', rateBase: 200 },
+        darwin: { command: 'say', args: ['-o', '{output}', '{text}'], voiceArgs: ['-v', '{voice}'], rateMode: 'multiply', rateBase: 175 },
+        linux: { command: 'say', args: ['-o', '{output}', '{text}'], voiceArgs: ['-v', '{voice}'], rateMode: 'multiply', rateBase: 175 },
       },
       outputFormat: 'wav',
       rateMode: 'multiply',

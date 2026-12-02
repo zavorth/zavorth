@@ -42,7 +42,11 @@ export class EnableMnemosTool extends BaseTool {
     const trimmed = inputPath.trim();
     if (!trimmed) return '';
 
-    if (path.isAbsolute(trimmed)) return trimmed;
+    // A Windows absolute path stays absolute regardless of the host running
+    // this tool; `path.isAbsolute` alone would treat it as a relative name on
+    // POSIX and silently anchor it under the project root.
+    const isForeignAbsolute = /^[a-zA-Z]:[\\/]/.test(trimmed) || /^\\\\[^\\/]/.test(trimmed);
+    if (path.isAbsolute(trimmed) || isForeignAbsolute) return trimmed;
 
     const lower = trimmed.toLowerCase();
     const home = os.homedir();
@@ -204,7 +208,13 @@ export class EnableMnemosTool extends BaseTool {
   }
 
   private isWideScopePath(inputPath: string): boolean {
-    const resolved = path.resolve(inputPath);
+    const trimmed = inputPath.trim();
+    // Windows drive and UNC roots are wide scope on every host; resolving them
+    // first would turn `C:\` into `<cwd>/C:\` on POSIX and hide the risk.
+    if (/^[a-zA-Z]:[\\/]*$/.test(trimmed) || /^\\\\[^\\/]+[\\/][^\\/]+[\\/]*$/.test(trimmed)) {
+      return true;
+    }
+    const resolved = path.resolve(trimmed);
     const root = path.parse(resolved).root;
     if (root && resolved.toLowerCase() === root.toLowerCase()) {
       return true;

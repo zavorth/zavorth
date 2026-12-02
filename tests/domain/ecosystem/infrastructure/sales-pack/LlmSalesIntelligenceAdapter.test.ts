@@ -192,7 +192,7 @@ describe('F16.1 Sales Intelligence & Local Egress', () => {
 
   describe('LocalEgressProxy Header Swaps & Auditing', () => {
     it('swaps x-api-key and api-key surrogate tokens and audits dispatch', async () => {
-      const surrogateService = new SurrogateTokenService();
+      const surrogateService = new SurrogateTokenService({ edgeSecret: 'test-sentinel-edge-secret' });
       const { surrogateToken: surrogate } = surrogateService.generateSurrogateToken({
         secretKey: 'partner_api_key',
         realSecret: 'sk-real-live-api-key-999',

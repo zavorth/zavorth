@@ -53,6 +53,7 @@ describe('ProviderOperationSelection', () => {
       'transcription',
       'music',
       'embedding',
+      'search',
     ]);
     expect(isProviderOperation('image')).toBe(true);
     expect(isProviderOperation('vision')).toBe(false);

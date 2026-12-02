@@ -6,7 +6,7 @@ import { PluginTestHarnessService } from '../../../../src/domain/ecosystem/appli
 import { PluginStateBridgeService } from '../../../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 
-const REPO_ROOT = path.resolve(__dirname, '../..');
+const REPO_ROOT = path.resolve(__dirname, '../../../..');
 const HELLO_WORLD = path.join(REPO_ROOT, 'plugins', 'examples', 'hello-world');
 
 describe('PluginTestHarnessService', () => {

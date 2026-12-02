@@ -1,8 +1,13 @@
 import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
+import { loadChannelGatewayModules } from '../../../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { ChannelLiveTransportRegistry } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry';
 import { ChannelCompletenessService } from '../../../../../src/domain/channels/application/services/ChannelCompletenessService.js';
 
 describe('ChannelLiveTransportRegistry — all current + future channels', () => {
+  beforeAll(async () => {
+    await loadChannelGatewayModules({ force: true });
+  });
+
   it('densifies every factory-registered channel id', () => {
     const ids = ChannelGatewayFactory.listSupportedChannelIds();
     expect(ids.length).toBeGreaterThanOrEqual(29);

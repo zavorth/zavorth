@@ -12,7 +12,7 @@ function stubMemoryLoop() {
     search: async () => ({ query: '', total: 0, topKOnly: true, untrustedOnRecall: true, entries: [] }),
     assessSkillCandidate: async () => null,
     buildStatus: async () => ({
-      policy: { ftsTopKRecall: true, skillHighRiskBlocked: false },
+      policy: { topKRecall: true, skillHighRiskBlocked: false },
       layers: {},
     }),
   };

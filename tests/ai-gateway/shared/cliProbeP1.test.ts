@@ -137,6 +137,7 @@ describe('P1 Windows spawn routing (no shell quoting bugs)', () => {
   });
 
   it('routes .cmd shims with spaces through cmd.exe correctly', async () => {
+    if (process.platform !== 'win32') return;
     const result = await runProcess(shim, [], { timeoutMs: 15000 });
     expect(result.ok).toBe(true);
     expect(result.stdout).toContain('shim 2.0.0');

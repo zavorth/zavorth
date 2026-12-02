@@ -252,6 +252,11 @@ export class ChannelPluginRegistry {
     return entry ? entry.enabled : false;
   }
 
+  /** True when the declarative catalog explicitly declares this plugin id. */
+  public hasChannelPluginCatalogEntry(id: string): boolean {
+    return this.catalogEntries.has(this.normalizeId(id));
+  }
+
   /** Enabled plugins that contribute a surface gateway (catalog-filtered). */
   public listEnabledSurfaceModules(): ChannelPluginModule[] {
     return this.listChannelPlugins()

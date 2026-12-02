@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import {
   UnifiedSlashCommandHandler,
   isThinkingExpanded,
@@ -6,6 +6,7 @@ import {
   getActiveSessionId,
 } from '../../../src/presentation/cli/commands/UnifiedSlashCommandHandler.js';
 import { ModelPickerModal } from '../../../src/presentation/cli/presentation/ModelPickerModal.js';
+import { DynamicModelCatalogService, type ProviderDefinition } from '../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
 import { VariantPickerModal } from '../../../src/presentation/cli/presentation/VariantPickerModal.js';
 import { SessionPersistenceService } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import { stripCliAnsi } from '../../../src/presentation/cli/ZavorthCliVisualTheme.js';
@@ -199,21 +200,38 @@ describe('UnifiedSlashCommandHandler & VariantPickerModal', () => {
   });
 
   it('should filter items and render ModelPickerModal view matching screenshot 1 design', () => {
-    const items = ModelPickerModal.loadAvailableModels();
-    expect(items.length).toBeGreaterThan(0);
+    // Hermetic: the dynamic catalog is empty on a clean checkout. Pin one
+    // provider so the picker exercises real filtering instead of an empty list.
+    const catalogSpy = jest
+      .spyOn(DynamicModelCatalogService, 'getAllProviders')
+      .mockReturnValue([
+        {
+          id: 'anthropic',
+          name: 'Anthropic',
+          models: {
+            'claude-sonnet-4-5': { id: 'claude-sonnet-4-5', name: 'Claude Sonnet 4.5' },
+          },
+        },
+      ] as unknown as ProviderDefinition[]);
+    try {
+      const items = ModelPickerModal.loadAvailableModels();
+      expect(items.length).toBeGreaterThan(0);
 
-    const filtered = ModelPickerModal.filterItems(items, 'claude');
-    expect(filtered.length).toBeGreaterThan(0);
+      const filtered = ModelPickerModal.filterItems(items, 'claude');
+      expect(filtered.length).toBeGreaterThan(0);
 
-    const modalView = ModelPickerModal.renderModal({
-      searchQuery: 'claude',
-      selectedIndex: 0,
-      items,
-    });
+      const modalView = ModelPickerModal.renderModal({
+        searchQuery: 'claude',
+        selectedIndex: 0,
+        items,
+      });
 
-    const clean = stripCliAnsi(modalView);
-    expect(clean).toContain('Select model');
-    expect(clean).toContain('Search claude');
-    expect(clean).toContain('Connect provider');
+      const clean = stripCliAnsi(modalView);
+      expect(clean).toContain('Select model');
+      expect(clean).toContain('Search claude');
+      expect(clean).toContain('Connect provider');
+    } finally {
+      catalogSpy.mockRestore();
+    }
   });
 });

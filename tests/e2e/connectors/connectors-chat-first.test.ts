@@ -4,7 +4,7 @@
  * Simulates real user interactions via natural language
  */
 
-import { describe, it, beforeAll, afterAll, expect } from 'vitest';
+import { describe, it, beforeAll, afterAll, expect } from '@jest/globals';
 import { ConnectorPluginManager } from '../../../src/core/ConnectorPluginManager.js';
 import { loadYamlFile } from '../../../src/shared/config/index.js';
 import { getGlobalUserCredentialVault } from '../../../src/domain/security/vault/UserCredentialVaultService.js';
@@ -12,7 +12,7 @@ import { getConnectorRegistry } from '../../../src/core/ConnectorRegistry.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { initializeConnectorRegistry } from '../../../src/core/ConnectorRegistryWrapper.js';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);

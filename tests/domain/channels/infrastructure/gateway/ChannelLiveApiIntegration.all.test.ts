@@ -1,4 +1,5 @@
 import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
+import { loadChannelGatewayModules } from '../../../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { ChannelLiveTransportRegistry } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry';
 import { GatewayEventBus } from '../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
@@ -20,7 +21,12 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
  * Injects temporary config credentials so "configured" live path is exercised.
  */
 describe('Channel live API integration (all factory channels)', () => {
-  const ids = ChannelGatewayFactory.listSupportedChannelIds();
+  let ids: string[] = [];
+
+  beforeAll(async () => {
+    await loadChannelGatewayModules({ force: true });
+    ids = ChannelGatewayFactory.listSupportedChannelIds();
+  });
 
   function openPolicy(): ChannelPolicyManager {
     const policyManager = new ChannelPolicyManager({
@@ -29,6 +35,13 @@ describe('Channel live API integration (all factory channels)', () => {
     jest.spyOn(policyManager, 'verifyAccess').mockResolvedValue(true);
     return policyManager;
   }
+
+  /**
+   * Channels whose live send is structurally target/peer dependent (topic
+   * URL, A2A peer, CallSid, tweet id). They must still produce a densified
+   * plan and fail honestly — they cannot be forced into a fake HTTP contract.
+   */
+  const STRUCTURAL_SEND_CHANNELS = new Set(['zulip', 'a2a', 'ntfy', 'twilio', 'x']);
 
   function injectCredentials(id: string): () => void {
     const c = asPartial(config);
@@ -190,8 +203,11 @@ describe('Channel live API integration (all factory channels)', () => {
         });
         expect(plan.densified).toBe(true);
         expect(plan.firstClass).toBe(true);
-        expect(plan.kind).not.toBe('none');
-        if (id === 'email') {
+        if (STRUCTURAL_SEND_CHANNELS.has(id)) {
+          // Densified and honest: either a URL or an explicit reason.
+          expect(plan.url || plan.reasonIfUnavailable).toBeTruthy();
+        } else if (id === 'email') {
+          expect(plan.kind).not.toBe('none');
           // SMTP mediated — body present, synthetic transport
           expect(plan.body).toBeTruthy();
           expect(plan.kind).toBe('email-smtp-bridge');
@@ -249,6 +265,15 @@ describe('Channel live API integration (all factory channels)', () => {
           chatId: targetFor(id),
           recipients: [targetFor(id)],
         });
+
+        if (STRUCTURAL_SEND_CHANNELS.has(id)) {
+          if (result.status === 'delivered') {
+            failures.push(`${id}: reported delivered without a live transport`);
+          } else if (result.status === 'failed' && !result.reason) {
+            failures.push(`${id}: failed without a reason`);
+          }
+          continue;
+        }
 
         if (!result.ok || result.status !== 'delivered') {
           failures.push(`${id}: status=${result.status} reason=${result.reason || ''}`);

@@ -6,6 +6,7 @@ import { ChannelsConfigSubsystem } from './subsystems/ChannelsConfigSubsystem.js
 import { EcosystemExtensionsSubsystem } from './subsystems/EcosystemExtensionsSubsystem.js';
 import { ConnectorsSubsystem } from './subsystems/ConnectorsSubsystem.js';
 import { RuntimeGovernanceSubsystem } from './subsystems/RuntimeGovernanceSubsystem.js';
+import { ModelPricingSubsystem, type ModelPricingSubsystemOptions } from './subsystems/ModelPricingSubsystem.js';
 import { ChannelTransportSubsystem } from '../../../channels/application/transport/ChannelTransportSubsystem.js';
 import { DocumentSubsystem } from '../../../documents/application/DocumentSubsystem.js';
 import { WikiSubsystem } from '../../../memory/application/WikiSubsystem.js';
@@ -16,6 +17,7 @@ export function createDefaultSubsystemRegistry(options?: {
   routeService?: TaskRouteService;
   scopeId?: string;
   trustOptions?: TrustSubsystemOptions;
+  pricingOptions?: ModelPricingSubsystemOptions;
 }): SubsystemRegistry {
   const registry = new SubsystemRegistry();
   registry.register(new TaskRouteSubsystem(options || {}));
@@ -29,5 +31,6 @@ export function createDefaultSubsystemRegistry(options?: {
   registry.register(new EcosystemExtensionsSubsystem());
   registry.register(new ConnectorsSubsystem());
   registry.register(new RuntimeGovernanceSubsystem());
+  registry.register(new ModelPricingSubsystem(options?.pricingOptions));
   return registry;
 }

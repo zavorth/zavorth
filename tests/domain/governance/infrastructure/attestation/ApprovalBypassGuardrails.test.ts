@@ -11,7 +11,7 @@ import { TrustedOperatorModeService } from '../../../../../src/domain/governance
 
 
 function readSrc(...parts: string[]): string {
-  return readFileSync(path.resolve(__dirname, '../../../src', ...parts), 'utf8');
+  return readFileSync(path.resolve(__dirname, '../../../../../src', ...parts), 'utf8');
 }
 
 describe('Approval bypass guardrails (S4)', () => {
@@ -33,7 +33,7 @@ describe('Approval bypass guardrails (S4)', () => {
       rmSync(tmp, { recursive: true, force: true });
     }
 
-    const src = readSrc('services', 'power', 'TrustedOperatorModeService.ts');
+    const src = readSrc('domain', 'governance', 'infrastructure', 'telemetry', 'TrustedOperatorModeService.ts');
     expect(src).toMatch(/Red-lane \/ high-risk action never auto-approves/);
     expect(src).toMatch(/risk === 'critical' \|\| risk === 'high'/);
   });
@@ -49,12 +49,12 @@ describe('Approval bypass guardrails (S4)', () => {
       riskLevel: 'low',
     });
     expect(blocked.allowed).toBe(false);
-    const src = readSrc('services', 'risk', 'RiskBudgetService.ts');
+    const src = readSrc('domain', 'governance', 'infrastructure', 'budget', 'RiskBudgetService.ts');
     expect(src).toMatch(/never bypasses freeze/i);
   });
 
   it('DiskMutationGate apply always requires phrase and re-validates paths', () => {
-    const gate = readSrc('services', 'DiskMutationGateService.ts');
+    const gate = readSrc('domain', 'governance', 'infrastructure', 'control-planes', 'DiskMutationGateService.ts');
     expect(gate).toMatch(/approvalPhrase/);
     expect(gate).toMatch(/invalid-approval-phrase|Approval phrase invalida/);
     expect(gate).toMatch(/assertApplyPathStillInsideWorkspace/);

@@ -77,7 +77,7 @@ describe('SecurityAuditLogger', () => {
             channelUserIdAllowed: true,
             triggerType: 'dm',
           });
-        }).toThrow('ZAVORTH_AUDIT_HASH_KEY environment variable is required in production.');
+        }).toThrow('ZAVORTH_AUDIT_HASH_KEY or governance.audit.hmacKey');
       } finally {
         process.env.NODE_ENV = oldEnv;
       }

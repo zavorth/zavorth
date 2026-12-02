@@ -30,7 +30,7 @@ const SCOPE_IDS = [SCOPE_ID];
 describe('Value surfaces testability', () => {
   it('keeps Desktop selection bound to the canonical catalog', () => {
     const desktopCatalog = fs.readFileSync(
-      path.resolve(__dirname, '../../../apps/zavorth-desktop/src/selection/userSelectionCatalog.ts'),
+      path.resolve(__dirname, '../../../../apps/zavorth-desktop/src/selection/userSelectionCatalog.ts'),
       'utf8',
     );
 
@@ -102,7 +102,8 @@ describe('Value surfaces testability', () => {
 
   it('marks live smartness blocked without credentials and never fakes multi-step pass', async () => {
     const report = await new AgentSmartnessLiveService({
-      projectRoot: path.resolve(__dirname, '..', '..', '..'),
+      // Anchor at the repository root; tests/domain is not a project workspace.
+      projectRoot: path.resolve(__dirname, '../../../..'),
       env: {},
     }).run({ live: true });
     expect(report.hermeticOk).toBe(true);
@@ -149,12 +150,12 @@ describe('Value surfaces testability', () => {
 
     // Desktop surfaces bind to the canonical module; the binding files only re-export it.
     const bannerBinding = fs.readFileSync(
-      path.resolve(__dirname, '../../../apps/zavorth-desktop/src/components/ContinuityBanner.ts'),
+      path.resolve(__dirname, '../../../../apps/zavorth-desktop/src/components/ContinuityBanner.ts'),
       'utf8',
     );
     expect(bannerBinding).toContain('src/services/DesktopContinuityBinding');
     const storageBinding = fs.readFileSync(
-      path.resolve(__dirname, '../../../apps/zavorth-desktop/src/desktop-state/continuityStorage.ts'),
+      path.resolve(__dirname, '../../../../apps/zavorth-desktop/src/desktop-state/continuityStorage.ts'),
       'utf8',
     );
     expect(storageBinding).toContain('src/services/DesktopContinuityBinding');

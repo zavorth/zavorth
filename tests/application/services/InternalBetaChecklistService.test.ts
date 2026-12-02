@@ -4,11 +4,11 @@ import { TrustedWorkspaceService } from '../../../src/domain/security/applicatio
 import { AgentWorkspaceConfigService } from '../../../src/domain/execution/application/AgentWorkspaceConfigService.js';
 import { ProviderConfigService } from '../../../src/domain/providers/application/services/ProviderConfigService';
 
-jest.mock('../../src/shared/infrastructure/storage/Database');
-jest.mock('../../src/domain/security/application/TrustedWorkspaceService.js');
-jest.mock('../../src/domain/execution/application/AgentWorkspaceConfigService.js');
-jest.mock('../../src/domain/providers/application/services/ProviderConfigService');
-jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
+jest.mock('../../../src/shared/infrastructure/storage/Database');
+jest.mock('../../../src/domain/security/application/TrustedWorkspaceService.js');
+jest.mock('../../../src/domain/execution/application/AgentWorkspaceConfigService.js');
+jest.mock('../../../src/domain/providers/application/services/ProviderConfigService');
+jest.mock('../../../src/domain/security/application/services/SecurityAuditLogger');
 
 describe('InternalBetaChecklistService Tests', () => {
   let service: InternalBetaChecklistService;

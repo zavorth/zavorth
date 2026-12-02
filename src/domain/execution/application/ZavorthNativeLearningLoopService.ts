@@ -175,7 +175,7 @@ export class ZavorthNativeLearningLoopService {
         requiresApproval,
         promoted,
         tieredAutonomy: tierCounts,
-        sessionSearchReady: memoryStatus.policy.ftsTopKRecall === true,
+        sessionSearchReady: memoryStatus.policy.topKRecall === true,
         autoSkillCandidateReady: Boolean(skillAssessment || memoryStatus.policy.skillHighRiskBlocked),
         skillImprovementCandidateReady: true,
         approvedNudgesReady: uniqueCandidates.some((candidate) => candidate.kind === 'approved-nudge'),

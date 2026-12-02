@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('ZavorthGatewayService security mesh slice', () => {
-  it('includes the Runtime & Security Mesh in the gateway snapshot', () => {
+  it('includes the Runtime & Security Mesh in the gateway snapshot', async () => {
     const service = new ZavorthGatewayService({
       securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
@@ -96,7 +96,7 @@ describe('ZavorthGatewayService security mesh slice', () => {
       }),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.securityMesh).toEqual(
       expect.objectContaining({

@@ -5,7 +5,7 @@
  * Uses action=configure with subsystemId=connectors and change payload
  */
 
-import { describe, it, beforeAll, afterAll, expect } from 'vitest';
+import { describe, it, beforeAll, afterAll, expect } from '@jest/globals';
 import { SystemConfigTool } from '../../../src/domain/ecosystem/tools/SystemConfigTool.js';
 import { SubsystemRegistry } from '../../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import { getUnifiedApprovalHarness } from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
@@ -17,7 +17,7 @@ import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/
 import { initializeConnectorRegistry } from '../../../src/core/ConnectorRegistryWrapper.js';
 // createDefaultSubsystemRegistry imported dynamically in beforeAll
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);

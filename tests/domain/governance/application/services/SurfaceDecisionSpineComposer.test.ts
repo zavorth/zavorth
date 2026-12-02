@@ -49,7 +49,7 @@ function buildControllerDeps(): ControllerDepsInput[0] {
 describe('SurfaceDecisionSpineComposer', () => {
   beforeAll(async () => {
     ({ TelegramPermissionController: TelegramPermissionControllerClass } = await import(
-      '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js'
+      '../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js'
     ));
   });
 

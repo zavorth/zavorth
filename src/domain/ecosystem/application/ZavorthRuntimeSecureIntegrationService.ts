@@ -77,6 +77,9 @@ export class ZavorthRuntimeSecureIntegrationService {
     if (input.type === 'register-capability-connection') {
       return this.dispatchCapabilityConnection(input);
     }
+    if ((input.type as string) === 'register-personal-connector') {
+      return this.dispatchPersonalConnector(input);
+    }
     if (input.type === 'set-workspace-knowledge') {
       return this.dispatchWorkspaceKnowledge(input);
     }
@@ -155,6 +158,52 @@ export class ZavorthRuntimeSecureIntegrationService {
         credentialRefs: storedRefs,
         rawSecretsSerialized: false,
         capabilityConnectionSetup: storedRefs.length > 0,
+        credentialStorageDeferredUntilApproval: !approved,
+      },
+    });
+    return this.runtimeStateBus.dispatch(nextInput);
+  }
+
+  private dispatchPersonalConnector(
+    input: ZavorthRuntimeStateBusActionInput,
+  ): ZavorthRuntimeStateBusDispatchResult {
+    const connector = record(input.payload?.personalConnector);
+    if (!connector) {
+      return this.blocked(input, 'context', 'personal_connector_payload_required');
+    }
+    const kind = normalizePersonalKind(connector.kind);
+    const id = safeId(connector.id || `${kind}:primary`);
+    if (!id) {
+      return this.blocked(input, 'context', 'personal_connector_id_required');
+    }
+    const approved = input.approved === true;
+    const storedRefs = approved
+      ? this.storeSecretFields({
+        record: connector,
+        namespace: `personal.${kind}.${id.replace(/[:/\\]+/g, '-')}`,
+      })
+      : [];
+    const sanitized = this.withoutSecretFields(connector);
+    const configured = approved && (
+      storedRefs.length > 0
+      || sanitized.configured === true
+      || sanitized.status === 'configured'
+    );
+    const nextInput = this.withPayload(input, {
+      personalConnector: {
+        ...sanitized,
+        id,
+        kind,
+        provider: safeId(sanitized.provider) || kind,
+        configured,
+        status: configured ? 'configured' : sanitized.status,
+        enabled: sanitized.enabled === true && configured,
+      },
+      metadata: {
+        ...record(input.payload?.metadata),
+        credentialRefs: storedRefs,
+        rawSecretsSerialized: false,
+        personalConnectorSetup: storedRefs.length > 0,
         credentialStorageDeferredUntilApproval: !approved,
       },
     });

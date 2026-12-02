@@ -345,7 +345,7 @@ describe('V8 LiveUserProviderHarness', () => {
 
 describe('V8 TTFU', () => {
   it('passes structural check and records under-budget measurement', () => {
-    const projectRoot = path.resolve(__dirname, '../../..');
+    const projectRoot = path.resolve(__dirname, '..', '..', '..', '..');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ttfu-'));
     const service = new TimeToFirstUsefulWorkService({
       projectRoot,

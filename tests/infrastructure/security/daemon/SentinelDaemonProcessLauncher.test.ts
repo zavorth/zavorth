@@ -68,7 +68,10 @@ describe('SentinelDaemonProcessLauncher (F13.1 out-of-process supervision)', () 
       });
     });
 
-    process.kill(firstPid);
+    // SIGTERM is a graceful stop for the daemon (exit code 0), which the
+    // supervisor correctly does not treat as an unexpected death. SIGKILL is
+    // the portable way to simulate a crash; on Windows it terminates too.
+    process.kill(firstPid, 'SIGKILL');
     await respawned;
 
     expect(handle.getDaemonPid()).not.toBe(firstPid);
