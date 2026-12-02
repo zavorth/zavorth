@@ -4,7 +4,7 @@ import { ZAVORTH_SKILL_IR_CONTRACT_VERSION } from '../../../../src/contracts/ski
 import { SkillIrNormalizerService } from '../../../../src/domain/ecosystem/skills/SkillIrNormalizerService.js';
 
 
-const FIXTURES = path.resolve(__dirname, '../fixtures/skill-ir');
+const FIXTURES = path.resolve(__dirname, '../../../fixtures/skill-ir');
 
 describe('SkillIrNormalizerService', () => {
   const service = new SkillIrNormalizerService();

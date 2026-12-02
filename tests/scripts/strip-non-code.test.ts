@@ -7,7 +7,7 @@
  * being trustworthy, and nobody notices until it cries wolf or, worse, stays
  * quiet about a real break.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from '@jest/globals';
 import path from 'node:path';
 import { stripComments, stripCode, stripTemplates } from '../../scripts/lib/strip-non-code.mjs';
 
