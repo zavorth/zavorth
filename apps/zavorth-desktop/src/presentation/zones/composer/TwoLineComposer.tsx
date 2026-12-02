@@ -2179,10 +2179,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               )}
             </div>
 
-            {/* Single Simplified Controls Row DIRECTLY BELOW the composer box — stays single-line & centered at any width */}
-            <div className="px-1 pt-1.5 flex items-center justify-between gap-1.5 flex-nowrap min-w-0 text-[11px] text-zv-muted select-none">
-              {/* Left Controls: Workspace, Mode, Model, Effort */}
-              <div className="flex items-center gap-0.5 min-w-0 overflow-hidden">
+            {/* Clean Reference-Style Footer Row: Workspace & Permission (left) · Model, Effort & Context Ring (right) */}
+            <div className="px-1.5 pt-1.5 flex items-center justify-between gap-2 flex-nowrap min-w-0 text-[11.5px] text-zv-muted select-none">
+              {/* Left Controls: Workspace + Permission Mode */}
+              <div className="flex items-center gap-1 min-w-0 overflow-hidden">
                 {!isBotSession && activeWorkspace && (
                   <div className="relative min-w-0 shrink" ref={workspaceMenuRef}>
                     <button
@@ -2192,17 +2192,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         closeAllPopovers();
                         setIsWorkspaceMenuOpen(nextState);
                       }}
-                      className="flex items-center gap-1 text-[11px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap max-w-full"
+                      className="flex items-center gap-1 text-[11.5px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover/70 transition-colors cursor-pointer select-none whitespace-nowrap max-w-full"
                       title={`${t('composer.projectHint')}: ${workspaceLabel}`}
                     >
-                      <IconFolder size={12} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <IconFolder size={12} stroke={1.5} className="text-zv-muted shrink-0" />
                       <span className="font-medium truncate max-w-[110px]">{workspaceLabel}</span>
-                      <IconChevronDown size={10} stroke={1.5} className="text-zv-muted shrink-0" />
                     </button>
 
                     {isWorkspaceMenuOpen && (
                       <div
-                        className="absolute bottom-full left-0 mb-2 w-[260px] bg-zv-overlay border border-zv-line rounded-xl shadow-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+                        className="absolute bottom-full left-0 mb-2 w-[260px] bg-zv-overlay border border-zv-line rounded-xl shadow-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100"
                       >
                         <div className="px-2.5 py-1 text-[10px] font-medium text-zv-muted uppercase tracking-wider">
                           {t('composer.activeProject')}
@@ -2263,12 +2262,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       closeAllPopovers();
                       setIsPermissionOpen(nextState);
                     }}
-                    className="flex items-center gap-1 text-[11px] font-medium text-zv-secondary hover:text-zv-primary px-1.5 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap max-w-full"
+                    className="flex items-center gap-1 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-1.5 py-0.5 rounded-md hover:bg-zv-hover/70 transition-colors cursor-pointer whitespace-nowrap max-w-full"
                     title={`${t('composer.permissionHint')} (${mode})`}
                   >
-                    <IconLockCheck size={12} stroke={1.5} className="text-zv-muted shrink-0" />
-                    <span className="truncate max-w-[96px]">{formatCompactModeLabel(mode, t)}</span>
-                    <IconChevronDown size={10} stroke={1.5} className="text-zv-muted shrink-0" />
+                    <span className="truncate max-w-[116px]">{formatCompactModeLabel(mode, t)}</span>
                   </button>
 
                   {isPermissionOpen && (
@@ -2284,7 +2281,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   )}
                 </div>
 
-                <div className="relative min-w-0 shrink" ref={modelRef}>
+                {isConnectorsOpen && (
+                  <div ref={connectorsRef} className="absolute bottom-full left-0 mb-2 z-50">
+                    <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
+                  </div>
+                )}
+              </div>
+
+              {/* Right Controls: Model · Effort · Context Ring */}
+              <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                <div className="relative shrink-0" ref={modelRef}>
                   <button
                     type="button"
                     onClick={() => {
@@ -2292,32 +2298,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       closeAllPopovers();
                       setIsModelOpen(nextState);
                     }}
-                    className="flex items-center gap-1 text-[11px] font-medium text-zv-secondary hover:text-zv-primary px-1.5 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer max-w-full"
+                    className="flex items-center gap-1 text-[11.5px] font-semibold text-zv-primary hover:bg-zv-hover/70 px-1.5 py-0.5 rounded-md transition-colors cursor-pointer max-w-full"
                     title={t('composer.modelHint')}
                   >
-                    {selectedModel.id.toLowerCase() === 'auto' ? (
-                      <IconCpu size={12} stroke={1.5} className="text-zv-muted shrink-0" />
-                    ) : (
-                      <ProviderIcon
-                        providerId={selectedModel.provider}
-                        providerName={selectedModel.provider}
-                        size={12}
-                        className="text-zv-muted shrink-0"
-                      />
-                    )}
-                    <span className="truncate max-w-[130px]">
+                    <span className="truncate max-w-[140px]">
                       {selectedModel.id.toLowerCase() === 'auto' ? t('common.auto') : selectedModel.name}
                     </span>
-                    <IconChevronDown
-                      size={10}
-                      className={`text-zv-muted transition-transform duration-150 ${
-                        isModelOpen ? 'rotate-180' : 'rotate-0'
-                      }`}
-                    />
                   </button>
 
                   {isModelOpen && (
-                    <div className="absolute bottom-full left-0 mb-2 z-50">
+                    <div className="absolute bottom-full right-0 mb-2 z-50">
                       <ModelSelectorPopover
                         currentModelId={selectedModel.id}
                         currentEffort={effort}
@@ -2341,19 +2331,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       closeAllPopovers();
                       setIsEffortPanelOpen(nextState);
                     }}
-                    className={`flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md transition-colors cursor-pointer shrink-0 ${
+                    className={`flex items-center gap-1 text-[11.5px] font-medium px-1.5 py-0.5 rounded-md transition-colors cursor-pointer shrink-0 ${
                       isEffortPanelOpen
                         ? 'bg-zv-overlay text-zv-primary'
-                        : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+                        : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
                     }`}
                     title={t('effort.selector.hint')}
                   >
                     <span>{effort}</span>
-                    <IconChevronDown size={9} className="text-zv-muted" />
                   </button>
 
                   {isEffortPanelOpen && (
-                    <div className="absolute bottom-full left-0 mb-2 w-[340px] z-50 animate-in fade-in zoom-in-95 duration-100">
+                    <div className="absolute bottom-full right-0 mb-2 w-[340px] z-50 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100">
                       <EffortPanel
                         currentLevel={normalizeEffortAlias(effort)}
                         onSelectLevel={(lvl) => {
@@ -2366,42 +2355,29 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   )}
                 </div>
 
-                {isConnectorsOpen && (
-                  <div ref={connectorsRef} className="absolute bottom-full left-0 mb-2 z-50">
-                    <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
-                  </div>
-                )}
-              </div>
-
-              {/* Right subtle readout: Turns · (tok/s) · Context % */}
-              <div className="flex items-center gap-2 text-[10.5px] font-mono text-zv-muted/70 tabular-nums shrink-0 ml-auto whitespace-nowrap">
-                <span>
-                  {turnsCount === 1
-                    ? t('common.turnsSingle', { count: turnsCount })
-                    : t('common.turnsCount', { count: turnsCount })}
-                </span>
-                {activeTelemetry?.tokensPerSecond ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>{t('common.tokensPerSecond', { value: Math.round(activeTelemetry.tokensPerSecond) })}</span>
-                  </>
-                ) : null}
-                <span aria-hidden="true">·</span>
+                {/* Clean Context Ring (hover for exact turns / % / tok/s) */}
                 <div
-                  className="flex items-center gap-1.5"
-                  title={t('common.contextUsed')}
+                  className="flex items-center justify-center pl-1 pr-0.5"
+                  title={`${t('common.contextLabel')} ${contextUsedPercent}% · ${
+                    turnsCount === 1
+                      ? t('common.turnsSingle', { count: turnsCount })
+                      : t('common.turnsCount', { count: turnsCount })
+                  }${
+                    activeTelemetry?.tokensPerSecond
+                      ? ` · ${t('common.tokensPerSecond', { value: Math.round(activeTelemetry.tokensPerSecond) })}`
+                      : ''
+                  }`}
                 >
                   <span
-                    className="size-2.5 rounded-full shrink-0"
+                    className="size-3.5 rounded-full shrink-0"
                     role="img"
                     aria-label={`${t('common.contextLabel')} ${contextUsedPercent}%`}
                     style={{
-                      background: `conic-gradient(var(--zv-alias-text-secondary) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-default) 0)`,
-                      WebkitMaskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
-                      maskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
+                      background: `conic-gradient(var(--zv-alias-accent-solid) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-strong) 0)`,
+                      WebkitMaskImage: 'radial-gradient(circle, transparent 0 56%, #000 58%)',
+                      maskImage: 'radial-gradient(circle, transparent 0 56%, #000 58%)',
                     }}
                   />
-                  <span>{contextUsedPercent}%</span>
                 </div>
               </div>
             </div>
