@@ -304,14 +304,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       aria-label={t('settings.title')}
     >
       <div
-        className="fixed inset-0 bg-zv-scrim backdrop-blur-md transition-opacity duration-200"
+        className="fixed inset-0 bg-zv-scrim backdrop-blur-md transition-opacity duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
         onClick={onClose}
         aria-hidden="true"
       />
 
       <div
         ref={dialogRef}
-        className="relative z-10 flex flex-col w-full max-w-[1040px] h-[760px] max-h-[90vh] bg-zv-canvas text-zv-primary rounded-2xl shadow-zv-xl border border-zv-line overflow-hidden transition-all duration-200 ease-out font-sans"
+        className="relative z-10 flex flex-col w-full max-w-[1040px] h-[760px] max-h-[90vh] bg-zv-canvas text-zv-primary rounded-2xl shadow-zv-xl border border-zv-line overflow-hidden transition-all duration-200 ease-out font-sans motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         <button

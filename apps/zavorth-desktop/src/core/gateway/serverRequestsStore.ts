@@ -3,6 +3,11 @@ import type {
   ApprovalScope,
   ServerRequestMap,
 } from '@zavorth/gateway-client-core';
+import type {
+  DecisionAnswerSubmission,
+  DecisionOptionItem,
+  DecisionQuestionItem,
+} from '../approval/ConversationApprovalContract.js';
 
 export type ApprovalServerRequestParams = ServerRequestMap['approval']['params'];
 export type ApprovalResult = ServerRequestMap['approval']['result'];
@@ -29,6 +34,8 @@ export type PendingServerRequest =
       readonly riskLevel: 'low' | 'medium' | 'high' | 'critical';
       readonly scopeOptions: readonly ApprovalScope[];
       readonly defaultScope: ApprovalScope;
+      readonly questions?: readonly DecisionQuestionItem[];
+      readonly allowDefer?: boolean;
       readonly rawParams: ApprovalServerRequestParams | ApprovalRequestParams;
     }
   | {
@@ -39,6 +46,7 @@ export type PendingServerRequest =
       readonly question: string;
       readonly options: readonly string[];
       readonly multiSelect: boolean;
+      readonly questions?: readonly DecisionQuestionItem[];
       readonly rawParams: ClarifyRequestParams;
     }
   | {
@@ -114,6 +122,49 @@ function extractRequestId(params: Record<string, unknown>, method: string): stri
   return `srvreq-${method}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function parseDecisionQuestions(raw: unknown): readonly DecisionQuestionItem[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const parsed: DecisionQuestionItem[] = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    const q = asRecord(raw[i]);
+    const question = typeof q.question === 'string' ? q.question.trim() : '';
+    if (!question) continue;
+    const id = typeof q.id === 'string' && q.id.trim() ? q.id.trim() : `q-${i + 1}`;
+    const rawOpts = Array.isArray(q.options) ? q.options : [];
+    const options: DecisionOptionItem[] = rawOpts
+      .map((item, optIdx): DecisionOptionItem | null => {
+        if (typeof item === 'string') {
+          return { id: item, label: item };
+        }
+        const optRec = asRecord(item);
+        const label = typeof optRec.label === 'string' ? optRec.label : '';
+        if (!label) return null;
+        return {
+          id: typeof optRec.id === 'string' && optRec.id.trim() ? optRec.id.trim() : `opt-${optIdx + 1}`,
+          label,
+          ...(typeof optRec.description === 'string' ? { description: optRec.description } : {}),
+          ...(optRec.isRecommended === true ? { isRecommended: true } : {}),
+          ...(optRec.style === 'primary' ||
+          optRec.style === 'secondary' ||
+          optRec.style === 'success' ||
+          optRec.style === 'danger'
+            ? { style: optRec.style }
+            : {}),
+        };
+      })
+      .filter((entry): entry is DecisionOptionItem => entry !== null);
+    parsed.push({
+      id,
+      question,
+      isMultiSelect: Boolean(q.isMultiSelect ?? q.multiSelect),
+      options,
+      allowWriteIn: q.allowWriteIn !== false,
+      ...(typeof q.writeInPlaceholder === 'string' ? { writeInPlaceholder: q.writeInPlaceholder } : {}),
+    });
+  }
+  return parsed.length > 0 ? parsed : undefined;
+}
+
 function buildApprovalRequest(id: string, params: Record<string, unknown>): PendingServerRequest {
   const nested = asRecord(params.approval);
   const rawSession = nested.sessionId ?? params.sessionId;
@@ -140,6 +191,9 @@ function buildApprovalRequest(id: string, params: Record<string, unknown>): Pend
         ? nested.kind
         : undefined;
 
+  const questions = parseDecisionQuestions(nested.questions ?? params.questions);
+  const allowDefer = Boolean(nested.allowDefer ?? params.allowDefer);
+
   return {
     id,
     kind: 'approval',
@@ -162,6 +216,8 @@ function buildApprovalRequest(id: string, params: Record<string, unknown>): Pend
     riskLevel,
     scopeOptions,
     defaultScope,
+    ...(questions ? { questions } : {}),
+    ...(allowDefer ? { allowDefer } : {}),
     rawParams: params as unknown as ApprovalServerRequestParams | ApprovalRequestParams,
   };
 }
@@ -171,14 +227,20 @@ function buildClarifyRequest(id: string, params: Record<string, unknown>): Pendi
   const options = Array.isArray(params.options)
     ? params.options.filter((item): item is string => typeof item === 'string')
     : [];
+  const questions = parseDecisionQuestions(params.questions);
+  const questionText =
+    typeof params.question === 'string' && params.question.trim()
+      ? params.question
+      : questions?.[0]?.question ?? '';
   return {
     id,
     kind: 'clarify',
     sessionId,
     createdAt: Date.now(),
-    question: typeof params.question === 'string' ? params.question : '',
+    question: questionText,
     options,
     multiSelect: Boolean(params.multiSelect),
+    ...(questions ? { questions } : {}),
     rawParams: params as unknown as ClarifyRequestParams,
   };
 }
@@ -262,27 +324,58 @@ export function resolveApprovalServerRequest(
     readonly choice: ApprovalChoice;
     readonly scope?: ApprovalScope;
     readonly customResponse?: string;
+    readonly answers?: readonly DecisionAnswerSubmission[];
     readonly applyToAll?: boolean;
   },
 ): boolean {
   const entry = pendingDeferreds.get(id);
   if (!entry || entry.request.kind !== 'approval') return false;
   const scope = resolution.scope ?? entry.request.defaultScope;
-  const result: ApprovalResult = {
+  const result: ApprovalResult & { readonly answers?: readonly DecisionAnswerSubmission[] } = {
     decision: resolution.choice,
     choice: resolution.choice,
     scope,
     ...(resolution.customResponse !== undefined ? { customResponse: resolution.customResponse } : {}),
+    ...(resolution.answers !== undefined ? { answers: resolution.answers } : {}),
     ...(resolution.applyToAll !== undefined ? { all: resolution.applyToAll } : {}),
   };
   return respondToServerRequest(id, result);
 }
 
-/** Resolves a pending `clarify` server request. */
-export function resolveClarifyServerRequest(id: string, answer: string | readonly string[]): boolean {
+function isDecisionAnswerArray(
+  value: string | readonly string[] | readonly DecisionAnswerSubmission[],
+): value is readonly DecisionAnswerSubmission[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    typeof value[0] === 'object' &&
+    value[0] !== null &&
+    'questionId' in value[0]
+  );
+}
+
+/** Resolves a pending `clarify` server request (supports legacy string/string[] and multi-question answers). */
+export function resolveClarifyServerRequest(
+  id: string,
+  answerOrAnswers: string | readonly string[] | readonly DecisionAnswerSubmission[],
+): boolean {
   const entry = pendingDeferreds.get(id);
   if (!entry || entry.request.kind !== 'clarify') return false;
-  const result: ClarifyResult = { answer };
+  if (isDecisionAnswerArray(answerOrAnswers)) {
+    const summary = answerOrAnswers
+      .map((item) => {
+        const parts = [...item.selectedOptionIds, ...(item.writeInText ? [item.writeInText] : [])];
+        return parts.join(', ');
+      })
+      .filter(Boolean)
+      .join(' | ');
+    const result: ClarifyResult & { readonly answers: readonly DecisionAnswerSubmission[] } = {
+      answer: summary || 'answered',
+      answers: answerOrAnswers,
+    };
+    return respondToServerRequest(id, result);
+  }
+  const result: ClarifyResult = { answer: answerOrAnswers };
   return respondToServerRequest(id, result);
 }
 

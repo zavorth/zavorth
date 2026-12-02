@@ -45,7 +45,9 @@ export function createProviderAuthoringBudgetPort(
         ...(usage.cacheReadTokens !== undefined ? { cacheReadTokens: usage.cacheReadTokens } : {}),
         ...(usage.cacheWriteTokens !== undefined ? { cacheWriteTokens: usage.cacheWriteTokens } : {}),
       });
-      spentCents += Math.round(costUsd * 100);
+      if (costUsd !== null) {
+        spentCents += Math.round(costUsd * 100);
+      }
       return spentCents;
     },
     isExhausted(): boolean {

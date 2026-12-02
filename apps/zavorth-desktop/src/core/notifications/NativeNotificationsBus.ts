@@ -2,7 +2,17 @@ import type { ApprovalServerRequestParams } from '@zavorth/gateway-client-core';
 import { createTranslator, DICTIONARIES } from '@zavorth/ui';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import { localeStore } from '../i18n/LocaleBus';
+import { desktopPreferencesStore } from '../settings/DesktopPreferencesBus';
 import { readScopedSetting } from '../settings/ScopedSettingsStore';
+import {
+  isFloatingSurfaceActive,
+  islandModeStore,
+  islandMoodStore,
+  islandSurfaceStateStore,
+  islandViewPayloadStore,
+  islandViewStore,
+  showFloatingSurface,
+} from '../surfaces/FloatingSurfaceBus';
 import {
   IPC_CHANNELS,
   type SystemNotificationRequest,
@@ -36,8 +46,15 @@ export type DesktopNotificationResult =
     };
 
 function preferenceEnabled(key: string): boolean {
+  if (!desktopPreferencesStore.get().backgroundNotifications) {
+    return false;
+  }
   const value = readScopedSetting<unknown>(key, true, { scope: 'global' });
   return typeof value === 'boolean' ? value : true;
+}
+
+function isDynamicIslandRoutingEnabled(): boolean {
+  return islandSurfaceStateStore.get() !== 'hidden' || isFloatingSurfaceActive('island');
 }
 
 function isBackgrounded(): boolean {
@@ -83,6 +100,28 @@ async function showNotification(
   request: SystemNotificationRequest,
 ): Promise<DesktopNotificationResult> {
   if (!claimNotification(request.id)) return { status: 'suppressed', reason: 'duplicate' };
+
+  if (isDynamicIslandRoutingEnabled()) {
+    const isApproval = request.kind === 'approval-required';
+    islandModeStore.set('expanded');
+    islandMoodStore.set(isApproval ? 'working' : 'idle');
+    islandViewStore.set(isApproval ? 'approval' : 'overview');
+    islandViewPayloadStore.set({
+      ...islandViewPayloadStore.get(),
+      sessionId: request.sessionId,
+      title: request.title,
+      detail: request.body,
+      ...(request.approvalId ? { approvalId: request.approvalId } : {}),
+      ...(request.serverRequestId ? { serverRequestId: request.serverRequestId } : {}),
+    });
+    showFloatingSurface('island', {
+      source: 'notification',
+      kind: request.kind,
+      sessionId: request.sessionId,
+    });
+    return { status: 'shown', id: request.id };
+  }
+
   if (!desktopBridge.isElectron) {
     rememberedNotificationIds.delete(request.id);
     return { status: 'unsupported', error: 'notifications.host_unavailable' };

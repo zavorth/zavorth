@@ -363,6 +363,59 @@ export class DynamicModelCatalogService {
   /**
    * Searches models matching a query.
    */
+  /**
+   * Merges pricing into a model without replacing its capabilities.
+   *
+   * Governed pricing updates must not erase descriptions, modalities,
+   * reasoning flags or limits. When the model already exists, only the cost
+   * (and an explicitly supplied context limit) changes.
+   */
+  public static setModelCost(
+    providerId: string,
+    modelId: string,
+    cost: ModelCost,
+    contextWindowTokens?: number,
+  ): void {
+    const catalog = this.loadCatalog();
+    const cleanProviderId = providerId.trim().toLowerCase();
+    const cleanModelId = modelId.trim();
+    if (!cleanProviderId || !cleanModelId) {
+      throw new Error('A provider id and model id are required to set a model price.');
+    }
+
+    let provider = catalog.get(cleanProviderId);
+    if (!provider) {
+      provider = {
+        id: cleanProviderId,
+        name: providerId,
+        models: {},
+      };
+      catalog.set(cleanProviderId, provider);
+    }
+
+    const matchingKey = Object.keys(provider.models).find(
+      (key) => key === cleanModelId || key.toLowerCase() === cleanModelId.toLowerCase(),
+    );
+    const existing = matchingKey ? provider.models[matchingKey] : undefined;
+    const key = matchingKey ?? cleanModelId;
+    const mergedLimit = contextWindowTokens
+      ? {
+          context: contextWindowTokens,
+          output: existing?.limit?.output ?? Math.min(contextWindowTokens, 16384),
+          ...(existing?.limit?.input !== undefined ? { input: existing.limit.input } : {}),
+        }
+      : existing?.limit;
+
+    provider.models[key] = {
+      ...(existing ?? {
+        id: cleanModelId,
+        name: cleanModelId,
+      }),
+      cost: { ...cost },
+      ...(mergedLimit ? { limit: mergedLimit } : {}),
+    };
+  }
+
   static getAllModels(): ModelDefinition[] {
     return this.searchModels('');
   }

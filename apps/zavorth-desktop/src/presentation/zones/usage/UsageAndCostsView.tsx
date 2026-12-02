@@ -229,7 +229,23 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
           </div>
         ) : null}
 
-        {/* 5 Activity KPIs */}
+        {/* 5 Activity KPIs (skeleton while loading first fetch) */}
+        {dashboard.loading && metrics.totalTokens === 0 && !dashboard.error ? (
+          <div
+            className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-5"
+            data-testid="usage-kpi-skeleton"
+          >
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5 flex flex-col items-center gap-2 motion-safe:animate-pulse"
+              >
+                <div className="h-5 w-14 rounded-md bg-zv-hover/70" />
+                <div className="h-3 w-20 rounded bg-zv-hover/50" />
+              </div>
+            ))}
+          </div>
+        ) : (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-5" data-testid="usage-kpi-grid">
           <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5 text-center">
             <div className="text-[18px] font-semibold text-zv-primary tracking-tight mb-0.5 tabular-nums">
@@ -268,6 +284,7 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
             <div className="text-[11px] text-zv-muted">{t('blocoC.usage.metricMaxStreak')}</div>
           </div>
         </div>
+        )}
 
         {/* Faithful GitHub-Style 53x7 Animated Activity Heatmap Card */}
         <div className="bg-zv-raised/40 border border-zv-line/50 rounded-2xl p-5 mb-5" data-testid="usage-heatmap-card">

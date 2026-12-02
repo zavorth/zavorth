@@ -1747,6 +1747,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             onApprove={(id) => handleApproval(id, 'approve')}
                             onReject={(id, reason) => handleApproval(id, 'reject', reason)}
                             onDefer={(id) => deferPendingRequest(targetSessionId, id)}
+                            onAnswer={(id, answers) => {
+                              void resolveGatewayApproval(id, 'approve', targetSessionId, { answers }).catch(
+                                (err: unknown) => {
+                                  console.error('[ChatStreamView] Failed to submit approval answers:', err);
+                                },
+                              );
+                            }}
                             onFeedback={(id, fb) => {
                               rejectPendingRequest(targetSessionId, id, fb);
                               void sendConversationMessage({

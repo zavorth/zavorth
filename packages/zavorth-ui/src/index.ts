@@ -536,6 +536,7 @@ export type {
   DecisionCardOption,
   DecisionCardProps,
   DecisionCardQuestion,
+  DecisionCardScopeOption,
   DecisionCardStatus,
 } from './features/decision';
 

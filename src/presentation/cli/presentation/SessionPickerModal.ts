@@ -9,6 +9,7 @@ import {
   type SessionRecord,
 } from '../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
+import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
 
 export interface SessionPickerModalState {
   searchQuery: string;
@@ -48,6 +49,25 @@ export class SessionPickerModal {
   }
 
   /**
+   * Formats the known spend without presenting an unknown price as free.
+   */
+  static formatSessionCost(session: SessionRecord, locale?: string): string {
+    const i18n = getI18nService();
+    if (session.costStatus === 'unknown') {
+      return i18n.t('cli.sessions.costUnknown', { locale });
+    }
+    if (session.costStatus === 'partial') {
+      const known = session.cost > 0 ? DynamicCostEstimator.formatUsd(session.cost) : '$0';
+      const count = Math.max(1, session.unpricedTurns ?? 1);
+      return i18n.t('cli.sessions.costPartial', {
+        locale,
+        vars: { known, count },
+      });
+    }
+    return DynamicCostEstimator.formatUsd(session.cost);
+  }
+
+  /**
    * Renders the interactive ASCII session picker modal view.
    */
   static renderModal(state: SessionPickerModalState): string {
@@ -77,7 +97,7 @@ export class SessionPickerModal {
         const isCurrent = state.currentSessionId === session.id;
         const marker = isCurrent ? '• ' : '  ';
 
-        const costDisplay = DynamicCostEstimator.formatUsd(session.cost);
+        const costDisplay = this.formatSessionCost(session);
         const timeDisplay = this.formatRelativeTime(session.timeUpdated);
         const tag = `${costDisplay} · ${timeDisplay}`;
 
@@ -122,7 +142,7 @@ export class SessionPickerModal {
     for (const session of sessions) {
       const isCurrent = session.id === currentSessionId;
       const marker = isCurrent ? TerminalTheme.colors.warning('• ') : '  ';
-      const cost = DynamicCostEstimator.formatUsd(session.cost);
+      const cost = this.formatSessionCost(session);
       const time = this.formatRelativeTime(session.timeUpdated);
       const forkBadge = session.parentId ? TerminalTheme.colors.dim(' [fork]') : '';
 

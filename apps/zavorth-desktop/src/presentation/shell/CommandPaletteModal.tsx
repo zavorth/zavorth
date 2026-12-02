@@ -632,12 +632,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4 animate-in fade-in duration-150 select-none"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 select-none"
       onClick={onClose}
       data-testid="command-palette-modal"
     >
       <div
-        className="w-full max-w-xl bg-zv-raised border border-zv-line rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh] text-zv-primary"
+        className="w-full max-w-xl bg-zv-raised border border-zv-line rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh] text-zv-primary motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:slide-in-from-top-2 motion-safe:duration-150"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >

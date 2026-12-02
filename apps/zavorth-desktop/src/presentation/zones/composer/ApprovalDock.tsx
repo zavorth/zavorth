@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { IconCheck, IconKey, IconLock, IconX } from '@tabler/icons-react';
+import type { ApprovalScope } from '@zavorth/gateway-client-core';
 import {
-  IconShieldCheck,
-  IconCheck,
-  IconX,
-  IconCornerDownLeft,
-  IconLock,
-  IconKey,
-} from '@tabler/icons-react';
-import { useTranslator } from '@zavorth/ui';
+  DecisionCard,
+  type DecisionCardAnswerInput,
+  type DecisionCardQuestion,
+  type DecisionCardScopeOption,
+  useTranslator,
+} from '@zavorth/ui';
 
 export interface ApprovalDockProps {
   readonly id: string;
@@ -16,10 +16,30 @@ export interface ApprovalDockProps {
   readonly command?: string;
   readonly toolName?: string;
   readonly riskLevel?: 'low' | 'medium' | 'high' | 'critical';
-  readonly onAllow: () => void;
+  readonly scopeOptions?: readonly ApprovalScope[];
+  readonly defaultScope?: ApprovalScope;
+  readonly questions?: readonly DecisionCardQuestion[];
+  readonly allowDefer?: boolean;
+  readonly onAllow: (scope?: ApprovalScope) => void;
   readonly onDeny: () => void;
   readonly onDenyAndSteer: (correction: string) => void;
+  readonly onSubmitAnswers?: (answers: readonly DecisionCardAnswerInput[]) => void;
+  readonly onDefer?: () => void;
 }
+
+const RISK_LABEL_KEYS: Record<NonNullable<ApprovalDockProps['riskLevel']>, string> = {
+  low: 'approval.riskLabel.low',
+  medium: 'approval.riskLabel.medium',
+  high: 'approval.riskLabel.high',
+  critical: 'approval.riskLabel.critical',
+};
+
+const SCOPE_LABELS: Record<ApprovalScope, string> = {
+  once: 'Once',
+  session: 'This session',
+  duration: 'Timed',
+  always: 'Always',
+};
 
 export const ApprovalDock: React.FC<ApprovalDockProps> = ({
   id,
@@ -28,135 +48,77 @@ export const ApprovalDock: React.FC<ApprovalDockProps> = ({
   command,
   toolName,
   riskLevel = 'medium',
+  scopeOptions,
+  defaultScope = 'once',
+  questions,
+  allowDefer = false,
   onAllow,
   onDeny,
   onDenyAndSteer,
+  onSubmitAnswers,
+  onDefer,
 }) => {
   const t = useTranslator();
-  const [isSteering, setIsSteering] = useState(false);
-  const [steerText, setSteerText] = useState('');
+  const [selectedScope, setSelectedScope] = useState<ApprovalScope>(defaultScope);
 
-  const handleSendSteer = () => {
-    const trimmed = steerText.trim();
-    if (!trimmed) return;
-    onDenyAndSteer(trimmed);
-  };
+  const mappedScopeOptions = useMemo<readonly DecisionCardScopeOption[] | undefined>(() => {
+    if (!scopeOptions || scopeOptions.length <= 1) return undefined;
+    return scopeOptions.map((scope) => ({
+      id: scope,
+      label: SCOPE_LABELS[scope] ?? scope,
+    }));
+  }, [scopeOptions]);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleSendSteer();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      setIsSteering(false);
-    }
-  };
-
-  const displaySnippet = command || description || '';
+  const statusLabel = t(RISK_LABEL_KEYS[riskLevel] as Parameters<typeof t>[0]);
+  const codeBlock = command && command !== description ? command : undefined;
 
   return (
-    <div
-      role="alertdialog"
-      aria-label={title}
-      data-testid="approval-dock"
-      data-request-id={id}
-      className="modal-surface border border-zv-line rounded-2xl p-3 shadow-zv-xl animate-in fade-in duration-150 flex flex-col gap-2.5 select-none"
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 min-w-0">
-          <IconShieldCheck size={16} className="text-zv-primary shrink-0" />
-          <span className="font-medium text-[13px] text-zv-primary truncate">
-            {title || (toolName ? `Approve ${toolName}` : 'Execution Approval')}
-          </span>
-        </div>
-        <span
-          className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider shrink-0 ${
-            riskLevel === 'critical'
-              ? 'bg-zv-danger-solid text-zv-danger-contrast'
-              : riskLevel === 'high'
-                ? 'bg-zv-warning-soft text-zv-warning border border-zv-line-warning/40'
-                : 'bg-zv-raised text-zv-secondary border border-zv-line'
-          }`}
-        >
-          {riskLevel}
-        </span>
-      </div>
-
-      {displaySnippet && (
-        <div className="p-2 rounded-lg bg-zv-canvas border border-zv-line font-mono text-[11px] text-zv-secondary max-h-[80px] overflow-y-auto custom-scrollbar select-text">
-          <code>{displaySnippet}</code>
-        </div>
-      )}
-
-      {isSteering ? (
-        <div className="flex items-center gap-1.5 pt-0.5 animate-in fade-in duration-100">
-          <input
-            type="text"
-            data-testid="approval-steer-input"
-            value={steerText}
-            onChange={(e) => setSteerText(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={t('composer.approval.denyAndSteer')}
-            autoFocus
-            className="flex-1 min-w-0 w-full bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-2.5 py-1.5 text-[12px] text-zv-primary placeholder-zv-muted outline-none"
-          />
-
-          <button
-            type="button"
-            data-testid="approval-steer-send-btn"
-            disabled={!steerText.trim()}
-            onClick={handleSendSteer}
-            aria-label={t('composer.approval.sendCorrection')}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shrink-0"
-          >
-            <IconCornerDownLeft size={13} />
-            <span>{t('composer.approval.sendCorrection')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsSteering(false)}
-            aria-label={t('action.cancel')}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
-          >
-            <IconX size={13} />
-          </button>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between flex-wrap gap-2 pt-0.5">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              data-testid="approval-allow-btn"
-              onClick={onAllow}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-sm transition-all cursor-pointer"
-            >
-              <IconCheck size={13} />
-              <span>{t('composer.approval.allow')}</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="approval-deny-btn"
-              onClick={onDeny}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-zv-raised text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-all cursor-pointer border border-zv-line"
-            >
-              <IconX size={13} />
-              <span>{t('composer.approval.deny')}</span>
-            </button>
-          </div>
-
-          <button
-            type="button"
-            data-testid="approval-deny-steer-btn"
-            onClick={() => setIsSteering(true)}
-            className="flex items-center gap-1 text-[11.5px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-          >
-            <span>{t('composer.approval.denyAndSteer')}</span>
-            <IconCornerDownLeft size={12} />
-          </button>
-        </div>
-      )}
+    <div data-testid="approval-dock" data-request-id={id}>
+      <DecisionCard
+        id={id}
+        title={title || (toolName ? `Approve ${toolName}` : t('approval.actionTitle'))}
+        description={description && description !== command ? description : undefined}
+        badgeText={toolName || undefined}
+        codeBlock={codeBlock ?? (command || undefined)}
+        riskLevel={riskLevel}
+        scopeOptions={mappedScopeOptions}
+        selectedScope={selectedScope}
+        onScopeChange={(next) => setSelectedScope(next as ApprovalScope)}
+        status="pending"
+        statusLabel={statusLabel}
+        questions={questions}
+        ariaLabel={title || t('approval.actionTitle')}
+        approveLabel={t('composer.approval.allow')}
+        rejectLabel={t('composer.approval.deny')}
+        deferLabel={t('approval.postpone')}
+        feedbackLabel={t('composer.approval.denyAndSteer')}
+        feedbackPlaceholder={t('approval.guidancePlaceholder')}
+        feedbackGuidanceLabel={t('approval.guidanceLabel')}
+        approveHint={t('approval.goImmediateHint')}
+        rejectHint={t('approval.rejectHint')}
+        deferHint={t('approval.postponeHint')}
+        feedbackHint={t('approval.sendInstructionsHint')}
+        testIds={{ card: `approval-card-${id}` }}
+        onApprove={() => onAllow(selectedScope)}
+        onReject={onDeny}
+        onDefer={allowDefer && onDefer ? onDefer : undefined}
+        onFeedback={(correction) => onDenyAndSteer(correction)}
+        onSubmitAnswers={
+          onSubmitAnswers
+            ? (answers) => onSubmitAnswers(answers)
+            : (answers) => {
+                const summary = answers
+                  .map((a) => [...a.selectedOptionIds, ...(a.writeInText ? [a.writeInText] : [])].join(' — '))
+                  .filter(Boolean)
+                  .join('; ');
+                if (summary) {
+                  onDenyAndSteer(summary);
+                } else {
+                  onAllow(selectedScope);
+                }
+              }
+        }
+      />
     </div>
   );
 };
@@ -198,11 +160,11 @@ export const ValueRequestDock: React.FC<ValueRequestDockProps> = ({
       data-testid={`${kind}-dock`}
       data-request-id={id}
       onSubmit={handleSubmit}
-      className="modal-surface border border-zv-line rounded-2xl p-3 shadow-zv-xl animate-in fade-in duration-150 flex flex-col gap-2 select-none"
+      className="rounded-2xl border border-zv-line-subtle bg-zv-raised/85 backdrop-blur-md p-3.5 shadow-zv-sm motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 flex flex-col gap-2.5 select-none"
     >
       <div className="flex items-center gap-2">
-        {isSudo ? <IconLock size={15} /> : <IconKey size={15} />}
-        <span className="font-medium text-[12.5px] text-zv-primary">
+        {isSudo ? <IconLock size={15} className="text-zv-secondary" /> : <IconKey size={15} className="text-zv-secondary" />}
+        <span className="font-medium text-[13px] text-zv-primary">
           {keyName ? `${keyName}` : promptText || (isSudo ? 'Sudo Authorization' : 'Secret Required')}
         </span>
       </div>
@@ -221,14 +183,14 @@ export const ValueRequestDock: React.FC<ValueRequestDockProps> = ({
           }}
           placeholder={placeholder}
           autoFocus
-          className="flex-1 bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-2.5 py-1.5 text-[12px] text-zv-primary placeholder-zv-muted outline-none"
+          className="flex-1 bg-zv-sunken/85 border border-zv-line-subtle focus:border-zv-line-strong rounded-xl px-3 py-1.5 text-[12.5px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
         />
 
         <button
           type="submit"
           data-testid={`${kind}-submit-btn`}
           disabled={!value}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl text-[12px] font-medium bg-zv-inverse-surface text-zv-inverse hover:bg-zv-inverse-surface-hover disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
         >
           <IconCheck size={13} />
           <span>{t('action.save')}</span>
@@ -239,7 +201,7 @@ export const ValueRequestDock: React.FC<ValueRequestDockProps> = ({
           data-testid={`${kind}-cancel-btn`}
           onClick={onCancel}
           aria-label={t('action.cancel')}
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+          className="w-8 h-8 rounded-xl flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
         >
           <IconX size={13} />
         </button>

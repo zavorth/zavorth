@@ -71,6 +71,16 @@ describe('ModelPricingSubsystem', () => {
       notes: 'Official Google Cloud Pricing 2026',
     });
     expect(valid.ok).toBe(true);
+
+    const invalidSource = subsystem.validate({
+      operation: 'set',
+      providerId: 'google',
+      modelId: 'gemini-test',
+      inputPerMillionUsd: 1.25,
+      outputPerMillionUsd: 5.0,
+      source: 'untrusted-source',
+    });
+    expect(invalidSource.ok).toBe(false);
   });
 
   it('applies pricing override, persists to disk, and updates DynamicModelCatalogService live', () => {
@@ -121,6 +131,49 @@ describe('ModelPricingSubsystem', () => {
     const persisted = JSON.parse(fs.readFileSync(persistencePath, 'utf8'));
     expect(persisted.length).toBe(1);
     expect(persisted[0].modelId).toBe('gemini-4-argon');
+  });
+
+  it('hot-reloads a valid persisted override without restarting the process', () => {
+    const subsystem = new ModelPricingSubsystem({ persistencePath });
+
+    fs.writeFileSync(
+      persistencePath,
+      JSON.stringify([
+        {
+          providerId: 'google',
+          modelId: 'gemini-4-argon',
+          rates: {
+            inputPerMillionUsd: 2.5,
+            outputPerMillionUsd: 7.5,
+          },
+          source: 'user_override',
+          updatedAt: '2026-11-14T00:00:00.000Z',
+        },
+      ]),
+      'utf8',
+    );
+
+    expect(subsystem.getOverride('google', 'gemini-4-argon')?.rates.inputPerMillionUsd).toBe(2.5);
+    expect(subsystem.getPersistenceState().status).toBe('ready');
+  });
+
+  it('keeps the last valid override when the persisted file becomes malformed', () => {
+    const subsystem = new ModelPricingSubsystem({ persistencePath });
+    subsystem.apply({
+      operation: 'set',
+      providerId: 'google',
+      modelId: 'gemini-4-argon',
+      inputPerMillionUsd: 1.25,
+      outputPerMillionUsd: 5,
+    });
+
+    fs.writeFileSync(persistencePath, '{ invalid json', 'utf8');
+
+    expect(subsystem.getOverride('google', 'gemini-4-argon')?.rates.inputPerMillionUsd).toBe(1.25);
+    expect(subsystem.getPersistenceState()).toMatchObject({
+      status: 'stale',
+      error: expect.any(String),
+    });
   });
 
   it('removes and resets pricing overrides correctly', () => {

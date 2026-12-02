@@ -761,7 +761,7 @@ export class ZavorthDelegateTool extends BaseTool {
           `  - Status: planned (no background execution — planning only)`,
           `  - Specialists planned: ${plan.specialists.length}`,
           `  - Estimated tokens: ${plan.estimatedTokens}`,
-          `  - Estimated cost: $${plan.estimatedCostUsd.toFixed(4)}`,
+          `  - Estimated cost: ${plan.estimatedCostUsd === null ? 'unknown' : `$${plan.estimatedCostUsd.toFixed(4)}`}`,
           `  - Description: ${taskDescription}`,
           ...this.formatSpawnReceipt(spawn),
           `  - Note: This is a planning output. No specialist work was executed.`,

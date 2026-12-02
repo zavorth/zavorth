@@ -2023,6 +2023,8 @@ function serverRequestToApprovalRecord(
     riskLevel: request.riskLevel,
     scopeOptions: request.scopeOptions,
     defaultScope: request.defaultScope,
+    ...(request.questions ? { questions: request.questions } : {}),
+    ...(request.allowDefer ? { allowDefer: request.allowDefer } : {}),
     source: 'server-request',
   };
 }
@@ -2064,6 +2066,15 @@ export async function resolveGatewayApproval(
   approvalId: string,
   decision: 'approve' | 'reject',
   sessionId?: string,
+  options?: {
+    readonly scope?: 'once' | 'session' | 'duration' | 'always';
+    readonly customResponse?: string;
+    readonly answers?: readonly {
+      readonly questionId: string;
+      readonly selectedOptionIds: readonly string[];
+      readonly writeInText?: string;
+    }[];
+  },
 ): Promise<void> {
   const matchingServerReq = serverRequestsStore.get().find((item) => {
     if (item.kind !== 'approval') return false;
@@ -2076,6 +2087,9 @@ export async function resolveGatewayApproval(
   if (matchingServerReq) {
     resolveApprovalServerRequest(matchingServerReq.id, {
       choice: decision === 'approve' ? 'allow' : 'deny',
+      ...(options?.scope ? { scope: options.scope } : {}),
+      ...(options?.customResponse ? { customResponse: options.customResponse } : {}),
+      ...(options?.answers ? { answers: options.answers } : {}),
     });
     approvalsStore.set(
       approvalsStore.get().filter(

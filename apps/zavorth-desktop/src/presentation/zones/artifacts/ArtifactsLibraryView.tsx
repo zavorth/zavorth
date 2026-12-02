@@ -191,7 +191,28 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
           </div>
         ) : null}
 
-        {filtered.length === 0 ? (
+        {state.loading && filtered.length === 0 ? (
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
+            data-testid="artifacts-loading-skeleton"
+          >
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl border border-zv-line/50 bg-zv-raised/45 p-3.5 flex flex-col gap-3 motion-safe:animate-pulse"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-zv-hover/70 shrink-0" />
+                  <div className="flex-1 flex flex-col gap-1.5">
+                    <div className="h-3.5 w-28 rounded bg-zv-hover/70" />
+                    <div className="h-2.5 w-16 rounded bg-zv-hover/50" />
+                  </div>
+                </div>
+                <div className="h-3 w-full rounded bg-zv-hover/40" />
+              </div>
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center text-zv-muted gap-2">
             <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
               <IconFolderOpen size={18} />

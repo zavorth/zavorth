@@ -5,5 +5,6 @@ export type {
   DecisionCardOption,
   DecisionCardProps,
   DecisionCardQuestion,
+  DecisionCardScopeOption,
   DecisionCardStatus,
 } from './DecisionCard';

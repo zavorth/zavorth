@@ -30,6 +30,12 @@ import { EcosystemExtensionsSubsystem } from '../domain/governance/infrastructur
 import { ZavorthMemoryConsolidator } from '../domain/memory/application/ZavorthMemoryConsolidator.js';
 import { SelfHealingMemoryBridge } from '../domain/governance/infrastructure/control-planes/SelfHealingMemoryBridge.js';
 import { BackgroundSubAgentSpawner } from '../domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
+import {
+  ModelPricingSubsystem,
+  getSharedModelPricingSubsystem,
+} from '../domain/governance/infrastructure/self-modification/subsystems/ModelPricingSubsystem.js';
+import { ModelPricingSubsystemPricingAdapter } from '../domain/governance/infrastructure/self-modification/subsystems/ModelPricingSubsystemPricingAdapter.js';
+import { bindTokenPricingPort } from '../domain/governance/pricing/TokenPricingRuntime.js';
 
 export type SelfConfigWiring = {
   readonly tool: SystemConfigTool;
@@ -75,6 +81,14 @@ export function wireSelfConfigToolRuntime(
     .attachStateStore(new JsonFileApprovalSnapshotStore<QueueSnapshotMap>({ directory: stateDirectory }));
 
   const subsystemRegistry = options.subsystemRegistry ?? createDefaultSubsystemRegistry();
+  const registeredPricing = subsystemRegistry.get('pricing');
+  if (!registeredPricing) {
+    const pricingSubsystem = getSharedModelPricingSubsystem();
+    subsystemRegistry.register(pricingSubsystem);
+    bindTokenPricingPort(new ModelPricingSubsystemPricingAdapter(pricingSubsystem));
+  } else if (registeredPricing instanceof ModelPricingSubsystem) {
+    bindTokenPricingPort(new ModelPricingSubsystemPricingAdapter(registeredPricing));
+  }
 
   const tool = new SystemConfigTool({
     registry: subsystemRegistry,

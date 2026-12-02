@@ -60,7 +60,10 @@ import {
   botsStore,
   sessionsStore,
   activeSessionIdStore,
+  splitSessionIdStore,
+  setSplitSession,
 } from '../../../core/session/SessionBus';
+import { openSettings } from '../../../core/settings/SettingsBus';
 import {
   buildMentionCandidates,
   filterMentionCandidates,
@@ -1345,11 +1348,22 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const pendingServerApproval = activeServerRequest?.kind === 'approval' ? activeServerRequest : null;
   const pendingRpcApproval = pendingApprovals[0];
 
-  const handleResolvePendingApproval = (decision: 'allow' | 'deny', correction?: string) => {
+  const handleResolvePendingApproval = (
+    decision: 'allow' | 'deny',
+    correction?: string,
+    scope?: 'once' | 'session' | 'duration' | 'always',
+    answers?: readonly {
+      readonly questionId: string;
+      readonly selectedOptionIds: readonly string[];
+      readonly writeInText?: string;
+    }[],
+  ) => {
     if (pendingServerApproval) {
       resolveApprovalServerRequest(pendingServerApproval.id, {
         choice: decision,
-        customResponse: correction,
+        ...(scope ? { scope } : {}),
+        ...(correction ? { customResponse: correction } : {}),
+        ...(answers ? { answers } : {}),
       });
       if (correction) {
         void dispatchPromptToAgent(correction);
@@ -1358,7 +1372,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
     if (pendingRpcApproval) {
       const approvalId = String(pendingRpcApproval.id ?? pendingRpcApproval.requestId ?? '');
-      void resolveGatewayApproval(approvalId, decision === 'allow' ? 'approve' : 'reject');
+      void resolveGatewayApproval(approvalId, decision === 'allow' ? 'approve' : 'reject', undefined, {
+        ...(scope ? { scope } : {}),
+        ...(correction ? { customResponse: correction } : {}),
+        ...(answers ? { answers } : {}),
+      });
       if (correction) {
         void dispatchPromptToAgent(correction);
       }
@@ -1491,9 +1509,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             command={pendingServerApproval?.command ?? (typeof pendingRpcApproval?.command === 'string' ? pendingRpcApproval.command : undefined)}
             toolName={pendingServerApproval?.toolName ?? (typeof pendingRpcApproval?.toolName === 'string' ? pendingRpcApproval.toolName : undefined)}
             riskLevel={pendingServerApproval?.riskLevel ?? 'medium'}
-            onAllow={() => handleResolvePendingApproval('allow')}
+            scopeOptions={pendingServerApproval?.scopeOptions ?? (Array.isArray(pendingRpcApproval?.scopeOptions) ? (pendingRpcApproval.scopeOptions as ('once' | 'session' | 'duration' | 'always')[]) : undefined)}
+            defaultScope={pendingServerApproval?.defaultScope ?? (typeof pendingRpcApproval?.defaultScope === 'string' ? (pendingRpcApproval.defaultScope as 'once' | 'session' | 'duration' | 'always') : undefined)}
+            questions={pendingServerApproval?.questions ?? (Array.isArray(pendingRpcApproval?.questions) ? (pendingRpcApproval.questions as NonNullable<typeof pendingServerApproval>['questions']) : undefined)}
+            allowDefer={pendingServerApproval?.allowDefer ?? Boolean(pendingRpcApproval?.allowDefer)}
+            onAllow={(scope) => handleResolvePendingApproval('allow', undefined, scope)}
             onDeny={() => handleResolvePendingApproval('deny')}
             onDenyAndSteer={(correction) => handleResolvePendingApproval('deny', correction)}
+            onSubmitAnswers={(answers) => handleResolvePendingApproval('allow', undefined, undefined, answers)}
           />
         ) : activeServerRequest?.kind === 'clarify' ? (
           <ClarifyDock
@@ -1501,6 +1524,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             question={activeServerRequest.question}
             options={activeServerRequest.options}
             multiSelect={activeServerRequest.multiSelect}
+            questions={activeServerRequest.questions}
             onSubmit={(answer) => resolveClarifyServerRequest(activeServerRequest.id, answer)}
             onSkip={() => rejectServerRequest(activeServerRequest.id, 'User skipped clarify')}
           />
@@ -1838,6 +1862,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         else if (cmd === '/export') handleExportMarkdown();
                         else if (cmd === '/preview-select') onTriggerPick?.();
                         else if (cmd === '/connectors') setIsConnectorsOpen(true);
+                        else if (cmd === '/split') {
+                          setSplitSession(splitSessionIdStore.get() ? null : activeSessionId);
+                        }
+                        else if (cmd === '/usage') openSettings('usage');
                         else if (cmd.startsWith('/')) setPrompt(`${cmd} `);
                       }}
                       onClose={() => setIsCommandMenuOpen(false)}

@@ -35,6 +35,7 @@ import { RuntimeReceiptMapper } from './RuntimeReceiptMapper.js';
 import { NormalizedToolCallMapper } from './NormalizedToolCallMapper.js';
 import { StructuredOutputBoundary } from './StructuredOutputBoundary.js';
 import { ContextPressureTelemetryService, type ContextPressureSnapshot } from '../../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
+import { SessionTokenMeter } from '../../../../domain/execution/infrastructure/sessions/SessionTokenMeter.js';
 import { UniversalPromptCacheOptimizerService } from '../../application/services/UniversalPromptCacheOptimizerService.js';
 import { LLMRouterService, type RoutingDecision } from '../../../../domain/providers/infrastructure/adapters/LLMRouterService.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
@@ -83,6 +84,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
   private readonly toolCallMapper: NormalizedToolCallMapper;
   private readonly structuredOutputBoundary: StructuredOutputBoundary;
   private readonly contextPressure: ContextPressureTelemetryService;
+  private readonly tokenMeter: SessionTokenMeter;
   private readonly promptCacheOptimizer: UniversalPromptCacheOptimizerService;
   private readonly defaultAllowFallback: boolean;
   private readonly middlewareChain: MiddlewareChainPort | null;
@@ -100,6 +102,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     this.toolCallMapper = deps.toolCallMapper ?? new NormalizedToolCallMapper();
     this.structuredOutputBoundary = deps.structuredOutputBoundary ?? new StructuredOutputBoundary();
     this.contextPressure = deps.contextPressure ?? new ContextPressureTelemetryService();
+    this.tokenMeter = deps.tokenMeter ?? new SessionTokenMeter();
     this.promptCacheOptimizer = deps.promptCacheOptimizer ?? new UniversalPromptCacheOptimizerService();
     this.defaultAllowFallback = deps.defaultAllowFallback !== false;
     this.middlewareChain = deps.middlewareChain ?? null;
@@ -112,6 +115,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
       toolCallMapper: this.toolCallMapper,
       structuredOutputBoundary: this.structuredOutputBoundary,
       contextPressure: this.contextPressure,
+      tokenMeter: this.tokenMeter,
       promptCacheOptimizer: this.promptCacheOptimizer,
       defaultAllowFallback: this.defaultAllowFallback,
       middlewareChain: this.middlewareChain,
@@ -189,6 +193,11 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
   /** All live context-pressure snapshots (one per tracked session). */
   public listContextPressureSnapshots(): ContextPressureSnapshot[] {
     return this.contextPressure.listSnapshots();
+  }
+
+  /** Per-session token summaries collected by this runtime (diagnostics/surfaces). */
+  public getTokenMeter(): SessionTokenMeter {
+    return this.tokenMeter;
   }
 
   public isProviderAvailable(name: string): boolean {

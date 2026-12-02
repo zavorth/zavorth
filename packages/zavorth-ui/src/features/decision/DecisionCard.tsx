@@ -69,6 +69,11 @@ export function hasCustomDecisionQuestions(
   return !(ids.has('approve') && ids.has('reject'));
 }
 
+export interface DecisionCardScopeOption {
+  readonly id: string;
+  readonly label: string;
+}
+
 export interface DecisionCardProps {
   readonly id: string;
   readonly title: string;
@@ -77,6 +82,10 @@ export interface DecisionCardProps {
   readonly requesterLabel?: string | undefined;
   readonly approverLabel?: string | undefined;
   readonly scopeLabel?: string | undefined;
+  readonly scopeOptions?: readonly DecisionCardScopeOption[] | undefined;
+  readonly selectedScope?: string | undefined;
+  readonly onScopeChange?: ((scopeId: string) => void) | undefined;
+  readonly riskLevel?: 'low' | 'medium' | 'high' | 'critical' | undefined;
   readonly codeBlock?: string | undefined;
   readonly status: DecisionCardStatus;
   readonly statusLabel: string;
@@ -119,12 +128,17 @@ export interface DecisionCardProps {
   readonly className?: string;
 }
 
-function getStatusDotClass(status: DecisionCardStatus): string {
+function getStatusDotClass(
+  status: DecisionCardStatus,
+  riskLevel?: 'low' | 'medium' | 'high' | 'critical',
+): string {
   switch (status) {
     case 'pending':
-      return 'bg-[var(--zv-alias-accent-solid)] animate-pulse';
+      if (riskLevel === 'critical') return 'bg-[var(--zv-alias-danger-solid)] motion-safe:animate-pulse';
+      if (riskLevel === 'high') return 'bg-[var(--zv-alias-warning-solid)] motion-safe:animate-pulse';
+      return 'bg-[var(--zv-alias-accent-solid)] motion-safe:animate-pulse';
     case 'executing':
-      return 'bg-[var(--zv-alias-info-solid)] animate-pulse';
+      return 'bg-[var(--zv-alias-info-solid)] motion-safe:animate-pulse';
     case 'approved':
     case 'completed':
       return 'bg-[var(--zv-alias-success-solid)]';
@@ -157,6 +171,10 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   requesterLabel,
   approverLabel,
   scopeLabel,
+  scopeOptions,
+  selectedScope,
+  onScopeChange,
+  riskLevel,
   codeBlock,
   status,
   statusLabel,
@@ -328,7 +346,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       data-testid={testIds?.card ?? `decision-card-${id}`}
       onKeyDown={handleKeyDown}
       style={{ borderColor: 'var(--zv-alias-border-subtle)' }}
-      className={`flex flex-col gap-2.5 rounded-2xl border bg-zv-raised/70 px-4 py-3.5 text-[12.5px] text-zv-primary shadow-zv-sm backdrop-blur-sm transition-all duration-200 ${className}`}
+      className={`flex flex-col gap-2.5 rounded-2xl border bg-zv-raised/85 px-4 py-3.5 text-[12.5px] text-zv-primary shadow-zv-sm backdrop-blur-md transition-all duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 ${className}`}
     >
       {/* Header: Title + minimal status dot */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -354,7 +372,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
         >
           <span
             aria-hidden="true"
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${getStatusDotClass(status)}`}
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${getStatusDotClass(status, riskLevel)}`}
           />
           <span className="[overflow-wrap:anywhere]">{statusLabel}</span>
         </span>
@@ -392,8 +410,8 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
 
       {/* Numbered Options (Claude Desktop / Codex style: 1, 2, 3, 4 - Custom request) */}
       {isPending && hasCustomQuestions && questions ? (
-        <div className="flex flex-col gap-2 pt-0.5">
-          {questions.map((q) => {
+        <div className="flex flex-col gap-3 pt-0.5">
+          {questions.map((q, qIdx) => {
             const selectedIds = selectedByQuestion[q.id] ?? [];
             const writeInOpen = Boolean(writeInOpenByQuestion[q.id]);
             const writeInValue = writeInByQuestion[q.id] ?? '';
@@ -401,10 +419,20 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
             const customOptionNumber = q.options.length + 1;
 
             return (
-              <div key={q.id} className="flex flex-col gap-1">
+              <div
+                key={q.id}
+                className={`flex flex-col gap-1 ${
+                  qIdx > 0 ? 'border-t border-zv-line-subtle/60 pt-2.5' : ''
+                }`}
+              >
                 {showPrompt ? (
-                  <div className="pb-0.5 text-[12px] font-medium text-zv-secondary [overflow-wrap:anywhere]">
-                    {q.question}
+                  <div className="flex items-baseline gap-1.5 pb-0.5 text-[12px] font-medium text-zv-secondary [overflow-wrap:anywhere]">
+                    {questions.length > 1 ? (
+                      <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
+                        {qIdx + 1}/{questions.length}
+                      </span>
+                    ) : null}
+                    <span>{q.question}</span>
                   </div>
                 ) : null}
 
@@ -545,6 +573,15 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
               rows={2}
               value={feedbackText}
               onChange={(e) => setFeedbackText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && feedbackText.trim() && !busy) {
+                  e.preventDefault();
+                  handleSendFeedback();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setIsFeedbackOpen(false);
+                }
+              }}
               aria-label={feedbackGuidanceLabel ?? feedbackPlaceholder ?? t('approval.guidancePlaceholder')}
               placeholder={feedbackPlaceholder ?? t('approval.guidancePlaceholder')}
               className="w-full resize-none bg-transparent text-[12px] leading-relaxed text-zv-primary placeholder:text-zv-secondary focus:outline-none"
@@ -606,6 +643,36 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
         >
           <IconInfoCircle size={13} stroke={2} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span className="min-w-0 [overflow-wrap:anywhere]">{degradedNotice}</span>
+        </div>
+      ) : null}
+
+      {/* Scope selector (e.g. once / session / always) */}
+      {isPending && !isFeedbackOpen && scopeOptions && scopeOptions.length > 1 && onScopeChange ? (
+        <div
+          role="radiogroup"
+          aria-label={scopeLabel ?? t('approval.actionTitle')}
+          className="inline-flex w-fit flex-wrap items-center gap-0.5 rounded-xl bg-zv-sunken/80 p-0.5"
+        >
+          {scopeOptions.map((opt) => {
+            const active = selectedScope === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={busy}
+                onClick={() => onScopeChange(opt.id)}
+                className={`rounded-lg px-2 py-0.5 text-[11px] font-medium transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
+                  active
+                    ? 'bg-zv-raised text-zv-primary shadow-zv-sm'
+                    : 'text-zv-secondary hover:text-zv-primary'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
       ) : null}
 
