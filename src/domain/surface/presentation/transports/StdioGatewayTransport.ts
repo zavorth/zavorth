@@ -22,10 +22,10 @@ export class StdioGatewayTransport implements GatewayTransportAdapter {
   };
 
   private readonly pendingRequests = new Map<string, PendingRequest>();
-  private readonly eventHandlers = new Map<GatewayEventKind, Set<(event: GatewayEvent) => void>>();
+  private readonly eventHandlers = new Map<GatewayEventKind | '*', Set<(event: GatewayEvent) => void>>();
   private readonly connectionListeners = new Set<(connected: boolean) => void>();
   private connected = false;
-  private readonly requestId = 0;
+  private requestId = 0;
   private buffer = '';
   private closed = false;
 

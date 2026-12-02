@@ -25,6 +25,7 @@ import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebR
 import {
   GatewayRoomRoutingError,
   GatewayRoomRoutingService,
+  type GatewayRoomMember,
   type GatewayRoomRoutingDecision,
   type GatewayRoomRoutingPolicy,
 } from '../application/GatewayRoomRoutingService.js';
@@ -93,10 +94,7 @@ export type GatewayRoomRealtimeSubscriber = (
 ) => () => void;
 
 /** A member of the room, as known to the content router. */
-export type GatewayRoomMember = {
-  readonly sessionId: string;
-  readonly name?: string;
-};
+export type { GatewayRoomMember };
 
 /** Optional content-based router: decides which member should answer when `auto`
  * has no explicit mention. Returns null when it cannot decide, so the caller
@@ -140,6 +138,7 @@ export async function handleRoomSend(input: {
   };
   /** Resolves the mayAddress list for a session id (from the persona registry). */
   getAgentMayAddress?: (sessionId: string) => Promise<readonly string[]>;
+  routing?: GatewayRoomRoutingService;
   sendEvent?: GatewayRoomEventSender;
 }): Promise<GatewayRoomSendOutcome> {
   const groupId = String(input.params.groupId ?? input.params.id ?? '').trim();
@@ -268,6 +267,7 @@ async function deliverAndFollowHandoffs(
     readonly params: Record<string, unknown>;
     readonly processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
     readonly subscribeRealtime?: GatewayRoomRealtimeSubscriber;
+    readonly transcript?: GatewayRoomTranscriptService;
     readonly sendEvent?: GatewayRoomEventSender;
     readonly handoffService?: {
       readonly record: (input: {

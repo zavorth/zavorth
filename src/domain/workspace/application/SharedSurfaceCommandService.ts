@@ -95,7 +95,7 @@ export class SharedSurfaceCommandService {
   }
 
   public parse(rawText: string): ParsedCommand {
-    if (!this.initialized) {
+    if (!this.initialized || !this.parser) {
       // Sync fallback for tests - parser should be available immediately
       // This will throw in production if not initialized, which is correct
       throw new Error('SharedSurfaceCommandService not initialized. Call ensureInitialized() or use static create().');

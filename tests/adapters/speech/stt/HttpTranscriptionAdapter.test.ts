@@ -1,5 +1,5 @@
 import { HttpTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/HttpTranscriptionAdapter.js';
-import { sttProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
+import { parseSttConfig } from '../SpeechProviderConfigTestUtils.js';
 
 function makeFetchMock(payload: unknown, ok = true, status = 200) {
   return jest.fn().mockResolvedValue({
@@ -14,7 +14,7 @@ const audio = Buffer.from([1, 2, 3, 4, 5]);
 
 describe('HttpTranscriptionAdapter', () => {
   it('is available when fetch is provided', () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -27,7 +27,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('uses the injected fetch for transcribe', async () => {
     const fetchImpl = makeFetchMock({ text: 'ok' });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -40,7 +40,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('extracts text from a simple response payload', async () => {
     const fetchImpl = makeFetchMock({ text: 'hello world' });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -68,7 +68,7 @@ describe('HttpTranscriptionAdapter', () => {
         language: 'pt',
       },
     });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'deepgram',
       transport: 'http',
       transcribeUrl: 'https://api.deepgram.com/v1/listen',
@@ -84,7 +84,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('extracts transcripts from azure-shaped payloads', async () => {
     const fetchImpl = makeFetchMock({ DisplayText: 'azure words', locale: 'pt-BR' });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'azure',
       transport: 'http',
       transcribeUrl: 'https://{region}.stt.speech.microsoft.com/v1?language={language}',
@@ -107,7 +107,7 @@ describe('HttpTranscriptionAdapter', () => {
     const fetchImpl = makeFetchMock({
       candidates: [{ content: { parts: [{ text: 'gemini words' }] } }],
     });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'gemini',
       transport: 'http',
       transcribeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
@@ -131,7 +131,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('throws a helpful error on HTTP failure', async () => {
     const fetchImpl = makeFetchMock({ error: { message: 'bad key' } }, false, 401);
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -144,7 +144,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('throws when the transcript is empty', async () => {
     const fetchImpl = makeFetchMock({ text: '' });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -157,7 +157,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('requests verbose_json with temperature and prompt for openai multipart', async () => {
     const fetchImpl = makeFetchMock({ text: 'hi' });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -183,7 +183,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('keeps response_format json when word timestamps are not requested', async () => {
     const fetchImpl = makeFetchMock({ text: 'hi' });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -201,7 +201,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('expands prompt and temperature placeholders in template payloads', async () => {
     const fetchImpl = makeFetchMock({ text: 'hi' });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'gemini',
       transport: 'http',
       transcribeUrl: 'https://example.com/transcribe?key={apiKey}',
@@ -220,7 +220,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('appends deepgram query params for prompt, temperature and word timestamps', async () => {
     const fetchImpl = makeFetchMock({ results: { channels: [{ alternatives: [{ transcript: 'hi' }] }] } });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'deepgram',
       transport: 'http',
       transcribeUrl: 'https://api.deepgram.com/v1/listen?model=nova-2',
@@ -253,7 +253,7 @@ describe('HttpTranscriptionAdapter', () => {
         ],
       }],
     });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -286,7 +286,7 @@ describe('HttpTranscriptionAdapter', () => {
         language: 'pt',
       },
     });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'deepgram',
       transport: 'http',
       transcribeUrl: 'https://api.deepgram.com/v1/listen',
@@ -304,7 +304,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('leaves words empty when the provider returns no word data', async () => {
     const fetchImpl = makeFetchMock({ text: 'plain', language: 'en' });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -320,7 +320,7 @@ describe('HttpTranscriptionAdapter', () => {
       new Promise<Response>((_resolve, reject) => {
         init.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true });
       }));
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'generic-stt',
       transport: 'http',
       transcribeUrl: 'https://example.com/transcribe',
@@ -338,7 +338,7 @@ describe('HttpTranscriptionAdapter', () => {
 
   it('does not start an HTTP request for an already aborted signal', async () => {
     const fetchImpl = makeFetchMock({ text: 'unused' });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'generic-stt',
       transport: 'http',
       transcribeUrl: 'https://example.com/transcribe',

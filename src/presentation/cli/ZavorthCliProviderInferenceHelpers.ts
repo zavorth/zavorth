@@ -94,12 +94,27 @@ const OPENAI_COMPATIBLE_DEFAULT_BASE_URLS: Readonly<Record<string, string>> = {
   [PROVIDER_IDS.openai]: 'https://api.openai.com/v1',
 };
 
+function resolveOpenAiLikeApiKey(providerId: string): string | undefined {
+  switch (providerId) {
+    case PROVIDER_IDS.openai:
+      return providerKeys.resolve(PROVIDER_IDS.openai);
+    case 'openrouter':
+      return providerKeys.resolve('openrouter');
+    case 'groq':
+      return providerKeys.resolve('groq');
+    case 'deepseek':
+      return providerKeys.resolve('deepseek');
+    default:
+      return undefined;
+  }
+}
+
 export function resolveOpenAiLikeProvider(provider: string, args: string[]): { baseUrl: string; apiKey?: string; model: string } {
   const normalized = provider.trim().toLowerCase() || PROVIDER_IDS.openai;
   const prefix = envPrefix(normalized);
   const defaultBaseUrl = OPENAI_COMPATIBLE_DEFAULT_BASE_URLS[normalized] || '';
   const baseUrl = envString(`${prefix}_BASE_URL`) || defaultBaseUrl;
-  const apiKey = providerKeys.resolve(normalized);
+  const apiKey = resolveOpenAiLikeApiKey(normalized);
   let model = readFlag(args, 'model') || envString(`${prefix}_MODEL`) || '';
   if (!model && normalized !== 'openrouter') {
     try {

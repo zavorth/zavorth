@@ -39,12 +39,12 @@ export class WebSocketGatewayTransport implements GatewayTransportAdapter {
   private readonly protocols?: string[];
   private readonly reconnectOptions: Required<NonNullable<WebSocketGatewayTransportOptions['reconnect']>>;
   private readonly pendingRequests = new Map<string, PendingRequest>();
-  private readonly eventHandlers = new Map<GatewayEventKind, Set<(event: GatewayEvent) => void>>();
+  private readonly eventHandlers = new Map<GatewayEventKind | '*', Set<(event: GatewayEvent) => void>>();
   private readonly connectionListeners = new Set<(connected: boolean) => void>();
   private connected = false;
   private connecting = false;
   private reconnectAttempt = 0;
-  private readonly requestId = 0;
+  private requestId = 0;
   private closed = false;
 
   constructor(options: WebSocketGatewayTransportOptions) {

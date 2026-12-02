@@ -16,7 +16,13 @@ export function createZavorthPluginMarketplaceService(): ZavorthPluginMarketplac
 export function createDocumentIntelligenceService(): DocumentIntelligenceService {
   let llmRuntime: DocumentIntelligenceLlmClient | null = null;
   try {
-    llmRuntime = getRuntimeCompositionRoot('tool').getLlmRuntimeService();
+    const runtime = getRuntimeCompositionRoot('tool').getLlmRuntimeService();
+    llmRuntime = {
+      chat: async (messages, options) => {
+        const res = await runtime.chat([...messages], undefined, options);
+        return { content: res.content ?? undefined };
+      },
+    };
   } catch {
     llmRuntime = null;
   }

@@ -11,6 +11,18 @@ import {
 } from './citationDirectives';
 import { InlineCitationPillGroup, SourcesClusterDrawer } from './SourcesClusterDrawer';
 import { SecretText } from './SecretText';
+import {
+  collectMarkdownLinkDefinitions,
+  containsUnescapedPipe,
+  isMarkdownLinkDefinitionLine,
+  matchLeadingMarkdownReferenceLink,
+  matchLeadingMarkdownShortcutReference,
+  normalizeMarkdownReferenceLabel,
+  parseMarkdownDestination,
+  parseMarkdownTable,
+  type MarkdownDestination,
+  type MarkdownTableAlignment,
+} from './markdown';
 
 export interface RichWidgetSpecPayload {
   readonly id?: string | undefined;
@@ -80,6 +92,12 @@ export function isSafeMediaUrl(url: string): boolean {
   ) {
     return false;
   }
+  // A raw filesystem path is not a URL. The renderer must never hand it to an
+  // <img>/<video>/<audio> element: outside the Electron protocol it resolves
+  // relative to the page and renders a broken asset.
+  if (/^[a-zA-Z]:[\\/]/.test(trimmed) || trimmed.startsWith('\\\\')) {
+    return false;
+  }
   if (trimmed.startsWith('data:')) {
     return (
       trimmed.startsWith('data:image/') ||
@@ -116,8 +134,14 @@ export function resolveAttachmentSource(attachment: ChatAttachment): string {
   if (attachment.url && isSafeMediaUrl(attachment.url)) {
     return attachment.url;
   }
-  if (attachment.filePath && isSafeMediaUrl(attachment.filePath)) {
-    return attachment.filePath;
+  if (attachment.filePath) {
+    const filePath = attachment.filePath.trim();
+    // Only a real file URL is renderable. A bare path (for example
+    // `C:\Users\...\image.png`) is metadata for the "open in files" action,
+    // not a media source.
+    if (/^file:\/\//i.test(filePath) && isSafeMediaUrl(filePath)) {
+      return filePath;
+    }
   }
   return '';
 }
@@ -362,39 +386,45 @@ function extractBalancedParenTarget(
 
 function matchLeadingMarkdownImage(
   input: string,
-): { readonly alt: string; readonly url: string; readonly rawLength: number } | null {
+): { readonly alt: string; readonly url: string; readonly title?: string | undefined; readonly rawLength: number } | null {
   const header = input.match(/^!\[([^\]\n]*)\]\(/);
   if (!header) return null;
   const parsed = extractBalancedParenTarget(input, header[0].length);
   if (!parsed) return null;
+  const destination = parseMarkdownDestination(parsed.target);
+  if (!destination) return null;
   return {
     alt: header[1] ?? '',
-    url: parsed.target,
+    url: destination.url,
+    title: destination.title,
     rawLength: parsed.endIndex,
   };
 }
 
 function matchStandaloneMarkdownImage(
   line: string,
-): { readonly alt: string; readonly url: string } | null {
+): { readonly alt: string; readonly url: string; readonly title?: string | undefined } | null {
   const trimmed = line.trim();
   const matched = matchLeadingMarkdownImage(trimmed);
   if (!matched || matched.rawLength !== trimmed.length) {
     return null;
   }
-  return { alt: matched.alt, url: matched.url };
+  return { alt: matched.alt, url: matched.url, title: matched.title };
 }
 
 function matchLeadingMarkdownLink(
   input: string,
-): { readonly label: string; readonly url: string; readonly rawLength: number } | null {
+): { readonly label: string; readonly url: string; readonly title?: string | undefined; readonly rawLength: number } | null {
   const header = input.match(/^\[([^\]\n]+)\]\(/);
   if (!header || !header[1]) return null;
   const parsed = extractBalancedParenTarget(input, header[0].length);
   if (!parsed) return null;
+  const destination = parseMarkdownDestination(parsed.target);
+  if (!destination) return null;
   return {
     label: header[1],
-    url: parsed.target,
+    url: destination.url,
+    title: destination.title,
     rawLength: parsed.endIndex,
   };
 }
@@ -594,13 +624,25 @@ function safeHttpHost(url: string | undefined): string | undefined {
 function matchLeadingLinkedMarkdownImage(
   text: string,
 ): { readonly alt: string; readonly imageUrl: string; readonly sourceUrl: string; readonly rawLength: number } | null {
-  const match = text.match(/^\[!\[([^\]\n]*)\]\(([^)\s\n]+)\)\]\((https?:\/\/[^)\s\n]+)\)/);
-  if (!match || !match[2] || !match[3]) return null;
+  if (!text.startsWith('[![')) return null;
+  const image = matchLeadingMarkdownImage(text.slice(1));
+  if (!image) return null;
+
+  let cursor = 1 + image.rawLength;
+  if (text[cursor] !== ']') return null;
+  cursor += 1;
+  if (text[cursor] !== '(') return null;
+
+  const source = extractBalancedParenTarget(text, cursor + 1);
+  if (!source) return null;
+  const destination = parseMarkdownDestination(source.target);
+  if (!destination) return null;
+
   return {
-    alt: match[1] ?? '',
-    imageUrl: match[2],
-    sourceUrl: match[3],
-    rawLength: match[0].length,
+    alt: image.alt || image.title || '',
+    imageUrl: image.url,
+    sourceUrl: destination.url,
+    rawLength: source.endIndex,
   };
 }
 
@@ -608,12 +650,12 @@ function matchStandaloneLinkedMarkdownImage(
   line: string,
 ): { readonly alt: string; readonly imageUrl: string; readonly sourceUrl: string } | null {
   const trimmed = line.trim();
-  const match = trimmed.match(/^\[!\[([^\]\n]*)\]\(([^)\s\n]+)\)\]\((https?:\/\/[^)\s\n]+)\)$/);
-  if (!match || !match[2] || !match[3]) return null;
+  const matched = matchLeadingLinkedMarkdownImage(trimmed);
+  if (!matched || matched.rawLength !== trimmed.length) return null;
   return {
-    alt: match[1] ?? '',
-    imageUrl: match[2],
-    sourceUrl: match[3],
+    alt: matched.alt,
+    imageUrl: matched.imageUrl,
+    sourceUrl: matched.sourceUrl,
   };
 }
 
@@ -1223,6 +1265,7 @@ const CompactWebMediaGallery: React.FC<{
 
 interface InlineRenderContext {
   readonly attachments?: readonly ChatAttachment[] | undefined;
+  readonly linkDefinitions: ReadonlyMap<string, MarkdownDestination>;
   readonly renderedAttachmentIds: Set<string>;
   readonly renderedWidgetIds: Set<string>;
   readonly onOpenImage: (item: MediaLightboxItem) => void;
@@ -1284,8 +1327,19 @@ function renderAttachmentNode(
   altOverride?: string,
 ): React.ReactNode {
   const src = resolveAttachmentSource(att);
+  const renderFilePill = (nodeKey: string): React.ReactNode => (
+    <InlineFilePill
+      key={nodeKey}
+      attachment={att}
+      downloadFileLabel={ctx.downloadFileLabel}
+      openInFilesLabel={ctx.openInFilesLabel}
+      openExternalLabel={ctx.openExternalLabel}
+      onOpenInFiles={ctx.onOpenInFiles}
+      onOpenFileExternal={ctx.onOpenFileExternal}
+    />
+  );
   if (isImageAttachment(att)) {
-    if (!src) return null;
+    if (!src) return renderFilePill(key);
     return (
       <InlineImageWithActions
         key={key}
@@ -1301,7 +1355,7 @@ function renderAttachmentNode(
     );
   }
   if (isVideoAttachment(att)) {
-    if (!src) return null;
+    if (!src) return renderFilePill(key);
     return (
       <video
         key={key}
@@ -1314,20 +1368,66 @@ function renderAttachmentNode(
     );
   }
   if (isAudioAttachment(att)) {
-    if (!src) return null;
+    if (!src) return renderFilePill(key);
     return <InlineAudioPill key={key} src={src} name={att.name} />;
   }
+  return renderFilePill(key);
+}
+
+function renderLinkNode(
+  label: string,
+  url: string,
+  key: string,
+  ctx: InlineRenderContext,
+  title?: string,
+): React.ReactNode {
+  if (!isSafeLinkUrl(url)) {
+    return <span key={key}>{label}</span>;
+  }
+
+  const isHttp = url.startsWith('http://') || url.startsWith('https://');
+  if (isHttp) {
+    return (
+      <InlineLinkChip
+        key={key}
+        label={label}
+        url={url}
+        onOpenUrl={ctx.onOpenUrl}
+        resolveFaviconUrl={ctx.resolveFaviconUrl}
+        resolveLinkPreview={ctx.resolveLinkPreview}
+      />
+    );
+  }
+
+  const parsedFile = parseLocalFileReference(url);
+  if (parsedFile && ctx.onOpenInFiles) {
+    return (
+      <InlineFileLinkChip
+        key={key}
+        label={label}
+        filePath={parsedFile.filePath}
+        lineRange={parsedFile.lineRange}
+        onOpenInFiles={ctx.onOpenInFiles}
+      />
+    );
+  }
+
   return (
-    <InlineFilePill
+    <a
       key={key}
-      attachment={att}
-      downloadFileLabel={ctx.downloadFileLabel}
-      openInFilesLabel={ctx.openInFilesLabel}
-      openExternalLabel={ctx.openExternalLabel}
-      onOpenInFiles={ctx.onOpenInFiles}
-      onOpenFileExternal={ctx.onOpenFileExternal}
-    />
+      href={url}
+      title={title}
+      className="text-zv-accent hover:underline underline-offset-2"
+    >
+      {label}
+    </a>
   );
+}
+
+function tableAlignmentClass(alignment: MarkdownTableAlignment): string {
+  if (alignment === 'center') return 'text-center';
+  if (alignment === 'right') return 'text-right';
+  return 'text-left';
 }
 
 function renderInlineContent(
@@ -1462,14 +1562,15 @@ function renderInlineContent(
     // 2b. Inline image / attachment-scheme image: ![alt](url)
     const imageMatch = matchLeadingMarkdownImage(remaining);
     if (imageMatch) {
-      const { alt, url, rawLength } = imageMatch;
+      const { alt, url, title, rawLength } = imageMatch;
+      const altText = alt || title || '';
       const trimmedUrl = url.trim();
       if (trimmedUrl.toLowerCase().startsWith('attachment:')) {
         const ref = trimmedUrl.slice('attachment:'.length).trim();
         const att = findAttachmentByRef(ctx.attachments, ref);
         if (att) {
           ctx.renderedAttachmentIds.add(att.id);
-          elements.push(renderAttachmentNode(att, `${baseKey}-attimg-${keyIndex++}`, ctx, alt));
+          elements.push(renderAttachmentNode(att, `${baseKey}-attimg-${keyIndex++}`, ctx, altText));
         }
         remaining = remaining.slice(rawLength);
         continue;
@@ -1492,7 +1593,7 @@ function renderInlineContent(
             <InlineAudioPill
               key={`${baseKey}-aud-${keyIndex++}`}
               src={url}
-              name={alt || undefined}
+              name={altText || undefined}
             />,
           );
         } else {
@@ -1500,7 +1601,7 @@ function renderInlineContent(
             <InlineImageWithActions
               key={`${baseKey}-img-${keyIndex++}`}
               src={url}
-              alt={alt}
+              alt={altText}
               filePath={inferLocalFilePath(url)}
               openPreviewLabel={ctx.openPreviewLabel}
               onOpenImage={ctx.onOpenImage}
@@ -1513,50 +1614,34 @@ function renderInlineContent(
       continue;
     }
 
-    // 3. Link: [label](url)
+    // 3. Reference link: [label][reference] or [reference]
+    const referenceMatch =
+      matchLeadingMarkdownReferenceLink(remaining) ??
+      matchLeadingMarkdownShortcutReference(remaining);
+    if (referenceMatch) {
+      const definition = ctx.linkDefinitions.get(
+        normalizeMarkdownReferenceLabel(referenceMatch.reference),
+      );
+      if (definition) {
+        elements.push(
+          renderLinkNode(
+            referenceMatch.label,
+            definition.url,
+            `${baseKey}-reflink-${keyIndex++}`,
+            ctx,
+            definition.title,
+          ),
+        );
+        remaining = remaining.slice(referenceMatch.rawLength);
+        continue;
+      }
+    }
+
+    // 4. Link: [label](url)
     const linkMatch = matchLeadingMarkdownLink(remaining);
     if (linkMatch) {
-      const { label, url, rawLength } = linkMatch;
-      if (isSafeLinkUrl(url)) {
-        const isHttp = url.startsWith('http://') || url.startsWith('https://');
-        if (isHttp) {
-          elements.push(
-            <InlineLinkChip
-              key={`${baseKey}-link-${keyIndex++}`}
-              label={label}
-              url={url}
-              onOpenUrl={ctx.onOpenUrl}
-              resolveFaviconUrl={ctx.resolveFaviconUrl}
-              resolveLinkPreview={ctx.resolveLinkPreview}
-            />,
-          );
-        } else {
-          const parsedFile = parseLocalFileReference(url);
-          if (parsedFile && ctx.onOpenInFiles) {
-            elements.push(
-              <InlineFileLinkChip
-                key={`${baseKey}-filelink-${keyIndex++}`}
-                label={label}
-                filePath={parsedFile.filePath}
-                lineRange={parsedFile.lineRange}
-                onOpenInFiles={ctx.onOpenInFiles}
-              />,
-            );
-          } else {
-            elements.push(
-              <a
-                key={`${baseKey}-link-${keyIndex++}`}
-                href={url}
-                className="text-zv-accent hover:underline underline-offset-2"
-              >
-                {label}
-              </a>,
-            );
-          }
-        }
-      } else {
-        elements.push(<span key={`${baseKey}-unsafe-${keyIndex++}`}>{label}</span>);
-      }
+      const { label, url, title, rawLength } = linkMatch;
+      elements.push(renderLinkNode(label, url, `${baseKey}-link-${keyIndex++}`, ctx, title));
       remaining = remaining.slice(rawLength);
       continue;
     }
@@ -1666,10 +1751,17 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
     return null;
   }
 
+  const normalizedContent = hasContent
+    ? stripRedundantSourcesFooter(normalizeCitationPunctuation(content.replace(/\r\n/g, '\n')))
+    : '';
+  const contentLines = hasContent ? normalizedContent.split('\n') : [];
+  const linkDefinitions = collectMarkdownLinkDefinitions(contentLines);
+
   const renderedAttachmentIds = new Set<string>();
   const renderedWidgetIds = new Set<string>();
   const inlineCtx: InlineRenderContext = {
     attachments,
+    linkDefinitions,
     renderedAttachmentIds,
     renderedWidgetIds,
     onOpenImage: handleOpenImage,
@@ -1687,17 +1779,18 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   };
   const blocks: React.ReactNode[] = [];
 
-  const normalizedContent = hasContent
-    ? stripRedundantSourcesFooter(normalizeCitationPunctuation(content.replace(/\r\n/g, '\n')))
-    : '';
-
   if (hasContent) {
-    const lines = normalizedContent.split('\n');
+    const lines = contentLines;
     let i = 0;
     let blockKey = 0;
 
     while (i < lines.length) {
       const line = lines[i] ?? '';
+
+      if (isMarkdownLinkDefinitionLine(line)) {
+        i += 1;
+        continue;
+      }
 
       // 1. Fenced code block or inline PrismUI fence: ```[language]
       if (line.trim().startsWith('```')) {
@@ -1803,7 +1896,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         if (plain && !plain.url.trim().toLowerCase().startsWith('attachment:') && isSafeMediaUrl(plain.url)) {
           const mediaKind = inferMediaKindFromUrl(plain.url);
           if (mediaKind !== 'video' && mediaKind !== 'audio') {
-            return { src: plain.url, alt: plain.alt };
+            return { src: plain.url, alt: plain.alt || plain.title || '' };
           }
         }
         return null;
@@ -1993,75 +2086,61 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         continue;
       }
 
-      // 6. Tables: lines with | col | col |
-      if (
-        line.trim().startsWith('|') &&
-        i + 1 < lines.length &&
-        (lines[i + 1] ?? '').includes('|') &&
-        (lines[i + 1] ?? '').includes('-')
-      ) {
-        const tableLines: string[] = [];
-        while (i < lines.length && (lines[i] ?? '').trim().startsWith('|')) {
-          tableLines.push(lines[i] ?? '');
-          i += 1;
-        }
-        if (tableLines.length >= 2) {
-          const headerCells = (tableLines[0] ?? '')
-            .split('|')
-            .slice(1, -1)
-            .map((c) => c.trim());
-          const bodyLines = tableLines.slice(2);
-
-          blocks.push(
-            <div
-              key={`${uniquePrefix}-block-${blockKey++}`}
-              className="overflow-x-auto my-3 rounded-lg border border-zv-line"
-            >
-              <table className="w-full border-collapse text-[12px] text-left">
-                <thead className="bg-zv-raised border-b border-zv-line text-zv-primary font-medium">
-                  <tr>
-                    {headerCells.map((h, hIdx) => (
-                      <th
-                        key={hIdx}
-                        className="px-3 py-1.5 border-r border-zv-line last:border-r-0"
+      // 6. Tables: GFM pipe tables, with or without leading/trailing pipes.
+      const table = parseMarkdownTable(lines, i);
+      if (table) {
+        blocks.push(
+          <div
+            key={`${uniquePrefix}-block-${blockKey++}`}
+            className="overflow-x-auto my-3 rounded-lg border border-zv-line"
+          >
+            <table className="w-full border-collapse text-[12px]">
+              <thead className="bg-zv-raised border-b border-zv-line text-zv-primary font-medium">
+                <tr>
+                  {table.header.map((headerCell, hIdx) => (
+                    <th
+                      key={hIdx}
+                      className={`px-3 py-1.5 border-r border-zv-line last:border-r-0 ${tableAlignmentClass(
+                        table.alignments[hIdx] ?? null,
+                      )}`}
+                    >
+                      {renderInlineContent(
+                        headerCell,
+                        `${uniquePrefix}-th-${hIdx}`,
+                        inlineCtx,
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {table.rows.map((cells, rIdx) => (
+                  <tr
+                    key={rIdx}
+                    className="border-b border-zv-line-subtle last:border-b-0 hover:bg-zv-hover/40 transition-colors"
+                  >
+                    {cells.map((cell, cIdx) => (
+                      <td
+                        key={cIdx}
+                        className={`px-3 py-1.5 border-r border-zv-line-subtle last:border-r-0 text-zv-secondary ${tableAlignmentClass(
+                          table.alignments[cIdx] ?? null,
+                        )}`}
                       >
-                        {renderInlineContent(h, `${uniquePrefix}-th-${hIdx}`, inlineCtx)}
-                      </th>
+                        {renderInlineContent(
+                          cell,
+                          `${uniquePrefix}-td-${rIdx}-${cIdx}`,
+                          inlineCtx,
+                        )}
+                      </td>
                     ))}
                   </tr>
-                </thead>
-                <tbody>
-                  {bodyLines.map((bLine, rIdx) => {
-                    const cells = bLine
-                      .split('|')
-                      .slice(1, -1)
-                      .map((c) => c.trim());
-                    return (
-                      <tr
-                        key={rIdx}
-                        className="border-b border-zv-line-subtle last:border-b-0 hover:bg-zv-hover/40 transition-colors"
-                      >
-                        {cells.map((cell, cIdx) => (
-                          <td
-                            key={cIdx}
-                            className="px-3 py-1.5 border-r border-zv-line-subtle last:border-r-0 text-zv-secondary"
-                          >
-                            {renderInlineContent(
-                              cell,
-                              `${uniquePrefix}-td-${rIdx}-${cIdx}`,
-                              inlineCtx,
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>,
-          );
-          continue;
-        }
+                ))}
+              </tbody>
+            </table>
+          </div>,
+        );
+        i = table.endIndex;
+        continue;
       }
 
       // 7. Lists: unordered (- or * or +) and ordered (\d+.)
@@ -2227,6 +2306,13 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         i += 1;
       }
 
+      // A line that starts with a pipe but is not a valid table must still be
+      // consumed; otherwise the outer loop would revisit it forever.
+      if (paragraphLines.length === 0) {
+        paragraphLines.push(line);
+        i += 1;
+      }
+
       blocks.push(
         <p
           key={`${uniquePrefix}-block-${blockKey++}`}
@@ -2284,7 +2370,19 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
             >
               {imageAttachments.map((att) => {
                 const src = resolveAttachmentSource(att);
-                if (!src) return null;
+                if (!src) {
+                  return (
+                    <InlineFilePill
+                      key={att.id}
+                      attachment={att}
+                      downloadFileLabel={downloadFileLabel}
+                      openInFilesLabel={openInFilesLabel}
+                      openExternalLabel={openExternalLabel}
+                      onOpenInFiles={onOpenInFiles}
+                      onOpenFileExternal={onOpenFileExternal}
+                    />
+                  );
+                }
                 return (
                   <InlineImageWithActions
                     key={att.id}
@@ -2307,7 +2405,19 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
             <div className="flex flex-col gap-2" data-testid="chat-video-attachments">
               {videoAttachments.map((att) => {
                 const src = resolveAttachmentSource(att);
-                if (!src) return null;
+                if (!src) {
+                  return (
+                    <InlineFilePill
+                      key={att.id}
+                      attachment={att}
+                      downloadFileLabel={downloadFileLabel}
+                      openInFilesLabel={openInFilesLabel}
+                      openExternalLabel={openExternalLabel}
+                      onOpenInFiles={onOpenInFiles}
+                      onOpenFileExternal={onOpenFileExternal}
+                    />
+                  );
+                }
                 return (
                   <video
                     key={att.id}
@@ -2327,7 +2437,19 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
             <div className="flex flex-col gap-1.5" data-testid="chat-audio-attachments">
               {audioAttachments.map((att) => {
                 const src = resolveAttachmentSource(att);
-                if (!src) return null;
+                if (!src) {
+                  return (
+                    <InlineFilePill
+                      key={att.id}
+                      attachment={att}
+                      downloadFileLabel={downloadFileLabel}
+                      openInFilesLabel={openInFilesLabel}
+                      openExternalLabel={openExternalLabel}
+                      onOpenInFiles={onOpenInFiles}
+                      onOpenFileExternal={onOpenFileExternal}
+                    />
+                  );
+                }
                 return <InlineAudioPill key={att.id} src={src} name={att.name} />;
               })}
             </div>

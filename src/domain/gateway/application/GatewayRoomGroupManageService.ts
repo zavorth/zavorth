@@ -72,27 +72,28 @@ export class GatewayRoomGroupManageService {
     /** Callback para executar a operação real (ex: room.send, sessions.groups.update). */
     readonly execute: (op: GatewayRoomGroupManageOp, params: Record<string, unknown>) => Promise<Record<string, unknown>>;
   }): Promise<GatewayRoomGroupManageResult> {
-    const record: GatewayRoomGroupManageRecord = {
-      id: `group-manage-${randomUUID()}`,
-      groupId: input.groupId,
-      op: input.op,
-      actorSessionId: input.actorSessionId,
-      params: input.params,
-      result: { ok: false, op: input.op, groupId: input.groupId, error: '' },
-      at: new Date().toISOString(),
-    };
-
+    let outcome: GatewayRoomGroupManageResult;
     try {
       const result = await input.execute(input.op, input.params);
-      record.result = { ok: true, op: input.op, groupId: input.groupId, data: result };
+      outcome = { ok: true, op: input.op, groupId: input.groupId, data: result };
     } catch (error: unknown) {
-      record.result = {
+      outcome = {
         ok: false,
         op: input.op,
         groupId: input.groupId,
         error: error instanceof Error ? error.message : String(error),
       };
     }
+
+    const record: GatewayRoomGroupManageRecord = {
+      id: `group-manage-${randomUUID()}`,
+      groupId: input.groupId,
+      op: input.op,
+      actorSessionId: input.actorSessionId,
+      params: input.params,
+      result: outcome,
+      at: new Date().toISOString(),
+    };
 
     this.recordsByGroup.get(input.groupId)?.push(record) ?? this.recordsByGroup.set(input.groupId, [record]);
     this.appendToFile(record);

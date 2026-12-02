@@ -4,10 +4,11 @@ import {
   resolveSttApiKey,
   STT_TRANSPORT_TYPES,
 } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
+import { parseSttConfig } from '../SpeechProviderConfigTestUtils.js';
 
 describe('SttProviderConfigSchema', () => {
   it('accepts a valid http multipart config (OpenAI-style)', () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
@@ -21,7 +22,7 @@ describe('SttProviderConfigSchema', () => {
   });
 
   it('accepts a valid cli config', () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'whisper.cpp',
       transport: 'cli',
       command: 'whisper',
@@ -32,7 +33,7 @@ describe('SttProviderConfigSchema', () => {
   });
 
   it('accepts a valid sdk config', () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'custom-sdk',
       transport: 'sdk',
       sdkModule: 'acme-stt',
@@ -42,7 +43,7 @@ describe('SttProviderConfigSchema', () => {
   });
 
   it('accepts a valid websocket config', () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'ws-provider',
       transport: 'websocket',
       wsUrl: 'wss://stt.example.com',
@@ -51,7 +52,7 @@ describe('SttProviderConfigSchema', () => {
   });
 
   it('accepts a valid in-process config', () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'local-engine',
       transport: 'in-process',
       engineModule: './stt-engine.js',
@@ -61,7 +62,7 @@ describe('SttProviderConfigSchema', () => {
   });
 
   it('accepts a valid mcp config', () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'mcp-stt',
       transport: 'mcp',
       mcpServerId: 'npx',
@@ -73,7 +74,7 @@ describe('SttProviderConfigSchema', () => {
 
   it('rejects a config with a mismatched transport body', () => {
     const parse = () =>
-      sttProviderConfigSchema.parse({
+      parseSttConfig({
         providerId: 'broken',
         transport: 'http',
         command: 'whisper',
@@ -92,7 +93,7 @@ describe('SttProviderConfigSchema', () => {
 
   it('rejects a config missing providerId', () => {
     const parse = () =>
-      sttProviderConfigSchema.parse({
+      parseSttConfig({
         transport: 'http',
         transcribeUrl: 'https://api.example.com',
       });
@@ -113,7 +114,7 @@ describe('SttProviderConfigSchema', () => {
     });
 
     it('returns null when no env var is declared', () => {
-      const config = sttProviderConfigSchema.parse({
+      const config = parseSttConfig({
         providerId: 'nokey',
         transport: 'http',
         transcribeUrl: 'https://api.example.com',
@@ -123,7 +124,7 @@ describe('SttProviderConfigSchema', () => {
 
     it('returns null when the env var is missing', () => {
       delete process.env.CUSTOM_STT_KEY;
-      const config = sttProviderConfigSchema.parse({
+      const config = parseSttConfig({
         providerId: 'nokey',
         transport: 'http',
         transcribeUrl: 'https://api.example.com',
@@ -134,7 +135,7 @@ describe('SttProviderConfigSchema', () => {
 
     it('returns the value when the env var is set', () => {
       process.env.CUSTOM_STT_KEY = 'secret-123';
-      const config = sttProviderConfigSchema.parse({
+      const config = parseSttConfig({
         providerId: 'withkey',
         transport: 'http',
         transcribeUrl: 'https://api.example.com',
@@ -149,7 +150,7 @@ describe('SttProviderConfigSchema', () => {
       delete process.env.GEMINI_API_KEY;
       process.env.GOOGLE_API_KEY = 'fallback-secret';
       try {
-        const config = sttProviderConfigSchema.parse({
+        const config = parseSttConfig({
           providerId: 'gemini',
           transport: 'http',
           transcribeUrl: 'https://example.com/{model}',

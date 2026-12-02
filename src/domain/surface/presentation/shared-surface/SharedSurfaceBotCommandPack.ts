@@ -33,7 +33,7 @@ export interface SharedSurfaceBotCommandPackDeps {
 
 export class SharedSurfaceBotCommandPack {
   private readonly gatewayClient: UniversalGatewayClient;
-  private readonly personaRegistry?: PersonaRegistryService;
+  private readonly personaRegistry: PersonaRegistryService | null;
   private readonly compiler: DynamicPersonaCompilerService;
   private readonly peerReviewService: PeerReviewAdvisoryService;
   private readonly personaRunner: PersonaTaskRunner | null;
@@ -231,7 +231,6 @@ export class SharedSurfaceBotCommandPack {
         modelPreference: agent.modelProfile,
         isolationMode: agent.isolationMode as 'direct' | 'docker',
         posture: { caution: 0.5, directness: 0.8 },
-        memoryNamespace: `persona:${agent.id}`,
         allowedTools: [],
         mayAddress: agent.mayAddress,
         passiveInspectionEnabled: false,
@@ -251,7 +250,7 @@ export class SharedSurfaceBotCommandPack {
         `- **Role**: ${agent.role}`,
         `- **Isolation Mode**: \`${agent.isolationMode}\``,
         `- **Model**: ${agent.modelProfile || 'default'}`,
-        `- **May Address**: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a) => `\`@${a}\``).join(', ') : 'none'}`,
+        `- **May Address**: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a: string) => `\`@${a}\``).join(', ') : 'none'}`,
         '',
         `_Invoke by typing: \`@${agent.id} <your task>\` or \`/bot chat ${agent.id} <your task>\`_`,
       ];
@@ -348,7 +347,6 @@ export class SharedSurfaceBotCommandPack {
       modelPreference: agent.modelProfile,
       isolationMode: agent.isolationMode as 'direct' | 'docker',
       posture: { caution: 0.5, directness: 0.8 },
-      memoryNamespace: `persona:${agent.id}`,
       allowedTools: [],
       mayAddress: agent.mayAddress,
       passiveInspectionEnabled: false,
@@ -432,7 +430,6 @@ export class SharedSurfaceBotCommandPack {
         modelPreference: baseAgent.modelProfile,
         isolationMode: baseAgent.isolationMode as 'direct' | 'docker',
         posture: { caution: 0.5, directness: 0.8 },
-        memoryNamespace: `persona:${baseAgent.id}`,
         allowedTools: [],
         mayAddress: baseAgent.mayAddress,
         passiveInspectionEnabled: false,
@@ -529,7 +526,6 @@ export class SharedSurfaceBotCommandPack {
         modelPreference: baseAgent.modelProfile,
         isolationMode: baseAgent.isolationMode as 'direct' | 'docker',
         posture: { caution: 0.5, directness: 0.8 },
-        memoryNamespace: `persona:${baseAgent.id}`,
         allowedTools: [],
         mayAddress: baseAgent.mayAddress,
         passiveInspectionEnabled: false,
@@ -653,7 +649,7 @@ export class SharedSurfaceBotCommandPack {
       return null;
     }
 
-    let agent = this.agentCache.get(personaId);
+    let agent: GatewayAgentSummary | null | undefined = this.agentCache.get(personaId);
     if (!agent) {
       await this.refreshAgentCache();
       agent = this.agentCache.get(personaId);
@@ -674,7 +670,6 @@ export class SharedSurfaceBotCommandPack {
       modelPreference: agent.modelProfile,
       isolationMode: agent.isolationMode as 'direct' | 'docker',
       posture: { caution: 0.5, directness: 0.8 },
-      memoryNamespace: `persona:${agent.id}`,
       allowedTools: [],
       mayAddress: agent.mayAddress,
       passiveInspectionEnabled: false,

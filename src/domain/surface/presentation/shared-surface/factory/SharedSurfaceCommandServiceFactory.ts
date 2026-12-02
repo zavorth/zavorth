@@ -551,14 +551,14 @@ export async function buildSharedSurfaceCommandServiceComposition(
   );
 }
 
-export type SharedSurfaceCommandServiceComposition = ReturnType<
-  typeof buildSharedSurfaceCommandServiceComposition
+export type SharedSurfaceCommandServiceComposition = Awaited<
+  ReturnType<typeof buildSharedSurfaceCommandServiceComposition>
 > & {
-  parser: ChannelCommandParser;
+  parser?: ChannelCommandParser;
   channelActionService: ZavorthChannelActionService;
   channelMeshService: ZavorthChannelMeshService;
   discordSurfacePolicyService: DiscordSurfacePolicyService;
-  engineeringCoreService: EngineeringCoreService;
+  engineeringCoreService?: EngineeringCoreService | null;
   surfaceTaskDispatcher: SharedSurfaceCommandServiceDeps['surfaceTaskDispatcher'] | null;
 };
 

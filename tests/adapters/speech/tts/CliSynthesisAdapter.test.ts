@@ -4,12 +4,15 @@ import path from 'path';
 import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { CliSynthesisAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/CliSynthesisAdapter.js';
-import { ttsProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
+import { parseTtsConfig } from '../SpeechProviderConfigTestUtils.js';
+
+class FakeReadable extends EventEmitter {
+  readonly setEncoding = jest.fn();
+}
 
 function fakeChildProcess(code = 0): ChildProcess & EventEmitter {
   const child = new EventEmitter() as ChildProcess & EventEmitter;
-  const stderrEmitter = new EventEmitter();
-  stderrEmitter.setEncoding = jest.fn();
+  const stderrEmitter = new FakeReadable();
   (child as unknown as { stderr?: EventEmitter }).stderr = stderrEmitter;
   child.kill = jest.fn() as unknown as ChildProcess['kill'];
   setTimeout(() => {
@@ -32,7 +35,7 @@ describe('CliSynthesisAdapter', () => {
       return child;
     });
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tts-cli-test-'));
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'local',
       transport: 'cli',
       command: 'say',
@@ -57,7 +60,7 @@ describe('CliSynthesisAdapter', () => {
   it('writes a textFile placeholder and passes it to a script-style command', async () => {
     const spawnImpl = jest.fn().mockImplementation(() => fakeChildProcess(1));
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tts-cli-test-'));
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'win',
       transport: 'cli',
       command: 'powershell',
@@ -79,7 +82,7 @@ describe('CliSynthesisAdapter', () => {
   it('injects voiceArgs before the text arg when a voice is requested', async () => {
     const spawnImpl = jest.fn().mockImplementation(() => fakeChildProcess(1));
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tts-cli-test-'));
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'local',
       transport: 'cli',
       command: 'say',
@@ -108,7 +111,7 @@ describe('CliSynthesisAdapter', () => {
       return child;
     });
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tts-cli-test-'));
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'local',
       transport: 'cli',
       command: 'say',
@@ -122,8 +125,7 @@ describe('CliSynthesisAdapter', () => {
   it('kills the child process on cancellation and removes temporary files', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tts-cli-abort-'));
     const child = new EventEmitter() as ChildProcess & EventEmitter;
-    const stderrEmitter = new EventEmitter();
-    stderrEmitter.setEncoding = jest.fn();
+    const stderrEmitter = new FakeReadable();
     (child as unknown as { stderr?: EventEmitter }).stderr = stderrEmitter;
     child.kill = jest.fn() as unknown as ChildProcess['kill'];
     let spawned!: () => void;
@@ -134,7 +136,7 @@ describe('CliSynthesisAdapter', () => {
       spawned();
       return child;
     });
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'local',
       transport: 'cli',
       command: 'say',

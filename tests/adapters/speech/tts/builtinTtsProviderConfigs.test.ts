@@ -18,6 +18,7 @@ describe('builtinTtsProviderConfigs', () => {
   it('configures Gemini to request real PCM16 audio (honesty fix)', () => {
     const gemini = builtinTtsProviderConfigs().find((c) => c.providerId === 'gemini')!;
     expect(gemini.transport).toBe('http');
+    if (gemini.transport !== 'http') throw new Error('Gemini must use the HTTP transport.');
     expect(gemini.audioSource).toBe('pcm16-json');
     expect(gemini.modelId).toBe(process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts');
     expect(gemini.authQueryParam).toBe('key');

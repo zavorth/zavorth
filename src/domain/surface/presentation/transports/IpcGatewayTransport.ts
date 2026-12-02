@@ -55,10 +55,10 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
   private readonly ipcRenderer?: ElectronIpcRenderer;
   private readonly ipcMain?: ElectronIpcMain;
   private readonly pendingRequests = new Map<string, PendingRequest>();
-  private readonly eventHandlers = new Map<GatewayEventKind, Set<(event: GatewayEvent) => void>>();
+  private readonly eventHandlers = new Map<GatewayEventKind | '*', Set<(event: GatewayEvent) => void>>();
   private readonly connectionListeners = new Set<(connected: boolean) => void>();
   private connected = false;
-  private readonly requestId = 0;
+  private requestId = 0;
   private closed = false;
 
   constructor(options: IpcGatewayTransportOptions) {
@@ -81,11 +81,24 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
 
   private setupListeners(): void {
     if (this.isRenderer) {
-      this.ipcRenderer!.on(`${this.channel}:response`, this.handleResponse.bind(this));
-      this.ipcRenderer!.on(`${this.channel}:event`, this.handleEvent.bind(this));
+      this.ipcRenderer!.on(`${this.channel}:response`, (message) => {
+        this.handleResponse(
+          message as { id: string; ok: boolean; result?: unknown; error?: { message: string } },
+        );
+      });
+      this.ipcRenderer!.on(`${this.channel}:event`, (event) => {
+        this.handleEvent(event as GatewayEvent);
+      });
     } else {
-      this.ipcMain!.on(`${this.channel}:request`, this.handleMainRequest.bind(this));
-      this.ipcMain!.on(`${this.channel}:subscribe`, this.handleMainSubscribe.bind(this));
+      this.ipcMain!.on(`${this.channel}:request`, (event, ...args) => {
+        void this.handleMainRequest(
+          event as ElectronIpcMainInvokeEvent,
+          args[0] as { id: string; method: string; params?: Record<string, unknown> },
+        );
+      });
+      this.ipcMain!.on(`${this.channel}:subscribe`, (event, ...args) => {
+        this.handleMainSubscribe(event, String(args[0] ?? ''));
+      });
     }
   }
 
@@ -238,7 +251,7 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
     return new Promise((resolve, reject) => {
       handleGatewayControlSocketMessage({
         rawMessage: JSON.stringify({ method, params }),
-        state: { sessionId: '' }, // Simplificado
+        state: { sessionId: '', heartbeat: null, unsubscribe: null, controlPlane: null },
         deps: {} as any, // Seria injetado real
         sendResponse: (_id, result) => resolve(result),
         sendError: (_id, _code, message) => reject(new Error(message)),

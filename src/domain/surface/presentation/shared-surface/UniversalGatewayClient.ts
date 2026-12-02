@@ -13,7 +13,9 @@ import type {
   GatewayEvent,
   GatewayEventMap,
   GatewayEventKind,
-} from '@zavorth/domain/gateway/contracts/GatewayControlProtocol.js';
+  TransportCapabilities,
+} from '../../../gateway/contracts/GatewayControlProtocol.js';
+import type { SessionSummary } from '../../../../../packages/gateway-client-core/src/protocol.js';
 
 export interface UniversalGatewayClientDeps {
   transport: GatewayTransportAdapter;
@@ -60,7 +62,7 @@ export class UniversalGatewayClient {
 
       this.pendingRequests.set(id, { resolve: resolve as (v: unknown) => void, reject, timeout });
 
-      this.transport.call(method, params).then(resolve).catch(reject);
+      this.transport.call<T>(method, params).then((v) => resolve(v)).catch(reject);
     });
   }
 
@@ -226,14 +228,19 @@ import type {
   GatewayAgentSummary,
   GatewayAgentCreateInput,
   GatewayAgentUpdateInput,
+} from '../../../gateway/application/GatewayAgentDirectoryService.js';
+import type {
   GatewaySessionGroupRecord,
   GatewaySessionGroupCreateInput,
   GatewaySessionGroupUpdateInput,
-  GatewayRoomSendOutcome,
-  GatewayRoomHistoryPage,
-  SessionStatePayload,
-  SessionSummary,
-} from '@zavorth/domain/gateway/application/index.js';
+} from '../../../gateway/application/GatewaySessionGroupCatalogService.js';
+import type { GatewayRoomSendOutcome } from '../../../gateway/zavorth-gateway-control-socket/controlSocketRoom.js';
+import type { GatewayRoomTranscriptPage as GatewayRoomHistoryPage } from '../../../gateway/application/GatewayRoomTranscriptService.js';
+
+export type SessionStatePayload = {
+  readonly sessionId: string;
+  readonly [key: string]: unknown;
+};
 
 export type RoomManageParams = {
   op: 'create' | 'invite' | 'set_leader' | 'set_policy' | 'send';

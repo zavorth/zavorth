@@ -59,7 +59,11 @@ type FileSystemLike = {
   readFileSync: typeof fs.readFileSync;
   writeFileSync: typeof fs.writeFileSync;
   unlinkSync: typeof fs.unlinkSync;
+  readdirSync: typeof fs.readdirSync;
 };
+
+const PERSONA_SNAPSHOT_DIRECTORY = '.zavorth/persona-snapshots';
+const PERSONA_SNAPSHOT_RETENTION = 10;
 
 export type FirstRunPersonalizationServiceOptions = {
   projectRoot?: string;
@@ -176,6 +180,7 @@ export class FirstRunPersonalizationService {
       readFileSync: options.fs?.readFileSync || fs.readFileSync.bind(fs),
       writeFileSync: options.fs?.writeFileSync || fs.writeFileSync.bind(fs),
       unlinkSync: options.fs?.unlinkSync || fs.unlinkSync.bind(fs),
+      readdirSync: options.fs?.readdirSync || fs.readdirSync.bind(fs),
     };
   }
 
@@ -253,6 +258,7 @@ export class FirstRunPersonalizationService {
 
     let removedBootstrap = false;
     if (options.completeBootstrap && this.fs.existsSync(files.bootstrap)) {
+      this.snapshotText(files.bootstrap, String(this.fs.readFileSync(files.bootstrap, 'utf8') || ''));
       this.fs.unlinkSync(files.bootstrap);
       removedBootstrap = true;
     }
@@ -463,8 +469,54 @@ export class FirstRunPersonalizationService {
   }
 
   private writeText(filePath: string, content: string): void {
+    const normalized = this.ensureTrailingNewline(content);
+    if (this.fs.existsSync(filePath)) {
+      const current = String(this.fs.readFileSync(filePath, 'utf8') || '');
+      if (current === normalized) {
+        return;
+      }
+      this.snapshotText(filePath, current);
+    }
     this.fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    this.fs.writeFileSync(filePath, this.ensureTrailingNewline(content), 'utf8');
+    this.fs.writeFileSync(filePath, normalized, 'utf8');
+  }
+
+  /**
+   * Keeps a bounded local history of persona files before they are rewritten.
+   *
+   * The files are deliberately outside version control because they contain
+   * installation-specific identity and user data. A local snapshot is the
+   * rollback path that does not put that data in git.
+   */
+  private snapshotText(filePath: string, content: string): void {
+    const snapshotDir = path.join(this.projectRoot, PERSONA_SNAPSHOT_DIRECTORY);
+    this.fs.mkdirSync(snapshotDir, { recursive: true });
+    const baseName = path.basename(filePath);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const snapshotPath = path.join(snapshotDir, `${baseName}.${stamp}.bak`);
+    this.fs.writeFileSync(snapshotPath, content, 'utf8');
+    this.pruneSnapshots(snapshotDir, baseName);
+  }
+
+  private pruneSnapshots(snapshotDir: string, baseName: string): void {
+    try {
+      const prefix = `${baseName}.`;
+      const snapshots = this.fs
+        .readdirSync(snapshotDir)
+        .map((entry) => String(entry))
+        .filter((entry) => entry.startsWith(prefix) && entry.endsWith('.bak'))
+        .sort();
+      const excess = snapshots.length - PERSONA_SNAPSHOT_RETENTION;
+      for (const entry of snapshots.slice(0, Math.max(0, excess))) {
+        try {
+          this.fs.unlinkSync(path.join(snapshotDir, entry));
+        } catch (error: unknown) {
+          logger.warn('[First Run Personalization] failed to prune persona snapshot', error);
+        }
+      }
+    } catch (error: unknown) {
+      logger.warn('[First Run Personalization] failed to enumerate persona snapshots', error);
+    }
   }
 
   private clean(value: string | null | undefined): string {

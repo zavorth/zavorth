@@ -1,6 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { sttProviderConfigSchema } from '../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
-import { ttsProviderConfigSchema } from '../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
+import { parseSttConfig, parseTtsConfig } from './SpeechProviderConfigTestUtils.js';
 import { SdkTranscriptionAdapter } from '../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/SdkTranscriptionAdapter.js';
 import { InProcessTranscriptionAdapter } from '../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/InProcessTranscriptionAdapter.js';
 import { SdkSynthesisAdapter } from '../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/SdkSynthesisAdapter.js';
@@ -21,7 +20,7 @@ describe('SDK and in-process speech transport contracts', () => {
         return 'sdk transcript';
       },
     };
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'sdk-stt',
       transport: 'sdk',
       sdkModule: 'fake-stt-sdk',
@@ -59,7 +58,7 @@ describe('SDK and in-process speech transport contracts', () => {
     const controller = new AbortController();
     const calls: Array<Record<string, unknown>> = [];
     let abortDuringCall = false;
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'in-process-stt',
       transport: 'in-process',
       engineModule: 'fake-stt-engine',
@@ -98,7 +97,7 @@ describe('SDK and in-process speech transport contracts', () => {
     const calls: Array<Record<string, unknown>> = [];
     const clientOptions: Array<Record<string, unknown>> = [];
     let abortDuringCall = false;
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'sdk-tts',
       transport: 'sdk',
       sdkModule: 'fake-tts-sdk',
@@ -139,7 +138,7 @@ describe('SDK and in-process speech transport contracts', () => {
     const controller = new AbortController();
     const calls: Array<Record<string, unknown>> = [];
     let abortDuringCall = false;
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'in-process-tts',
       transport: 'in-process',
       engineModule: 'fake-tts-engine',

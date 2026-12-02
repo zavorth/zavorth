@@ -103,7 +103,10 @@ export class LiveContextTelemetryService {
       outputTokens: 0,
       cacheReadTokens,
     });
-    const cacheSavingsUsd = Math.max(0, baseInputCost - cacheReadCost);
+    const cacheSavingsUsd =
+      baseInputCost !== null && cacheReadCost !== null
+        ? Math.max(0, baseInputCost - cacheReadCost)
+        : 0;
 
     return {
       model,
@@ -116,7 +119,7 @@ export class LiveContextTelemetryService {
       utilizationRatio,
       utilizationPercent,
       alertLevel,
-      estimatedCostUsd,
+      estimatedCostUsd: estimatedCostUsd ?? 0,
       cacheSavingsUsd,
       compactionRecommended: utilizationRatio >= 0.75,
     };

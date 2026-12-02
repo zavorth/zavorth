@@ -1,5 +1,5 @@
 import { HttpSynthesisAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/HttpSynthesisAdapter.js';
-import { ttsProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
+import { parseTtsConfig } from '../SpeechProviderConfigTestUtils.js';
 
 function jsonResponse(payload: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(payload), {
@@ -9,13 +9,13 @@ function jsonResponse(payload: unknown, status = 200, headers: Record<string, st
 }
 
 function audioResponse(bytes: Buffer, contentType = 'audio/mpeg'): Response {
-  return new Response(bytes, { status: 200, headers: { 'content-type': contentType } });
+  return new Response(Uint8Array.from(bytes), { status: 200, headers: { 'content-type': contentType } });
 }
 
 describe('HttpSynthesisAdapter', () => {
   it('throws when the API key env var is missing', async () => {
     process.env.TTS_HTTP_TEST_KEY = '';
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'test',
       transport: 'http',
       synthesizeUrl: 'https://example.com',
@@ -28,7 +28,7 @@ describe('HttpSynthesisAdapter', () => {
   it('returns raw body audio for audioSource=body (Deepgram/Azure/ElevenLabs)', async () => {
     process.env.TTS_HTTP_TEST_KEY = 'k';
     const bytes = Buffer.from([0x49, 0x44, 0x33]);
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'deepgram',
       transport: 'http',
       synthesizeUrl: 'https://api.deepgram.com/v1/speak?model={voice}',
@@ -53,7 +53,7 @@ describe('HttpSynthesisAdapter', () => {
   it('builds Azure SSML and sends X-Microsoft-OutputFormat header', async () => {
     process.env.AZURE_SPEECH_REGION = 'eastus';
     process.env.TTS_AZURE_KEY = 'azurekey';
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'azure',
       transport: 'http',
       synthesizeUrl: 'https://{region}.tts.speech.microsoft.com/cognitiveservices/v1',
@@ -84,7 +84,7 @@ describe('HttpSynthesisAdapter', () => {
   it('extracts base64 audio from a JSON field (audioSource=base64-json)', async () => {
     process.env.TTS_HTTP_TEST_KEY = 'k';
     const raw = Buffer.from([1, 2, 3, 4]);
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'json-tts',
       transport: 'http',
       synthesizeUrl: 'https://example.com',
@@ -105,7 +105,7 @@ describe('HttpSynthesisAdapter', () => {
   it('wraps Gemini PCM16 into a WAV container (audioSource=pcm16-json)', async () => {
     process.env.TTS_HTTP_TEST_KEY = 'k';
     const pcm = Buffer.from([0, 1, 0, 2, 0, 3]);
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'gemini',
       transport: 'http',
       synthesizeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
@@ -143,7 +143,7 @@ describe('HttpSynthesisAdapter', () => {
 
   it('throws a readable error for non-ok responses', async () => {
     process.env.TTS_HTTP_TEST_KEY = 'k';
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'bad',
       transport: 'http',
       synthesizeUrl: 'https://example.com',
@@ -158,7 +158,7 @@ describe('HttpSynthesisAdapter', () => {
   });
 
   it('aborts the linked HTTP synthesis request and suppresses its late result', async () => {
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'generic-tts',
       transport: 'http',
       synthesizeUrl: 'https://example.com/synthesize',

@@ -1,6 +1,7 @@
 import { SttBackendRegistry } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttBackendRegistry.js';
 import { builtinSttProviderConfigs } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/builtinSttProviderConfigs.js';
 import type { ISpeechTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
+import { parseSttConfig } from '../SpeechProviderConfigTestUtils.js';
 
 class FakeAdapter implements ISpeechTranscriptionAdapter {
   public readonly providerId: string;
@@ -45,12 +46,12 @@ describe('SttBackendRegistry', () => {
 
   it('registers configs through the transport factory', () => {
     const registry = new SttBackendRegistry();
-    registry.registerConfig({
+    registry.registerConfig(parseSttConfig({
       providerId: 'openai',
       transport: 'http',
       transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
       requestStyle: 'multipart',
-    });
+    }));
     const adapter = registry.get('openai');
     expect(adapter).not.toBeNull();
     expect(adapter!.providerId).toBe('openai');

@@ -3,10 +3,11 @@ import {
   resolveTtsApiKey,
   TTS_TRANSPORT_TYPES,
 } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
+import { parseTtsConfig } from '../SpeechProviderConfigTestUtils.js';
 
 describe('TtsProviderConfigSchema', () => {
   it('validates an http provider with defaults applied', () => {
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'azure',
       transport: 'http',
       synthesizeUrl: 'https://{region}.tts.speech.microsoft.com/cognitiveservices/v1',
@@ -22,7 +23,7 @@ describe('TtsProviderConfigSchema', () => {
   });
 
   it('validates a cli provider with platform commands', () => {
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'local',
       transport: 'cli',
       command: 'say',
@@ -48,7 +49,7 @@ describe('TtsProviderConfigSchema', () => {
 
   it('resolves api keys from the environment', () => {
     process.env.TTS_TEST_API_KEY = 'secret-abc';
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'test',
       transport: 'http',
       synthesizeUrl: 'https://example.com',
@@ -59,7 +60,7 @@ describe('TtsProviderConfigSchema', () => {
   });
 
   it('returns null api key when the env var is missing', () => {
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'test',
       transport: 'http',
       synthesizeUrl: 'https://example.com',
@@ -74,7 +75,7 @@ describe('TtsProviderConfigSchema', () => {
     delete process.env.GEMINI_API_KEY;
     process.env.GOOGLE_API_KEY = 'fallback-secret';
     try {
-      const config = ttsProviderConfigSchema.parse({
+      const config = parseTtsConfig({
         providerId: 'gemini',
         transport: 'http',
         synthesizeUrl: 'https://example.com/{model}',

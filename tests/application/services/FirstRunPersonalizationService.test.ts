@@ -148,6 +148,47 @@ describe('FirstRunPersonalizationService', () => {
     expect(soulContent).not.toContain('legacy density');
   });
 
+  it('keeps a bounded snapshot of persona files before rewriting them', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+    const originalIdentity = fs.readFileSync(path.join(tempDir, 'IDENTITY.md'), 'utf8');
+    const answers = {
+      agentName: 'Astra',
+      preferredAddress: 'Ermeson',
+      primaryLanguage: 'en-US',
+      preferredTone: 'sober, direct',
+    };
+
+    service.applyAnswers(answers);
+
+    const snapshotDir = path.join(tempDir, '.zavorth', 'persona-snapshots');
+    const snapshots = fs
+      .readdirSync(snapshotDir)
+      .filter((entry) => entry.startsWith('IDENTITY.md.') && entry.endsWith('.bak'));
+    expect(snapshots).toHaveLength(1);
+    expect(fs.readFileSync(path.join(snapshotDir, snapshots[0]!), 'utf8')).toBe(originalIdentity);
+
+    // Re-applying identical answers must not create noise in the history.
+    service.applyAnswers(answers);
+    expect(
+      fs
+        .readdirSync(snapshotDir)
+        .filter((entry) => entry.startsWith('IDENTITY.md.') && entry.endsWith('.bak')),
+    ).toHaveLength(1);
+  });
+
+  it('snapshots BOOTSTRAP.md before removing it', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+
+    service.applyAnswers({ preferredAddress: 'Ermeson' }, { completeBootstrap: true });
+
+    const snapshotDir = path.join(tempDir, '.zavorth', 'persona-snapshots');
+    const snapshots = fs
+      .readdirSync(snapshotDir)
+      .filter((entry) => entry.startsWith('BOOTSTRAP.md.') && entry.endsWith('.bak'));
+    expect(snapshots).toHaveLength(1);
+    expect(fs.readFileSync(path.join(snapshotDir, snapshots[0]!), 'utf8')).toBe('pending\n');
+  });
+
   it('marks personalization complete when bootstrap removal is explicitly approved', () => {
     const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
 

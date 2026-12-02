@@ -49,6 +49,7 @@ export const MetricCardRenderer: React.FC<NativeRendererProps> = ({ widget }) =>
           {entries.map((entry, index) => {
             const isDown =
               entry.trend === 'down' || (entry.delta ? entry.delta.trim().startsWith('-') : false);
+            const isFlat = entry.trend === 'flat';
             return (
               <div
                 key={`${entry.label}-${index}`}
@@ -60,7 +61,9 @@ export const MetricCardRenderer: React.FC<NativeRendererProps> = ({ widget }) =>
                 <span className="font-mono text-xl font-bold text-zv-primary">{entry.value}</span>
                 {entry.delta && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zv-secondary">
-                    {isDown ? (
+                    {isFlat ? (
+                      <IconMinus size={12} className="text-zv-muted" />
+                    ) : isDown ? (
                       <IconArrowDownRight size={12} className="text-zv-warning" />
                     ) : (
                       <IconArrowUpRight size={12} className="text-zv-success" />

@@ -5,6 +5,7 @@ import { PeerReviewAdvisoryService } from '@zavorth/domain/execution/infrastruct
 import { LivingPersonaEntity } from '@zavorth/domain/execution/infrastructure/agent/roster/LivingPersonaEntity.js';
 import { PersonaDiskMemoryProvider } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
 import { PersonaPipelineExecutor } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
+import { PersonaRegistryService } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import {
   parsePipelineCommand,
   parsePipelineChainWithPrompts,
@@ -47,7 +48,7 @@ export async function handleZavorthBotCliCommand(input: {
     new EnsemblePersonaTaskRunner(null, getRuntimeCompositionRoot('cli').getLlmRuntimeService());
   const peerReview = input.deps?.peerReviewService || new PeerReviewAdvisoryService();
   const pipelineExecutor =
-    input.deps?.pipelineExecutor || new PersonaPipelineExecutor(new Map(), runner);
+    input.deps?.pipelineExecutor || new PersonaPipelineExecutor(new PersonaRegistryService(), runner);
   const livingEntities = input.deps?.livingPersonaEntities || new Map<string, LivingPersonaEntity>();
 
   const tokens = String(input.args || '')
@@ -200,7 +201,7 @@ async function handleCreate(
       `- Role: ${agent.role}`,
       `- Isolation Mode: ${agent.isolationMode}`,
       `- Model: ${agent.modelProfile || 'default'}`,
-      `- May Address: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a) => `@${a}`).join(', ') : 'none'}`,
+      `- May Address: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a: string) => `@${a}`).join(', ') : 'none'}`,
       '',
       `Invoke by typing: @${agent.id} <your task> or zavorth bot chat ${agent.id} <your task>`,
     ].join('\n');
@@ -247,7 +248,7 @@ async function handleInspect(
     `- Role: ${agent.role}`,
     `- Isolation Mode: ${agent.isolationMode}`,
     `- Model Profile: ${agent.modelProfile || 'default'}`,
-    `- May Address: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a) => `\`@${a}\``).join(', ') : 'none'}`,
+    `- May Address: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a: string) => `\`@${a}\``).join(', ') : 'none'}`,
     `- Created: ${agent.createdAt}`,
     `- Updated: ${agent.updatedAt}`,
     '',

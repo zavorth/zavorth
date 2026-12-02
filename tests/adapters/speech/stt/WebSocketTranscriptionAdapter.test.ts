@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { sttProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
-import { WebsocketTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/WebSocketTranscriptionAdapter.js';
+import { WebsocketTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/WebsocketTranscriptionAdapter.js';
+import { parseSttConfig } from '../SpeechProviderConfigTestUtils.js';
 
 type SocketEvent = {
-  data?: unknown;
+  data: unknown;
   code?: number;
   reason?: string;
   message?: string;
@@ -20,6 +20,9 @@ class FakeWebSocket {
     FakeWebSocket.instances.push(this);
   }
 
+  addEventListener(type: 'message', listener: (_event: { data: unknown }) => void): void;
+  addEventListener(type: 'close', listener: (_event: { code?: number; reason?: string }) => void): void;
+  addEventListener(type: 'error', listener: (_event: { message?: string }) => void): void;
   addEventListener(type: string, listener: SocketListener): void {
     const listeners = this.listeners.get(type) || [];
     listeners.push(listener);
@@ -33,7 +36,7 @@ class FakeWebSocket {
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    this.emit('close', {});
+    this.emit('close', { data: undefined });
   }
 
   emit(type: string, event: SocketEvent): void {
@@ -47,7 +50,7 @@ describe('WebsocketTranscriptionAdapter', () => {
   });
 
   it('uses the effective model in the URL, request frame, and provider evidence', async () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'socket-stt',
       transport: 'websocket',
       wsUrl: 'wss://example.com/transcribe/{model}',
@@ -74,7 +77,7 @@ describe('WebsocketTranscriptionAdapter', () => {
   });
 
   it('closes the socket on cancellation and ignores subsequent messages', async () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'socket-stt',
       transport: 'websocket',
       wsUrl: 'wss://example.com/transcribe',
@@ -98,7 +101,7 @@ describe('WebsocketTranscriptionAdapter', () => {
   });
 
   it('does not open a socket for an already aborted request', async () => {
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'socket-stt',
       transport: 'websocket',
       wsUrl: 'wss://example.com/transcribe',

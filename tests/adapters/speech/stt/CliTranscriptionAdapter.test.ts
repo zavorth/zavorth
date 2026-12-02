@@ -4,14 +4,16 @@ import path from 'path';
 import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { CliTranscriptionAdapter } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/CliTranscriptionAdapter.js';
-import { sttProviderConfigSchema } from '../../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
+import { parseSttConfig } from '../SpeechProviderConfigTestUtils.js';
+
+class FakeReadable extends EventEmitter {
+  readonly setEncoding = jest.fn();
+}
 
 function fakeChildProcess(stdout: string, code = 0): ChildProcess & EventEmitter {
   const child = new EventEmitter() as ChildProcess & EventEmitter;
-  const stdoutEmitter = new EventEmitter();
-  const stderrEmitter = new EventEmitter();
-  stdoutEmitter.setEncoding = jest.fn();
-  stderrEmitter.setEncoding = jest.fn();
+  const stdoutEmitter = new FakeReadable();
+  const stderrEmitter = new FakeReadable();
   (child as unknown as { stdout?: EventEmitter }).stdout = stdoutEmitter;
   (child as unknown as { stderr?: EventEmitter }).stderr = stderrEmitter;
   child.kill = jest.fn() as unknown as ChildProcess['kill'];
@@ -31,7 +33,7 @@ const audio = Buffer.from([9, 8, 7, 6]);
 describe('CliTranscriptionAdapter', () => {
   it('runs the command and returns stdout as the transcript', async () => {
     const spawnImpl = makeSpawn('hello from cli');
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'whisper.cpp',
       transport: 'cli',
       command: 'whisper',
@@ -47,7 +49,7 @@ describe('CliTranscriptionAdapter', () => {
 
   it('parses JSON output through the configured transcriptPath', async () => {
     const spawnImpl = makeSpawn(JSON.stringify({ result: 'json transcript' }));
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'cli-json',
       transport: 'cli',
       command: 'some-stt-cli',
@@ -60,7 +62,7 @@ describe('CliTranscriptionAdapter', () => {
 
   it('throws when the command exits non-zero', async () => {
     const spawnImpl = makeSpawn('', 1);
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'cli-fail',
       transport: 'cli',
       command: 'broken-stt',
@@ -73,7 +75,7 @@ describe('CliTranscriptionAdapter', () => {
 
   it('throws when the transcript is empty', async () => {
     const spawnImpl = makeSpawn('  ');
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'cli-empty',
       transport: 'cli',
       command: 'empty-stt',
@@ -87,7 +89,7 @@ describe('CliTranscriptionAdapter', () => {
   it('cleans up the temp audio file after transcription', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stt-cli-test-'));
     const spawnImpl = makeSpawn('done');
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'cli-clean',
       transport: 'cli',
       command: 'stt-cli',
@@ -107,7 +109,7 @@ describe('CliTranscriptionAdapter', () => {
       ],
     });
     const spawnImpl = makeSpawn(json);
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'whisper.cpp',
       transport: 'cli',
       command: 'whisper',
@@ -133,7 +135,7 @@ describe('CliTranscriptionAdapter', () => {
 
   it('keeps plain txt output when word timestamps are not requested', async () => {
     const spawnImpl = makeSpawn('plain transcript');
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'whisper.cpp',
       transport: 'cli',
       command: 'whisper',
@@ -152,7 +154,7 @@ describe('CliTranscriptionAdapter', () => {
 
   it('expands the effective per-call model in command arguments and evidence', async () => {
     const spawnImpl = makeSpawn('model transcript');
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'whisper.cpp',
       transport: 'cli',
       command: 'whisper',
@@ -171,10 +173,8 @@ describe('CliTranscriptionAdapter', () => {
   it('kills the child process on cancellation and removes the temporary input', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stt-cli-abort-'));
     const child = new EventEmitter() as ChildProcess & EventEmitter;
-    const stdoutEmitter = new EventEmitter();
-    const stderrEmitter = new EventEmitter();
-    stdoutEmitter.setEncoding = jest.fn();
-    stderrEmitter.setEncoding = jest.fn();
+    const stdoutEmitter = new FakeReadable();
+    const stderrEmitter = new FakeReadable();
     (child as unknown as { stdout?: EventEmitter }).stdout = stdoutEmitter;
     (child as unknown as { stderr?: EventEmitter }).stderr = stderrEmitter;
     child.kill = jest.fn() as unknown as ChildProcess['kill'];
@@ -186,7 +186,7 @@ describe('CliTranscriptionAdapter', () => {
       spawned();
       return child;
     });
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'whisper.cpp',
       transport: 'cli',
       command: 'whisper',

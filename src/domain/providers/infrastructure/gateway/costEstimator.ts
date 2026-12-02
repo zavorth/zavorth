@@ -106,7 +106,7 @@ export function estimateCost(params: CostEstimateParams): CostEstimateResult {
     outputTokens: maxOutputTokens,
     inputCost,
     outputCost,
-    totalCost: result.totalCostUsd,
+    totalCost: result.totalCostUsd ?? Number((inputCost + outputCost).toFixed(6)),
   };
 }
 

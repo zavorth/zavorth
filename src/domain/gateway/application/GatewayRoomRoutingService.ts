@@ -21,6 +21,13 @@ export const GATEWAY_ROOM_ROUTING_POLICIES: readonly GatewayRoomRoutingPolicy[] 
   'auto',
 ];
 
+export type GatewayRoomMember = {
+  readonly sessionId: string;
+  readonly name?: string;
+  readonly role?: string;
+  readonly agentId?: string;
+};
+
 /** The room facts the routing rule needs — the catalog record satisfies it. */
 export type GatewayRoomGroup = {
   readonly id: string;

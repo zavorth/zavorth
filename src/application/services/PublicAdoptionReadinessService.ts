@@ -361,7 +361,7 @@ export class PublicAdoptionReadinessService {
 }
 
 function resolveDefaultWebsiteRoot(projectRoot: string): string {
-  const override = envString('ZAVORTH_WEBSITE_REPO_ROOT').trim();
+  const override = (envString('ZAVORTH_WEBSITE_REPO_ROOT') ?? '').trim();
   if (override) {
     return path.resolve(override);
   }

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { sttProviderConfigSchema } from '../../../src/domain/channels/infrastructure/adapters/speech/stt/SttProviderConfigSchema.js';
-import { ttsProviderConfigSchema } from '../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
+import { parseSttConfig, parseTtsConfig } from './SpeechProviderConfigTestUtils.js';
 import { McpTranscriptionAdapter } from '../../../src/domain/channels/infrastructure/adapters/speech/stt/transports/McpTranscriptionAdapter.js';
 import { McpSynthesisAdapter } from '../../../src/domain/channels/infrastructure/adapters/speech/tts/transports/McpSynthesisAdapter.js';
 
@@ -15,7 +14,7 @@ describe('MCP speech transport contracts', () => {
     const callTool = jest.spyOn(Client.prototype, 'callTool').mockResolvedValue({
       content: [{ type: 'text', text: 'mcp transcript' }],
     } as Awaited<ReturnType<Client['callTool']>>);
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'mcp-stt',
       transport: 'mcp',
       mcpServerId: 'stt-server',
@@ -48,7 +47,7 @@ describe('MCP speech transport contracts', () => {
     const callTool = jest.spyOn(Client.prototype, 'callTool').mockResolvedValue({
       content: [{ type: 'text', text: pcm.toString('base64') }],
     } as Awaited<ReturnType<Client['callTool']>>);
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'mcp-tts',
       transport: 'mcp',
       mcpServerId: 'tts-server',
@@ -77,7 +76,7 @@ describe('MCP speech transport contracts', () => {
 
   it('does not connect an MCP client for an already aborted request', async () => {
     const connect = jest.spyOn(Client.prototype, 'connect').mockResolvedValue(undefined);
-    const config = sttProviderConfigSchema.parse({
+    const config = parseSttConfig({
       providerId: 'mcp-stt',
       transport: 'mcp',
       mcpServerId: 'stt-server',

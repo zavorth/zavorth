@@ -43,6 +43,8 @@ const WIDGET_RUNTIME_TYPES: ReadonlySet<string> = new Set([
 const NATIVE_CLIENT_TEMPLATES: ReadonlySet<string> = new Set([
   'quiz',
   'ui-tree',
+  'simulator',
+  'slider',
   'interactive-choice',
   'single-choice',
   'multi-choice',
@@ -57,6 +59,8 @@ const WIDGET_KNOWN_TEMPLATE_IDS: readonly string[] = [
   'webgl',
   'mod-custom',
   'ui-tree',
+  'simulator',
+  'slider',
   'quiz',
   'interactive-choice',
   'single-choice',
@@ -170,7 +174,7 @@ export class ShowWidgetTool extends BaseTool {
         type: 'string',
         enum: [...WIDGET_KNOWN_TEMPLATE_IDS],
         description:
-          "Widget template. Macro-templates ('metric-card', 'chart-view', 'data-table', 'interactive-form', 'timeline-view', 'map-view') take a JSON 'report' and save 90%+ tokens; custom runtime types ('html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom') take 'widget_code'. Template ids registered at runtime by mods are also accepted.",
+          "Widget template. Macro-templates ('metric-card', 'chart-view', 'data-table', 'interactive-form', 'timeline-view', 'map-view', 'streaming-chart') take a JSON 'report' and save 90%+ tokens; native interaction templates ('ui-tree', 'quiz', 'interactive-choice', 'single-choice', 'multi-choice', 'simulator', 'slider') render directly on the client; custom runtime types ('html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom') take 'widget_code'. Diagrams use 'ui-tree' or a canvas runtime type; there is no separate 'diagram' template. Template ids registered at runtime by mods are also accepted.",
       },
       externalScripts: {
         type: 'array',

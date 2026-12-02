@@ -16,15 +16,23 @@ import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILan
 import type { GatewayRoomGroupManageOp, GatewayRoomGroupManageResult } from './GatewayRoomGroupManageService.js';
 
 export type GatewayRoomGroupManageToolInput = {
-  op: GatewayRoomGroupManageOp;
+  op?: GatewayRoomGroupManageOp;
   groupId?: string;
   actorSessionId?: string;
-  params: Record<string, unknown>;
+  params?: Record<string, unknown>;
   execute: (op: GatewayRoomGroupManageOp, params: Record<string, unknown>) => Promise<Record<string, unknown>>;
 };
 
+const VALID_GROUP_MANAGE_OPS: ReadonlySet<GatewayRoomGroupManageOp> = new Set([
+  'create',
+  'invite',
+  'set_leader',
+  'set_policy',
+  'send',
+]);
+
 export class GatewayRoomGroupManageTool extends PluginCapabilityTool {
-  private readonly execute: GatewayRoomGroupManageToolInput['execute'];
+  private readonly runOp: GatewayRoomGroupManageToolInput['execute'];
   private readonly actorSessionId: string;
 
   constructor(options: GatewayRoomGroupManageToolInput) {
@@ -35,7 +43,7 @@ export class GatewayRoomGroupManageTool extends PluginCapabilityTool {
         'invite (add a member to a room), set_leader (set the room leader, ' +
         'requires policy=lead), set_policy (change room routing policy), ' +
         'send (send a message to the room on behalf of the group).',
-      execute: options.execute,
+      execute: async (args: Record<string, unknown>) => this.execute(args),
       parameters: {
         type: 'object',
         properties: {
@@ -59,16 +67,16 @@ export class GatewayRoomGroupManageTool extends PluginCapabilityTool {
         required: ['op', 'params'],
       },
     });
-    this.execute = options.execute;
+    this.runOp = options.execute;
     this.actorSessionId = options.actorSessionId ?? '';
   }
 
-  public async execute(args: Record<string, unknown>): Promise<string> {
-    const op = String(args.op || '');
+  public override async execute(args: Record<string, unknown>): Promise<string> {
+    const rawOp = String(args.op || '');
     const groupId = String(args.groupId || '');
     const params = (args.params || {}) as Record<string, unknown>;
 
-    if (!op) {
+    if (!rawOp || !VALID_GROUP_MANAGE_OPS.has(rawOp as GatewayRoomGroupManageOp)) {
       return JSON.stringify({
         ok: false,
         op: 'group_manage',
@@ -76,6 +84,7 @@ export class GatewayRoomGroupManageTool extends PluginCapabilityTool {
         error: 'op is required (create, invite, set_leader, set_policy, send)',
       });
     }
+    const op = rawOp as GatewayRoomGroupManageOp;
 
     if (!groupId && op !== 'create') {
       return JSON.stringify({
@@ -96,10 +105,10 @@ export class GatewayRoomGroupManageTool extends PluginCapabilityTool {
     }
 
     try {
-      const result = await this.execute(op, {
+      const result = await this.runOp(op, {
         ...params,
         ...(groupId ? { groupId } : {}),
-      } as Record<string, unknown>);
+      });
 
       return JSON.stringify({
         ok: true,
