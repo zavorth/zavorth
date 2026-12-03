@@ -104,6 +104,7 @@ tmp-jest-artifacts/
 apps/**/dist/
 apps/**/build/
 apps/**/release/
+release/
 apps/**/node_modules/
 agent/node_modules/
 
