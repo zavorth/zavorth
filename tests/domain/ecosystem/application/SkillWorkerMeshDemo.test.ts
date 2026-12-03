@@ -74,7 +74,9 @@ describe('SkillWorkerMeshDemo J1+J2', () => {
  expect(plan.previewOnly).toBe(true);
  expect(plan.declaredTools.some((t) => t.name === 'read_file')).toBe(true);
 
- const prev = path.resolve(__dirname, '../../');
+ // `../../` from tests/domain/ecosystem/application lands on tests/domain;
+ // the suite must restore the repository root it was started from.
+ const prev = path.resolve(__dirname, '../../../../');
  process.chdir(projectRoot);
  try {
  const receipt = await pipeline.apply({ source: skillDir, consent: true });

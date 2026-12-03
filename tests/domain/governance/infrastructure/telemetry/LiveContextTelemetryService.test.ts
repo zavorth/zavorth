@@ -1,6 +1,41 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { LiveContextTelemetryService } from '../../../../../src/domain/governance/infrastructure/telemetry/LiveContextTelemetryService';
+import { DynamicModelCatalogService } from '../../../../../src/domain/providers/catalog/DynamicModelCatalogService';
+import { writeModelCatalogCache } from '../../../../../src/domain/providers/catalog/modelCatalogCacheEnvelope';
 
 describe('LiveContextTelemetryService', () => {
+  let fixtureDir: string;
+
+  beforeEach(() => {
+    // Cost is catalog-driven: a fresh host has no models.json, so ship the
+    // rates this suite needs instead of depending on the machine.
+    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-live-context-catalog-'));
+    const cachePath = path.join(fixtureDir, 'models.json');
+    fs.writeFileSync(cachePath, writeModelCatalogCache({
+      openai: {
+        id: 'openai',
+        name: 'OpenAI',
+        models: {
+          'gpt-4o': {
+            id: 'gpt-4o',
+            name: 'GPT-4o',
+            cost: { input: 2.5, output: 10, cache_read: 1.25 },
+          },
+        },
+      },
+    }), 'utf8');
+    jest.spyOn(DynamicModelCatalogService, 'getCachePaths').mockReturnValue([cachePath]);
+    DynamicModelCatalogService.invalidateCache();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    DynamicModelCatalogService.invalidateCache();
+    fs.rmSync(fixtureDir, { recursive: true, force: true });
+  });
+
   it('should resolve model context limit correctly', () => {
     expect(LiveContextTelemetryService.getModelLimit('gpt-4o')).toBe(128_000);
     expect(LiveContextTelemetryService.getModelLimit('claude-3-7-sonnet-20250219')).toBe(200_000);

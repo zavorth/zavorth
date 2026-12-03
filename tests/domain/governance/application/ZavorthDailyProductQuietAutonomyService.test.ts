@@ -1,10 +1,29 @@
+import path from 'node:path';
 import { ZavorthDailyProductQuietAutonomyService } from '../../../../src/domain/governance/application/ZavorthDailyProductQuietAutonomyService.js';
+import { ProfileManifestService } from '../../../../src/domain/workspace/application/ProfileManifestService.js';
+
+const PROFILE_MANIFEST_DIR = path.resolve(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+  'config',
+  'profile-manifests',
+);
 
 describe('ZavorthDailyProductQuietAutonomyService', () => {
   const now = () => new Date('2026-06-02T12:00:00.000Z');
+  // The shipped manifests are tracked config, so the test anchors on the
+  // repository instead of whatever directory the runner happens to use.
+  const makeService = (): ZavorthDailyProductQuietAutonomyService =>
+    new ZavorthDailyProductQuietAutonomyService({
+      now,
+      profileManifestService: new ProfileManifestService({ profileDir: PROFILE_MANIFEST_DIR }),
+    });
 
   it('makes chat the daily product center and keeps technical surfaces collapsed', () => {
-    const snapshot = new ZavorthDailyProductQuietAutonomyService({ now }).buildSnapshot({
+    const snapshot = makeService().buildSnapshot({
       profileId: 'personal',
     });
 
@@ -30,7 +49,7 @@ describe('ZavorthDailyProductQuietAutonomyService', () => {
   });
 
   it('lets personal profile run reversible low-risk improvement quietly but never external sends or secrets', () => {
-    const snapshot = new ZavorthDailyProductQuietAutonomyService({ now }).buildSnapshot({
+    const snapshot = makeService().buildSnapshot({
       profileId: 'personal',
     });
     const active = snapshot.quietAutonomy.activePolicy;
@@ -66,7 +85,7 @@ describe('ZavorthDailyProductQuietAutonomyService', () => {
   });
 
   it('keeps developer profile quieter than strict approval spam but apply remains approval-bound', () => {
-    const snapshot = new ZavorthDailyProductQuietAutonomyService({ now }).buildSnapshot({
+    const snapshot = makeService().buildSnapshot({
       profileId: 'developer',
     });
     const active = snapshot.quietAutonomy.activePolicy;
@@ -87,7 +106,7 @@ describe('ZavorthDailyProductQuietAutonomyService', () => {
   });
 
   it('renders a concise operator report', () => {
-    const service = new ZavorthDailyProductQuietAutonomyService({ now });
+    const service = makeService();
     const report = service.renderText(service.buildSnapshot({ profileId: 'personal' }));
 
     expect(report).toContain('Zavorth Daily Product + Quiet Autonomy');

@@ -1,11 +1,10 @@
 import z from "zod"
-import { Effect, Layer, Context } from "effect"
+import { Effect } from "effect"
 import { HttpClient } from "effect/unstable/http"
 import * as Tool from "../tool"
 import * as McpExa from "../mcp-exa"
 import * as ZavorthWebsearch from "./zavorth"
 import { Auth } from "@/auth"
-import { Provider } from "@/provider"
 import DESCRIPTION from "./websearch.txt"
 
 export const ProviderID = z.string().min(1)
@@ -54,117 +53,104 @@ export class ProviderUnavailableError extends Error {
 
 export class QuotaExceededError extends Error {
   readonly tag = "QuotaExceededError"
-  constructor(readonly providerID: ProviderID, readonly message: string) {
-    super(`[${providerID}] Quota exhausted: ${message}`)
-  }
-}
-
-export class TimeoutError extends Error {
-  readonly tag = "TimeoutError"
-  constructor(readonly providerID: ProviderID, readonly timeoutMs: number) {
-    super(`[${providerID}] Timeout after ${timeoutMs}ms`)
+  constructor(readonly providerID: ProviderID, detail: string) {
+    super(`[${providerID}] Quota exhausted: ${detail}`)
   }
 }
 
 export class AllProvidersFailedError extends Error {
   readonly tag = "AllProvidersFailedError"
   constructor(readonly errors: ReadonlyArray<ProviderError>) {
-    const summary = errors.map((e) => `${e.providerID}: ${e.message}`).join("; ")
-    super(`All providers failed: ${summary}`)
+    super(`All providers failed: ${errors.map((error) => error.message).join("; ")}`)
   }
 }
 
-export type ProviderError = ProviderUnavailableError | QuotaExceededError | TimeoutError | UnknownFailure
-
 export class UnknownFailure extends Error {
   readonly tag = "UnknownFailure"
-  constructor(readonly message: string) {
+  constructor(message: string) {
     super(message)
   }
 }
 
+export type ProviderError = ProviderUnavailableError | QuotaExceededError | UnknownFailure
+
+export function isProviderError(value: unknown): value is ProviderError {
+  return (
+    value instanceof ProviderUnavailableError ||
+    value instanceof QuotaExceededError ||
+    value instanceof UnknownFailure
+  )
+}
+
 export interface SearchProvider {
   readonly id: ProviderID
-  isAvailable(): Effect.Effect<boolean>
-  search(query: SearchQuery, opts?: SearchOptions): Effect.Effect<SearchResult, ProviderError>
+  isAvailable(): Promise<boolean>
+  search(query: SearchQuery, opts?: SearchOptions): Promise<SearchResult>
 }
 
 export class ZavorthSearchProvider implements SearchProvider {
-  id = "zavorth-xiaomi" as const
+  readonly id = "zavorth-xiaomi" as const
 
-  isAvailable = Effect.gen(function* () {
-    const auth = yield* Auth.Service
-    const authConfig = yield* auth.get("xiaomi")
+  constructor(
+    private readonly auth: Auth.Interface,
+    private readonly http: HttpClient.HttpClient,
+  ) {}
+
+  async isAvailable(): Promise<boolean> {
+    const authConfig = await Effect.runPromise(this.auth.get("xiaomi"))
     return authConfig !== undefined && authConfig.type === "api"
-  })
+  }
 
-  search = (query: SearchQuery, opts?: SearchOptions) => {
-    return Effect.gen(function* () {
-      const auth = yield* Auth.Service
-      const authConfig = yield* auth.get("xiaomi")
-      if (!authConfig || authConfig.type !== "api") {
-        return yield* Effect.fail(new ProviderUnavailableError(this.id, "Configure 'xiaomi' provider auth first"))
-      }
+  async search(query: SearchQuery, opts?: SearchOptions): Promise<SearchResult> {
+    const authConfig = await Effect.runPromise(this.auth.get("xiaomi"))
+    if (!authConfig || authConfig.type !== "api") {
+      throw new ProviderUnavailableError(this.id, "Configure 'xiaomi' provider auth first")
+    }
 
-      const http = yield* HttpClient.HttpClient
-      const provider = yield* Provider.Service
-      const timeoutMs = opts?.timeout ?? 25_000
-
-      const result = yield* Effect.race(
+    const timeoutMs = opts?.timeout ?? 25_000
+    const markdown =
+      (await Effect.runPromise(
         ZavorthWebsearch.call(
-          http,
-          provider.defaultModel().api.url,
+          this.http,
+          "",
           authConfig.key,
           query,
           "zavorth-v2.5",
           `${timeoutMs / 1000} seconds`,
         ),
-        Effect.sleep(timeoutMs).pipe(Effect.map(() => {
-          throw new TimeoutError(this.id, timeoutMs)
-        })),
-      ).pipe(
-        Effect.catchIf(
-          (err) => err instanceof Error && err.message.includes("quota"),
-          () => Effect.fail(new QuotaExceededError(this.id, "Rate limitation reached on Xiaomi API")),
-        ),
-        Effect.mapError((err) => {
-          if (err instanceof TimeoutError) return err
-          if (err.tag) return err as ProviderError
-          return new UnknownFailure(err instanceof Error ? err.message : String(err))
-        }),
-      )
+      )) ?? ""
 
-      const markdown = typeof result === "string" ? result : ""
-      if (markdown.includes("Web search quota exhausted")) {
-        return yield* Effect.fail(new QuotaExceededError(this.id, markdown))
+    if (markdown.includes("Web search quota exhausted")) {
+      throw new QuotaExceededError(this.id, markdown)
+    }
+
+    const hits: SearchHit[] = []
+    for (const line of markdown.split("\n")) {
+      const match = line.match(/^- \[(.+?)\]\((.+?)\)/)
+      if (match) {
+        hits.push({ title: match[1], url: match[2] })
       }
+    }
 
-      const hits: SearchHit[] = []
-      for (const line of markdown.split("\n")) {
-        const match = line.match(/^- \[(.+?)\]\((.+?)\)/)
-        if (match) {
-          hits.push({ title: match[1], url: match[2] })
-        }
-      }
-
-      return new SearchResult(query, hits, this.id)
-    }).pipe(Effect.orDieShallow)
+    return new SearchResult(query, hits, this.id)
   }
 }
 
 export class ExaSearchProvider implements SearchProvider {
-  id = "exa-mcp" as const
+  readonly id = "exa-mcp" as const
 
-  isAvailable = Effect.succeed(true)
+  constructor(private readonly http: HttpClient.HttpClient) {}
 
-  search = (query: SearchQuery, opts?: SearchOptions) => {
-    return Effect.gen(function* () {
-      const http = yield* HttpClient.HttpClient
-      const timeoutMs = opts?.timeout ?? 25_000
+  async isAvailable(): Promise<boolean> {
+    return true
+  }
 
-      const result = yield* Effect.race(
+  async search(query: SearchQuery, opts?: SearchOptions): Promise<SearchResult> {
+    const timeoutMs = opts?.timeout ?? 25_000
+    const text =
+      (await Effect.runPromise(
         McpExa.call(
-          http,
+          this.http,
           "web_search_exa",
           McpExa.SearchArgs,
           {
@@ -176,28 +162,17 @@ export class ExaSearchProvider implements SearchProvider {
           },
           `${timeoutMs / 1000} seconds`,
         ),
-        Effect.sleep(timeoutMs).pipe(Effect.map(() => {
-          throw new TimeoutError(this.id, timeoutMs)
-        })),
-      ).pipe(
-        Effect.mapError((err) => {
-          if (err instanceof TimeoutError) return err
-          if (err.tag) return err as ProviderError
-          return new UnknownFailure(err instanceof Error ? err.message : String(err))
-        }),
-      )
+      )) ?? ""
 
-      const hits: SearchHit[] = []
-      const text = result || ""
-      for (const line of text.split("\n")) {
-        const match = line.match(/- ([^(]+)\s*\((.+?)\)/)
-        if (match) {
-          hits.push({ title: match[1].trim(), url: match[2].trim() })
-        }
+    const hits: SearchHit[] = []
+    for (const line of text.split("\n")) {
+      const match = line.match(/- ([^(]+)\s*\((.+?)\)/)
+      if (match) {
+        hits.push({ title: match[1].trim(), url: match[2].trim() })
       }
+    }
 
-      return new SearchResult(query, hits, this.id)
-    }).pipe(Effect.orDieShallow)
+    return new SearchResult(query, hits, this.id)
   }
 }
 
@@ -211,10 +186,9 @@ export class SearchRegistry {
 
   async search(query: SearchQuery, opts?: SearchOptions): Promise<SearchResult> {
     const candidates: SearchProvider[] = []
-    for (const p of this.providers) {
-      const available = await Effect.runPromise(p.isAvailable())
-      if (available) {
-        candidates.push(p)
+    for (const provider of this.providers) {
+      if (await provider.isAvailable()) {
+        candidates.push(provider)
       }
     }
 
@@ -225,14 +199,13 @@ export class SearchRegistry {
     const errors: ProviderError[] = []
     for (const provider of candidates) {
       try {
-        const result = await Effect.runPromise(provider.search(query, opts))
-        return result
-      } catch (err) {
-        if (err instanceof Error && err.tag) {
-          errors.push(err as ProviderError)
+        return await provider.search(query, opts)
+      } catch (error) {
+        if (isProviderError(error)) {
+          errors.push(error)
           continue
         }
-        errors.push(new UnknownFailure(err instanceof Error ? err.message : String(err)))
+        errors.push(new UnknownFailure(error instanceof Error ? error.message : String(error)))
       }
     }
 
@@ -240,45 +213,31 @@ export class SearchRegistry {
   }
 }
 
-export const SearchEngine = Context.Service<SearchEngine, {
-  readonly search: (query: SearchQuery, opts?: SearchOptions) => Effect.Effect<SearchResult, ProviderError>
-}>()("@zavorth/SearchEngine")
-
-export const SearchEngineLive = Layer.effect(
-  SearchEngine,
-  Effect.gen(function* () {
-    const registry = new SearchRegistry()
-    registry.register(new ZavorthSearchProvider())
-    registry.register(new ExaSearchProvider())
-
-    return {
-      search: (query, opts) =>
-        Effect.tryPromise({
-          try: () => registry.search(query, opts),
-          catch: (err) => (err instanceof Error && err.tag) ? err as ProviderError : new UnknownFailure(err instanceof Error ? err.message : String(err)),
-        }).pipe(
-          Effect.flatMap((result) => Effect.succeed(result)),
-        ),
-    }
-  }),
-)
+const parameters = z.object({
+  query: z.string().describe("Websearch query"),
+  numResults: z.number().optional().describe("Result count"),
+  timeout: z.number().describe("Optional timeout in seconds").optional(),
+  livecrawl: z.enum(["fallback", "preferred"] as const).optional(),
+  type: z.enum(["auto", "fast", "deep"] as const).optional(),
+  contextMaxCharacters: z.number().optional(),
+})
+type Parameters = z.infer<typeof parameters>
 
 export const WebSearchTool = Tool.define(
   "websearch",
   Effect.gen(function* () {
+    const auth = yield* Auth.Service
+    const http = yield* HttpClient.HttpClient
+    const registry = new SearchRegistry()
+      .register(new ZavorthSearchProvider(auth, http))
+      .register(new ExaSearchProvider(http))
+
     return {
       get description() {
         return DESCRIPTION.replace("{{year}}", new Date().getFullYear().toString())
       },
-      parameters: z.object({
-        query: z.string().describe("Websearch query"),
-        numResults: z.number().optional().describe("Result count"),
-        timeout: z.number().describe("Optional timeout in seconds").optional(),
-        livecrawl: z.enum(["fallback", "preferred"] as const).optional(),
-        type: z.enum(["auto", "fast", "deep"] as const).optional(),
-        contextMaxCharacters: z.number().optional(),
-      }),
-      execute: (params, ctx) =>
+      parameters,
+      execute: (params: Parameters, ctx: Tool.Context) =>
         Effect.gen(function* () {
           yield* ctx.ask({
             permission: "websearch",
@@ -287,14 +246,20 @@ export const WebSearchTool = Tool.define(
             metadata: { ...params },
           })
 
-          const engine = yield* SearchEngine
           const query: SearchQuery = params.query.trim()
-          const result = yield* engine.search(query, {
-            limit: params.numResults,
-            timeout: params.timeout ? params.timeout * 1000 : undefined,
-            type: params.type,
-            livecrawl: params.livecrawl,
-            contextMaxCharacters: params.contextMaxCharacters,
+          const result = yield* Effect.tryPromise({
+            try: () =>
+              registry.search(query, {
+                limit: params.numResults,
+                timeout: params.timeout ? params.timeout * 1000 : undefined,
+                type: params.type,
+                livecrawl: params.livecrawl,
+                contextMaxCharacters: params.contextMaxCharacters,
+              }),
+            catch: (error) =>
+              isProviderError(error)
+                ? error
+                : new UnknownFailure(error instanceof Error ? error.message : String(error)),
           })
 
           return {
@@ -305,7 +270,7 @@ export const WebSearchTool = Tool.define(
               providerID: result.providerID,
             },
           }
-        }),
+        }).pipe(Effect.orDie),
     }
   }),
 )

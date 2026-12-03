@@ -73,6 +73,7 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'ProviderReplicateTool', toolName: 'zavorth_replicate' },
   { className: 'ProviderHuggingFaceTool', toolName: 'zavorth_huggingface' },
   { className: 'ZavorthProviderConnectTool', toolName: 'zavorth_provider_connect' },
+  { className: 'ProviderAuthorTool', toolName: 'provider_author' },
   { className: 'WebFirecrawlTool', toolName: 'zavorth_firecrawl' },
   { className: 'ImageGenFalTool', toolName: 'zavorth_fal' },
   { className: 'ImageGenComfyUITool', toolName: 'zavorth_comfyui' },

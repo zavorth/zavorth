@@ -34,6 +34,9 @@ describe('SandboxProcessRuntime Suite (Wave 9 / P8 / G3)', () => {
       egressGuard,
       traceService,
       spawnRunner: (() => mockProcess as unknown as ChildProcess) as never,
+      // The mock process never binds a socket; readiness is stubbed while the
+      // real default probe stays a fail-closed TCP connection in production.
+      probeServerReady: async () => true,
     });
   });
 

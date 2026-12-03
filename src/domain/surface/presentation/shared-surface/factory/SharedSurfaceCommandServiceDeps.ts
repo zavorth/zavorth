@@ -100,6 +100,12 @@ type PermissionKeyboardMarkup = {
 
 export type SharedSurfaceCommandServiceDeps = {
   runtimeDiagnostics: RuntimeDiagnosticsService;
+  /**
+   * Starts the 60s OAuth connection-token refresh loop. Long-running hosts
+   * (the gateway bootstrap) opt in explicitly; one-shot CLI builds and tests
+   * must not leave a timer running after their work is done.
+   */
+  startProactiveTokenRefresh?: boolean;
   supervisedRuntimeService?: SupervisedRuntimeService;
   autoRepairService?: AutoRepairService;
   zavorthBridgePreferenceStore?: ZavorthBridgePreferenceStore;

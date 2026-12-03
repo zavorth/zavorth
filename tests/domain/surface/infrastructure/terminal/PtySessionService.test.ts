@@ -43,7 +43,10 @@ describe('PtySessionService', () => {
 
   it('starts session calling node-pty spawn', async () => {
     const pty = nodePty;
-    (asPartial(service)).pendingSessionData.set('s2', { cwd: '.', shell: 'powershell.exe' });
+    // The service allowlists a different shell set per host; using the host
+    // shell keeps the test about spawning, not about the allowlist.
+    const shell = process.platform === 'win32' ? 'powershell.exe' : 'bash';
+    (asPartial(service)).pendingSessionData.set('s2', { cwd: '.', shell });
     
     // We mock HostPowerMode to true
     jest.spyOn(HostPowerModeService.getInstance(), 'isHostPowerModeEnabled').mockReturnValue(true);

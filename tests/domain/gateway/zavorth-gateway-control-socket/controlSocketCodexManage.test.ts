@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { GatewayCodexControlHandler } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketCodexManage.js';
 import { handleGatewayControlSocketMessage } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.js';
+import { createDeterministicPodcastAudioEngine } from '../../../helpers/deterministicPodcastAudioEngine.js';
 
 describe('GatewayCodexControlHandler', () => {
   let tempDir: string;
@@ -16,6 +17,7 @@ describe('GatewayCodexControlHandler', () => {
       dbPath: path.join(tempDir, 'vault.db'),
       allowPrivateUrls: false,
       requireLlmForArtifacts: false,
+      audioEngine: createDeterministicPodcastAudioEngine(),
       llmRunner: async (sys, userPrompt) => {
         if (sys.toLowerCase().includes('podcast') || userPrompt.toLowerCase().includes('turns')) {
           return JSON.stringify({

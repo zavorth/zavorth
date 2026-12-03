@@ -39,6 +39,10 @@ type CredentialChallenge = {
 
 const credentialChallenges = new Map<string, CredentialChallenge>();
 
+function isAbsoluteWorkspacePath(value: string): boolean {
+  return path.isAbsolute(value) || /^[a-zA-Z]:[\\/]/.test(value) || /^\\\\/.test(value);
+}
+
 export async function handleControlProviderHostRoutes(
   input: ZavorthControlRouteInput,
 ): Promise<boolean | null> {
@@ -315,7 +319,7 @@ export async function handleControlProviderHostRoutes(
         return true;
       }
 
-      if (workspaceId.includes('..') || path.isAbsolute(workspaceId)) {
+      if (workspaceId.includes('..') || isAbsoluteWorkspacePath(workspaceId)) {
         const auditLogger = new SecurityAuditLogger();
         auditLogger.logWorkspaceEvent({
           event: 'blocked_cross_workspace_config_access',
@@ -368,7 +372,7 @@ export async function handleControlProviderHostRoutes(
         return true;
       }
 
-      if (workspaceId.includes('..') || path.isAbsolute(workspaceId)) {
+      if (workspaceId.includes('..') || isAbsoluteWorkspacePath(workspaceId)) {
         const auditLogger = new SecurityAuditLogger();
         auditLogger.logWorkspaceEvent({
           event: 'blocked_cross_workspace_config_access',
@@ -417,7 +421,7 @@ export async function handleControlProviderHostRoutes(
         return true;
       }
 
-      if (workspaceId.includes('..') || path.isAbsolute(workspaceId)) {
+      if (workspaceId.includes('..') || isAbsoluteWorkspacePath(workspaceId)) {
         const auditLogger = new SecurityAuditLogger();
         auditLogger.logWorkspaceEvent({
           event: 'blocked_cross_workspace_config_access',
@@ -470,7 +474,7 @@ export async function handleControlProviderHostRoutes(
         return true;
       }
 
-      if (workspaceId.includes('..') || path.isAbsolute(workspaceId)) {
+      if (workspaceId.includes('..') || isAbsoluteWorkspacePath(workspaceId)) {
         const auditLogger = new SecurityAuditLogger();
         auditLogger.logWorkspaceEvent({
           event: 'blocked_cross_workspace_config_access',
@@ -516,7 +520,7 @@ export async function handleControlProviderHostRoutes(
         return true;
       }
 
-      if (workspaceId.includes('..') || path.isAbsolute(workspaceId)) {
+      if (workspaceId.includes('..') || isAbsoluteWorkspacePath(workspaceId)) {
         const auditLogger = new SecurityAuditLogger();
         auditLogger.logWorkspaceEvent({
           event: 'blocked_cross_workspace_config_access',
@@ -561,7 +565,7 @@ export async function handleControlProviderHostRoutes(
         return true;
       }
 
-      if (workspaceId.includes('..') || path.isAbsolute(workspaceId)) {
+      if (workspaceId.includes('..') || isAbsoluteWorkspacePath(workspaceId)) {
         const auditLogger = new SecurityAuditLogger();
         auditLogger.logWorkspaceEvent({
           event: 'blocked_cross_workspace_config_access',

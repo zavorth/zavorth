@@ -1,17 +1,45 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { ContextImageCompressor } from '../../../../../../src/domain/providers/infrastructure/llm/compression/ContextImageCompressor';
 import { registry } from '../../../../../../src/domain/providers/infrastructure/llm/compression/ImageTokenCostCalculator';
+import { DynamicModelCatalogService } from '../../../../../../src/domain/providers/catalog/DynamicModelCatalogService';
+import { writeModelCatalogCache } from '../../../../../../src/domain/providers/catalog/modelCatalogCacheEnvelope';
 import type { ChatMessage } from '../../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 describe('ContextImageCompressor', () => {
   let compressor: ContextImageCompressor;
+  let fixtureDir: string;
 
   beforeEach(() => {
     compressor = new ContextImageCompressor();
+    // Certified catalog models come from the on-disk catalog cache; seed a
+    // fixture so CI (no ~/.cache/zavorth/models.json) sees the same catalog.
+    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-compressor-catalog-'));
+    const cachePath = path.join(fixtureDir, 'models.json');
+    fs.writeFileSync(cachePath, writeModelCatalogCache({
+      anthropic: {
+        id: 'anthropic',
+        name: 'Anthropic',
+        models: {
+          'claude-fable-5': { id: 'claude-fable-5', name: 'Claude Fable 5' },
+        },
+      },
+    }), 'utf8');
+    jest.spyOn(DynamicModelCatalogService, 'getCachePaths').mockReturnValue([cachePath]);
+    DynamicModelCatalogService.invalidateCache();
+
     registry.registerProvider('claude-sonnet-4', {
       supportsImages: true,
       billing: { type: 'patch', patchSize: 28, longEdgeMax: 1568, tokenCap: 1568 },
       pageGeometry: { cols: 312, widthPx: 1568, heightPx: 728, linesPerPage: 90 },
     });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    DynamicModelCatalogService.invalidateCache();
+    fs.rmSync(fixtureDir, { recursive: true, force: true });
   });
 
   it('compresses large system message blocks for supported models', async () => {

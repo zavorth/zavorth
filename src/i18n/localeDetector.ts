@@ -25,6 +25,10 @@ export function normalizeLocale(input: string | null | undefined): string {
     .toLowerCase()
     .replaceAll('_', '-');
   if (!raw) return DEFAULT_LOCALE;
+  // `C`, `POSIX`, and `C.UTF-8` are process locales, not languages. Treating
+  // them as tags leaks host configuration into persisted preferences (for
+  // example "- **UI language:** c.utf-8" in USER.md on Linux CI).
+  if (/^(?:c|posix)(?:[.-].*)?$/.test(raw)) return DEFAULT_LOCALE;
 
   return resolveLocaleTag(raw) ?? raw;
 }

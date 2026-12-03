@@ -49,18 +49,18 @@ describe('SurfaceAgentContractService', () => {
     }
   });
 
-  it('C1: global kill switch disables agent-first everywhere', () => {
+  it('C1: legacy global kill switch is inert and agent-first stays on everywhere', () => {
     process.env.ZAVORTH_SURFACE_AGENT_FIRST = '0';
     for (const platform of ['telegram', 'desktop', 'control', 'cli']) {
       const routing = service.routeFreeText({ platform, rawText: 'hello' });
-      expect(routing.agentFirstEnabled).toBe(false);
-      expect(routing.kind).toBe('parse_only');
+      expect(routing.agentFirstEnabled).toBe(true);
+      expect(routing.kind).toBe('pass_to_agent');
     }
   });
 
-  it('C1: telegram-only kill does not disable desktop/cli', () => {
+  it('C1: legacy telegram-only kill is inert and does not disable any surface', () => {
     process.env.ZAVORTH_TELEGRAM_AGENT_FIRST = '0';
-    expect(service.routeFreeText({ platform: 'telegram', rawText: 'hi' }).kind).toBe('parse_only');
+    expect(service.routeFreeText({ platform: 'telegram', rawText: 'hi' }).kind).toBe('pass_to_agent');
     expect(service.routeFreeText({ platform: 'desktop', rawText: 'hi' }).kind).toBe('pass_to_agent');
     expect(service.routeFreeText({ platform: 'cli', rawText: 'hi' }).kind).toBe('pass_to_agent');
   });

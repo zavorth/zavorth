@@ -14,10 +14,7 @@
       "@test/*": ["./test/*"],
       "@zavorth/plugin/tui": ["../plugin/src/tui.ts"],
       "@zavorth/plugin": ["../plugin/src/index.ts"],
-      "@zavorth/shared/*": ["../shared/src/*"],
-      "@zavorth/domain/*": ["../../../src/domain/*"],
-      "@zavorth/application/*": ["../../../src/application/*"],
-      "@zavorth/contracts/*": ["../../../src/contracts/*"]
+      "@zavorth/shared/*": ["../shared/src/*"]
     },
     "plugins": [
       {

@@ -454,6 +454,7 @@ export function buildSharedSurfaceCommandServiceComposition(
   return buildSharedSurfaceCommandServiceAssembly(
     {
       runtimeDiagnostics: deps.runtimeDiagnostics,
+      startProactiveTokenRefresh: deps.startProactiveTokenRefresh,
       parser,
       supervisedRuntimeService,
       autoRepairService,

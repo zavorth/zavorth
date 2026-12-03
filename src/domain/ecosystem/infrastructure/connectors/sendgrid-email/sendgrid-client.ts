@@ -22,7 +22,6 @@ interface SendGridConfig {
 }
 
 class SendGridEmailClient {
-  private sgMail: any = null;
   private config: SendGridConfig;
   private _isHealthy = true;
   private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
@@ -63,13 +62,43 @@ class SendGridEmailClient {
     };
   }
 
-  private async getClient() {
-    if (!this.sgMail) {
-      const sgMail = await import('@sendgrid/mail');
-      sgMail.setApiKey(this.config.apiKey);
-      this.sgMail = sgMail;
+  private async sendMail(body: unknown): Promise<{ messageId: string | null; statusCode: number }> {
+    const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.config.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      throw new Error(`SendGrid API error: ${response.status}${detail ? ` - ${detail.slice(0, 200)}` : ''}`);
     }
-    return this.sgMail;
+    return { messageId: response.headers.get('x-message-id'), statusCode: response.status };
+  }
+
+  private normalizeRecipients(to: unknown): Array<{ email: string; name?: string }> {
+    const list = Array.isArray(to) ? to : [to];
+    return list.map((entry) => {
+      if (typeof entry === 'string') return { email: entry };
+      const record = entry as { email?: string; name?: string };
+      const recipient: { email: string; name?: string } = { email: String(record?.email ?? '') };
+      if (record?.name) recipient.name = record.name;
+      return recipient;
+    });
+  }
+
+  private buildMessage(payload: any): Record<string, unknown> {
+    const content: Array<{ type: string; value: string }> = [];
+    if (payload.text) content.push({ type: 'text/plain', value: String(payload.text) });
+    if (payload.html) content.push({ type: 'text/html', value: String(payload.html) });
+    return {
+      personalizations: [{ to: this.normalizeRecipients(payload.to) }],
+      from: { email: payload.fromEmail ?? this.config.fromEmail, name: payload.fromName ?? this.config.fromName },
+      subject: payload.subject,
+      ...(content.length > 0 ? { content } : {}),
+      ...(payload.customArgs ? { custom_args: payload.customArgs } : {}),
+      ...(payload.categories ? { categories: payload.categories } : {}),
+      ...(payload.ipPoolName ? { ip_pool_name: payload.ipPoolName } : {}),
+    };
   }
 
   async validate(action: any): Promise<any> {
@@ -113,7 +142,6 @@ class SendGridEmailClient {
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
-      const sgMail = await this.getClient();
       let result: any;
 
       switch (action.actionKind) {
@@ -221,45 +249,24 @@ class SendGridEmailClient {
   }
 
   private async sendEmail(payload: any): Promise<any> {
-    const sgMail = await this.getClient();
-    const msg = {
-      to: payload.to,
-      from: { email: payload.fromEmail ?? this.config.fromEmail, name: payload.fromName ?? this.config.fromName },
-      subject: payload.subject,
-      text: payload.text,
-      html: payload.html,
-      customArgs: payload.customArgs,
-      categories: payload.categories,
-      ipPoolName: payload.ipPoolName,
-    };
-    const response = await this.sgMail.send(msg);
-    return { messageId: response[0].headers['x-message-id'], statusCode: response[0].statusCode };
+    return await this.sendMail(this.buildMessage(payload));
   }
 
   private async sendTemplate(payload: any): Promise<any> {
-    const sgMail = await this.getClient();
-    const msg = {
-      to: payload.to,
+    return await this.sendMail({
+      personalizations: [{
+        to: this.normalizeRecipients(payload.to),
+        dynamic_template_data: payload.dynamicTemplateData,
+      }],
       from: { email: payload.fromEmail ?? this.config.fromEmail, name: payload.fromName ?? this.config.fromName },
-      templateId: payload.templateId,
-      dynamicTemplateData: payload.dynamicTemplateData,
-    };
-    const response = await this.sgMail.send(msg);
-    return { messageId: response[0].headers['x-message-id'], statusCode: response[0].statusCode };
+      template_id: payload.templateId,
+    });
   }
 
   private async sendBatch(payload: any): Promise<any> {
-    const sgMail = await this.getClient();
-    const messages = payload.messages.map((msg: any) => ({
-      to: msg.to,
-      from: { email: msg.fromEmail ?? this.config.fromEmail, name: msg.fromName ?? this.config.fromName },
-      subject: msg.subject,
-      text: msg.text,
-      html: msg.html,
-      customArgs: msg.customArgs,
-    }));
-    const response = await this.sgMail.send(messages);
-    return { sent: response.length, results: response.map((r: any) => ({ messageId: r.headers['x-message-id'], statusCode: r.statusCode })) };
+    const messages = payload.messages.map((msg: any) => this.buildMessage(msg));
+    const result = await this.sendMail(messages);
+    return { sent: messages.length, results: messages.map(() => result) };
   }
 
   private async addToSuppressionList(email: string): Promise<void> {

@@ -431,7 +431,7 @@ export function buildSharedSurfaceCommandServiceAssembly(
     },
   });
 
-  if (!activeProactiveRefreshService) {
+  if (deps.startProactiveTokenRefresh === true && !activeProactiveRefreshService) {
     activeProactiveRefreshService = new ConnectionTokenRefreshService({ resolver });
     activeProactiveRefreshService.startProactiveRefreshLoop(60000);
   }

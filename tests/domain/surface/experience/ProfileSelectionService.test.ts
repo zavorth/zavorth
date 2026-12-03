@@ -2,11 +2,15 @@ import path from 'node:path';
 import { ProfileManifestService } from '../../../../src/domain/workspace/application/ProfileManifestService.js';
 import { ProfileSelectionService } from '../../../../src/domain/surface/experience/ProfileSelectionService';
 
+// Anchored on the test file, not the process cwd: grouped CI workers may run
+// this suite after another file that changes the working directory.
+const PROFILE_MANIFEST_DIR = path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests');
+
 
 describe('ProfileSelectionService', () => {
   it('projects profile choices for the active surface', () => {
     const profiles = new ProfileManifestService({
-      profileDir: path.join(process.cwd(), 'config', 'profile-manifests'),
+      profileDir: PROFILE_MANIFEST_DIR,
     }).compileAll();
 
     const selection = new ProfileSelectionService().build({
@@ -38,7 +42,7 @@ describe('ProfileSelectionService', () => {
 
   it('warns when a requested profile is not intended for the current surface', () => {
     const profiles = new ProfileManifestService({
-      profileDir: path.join(process.cwd(), 'config', 'profile-manifests'),
+      profileDir: PROFILE_MANIFEST_DIR,
     }).compileAll();
 
     const selection = new ProfileSelectionService().build({

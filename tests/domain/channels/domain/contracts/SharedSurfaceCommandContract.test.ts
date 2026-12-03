@@ -32,6 +32,7 @@ describe('SharedSurfaceCommandContract', () => {
       'help',
       'commands',
       'selfmod',
+      'provider-author',
       'status',
       'changes',
       'reload',

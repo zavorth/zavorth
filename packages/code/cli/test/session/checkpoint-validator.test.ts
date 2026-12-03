@@ -138,20 +138,20 @@ describe("validateMemory", () => {
 })
 
 describe("validateProgress", () => {
-  test("concrete Next passes", () => {
+  test("concrete Next passes", async () => {
     const body = `## ckpt #5\n- Next: implement parseDecl(line 181)\n`
-    expect(validateProgress(body, "progress.md")).toEqual([])
+    expect(await validateProgress(body, "progress.md")).toEqual([])
   })
 
-  test("Next: continue warns", () => {
+  test("Next: continue warns", async () => {
     const body = `## ckpt #5\n- Next: continue\n`
-    const v = validateProgress(body, "progress.md")
+    const v = await validateProgress(body, "progress.md")
     expect(v).toContainEqual(expect.objectContaining({ rule: "next-filler", severity: "warn" }))
   })
 
-  test("Next: keep going warns", () => {
+  test("Next: keep going warns", async () => {
     const body = `## ckpt #5\n- Next: keep going\n`
-    const v = validateProgress(body, "progress.md")
+    const v = await validateProgress(body, "progress.md")
     expect(v).toContainEqual(expect.objectContaining({ rule: "next-filler", severity: "warn" }))
   })
 })

@@ -41,6 +41,12 @@ export interface SandboxProcessRuntimeOptions {
   traceService?: GlassBoxTraceService;
   portHuntingService?: SandboxPortHuntingService;
   spawnRunner?: typeof spawn;
+  /**
+   * Overrides the TCP readiness probe used after spawning a served process.
+   * Defaults to a real connection attempt; tests that inject a fake process
+   * runner provide their own probe instead of waiting for a port nobody binds.
+   */
+  probeServerReady?: (port: number, host: string) => Promise<boolean>;
   now?: () => number;
 }
 
@@ -87,6 +93,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
    * passing arbitrary code through cmd.exe would change its quoting.
    */
   private readonly serveSpawnRunner: CommandSpawnImpl;
+  private readonly probeServerReady: (port: number, host: string) => Promise<boolean>;
   private readonly now: () => number;
   private readonly isCustomSpawnRunner: boolean;
   private readonly activeServers = new Map<string, ActiveServerEntry>();
@@ -101,6 +108,8 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     this.spawnRunner = options.spawnRunner || spawn;
     this.serveSpawnRunner = options.spawnRunner || spawnCommand;
     this.isCustomSpawnRunner = Boolean(options.spawnRunner);
+    this.probeServerReady = options.probeServerReady
+      || ((port, host) => this.isPortAcceptingConnections(port, host));
     this.now = options.now || (() => Date.now());
   }
 
@@ -289,6 +298,9 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
           PORT: String(targetPort),
           HOST: '127.0.0.1',
         },
+        // POSIX gets its own process group so teardown can kill the whole
+        // package-manager tree (npm -> sh -> node). Windows uses taskkill /T.
+        detached: process.platform !== 'win32',
         stdio: ['ignore', 'pipe', 'pipe'],
       });
 
@@ -558,22 +570,38 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
       child.once('exit', onExit);
       child.once('error', onError);
 
-      const attempt = (): void => {
+      const attempt = async (): Promise<void> => {
         if (settled) return;
-        const socket = net.connect({ port, host });
-        socket.once('connect', () => {
-          socket.destroy();
+        const ready = await this.probeServerReady(port, host).catch(() => false);
+        if (settled) return;
+        if (ready) {
           settle();
-        });
-        socket.once('error', () => {
-          socket.destroy();
-          if (!settled) {
-            retryTimer = setTimeout(attempt, 100);
-          }
-        });
+          return;
+        }
+        retryTimer = setTimeout(() => {
+          void attempt();
+        }, 100);
       };
 
-      attempt();
+      void attempt();
+    });
+  }
+
+  /** Single TCP readiness probe with its own bound, so a hung connect cannot
+   *  outlive the readiness deadline. */
+  private isPortAcceptingConnections(port: number, host: string): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      let finished = false;
+      const socket = net.connect({ port, host });
+      const done = (ready: boolean): void => {
+        if (finished) return;
+        finished = true;
+        socket.destroy();
+        resolve(ready);
+      };
+      socket.once('connect', () => done(true));
+      socket.once('error', () => done(false));
+      socket.setTimeout(1_000, () => done(false));
     });
   }
 

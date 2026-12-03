@@ -1,17 +1,47 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   registry,
   estimateTextTokens,
   estimateImageTokens,
   shouldCompressToImage,
 } from '../../../../../../src/domain/providers/infrastructure/llm/compression/ImageTokenCostCalculator';
+import { DynamicModelCatalogService } from '../../../../../../src/domain/providers/catalog/DynamicModelCatalogService';
+import { writeModelCatalogCache } from '../../../../../../src/domain/providers/catalog/modelCatalogCacheEnvelope';
 
 describe('ImageTokenCostCalculator', () => {
+  let fixtureDir: string;
+
   beforeEach(() => {
+    // The catalog is the single source of truth and a fresh CI host has no
+    // ~/.cache/zavorth/models.json. Ship a fixture cache so the certification
+    // merge is exercised instead of depending on the developer machine.
+    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-compression-catalog-'));
+    const cachePath = path.join(fixtureDir, 'models.json');
+    fs.writeFileSync(cachePath, writeModelCatalogCache({
+      anthropic: {
+        id: 'anthropic',
+        name: 'Anthropic',
+        models: {
+          'claude-fable-5': { id: 'claude-fable-5', name: 'Claude Fable 5' },
+        },
+      },
+    }), 'utf8');
+    jest.spyOn(DynamicModelCatalogService, 'getCachePaths').mockReturnValue([cachePath]);
+    DynamicModelCatalogService.invalidateCache();
+
     registry.registerProvider('custom-certified-claude', {
       supportsImages: true,
       billing: { type: 'patch', patchSize: 28, longEdgeMax: 1568, tokenCap: 1568 },
       pageGeometry: { cols: 312, widthPx: 1568, heightPx: 728, linesPerPage: 90 },
     });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    DynamicModelCatalogService.invalidateCache();
+    fs.rmSync(fixtureDir, { recursive: true, force: true });
   });
 
   it('detects catalog models with certified image compression (claude-fable-5)', () => {

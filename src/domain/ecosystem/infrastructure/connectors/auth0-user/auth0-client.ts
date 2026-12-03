@@ -22,14 +22,7 @@ interface Auth0Config {
   audience?: string;
 }
 
-interface Auth0Token {
-  access_token: string;
-  expires_in: number;
-  token_type: 'Bearer';
-}
-
 class Auth0UserClient {
-  private auth0: any = null;
   private config: Auth0Config;
   private token: string | null = null;
   private tokenExpiry: number = 0;
@@ -115,16 +108,6 @@ class Auth0UserClient {
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
-      if (!this.auth0) {
-        const { ManagementClient } = await import('auth0');
-        this.auth0 = new ManagementClient({
-          domain: this.config.domain,
-          clientId: this.config.clientId,
-          clientSecret: this.config.clientSecret,
-          scope: 'read:users update:users delete:users create:users read:roles',
-        });
-      }
-
       let result: any;
 
       switch (action.actionKind) {
@@ -279,7 +262,6 @@ class Auth0UserClient {
   }
 
   private async createUser(payload: any): Promise<any> {
-    const token = await this.getAccessToken();
     const response = await fetch(`https://${this.config.domain}/api/v2/users`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await this.getAccessToken()}`, 'Content-Type': 'application/json' },
@@ -298,7 +280,6 @@ class Auth0UserClient {
   }
 
   private async updateUser(payload: any): Promise<any> {
-    const token = await this.getAccessToken();
     const response = await fetch(`https://${this.config.domain}/api/v2/users/${payload.userId}`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${await this.getAccessToken()}`, 'Content-Type': 'application/json' },
@@ -351,7 +332,6 @@ class Auth0UserClient {
   }
 
   private async passwordReset(payload: any): Promise<any> {
-    const token = await this.getAccessToken();
     const response = await fetch(`https://${this.config.domain}/api/v2/jobs/password-change`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await this.getAccessToken()}`, 'Content-Type': 'application/json' },

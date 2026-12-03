@@ -35,17 +35,26 @@ export class ElectronDesktopLauncherAdapter implements IDesktopLauncherPort {
   ) => ChildProcess;
 
   public constructor(dependencies: DesktopLauncherAdapterDependencies = {}) {
-    this.projectRoot = path.resolve(dependencies.projectRoot || process.cwd());
     this.platform = dependencies.platform || process.platform;
+    this.projectRoot = this.pathApi.resolve(dependencies.projectRoot || process.cwd());
     this.env = dependencies.env || process.env;
     this.fileExists = dependencies.fsExistsSync || fs.existsSync;
     this.spawnProcess = dependencies.spawnProcess || (spawn as unknown as ElectronDesktopLauncherAdapter['spawnProcess']);
   }
 
+  /**
+   * Path semantics follow the target platform, not the host. A Windows
+   * launcher must build and compare Windows paths even when the process runs
+   * on another OS (tests and remote control planes rely on this seam).
+   */
+  private get pathApi(): typeof path.win32 {
+    return this.platform === 'win32' ? path.win32 : path.posix;
+  }
+
   public async locateDesktopBinary(): Promise<string | null> {
     const explicitPath = this.env.ZAVORTH_DESKTOP_PATH;
     if (explicitPath && this.fileExists(explicitPath)) {
-      return path.resolve(explicitPath);
+      return this.pathApi.resolve(explicitPath);
     }
 
     const candidatePaths: string[] = [];
@@ -56,34 +65,34 @@ export class ElectronDesktopLauncherAdapter implements IDesktopLauncherPort {
       const programFilesX86 = this.env['ProgramFiles(x86)'] || '';
 
       if (localAppData) {
-        candidatePaths.push(path.join(localAppData, 'Programs', 'Zavorth', 'Zavorth.exe'));
-        candidatePaths.push(path.join(localAppData, 'Programs', 'zavorth', 'Zavorth.exe'));
+        candidatePaths.push(this.pathApi.join(localAppData, 'Programs', 'Zavorth', 'Zavorth.exe'));
+        candidatePaths.push(this.pathApi.join(localAppData, 'Programs', 'zavorth', 'Zavorth.exe'));
       }
       if (programFiles) {
-        candidatePaths.push(path.join(programFiles, 'Zavorth', 'Zavorth.exe'));
+        candidatePaths.push(this.pathApi.join(programFiles, 'Zavorth', 'Zavorth.exe'));
       }
       if (programFilesX86) {
-        candidatePaths.push(path.join(programFilesX86, 'Zavorth', 'Zavorth.exe'));
+        candidatePaths.push(this.pathApi.join(programFilesX86, 'Zavorth', 'Zavorth.exe'));
       }
 
-      candidatePaths.push(path.join(this.projectRoot, 'apps', 'zavorth-desktop', 'release', 'win-unpacked', 'Zavorth.exe'));
-      candidatePaths.push(path.join(this.projectRoot, 'desktop', 'Zavorth.exe'));
+      candidatePaths.push(this.pathApi.join(this.projectRoot, 'apps', 'zavorth-desktop', 'release', 'win-unpacked', 'Zavorth.exe'));
+      candidatePaths.push(this.pathApi.join(this.projectRoot, 'desktop', 'Zavorth.exe'));
     } else if (this.platform === 'darwin') {
       const home = this.env.HOME || '';
       candidatePaths.push('/Applications/Zavorth.app/Contents/MacOS/Zavorth');
       if (home) {
-        candidatePaths.push(path.join(home, 'Applications', 'Zavorth.app', 'Contents', 'MacOS', 'Zavorth'));
+        candidatePaths.push(this.pathApi.join(home, 'Applications', 'Zavorth.app', 'Contents', 'MacOS', 'Zavorth'));
       }
-      candidatePaths.push(path.join(this.projectRoot, 'apps', 'zavorth-desktop', 'release', 'mac', 'Zavorth.app', 'Contents', 'MacOS', 'Zavorth'));
+      candidatePaths.push(this.pathApi.join(this.projectRoot, 'apps', 'zavorth-desktop', 'release', 'mac', 'Zavorth.app', 'Contents', 'MacOS', 'Zavorth'));
     } else {
       candidatePaths.push('/usr/bin/zavorth-desktop');
       candidatePaths.push('/usr/local/bin/zavorth-desktop');
-      candidatePaths.push(path.join(this.projectRoot, 'apps', 'zavorth-desktop', 'release', 'linux-unpacked', 'zavorth'));
+      candidatePaths.push(this.pathApi.join(this.projectRoot, 'apps', 'zavorth-desktop', 'release', 'linux-unpacked', 'zavorth'));
     }
 
     for (const candidate of candidatePaths) {
       if (this.fileExists(candidate)) {
-        return path.resolve(candidate);
+        return this.pathApi.resolve(candidate);
       }
     }
 
@@ -91,7 +100,7 @@ export class ElectronDesktopLauncherAdapter implements IDesktopLauncherPort {
   }
 
   public async isDevelopmentAvailable(): Promise<boolean> {
-    const desktopPkgPath = path.join(this.projectRoot, 'apps', 'zavorth-desktop', 'package.json');
+    const desktopPkgPath = this.pathApi.join(this.projectRoot, 'apps', 'zavorth-desktop', 'package.json');
     return this.fileExists(desktopPkgPath);
   }
 
@@ -115,7 +124,7 @@ export class ElectronDesktopLauncherAdapter implements IDesktopLauncherPort {
         detached: isDetached,
         stdio: isDetached ? 'ignore' : 'inherit',
         windowsHide: false,
-        cwd: options.workingDirectory || path.dirname(binaryPath),
+        cwd: options.workingDirectory || this.pathApi.dirname(binaryPath),
       });
 
       if (isDetached && child.unref) {
@@ -141,7 +150,7 @@ export class ElectronDesktopLauncherAdapter implements IDesktopLauncherPort {
   }
 
   private async launchDevelopment(options: DesktopLaunchOptions): Promise<DesktopLaunchResult> {
-    const desktopDir = path.join(this.projectRoot, 'apps', 'zavorth-desktop');
+    const desktopDir = this.pathApi.join(this.projectRoot, 'apps', 'zavorth-desktop');
     const isWindows = this.platform === 'win32';
     const npmCmd = isWindows ? 'npm.cmd' : 'npm';
 

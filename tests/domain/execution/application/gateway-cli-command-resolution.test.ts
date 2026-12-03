@@ -32,7 +32,10 @@ describe('isCommandResolvable', () => {
   });
 
   it('resolves a bare command name through PATH with PATHEXT on Windows', () => {
-    writeTool('agent.cmd');
+    // PATHEXT candidates are uppercase. Windows filesystems are
+    // case-insensitive, so the fixture must carry the canonical extension for
+    // the lookup to be meaningful on case-sensitive CI hosts.
+    writeTool('agent.CMD');
     const env = { PATH: tmpDir, PATHEXT: '.COM;.EXE;.BAT;.CMD' };
     expect(isCommandResolvable('agent', env, 'win32', fs.existsSync)).toBe(true);
     expect(isCommandResolvable('absent', env, 'win32', fs.existsSync)).toBe(false);

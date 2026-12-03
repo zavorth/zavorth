@@ -6,7 +6,7 @@ import { DeviceCapabilityPolicy } from '../../../src/domain/nodes/policy/DeviceC
 
 describe('DeviceCapabilityPolicy', () => {
   const tempDirs: string[] = [];
-  const originalCwd = path.resolve(__dirname, '../../');
+  const originalCwd = path.resolve(__dirname, '../../../');
 
   afterEach(() => {
     process.chdir(originalCwd);

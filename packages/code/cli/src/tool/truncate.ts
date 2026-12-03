@@ -93,7 +93,9 @@ export const layer = Layer.effect(
       if (direction === "head+tail") {
         // Check if the last TAIL_SCAN_CHARS contain errors using LLM classifier
         const tailScan = text.length > TAIL_SCAN_CHARS ? text.slice(-TAIL_SCAN_CHARS) : text
-        const hasErrors = yield* Effect.tryPromise(() => LlmClassifier.hasErrors(tailScan))
+        const hasErrors = yield* Effect.tryPromise(() => LlmClassifier.hasErrors(tailScan)).pipe(
+          Effect.orElseSucceed(() => false),
+        )
 
         if (hasErrors) {
           // Allocate 70% of budget to head, 30% to tail

@@ -47,6 +47,10 @@ export class RuntimeLauncherInstallService {
     scriptPath: string;
     powershellPath: string;
   } {
+    // The install command targets the configured platform, not the host: the
+    // PowerShell script and executable are Windows paths even when this
+    // service is inspected from another OS.
+    const pathApi = this.platform === 'win32' ? path.win32 : path.posix;
     const scriptFile = mode === 'startup'
       ? 'install-windows-startup.ps1'
       : 'install-windows-launcher.ps1';
@@ -54,8 +58,8 @@ export class RuntimeLauncherInstallService {
       command: mode === 'startup'
         ? 'npm run launcher:startup:install'
         : 'npm run launcher:install',
-      scriptPath: path.join(this.projectRoot, 'scripts', scriptFile),
-      powershellPath: path.join(this.systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      scriptPath: pathApi.join(this.projectRoot, 'scripts', scriptFile),
+      powershellPath: pathApi.join(this.systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
     };
   }
 

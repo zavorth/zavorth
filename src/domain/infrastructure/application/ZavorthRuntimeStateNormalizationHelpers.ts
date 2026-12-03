@@ -296,6 +296,12 @@ export function normalizeConnectedModelIds(value: unknown, selectedModelId?: str
 export function safeResolve(value: unknown): string | null {
   const text = clean(value);
   if (!text || /[\0\r\n]/.test(text)) return null;
+  // A Windows absolute path is foreign on a POSIX host. Resolving it against
+  // the process cwd would fabricate a path inside the checkout, so the
+  // original notation is kept: it is already absolute in its own path style.
+  if (process.platform !== 'win32' && /^[a-zA-Z]:[\\/]/.test(text)) {
+    return text;
+  }
   return path.resolve(text);
 }
 

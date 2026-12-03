@@ -713,6 +713,26 @@ export class ZavorthSpeculativeAutonomyService {
     const copyStats = provisioned.copyStats;
     this.attemptIsolation.set(attemptId, provisioned.backend);
 
+    // Symlink safety is decided against the original workspace, before any
+    // write: a target that crosses a symlink must report that reason even when
+    // the write content itself would be refused for another cause.
+    const unsafeOriginalPath = [
+      ...input.candidate.writes.map((write) => write.path),
+      ...input.candidate.patches.map((patch) => patch.path),
+    ]
+      .map((relativePath) => this.findUnsafeOriginalPath(input.workspaceRoot, relativePath))
+      .find((entry): entry is string => Boolean(entry));
+    if (unsafeOriginalPath) {
+      return this.blockedAttempt({
+        id: input.id,
+        workspaceRoot: input.workspaceRoot,
+        round: input.round,
+        reason: `Speculative change blocked because the original target crosses a symlink: ${unsafeOriginalPath}.`,
+        sandboxWorkspace,
+        sandboxBackend,
+      });
+    }
+
     const touchedFiles: string[] = [];
     for (const write of input.candidate.writes) {
       const result = this.applyWrite({ sandboxWorkspace, write });
@@ -732,19 +752,6 @@ export class ZavorthSpeculativeAutonomyService {
     }
 
     const uniqueTouchedFiles = Array.from(new Set(touchedFiles)).sort();
-    const unsafeOriginalPath = uniqueTouchedFiles
-      .map((relativePath) => this.findUnsafeOriginalPath(input.workspaceRoot, relativePath))
-      .find((entry): entry is string => Boolean(entry));
-    if (unsafeOriginalPath) {
-      return this.blockedAttempt({
-        id: input.id,
-        workspaceRoot: input.workspaceRoot,
-        round: input.round,
-        reason: `Speculative change blocked because the original target crosses a symlink: ${unsafeOriginalPath}.`,
-        sandboxWorkspace,
-        sandboxBackend,
-      });
-    }
 
     const astGraph = this.buildAstContextGraph({
       workspaceRoot: sandboxWorkspace,

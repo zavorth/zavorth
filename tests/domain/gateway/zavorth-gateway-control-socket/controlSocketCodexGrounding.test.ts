@@ -7,6 +7,7 @@ import { config } from '../../../../src/shared/config/index.js';
 import { ProviderFactory } from '../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import * as sanitizedFetchMod from '../../../../src/domain/security/SanitizedProviderFetch.js';
 import { GatewayCodexControlHandler } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketCodexManage.js';
+import { createDeterministicPodcastAudioEngine } from '../../../helpers/deterministicPodcastAudioEngine.js';
 
 jest.setTimeout(120_000);
 
@@ -44,6 +45,7 @@ describe('MNEMOS Codex Grounding, Citations, All Artifacts & Reopen Persistence'
       storageDir,
       dbPath,
       requireLlmForArtifacts: true,
+      audioEngine: createDeterministicPodcastAudioEngine(),
       llmRunner: async (sys, userPrompt) => {
         if (sys.toLowerCase().includes('podcast') || userPrompt.toLowerCase().includes('turns')) {
           return JSON.stringify({

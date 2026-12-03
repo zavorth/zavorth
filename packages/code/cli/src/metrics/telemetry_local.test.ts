@@ -1,8 +1,9 @@
-import { describe, it, expect } from "vitest"
+import { describe, expect, it } from "bun:test"
+import { persistLocalMetrics } from "./telemetry_local"
 
 describe("persistLocalMetrics", () => {
-  it("should be defined as an effect generator", () => {
-    // The existence of this test ensures the module compiles
-    expect(true).toBe(true)
+  it("exposes the metrics subscriber as an effect", () => {
+    expect(persistLocalMetrics).toBeDefined()
+    expect(typeof persistLocalMetrics).toBe("object")
   })
 })

@@ -9,6 +9,7 @@ import { CodexFacade } from '../../memory/codex/CodexFacade.js';
 import {
   AudioSynthesisUnavailableError,
   detectAudioContainerMime,
+  type IPodcastAudioEngine,
 } from '../../memory/codex/domain/PodcastAudioSynthesizer.js';
 import { CasFileStore, type ICasFileStore } from '../../memory/codex/infrastructure/CasFileStore.js';
 import { SqliteCodexDb, type ISqliteCodexDb } from '../../memory/codex/infrastructure/SqliteCodexDb.js';
@@ -146,6 +147,12 @@ export interface GatewayCodexControlDeps {
   readonly allowPrivateUrls?: boolean;
   readonly requireLlmForArtifacts?: boolean;
   readonly sendEvent?: (type: string, payload: unknown) => void;
+  /**
+   * Audio renderer used by podcast artifacts. Production leaves it unset so
+   * the Codex domain picks the configured TTS provider; tests inject a
+   * deterministic WAV engine instead of depending on host speech support.
+   */
+  readonly audioEngine?: IPodcastAudioEngine;
 }
 
 type HandlerOutcome =
@@ -356,6 +363,7 @@ export class GatewayCodexControlHandler {
         dbPath: resolvedDbPath,
         casStore: this.casStore,
         db: this.db,
+        audioEngine: deps.audioEngine,
       });
       this.ownsFacade = true;
     }
