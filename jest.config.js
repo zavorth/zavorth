@@ -11,6 +11,9 @@ module.exports = {
     '/dist/',
     '/data/vendor-worktrees/',
     '/third_party/',
+    // Vitest-only suites shipped inside the standalone Next.js gateway app.
+    // They target legacy app internals and are not part of the Jest harness.
+    '/src/ai-gateway/.*/__tests__/',
     // Retired HubNativeShell architecture; its replacement is covered by the current desktop shell tests.
     '/tests/apps/zavorth-desktop/(DesktopProductReadyCockpit|DesktopLegacyShellArchitecture|DesktopChatReferenceAndContextualPreview|DesktopNewChatAndConversationSurface)\\.test\\.ts$',
     // Historical product-contract snapshots that predate the English hub/shell rewrite.
