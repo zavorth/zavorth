@@ -2,4 +2,9 @@
 
 ## Domain profile
 
-? **Primary domain:** general
+- **Primary domain:** general
+- **Secondary domains:** software engineering, product operations
+
+Record the domain vocabulary, constraints, and reference material that should be
+loaded only when a task requires specialized context. Keep this file focused on
+domain knowledge; identity, tone, and user facts belong in their own files.

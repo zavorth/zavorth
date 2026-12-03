@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { SkillWorkshopBridgeService } from '../../../src/domain/skills/application/SkillWorkshopBridgeService.js';
+import { SkillWorkshopBridgeService } from '../../../src/domain/ecosystem/skills/application/SkillWorkshopBridgeService.js';
 import type { ISandboxRuntime, SandboxRequest, SandboxResult } from '../../../src/domain/shared/ports/executionPorts.js';
 
 describe('SkillWorkshopBridgeService real sandbox execution & human approval staging', () => {

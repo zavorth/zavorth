@@ -11,7 +11,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 const NOW = new Date('2026-05-10T12:00:00.000Z');
-const REPO_ROOT = path.resolve(__dirname, '../../');
+const REPO_ROOT = path.resolve(__dirname, '../../../');
 
 describe('ZavorthMaturityService', () => {
   it('builds a daily-use-ready maturity snapshot while keeping live production honest', () => {

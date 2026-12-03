@@ -31,7 +31,7 @@ import {
   gateMissionCompletionWithQualityGates,
   evaluateQualityGateOutcomes,
 } from '../../src/domain/execution/application/AgentMissionCompletionGate.js';
-import { SkillWorkshopBridgeService } from '../../src/domain/skills/application/SkillWorkshopBridgeService.js';
+import { SkillWorkshopBridgeService } from '../../src/domain/ecosystem/skills/application/SkillWorkshopBridgeService.js';
 import {
   WindowsAclSandboxRuntime,
   WindowsAclDoctor,

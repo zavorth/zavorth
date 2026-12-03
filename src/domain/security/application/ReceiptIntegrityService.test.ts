@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import { attachReceiptIntegrity, verifyReceiptIntegrity } from '../../governance/infrastructure/attestation/ReceiptIntegrityService.js';
 
 const receipt = {
