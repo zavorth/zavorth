@@ -38,6 +38,12 @@ export class FileDeliveryRequestParser {
     if (quoted?.[1]) return quoted[1].trim();
     const drivePath = rawRequest.match(/[a-zA-Z]:(?:[\\/][^\n\r]+)+/);
     if (drivePath?.[0]) return drivePath[0].trim().replace(/[.,;:!...]+$/, '');
+    // POSIX absolute paths (e.g. /home/user/file.pdf) must be detected on
+    // every host, not only when the request happens to run on POSIX. Require
+    // at least two segments and a leading whitespace boundary so slash
+    // commands such as `/task` or `/file` never read as paths.
+    const posixPath = rawRequest.match(/(?:^|\s)(\/[^\s"']+\/[^\s"']+)/);
+    if (posixPath?.[1]) return posixPath[1].trim().replace(/[.,;:!]+$/, '');
     const tildePath = rawRequest.match(/~[\\/][^\s]+/);
     if (tildePath?.[0]) return tildePath[0].trim();
     return null;

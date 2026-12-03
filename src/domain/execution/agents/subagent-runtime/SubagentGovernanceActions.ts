@@ -66,7 +66,6 @@ export async function executeSubagentBoardAction(
           title: task,
           risk: mapBoardRisk(classifyRisk(task, normalizeMode(input.mode), {
             riskHints: input.riskHints || null,
-            requestedExplicitly: input.explicitSubagents === true,
           })),
           approvalId: input.approvalId,
         }),

@@ -58,7 +58,6 @@ export async function executeSubagentSpawn(
   const requestedExplicitly = input.explicitSubagents === true;
   const risk = classifyRisk(task, mode, {
     riskHints: input.riskHints || null,
-    requestedExplicitly,
   });
   const limits = ctx.stateSupport.resolveLimits(input, state.dynamicConfig.settings);
   const depth = ctx.stateSupport.resolveDepth(state, input.parentRunId);

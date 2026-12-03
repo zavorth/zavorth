@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
+// The catalogs ship with the source tree; anchor them on the test file so the
+// suite does not depend on the process cwd a grouped CI worker happens to have.
+const TRIVIAL_CATALOG_DIR = path.resolve(__dirname, '../../../../../src/i18n/catalogs/trivial');
+
 describe('TrivialPromptsLocalization and Weight Validation', () => {
   let tempDir: string;
 
@@ -19,10 +23,9 @@ describe('TrivialPromptsLocalization and Weight Validation', () => {
   });
 
   it('detects trivial prompts across English, Portuguese, and Spanish from catalogs', () => {
-    const scorer = new MemoryRecallScorer();
+    const scorer = new MemoryRecallScorer({ trivialCatalogsDir: TRIVIAL_CATALOG_DIR });
 
-    // English
-    expect(scorer.isTrivialPrompt('hello')).toBe(true);
+    // English    expect(scorer.isTrivialPrompt('hello')).toBe(true);
     expect(scorer.isTrivialPrompt('Hello There!')).toBe(true);
     expect(scorer.isTrivialPrompt('thanks a lot')).toBe(true);
     expect(scorer.isTrivialPrompt('hey team')).toBe(true);

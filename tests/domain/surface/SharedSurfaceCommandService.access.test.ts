@@ -1480,7 +1480,7 @@ describe('SharedSurfaceCommandService', () => {
     const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
-    expect(selfModificationCommandService.createPreview).toHaveBeenCalledWith('src/sample.ts', 'ajuste o guard', '42');
+    expect(selfModificationCommandService.createPreview).toHaveBeenCalledWith('src/sample.ts', 'ajuste o guard', '42', {});
     // Proposal-time selfmod card may include reply_markup as 2nd arg.
     const previewReply = String(ctx.reply.mock.calls[0]?.[0] || '');
     expect(previewReply).toMatch(/Selfmod proposal|Self-modification preview ready/i);
@@ -1603,7 +1603,7 @@ describe('SharedSurfaceCommandService', () => {
     const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
-    expect(selfModificationCommandService.createGoalPreview).toHaveBeenCalledWith('melhorar o gateway', '42');
+    expect(selfModificationCommandService.createGoalPreview).toHaveBeenCalledWith('melhorar o gateway', '42', {});
     const replyBlob = String(ctx.reply.mock.calls.map((c) => c[0]).join('\n'));
     expect(replyBlob).toMatch(/Selfmod proposal|Self-modification preview ready/i);
     expect(replyBlob).toMatch(/Runtime risk|high|Rollback|67%|preview|selfmod apply/i);

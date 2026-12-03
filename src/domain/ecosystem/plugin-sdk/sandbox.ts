@@ -172,7 +172,16 @@ export class PluginSandbox {
   }
 
   private resolveInside(target: string): string {
-    const resolved = path.resolve(this.rootDir, target);
+    // Plugin packages are authored on every host, so traversal must be judged
+    // with both separators regardless of where the sandbox runs. A backslash
+    // path is a traversal attempt even on POSIX, where it would otherwise be
+    // treated as a filename character.
+    const segments = String(target || '').split(/[\\/]+/);
+    if (segments.includes('..') || /^[a-zA-Z]:[\\/]/.test(target) || /^\\\\/.test(target)) {
+      throw new Error(`[Sandbox] Path escapes plugin root: ${target}`);
+    }
+    const normalizedTarget = process.platform === 'win32' ? target : String(target).replace(/\\/g, path.sep);
+    const resolved = path.resolve(this.rootDir, normalizedTarget);
     if (resolved !== this.rootDir && !resolved.startsWith(this.rootDir + path.sep)) {
       throw new Error(`[Sandbox] Path escapes plugin root: ${target}`);
     }

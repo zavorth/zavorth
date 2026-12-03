@@ -176,6 +176,9 @@ describe('ZavorthTerminalBackendsService', () => {
         ZAVORTH_SSH_HOST: 'example.internal',
       },
       cwd: 'C:/workspace',
+      // This contract covers the Windows strong backends (including WSL);
+      // pinning the target platform keeps the probe path host-independent.
+      platform: 'win32',
       now: () => new Date('2026-05-24T12:00:00.000Z'),
       probeRunner: () => ({
         status: 1,

@@ -5,8 +5,12 @@ import { SurfaceRenderingService } from '../../../../src/domain/surface/experien
 import { SurfaceExperienceProjectionService } from '../../../../src/domain/surface/application/SurfaceExperienceProjectionService.js';
 
 
+// Anchored on the test file, not the process cwd: grouped CI workers may run
+// this suite after another file that changes the working directory.
+const PROFILE_MANIFEST_DIR = path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests');
+
 const profileService = () => new ProfileManifestService({
-  profileDir: path.join(process.cwd(), 'config', 'profile-manifests'),
+  profileDir: PROFILE_MANIFEST_DIR,
 });
 
 describe('SurfaceRenderingService', () => {

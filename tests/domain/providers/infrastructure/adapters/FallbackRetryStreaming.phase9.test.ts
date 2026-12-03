@@ -155,15 +155,20 @@ describe('Fallback without credential/model cross-contamination (Phase 9)', () =
 
 describe('Canonical streaming matrix (Phase 9)', () => {
   const streamingEnv = { ...process.env };
+  // The catalog default is resolved from config/env. A fresh CI checkout has
+  // neither, so pin the provider default instead of depending on the host.
+  const savedOpenRouterModel = config.openRouterModel;
 
   beforeEach(() => {
     defaultLlmRuntimeTelemetryService.clear();
     ProviderHotPathCircuitBreaker.resetInstanceForTests();
+    (asPartial(config)).openRouterModel = 'openrouter-test-model';
     process.env.LLM_PROVIDER = 'openrouter';
     process.env.OPENROUTER_API_KEY = 'test-key-1234567890';
   });
 
   afterEach(() => {
+    (asPartial(config)).openRouterModel = savedOpenRouterModel;
     process.env = { ...streamingEnv };
     jest.restoreAllMocks();
     defaultLlmRuntimeTelemetryService.clear();

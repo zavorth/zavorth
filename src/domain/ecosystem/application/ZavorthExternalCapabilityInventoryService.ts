@@ -31,6 +31,33 @@ type Runtime = {
   readdirSync?: typeof fs.readdirSync;
 };
 
+function isWindowsStylePath(value: string): boolean {
+  return /^[a-zA-Z]:[\\/]/.test(value) || /^\\\\/.test(value);
+}
+
+function pathApiFor(value: string): typeof path.win32 {
+  return isWindowsStylePath(value) ? path.win32 : path.posix;
+}
+
+/**
+ * External runtimes may live in a Windows drive or a WSL/UNC share while the
+ * inventory runs on any host. Preserve the root's own notation instead of
+ * resolving it against the process cwd, which would turn `C:\...` into a
+ * host-relative path and hide the runtime.
+ */
+function resolveExternalRoot(value: string, base?: string): string {
+  const api = pathApiFor(value);
+  if (api.isAbsolute(value)) {
+    return api.normalize(value);
+  }
+  const baseValue = base || process.cwd();
+  return pathApiFor(baseValue).resolve(baseValue, value);
+}
+
+function joinExternalPath(root: string, ...segments: string[]): string {
+  return pathApiFor(root).join(root, ...segments);
+}
+
 type SnapshotInput = {
   projectRoot?: string | null;
   referenceRuntimeRoot?: string | null;
@@ -440,21 +467,26 @@ export class ZavorthExternalCapabilityInventoryService {
   }
 
   public buildSnapshot(input: SnapshotInput = {}): ZavorthExternalCapabilityInventorySnapshot {
-    const projectRoot = path.resolve(input.projectRoot || this.defaultProjectRoot);
+    const projectRoot = resolveExternalRoot(input.projectRoot || this.defaultProjectRoot);
     const roots = {
-      'reference-runtime': path.resolve(input.referenceRuntimeRoot || this.defaultReferenceRuntimeRoot || path.join(projectRoot, '..', '..', 'temp_reference_runtime_analysis')),
-      'acp-compatible-sidecar': path.resolve(
+      'reference-runtime': resolveExternalRoot(
+        input.referenceRuntimeRoot
+          || this.defaultReferenceRuntimeRoot
+          || joinExternalPath(projectRoot, '..', '..', 'temp_reference_runtime_analysis'),
+      ),
+      'acp-compatible-sidecar': resolveExternalRoot(
         input.compatibilitySidecarRoot
           || this.defaultCompatibilitySidecarRoot
           || process.env.ZAVORTH_ACP_COMPATIBLE_SIDECAR_ROOT
           || 'C:\\Users\\ermys\\.gemini\\zavorthBridge\\scratch\\acp-compatible-sidecar',
       ),
     } satisfies Record<ZavorthExternalRuntimeSourceRuntimeId, string>;
-    const compatibilityFixtureRoot =
+    const compatibilityFixtureRoot = resolveExternalRoot(
       input.compatibilityFixtureRoot
       || this.defaultCompatibilityFixtureRoot
       || process.env.ZAVORTH_ACP_COMPATIBILITY_FIXTURE_ROOT
-      || '\\\\wsl.localhost\\Ubuntu-24.04\\home\\grey\\acp-compatible-sidecar-src';
+      || '\\\\wsl.localhost\\Ubuntu-24.04\\home\\grey\\acp-compatible-sidecar-src',
+    );
     const sourceProbes = this.buildSourceProbes(projectRoot, roots, compatibilityFixtureRoot);
     const items = INVENTORY_ITEMS.map((definition) => this.materializeItem(definition, roots));
     const decisionSummary = buildDecisionSummary(items);
@@ -572,10 +604,10 @@ export class ZavorthExternalCapabilityInventoryService {
     return probeDefinitions.map((entry) => {
       const present = this.existsSyncImpl(entry.rootPath);
       const expectedPaths = entry.expected.map(([relativePath, purpose]) => {
-        const fullPath = path.join(entry.rootPath, relativePath);
+        const fullPath = joinExternalPath(entry.rootPath, relativePath);
         return { path: fullPath, present: this.existsSyncImpl(fullPath), purpose };
       });
-      const evidenceDocs = entry.evidenceDocs.map((docPath) => path.join(projectRoot, docPath));
+      const evidenceDocs = entry.evidenceDocs.map((docPath) => joinExternalPath(projectRoot, docPath));
       return {
         runtimeId: entry.runtimeId,
         label: entry.label,
@@ -612,7 +644,7 @@ export class ZavorthExternalCapabilityInventoryService {
       risk: definition.risk,
       naturalFirstRoute: definition.naturalFirstRoute,
       sourcePaths: definition.sourcePaths.map((sourcePath) => {
-        const fullPath = path.join(roots[sourcePath.runtimeId], sourcePath.relativePath);
+        const fullPath = joinExternalPath(roots[sourcePath.runtimeId], sourcePath.relativePath);
         return {
           runtimeId: sourcePath.runtimeId,
           path: fullPath,

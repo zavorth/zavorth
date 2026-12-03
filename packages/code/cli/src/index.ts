@@ -29,7 +29,6 @@ import { EOL } from "os"
 import { PrCommand } from "./cli/cmd/pr"
 import { SessionCommand } from "./cli/cmd/session"
 import { DbCommand } from "./cli/cmd/db"
-import { ReadyCommand } from "./cli/cmd/ready"
 import path from "path"
 import { Global } from "./global"
 import { JsonMigration } from "./storage"
@@ -186,7 +185,6 @@ const cli = yargs(args)
   .command(PluginCommand)
   .command(DbCommand)
   .command(ModelsCommand)
-  .command(ReadyCommand)
   .fail((msg, err) => {
     if (
       msg?.startsWith("Unknown argument") ||

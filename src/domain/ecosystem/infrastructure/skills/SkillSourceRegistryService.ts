@@ -115,6 +115,22 @@ const DEFAULT_SOURCE_REGISTRY: SkillSourceRegistryRawDocument = {
   ],
 };
 
+function isWindowsStylePath(value: string): boolean {
+  return /^[a-zA-Z]:[\\/]/.test(value) || /^\\\\/.test(value) || /^\/\/[^/]/.test(value);
+}
+
+function pathApiFor(value: string): typeof path.win32 {
+  return isWindowsStylePath(value) ? path.win32 : path.posix;
+}
+
+function joinRoot(root: string, ...segments: string[]): string {
+  return pathApiFor(root).join(root, ...segments);
+}
+
+function resolveRootPath(value: string): string {
+  return pathApiFor(value).resolve(value);
+}
+
 export class SkillSourceRegistryService {
   private readonly projectRoot: string;
   private readonly profileRoot: string;
@@ -124,8 +140,13 @@ export class SkillSourceRegistryService {
 
   constructor(runtime: SkillSourceRegistryRuntime = {}) {
     this.projectRoot = runtime.projectRoot || config.projectRoot;
-    this.profileRoot = path.resolve(runtime.profileRoot || loadSkillsYaml().profileRoot || yamlFirst(null, process.env.ZAVORTH_SKILL_PROFILE_ROOT, 'ZAVORTH_SKILL_PROFILE_ROOT', 'skills.profileRoot', (raw) => raw.trim(), '') || path.join(this.projectRoot, '.zavorth', 'profiles', 'default'));
-    this.configFile = runtime.configFile || path.join(this.projectRoot, 'config', 'skill-sources.json');
+    this.profileRoot = resolveRootPath(
+      runtime.profileRoot
+        || loadSkillsYaml().profileRoot
+        || yamlFirst(null, process.env.ZAVORTH_SKILL_PROFILE_ROOT, 'ZAVORTH_SKILL_PROFILE_ROOT', 'skills.profileRoot', (raw) => raw.trim(), '')
+        || joinRoot(this.projectRoot, '.zavorth', 'profiles', 'default'),
+    );
+    this.configFile = runtime.configFile || joinRoot(this.projectRoot, 'config', 'skill-sources.json');
     this.existsSyncImpl = runtime.existsSync || fs.existsSync.bind(fs);
     this.readFileSyncImpl = runtime.readFileSync || fs.readFileSync.bind(fs);
   }
@@ -285,13 +306,15 @@ export class SkillSourceRegistryService {
   }
 
   private resolveSourcePath(relativeOrAbsolutePath: string, profileScoped: boolean): string {
+    const root = profileScoped ? this.profileRoot : this.projectRoot;
     if (!relativeOrAbsolutePath) {
-      return profileScoped ? this.profileRoot : this.projectRoot;
+      return root;
     }
 
-    return path.isAbsolute(relativeOrAbsolutePath)
-      ? path.resolve(relativeOrAbsolutePath)
-      : path.resolve(profileScoped ? this.profileRoot : this.projectRoot, relativeOrAbsolutePath);
+    const pathApi = pathApiFor(relativeOrAbsolutePath);
+    return pathApi.isAbsolute(relativeOrAbsolutePath)
+      ? pathApi.resolve(relativeOrAbsolutePath)
+      : pathApiFor(root).resolve(root, relativeOrAbsolutePath);
   }
 
   private defaultPathFor(sourceId: string): string {

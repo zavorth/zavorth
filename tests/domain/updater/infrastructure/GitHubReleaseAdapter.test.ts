@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { GitHubReleaseAdapter } from '../../../../src/domain/updater/infrastructure/GitHubReleaseAdapter';
 import type { ReleaseAsset, ReleaseInfo } from '../../../../src/domain/updater/domain/models/ReleaseInfo';
 import type * as fs from 'node:fs';
@@ -170,10 +172,14 @@ describe('GitHubReleaseAdapter', () => {
       arch: 'x64',
     };
 
-    const result = await adapter.downloadAsset(asset, 'C:\\temp\\staging\\zavorth.exe');
+    // The staging directory is a host path: `downloadAsset` uses the host
+    // path implementation, so the fixture must not hardcode Windows separators.
+    const stagingDir = path.join(os.tmpdir(), 'zavorth-update-staging');
+    const destinationPath = path.join(stagingDir, 'zavorth.exe');
+    const result = await adapter.downloadAsset(asset, destinationPath);
 
-    expect(mockFs.mkdirSync).toHaveBeenCalledWith('C:\\temp\\staging', { recursive: true });
-    expect(mockFs.writeFileSync).toHaveBeenCalledWith('C:\\temp\\staging\\zavorth.exe', Buffer.from(fakeBytes));
+    expect(mockFs.mkdirSync).toHaveBeenCalledWith(stagingDir, { recursive: true });
+    expect(mockFs.writeFileSync).toHaveBeenCalledWith(destinationPath, Buffer.from(fakeBytes));
     expect(result.sha256).toBe('mockedsha256hash');
     expect(result.downloadedBytes).toBe(fakeBytes.length);
   });

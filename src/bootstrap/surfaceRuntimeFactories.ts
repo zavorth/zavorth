@@ -523,6 +523,9 @@ function sharedSurfaceCommandDeps(
   const { foundation, botGateway } = deps;
   return {
     runtimeDiagnostics: resolver.get(ServiceTokens.RuntimeDiagnosticsService),
+    // The gateway is the long-running host that owns channel connections:
+    // this is the only composition that opts into the background refresh.
+    startProactiveTokenRefresh: true,
     taskManager: foundation.taskManager as unknown as SharedSurfaceCommandServiceDeps['taskManager'],
     memoryPlaneService: resolver.get(ServiceTokens.ZavorthMemoryPlaneService),
     sessionPlaneService: resolver.get(ServiceTokens.ZavorthSessionPlaneService),

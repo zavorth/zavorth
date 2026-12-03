@@ -454,6 +454,7 @@ export async function buildSharedSurfaceCommandServiceComposition(
   return await buildSharedSurfaceCommandServiceAssembly(
     {
       runtimeDiagnostics: deps.runtimeDiagnostics,
+      startProactiveTokenRefresh: deps.startProactiveTokenRefresh,
       parser,
       supervisedRuntimeService,
       autoRepairService,

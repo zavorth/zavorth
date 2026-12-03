@@ -1070,14 +1070,21 @@ describe('AutoRepairService', () => {
     });
 
     expect(result.status).toBe('reloaded');
-    expect(execCommandSyncMock.mock.calls.some(([command, args]) => {
+    // The supervised launcher dry-run is intentionally Windows-only; on other
+    // hosts the service reports a skipped step instead of invoking PowerShell.
+    const launcherDryRunCalls = execCommandSyncMock.mock.calls.filter(([command, args]) => {
       const joined = [String(command), ...(args || [])].join(' ');
       return joined.includes('launch-zavorth-supervised.ps1') && joined.includes('-DryRun') && joined.includes('-Headless');
-    })).toBe(true);
-    expect(execCommandSyncMock.mock.calls.some(([command, args]) => {
-      const joined = [String(command), ...(args || [])].join(' ');
-      return joined.toLowerCase().includes('powershell') && joined.includes(path.join(root, 'scripts', 'launch-zavorth-supervised.ps1'));
-    })).toBe(true);
+    });
+    if (process.platform === 'win32') {
+      expect(launcherDryRunCalls.length).toBeGreaterThan(0);
+      expect(execCommandSyncMock.mock.calls.some(([command, args]) => {
+        const joined = [String(command), ...(args || [])].join(' ');
+        return joined.toLowerCase().includes('powershell') && joined.includes(path.join(root, 'scripts', 'launch-zavorth-supervised.ps1'));
+      })).toBe(true);
+    } else {
+      expect(launcherDryRunCalls).toHaveLength(0);
+    }
     expect(execCommandSyncMock.mock.calls.some(([command, args]) => {
       return String(command).includes('npm') &&
         Array.isArray(args) &&

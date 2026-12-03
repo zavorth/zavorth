@@ -188,9 +188,24 @@ export class WorkspaceCommandRiskClassifier {
   }
 
   private isArgOutsideWorkspace(arg: string, cwd: string, root: string): boolean {
-    // Ignore Windows-style switches (e.g. /c, /s, /y, /quiet) on Windows
-    if (process.platform === 'win32' && /^\/[a-zA-Z0-9..._-]+$/.test(arg)) {
+    // Ignore one-letter command switches (e.g. cmd /c, del /s, /q) on every
+    // host. They are not filesystem paths, and on POSIX `path.isAbsolute`
+    // would otherwise treat `/c` as an absolute path and escalate to CRITICAL.
+    if (/^\/[a-zA-Z0-9..._-]+$/.test(arg)) {
       return false;
+    }
+
+    // Windows drive paths must be judged on every host: a request classified
+    // on Linux CI cannot assume `C:/...` is a relative filename.
+    const winDrive = /^([a-zA-Z]):[\\/]/.exec(arg);
+    if (winDrive) {
+      const rootDrive = /^([a-zA-Z]):[\\/]/.exec(root);
+      if (!rootDrive || rootDrive[1].toLowerCase() !== winDrive[1].toLowerCase()) {
+        return true;
+      }
+      const normalizedTarget = arg.replace(/\//g, '\\').replace(/\\+$/u, '').toLowerCase();
+      const normalizedRoot = root.replace(/\//g, '\\').replace(/\\+$/u, '').toLowerCase();
+      return normalizedTarget !== normalizedRoot && !normalizedTarget.startsWith(`${normalizedRoot}\\`);
     }
 
     const hasPathIndicators = arg.includes('/') || arg.includes('\\') || arg.startsWith('.') || path.isAbsolute(arg);

@@ -102,7 +102,9 @@ describe('SkillInstallPipelineService', () => {
 
   it('may auto-consent clean local packages under daily trust policy', async () => {
     const skillDir = writeSkillFixture(tempRoot, 'local-auto');
-    const prev = path.resolve(__dirname, '../../');
+    // `../../` from tests/domain/ecosystem/application lands on tests/domain;
+    // the suite must restore the repository root it was started from.
+    const prev = path.resolve(__dirname, '../../../../');
     process.chdir(projectRoot);
     try {
       const localService = new SkillInstallPipelineService({

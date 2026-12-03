@@ -230,7 +230,7 @@ describe('Phase 0 — Channel-agnostic DecisionProjection (4 surfaces)', () => {
 
   it('contains zero channel-name branching in DecisionProjection.ts', () => {
     const source = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/domain/decisions/application/DecisionProjection.ts'),
+      path.resolve(__dirname, '..', '..', '..', '..', 'src/domain/decisions/application/DecisionProjection.ts'),
       'utf8',
     );
     expect(source).not.toMatch(/['"](telegram|discord|slack|cli|plain|web)['"]/);

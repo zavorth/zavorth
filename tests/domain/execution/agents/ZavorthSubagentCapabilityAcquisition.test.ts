@@ -20,6 +20,14 @@ describe('ZavorthSubagentRuntimeService capability acquisition', () => {
           'use subagents to inspect the desktop projection',
         ],
         explicitSubagents: true,
+        riskHints: {
+          surface: 'skill',
+          brokerRisk: 'safe',
+          receiptRisk: 'safe',
+          requiresApproval: false,
+          reason: 'Read-only subagent contracts inspection.',
+          reasons: ['read-only-subagent-precleared'],
+        },
         roleMode: 'orchestrator',
         maxConcurrentChildren: 4,
         persistState: true,
@@ -64,6 +72,14 @@ describe('ZavorthSubagentRuntimeService capability acquisition', () => {
         action: 'subagents.spawn',
         task: 'use subagents to read local state',
         explicitSubagents: true,
+        riskHints: {
+          surface: 'skill',
+          brokerRisk: 'safe',
+          receiptRisk: 'safe',
+          requiresApproval: false,
+          reason: 'Read-only subagent state inspection.',
+          reasons: ['read-only-subagent-precleared'],
+        },
         roleMode: 'orchestrator',
         maxSpawnDepth: 2,
       });
@@ -73,6 +89,14 @@ describe('ZavorthSubagentRuntimeService capability acquisition', () => {
         action: 'subagents.spawn',
         task: 'use subagents to create a child analysis',
         explicitSubagents: true,
+        riskHints: {
+          surface: 'skill',
+          brokerRisk: 'safe',
+          receiptRisk: 'safe',
+          requiresApproval: false,
+          reason: 'Read-only child analysis.',
+          reasons: ['read-only-subagent-precleared'],
+        },
         parentRunId,
         roleMode: 'leaf',
       });
@@ -80,6 +104,14 @@ describe('ZavorthSubagentRuntimeService capability acquisition', () => {
         action: 'subagents.spawn',
         task: 'use subagents to create a child analysis',
         explicitSubagents: true,
+        riskHints: {
+          surface: 'skill',
+          brokerRisk: 'safe',
+          receiptRisk: 'safe',
+          requiresApproval: false,
+          reason: 'Read-only child analysis.',
+          reasons: ['read-only-subagent-precleared'],
+        },
         parentRunId,
         roleMode: 'orchestrator',
       });
@@ -109,6 +141,14 @@ describe('ZavorthSubagentRuntimeService capability acquisition', () => {
         task: 'Coordinate read-only implementation slices',
         tasks: ['Inspect contracts', 'Inspect UI projections'],
         explicitSubagents: true,
+        riskHints: {
+          surface: 'skill',
+          brokerRisk: 'safe',
+          receiptRisk: 'safe',
+          requiresApproval: false,
+          reason: 'Read-only implementation slices inspection.',
+          reasons: ['read-only-subagent-precleared'],
+        },
       });
       const claimed = await service.execute({
         action: 'subagents.board.claim',

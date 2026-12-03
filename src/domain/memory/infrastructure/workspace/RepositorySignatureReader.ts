@@ -56,13 +56,30 @@ export const normalizeRemoteUrl = (remoteUrl: string): string => {
   return segments.join('/');
 };
 
+/**
+ * True when the value is absolute in a path style this host cannot evaluate.
+ * A Windows drive or UNC path on a POSIX host is the case that matters: the
+ * host resolver would anchor it under the current directory instead.
+ */
+const isForeignAbsolutePath = (value: string): boolean =>
+  process.platform !== 'win32'
+  && (/^[a-zA-Z]:[\\/]/.test(value) || /^\\\\[^\\]/.test(value));
+
 export class RepositorySignatureReader {
   /**
    * The signature of the repository that owns `cwd`, or null when the folder
    * is not inside a repository (or the repository has no origin remote).
    */
   public signatureFor(cwd: string): string | null {
-    const configPaths = this.findGitConfigs(cwd);
+    const rawCwd = String(cwd ?? '').trim();
+    // A path written for another host cannot be walked on this one: resolving
+    // it against the process cwd would fabricate a location inside the
+    // checkout and let the reader answer with the caller's own repository.
+    if (isForeignAbsolutePath(rawCwd)) {
+      return null;
+    }
+
+    const configPaths = this.findGitConfigs(rawCwd);
     if (configPaths.length === 0) {
       return null;
     }

@@ -13,7 +13,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('NodePairingManager', () => {
   const tempDirs: string[] = [];
-  const originalCwd = path.resolve(__dirname, '../../');
+  const originalCwd = path.resolve(__dirname, '../../../');
 
   afterEach(() => {
     process.chdir(originalCwd);
