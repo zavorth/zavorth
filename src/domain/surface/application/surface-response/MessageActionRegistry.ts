@@ -182,9 +182,13 @@ export class MessageActionRegistry {
       evidenceSource = resolution.source;
       if (!resolution.available) {
         missing.push(requiredAffordance);
+        // Name the missing affordance first; the declaration provenance is
+        // appended so an operator can tell a declared "no" from an observed
+        // degradation without losing the actionable part of the message.
+        const unavailable = `Affordance '${requiredAffordance}' is not available on channel '${channelId}'`;
         failureReason = resolution.reason && resolution.reason !== 'Static channel profile default'
-          ? resolution.reason
-          : `Affordance '${requiredAffordance}' is not available on channel '${channelId}'`;
+          ? `${unavailable} (${resolution.reason})`
+          : unavailable;
       }
     }
 
