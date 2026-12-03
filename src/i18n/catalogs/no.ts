@@ -515,15 +515,15 @@ export const no: LocalizationCatalog = overlayOnEnglish({
         "config": "Konfigurasjon",
         "core": "Generelt",
         "operations": "Drift",
-        "plugins": "Plugins",
+        "plugins": "Programtillegg",
         "runtime": "Kjøring",
         "security": "Sikkerhet",
-        "system": "System"
+        "system": "Systemet"
       }
     },
     "panel": {
       "backupHint": "Kjør `zavorth backup create` for å lage en sikkerhetskopi.",
-      "channelsHint": "Kjør `zavorth channels <navn> pair` for å pare en kanal.",
+      "channelsHint": "Kjør `zavorth channels <name> pair` for å pare en kanal.",
       "channelsStatus": "Kanaloversikten leveres via den innebygde `zavorth channels`-stien.",
       "chatHint": "Kjør `zavorth chat` for å starte terminalchatten.",
       "chatStatus": "Den interaktive chatten startes av agentkjøringen.",
@@ -533,7 +533,7 @@ export const no: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Dokumentasjonsgenerering håndteres av docs-tjenesten.",
       "doctorHint": "Kjør `zavorth doctor` for helse-, nettverks- og databasekontroller.",
       "doctorStatus": "Full systemdiagnostikk leveres via den innebygde `zavorth doctor`-stien.",
-      "helpHint": "Kjør `zavorth <kommando>` eller trykk på / i chatten.",
+      "helpHint": "Kjør `zavorth <command>` eller trykk på / i chatten.",
       "installHint": "Kjør `zavorth install plugins` eller `zavorth install skills` for å administrere tillegg.",
       "memoryHint": "Minnesøking og -inspeksjon håndteres av mnemos-tjenesten.",
       "networkHint": "Mesh-noder, satellitter og DNS inspiseres her.",
@@ -551,7 +551,7 @@ export const no: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Godkjenninger",
         "channels": "Kanaler",
-        "chat": "Chat",
+        "chat": "Samtale",
         "diffs": "Diff",
         "logs": "Logger",
         "memory": "Minne",

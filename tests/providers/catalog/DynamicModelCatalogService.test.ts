@@ -120,6 +120,41 @@ describe('DynamicModelCatalogService', () => {
     expect(costResult.totalCostUsd).toBeGreaterThan(0);
   });
 
+  it('merges a pricing override without replacing model metadata', () => {
+    DynamicModelCatalogService.registerProvider({
+      id: 'pricing-merge-test',
+      name: 'Pricing Merge Test',
+      models: {
+        'merge-model': {
+          id: 'merge-model',
+          name: 'Merge Model',
+          description: 'Metadata that must survive a price update',
+          reasoning: true,
+          tool_call: true,
+          limit: { context: 128000, output: 8192 },
+          cost: { input: 1, output: 4 },
+        },
+      },
+    });
+
+    DynamicModelCatalogService.setModelCost('pricing-merge-test', 'merge-model', {
+      input: 2,
+      output: 8,
+      cache_read: 0.5,
+    });
+
+    const model = DynamicModelCatalogService.getModel('merge-model', 'pricing-merge-test');
+    expect(model).toMatchObject({
+      id: 'merge-model',
+      name: 'Merge Model',
+      description: 'Metadata that must survive a price update',
+      reasoning: true,
+      tool_call: true,
+      limit: { context: 128000, output: 8192 },
+      cost: { input: 2, output: 8, cache_read: 0.5 },
+    });
+  });
+
   it('should search models across providers', () => {
     const results = DynamicModelCatalogService.searchModels('claude');
     expect(results.length).toBeGreaterThan(0);

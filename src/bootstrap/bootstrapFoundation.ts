@@ -39,6 +39,7 @@ import { createFoundationCoreServices } from './bootstrapFoundation.CoreServices
 import { createFoundationRuntimeMaintenanceTimer } from './bootstrapFoundation.RuntimeMaintenance.js';
 import { wireFoundationContextEngine } from './bootstrapFoundation.ContextEngine.js';
 import { createFoundationAgentGateway } from './bootstrapFoundation.AgentGateway.js';
+import { wireFoundationMeetingRuntime } from './bootstrapMeetingRuntime.js';
 import { wireSessionContinuumCapture } from './bootstrapFoundation.TurnCapture.js';
 import { wireAutonomyPlanes, initializeUserModelPipeline } from './bootstrapFoundation.Autonomy.js';
 import { initializeFoundationBootIntegrations, teardownFoundationBootIntegrations } from './bootstrapFoundation.BootIntegrations.js';
@@ -192,6 +193,11 @@ export async function initializeBootstrapFoundation(
     runtimeComposition: toolRuntimeServices.runtimeComposition,
   });
   const agentGateway = createFoundationAgentGateway(toolRuntimeServices.toolRuntime);
+  wireFoundationMeetingRuntime({
+    agentGateway,
+    workspacePath: config.projectRoot,
+    bindings: () => toolRuntimeServices.pluginOs?.wireAdapters.snapshot() || {},
+  });
 
   bindVoiceSteeringToAgentGateway(agentGateway, config.projectRoot);
 

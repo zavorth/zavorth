@@ -98,7 +98,10 @@ function makeAsyncAdapter(
 
 describe('AdapterFabricAbsorption', () => {
   it('describes a voice adapter as a sync speech binding', () => {
-    const adapter = makeTtsAdapter();
+    const adapter: ISpeechSynthesisAdapter = {
+      ...makeTtsAdapter(),
+      meetingCapabilities: { pcm16WavOutput: true, aliases: ['acme-voice'] },
+    };
     const descriptor = describeSpeechSynthesisAdapter(adapter);
 
     expect(descriptor.adapterId).toBe('speech:acme-tts');
@@ -109,10 +112,14 @@ describe('AdapterFabricAbsorption', () => {
     expect(descriptor.modelId).toBe('tts-model');
     expect(descriptor.adapter).toBe(adapter);
     expect(descriptor.metadata?.registry).toBe('tts');
+    expect(descriptor.metadata?.meeting).toEqual({ pcm16WavOutput: true, aliases: ['acme-voice'] });
   });
 
   it('describes a transcription adapter accepting audio and file inputs', () => {
-    const adapter = makeSttAdapter();
+    const adapter: ISpeechTranscriptionAdapter = {
+      ...makeSttAdapter(),
+      meetingCapabilities: { pcm16WavInput: true, aliases: ['acme-transcription'] },
+    };
     const descriptor = describeSpeechTranscriptionAdapter(adapter);
 
     expect(descriptor.adapterId).toBe('transcription:acme-stt');
@@ -120,6 +127,7 @@ describe('AdapterFabricAbsorption', () => {
     expect(descriptor.delivery).toBe('sync');
     expect(descriptor.inputs).toEqual(['audio', 'file']);
     expect(descriptor.metadata?.registry).toBe('stt');
+    expect(descriptor.metadata?.meeting).toEqual({ pcm16WavInput: true, aliases: ['acme-transcription'] });
   });
 
   it('describes a direct media adapter as one sync descriptor per modality', () => {

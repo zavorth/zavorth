@@ -1,7 +1,7 @@
 /**
  * Connection command copy resolution backed by the unified localization system.
  *
- * Locales without a hand-curated `connections` section in the builtin catalogs
+ * Locales without a hand-authored `connections` section in the builtin catalogs
  * are layered here at runtime so every supported locale resolves translated
  * connect/disconnect command copy. The chain stays identical to every other
  * section: exact locale tag, then one-shot AI translation persisted by
@@ -876,7 +876,7 @@ export const CONNECTIONS_CATALOG_EXTENSIONS: Partial<Record<string, ConnectionTr
 };
 
 /**
- * Build a localization service that also carries the hand-curated `connections`
+ * Build a localization service that also carries the hand-authored `connections`
  * sections for every supported locale, layered onto the resolved
  * builtin/gateway/legacy catalogs.
  */

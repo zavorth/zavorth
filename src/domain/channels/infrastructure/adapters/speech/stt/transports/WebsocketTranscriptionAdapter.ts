@@ -11,6 +11,7 @@ import {
   sttReadPath,
   sttStringOrEmpty,
 } from '../SttAdapterUtils.js';
+import { speechAbortReason } from '../../SpeechAbort.js';
 
 type WebSocketLike = {
   addEventListener(_type: 'message', _listener: (_event: { data: unknown }) => void): void;
@@ -49,6 +50,10 @@ export class WebsocketTranscriptionAdapter implements ISpeechTranscriptionAdapte
     this.timeoutMs = config.timeoutMs;
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
   public isAvailable(): boolean {
     return this.wsCtor !== null;
   }
@@ -60,10 +65,12 @@ export class WebsocketTranscriptionAdapter implements ISpeechTranscriptionAdapte
     if (input.audio.length === 0) {
       throw new Error(`${this.providerId} websocket adapter received empty audio.`);
     }
+    input.signal?.throwIfAborted();
+    const modelId = input.modelId?.trim() || this.modelId;
 
     return new Promise<SttTranscribeOutput>((resolve, reject) => {
       const socket = this.wsCtor
-        ? new this.wsCtor(this.config.wsUrl, this.config.protocol)
+        ? new this.wsCtor(this.config.wsUrl.replace(/\{model\}/g, modelId || ''), this.config.protocol)
         : null;
       if (!socket) {
         reject(new Error(`${this.providerId} websocket adapter could not connect.`));
@@ -72,18 +79,15 @@ export class WebsocketTranscriptionAdapter implements ISpeechTranscriptionAdapte
 
       const chunks: string[] = [];
       let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          socket.close();
-          reject(new Error(`${this.providerId} websocket adapter timed out after ${this.timeoutMs}ms.`));
-        }
-      }, this.timeoutMs);
-
       const finish = (output: SttTranscribeOutput) => {
         if (settled) return;
+        if (input.signal?.aborted) {
+          fail(speechAbortReason(input.signal, `${this.providerId} websocket transcription aborted.`));
+          return;
+        }
         settled = true;
         clearTimeout(timer);
+        input.signal?.removeEventListener('abort', abort);
         socket.close();
         resolve(output);
       };
@@ -91,13 +95,21 @@ export class WebsocketTranscriptionAdapter implements ISpeechTranscriptionAdapte
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        try {
-          socket.close();
-        } catch (closeError: unknown) {
-          // noop
-        }
+        input.signal?.removeEventListener('abort', abort);
+        socket.close();
         reject(error);
       };
+      const abort = () => {
+        fail(speechAbortReason(input.signal, `${this.providerId} websocket transcription aborted.`));
+      };
+      const timer = setTimeout(() => {
+        fail(new Error(`${this.providerId} websocket adapter timed out after ${this.timeoutMs}ms.`));
+      }, this.timeoutMs);
+      if (input.signal?.aborted) {
+        abort();
+        return;
+      }
+      input.signal?.addEventListener('abort', abort, { once: true });
 
       socket.addEventListener('message', (event) => {
         const raw = typeof event.data === 'string' ? event.data : '';
@@ -119,14 +131,14 @@ export class WebsocketTranscriptionAdapter implements ISpeechTranscriptionAdapte
               text,
               language: null,
               segments: sttBuildSegments({}, text, input.speakerLabels),
-              providerEvidence: sttEvidence(this.providerId, this.modelId, {
+              providerEvidence: sttEvidence(this.providerId, modelId, {
                 mode: 'streaming',
                 transport: 'websocket',
                 chunkCount: chunks.length,
               }),
             });
           }
-        } catch (parseError: unknown) {
+        } catch {
           fail(new Error(`${this.providerId} websocket adapter received invalid JSON.`));
         }
       });
@@ -138,7 +150,7 @@ export class WebsocketTranscriptionAdapter implements ISpeechTranscriptionAdapte
             text,
             language: null,
             segments: sttBuildSegments({}, text, input.speakerLabels),
-            providerEvidence: sttEvidence(this.providerId, this.modelId, {
+            providerEvidence: sttEvidence(this.providerId, modelId, {
               mode: 'streaming',
               transport: 'websocket',
               chunkCount: chunks.length,
@@ -156,7 +168,7 @@ export class WebsocketTranscriptionAdapter implements ISpeechTranscriptionAdapte
       const frame: Record<string, unknown> = {
         audio: base64,
         contentType: input.contentType,
-        model: this.modelId || undefined,
+        model: modelId || undefined,
         language: input.languageHint || undefined,
         type: 'transcribe',
       };

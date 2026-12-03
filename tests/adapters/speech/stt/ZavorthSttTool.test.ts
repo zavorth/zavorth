@@ -19,7 +19,11 @@ function makeFakeAdapter(received: { current?: SttTranscribeInput }): ISpeechTra
         text: 'hello world',
         language: 'en',
         segments: [],
-        providerEvidence: { providerId: 'openai', mode: 'batch', transport: 'http' },
+        providerEvidence: {
+          providerId: 'openai',
+          modelId: 'whisper-1',
+          metadata: { mode: 'batch', transport: 'http' },
+        },
       };
     },
   };
@@ -135,7 +139,11 @@ describe('ZavorthSttTool (registry-based)', () => {
             { word: 'hello', startMs: 0, endMs: 520, confidence: 0.98 },
             { word: 'world', startMs: 520, endMs: 1100, confidence: 0.97 },
           ],
-          providerEvidence: { providerId: 'openai', mode: 'batch', transport: 'http' },
+          providerEvidence: {
+          providerId: 'openai',
+          modelId: 'whisper-1',
+          metadata: { mode: 'batch', transport: 'http' },
+        },
         };
       },
     });

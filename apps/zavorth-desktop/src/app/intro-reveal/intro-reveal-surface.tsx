@@ -1,7 +1,5 @@
 import './intro-reveal.css'
 
-import type { Ref } from 'react'
-
 import { cn } from '@/lib/utils'
 
 import { IconArrowUp, IconCheck, IconMicrophone, IconPlus } from '@tabler/icons-react'
@@ -12,14 +10,13 @@ import { BLUE, BLUE_DIM, EASE, ZAVORTH_SHADOW } from './scenes/style'
 import { decoded, SPINNER } from './scenes/text'
 import { INTRO_BEATS, INTRO_PROMPT, INTRO_REPLY_WORDS, INTRO_TOOL_ROWS } from './timeline'
 import { useIntroClock } from './use-intro-clock'
-import { viewportSlot } from './viewport-cube'
 
 const INTRO_BEAT_INDEX: Record<string, number> = Object.fromEntries(INTRO_BEATS.map((b, i) => [b.id, i]))
 const SKIP = 'Skip'
 const SURFACES = 'Desktop · Messages · Phone · Anywhere'
 
 export function IntroRevealSurface() {
-  const { frame, leaving, faded, skip, glowRef, stageRef, brandRef, viewportRef } = useIntroClock()
+  const { frame, leaving, faded, skip, glowRef, stageRef, brandRef } = useIntroClock()
   const everywhere = frame.beat >= INTRO_BEAT_INDEX.everywhere
   const brand = frame.beat >= INTRO_BEAT_INDEX.brand
 
@@ -66,7 +63,7 @@ export function IntroRevealSurface() {
       >
         <SideAgents active={everywhere && !brand} side="left" tick={frame.tick} />
 
-        <HeroChat frame={frame} viewportRef={viewportRef} />
+        <HeroChat frame={frame} />
 
         <SideAgents active={everywhere && !brand} side="right" tick={frame.tick} />
       </div>
@@ -99,10 +96,9 @@ export function IntroRevealSurface() {
 
 interface HeroChatProps {
   frame: ReturnType<typeof useIntroClock>['frame']
-  viewportRef: Ref<HTMLCanvasElement>
 }
 
-function HeroChat({ frame, viewportRef }: HeroChatProps) {
+function HeroChat({ frame }: HeroChatProps) {
   const beat = frame.beat
   const sent = beat >= INTRO_BEAT_INDEX.send
   const replying = beat >= INTRO_BEAT_INDEX.reply
@@ -124,7 +120,7 @@ function HeroChat({ frame, viewportRef }: HeroChatProps) {
         willChange: 'transform'
       }}
     >
-      <ViewportNode frame={frame} viewportRef={viewportRef} />
+      <ReleaseGatesCard frame={frame} />
 
       <div className="flex min-h-[3.9rem] justify-end">
         <div
@@ -262,15 +258,32 @@ function HeroChat({ frame, viewportRef }: HeroChatProps) {
   )
 }
 
-function ViewportNode({ frame, viewportRef }: HeroChatProps) {
-  const viewport = viewportSlot(frame.tick * 45)
+function ReleaseGatesCard({ frame }: { frame: HeroChatProps['frame'] }) {
   const sent = frame.beat >= INTRO_BEAT_INDEX.send
   const everywhere = frame.beat >= INTRO_BEAT_INDEX.everywhere
+  const verified = frame.beat >= INTRO_BEAT_INDEX.reply
+  const gates = [
+    {
+      label: 'lint',
+      doneAt: INTRO_BEAT_INDEX.send,
+      value: 'clean',
+    },
+    {
+      label: 'typecheck',
+      doneAt: INTRO_BEAT_INDEX.working,
+      value: 'clean',
+    },
+    {
+      label: 'tests',
+      doneAt: INTRO_BEAT_INDEX.reply,
+      value: '108 passed',
+    },
+  ] as const
 
   return (
     <>
       <div
-        className="absolute -left-64 -top-20 w-52 rounded-xl"
+        className="absolute -left-64 top-16 w-52 rounded-xl"
         style={{
           background: 'rgba(10, 11, 14, 0.88)',
           border: '1px solid rgba(255,255,255,0.09)',
@@ -296,46 +309,66 @@ function ViewportNode({ frame, viewportRef }: HeroChatProps) {
               className="inline-block size-1 rounded-full"
               style={{ animation: 'intro-dot 1.6s ease-in-out infinite', background: BLUE }}
             />
-            viewport
+            release gates
           </span>
           <span
             className="text-[0.6rem] normal-case tracking-normal"
-            style={{ color: BLUE_DIM, fontFamily: "'JetBrains Mono', monospace" }}
+            style={{
+              color: verified ? BLUE_DIM : 'rgba(255,255,255,0.32)',
+              fontFamily: "'JetBrains Mono', monospace"
+            }}
           >
-            {decoded(viewport.mode, viewport.at, frame.tick, 300)}
+            {verified ? '3/3' : 'running'}
           </span>
         </div>
-        <canvas className="block h-40 w-full" ref={viewportRef} />
+        <div className="grid gap-1.5 px-3 py-3">
+          {gates.map((gate, index) => {
+            const done = frame.beat >= gate.doneAt
 
-        <span className="absolute -right-[5px] top-1/2 size-2.5 -translate-y-1/2 rounded-full border border-black/55 bg-[#0a0b0e]" />
+            return (
+              <div
+                className="flex items-center gap-2 rounded-md px-2 py-1.5"
+                key={gate.label}
+                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.05)' }}
+              >
+                <span
+                  className="grid w-3 place-items-center text-[0.62rem]"
+                  style={{
+                    color: done ? BLUE : 'rgba(255,255,255,0.45)',
+                    fontFamily: "'JetBrains Mono', monospace"
+                  }}
+                >
+                  {done ? <IconCheck className="size-2.5" aria-hidden="true" /> : SPINNER[(frame.tick + index) % SPINNER.length]}
+                </span>
+                <span
+                  className="text-[0.54rem] uppercase tracking-[0.16em] text-white/55"
+                  style={{ fontFamily: "'Collapse', sans-serif" }}
+                >
+                  {gate.label}
+                </span>
+                <span
+                  className="ml-auto text-right text-[0.6rem]"
+                  style={{
+                    color: done ? BLUE_DIM : 'rgba(255,255,255,0.32)',
+                    fontFamily: "'JetBrains Mono', monospace"
+                  }}
+                >
+                  {done ? gate.value : 'running…'}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+        <div
+          className="flex items-center justify-between border-t px-3 py-2 text-[0.5rem] uppercase tracking-[0.18em] text-white/30"
+          style={{ borderColor: 'rgba(255,255,255,0.07)', fontFamily: "'Collapse', sans-serif" }}
+        >
+          <span>workspace · main</span>
+          <span style={{ color: verified ? BLUE_DIM : 'rgba(255,255,255,0.32)' }}>
+            {verified ? 'ready' : 'checking'}
+          </span>
+        </div>
       </div>
-
-      <svg
-        aria-hidden
-        className="pointer-events-none absolute -left-12 top-0 h-16 w-12 overflow-visible"
-        style={{ opacity: everywhere ? 0 : sent ? 1 : 0, transition: `opacity 300ms ${EASE}` }}
-        viewBox="0 0 48 64"
-      >
-        <path
-          d="M 0 15 C 21 15, 27 44, 48 44"
-          fill="none"
-          pathLength={1}
-          stroke="rgba(0,0,0,0.55)"
-          strokeDasharray="1"
-          strokeDashoffset={sent ? 0 : 1}
-          strokeWidth="1.5"
-          style={{ transition: `stroke-dashoffset 440ms ${EASE}` }}
-        />
-      </svg>
-
-      <span
-        className="absolute -left-[5px] top-[40px] size-2.5 rounded-full border bg-[#0a0b0e]"
-        style={{
-          borderColor: 'rgba(0,0,0,0.55)',
-          opacity: everywhere ? 0 : sent ? 1 : 0,
-          transition: `opacity 380ms ${EASE}, border-color 380ms ${EASE}`
-        }}
-      />
     </>
   )
 }

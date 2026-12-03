@@ -53,10 +53,10 @@ export function sampleCurves(t: number) {
   }
 }
 
-export const INTRO_PROMPT = 'Model a hero cube in Blender and cycle it through some materials'
+export const INTRO_PROMPT = 'Audit this workspace, fix the failing release checks, and summarize the risks'
 
 export const INTRO_REPLY_WORDS =
-  'Done — materials compiled and previewed on the cube. Want a turntable render exported?'.split(' ')
+  'Done — release checks are green. I left the remaining risks in the handoff.'.split(' ')
 
 /** Tool activity rows that appear during the `working` beat. `doneAt` changes the trailing status from
  *  running to done. Times are absolute sequence ms, so the whole piece stays on one clock. */
@@ -73,26 +73,26 @@ export const INTRO_TOOL_ROWS: IntroToolRow[] = [
   {
     at: 4700,
     doneAt: 6100,
-    doneText: 'scene linked',
+    doneText: '42 files indexed',
     icon: 'browser',
-    label: 'blender-mcp',
-    runningText: 'connecting to Blender…'
+    label: 'workspace.read',
+    runningText: 'reading workspace…'
   },
   {
     at: 5350,
     doneAt: 6800,
-    doneText: 'metal · rough 0.2',
+    doneText: '108 tests passed',
     icon: 'terminal',
-    label: 'metal',
-    runningText: 'compiling metal…'
+    label: 'tests',
+    runningText: 'running focused tests…'
   },
   {
     at: 6000,
     doneAt: 7300,
-    doneText: 'glass · ior 1.45',
+    doneText: 'gates green',
     icon: 'cron',
-    label: 'glass',
-    runningText: 'compiling glass…'
+    label: 'release.check',
+    runningText: 'checking release gates…'
   }
 ]
 

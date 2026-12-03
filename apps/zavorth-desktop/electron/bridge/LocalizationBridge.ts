@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { ipcMain } from 'electron';
+import { gatewayHttpBaseUrl, resolveGatewayConnectionProfile } from './gateway/ConnectionProfile.js';
 import {
   IPC_CHANNELS,
   type LocalePreferencePayload,
@@ -76,6 +77,17 @@ export function registerLocalizationBridge(): () => void {
   ): LocalePreferencePayload => {
     const next = typeof locale === 'string' && locale.trim() !== '' ? locale.trim() : null;
     writePreferences({ ...readPreferences(), locale: next ?? undefined });
+    if (next) {
+      const profile = resolveGatewayConnectionProfile();
+      const baseUrl = gatewayHttpBaseUrl(profile).replace(/\/+$/, '');
+      const headers: Record<string, string> = { 'content-type': 'application/json' };
+      if (profile.token) headers['authorization'] = `Bearer ${profile.token}`;
+      void fetch(`${baseUrl}/api/config`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ config: { language: next } }),
+      }).catch(() => undefined);
+    }
     return next;
   };
 
@@ -94,10 +106,15 @@ export function registerLocalizationBridge(): () => void {
 
     // TODO: Get gateway port from configuration or gateway client
     // For now, use default gateway port
-    const port = process.env.ZAVORTH_GATEWAY_PORT || '20128';
-    const response = await fetch(`http://127.0.0.1:${port}/api/v2/localization/strings`, {
+    const profile = resolveGatewayConnectionProfile();
+    const baseUrl = (process.env.ZAVORTH_CONTROL_URL || gatewayHttpBaseUrl(profile)).replace(/\/+$/, '');
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (profile.token) {
+      headers['authorization'] = `Bearer ${profile.token}`;
+    }
+    const response = await fetch(`${baseUrl}/api/v2/localization/strings`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers,
       body: JSON.stringify({ locale: request.locale, entries }),
     });
 

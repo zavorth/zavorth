@@ -57,6 +57,7 @@ When `ZAVORTH_INSTANCE=work` is set, all state resolves to:
     sessions.json        # Session records
     receipts/            # Action receipts
     memory/              # Unified memory output
+    persona-snapshots/   # Bounded pre-write history of identity/persona files
   memory/                # Daily memory notes (YYYY-MM-DD.md)
   MEMORY.md              # Curated long-term memory
   IDENTITY.md            # Agent identity
@@ -67,6 +68,12 @@ When `ZAVORTH_INSTANCE=work` is set, all state resolves to:
   tmp/                   # Temporary files
   config/                # Instance-specific config
 ```
+
+Persona files (`IDENTITY.md`, `SOUL.md`, `USER.md`, `OUTPUT-FORMAT.md`, and the
+other first-run files) are installation-specific and stay out of version
+control. Before first-run personalization rewrites one of them, the previous
+content is copied to `.zavorth/persona-snapshots/`. The newest ten snapshots per
+file are retained; the directory is the local rollback path.
 
 ## API Usage
 

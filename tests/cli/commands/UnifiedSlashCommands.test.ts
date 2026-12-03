@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import {
   UnifiedSlashCommandHandler,
   isThinkingExpanded,
@@ -11,6 +14,10 @@ import { VariantPickerModal } from '../../../src/presentation/cli/presentation/V
 import { SessionPersistenceService } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import { stripCliAnsi } from '../../../src/presentation/cli/ZavorthCliVisualTheme.js';
 import type { ZavorthCliFlags, CliWriter } from '../../../src/presentation/cli/ZavorthCliContract.js';
+import { SessionEventJournal } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import { SessionJournalProjection } from '../../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
+import { SessionForkService } from '../../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
+import { bindSessionForkRuntime } from '../../../src/shared/infrastructure/storage/SessionForkRuntime.js';
 
 describe('UnifiedSlashCommandHandler & VariantPickerModal', () => {
   const dummyFlags: ZavorthCliFlags = {
@@ -30,8 +37,20 @@ describe('UnifiedSlashCommandHandler & VariantPickerModal', () => {
 
   const dummyRuntime: unknown = {};
 
+  let journalDir: string;
+  let journal: SessionEventJournal;
+
   beforeEach(() => {
     SessionPersistenceService.resetForTesting();
+    journalDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-commands-'));
+    journal = new SessionEventJournal({ dbPath: path.join(journalDir, 'events.db') });
+    bindSessionForkRuntime(new SessionForkService(journal, new SessionJournalProjection(journal)));
+  });
+
+  afterEach(() => {
+    bindSessionForkRuntime(null);
+    journal.close();
+    fs.rmSync(journalDir, { recursive: true, force: true });
   });
 
   it('should identify all unified slash commands including /sessions, /resume, /fork, /todo, /swarm', () => {

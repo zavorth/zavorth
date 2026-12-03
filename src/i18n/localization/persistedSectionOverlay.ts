@@ -3,13 +3,14 @@
  *
  * The on-demand translation pipeline persists every translated section under
  * the locale storage (`<locale>.<section-path>.json`), validated and
- * fingerprinted. The runtime resolution, in contrast, reads the curated
+ * fingerprinted. The runtime resolution, in contrast, reads the repository
  * catalogs that ship with the product.
  *
  * This module bridges the two: for the active locale, every persisted
- * section is layered over the catalog, and every leaf the locale already
- * curates keeps winning. The result is one effective catalog per locale:
- * curated copy first, machine translation filling the gaps, English last.
+ * section is layered over the catalog, and every leaf the locale catalog
+ * already carries keeps winning. The result is one effective catalog per
+ * locale: catalog copy first, machine translation filling the gaps, English
+ * last.
  *
  * The bridge is generic — it reads whatever the pipeline persisted — so a new
  * section becomes translatable for every locale without touching this file.
@@ -99,7 +100,7 @@ function resolveSourceSection(sectionPath: string): GatewayCatalogSection | null
 /**
  * Layers the persisted translations of one locale over its catalog.
  *
- * Curated leaves always win: the machine translation only fills the paths the
+ * Catalog leaves always win: the machine translation only fills the paths the
  * locale does not carry yet. Returns the number of sections applied.
  */
 export function applyPersistedSectionOverlay(
@@ -152,9 +153,9 @@ export function applyPersistedSectionOverlay(
         continue;
       }
     }
-    const curated = getNestedPath(base, sectionPath);
-    const merged = isNestedRecord(curated)
-      ? restoreSectionFromLeaves(persisted, flattenSectionLeaves(curated as GatewayCatalogSection))
+    const catalog = getNestedPath(base, sectionPath);
+    const merged = isNestedRecord(catalog)
+      ? restoreSectionFromLeaves(persisted, flattenSectionLeaves(catalog as GatewayCatalogSection))
       : persisted;
     setNestedPath(next, sectionPath, merged);
     applied += 1;

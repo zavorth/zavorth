@@ -587,7 +587,7 @@ export function buildProviderConfig(projectRoot?: string) {
         audio: {
           sttEnabled: getEnvBool('ZAVORTH_AUDIO_STT_ENABLED', true),
           sttProviderOrder: parseList(
-            getEnv('ZAVORTH_AUDIO_STT_PROVIDERS', 'gemini,openai,groq,deepgram,whisper.cpp'),
+            getEnv('ZAVORTH_AUDIO_STT_PROVIDERS', 'whisper.cpp,gemini,groq,deepgram,openai'),
           ),
           sttTimeoutMs: getEnvInt('ZAVORTH_AUDIO_STT_TIMEOUT_MS', 45_000),
           sttMaxBytes: getEnvInt('ZAVORTH_AUDIO_STT_MAX_BYTES', 24 * 1024 * 1024),

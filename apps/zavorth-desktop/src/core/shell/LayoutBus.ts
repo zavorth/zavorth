@@ -1,4 +1,4 @@
-import { atom } from 'nanostores';
+import { atom, computed } from 'nanostores';
 import {
   createTurnUndoHistory,
   normalizeLifecycleSnapshot,
@@ -13,6 +13,12 @@ import {
 } from '@zavorth/core';
 import type { RightRailTab } from '@/presentation/zones/workspace/DevPreviewPane';
 import { desktopBridge } from '../bridge/DesktopBridge';
+import {
+  $workspaceLayout,
+  closeRightPane,
+  openRightPaneTab,
+  toggleRightPane,
+} from '../workspace/workspaceLayoutStorage';
 import { setActiveProfileId } from '../settings/ScopedSettingsStore';
 import {
   IPC_CHANNELS,
@@ -27,8 +33,7 @@ import {
 
 const SIDEBAR_OPEN_KEY = 'zavorth.presentation.sidebar_open';
 const SIDEBAR_WIDTH_KEY = 'zavorth.presentation.sidebar_width';
-const RIGHT_RAIL_OPEN_KEY = 'zavorth.presentation.right_rail_open';
-const RIGHT_RAIL_WIDTH_KEY = 'zavorth.presentation.right_rail_width';
+
 const STATUSBAR_VISIBLE_KEY = 'zavorth.presentation.statusbar_visible';
 const STATUSBAR_HIDDEN_IDS_KEY = 'zavorth.presentation.statusbar_hidden_ids';
 
@@ -105,10 +110,17 @@ function writeStringList(key: string, value: readonly string[]): void {
 export const sidebarOpenStore = atom<boolean>(readBool(SIDEBAR_OPEN_KEY, true));
 export const sidebarWidthStore = atom<number>(readNum(SIDEBAR_WIDTH_KEY, 272, 210, 420));
 
-export const rightRailOpenStore = atom<boolean>(readBool(RIGHT_RAIL_OPEN_KEY, true));
-export const rightRailTabStore = atom<RightRailTab>('files');
-export const rightRailWidthStore = atom<number>(readNum(RIGHT_RAIL_WIDTH_KEY, 480, 360, 920));
-export const rightRailMaximizedStore = atom<boolean>(false);
+// The right rail is rendered by UnifiedWorkspace from the persisted workspace
+// layout. These stores expose that single source to the chrome instead of
+// keeping a second, unsynchronized copy of the rail state.
+export const rightRailOpenStore = computed(
+  $workspaceLayout,
+  (layout) => layout.isRightPaneOpen,
+);
+export const rightRailTabStore = computed(
+  $workspaceLayout,
+  (layout) => layout.rightPanelTab,
+);
 
 export const statusbarVisibleStore = atom<boolean>(readBool(STATUSBAR_VISIBLE_KEY, true));
 export const statusbarHiddenIdsStore = atom<readonly string[]>(readHiddenIds(STATUSBAR_HIDDEN_IDS_KEY));
@@ -558,29 +570,24 @@ export function setSidebarWidth(width: number): void {
 }
 
 export function setRightRailOpen(open: boolean): void {
-  rightRailOpenStore.set(open);
-  writeBool(RIGHT_RAIL_OPEN_KEY, open);
+  if (open) {
+    openRightPaneTab($workspaceLayout.get().rightPanelTab);
+    return;
+  }
+  closeRightPane();
 }
 
 export function toggleRightRail(tab?: RightRailTab): void {
-  if (tab) {
-    const isOpen = rightRailOpenStore.get();
-    const currentTab = rightRailTabStore.get();
-    if (isOpen && currentTab === tab) {
-      setRightRailOpen(false);
-    } else {
-      rightRailTabStore.set(tab);
-      setRightRailOpen(true);
-    }
+  if (!tab) {
+    toggleRightPane();
     return;
   }
-  setRightRailOpen(!rightRailOpenStore.get());
-}
-
-export function setRightRailWidth(width: number): void {
-  const clamped = Math.min(Math.max(width, 360), 920);
-  rightRailWidthStore.set(clamped);
-  writeNum(RIGHT_RAIL_WIDTH_KEY, clamped);
+  const layout = $workspaceLayout.get();
+  if (layout.isRightPaneOpen && layout.rightPanelTab === tab) {
+    closeRightPane();
+    return;
+  }
+  openRightPaneTab(tab);
 }
 
 export function toggleStatusbar(): void {

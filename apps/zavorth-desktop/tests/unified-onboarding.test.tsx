@@ -305,7 +305,7 @@ function createCatalogFixture(): UnifiedOnboardingCatalogPayload {
     ],
     locales: {
       supported: [...SUPPORTED_LOCALES],
-      curated: ['en', 'pt'],
+      catalogBacked: [...SUPPORTED_LOCALES],
       rtl: ['ar', 'he', 'fa'],
       endonyms: Object.fromEntries(
         SUPPORTED_LOCALES.map((loc) => [loc, getOnboardingCopy(loc).endonym]),
@@ -467,7 +467,6 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
       const resolvedCopy = getOnboardingCopy(locale);
       expect(resolvedCopy.locale).toBe(locale);
       expect(resolvedCopy.effectiveCopyLocale).toBe(locale);
-      expect(resolvedCopy.isCurated).toBe(true);
       expect(resolvedCopy.isFallbackTranslation).toBe(false);
       expect(Object.keys(resolvedCopy.steps.personalization.fields)).toHaveLength(16);
       if (locale !== 'en') {

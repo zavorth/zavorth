@@ -591,6 +591,151 @@ it("counts embedded context once with an unverified native file", () => {
   expect(fileRows[1]?.querySelector(".muted")?.textContent).toBe("unknown");
 });
 
+const LINEAGE_HASH = "0123456789abcdef".repeat(4);
+
+function lineageContextWeight(): NonNullable<UsageSessionEntry["contextWeight"]> {
+  return {
+    source: "run",
+    generatedAt: 0,
+    systemPrompt: { chars: 1000, projectContextChars: 200, nonProjectContextChars: 800 },
+    skills: { promptChars: 200, entries: [{ name: "synthetic-skill", blockChars: 200 }] },
+    tools: {
+      listChars: 100,
+      schemaChars: 300,
+      entries: [{ name: "synthetic-tool", summaryChars: 100, schemaChars: 300 }],
+    },
+    injectedWorkspaceFiles: [contextFile("known.md", 200), contextFile("AGENTS.md", 900, true)],
+  };
+}
+
+function lineageComposition(): NonNullable<
+  NonNullable<UsageSessionEntry["contextWeight"]>["composition"]
+> {
+  return {
+    version: 1,
+    nextSequence: 4,
+    entries: [
+      {
+        sequence: 1,
+        sourceId: "workspace:AGENTS.md",
+        layer: "workspace",
+        stage: "source",
+        cacheRegion: "stable",
+        disposition: "injected",
+        generatedAt: 1,
+        chars: 1200,
+      },
+      {
+        sequence: 2,
+        sourceId: "provider:base",
+        layer: "provider",
+        stage: "render",
+        cacheRegion: "dynamic",
+        disposition: "truncated",
+        generatedAt: 2,
+        conflict: {
+          key: "persona-owner",
+          outcome: "merged",
+          winnerSourceId: "provider:base",
+        },
+      },
+    ],
+    stages: [
+      {
+        sequence: 3,
+        stage: "provider-wire",
+        cacheRegion: "mixed",
+        chars: 4096,
+        hash: LINEAGE_HASH,
+        scope: "provider-wire-body",
+        generatedAt: 3,
+        submission: "provider-api",
+      },
+    ],
+    omittedEntries: 0,
+    omittedStages: 0,
+  };
+}
+
+it("keeps a legacy usage report unchanged and shows recorded lineage behind a collapsed disclosure", () => {
+  const legacy = mount([], { contextWeight: lineageContextWeight() });
+  expect(legacy.querySelector(".prompt-lineage")).toBeNull();
+  expect(text(legacy, ".context-total")).toContain("325");
+
+  const container = mount([], {
+    contextWeight: { ...lineageContextWeight(), composition: lineageComposition() },
+  });
+  expect(text(container, ".context-total")).toContain("325");
+  const toggle = container.querySelector<HTMLButtonElement>(".prompt-lineage__toggle");
+  expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+  expect(container.textContent).not.toContain("workspace:AGENTS.md");
+  expect(container.textContent).not.toContain("01234567");
+
+  toggle?.click();
+  flush();
+  const body = container.querySelector(".prompt-lineage__body");
+  expect(body?.textContent).toContain("workspace:AGENTS.md");
+  expect(body?.textContent).toContain("injected");
+  expect(body?.textContent).toContain("truncated");
+  expect(body?.textContent).toContain("persona-owner");
+  expect(body?.textContent).toContain("merged");
+  expect(body?.textContent).toContain("Provider wire");
+  expect(body?.textContent).not.toContain("provider-wire");
+  expect(body?.textContent).toContain("01234567");
+  expect(body?.textContent).not.toContain(LINEAGE_HASH);
+  // Provider-boundary stages record byte weight, not prompt characters.
+  expect(body?.textContent).toContain(`${(4096).toLocaleString()} bytes`);
+  expect(body?.textContent).toContain("not proof of provider retention");
+});
+
+it("translates usage lineage vocabulary and keeps the shared sequence spine", () => {
+  const container = mount([], {
+    contextWeight: { ...lineageContextWeight(), composition: lineageComposition() },
+  });
+  const toggle = container.querySelector<HTMLButtonElement>(".prompt-lineage__toggle");
+  toggle?.click();
+  flush();
+  const body = container.querySelector(".prompt-lineage__body")!;
+  // One shared spine: every observation keeps the producer sequence number.
+  expect([...body.querySelectorAll(".prompt-lineage__sequence")].map((node) => node.textContent)).toEqual([
+    "#1",
+    "#2",
+    "#3",
+  ]);
+  // Operator words, not internal protocol enums.
+  expect([...body.querySelectorAll(".prompt-lineage__token")].map((node) => node.textContent)).toEqual([
+    "Workspace",
+    "Source",
+    "Provider",
+    "Render",
+    "Provider wire body",
+    "Provider API",
+  ]);
+  expect(body.textContent).not.toContain("provider-wire-body");
+  expect(body.textContent).not.toContain("provider-api");
+  // A winner id that the row truncates stays retrievable.
+  expect(
+    body.querySelector(".prompt-lineage__conflict .prompt-lineage__id")?.getAttribute("title"),
+  ).toBe("provider:base");
+});
+
+it("reports unreadable usage composition lineage as unknown", () => {
+  // A composition the producer cannot read must surface as "unknown".
+  const unreadable = { version: 2 } as unknown as NonNullable<
+    NonNullable<UsageSessionEntry["contextWeight"]>["composition"]
+  >;
+  const container = mount([], {
+    contextWeight: { ...lineageContextWeight(), composition: unreadable },
+  });
+  const toggle = container.querySelector<HTMLButtonElement>(".prompt-lineage__toggle");
+  expect(toggle?.textContent).toContain("unknown");
+  toggle?.click();
+  flush();
+  const body = container.querySelector(".prompt-lineage__body");
+  expect(body?.textContent).toContain("no readable composition lineage");
+  expect(body?.querySelector(".prompt-lineage__row")).toBeNull();
+});
+
 it("preserves context-category order, sorted cards, expansion, and callbacks", () => {
   const contextWeight: NonNullable<UsageSessionEntry["contextWeight"]> = {
     source: "run",

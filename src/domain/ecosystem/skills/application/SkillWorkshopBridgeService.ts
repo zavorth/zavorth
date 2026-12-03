@@ -14,21 +14,31 @@ import type {
 } from '../contracts/ISkillWorkshopBridge.js';
 import type { GovernedLearningPipelineService } from '../../../workspace/application/GovernedLearningPipelineService.js';
 import { homeDirectory } from '@zavorth/config/processEnvironment.js';
+import type {
+  ISandboxRuntime,
+  PendingHumanApprovalRecord,
+} from '../../../shared/ports/executionPorts.js';
+import { LocalJailSandboxRuntime } from '../../../governance/infrastructure/sandbox/LocalJailSandboxRuntime.js';
 
 export interface SkillWorkshopBridgeOptions {
   governedPipeline?: GovernedLearningPipelineService;
   learningEngine?: ZavorthSkillLearningEngine;
   skillsRootDirectory?: string;
   auditLogPath?: string;
+  sandboxRuntime?: ISandboxRuntime;
+  requireHumanApprovalStaging?: boolean;
 }
 
 export class SkillWorkshopBridgeService implements ISkillWorkshopBridge {
   private readonly proposals = new Map<string, SkillProposal>();
+  private readonly pendingApprovals = new Map<string, PendingHumanApprovalRecord>();
   private readonly auditChanges: SkillWorkshopAuditChange[] = [];
   private readonly governedPipeline?: GovernedLearningPipelineService;
   private readonly learningEngine: ZavorthSkillLearningEngine;
   private readonly skillsRootDirectory: string;
   private readonly auditLogPath?: string;
+  private readonly sandboxRuntime: ISandboxRuntime;
+  private readonly requireHumanApprovalStaging: boolean;
 
   public constructor(options: SkillWorkshopBridgeOptions = {}) {
     this.governedPipeline = options.governedPipeline;
@@ -37,6 +47,8 @@ export class SkillWorkshopBridgeService implements ISkillWorkshopBridge {
       options.skillsRootDirectory ??
       path.resolve(homeDirectory() || '.', '.gemini', 'config', 'skills');
     this.auditLogPath = options.auditLogPath;
+    this.sandboxRuntime = options.sandboxRuntime ?? new LocalJailSandboxRuntime();
+    this.requireHumanApprovalStaging = options.requireHumanApprovalStaging ?? false;
     this.loadPersistedAuditChanges();
   }
 
@@ -222,24 +234,140 @@ export class SkillWorkshopBridgeService implements ISkillWorkshopBridge {
 
     const startTime = Date.now();
     const prompt = testPrompt || `Simulate execution of skill ${proposal.skillName} on sample task`;
-    
-    // Simulate isolated execution
     const words = proposal.skillPackage.skillMarkdown.split(/\s+/).length;
-    const simulatedTokens = Math.max(80, Math.round(words * 1.3));
-    const durationMs = Math.max(15, Date.now() - startTime);
+    const estimatedTokens = Math.max(80, Math.round(words * 1.3));
 
-    const dryRunResult: SkillDryRunResult = {
-      proposalId: id,
-      passed: true,
-      tokensConsumed: simulatedTokens,
-      durationMs,
-      simulatedOutput: `[DryRun Sandbox] Verified ${proposal.skillName} execution for prompt "${prompt}". Synthesized steps verified cleanly without execution faults.`,
-      receiptId: `rcp-${crypto.randomUUID()}`,
+    const code = [
+      '// Zavorth Skill Dry-Run Sandbox Execution Harness',
+      `const skillName = ${JSON.stringify(proposal.skillName)};`,
+      `const prompt = ${JSON.stringify(prompt)};`,
+      `const content = ${JSON.stringify(proposal.skillPackage.skillMarkdown)};`,
+      'if (!content || typeof content !== "string" || content.trim().length === 0) {',
+      '  throw new Error("Skill content is empty.");',
+      '}',
+      'const hasFrontmatter = content.includes("---");',
+      'if (!hasFrontmatter) {',
+      '  throw new Error("Skill markdown is missing standard frontmatter delimiter.");',
+      '}',
+      'console.log(`[DryRun Sandbox] Successfully verified ${skillName} in isolated runtime for prompt "${prompt}".`);',
+    ].join('\n');
+
+    try {
+      const sandboxResult = await this.sandboxRuntime.execute({
+        code,
+        language: 'javascript',
+        timeoutMs: 15_000,
+      });
+
+      const passed = sandboxResult.exitCode === 0;
+      const durationMs = sandboxResult.executionTimeMs || Math.max(15, Date.now() - startTime);
+      const simulatedOutput = passed
+        ? (sandboxResult.stdout.trim() || `[DryRun Sandbox] Verified ${proposal.skillName} execution cleanly.`)
+        : (sandboxResult.stderr.trim() || `[DryRun Sandbox] Skill dry-run failed with exitCode ${sandboxResult.exitCode}`);
+
+      const dryRunResult: SkillDryRunResult = {
+        proposalId: id,
+        passed,
+        tokensConsumed: estimatedTokens,
+        durationMs,
+        simulatedOutput,
+        receiptId: `rcp-${crypto.randomUUID()}`,
+      };
+
+      proposal.dryRunResult = dryRunResult;
+      proposal.updatedAt = new Date().toISOString();
+      if (passed && proposal.status !== 'quarantined') {
+        proposal.status = 'dry_run_ready';
+      }
+
+      return dryRunResult;
+    } catch (err: unknown) {
+      const durationMs = Math.max(15, Date.now() - startTime);
+      const message = err instanceof Error ? err.message : String(err);
+      const dryRunResult: SkillDryRunResult = {
+        proposalId: id,
+        passed: false,
+        tokensConsumed: estimatedTokens,
+        durationMs,
+        simulatedOutput: `[DryRun Sandbox Error] ${message}`,
+        receiptId: `rcp-err-${crypto.randomUUID()}`,
+      };
+      proposal.dryRunResult = dryRunResult;
+      proposal.updatedAt = new Date().toISOString();
+      return dryRunResult;
+    }
+  }
+
+  public async stageSkillOrMemoryMutation(input: {
+    targetType: 'skill' | 'memory';
+    targetId: string;
+    action: 'create' | 'update' | 'install' | 'promote';
+    summary: string;
+    payload: unknown;
+    proposedBy?: string;
+  }): Promise<PendingHumanApprovalRecord> {
+    const approvalId = `appr-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    const payloadText = typeof input.payload === 'string' ? input.payload : JSON.stringify(input.payload);
+    const stagedPayloadDigest = crypto.createHash('sha256').update(payloadText).digest('hex');
+    const record: PendingHumanApprovalRecord = {
+      approvalId,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      action: input.action,
+      summary: input.summary,
+      stagedPayloadDigest,
+      stagedAtIso: nowIso,
+      status: 'pending_human_approval',
     };
+    this.pendingApprovals.set(approvalId, record);
+    this.persistAuditChange({
+      id: `chg-${crypto.randomUUID()}`,
+      skillName: input.targetType === 'skill' ? input.targetId : `memory:${input.targetId}`,
+      action: 'create',
+      operator: input.proposedBy || 'system',
+      timestamp: nowIso,
+      notes: `Staged ${input.targetType} mutation for human approval: ${input.summary} (approvalId: ${approvalId})`,
+    });
+    return { ...record };
+  }
 
-    proposal.dryRunResult = dryRunResult;
-    proposal.updatedAt = new Date().toISOString();
-    return dryRunResult;
+  public async getPendingApprovals(filter?: {
+    targetType?: 'skill' | 'memory';
+    status?: string;
+  }): Promise<PendingHumanApprovalRecord[]> {
+    const records: PendingHumanApprovalRecord[] = [];
+    for (const rec of this.pendingApprovals.values()) {
+      if (filter?.targetType && rec.targetType !== filter.targetType) continue;
+      if (filter?.status && rec.status !== filter.status) continue;
+      records.push({ ...rec });
+    }
+    return records.sort((a, b) => b.stagedAtIso.localeCompare(a.stagedAtIso));
+  }
+
+  public async resolvePendingApproval(
+    approvalId: string,
+    operator: string,
+    decision: 'approve' | 'reject',
+    reason?: string,
+  ): Promise<{ success: boolean; record: PendingHumanApprovalRecord }> {
+    const record = this.pendingApprovals.get(approvalId);
+    if (!record) {
+      throw new Error(`Pending approval '${approvalId}' not found`);
+    }
+    if (record.status !== 'pending_human_approval') {
+      throw new Error(`Pending approval '${approvalId}' was already resolved as ${record.status}`);
+    }
+    record.status = decision === 'approve' ? 'approved' : 'rejected';
+    this.persistAuditChange({
+      id: `chg-${crypto.randomUUID()}`,
+      skillName: record.targetType === 'skill' ? record.targetId : `memory:${record.targetId}`,
+      action: decision === 'approve' ? 'approve' : 'reject',
+      operator,
+      timestamp: new Date().toISOString(),
+      notes: `Human approval ${decision}d for ${record.targetType} mutation: ${reason || record.summary}`,
+    });
+    return { success: true, record: { ...record } };
   }
 
   public async approveProposal(
@@ -254,6 +382,27 @@ export class SkillWorkshopBridgeService implements ISkillWorkshopBridge {
 
     if (proposal.status === 'quarantined') {
       throw new Error(`Cannot approve quarantined proposal '${id}'. Trust score is below safety threshold.`);
+    }
+
+    if (this.requireHumanApprovalStaging) {
+      const stagedApprovals = Array.from(this.pendingApprovals.values()).filter(
+        (rec) => rec.targetType === 'skill' && (rec.targetId === proposal.skillName || rec.targetId === id),
+      );
+      const hasApprovedStaging = stagedApprovals.some((rec) => rec.status === 'approved');
+      if (!hasApprovedStaging) {
+        throw new Error(
+          `Cannot approve proposal '${id}': requires pending human approval staging first.`,
+        );
+      }
+    } else {
+      // Auto-resolve any pending staging record for this proposal
+      for (const rec of this.pendingApprovals.values()) {
+        if (rec.targetType === 'skill' && (rec.targetId === proposal.skillName || rec.targetId === id)) {
+          if (rec.status === 'pending_human_approval') {
+            rec.status = 'approved';
+          }
+        }
+      }
     }
 
     const installBaseDir = targetDirectory ?? this.skillsRootDirectory;

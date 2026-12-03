@@ -4,13 +4,13 @@
  * English-identical translatable string in the locale files so that English
  * lives only in `en` and every locale speaks its own language.
  *
- * Engine: the repository's own on-demand pipeline. For non-curated locales
- * this is ZavorthOnDemandTranslationService (translation memory, placeholder
- * + glossary validation, unknown-key filtering). For the curated pair member
- * `pt` — which the tier system protects from AI writes at runtime — the
- * script uses the same bridge directly and validates every candidate with
- * the same validators before writing: a deliberate bulk-curation pass
- * through the normal change path, not a runtime bypass.
+ * Engine: the repository's own on-demand pipeline. Every locale uses
+ * ZavorthOnDemandTranslationService (translation memory, placeholder
+ * + glossary validation, unknown-key filtering). The English source is
+ * handled by the direct bridge: it is the authorial source and the runtime
+ * never machine-translates it. Every candidate is validated with the same
+ * validators before writing: a deliberate bulk-translation pass through the
+ * normal change path, not a runtime bypass.
  *
  * Resumable: progress checkpoints live in .tmp/bulk-progress.json; re-running
  * skips finished locales. Cost: every call goes through the governed LLM
@@ -266,9 +266,10 @@ const service = new ZavorthOnDemandTranslationService({
   providerBridge: scriptBridge,
 });
 
-/** Curated locales bypass the tier manager's runtime refusal: this is a
- *  deliberate curation pass with the same mechanical validation. */
-async function translateCurated(entries) {
+/** The English source is handled by the direct bridge: the runtime never
+ *  machine-translates it. This is a deliberate translation pass with the
+ *  same mechanical validation. */
+async function translateSourceLocale(entries) {
   const out = {};
   const keys = Object.keys(entries);
   for (let i = 0; i < keys.length; i += ${BATCH_SIZE}) {
@@ -330,8 +331,8 @@ for (const task of job.tasks) {
   const entries = Object.fromEntries(task.entries.map((e) => [e.key, e.en]));
   const keys = Object.keys(entries);
   let translatedMap = {};
-  if (task.curated) {
-    translatedMap = await translateCurated(entries);
+  if (task.sourceLocale) {
+    translatedMap = await translateSourceLocale(entries);
   } else {
     let consecutiveFailedBatches = 0;
     for (let i = 0; i < keys.length; i += ${BATCH_SIZE}) {
@@ -401,7 +402,7 @@ function saveProgress(progress) {
   fs.writeFileSync(PROGRESS_FILE, JSON.stringify(progress, null, 1), 'utf8');
 }
 
-function isCurated(locale) {
+function isSourceLocale(locale) {
   return locale === 'en';
 }
 
@@ -414,14 +415,14 @@ function main() {
     for (const [locale, entries] of Object.entries(recovery.gateway || {})) {
       if (localeArg && locale !== localeArg.slice('--locale='.length)) continue;
       if (progress.gateway[locale]) continue;
-      tasks.push({ surface: 'gateway', locale, curated: isCurated(locale), entries });
+      tasks.push({ surface: 'gateway', locale, sourceLocale: isSourceLocale(locale), entries });
     }
   }
   if (!surfaceArg || surfaceArg === '--surface=canonical') {
     for (const [locale, entries] of Object.entries(recovery.canonical || {})) {
       if (localeArg && locale !== localeArg.slice('--locale='.length)) continue;
       if (progress.canonical[locale]) continue;
-      tasks.push({ surface: 'canonical', locale, curated: isCurated(locale), entries });
+      tasks.push({ surface: 'canonical', locale, sourceLocale: isSourceLocale(locale), entries });
     }
   }
 
@@ -431,7 +432,7 @@ function main() {
       (dryRun ? ' (dry run)' : ''),
   );
   for (const task of tasks) {
-    console.log(`  ${task.surface}/${task.locale}: ${task.entries.length} strings${task.curated ? ' (curated path)' : ''}`);
+    console.log(`  ${task.surface}/${task.locale}: ${task.entries.length} strings${task.sourceLocale ? ' (source path)' : ''}`);
   }
   if (dryRun || tasks.length === 0) return;
 

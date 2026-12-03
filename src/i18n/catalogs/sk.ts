@@ -459,7 +459,7 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
       "description": "Bezpečnosť",
       "pairing": "Párovanie",
       "qr": "QR kódy",
-      "sandbox": "Sandbox",
+      "sandbox": "Pieskovisko",
       "secrets": "Tajomstvá"
     },
     "tasks": {
@@ -523,7 +523,7 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Spustite `zavorth backup create` na vytvorenie zálohy.",
-      "channelsHint": "Spustite `zavorth channels <názov> pair` na spárovanie kanálu.",
+      "channelsHint": "Spustite `zavorth channels <name> pair` na spárovanie kanálu.",
       "channelsStatus": "Prehľad kanálov poskytuje natívna cesta `zavorth channels`.",
       "chatHint": "Spustite `zavorth chat` na spustenie terminálového chatu.",
       "chatStatus": "Interaktívne sedenie chatu spúšťa runtime agenta.",
@@ -533,7 +533,7 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Generovanie dokumentácie zabezpečuje služba docs.",
       "doctorHint": "Spustite `zavorth doctor` pre kontroly zdravia, siete a databázy.",
       "doctorStatus": "Úplnú diagnostiku systému poskytuje natívna cesta `zavorth doctor`.",
-      "helpHint": "Spustite `zavorth <príkaz>` alebo stlačte / v chate.",
+      "helpHint": "Spustite `zavorth <command>` alebo stlačte / v chate.",
       "installHint": "Spustite `zavorth install plugins` alebo `zavorth install skills` na správu doplnkov.",
       "memoryHint": "Vyhľadávanie a inšpekcia pamäte zabezpečuje služba mnemos.",
       "networkHint": "Uzly siete, satelity a DNS sa tu kontrolujú.",
@@ -551,12 +551,12 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Schválenia",
         "channels": "Kanály",
-        "chat": "Chat",
+        "chat": "Konverzácia",
         "diffs": "Diffy",
         "logs": "Logy",
         "memory": "Pamäť",
         "providers": "Poskytovatelia",
-        "sandbox": "Sandbox",
+        "sandbox": "Pieskovisko",
         "tasks": "Úlohy",
         "voice": "Hlas"
       }

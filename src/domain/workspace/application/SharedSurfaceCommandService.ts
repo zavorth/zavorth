@@ -53,13 +53,40 @@ export class SharedSurfaceCommandService {
   private readonly slashEnhancementCommandPack = new SharedSurfaceSlashEnhancementCommandPack();
   private readonly localePreferenceService = new ZavorthUserLocalePreferenceService();
 
+  private compositionPromise: Promise<SharedSurfaceCommandServiceComposition> | null = null;
+  private initialized = false;
+  private pendingBroadcastGateways: Partial<Record<string, BroadcastCapableGateway | null | undefined>> | null = null;
+
   constructor(private readonly deps: SharedSurfaceCommandServiceDeps) {
-    Object.assign(this, buildSharedSurfaceCommandServiceComposition(deps));
+    // Sync constructor for tests - lazy initialization
+    this.compositionPromise = buildSharedSurfaceCommandServiceComposition(deps);
+  }
+
+  public async ensureInitialized(): Promise<void> {
+    if (this.initialized) return;
+    const composition = await this.compositionPromise;
+    Object.assign(this, composition);
+    this.initialized = true;
+    if (this.pendingBroadcastGateways) {
+      const pending = this.pendingBroadcastGateways;
+      this.pendingBroadcastGateways = null;
+      this.attachChannelBroadcastGateways(pending);
+    }
+  }
+
+  static async create(deps: SharedSurfaceCommandServiceDeps): Promise<SharedSurfaceCommandService> {
+    const instance = new SharedSurfaceCommandService(deps);
+    await instance.ensureInitialized();
+    return instance;
   }
 
   public attachChannelBroadcastGateways(
     gateways: Partial<Record<string, BroadcastCapableGateway | null | undefined>>,
   ): void {
+    if (!this.initialized) {
+      this.pendingBroadcastGateways = gateways;
+      return;
+    }
     this.channelActionService = new ZavorthChannelActionService({
       channelMeshService: this.channelMeshService,
       broadcastGateways: gateways,
@@ -68,6 +95,11 @@ export class SharedSurfaceCommandService {
   }
 
   public parse(rawText: string): ParsedCommand {
+    if (!this.initialized || !this.parser) {
+      // Sync fallback for tests - parser should be available immediately
+      // This will throw in production if not initialized, which is correct
+      throw new Error('SharedSurfaceCommandService not initialized. Call ensureInitialized() or use static create().');
+    }
     return this.parser.parse(rawText);
   }
 
@@ -77,6 +109,7 @@ export class SharedSurfaceCommandService {
   }
 
   public async maybeHandle(ctx: IMessageContext, parsed?: ParsedCommand | null): Promise<boolean> {
+    await this.ensureInitialized();
     const rawText = String(ctx.rawText || '').trim();
     if (!rawText) {
       return false;

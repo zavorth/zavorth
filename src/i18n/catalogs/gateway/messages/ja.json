@@ -194,7 +194,9 @@
     "cache": "キャッシュ",
     "cacheShort": "キャッシュ",
     "memory": "メモリ",
-    "skills": "スキル"
+    "skills": "スキル",
+    "endpoint": "エンドポイント",
+    "expressive": "エクスプレッシブ"
   },
   "themesPage": {
     "title": "テーマ",
@@ -998,7 +1000,16 @@
     "auto": "オートコンボ",
     "autoDesc": "自己修復スマート ルーティング プール (パフォーマンス最適化)",
     "lkgp": "LKGPモード",
-    "lkgpDesc": "前回正常なプロバイダー (予測可能な回復力)"
+    "lkgpDesc": "前回正常なプロバイダー (予測可能な回復力)",
+    "contextRelay": "コンテキストリレー",
+    "contextRelayDesc": "アカウントのローテーション時に引き継ぎ要約を使用してセッションの継続性を維持します",
+    "contextRelayHandoffThreshold": "引き継ぎしきい値",
+    "contextRelayHandoffThresholdHelp": "割り当て量の使用量がこのしきい値に達すると、アクティブなアカウントが枯渇する前にZavorthGatewayが構造化された引き継ぎ要約を生成します。",
+    "contextRelayMaxMessages": "要約の最大メッセージ数",
+    "contextRelayMaxMessagesHelp": "リレー要約に凝縮する直近の履歴の量を制限します。",
+    "contextRelaySummaryModel": "要約モデル",
+    "contextRelaySummaryModelHelp": "引き継ぎ要約の生成にのみ使用されるオプションのオーバーライドモデル。アクティブなコンボモデルを再利用するには空のままにします。",
+    "contextRelayProviderNote": "コンテキストリレーは現在、Codexアカウントのローテーション用の引き継ぎを生成します。最高の継続性を得るために、同じプロバイダーの複数のアカウントとペアリングしてください。"
   },
   "costs": {
     "title": "コスト",
@@ -1084,8 +1095,8 @@
     "connectionFailed": "接続に失敗しました",
     "syncFailed": "クラウドデータの同期に失敗しました",
     "cloudflaredTitle": "Cloudflare クイック トンネル",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "このエンドポイント用の Cloudflare Quick Tunnel を作成します。",
+    "cloudflaredUrlNotice": "一時的な Cloudflare Quick Tunnel を作成します。URL は再起動のたびに変わります。",
     "cloudflaredEnable": "トンネルを有効にする",
     "cloudflaredInstallAndEnable": "インストールして有効にする",
     "cloudflaredDisable": "ストップトンネル",
@@ -1098,8 +1109,8 @@
     "cloudflaredStarted": "Cloudflareトンネルが開始されました",
     "cloudflaredStopped": "Cloudflareトンネルが停止しました",
     "cloudflaredRequestFailed": "Cloudflareトンネルの更新に失敗しました",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Quick Tunnel の URL は一時的で、再起動のたびに変わります。",
+    "cloudflaredUnsupportedNote": "このプラットフォームは管理インストールではサポートされていません。cloudflared を手動でインストールするか、CLOUDFLARED_BIN を既存のバイナリに設定してください。",
     "cloudflaredIdleNote": "このエンドポイント用に一時的な Cloudflare クイック トンネルを作成します。",
     "cloudflaredLastError": "最後のエラー: {error}",
     "providerModelsTitle": "{provider} — モデル",
@@ -1136,7 +1147,9 @@
     "a2aQuickStartStep2": "`message/send` または `message/stream` を使用して、JSON-RPC リクエストを `POST /a2a` に送信します。",
     "a2aQuickStartStep3": "`tasks/get` と `tasks/cancel` を使用してタスクを追跡および制御します。",
     "completionsLegacy": "完了 (レガシー)",
-    "completionsLegacyDesc": "従来の OpenAI テキスト補完 - プロンプト文字列とメッセージ配列形式の両方を受け入れます"
+    "completionsLegacyDesc": "従来の OpenAI テキスト補完 - プロンプト文字列とメッセージ配列形式の両方を受け入れます",
+    "musicGeneration": "音楽生成",
+    "musicDesc": "ComfyUI（Stable Audio、MusicGen）経由で音楽とオーディオトラックを生成します"
   },
   "endpoints": {
     "tabProxy": "エンドポイント プロキシ",
@@ -1591,9 +1604,9 @@
     "importingModelsProgress": "{total} モデルの {current} をインポートしています...",
     "foundModelsStartingImport": "{count} モデルが見つかりました。インポートを開始しています...",
     "importingModelById": "{modelId} をインポートしています...",
-    "importSuccessCount": "{count, plural, one {# model} other {# models}} が正常にインポートされました。",
+    "importSuccessCount": "{count, plural, other {# モデル}} が正常にインポートされました。",
     "noNewModelsAddedExisting": "新しいモデルは追加されませんでした (すべてすでに存在しています)。",
-    "importDoneCount": "✓ 完了! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ 完了! {count, plural, other {# 件のモデルをインポートしました。}}",
     "unexpectedErrorOccurred": "予期しないエラーが発生しました",
     "connectionCountLabel": "{count, plural, other {# 接続}}",
     "messagesPath": "メッセージ",
@@ -1738,7 +1751,16 @@
     "close": "閉じる",
     "statusDeactivated": "無効化 (手動)",
     "statusBanned": "禁止/サンドボックス違反",
-    "statusCreditsExhausted": "残高不足 / 割り当て量の枯渇"
+    "statusCreditsExhausted": "残高不足 / 割り当て量の枯渇",
+    "repairEnv": "環境の修復",
+    "repairEnvWorking": "修復中...",
+    "repairEnvHint": "既存の値上書きせずに、不足しているOAuthデフォルトを.envに復元します。",
+    "repairEnvSuccess": "OAuthのデフォルトが復元されました",
+    "repairEnvFailed": ".envの修復に失敗しました",
+    "selectAllModels": "すべて選択",
+    "deselectAllModels": "すべての選択を解除",
+    "modelsActiveCount": "{active}/{total}がアクティブ",
+    "noModelsMatch": "\"{filter}\"に一致するモデルがありません"
   },
   "settings": {
     "title": "設定",
@@ -1831,8 +1853,8 @@
     "themeDark": "暗い",
     "themeSystem": "システム",
     "sidebarVisibility": "サイドバー項目を非表示にする",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "機能を無効にせずに視覚的な煩雑さを減らすため、サイドバーのナビゲーション項目を非表示にします",
+    "sidebarVisibilityHint": "サイドバーのセクションは、そのすべての項目が非表示になると自動的に非表示になります",
     "hideHealthLogs": "ヘルスチェックログを非表示にする",
     "hideHealthLogsDesc": "ON の場合、サーバー コンソールで [HealthCheck] メッセージを抑制します",
     "themeAccent": "テーマカラー",
@@ -2232,7 +2254,13 @@
     "lkgpDesc": "前回正常なプロバイダー (予測可能な回復力)",
     "maintenance": "メンテナンス",
     "purgeExpiredLogs": "期限切れのログをパージする",
-    "purgeLogsFailed": "ログのパージに失敗しました"
+    "purgeLogsFailed": "ログのパージに失敗しました",
+    "contextRelay": "コンテキストリレー",
+    "contextRelayDesc": "アカウントローテーション発生時の自動コンテキスト引き継ぎを備えた優先度スタイルルーティング",
+    "contextRelayHandoffThreshold": "引き継ぎしきい値",
+    "contextRelayMaxMessages": "要約の最大メッセージ数",
+    "contextRelaySummaryModel": "要約モデル",
+    "contextRelayProviderNote": "コンテキストリレーは現在、Codexアカウントの引き継ぎを生成し、新規または未設定のコンボのグローバルデフォルトとしてこれらの値を使用します。"
   },
   "translator": {
     "title": "翻訳者",
@@ -2658,7 +2686,11 @@
     "waitingForOpenAIAuthorization": "OpenAI の承認を待っています...",
     "waitingForZavorthBridgeAuthorization": "ZavorthBridge の承認を待っています...",
     "waitingForQoderAuthorization": "Qoder の承認を待っています...",
-    "exchangingCodeForTokens": "コードをトークンに交換しています..."
+    "exchangingCodeForTokens": "コードをトークンに交換しています...",
+    "nodeIncompatibleTitle": "互換性のないNode.jsバージョン",
+    "nodeIncompatibleDesc": "Node.js {version}を実行していますが、これはZavorthと互換性がありません。ネイティブSQLiteモジュール（better-sqlite3）にはNode.js 18-22 LTSが必要です。",
+    "nodeIncompatibleFixLabel": "修正: Node.js 22 LTS をインストール",
+    "nodeIncompatibleHint": "Zavorth には Node.js >=18 および <24 が必要です。安定性のために Node 22 LTS が推奨されます。"
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3150,16 +3182,63 @@
     "networkAccess": "ネットワークアクセス",
     "networkAccessDesc": "アウトバウンドネットワークリクエストを許可する"
   },
-  "app": {
-    "title": "Zavorth デスクトップ"
-  },
-  "connections": {
-    "apiKeyPrompt": "**{target}** に接続するには、{label} を指定してください:\n`/connect {id} <your_key>`",
-    "noActiveConnections": "アクティブな接続が見つかりません。\n\n• 統合を接続します: `/connect <target>`\n• 利用可能なカタログを表示します: `/connections category`",
-    "usageConnect": "**Connect コマンド使用法:**\n`/connect <target> [credential]`\n\n**例:**\n• `/connect github`\n• `/connect Stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\n使用可能なすべてのターゲットを表示するには、`/connections category` を使用します。",
-    "usageDisconnect": "使用法: `/disconnect <target>`\n例: `/disconnect ストライプ`",
-    "reconnectHint": "• 資格情報を再接続またはアップグレードするには: `/connect {target} <new_credentials>`",
-    "catalogConnectHint": "ターゲットに接続するには、次のように入力します: `/connect <target>`",
-    "disconnectServiceHint": "• サービスを切断: `/disconnect <target>`"
+  "studio": {
+    "title": "インタラクティブ キャンバス ワークスペース",
+    "designMode": {
+      "draft": "下書き",
+      "review": "レビュー",
+      "publish": "公開"
+    },
+    "tabs": {
+      "editor": "コードエディター",
+      "markdown": "ライブ マークダウン",
+      "diff": "差分ビューア",
+      "nodemap": "2D ノードマップ",
+      "artifacts": "アーティファクト",
+      "logs": "ログ",
+      "variants": "バリアント (3アップ)",
+      "tokens": "デザイン トークン",
+      "inspector": "インスペクター",
+      "critique": "UI 批評 & A11y"
+    },
+    "viewModes": {
+      "split": "分割ビュー",
+      "full": "全画面",
+      "variants3up": "3アップ バリアント",
+      "collapsed": "折りたたみ"
+    },
+    "variants": {
+      "selectActive": "アクティブとして選択",
+      "active": "アクティブ",
+      "round": "ラウンド",
+      "tokens": "トークン",
+      "cost": "コスト"
+    },
+    "tokens": {
+      "title": "デザインシステム トークン",
+      "copyCss": "CSS 変数をコピー",
+      "colors": "カラー",
+      "typography": "タイポグラフィ",
+      "spacing": "スペーシング スケール",
+      "radii": "境界線の半径",
+      "shadows": "エレベーション シャドウ"
+    },
+    "inspector": {
+      "title": "DOM 要素インスペクター",
+      "activeElement": "アクティブ要素",
+      "selector": "セレクター",
+      "stableId": "安定アンカー",
+      "geometry": "ジオメトリ",
+      "directEdit": "手動スタイリングに使用されたLLMトークンは0個です"
+    },
+    "critique": {
+      "title": "UI批評と品質ガバナンス",
+      "score": "A11yスコア",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "アクセシビリティ自動修正 (0トークン)",
+      "autoFixSuccess": "LLMトークンを使用せずに決定論的な数理的修復が適用されました",
+      "issues": "検出された問題",
+      "checklist": "アクセシビリティチェックリスト"
+    }
   }
 }

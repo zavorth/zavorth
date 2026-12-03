@@ -6,7 +6,6 @@ import {
   useTranslator,
   type SettingsExtraTab,
   type SettingsHost,
-  type SettingsTabId,
   type ZavorthLocale,
 } from '@zavorth/ui';
 
@@ -32,6 +31,12 @@ import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 import { ShortcutsSettingsPanel } from './panels/ShortcutsSettingsPanel';
 import { HapticsSettingsPanel } from './panels/HapticsSettingsPanel';
 import { VaultSettingsPanel } from './panels/VaultSettingsPanel';
+import { InstructionsPanel } from './panels/InstructionsPanel';
+import { AppearancePanel } from './panels/AppearancePanel';
+import { UsageAndCostsView } from '../usage/UsageAndCostsView';
+import { ArtifactsLibraryView } from '../artifacts/ArtifactsLibraryView';
+import '@/core/settings/TypographySettingsBus';
+import '@/core/settings/DesktopPreferencesBus';
 import {
   ADVANCED_PANEL_IDS,
   AdvancedDomainPanel,
@@ -47,8 +52,8 @@ export interface SettingsModalProps {
 }
 
 /**
- * Modern floating modal dialog for application settings.
- * Cleanly embeds @zavorth/ui's authentic SettingsView without simulated data.
+ * Unified floating settings modal combining all domain settings panels,
+ * P1 instructions/appearance panels, and Bloco C real Usage & Costs view.
  */
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
@@ -57,6 +62,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const t = useTranslator();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const [footerNotice, setFooterNotice] = useState<string | null>(null);
 
@@ -70,14 +76,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const activeWorkspace = useStore(activeWorkspaceStore);
   const gatewayStatus = useStore(gatewayStatusStore);
 
-  // Set initial tab if provided when modal opens
   useEffect(() => {
     if (isOpen && initialTab) {
       setSettingsTab(initialTab);
     }
   }, [isOpen, initialTab]);
 
-  // Synchronize grouped provider sub-views when deep-linked directly
   useEffect(() => {
     if (activeTab === 'endpoints') {
       setProviderSubView('custom-endpoints');
@@ -93,7 +97,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return activeTab;
   }, [activeTab]);
 
-  // Read machine system information when modal opens
   useEffect(() => {
     if (isOpen) {
       void loadSystemInfo();
@@ -101,23 +104,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [isOpen]);
 
-  // Close on Escape key press
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        event.stopPropagation();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
+        if (searchQuery.length > 0) {
+          setSettingsSearchQuery('');
+          return;
+        }
         onClose();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen, onClose, searchQuery]);
 
-  // Authentic SettingsHost connecting @zavorth/ui to desktop buses
   const settingsHost: SettingsHost = useMemo(
     () => ({
       locale,
@@ -157,7 +170,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       notifications: 'chrome.bell',
       sessions: 'chrome.history',
       gateway: 'chrome.antenna',
-      usage: 'chrome.chart-bar',
+      usage: 'chrome.activity',
     };
 
     const makeDomainTab = (id: string): SettingsExtraTab | null => {
@@ -184,7 +197,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             ...c.fields.map((f) => t(f.labelKey).toLowerCase()),
           ]),
         ],
-        render: () => <ManagedDomainPanel definition={def} />,
+        render: () =>
+          def.id === 'usage' ? (
+            <div className="flex flex-col gap-6">
+              <UsageAndCostsView embedded />
+              <ManagedDomainPanel definition={def} />
+            </div>
+          ) : (
+            <ManagedDomainPanel definition={def} />
+          ),
       };
     };
 
@@ -208,59 +229,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       },
       ...secondaryDomains,
       {
+        id: 'artifacts',
+        label: t('blocoC.artifacts.title'),
+        icon: 'chrome.folder',
+        keywords: ['artifacts', 'artefatos', 'files', 'images', 'links', 'library'],
+        render: () => <ArtifactsLibraryView embedded />,
+      },
+      {
         id: 'providers',
-        label: t('settings.tab.providers') || 'AI Providers',
+        label: t('settings.tab.providers'),
         icon: 'chrome.plug',
         gapBefore: true,
-        keywords: [
-          'providers',
-          'ai',
-          'model',
-          'models',
-          'llm',
-          'api',
-          'key',
-          'secret',
-          'endpoint',
-          'openai',
-          'anthropic',
-          'ollama',
-          'deepseek',
-        ],
+        keywords: ['providers', 'ai', 'model', 'models', 'llm', 'api', 'key', 'secret', 'endpoint'],
         render: () => <ProvidersSettingsPanel />,
       },
       ...(gatewayTab ? [gatewayTab] : []),
       {
+        id: 'instructions',
+        label: t('instructions.tabTitle'),
+        icon: 'chrome.file-text',
+        keywords: ['instructions', 'prompt', 'system', 'rules'],
+        render: () => <InstructionsPanel />,
+      },
+      {
         id: 'shortcuts',
-        label: t('settings.tab.shortcuts') || 'Shortcuts',
+        label: t('settings.tab.shortcuts'),
         icon: 'chrome.keyboard',
-        keywords: [
-          'shortcuts',
-          'keyboard',
-          'keybinds',
-          'hotkeys',
-          'combos',
-          'actions',
-          'commands',
-          'rebind',
-        ],
+        keywords: ['shortcuts', 'keyboard', 'keybinds', 'hotkeys', 'combos', 'actions', 'commands', 'rebind'],
         render: () => <ShortcutsSettingsPanel />,
       },
       {
         id: 'haptics',
-        label: t('settings.haptics.title') || 'Haptics & Audio',
+        label: t('settings.haptics.title'),
         icon: 'chrome.volume',
-        keywords: [
-          'haptics',
-          'sound',
-          'audio',
-          'vibrate',
-          'vibration',
-          'tick',
-          'volume',
-          'sensory',
-          'mute',
-        ],
+        keywords: ['haptics', 'sound', 'audio', 'vibrate', 'vibration', 'tick', 'volume', 'sensory', 'mute'],
         render: () => <HapticsSettingsPanel />,
       },
       ...(sessionsTab ? [sessionsTab] : []),
@@ -301,32 +303,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       aria-modal="true"
       aria-label={t('settings.title')}
     >
-      {/* Soft backdrop blur with click-outside-to-close */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-md transition-opacity duration-200"
+        className="fixed inset-0 bg-zv-scrim backdrop-blur-md transition-opacity duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Floating Dialog Container */}
       <div
         ref={dialogRef}
-        className="relative z-10 flex flex-col w-full max-w-[1040px] h-[760px] max-h-[90vh] bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.28)] border border-[var(--zv-alias-border-subtle)] overflow-hidden transition-all duration-200 ease-out font-sans"
+        className="relative z-10 flex flex-col w-full max-w-[1040px] h-[760px] max-h-[90vh] bg-zv-canvas text-zv-primary rounded-2xl shadow-zv-xl border border-zv-line overflow-hidden transition-all duration-200 ease-out font-sans motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Clean floating close button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-20 flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--zv-alias-surface-raised)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] border border-[var(--zv-alias-border-subtle)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zv-alias-focus-ring)]"
+          className="absolute top-4 right-4 z-20 flex items-center justify-center w-8 h-8 rounded-md bg-transparent hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-zv-accent"
           aria-label={t('action.close')}
-          title={t('action.close')}
+          title={`${t('action.close')} (Esc)`}
           data-testid="settings-modal-close"
         >
           <Icon name="chrome.x" size={16} />
         </button>
 
-        {/* Embedded Authentic SettingsView with panel search */}
         <div className="flex-1 min-h-0 overflow-hidden">
           <SettingsView
             host={settingsHost}
@@ -342,14 +340,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             }}
             noticeKey={noticeKey ?? undefined}
             extraTabs={extraTabs}
+            appearanceExtra={<AppearancePanel />}
             searchQuery={searchQuery}
             onSearchQueryChange={setSettingsSearchQuery}
+            searchInputRef={searchInputRef}
             className="h-full"
           />
         </div>
 
-        {/* Clean configuration backup footer */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 py-2 border-t border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-raised)] text-xs">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 py-2 border-t border-zv-line bg-zv-raised text-xs">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -361,7 +360,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }
                 setFooterNotice(t('settings.footer.exported'));
               }}
-              className="px-2.5 py-1 rounded border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] cursor-pointer"
+              className="px-2.5 py-1 rounded border border-zv-line hover:bg-zv-hover cursor-pointer"
             >
               {t('settings.footer.export')}
             </button>
@@ -384,7 +383,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               type="button"
               data-testid="settings-import-btn"
               onClick={() => importInputRef.current?.click()}
-              className="px-2.5 py-1 rounded border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] cursor-pointer"
+              className="px-2.5 py-1 rounded border border-zv-line hover:bg-zv-hover cursor-pointer"
             >
               {t('settings.footer.import')}
             </button>
@@ -395,12 +394,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 resetDesktopSettings();
                 setFooterNotice(t('settings.footer.resetDone'));
               }}
-              className="px-2.5 py-1 rounded border border-[var(--zv-alias-border-subtle)] text-[var(--zv-alias-text-danger)] hover:bg-[var(--zv-alias-danger-soft)] cursor-pointer"
+              className="px-2.5 py-1 rounded border border-zv-line text-zv-danger hover:bg-zv-danger-soft cursor-pointer"
             >
               {t('settings.footer.reset')}
             </button>
             {footerNotice && (
-              <span data-testid="settings-footer-notice" className="text-[11px] text-[var(--zv-alias-text-muted)]">
+              <span data-testid="settings-footer-notice" className="text-[11px] text-zv-muted">
                 {footerNotice}
               </span>
             )}

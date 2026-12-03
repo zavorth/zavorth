@@ -5,10 +5,15 @@ import {
 } from '../../src/domain/providers/infrastructure/adapters/reasoningEffortPayload.js';
 
 describe('reasoningEffortPayload', () => {
-  it('normalizes aliases', () => {
+  it('normalizes aliases including composer EffortPopover values', () => {
     expect(normalizeEffort('ultra')).toBe('xhigh');
-    expect(normalizeEffort('max')).toBe('xhigh');
+    expect(normalizeEffort('Max')).toBe('xhigh');
     expect(normalizeEffort('standard')).toBe('medium');
+    expect(normalizeEffort('High')).toBe('high');
+    expect(normalizeEffort('Low')).toBe('low');
+    expect(normalizeEffort('Off')).toBe('none');
+    expect(normalizeEffort('Adaptive')).toBeNull();
+    expect(normalizeEffort('default')).toBeNull();
   });
 
   it('builds openai body for non-none effort', () => {

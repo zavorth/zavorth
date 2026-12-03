@@ -73,7 +73,7 @@ export const th: LocalizationCatalog = overlayOnEnglish({
     "workboard": "ตารางคัมบัง",
     "automations": "ระบบอัตโนมัติ",
     "analytics": "การวิเคราะห์",
-    "title": "Zavorth Desktop"
+    "title": "Zavorth เดสก์ท็อป"
   },
   "chat": {
     "placeholder": "ถาม Zavorth อะไรก็ได้ หรือมอบหมายภารกิจการเขียนโค้ด...",
@@ -523,7 +523,7 @@ export const th: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "รัน `zavorth backup create` เพื่อสร้างสแนปช็อต",
-      "channelsHint": "รัน `zavorth channels <ชื่อ> pair` เพื่อจับคู่ช่องทาง",
+      "channelsHint": "รัน `zavorth channels <name> pair` เพื่อจับคู่ช่องทาง",
       "channelsStatus": "รายการช่องทางได้รับผ่านเส้นทางดั้งเดิม `zavorth channels`",
       "chatHint": "รัน `zavorth chat` เพื่อเริ่มแชทในเทอร์มินัล",
       "chatStatus": "เซสชันแชทแบบอินเทอร์แอกทีฟเริ่มโดยรันไทม์ของเอเจนต์",
@@ -533,7 +533,7 @@ export const th: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "การสร้างเอกสารคู่มือจัดการโดยบริการ docs",
       "doctorHint": "รัน `zavorth doctor` เพื่อตรวจสุขภาพ เครือข่าย และฐานข้อมูล",
       "doctorStatus": "การวินิจฉัยระบบแบบเต็มได้รับผ่านเส้นทางดั้งเดิม `zavorth doctor`",
-      "helpHint": "รัน `zavorth <คำสั่ง>` หรือกด / ในแชท",
+      "helpHint": "รัน `zavorth <command>` หรือกด / ในแชท",
       "installHint": "รัน `zavorth install plugins` หรือ `zavorth install skills` เพื่อจัดการส่วนเสริม",
       "memoryHint": "การค้นหาและตรวจสอบหน่วยความจำจัดการโดยบริการ mnemos",
       "networkHint": "โหนดเมช ดาวเทียม และ DNS ถูกตรวจสอบที่นี่",

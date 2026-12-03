@@ -22,6 +22,7 @@ export type SttTransportType =
 export interface SttTranscribeInput {
   audio: Buffer;
   contentType: string;
+  signal?: AbortSignal;
   languageHint?: string | null;
   speakerLabels?: boolean;
   modelId?: string | null;
@@ -65,6 +66,11 @@ export interface ISpeechTranscriptionAdapter {
   readonly providerId: string;
   readonly transport: SttTransportType;
   readonly modelId: string | null;
+  readonly meetingCapabilities?: {
+    readonly pcm16WavInput?: boolean;
+    readonly aliases?: readonly string[];
+  };
   isAvailable(): boolean;
+  hasCredentials?(): boolean;
   transcribe(_input: SttTranscribeInput): Promise<SttTranscribeOutput>;
 }

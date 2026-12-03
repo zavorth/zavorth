@@ -25,7 +25,7 @@ import {
   collectOverlayLeaves,
 } from '../src/i18n/catalogs/catalogOverlay.js';
 import type { LocalizationCatalog } from '../src/i18n/localization/localeContracts.js';
-import { CURATED_LOCALES, SUPPORTED_LOCALES } from '../src/i18n/localization/localeContracts.js';
+import { SUPPORTED_LOCALES } from '../src/i18n/localization/localeContracts.js';
 import { TranslationMemory } from '../src/i18n/localization/translation-memory.js';
 
 interface RunOptions {
@@ -218,11 +218,10 @@ async function main(): Promise<void> {
   // from the overlay contract, not a literal code).
   const force = process.argv.includes('--force');
   const englishBase = resolveEnglishBase(catalogsDir);
-  // Full-run default excludes curated catalogs: they are maintained by hand and
-  // must not be overwritten by AI output. An explicit --locales can still target
-  // them (operator intent), except the English base, which is always the source.
-  const curated = new Set<string>(CURATED_LOCALES as readonly string[]);
-  const allTargets = SUPPORTED_LOCALES.filter((locale) => !curated.has(locale));
+  // The English base is always the source. Every other registry locale is an
+  // equal generation target; without --force the run only fills locales that
+  // do not have a builtin catalog yet, so existing translations are preserved.
+  const allTargets = [...SUPPORTED_LOCALES];
   const targets = force && requested.length === 0
     ? allTargets
     : requested.filter((locale) => locale !== englishBase);

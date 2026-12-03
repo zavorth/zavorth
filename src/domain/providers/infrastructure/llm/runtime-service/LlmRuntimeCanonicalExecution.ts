@@ -62,6 +62,7 @@ export async function executeLlmRuntimeCanonical(
     capabilityEvidence: ctx.routeResolver.capabilityEvidence(route),
     contextPressure: recordLlmContextPressure(ctx, request, route, finalResponse),
   });
+  recordSessionTokenUsage(ctx, request, route, finalResponse);
   return {
     providerName: execution.providerName,
     modelName: execution.modelName,
@@ -148,6 +149,7 @@ export async function *streamLlmRuntimeChat(
   });
   const streamResponse = applyLlmStructuredOutputBoundary(ctx, response, route, request);
   const receipt = ctx.receiptMapper.toCanonicalReceipt(result.route, route);
+  recordSessionTokenUsage(ctx, request, route, streamResponse);
   yield {
     type: 'done',
     done: true,
@@ -260,6 +262,33 @@ function applyLlmStructuredOutputBoundary(
       },
     },
   };
+}
+
+/**
+ * Feeds the session token meter from the same turn data the context-pressure
+ * seam sees. Sessions without an id are unattributable and skipped; the meter
+ * itself owns validation and audit-failure resilience.
+ */
+function recordSessionTokenUsage(
+  ctx: LlmRuntimeExecutionContext,
+  request: NormalizedModelRequest,
+  route: ResolvedModelRoute,
+  response: CanonicalModelRuntimeResult['response'],
+): void {
+  const sessionId = String(request.metadata.sessionId || '').trim();
+  if (!sessionId) return;
+  const tokens = response.tokens;
+  if (!tokens || (tokens.input <= 0 && tokens.output <= 0)) return;
+  ctx.tokenMeter.record({
+    sessionId,
+    inputTokens: tokens.input || 0,
+    outputTokens: tokens.output || 0,
+    ...(tokens.cacheRead ? { cacheReadTokens: tokens.cacheRead } : {}),
+    ...(tokens.cacheWrite ? { cacheWriteTokens: tokens.cacheWrite } : {}),
+    providerName: route.providerId,
+    modelId: route.modelId,
+    surface: request.metadata.surface || null,
+  });
 }
 
 /**

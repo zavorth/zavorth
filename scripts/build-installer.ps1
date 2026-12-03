@@ -72,11 +72,14 @@ if (-not (Test-Path (Join-Path $script:distStandalone "zavorth.exe"))) {
     exit 1
 }
 
-$desktopAvailable = $false
+$desktopPackaged = $false
 if (-not $NoDesktop) {
-    if (Test-Path $script:desktopDist) {
-        $desktopAvailable = $true
-        Write-Ok "Desktop build found: $script:desktopDist"
+    $desktopPackage = Join-Path $script:desktopDist "Zavorth.exe"
+    if (Test-Path $desktopPackage) {
+        $desktopPackaged = $true
+        Write-Ok "Packaged Desktop app found: $desktopPackage"
+    } elseif (Test-Path $script:desktopDist) {
+        Write-Warn "Desktop renderer found at $script:desktopDist, but no packaged executable (Zavorth.exe). Installer will be CLI-only."
     } else {
         Write-Warn "Desktop build not found at $script:desktopDist. Installer will be CLI-only."
     }
@@ -123,14 +126,14 @@ function Build-NsisInstaller {
     $defines = @(
         "/DPRODUCT_VERSION=$Version"
     )
+    if ($desktopPackaged) {
+        $defines += "/DINCLUDE_DESKTOP=1"
+    }
 
     # Quote paths that contain spaces so NSIS receives them as a single argument
     $quotedNsiFile = "`"$nsiFile`""
 
-    $args = @(
-        $defines[0],
-        $quotedNsiFile
-    )
+    $args = $defines + @($quotedNsiFile)
 
     Write-Info "Running makensis to build NSIS installer..."
     $process = Start-Process -FilePath $MakensisPath -ArgumentList $args -Wait -NoNewWindow -PassThru
@@ -165,7 +168,7 @@ function Build-ZipPortable {
         @{ Source = $_.FullName; Dest = "Zavorth-Portable\$rel" }
     }
 
-    if ($desktopAvailable) {
+    if ($desktopPackaged) {
         $items += Get-ChildItem $script:desktopDist -Recurse | ForEach-Object {
             $rel = $_.FullName.Substring($script:desktopDist.Length).TrimStart("\")
             @{ Source = $_.FullName; Dest = "Zavorth-Portable\desktop\$rel" }
@@ -183,7 +186,7 @@ function Build-ZipPortable {
 
     Copy-Item -Path (Join-Path $script:distStandalone "*") -Destination $cliStage -Recurse -Force
 
-    if ($desktopAvailable) {
+    if ($desktopPackaged) {
         $desktopStage = Join-Path $cliStage "desktop"
         New-Item -ItemType Directory -Path $desktopStage | Out-Null
         Copy-Item -Path (Join-Path $script:desktopDist "*") -Destination $desktopStage -Recurse -Force

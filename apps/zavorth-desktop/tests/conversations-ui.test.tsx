@@ -148,6 +148,9 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
       <ApprovalCard approval={approval} onApprove={vi.fn()} onReject={vi.fn()} />,
     );
 
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-safe-error"]')?.textContent).toBe(
+      'Approved — execution failed',
+    );
     expect(rootEl.textContent).toContain('Approved — execution failed');
     expect(rootEl.textContent).not.toContain('Completed');
     expect(rootEl.textContent).not.toContain('ETIMEDOUT');
@@ -175,21 +178,21 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
       <ApprovalCard approval={approval} onApprove={vi.fn()} onReject={vi.fn()} />,
       'pt',
     );
-    expect(rootEl.textContent).toContain('Decisão pendente');
     expect(rootEl.textContent).toContain('Aprovar');
     expect(rootEl.textContent).toContain('Rejeitar');
 
     act(() => {
       activeRoot!.render(
         <I18nProvider locale="ar">
-          <ApprovalCard approval={approval} onApprove={vi.fn()} onReject={vi.fn()} />
+          <ApprovalCard approval={{ ...approval, status: 'approved', humanWaiting: false }} onApprove={vi.fn()} onReject={vi.fn()} />
         </I18nProvider>,
       );
     });
 
     const card = rootEl.querySelector('[data-testid="approval-card-apr-localized"]');
-    expect(card?.textContent).toContain('قرار معلق');
     expect(card?.getAttribute('dir')).toBe('rtl');
+    expect(card?.querySelector('[data-testid="approval-status-apr-localized"]')?.textContent?.trim()).toBeTruthy();
+    expect(card?.textContent).not.toContain('Approved');
   });
 
   it('announces the decided state and moves focus to it when the decision actions leave the DOM', () => {
@@ -240,6 +243,53 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
     expect(status?.getAttribute('aria-live')).toBe('polite');
     expect(status?.getAttribute('aria-atomic')).toBe('true');
     expect(document.activeElement).toBe(status);
+  });
+
+  it('restores focus to the authoritative status after uncertain execution is reconciled', () => {
+    const uncertain: ConversationApprovalItem = {
+      id: 'apr-reconcile-focus',
+      orgId,
+      conversationId: 'chan-focus' as ConversationId,
+      messageId: 'm-focus' as MessageId,
+      action: 'deploy.prod',
+      requestedBy: 'agent-ops',
+      requestedTo: 'alice' as UserId,
+      status: 'approved',
+      humanWaiting: false,
+      expiresAt: null,
+      createdAt: 1,
+      decidedAt: 2,
+      decidedBy: 'alice' as UserId,
+      executionStatus: 'unknown',
+    };
+    const Fixture = (): React.ReactElement => {
+      const [approval, setApproval] = React.useState(uncertain);
+      return (
+        <ApprovalCard
+          approval={approval}
+          onApprove={vi.fn()}
+          onReject={vi.fn()}
+          onReconcile={(_id, outcome) => setApproval({
+            ...approval,
+            executionStatus: outcome,
+          })}
+        />
+      );
+    };
+
+    const rootEl = mount(<Fixture />);
+    const reconcile = rootEl.querySelector(
+      '[data-testid="approval-reconcile-succeeded-apr-reconcile-focus"]',
+    ) as HTMLButtonElement;
+    reconcile.focus();
+    act(() => {
+      reconcile.click();
+    });
+
+    expect(document.activeElement).toBe(
+      rootEl.querySelector('[data-testid="approval-status-apr-reconcile-focus"]'),
+    );
+    expect(rootEl.querySelector('[data-testid="approval-reconcile-succeeded-apr-reconcile-focus"]')).toBeNull();
   });
 
   it('renders 3-column shell, selects via ConversationStore, differentiates human vs agent, and renders realtime indicators', () => {
@@ -696,5 +746,375 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
     });
 
     gatewayGroupsStore.set([]);
+  });
+
+  it('renders all ApprovalCard states with zv-* tokens, non-color indicators, RTL support, and focus restoration', () => {
+    const baseApproval: ConversationApprovalItem = {
+      id: 'apr-ds-1',
+      orgId,
+      conversationId: 'chan-ds' as ConversationId,
+      messageId: 'm-ds' as MessageId,
+      action: 'deploy.prod.canary',
+      requestedBy: 'agent-ops',
+      requestedByDisplayName: 'Ops Agent',
+      requestedTo: 'alice' as UserId,
+      requestedToDisplayName: 'Alice',
+      status: 'pending',
+      humanWaiting: true,
+      expiresAt: null,
+      createdAt: 1,
+      decidedAt: null,
+      decidedBy: null,
+    };
+
+    const onApprove = vi.fn();
+    const onReject = vi.fn();
+    const onReconcile = vi.fn();
+
+    const rootEl = mount(
+      <ApprovalCard
+        approval={baseApproval}
+        onApprove={onApprove}
+        onReject={onReject}
+        onReconcile={onReconcile}
+      />,
+    );
+
+    const card = rootEl.querySelector('[data-testid="approval-card-apr-ds-1"]') as HTMLElement | null;
+    expect(card).toBeTruthy();
+    expect(card?.getAttribute('dir')).toBe('ltr');
+    expect(card?.innerHTML).not.toMatch(/\b(bg-zinc-|border-amber-|bg-emerald-|bg-rose-|bg-amber-)\b/);
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')).toBeNull();
+
+    const decisionActions = rootEl.querySelector('[data-testid="approval-native-actions-apr-ds-1"]');
+    expect(Array.from(decisionActions?.querySelectorAll('button') ?? []).map((button) => button.textContent))
+      .toEqual(['Approve', 'Reject']);
+
+    // Keyboard decision moves focus to status element when status transitions from pending
+    const approveBtn = Array.from(decisionActions?.querySelectorAll('button') ?? []).find(
+      (button) => button.textContent === 'Approve',
+    ) as HTMLButtonElement | undefined;
+    expect(approveBtn).toBeTruthy();
+    act(() => {
+      approveBtn?.focus();
+      approveBtn?.click();
+    });
+    expect(onApprove).toHaveBeenCalledWith('apr-ds-1');
+
+    act(() => {
+      activeRoot!.render(
+        <I18nProvider locale="en">
+          <ApprovalCard
+            approval={{ ...baseApproval, status: 'approved', humanWaiting: false, executionStatus: 'succeeded' }}
+            onApprove={onApprove}
+            onReject={onReject}
+            onReconcile={onReconcile}
+          />
+        </I18nProvider>,
+      );
+    });
+    const decidedStatusEl = rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]') as HTMLElement | null;
+    expect(document.activeElement).toBe(decidedStatusEl);
+    expect(decidedStatusEl?.textContent).toBe('Approved');
+    expect(decidedStatusEl?.getAttribute('role')).toBe('status');
+    expect(decidedStatusEl?.getAttribute('aria-live')).toBe('polite');
+    expect(decidedStatusEl?.getAttribute('aria-atomic')).toBe('true');
+    expect(rootEl.querySelector('[data-testid="approval-native-actions-apr-ds-1"]')).toBeNull();
+
+    // Failed execution
+    act(() => {
+      activeRoot!.render(
+        <I18nProvider locale="en">
+          <ApprovalCard
+            approval={{ ...baseApproval, status: 'approved', humanWaiting: false, executionStatus: 'failed' }}
+            onApprove={onApprove}
+            onReject={onReject}
+            onReconcile={onReconcile}
+          />
+        </I18nProvider>,
+      );
+    });
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toBe(
+      'Approved — execution failed',
+    );
+    expect(rootEl.querySelector('[data-testid="approval-execution-warning-apr-ds-1"]')).toBeTruthy();
+
+    // Uncertain execution + reconcile buttons + busy disabled
+    act(() => {
+      activeRoot!.render(
+        <I18nProvider locale="en">
+          <ApprovalCard
+            approval={{ ...baseApproval, status: 'approved', humanWaiting: false, executionStatus: 'unknown' }}
+            busy={true}
+            error="Network timeout"
+            onApprove={onApprove}
+            onReject={onReject}
+            onReconcile={onReconcile}
+          />
+        </I18nProvider>,
+      );
+    });
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toContain(
+      'Approved',
+    );
+    expect(rootEl.querySelector('[role="alert"]')?.textContent).toContain('Network timeout');
+    const reconcileOk = rootEl.querySelector(
+      '[data-testid="approval-reconcile-succeeded-apr-ds-1"]',
+    ) as HTMLButtonElement | null;
+    const reconcileFail = rootEl.querySelector(
+      '[data-testid="approval-reconcile-failed-apr-ds-1"]',
+    ) as HTMLButtonElement | null;
+    expect(reconcileOk?.nextElementSibling).toBe(reconcileFail);
+    expect(reconcileOk?.disabled).toBe(true);
+    expect(reconcileFail?.disabled).toBe(true);
+    expect(rootEl.querySelector('[data-testid="approval-card-apr-ds-1"]')?.getAttribute('aria-busy')).toBe('true');
+
+    // Rejected & expired
+    act(() => {
+      activeRoot!.render(
+        <I18nProvider locale="en">
+          <ApprovalCard
+            approval={{ ...baseApproval, status: 'rejected', humanWaiting: false }}
+            onApprove={onApprove}
+            onReject={onReject}
+          />
+        </I18nProvider>,
+      );
+    });
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toBe(
+      'Rejected',
+    );
+
+    act(() => {
+      activeRoot!.render(
+        <I18nProvider locale="en">
+          <ApprovalCard
+            approval={{ ...baseApproval, status: 'expired', humanWaiting: false }}
+            onApprove={onApprove}
+            onReject={onReject}
+          />
+        </I18nProvider>,
+      );
+    });
+    expect(rootEl.querySelector('[data-testid="approval-status-apr-ds-1"]')?.textContent).toBe(
+      'Expired',
+    );
+
+    // Arabic RTL
+    act(() => {
+      activeRoot!.render(
+        <I18nProvider locale="ar">
+          <ApprovalCard
+            approval={baseApproval}
+            onApprove={onApprove}
+            onReject={onReject}
+          />
+        </I18nProvider>,
+      );
+    });
+    expect(
+      rootEl.querySelector('[data-testid="approval-card-apr-ds-1"]')?.getAttribute('dir'),
+    ).toBe('rtl');
+  });
+
+  it('renders dynamic agent options with KeyBadges and custom write-in message, submitting structured decision answers', () => {
+    const onAnswerDecision = vi.fn();
+    const dynamicDecision: ConversationApprovalItem = {
+      id: 'dec-dyn-1',
+      orgId,
+      conversationId: 'chan-ds' as ConversationId,
+      messageId: 'm-dyn' as MessageId,
+      action: 'Choose deployment strategy',
+      description: 'Staging checks passed with 1 optional migration.',
+      purpose: 'solution_picker',
+      revision: 2,
+      questions: [
+        {
+          id: 'q-strategy',
+          question: 'Choose deployment strategy',
+          isMultiSelect: false,
+          options: [
+            { id: 'opt-canary', label: 'Canary 25%', description: 'Roll out to 1 cluster first', isRecommended: true },
+            { id: 'opt-full', label: 'Full rollout', description: 'Deploy to all regions immediately' },
+          ],
+          allowWriteIn: true,
+          writeInPlaceholder: 'Add deployment note or custom target...',
+        },
+      ],
+      requestedBy: 'agent-ops',
+      requestedByDisplayName: 'Release Agent',
+      requestedTo: 'alice' as UserId,
+      status: 'pending',
+      humanWaiting: true,
+      expiresAt: null,
+      createdAt: 1,
+      decidedAt: null,
+      decidedBy: null,
+    };
+
+    const rootEl = mount(
+      <ApprovalCard
+        approval={dynamicDecision}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onAnswerDecision={onAnswerDecision}
+      />,
+    );
+
+    expect(rootEl.textContent).toContain('Canary 25%');
+    expect(rootEl.textContent).toContain('Recommended');
+    expect(rootEl.textContent).toContain('Full rollout');
+
+    const canaryBtn = Array.from(rootEl.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Canary 25%'),
+    );
+    expect(canaryBtn).toBeTruthy();
+    act(() => {
+      canaryBtn?.click();
+    });
+
+    // Option 3 (specific request) is collapsed until chosen
+    expect(rootEl.querySelector('textarea')).toBeNull();
+    const customBtn = Array.from(rootEl.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Add deployment note or custom target'),
+    );
+    expect(customBtn).toBeTruthy();
+    act(() => {
+      customBtn?.click();
+    });
+
+    const textarea = rootEl.querySelector('textarea') as HTMLTextAreaElement | null;
+    expect(textarea).toBeTruthy();
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      setter?.call(textarea, 'Monitor p99 latency for 10m');
+      textarea?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    const confirmBtn = Array.from(rootEl.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Confirm'),
+    );
+    expect(confirmBtn).toBeTruthy();
+    act(() => {
+      confirmBtn?.click();
+    });
+
+    expect(onAnswerDecision).toHaveBeenCalledWith(
+      'dec-dyn-1',
+      [
+        {
+          questionId: 'q-strategy',
+          selectedOptionIds: [],
+          writeInText: 'Monitor p99 latency for 10m',
+        },
+      ],
+      false,
+    );
+  });
+
+  it('rejects approvals that carry questions through the reject handler', () => {
+    const onApprove = vi.fn();
+    const onReject = vi.fn();
+    const onAnswerDecision = vi.fn();
+    const approvalWithQuestions: ConversationApprovalItem = {
+      id: 'apr-with-questions',
+      orgId,
+      conversationId: 'chan-ds' as ConversationId,
+      messageId: 'm-questions' as MessageId,
+      action: 'deploy.prod.canary',
+      purpose: 'approval',
+      revision: 3,
+      questions: [
+        {
+          id: 'approval',
+          question: 'deploy.prod.canary',
+          isMultiSelect: false,
+          options: [
+            { id: 'approve', label: 'Approve' },
+            { id: 'reject', label: 'Reject' },
+          ],
+          allowWriteIn: false,
+        },
+      ],
+      requestedBy: 'agent-ops',
+      requestedTo: 'alice' as UserId,
+      status: 'pending',
+      humanWaiting: true,
+      expiresAt: null,
+      createdAt: 1,
+      decidedAt: null,
+      decidedBy: null,
+    };
+
+    const rootEl = mount(
+      <ApprovalCard
+        approval={approvalWithQuestions}
+        onApprove={onApprove}
+        onReject={onReject}
+        onAnswerDecision={onAnswerDecision}
+      />,
+    );
+
+    const rejectBtn = Array.from(rootEl.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Reject',
+    );
+    expect(rejectBtn).toBeTruthy();
+    act(() => {
+      rejectBtn?.click();
+    });
+
+    expect(onReject).toHaveBeenCalledWith('apr-with-questions');
+    expect(onAnswerDecision).not.toHaveBeenCalled();
+  });
+
+  it('falls back to denying the decision when no reject handler is provided', () => {
+    const onAnswerDecision = vi.fn();
+    const approvalWithQuestions: ConversationApprovalItem = {
+      id: 'dec-no-reject-handler',
+      orgId,
+      conversationId: 'chan-ds' as ConversationId,
+      messageId: 'm-no-reject' as MessageId,
+      action: 'Choose deployment strategy',
+      purpose: 'solution_picker',
+      revision: 4,
+      questions: [
+        {
+          id: 'q-strategy',
+          question: 'Choose deployment strategy',
+          isMultiSelect: false,
+          options: [
+            { id: 'opt-canary', label: 'Canary 25%' },
+            { id: 'opt-full', label: 'Full rollout' },
+          ],
+          allowWriteIn: false,
+        },
+      ],
+      requestedBy: 'agent-ops',
+      requestedTo: 'alice' as UserId,
+      status: 'pending',
+      humanWaiting: true,
+      expiresAt: null,
+      createdAt: 1,
+      decidedAt: null,
+      decidedBy: null,
+    };
+
+    const rootEl = mount(
+      <ApprovalCard
+        approval={approvalWithQuestions}
+        onApprove={vi.fn()}
+        onAnswerDecision={onAnswerDecision}
+      />,
+    );
+
+    const rejectBtn = Array.from(rootEl.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Reject',
+    );
+    expect(rejectBtn).toBeTruthy();
+    act(() => {
+      rejectBtn?.click();
+    });
+
+    expect(onAnswerDecision).toHaveBeenCalledWith('dec-no-reject-handler', [], true);
   });
 });

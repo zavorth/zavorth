@@ -45,7 +45,7 @@ describe('refineTranslation', () => {
     expect(result).toBeNull();
   });
 
-  it('refuses curated locales so machine text never enters them', async () => {
+  it('refuses the English source so machine text never overwrites it', async () => {
     const calls: string[] = [];
     const service = new ZavorthOnDemandTranslationService({
       providerBridge: {

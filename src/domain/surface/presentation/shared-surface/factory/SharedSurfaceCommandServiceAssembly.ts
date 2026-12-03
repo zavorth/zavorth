@@ -22,6 +22,9 @@ import { SharedSurfaceWatchModeCommandPack } from '../SharedSurfaceWatchModeComm
 import { SharedSurfaceWorkflowGovernanceCommandPack } from '../SharedSurfaceWorkflowGovernanceCommandPack.js';
 import { SharedSurfaceBotCommandPack } from '../SharedSurfaceBotCommandPack.js';
 import { SharedSurfaceOrgCommandPack } from '../SharedSurfaceOrgCommandPack.js';
+import { UniversalGatewayClient } from '../UniversalGatewayClient.js';
+import { getGlobalGatewayClientRegistry } from '../GatewayClientRegistry.js';
+import { WebSocketGatewayTransport } from '../../transports/WebSocketGatewayTransport.js';
 import { z } from 'zod';
 import { logger } from '../../../../../logger.js';
 import { SharedSurfaceConnectCommandPack } from '../SharedSurfaceConnectCommandPack.js';
@@ -29,7 +32,6 @@ import { ConnectionTargetResolver } from '../../../../../domain/channels/connect
 import { ConnectionTokenRefreshService } from '../../../../../domain/channels/connection/ConnectionTokenRefreshService.js';
 import { ConnectionSemanticIntrospectionService } from '../../../../../domain/channels/connection/ConnectionSemanticIntrospectionService.js';
 import type { PluginConnectionDescriptor } from '../../../../../contracts/connection/PluginConnectionDescriptor.js';
-import { PersonaRegistryService } from '../../../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import { DynamicPersonaCompilerService } from '../../../../execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
 import { EnsemblePersonaTaskRunner } from '../../../../execution/infrastructure/agent/roster/EnsemblePersonaTaskRunner.js';
 import { getRuntimeCompositionRoot } from '../../../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
@@ -158,7 +160,7 @@ interface RegistryEntryWithManifestConnection {
 
 let activeProactiveRefreshService: ConnectionTokenRefreshService | null = null;
 
-export function buildSharedSurfaceCommandServiceAssembly(
+export async function buildSharedSurfaceCommandServiceAssembly(
   deps: SharedSurfaceCommandServiceAssemblyDeps,
 ) {
   const workflowController = deps.workflowController;
@@ -328,26 +330,38 @@ export function buildSharedSurfaceCommandServiceAssembly(
   const decisionCommandPack = new SharedSurfaceDecisionCommandPack({
     decisionSpine: deps.surfaceDecisionSpine || null,
   });
-  const personaRegistry = deps.personaRegistryService || new PersonaRegistryService();
+
+  // Use pre-configured gateway client (for testing) or create default
+  let gatewayClient: UniversalGatewayClient;
+  // Check explicitly for gatewayClient in deps (tests may pass it)
+  const hasGatewayClient = 'gatewayClient' in deps && deps.gatewayClient != null;
+  if (hasGatewayClient) {
+    gatewayClient = deps.gatewayClient!;
+  } else {
+    // Get or create UniversalGatewayClient for shared surface (WebSocket transport)
+    const registry = getGlobalGatewayClientRegistry();
+    if (!registry.hasTransport('shared-surface')) {
+      const wsUrl =
+        typeof window !== 'undefined' && window.location
+          ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/web/gateway/ws`
+          : 'ws://127.0.0.1:18789/api/web/gateway/ws';
+      const wsTransport = new WebSocketGatewayTransport({
+        url: wsUrl,
+        getToken: () => '',
+      });
+      registry.registerTransport('shared-surface', wsTransport);
+      // Connect lazily in the background; assembly runs during gateway bootstrap before WS server binds.
+      void wsTransport.connect().catch(() => {});
+    }
+    gatewayClient = registry.getClient('shared-surface', 'shared-surface');
+  }
+
   const compiler = deps.dynamicPersonaCompilerService || new DynamicPersonaCompilerService();
   const memoryProvider = new PersonaDiskMemoryProvider();
   const livingEntitiesMap = new Map<string, LivingPersonaEntity>();
 
-  for (const persona of personaRegistry.listPersonas()) {
-    const entity = new LivingPersonaEntity(
-      {
-        id: persona.id,
-        name: persona.name,
-        posture: persona.posture || { caution: 0.5, directness: 0.8 },
-        memoryNamespace: `persona:${persona.id}`,
-        isolationMode: persona.isolationMode || 'direct',
-        allowedTools: persona.allowedTools || [],
-      },
-      memoryProvider,
-      compiler,
-    );
-    livingEntitiesMap.set(persona.id.toLowerCase(), entity);
-  }
+  // Living entities will be created lazily from gateway when needed
+  // The bot command pack handles lazy loading from the gateway client
 
   const llmRuntime = getRuntimeCompositionRoot('shared-surface').getLlmRuntimeService();
   const semanticEvaluator = new LlmSemanticReviewEvaluator(llmRuntime);
@@ -356,7 +370,7 @@ export function buildSharedSurfaceCommandServiceAssembly(
   });
 
   const botCommandPack = new SharedSurfaceBotCommandPack({
-    personaRegistryService: personaRegistry,
+    gatewayClient,
     dynamicCompilerService: compiler,
     peerReviewService,
     personaRunner: new EnsemblePersonaTaskRunner(null, llmRuntime),

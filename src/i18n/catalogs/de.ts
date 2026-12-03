@@ -58,8 +58,8 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "error": "Fehler",
     "success": "Erfolg",
     "none": "Keine",
-    "status": "Status",
-    "details": "Details"
+    "status": "Zustand",
+    "details": "Einzelheiten"
   },
   "app": {
     "tagline": "Autonome KI-Entwicklungssuite",
@@ -71,9 +71,9 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Kanban-Matrix",
     "automations": "Automatisierungen",
     "analytics": "Analysen",
-    "title": "Zavorth Desktop",
-    "chat": "Chat",
-    "plugins": "Plugins"
+    "title": "Zavorth Arbeitsfläche",
+    "chat": "Unterhaltung",
+    "plugins": "Erweiterungen"
   },
   "chat": {
     "placeholder": "Fragen Sie Zavorth etwas oder weisen Sie eine Programmiermission zu...",
@@ -197,7 +197,7 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "createTask": "Neue Aufgabe",
     "taskTitle": "Aufgabentitel",
     "priority": "Priorität",
-    "backlog": "Backlog"
+    "backlog": "Aufgabenstapel"
   },
   "autoRepair": {
     "title": "Automatische Reparatur im geschlossenen Regelkreis",
@@ -327,7 +327,7 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "authLabel": "Authentifizierung",
     "connectedAtLabel": "Verbunden am",
     "disconnectServiceHint": "• Einen Dienst trennen: `/disconnect <target>`",
-    "statusLabel": "Status"
+    "statusLabel": "Zustand"
   },
   "bot": {
     "toneUpdated": "Persona-Haltung für {id} aktualisiert.",
@@ -459,7 +459,7 @@ export const de: LocalizationCatalog = overlayOnEnglish({
       "description": "Sicherheit",
       "pairing": "Kopplung",
       "qr": "QR-Codes",
-      "sandbox": "Sandbox",
+      "sandbox": "Sandkasten",
       "secrets": "Geheimnisse"
     },
     "tasks": {
@@ -468,7 +468,7 @@ export const de: LocalizationCatalog = overlayOnEnglish({
       "description": "Aufgaben und Automatisierung",
       "goals": "Ziele",
       "swarm": "Parallele Arbeit",
-      "workflows": "Workflows"
+      "workflows": "Arbeitsabläufe"
     },
     "version": {
       "description": "Produktversion"
@@ -515,10 +515,10 @@ export const de: LocalizationCatalog = overlayOnEnglish({
         "config": "Konfiguration",
         "core": "Allgemein",
         "operations": "Betrieb",
-        "plugins": "Plugins",
+        "plugins": "Erweiterungen",
         "runtime": "Laufzeit",
         "security": "Sicherheit",
-        "system": "System"
+        "system": "Systembereich"
       }
     },
     "panel": {
@@ -533,7 +533,7 @@ export const de: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Die Dokumentationserstellung übernimmt der Docs-Dienst.",
       "doctorHint": "Führe `zavorth doctor` für Integritäts-, Netzwerk- und Datenbankprüfungen aus.",
       "doctorStatus": "Die vollständige Systemdiagnose wird über den nativen `zavorth doctor`-Pfad bereitgestellt.",
-      "helpHint": "Führe `zavorth <Befehl>` aus oder drücke / im Chat.",
+      "helpHint": "Führe `zavorth <command>` aus oder drücke / im Chat.",
       "installHint": "Führe `zavorth install plugins` oder `zavorth install skills` aus, um Add-ons zu verwalten.",
       "memoryHint": "Speichersuche und -inspektion übernimmt der Mnemos-Dienst.",
       "networkHint": "Mesh-Knoten, Satelliten und DNS werden hier inspiziert.",
@@ -551,12 +551,12 @@ export const de: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Freigaben",
         "channels": "Kanäle",
-        "chat": "Chat",
-        "diffs": "Diffs",
+        "chat": "Unterhaltung",
+        "diffs": "Unterschiede",
         "logs": "Protokolle",
         "memory": "Speicher",
         "providers": "Anbieter",
-        "sandbox": "Sandbox",
+        "sandbox": "Sandkasten",
         "tasks": "Aufgaben",
         "voice": "Sprache"
       }

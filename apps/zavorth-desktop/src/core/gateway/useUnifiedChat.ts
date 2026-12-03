@@ -3,35 +3,27 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { isFeatureEnabled } from './FeatureFlags.js';
+import type { ChatAttachment } from '@zavorth/ui';
+import { isFeatureEnabled } from './FeatureFlags';
 import {
-  sessionsStore,
-  botSessionsStore,
   activeSessionIdStore,
-} from '@/core/session/SessionBus';
+  botSessionsStore,
+  dispatchPromptToSession,
+  isStreamingStore,
+  sessionsStore,
+} from '../session/SessionBus';
 import {
   chatMessagesStore,
+  chatSessionIdStore,
   chatStreamingStore,
-  setupChatEventHandlers,
-  openChatSession,
   closeChatSession,
   getSessionHistoryFromGateway,
-} from './GatewayStores.js';
-import { sendConversationMessage } from '@/core/conversation/DesktopConversationService';
-import {
-  createDirectConversationTarget,
-  selectedConversationStore,
-} from '@/core/conversation/ConversationStore';
-import type { SessionSendResult, RoomSendResult } from '@zavorth/gateway-client-core';
-import type { WorkspaceSession, WorkspaceMessage } from '@/core/session/types';
-
-export interface UnifiedSendResult {
-  readonly mode: 'gateway' | 'local';
-  readonly sessionId: string;
-  readonly messageId?: string;
-  readonly status: string;
-  readonly raw?: SessionSendResult | RoomSendResult | readonly SessionSendResult[];
-}
+  openChatSession,
+  sendChatMessage,
+  setupChatEventHandlers,
+} from './GatewayStores';
+import { getWorkspaceGatewayPort } from './IWorkspaceGatewayPort';
+import type { ToolCallExecution, WorkspaceMessage, WorkspaceSession } from '../session/types';
 
 // ============================================================================
 // Unified Chat Types
@@ -42,8 +34,16 @@ export interface UnifiedChatMessage {
   readonly role: 'user' | 'assistant' | 'system' | 'tool';
   readonly content: string;
   readonly timestamp: number;
-  readonly toolCalls?: readonly unknown[];
+  readonly toolCalls?: readonly ToolCallExecution[];
   readonly thoughts?: string;
+  readonly thinkingDurationMs?: number;
+  readonly tokenomics?: WorkspaceMessage['tokenomics'];
+  readonly approvalRequest?: WorkspaceMessage['approvalRequest'];
+  readonly liveSteps?: WorkspaceMessage['liveSteps'];
+  readonly deliveryStatus?: WorkspaceMessage['deliveryStatus'];
+  readonly retryPrompt?: string;
+  readonly attachments?: readonly ChatAttachment[];
+  readonly widgetIds?: readonly string[];
 }
 
 export interface UnifiedSession {
@@ -61,9 +61,49 @@ export interface UnifiedSession {
   readonly activeTasks: readonly unknown[];
 }
 
+export interface UnifiedSendResult {
+  readonly mode: 'gateway' | 'local';
+  readonly sessionId: string;
+  readonly messageId: string;
+  readonly status: string;
+  readonly raw?: unknown;
+}
+
+export interface UnifiedChatResult {
+  readonly session: UnifiedSession | null;
+  readonly messages: readonly UnifiedChatMessage[];
+  readonly isStreaming: boolean;
+  readonly sendMessage: (
+    content: string,
+    attachments?: readonly ChatAttachment[],
+  ) => Promise<UnifiedSendResult>;
+  readonly loadHistory: () => Promise<void>;
+  readonly error: Error | null;
+  readonly isUsingGateway: boolean;
+}
+
 // ============================================================================
 // Session Mapping
 // ============================================================================
+
+function mapMessage(msg: WorkspaceMessage): UnifiedChatMessage {
+  return {
+    id: msg.id,
+    role: msg.role,
+    content: msg.content,
+    timestamp: msg.timestamp,
+    toolCalls: msg.toolCalls,
+    thoughts: msg.thoughts,
+    ...(msg.thinkingDurationMs !== undefined ? { thinkingDurationMs: msg.thinkingDurationMs } : {}),
+    ...(msg.tokenomics ? { tokenomics: msg.tokenomics } : {}),
+    ...(msg.approvalRequest ? { approvalRequest: msg.approvalRequest } : {}),
+    ...(msg.liveSteps ? { liveSteps: msg.liveSteps } : {}),
+    ...(msg.deliveryStatus ? { deliveryStatus: msg.deliveryStatus } : {}),
+    ...(msg.retryPrompt ? { retryPrompt: msg.retryPrompt } : {}),
+    ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
+    ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
+  };
+}
 
 function mapSession(session: WorkspaceSession): UnifiedSession {
   return {
@@ -82,22 +122,11 @@ function mapSession(session: WorkspaceSession): UnifiedSession {
   };
 }
 
-function mapMessage(msg: WorkspaceMessage): UnifiedChatMessage {
-  return {
-    id: msg.id,
-    role: msg.role,
-    content: msg.content,
-    timestamp: msg.timestamp,
-    toolCalls: msg.toolCalls,
-    thoughts: msg.thoughts,
-  };
-}
-
 // ============================================================================
 // Hook
 // ============================================================================
 
-export function useUnifiedChat(targetSessionId?: string) {
+export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const sessionId = targetSessionId || globalActiveSessionId;
   const [localError, setLocalError] = useState<Error | null>(null);
@@ -109,31 +138,43 @@ export function useUnifiedChat(targetSessionId?: string) {
 
   // Gateway session data (when enabled)
   const gatewayMessages = useStore(chatMessagesStore);
+  const gatewayChatSessionId = useStore(chatSessionIdStore);
   const gatewayStreaming = useStore(chatStreamingStore);
+  const localStreaming = useStore(isStreamingStore);
 
-  // Determine which data source to use (no circular dependency on gatewayChatSessionId)
-  const useGateway = isFeatureEnabled('FEAT_REAL_CHAT') && Boolean(sessionId);
+  // Determine which data source to use
+  const isGatewayLive = getWorkspaceGatewayPort().isLive();
+  const useGateway =
+    (isFeatureEnabled('FEAT_REAL_CHAT') || isGatewayLive) &&
+    Boolean(sessionId) &&
+    gatewayChatSessionId === sessionId;
 
   // Get active session
   const activeSession = useMemo(() => {
-    if (useGateway) {
-      return null; // Gateway session handled separately
-    }
-    return allLocalSessions.find((s) => s.id === sessionId);
-  }, [useGateway, sessionId, allLocalSessions]);
+    return allLocalSessions.find((s) => s.id === sessionId) ?? null;
+  }, [sessionId, allLocalSessions]);
 
   // Get messages
-  const messages = useMemo((): UnifiedChatMessage[] => {
-    if (useGateway) {
-      return [...gatewayMessages]; // Create mutable copy
+  const messages = useMemo((): readonly UnifiedChatMessage[] => {
+    if (useGateway && gatewayMessages.length > 0) {
+      return gatewayMessages.map((msg) => ({
+        id: msg.id,
+        role: msg.role,
+        content: msg.content,
+        timestamp: msg.timestamp,
+        toolCalls: msg.toolCalls,
+        thoughts: msg.thoughts,
+        ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
+        ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
+      }));
     }
     return activeSession?.messages.map(mapMessage) ?? [];
   }, [useGateway, gatewayMessages, activeSession]);
 
   // Streaming state
-  const isStreaming = useGateway ? gatewayStreaming : false;
+  const isStreaming = useGateway ? gatewayStreaming : localStreaming;
 
-  // Set up event handlers and open session on gateway
+  // Set up event handlers
   useEffect(() => {
     if (useGateway && sessionId) {
       const cleanup = setupChatEventHandlers();
@@ -143,36 +184,53 @@ export function useUnifiedChat(targetSessionId?: string) {
         closeChatSession();
       };
     }
+    return undefined;
   }, [useGateway, sessionId]);
 
-  const sendMessage = useCallback(async (content: string): Promise<UnifiedSendResult> => {
-    if (!sessionId) throw new Error('No active session');
-    const selected = selectedConversationStore.get();
-    const target = useGateway
-      && selected?.id === sessionId
-      && selected.kind === 'direct'
-      && selected.backend === 'gateway'
-      ? selected
-      : createDirectConversationTarget({
-          id: sessionId,
-          backend: useGateway ? 'gateway' : 'local',
-        });
-    const result = await sendConversationMessage({ message: content, target });
-    return {
-      mode: useGateway ? 'gateway' : 'local',
-      sessionId,
-      messageId: result.messageId,
-      status: result.status,
-      raw: result.raw,
-    };
-  }, [useGateway, sessionId]);
+  // Send message
+  const sendMessage = useCallback(
+    async (content: string, attachments?: readonly ChatAttachment[]): Promise<UnifiedSendResult> => {
+      setLocalError(null);
+      if (!sessionId) {
+        throw new Error('No active session available to send message');
+      }
+      if (useGateway) {
+        const raw = await sendChatMessage(content, attachments);
+        const rec = raw && typeof raw === 'object' && !Array.isArray(raw)
+          ? (raw as unknown as Record<string, unknown>)
+          : undefined;
+        return {
+          mode: 'gateway',
+          sessionId,
+          messageId:
+            typeof rec?.messageId === 'string' && rec.messageId
+              ? rec.messageId
+              : `gw-${Date.now()}`,
+          status: typeof rec?.status === 'string' && rec.status ? rec.status : 'accepted',
+          raw,
+        };
+      }
+      await dispatchPromptToSession(sessionId, content, undefined, attachments);
+      const updated = sessionsStore.get().find((s) => s.id === sessionId);
+      const lastUser = updated?.messages
+        .slice()
+        .reverse()
+        .find((m) => m.role === 'user');
+      return {
+        mode: 'local',
+        sessionId,
+        messageId: lastUser?.id ?? `local-${Date.now()}`,
+        status: 'dispatched',
+      };
+    },
+    [useGateway, sessionId],
+  );
 
   // Load history
-  const loadHistory = useCallback(async () => {
+  const loadHistory = useCallback(async (): Promise<void> => {
     if (useGateway && sessionId) {
       try {
-        const history = await getSessionHistoryFromGateway(sessionId);
-        // The history events will populate chatMessagesStore via event handlers
+        await getSessionHistoryFromGateway(sessionId);
       } catch (error) {
         setLocalError(error instanceof Error ? error : new Error(String(error)));
       }

@@ -159,6 +159,42 @@
       "categories": [
         "svg"
       ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/studio/ZavorthGhostCursor.tsx": {
+      "reason": "Drawing canvas: the laser trail the operator's pointer paints across the Studio canvas. It is animated content, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/NativePrismWidget.tsx": {
+      "reason": "Data visualization: SVG chart, area, line, and sparkline geometry rendered from runtime report data, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/native/ChartViewRenderer.tsx": {
+      "reason": "Data visualization: SVG chart, area, and line geometry rendered from runtime report data, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/native/MetricCardRenderer.tsx": {
+      "reason": "Data visualization: SVG sparkline geometry rendered from runtime report data, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/core/studio/StudioStore.ts": {
+      "reason": "Sample artwork: the default canvas illustration that Zavorth Studio opens with is hand-authored sample artwork, not an interface icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/DesktopPrismWidgetHost.tsx": {
+      "reason": "Rasterization envelope: the foreignObject SVG that wraps a cloned widget DOM is the standard technique the PNG export uses to turn a live surface into a bitmap. It is an image envelope, not an icon.",
+      "categories": [
+        "svg"
+      ]
     }
   },
   "scanDirs": [
@@ -173,8 +209,8 @@
     "emoji": 0,
     "svg": 0,
     "style": 0,
-    "tailwind": 0
+    "tailwind": 16
   },
   "metric": "occurrences",
-  "updatedAt": "2026-11-28T18:55:35.803Z"
+  "updatedAt": "2026-12-01T21:04:02.349Z"
 }

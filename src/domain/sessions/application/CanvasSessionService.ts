@@ -55,6 +55,27 @@ export type CanvasSessionServiceOptions = {
   enablePersistence?: boolean;
 };
 
+/**
+ * Marks an attempt whose files came from the designed starter, not from an
+ * operator or an agent. Studio reads this marker and shows an empty state.
+ */
+export const CANVAS_SEEDED_ATTEMPT_METADATA_KEY = 'zavorth.canvas.seeded';
+
+export function isSeededCanvasAttempt(attempt: CanvasAttemptSnapshot): boolean {
+  return attempt.metadata?.[CANVAS_SEEDED_ATTEMPT_METADATA_KEY] === true;
+}
+
+function withSeedMarker(
+  metadata: Record<string, unknown> | undefined,
+  seeded: boolean,
+): Record<string, unknown> | undefined {
+  if (!metadata && !seeded) return undefined;
+  const next: Record<string, unknown> = { ...(metadata ?? {}) };
+  delete next[CANVAS_SEEDED_ATTEMPT_METADATA_KEY];
+  if (seeded) next[CANVAS_SEEDED_ATTEMPT_METADATA_KEY] = true;
+  return next;
+}
+
 function defaultFiles(): CanvasFileSnapshot[] {
   return [{
     path: 'index.html',
@@ -163,6 +184,11 @@ export class CanvasSessionService {
     return Array.from(this.sessions.values());
   }
 
+  /** Reads a session without the create-on-miss behaviour of getOrCreate. */
+  public find(sessionId: string): CanvasSessionSnapshot | null {
+    return this.sessions.get(sessionId) ?? null;
+  }
+
   public async getOrCreate(sessionId?: string | null): Promise<CanvasSessionSnapshot> {
     if (sessionId && this.sessions.has(sessionId)) {
       return this.sessions.get(sessionId) as CanvasSessionSnapshot;
@@ -179,16 +205,18 @@ export class CanvasSessionService {
   public async create(input: CanvasSessionCreateInput = {}): Promise<CanvasSessionSnapshot> {
     const sessionId = input.sessionId || `canvas:${randomUUID()}`;
     const now = new Date().toISOString();
+    const seeded = !input.files || input.files.length === 0;
     const attempt = this.createAttemptSnapshot({
       round: 1,
       sandboxRunId: input.sandboxRunId ?? null,
-      files: input.files && input.files.length > 0 ? input.files : defaultFiles(),
+      files: seeded ? defaultFiles() : input.files!,
       diffs: input.diffs ?? [],
       logs: input.logs ?? ['Canvas session created.'],
       summary: input.summary ?? 'Initial sandbox preview',
       status: 'ready',
       usage: input.usage,
       metadata: input.metadata,
+      seeded,
     });
 
     const snapshot: CanvasSessionSnapshot = {
@@ -228,21 +256,25 @@ export class CanvasSessionService {
     const sessionId = `canvas:${randomUUID()}`;
     const now = new Date().toISOString();
     const attempts = result.attempts.length > 0
-      ? result.attempts.map((attempt) => this.createAttemptSnapshot({
-        id: `attempt:${attempt.id}`,
-        round: attempt.round,
-        sandboxRunId: result.id,
-        sandboxWorkspace: attempt.sandboxWorkspace,
-        files: this.isAttemptWorkspaceAllowed(result, attempt.sandboxWorkspace)
-          ? this.readAttemptFiles(attempt)
-          : defaultFiles(),
-        diffs: attempt.diffText ? [attempt.diffText] : [],
-        logs: this.isAttemptWorkspaceAllowed(result, attempt.sandboxWorkspace)
-          ? this.renderAttemptLogs(attempt)
-          : [`Sandbox workspace was outside the recorded run root and was not exposed: ${attempt.id}`],
-        summary: attempt.summary || `Sandbox attempt ${attempt.round}`,
-        status: statusFromSpeculative(attempt.status),
-      }))
+      ? result.attempts.map((attempt) => {
+        const workspaceAllowed = this.isAttemptWorkspaceAllowed(result, attempt.sandboxWorkspace);
+        const files = workspaceAllowed ? this.readAttemptFiles(attempt) : [];
+        const seeded = files.length === 0;
+        return this.createAttemptSnapshot({
+          id: `attempt:${attempt.id}`,
+          round: attempt.round,
+          sandboxRunId: result.id,
+          sandboxWorkspace: attempt.sandboxWorkspace,
+          files: seeded ? defaultFiles() : files,
+          diffs: attempt.diffText ? [attempt.diffText] : [],
+          logs: workspaceAllowed
+            ? this.renderAttemptLogs(attempt)
+            : [`Sandbox workspace was outside the recorded run root and was not exposed: ${attempt.id}`],
+          summary: attempt.summary || `Sandbox attempt ${attempt.round}`,
+          status: statusFromSpeculative(attempt.status),
+          seeded,
+        });
+      })
       : [this.createAttemptSnapshot({
         round: 1,
         sandboxRunId: result.id,
@@ -252,6 +284,7 @@ export class CanvasSessionService {
         logs: [result.summary],
         summary: result.summary || 'Speculative sandbox prepared',
         status: statusFromSpeculative(result.status),
+        seeded: true,
       })];
 
     const finalAttemptId = result.finalAttempt ? `attempt:${result.finalAttempt.id}`
@@ -296,16 +329,18 @@ export class CanvasSessionService {
   public async addAttempt(input: CanvasAttemptCreateInput): Promise<CanvasSessionSnapshot | null> {
     const session = this.sessions.get(input.sessionId);
     if (!session) return null;
+    const seeded = !input.files || input.files.length === 0;
     const attempt = this.createAttemptSnapshot({
       round: session.attempts.length + 1,
       sandboxRunId: input.sandboxRunId ?? session.sandboxRunId,
-      files: input.files && input.files.length > 0 ? input.files : defaultFiles(),
+      files: seeded ? defaultFiles() : input.files!,
       diffs: input.diffs ?? [],
       logs: input.logs ?? ['Sandbox attempt recorded.'],
       summary: input.summary ?? `Sandbox attempt ${session.attempts.length + 1}`,
       status: input.status ?? 'ready',
       usage: input.usage,
       metadata: input.metadata,
+      seeded,
     });
     session.attempts.push(attempt);
     session.activeAttemptId = attempt.id;
@@ -339,33 +374,37 @@ export class CanvasSessionService {
   /**
    * Updates the active attempt's document content in the canonical canvas
    * session store (the JSON-disk persistSession path — the same store every
-   * other mutation uses). The edited code lands on the active attempt's
-   * primary file (index.html when present, else the first file; an attempt
-   * with no files materializes one). Returns the updated snapshot, or null
-   * when the session resolves without any attempt to update.
+   * other mutation uses). The edited code lands on the requested file when
+   * one is named, otherwise on the primary file (index.html when present,
+   * else the first file; an attempt with no files materializes one). Returns
+   * the updated snapshot, or null when there is no attempt or the named file
+   * does not exist.
    */
   public async updateActiveAttemptContent(
     sessionId: string,
-    input: { code: string; language?: string },
+    input: { code: string; language?: string; filePath?: string },
   ): Promise<CanvasSessionSnapshot | null> {
     const session = this.sessions.get(sessionId) || await this.getOrCreate(sessionId);
-    const active = session.attempts.find((attempt) => attempt.id === session.activeAttemptId)
-      || session.attempts[session.attempts.length - 1]
-      || null;
+    const active = session.attempts.find((attempt) => attempt.id === session.activeAttemptId) ?? null;
     if (!active) return null;
 
     const files = [...active.files];
     const language = typeof input.language === 'string' ? input.language.trim() : '';
     const mimeType = language ? mimeForLanguageToken(language) : null;
-    if (files.length === 0) {
+    const requestedPath = typeof input.filePath === 'string' ? input.filePath.trim() : '';
+    if (files.length === 0 && !requestedPath) {
       files.push({
         path: 'index.html',
         content: input.code,
         mimeType: mimeType ?? 'text/html',
       });
     } else {
+      const requestedIndex = requestedPath
+        ? files.findIndex((file) => file.path === requestedPath)
+        : -1;
+      if (requestedPath && requestedIndex < 0) return null;
       const primaryIndex = files.findIndex((file) => /(^|\/)index\.html?$/i.test(file.path));
-      const targetIndex = primaryIndex >= 0 ? primaryIndex : 0;
+      const targetIndex = requestedIndex >= 0 ? requestedIndex : primaryIndex >= 0 ? primaryIndex : 0;
       const previous = files[targetIndex]!;
       files[targetIndex] = {
         ...previous,
@@ -375,6 +414,7 @@ export class CanvasSessionService {
     }
 
     active.files = files;
+    active.metadata = withSeedMarker(active.metadata, false);
     session.updatedAt = new Date().toISOString();
     await this.refreshPreview(session);
     this.persistSession(session);
@@ -605,6 +645,7 @@ export class CanvasSessionService {
     status: CanvasAttemptSnapshot['status'];
     usage?: CanvasAttemptUsage;
     metadata?: Record<string, unknown>;
+    seeded: boolean;
   }): CanvasAttemptSnapshot {
     return {
       id: input.id ?? `attempt:${randomUUID()}`,
@@ -617,7 +658,7 @@ export class CanvasSessionService {
       logs: input.logs,
       previewUrl: null,
       usage: input.usage,
-      metadata: input.metadata,
+      metadata: withSeedMarker(input.metadata, input.seeded),
       createdAt: new Date().toISOString(),
     };
   }
@@ -674,7 +715,7 @@ export class CanvasSessionService {
       logger.warn('[Canvas Session] filesystem operation failed', error);
     }
     }
-    return files.length > 0 ? files : defaultFiles();
+    return files;
   }
 
   private isAttemptWorkspaceAllowed(

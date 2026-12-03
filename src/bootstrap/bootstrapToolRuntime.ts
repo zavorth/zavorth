@@ -17,6 +17,7 @@ import type { LogRepository } from '../shared/infrastructure/storage/LogReposito
 import { logger } from '../logger.js';
 import { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ToolExecutor } from '../domain/execution/infrastructure/executors/ToolExecutor.js';
+import { bindPtcRuntimePorts } from '../domain/execution/infrastructure/ptc/PtcRuntimePorts.js';
 import { SemanticClassifierModel } from '../domain/governance/policy/SemanticClassifierModel.js';
 import { createLlmSemanticJudgeDelegate } from '../domain/governance/policy/LlmSemanticJudgeDelegate.js';
 import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.js';
@@ -117,6 +118,11 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
         getProvider: () => ProviderFactory.create(),
       }),
     }),
+  });
+
+  // PTC batches run through the same governed executor as direct tool calls.
+  bindPtcRuntimePorts({
+    executor: (toolName: string, args: Record<string, unknown>) => toolExecutor.executeTool(toolName, args),
   });
 
   const runtimeComposition = new RuntimeCompositionService({

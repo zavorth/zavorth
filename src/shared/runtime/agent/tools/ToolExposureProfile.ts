@@ -26,6 +26,7 @@ import {
   resolveToolDeclarativeMetadata,
   UNDECLARED_TOOL_METADATA,
 } from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
+import { isPrismUiEnabled } from '../../../../domain/surface/application/services/SurfacePreferencesStore.js';
 
 export type ToolExposureProfileName = 'safe' | 'daily-ops' | 'full';
 
@@ -124,11 +125,25 @@ export function filterToolsByCapabilityContext<T extends { id?: string; name?: s
     select_menu: Boolean(capabilityContext.supportsSelectMenu),
   };
 
+  const prismEnabled = capabilityContext.supportsInteractive !== false && isPrismUiEnabled();
+
   for (const tool of tools) {
     const subject: ToolExposureSubject = {
       name: tool.name || tool.id || '',
       metadata: tool.metadata,
     };
+    const declaredMeta = resolveToolDeclarativeMetadata(tool.metadata);
+    const hasPrismTag = declaredMeta
+      ? declaredMeta.tags.includes('prism') || declaredMeta.tags.includes('widget')
+      : false;
+    if (!prismEnabled && hasPrismTag) {
+      removedTools.push({
+        tool,
+        missingAffordances: capabilityContext.supportsInteractive === false ? ['interactive'] : [],
+        reason: 'PrismUI interactive widgets disabled by user surface preference.',
+      });
+      continue;
+    }
     const requirements = getToolAffordanceRequirements(subject);
     const missing = requirements.filter((affordance) => !affordanceMap[affordance]);
 

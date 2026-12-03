@@ -31,7 +31,7 @@ export const gateway_id: GatewayCatalogSection = {
     "manage": "Kelola",
     "name": "Nama",
     "actions": "Tindakan",
-    "status": "Status",
+    "status": "Keadaan",
     "type": "Ketik",
     "model": "Model AI",
     "models": "model",
@@ -198,7 +198,9 @@ export const gateway_id: GatewayCatalogSection = {
     "cache": "Tembolok",
     "cacheShort": "Tembolok",
     "memory": "Memori",
-    "skills": "Keahlian"
+    "skills": "Keahlian",
+    "endpoint": "Titik Akhir",
+    "expressive": "Ekspresif"
   },
   "themesPage": {
     "title": "Tema",
@@ -1002,7 +1004,16 @@ export const gateway_id: GatewayCatalogSection = {
     "auto": "Kombo Otomatis",
     "autoDesc": "Kumpulan perutean cerdas yang dapat memulihkan diri (Performa dioptimalkan)",
     "lkgp": "Modus LKGP",
-    "lkgpDesc": "Penyedia Baik yang Terakhir Diketahui (Ketahanan yang dapat diprediksi)"
+    "lkgpDesc": "Penyedia Baik yang Terakhir Diketahui (Ketahanan yang dapat diprediksi)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Menjaga kontinuitas sesi dengan ringkasan serah terima saat akun berotasi",
+    "contextRelayHandoffThreshold": "Ambang Batas Serah Terima",
+    "contextRelayHandoffThresholdHelp": "Saat penggunaan kuota mencapai ambang batas ini, ZavorthGateway menghasilkan ringkasan serah terima terstruktur sebelum akun aktif habis.",
+    "contextRelayMaxMessages": "Maksimum Pesan untuk Ringkasan",
+    "contextRelayMaxMessagesHelp": "Membatasi seberapa banyak riwayat terbaru yang diringkas ke dalam ringkasan relay.",
+    "contextRelaySummaryModel": "Model Ringkasan",
+    "contextRelaySummaryModelHelp": "Model pengganti opsional yang hanya digunakan untuk menghasilkan ringkasan serah terima. Kosongkan untuk menggunakan kembali model combo aktif.",
+    "contextRelayProviderNote": "Context Relay saat ini menghasilkan serah terima untuk rotasi akun Codex. Pasangkan dengan beberapa akun dari penyedia yang sama untuk kontinuitas terbaik."
   },
   "costs": {
     "title": "Biaya",
@@ -1088,8 +1099,8 @@ export const gateway_id: GatewayCatalogSection = {
     "connectionFailed": "Koneksi gagal",
     "syncFailed": "Gagal menyinkronkan data cloud",
     "cloudflaredTitle": "Terowongan Cepat Cloudflare",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Buat Cloudflare Quick Tunnel untuk endpoint ini.",
+    "cloudflaredUrlNotice": "Membuat Cloudflare Quick Tunnel sementara. URL berubah setelah setiap mulai ulang.",
     "cloudflaredEnable": "Aktifkan Terowongan",
     "cloudflaredInstallAndEnable": "Instal & Aktifkan",
     "cloudflaredDisable": "Hentikan Terowongan",
@@ -1102,8 +1113,8 @@ export const gateway_id: GatewayCatalogSection = {
     "cloudflaredStarted": "Terowongan Cloudflare dimulai",
     "cloudflaredStopped": "Terowongan Cloudflare berhenti",
     "cloudflaredRequestFailed": "Gagal memperbarui terowongan Cloudflare",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "URL Quick Tunnel bersifat sementara dan akan berubah setelah setiap mulai ulang.",
+    "cloudflaredUnsupportedNote": "Platform ini tidak didukung untuk instalasi terkelola. Instal cloudflared secara manual atau arahkan CLOUDFLARED_BIN ke biner yang ada.",
     "cloudflaredIdleNote": "Buat Cloudflare Quick Tunnel sementara untuk titik akhir ini.",
     "cloudflaredLastError": "Kesalahan terakhir: {error}",
     "providerModelsTitle": "{provider} — Model",
@@ -1140,7 +1151,9 @@ export const gateway_id: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Kirim permintaan JSON-RPC ke `POST /a2a` menggunakan `message/send` atau `message/stream`.",
     "a2aQuickStartStep3": "Lacak dan kendalikan tugas menggunakan `tasks/get` dan `tasks/cancel`.",
     "completionsLegacy": "Penyelesaian (Warisan)",
-    "completionsLegacyDesc": "Penyelesaian teks OpenAI lama — menerima format string prompt dan array pesan"
+    "completionsLegacyDesc": "Penyelesaian teks OpenAI lama — menerima format string prompt dan array pesan",
+    "musicGeneration": "Pembuatan Musik",
+    "musicDesc": "Hasilkan musik dan trek audio melalui ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proksi Titik Akhir",
@@ -1595,9 +1608,9 @@ export const gateway_id: GatewayCatalogSection = {
     "importingModelsProgress": "Mengimpor {current} dari {total} model...",
     "foundModelsStartingImport": "Ditemukan model {count}. Mulai mengimpor...",
     "importingModelById": "Mengimpor {modelId}...",
-    "importSuccessCount": "Berhasil mengimpor {count, plural, one {# model} other {# models}}!",
+    "importSuccessCount": "Berhasil mengimpor {count, plural, other {# model}}!",
     "noNewModelsAddedExisting": "Tidak ada model baru yang ditambahkan (semua sudah ada).",
-    "importDoneCount": "✓ Selesai! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ Selesai! {count, plural, other {# model diimpor.}}",
     "unexpectedErrorOccurred": "Terjadi kesalahan yang tidak terduga",
     "connectionCountLabel": "{count, plural, other {# koneksi}}",
     "messagesPath": "pesan",
@@ -1742,7 +1755,16 @@ export const gateway_id: GatewayCatalogSection = {
     "close": "Tutup",
     "statusDeactivated": "Dinonaktifkan (Manual)",
     "statusBanned": "Larangan / Pelanggaran Sandbox",
-    "statusCreditsExhausted": "Saldo Tidak Cukup / Kuota Habis"
+    "statusCreditsExhausted": "Saldo Tidak Cukup / Kuota Habis",
+    "repairEnv": "Perbaiki env",
+    "repairEnvWorking": "Memperbaiki...",
+    "repairEnvHint": "Pulihkan nilai default OAuth yang hilang ke dalam .env tanpa menimpa nilai yang sudah ada.",
+    "repairEnvSuccess": "Default OAuth berhasil dipulihkan",
+    "repairEnvFailed": "Gagal memperbaiki .env",
+    "selectAllModels": "Pilih semua",
+    "deselectAllModels": "Batalkan pilihan semua",
+    "modelsActiveCount": "{active}/{total} aktif",
+    "noModelsMatch": "Tidak ada model yang cocok dengan \"{filter}\""
   },
   "settings": {
     "title": "Pengaturan",
@@ -1835,8 +1857,8 @@ export const gateway_id: GatewayCatalogSection = {
     "themeDark": "Gelap",
     "themeSystem": "Sistem",
     "sidebarVisibility": "Sembunyikan item sidebar",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Sembunyikan entri navigasi bilah samping mana pun untuk mengurangi kekacauan visual tanpa menonaktifkan fitur",
+    "sidebarVisibilityHint": "Bagian bilah samping mana pun disembunyikan secara otomatis saat semua entrinya disembunyikan",
     "hideHealthLogs": "Sembunyikan Log Pemeriksaan Kesehatan",
     "hideHealthLogsDesc": "Saat AKTIF, sembunyikan pesan [HealthCheck] di konsol server",
     "themeAccent": "Warna tema",
@@ -1970,7 +1992,7 @@ export const gateway_id: GatewayCatalogSection = {
     "add": "+ Tambahkan",
     "session": "Sesi",
     "sessionDetailsAria": "Detail sesi",
-    "status": "Status",
+    "status": "Keadaan",
     "authenticated": "Diautentikasi",
     "guest": "Tamu",
     "loginTime": "Waktu Masuk",
@@ -2236,7 +2258,13 @@ export const gateway_id: GatewayCatalogSection = {
     "lkgpDesc": "Penyedia Baik yang Terakhir Diketahui (Ketahanan yang dapat diprediksi)",
     "maintenance": "Pemeliharaan",
     "purgeExpiredLogs": "Bersihkan Log Kedaluwarsa",
-    "purgeLogsFailed": "Gagal membersihkan log"
+    "purgeLogsFailed": "Gagal membersihkan log",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Perutean gaya prioritas dengan serah terima konteks otomatis saat rotasi akun terjadi",
+    "contextRelayHandoffThreshold": "Ambang Batas Serah Terima",
+    "contextRelayMaxMessages": "Maksimum Pesan untuk Ringkasan",
+    "contextRelaySummaryModel": "Model Ringkasan",
+    "contextRelayProviderNote": "Context Relay saat ini menghasilkan serah terima untuk akun Codex dan menggunakan nilai-nilai ini sebagai default global untuk combo baru atau yang belum dikonfigurasi."
   },
   "translator": {
     "title": "Penerjemah",
@@ -2259,7 +2287,7 @@ export const gateway_id: GatewayCatalogSection = {
     "target": "Sasaran",
     "time": "Waktu",
     "model": "Model AI",
-    "status": "Status",
+    "status": "Keadaan",
     "latency": "Latensi",
     "totalTranslations": "Terjemahan Total",
     "successful": "Berhasil",
@@ -2445,7 +2473,7 @@ export const gateway_id: GatewayCatalogSection = {
     "noEvalSuitesFound": "Tidak Ada Suite Eval yang Ditemukan",
     "noEvalSuitesDescription": "Suite eval dapat ditentukan melalui API atau kode. Mereka menguji keluaran model terhadap hasil yang diharapkan menggunakan strategi seperti konten, regex, pencocokan tepat, dan fungsi khusus.",
     "columnCase": "Kasus",
-    "columnStatus": "Status",
+    "columnStatus": "Keadaan",
     "columnLatency": "Latensi",
     "columnDetails": "Detail",
     "columnModel": "Model AI",
@@ -2460,7 +2488,7 @@ export const gateway_id: GatewayCatalogSection = {
     "modelsUnderTest": "Model Sedang Diuji",
     "searchSuitesPlaceholder": "Ruang pencarian...",
     "passSuffix": "lulus",
-    "casesCount": "{count, plural, one {# case} other {# case}}",
+    "casesCount": "{count, plural, other {# kasus}}",
     "runEval": "Jalankan Eval",
     "runningProgress": "Menjalankan {current}/{total}...",
     "passRate": "tingkat kelulusan",
@@ -2662,7 +2690,11 @@ export const gateway_id: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Menunggu otorisasi OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Menunggu otorisasi ZavorthBridge...",
     "waitingForQoderAuthorization": "Menunggu otorisasi Qoder...",
-    "exchangingCodeForTokens": "Bertukar kode dengan token..."
+    "exchangingCodeForTokens": "Bertukar kode dengan token...",
+    "nodeIncompatibleTitle": "Versi Node.js Tidak Kompatibel",
+    "nodeIncompatibleDesc": "Anda menjalankan Node.js {version}, yang tidak kompatibel dengan Zavorth. Modul SQLite asli (better-sqlite3) memerlukan Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Perbaiki: instal Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth memerlukan Node.js >=18 dan <24. Node 22 LTS direkomendasikan untuk stabilitas."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3141,7 +3173,7 @@ export const gateway_id: GatewayCatalogSection = {
     "version": "Versi",
     "tableDescription": "Deskripsi",
     "skill": "Keahlian",
-    "status": "Status",
+    "status": "Keadaan",
     "duration": "Durasi",
     "time": "Waktu",
     "sandboxConfig": "Konfigurasi Kotak Pasir",
@@ -3153,5 +3185,64 @@ export const gateway_id: GatewayCatalogSection = {
     "timeoutDesc": "Waktu tunggu maksimum untuk respons",
     "networkAccess": "Akses Jaringan",
     "networkAccessDesc": "Izinkan permintaan jaringan keluar"
+  },
+  "studio": {
+    "title": "Ruang Kerja Kanvas Interaktif",
+    "designMode": {
+      "draft": "Draf",
+      "review": "Tinjau",
+      "publish": "Terbitkan"
+    },
+    "tabs": {
+      "editor": "Editor Kode",
+      "markdown": "Markdown Langsung",
+      "diff": "Penampil Diff",
+      "nodemap": "Peta Node 2D",
+      "artifacts": "Artefak",
+      "logs": "Log",
+      "variants": "Varian (3-Atas)",
+      "tokens": "Token Desain",
+      "inspector": "Inspektur",
+      "critique": "Kritik UI & A11y"
+    },
+    "viewModes": {
+      "split": "Tampilan Terbelah",
+      "full": "Layar Penuh",
+      "variants3up": "Varian 3-Atas",
+      "collapsed": "Ciutkan"
+    },
+    "variants": {
+      "selectActive": "Pilih sebagai Aktif",
+      "active": "Aktif",
+      "round": "Bulat",
+      "tokens": "Token",
+      "cost": "Biaya"
+    },
+    "tokens": {
+      "title": "Token Sistem Desain",
+      "copyCss": "Salin Variabel CSS",
+      "colors": "Warna",
+      "typography": "Tipografi",
+      "spacing": "Skala Spasi",
+      "radii": "Radius Batas",
+      "shadows": "Bayangan Elevasi"
+    },
+    "inspector": {
+      "title": "DOM Inspektur Elemen",
+      "activeElement": "Elemen Aktif",
+      "selector": "Selektor",
+      "stableId": "Jangkar Stabil",
+      "geometry": "Geometri",
+      "directEdit": "Tidak ada token LLM yang digunakan untuk penataan manual"
+    },
+    "critique": {
+      "title": "Kritik UI & Tata Kelola Kualitas",
+      "score": "Skor A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Perbaikan Otomatis A11y (0 token)",
+      "autoFixSuccess": "Perbaikan matematis deterministik diterapkan tanpa token LLM",
+      "issues": "Masalah Terdeteksi",
+      "checklist": "Daftar Periksa Aksesibilitas"
+    }
   }
 };

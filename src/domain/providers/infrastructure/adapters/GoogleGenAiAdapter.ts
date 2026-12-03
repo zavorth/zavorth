@@ -169,7 +169,7 @@ export class GoogleGenAiAdapter implements LLMAdapter {
         model,
         provider: this.name,
         latencyMs: Date.now() - startTime,
-        costUsd,
+        costUsd: costUsd ?? 0,
       };
     } catch (error: unknown) {
       const err = asErrorLike(error);

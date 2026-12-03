@@ -8,7 +8,7 @@ import type {
   TtsTransportType,
   TtsVoiceInfo,
 } from '../SpeechSynthesisContract.js';
-import { ttsEvidence, ttsReadPath, ttsStringOrEmpty } from '../TtsAdapterUtils.js';
+import { ttsContentTypeFor, ttsEvidence, ttsReadPath, ttsStringOrEmpty } from '../TtsAdapterUtils.js';
 
 type CallToolResult = {
   content: Array<{ type: string; text?: string }>;
@@ -37,6 +37,10 @@ export class McpSynthesisAdapter implements ISpeechSynthesisAdapter {
     this.defaultVoiceId = config.defaultVoiceId || null;
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
   public isAvailable(): boolean {
     return true;
   }
@@ -46,7 +50,10 @@ export class McpSynthesisAdapter implements ISpeechSynthesisAdapter {
   }
 
   public async synthesize(input: TtsSynthesizeInput): Promise<TtsSynthesizeOutput> {
+    input.signal?.throwIfAborted();
+    const modelId = input.modelId?.trim() || this.modelId;
     const client = await this.ensureClient();
+    input.signal?.throwIfAborted();
     const response = (await client.callTool({
       name: this.config.toolName,
       arguments: {
@@ -56,9 +63,10 @@ export class McpSynthesisAdapter implements ISpeechSynthesisAdapter {
         speed: typeof input.speed === 'number' ? input.speed : undefined,
         pitch: typeof input.pitch === 'number' ? input.pitch : undefined,
         format: input.outputFormat || 'mp3',
-        model: this.modelId || undefined,
+        model: modelId || undefined,
       },
-    })) as CallToolResult;
+    }, undefined, { signal: input.signal })) as CallToolResult;
+    input.signal?.throwIfAborted();
 
     if (response.isError) {
       throw new Error(`${this.providerId} mcp adapter: tool "${this.config.toolName}" returned an error.`);
@@ -72,8 +80,8 @@ export class McpSynthesisAdapter implements ISpeechSynthesisAdapter {
     return {
       audio,
       format,
-      contentType: 'audio/mpeg',
-      providerEvidence: ttsEvidence(this.providerId, this.modelId, {
+      contentType: ttsContentTypeFor(format),
+      providerEvidence: ttsEvidence(this.providerId, modelId, {
         mode: 'batch',
         transport: 'mcp',
         server: this.config.mcpServerId,
@@ -102,8 +110,8 @@ export class McpSynthesisAdapter implements ISpeechSynthesisAdapter {
           return Buffer.from(base64, 'base64');
         }
       }
-    } catch (parseError: unknown) {
-      // fall through to raw text
+    } catch {
+      // Non-JSON text is interpreted as raw base64 below.
     }
     const raw = ttsStringOrEmpty(joined);
     return raw ? Buffer.from(raw, 'base64') : null;
@@ -131,8 +139,8 @@ export class McpSynthesisAdapter implements ISpeechSynthesisAdapter {
     if (this.clientTransport) {
       try {
         await this.clientTransport.close();
-      } catch (error: unknown) {
-        // noop
+      } catch {
+        // Transport disposal is best-effort during adapter shutdown.
       }
     }
     this.clientTransport = null;

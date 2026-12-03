@@ -5,8 +5,8 @@
  * Coverage data is cumulative and machine-local (~/.zavorth/coverage/), so this
  * command runs a hermetic self-test FIRST that proves the collector, the
  * snapshot math, and the threshold enforcement (including the blocking of a
- * violating curated locale). It then reports the local machine's real
- * counters and enforces the configured minimum curated+TM percentages from
+ * violating catalog-backed locale). It then reports the local machine's real
+ * counters and enforces the configured minimum catalog+TM percentages from
  * config/i18n-coverage.json — only for locales that accumulated enough
  * events, so fresh machines with no data are never blocked.
  *
@@ -54,18 +54,18 @@ function readConfig() {
   if (thresholds === null || typeof thresholds !== 'object') {
     return { ok: false, error: 'enforcement.thresholds must be an object' };
   }
-  for (const group of ['curatedLocales', 'registryLocales']) {
-    const value = thresholds[group]?.minCuratedPlusTmPercent;
+  for (const group of ['catalogBackedLocales', 'undeclaredLocales']) {
+    const value = thresholds[group]?.minCatalogPlusTmPercent;
     if (typeof value !== 'number' || value < 0 || value > 100) {
-      return { ok: false, error: `thresholds.${group}.minCuratedPlusTmPercent must be a percentage (0-100)` };
+      return { ok: false, error: `thresholds.${group}.minCatalogPlusTmPercent must be a percentage (0-100)` };
     }
   }
   return {
     ok: true,
     thresholds: {
       minEventsPerLocale: enforcement.minEventsPerLocale,
-      curatedLocales: { minCuratedPlusTmPercent: thresholds.curatedLocales.minCuratedPlusTmPercent },
-      registryLocales: { minCuratedPlusTmPercent: thresholds.registryLocales.minCuratedPlusTmPercent },
+      catalogBackedLocales: { minCatalogPlusTmPercent: thresholds.catalogBackedLocales.minCatalogPlusTmPercent },
+      undeclaredLocales: { minCatalogPlusTmPercent: thresholds.undeclaredLocales.minCatalogPlusTmPercent },
     },
   };
 }
@@ -102,35 +102,35 @@ function ensureChecker() {
     "  try {",
     "    const storagePath = join(dir, 'coverage.json');",
     "    const healthy = new TranslationCoverageCollector({ storagePath });",
-    "    for (let i = 0; i < 90; i += 1) healthy.record('en', 'curated-served');",
+    "    for (let i = 0; i < 90; i += 1) healthy.record('en', 'catalog-served');",
     "    for (let i = 0; i < 10; i += 1) healthy.record('en', 'ai-validated');",
     "    for (let i = 0; i < 10; i += 1) healthy.record('en', 'ai-validated', 'dynamic');",
     "    let snap = healthy.getSnapshot().en;",
     "    expect(snap.catalogEvents === 100, 'en catalog events: expected 100, got ' + snap.catalogEvents);",
-    "    expect(snap.curatedPercent === 90, 'en curated percent: expected 90, got ' + snap.curatedPercent);",
-    "    expect(snap.curatedPlusTmPercent === 90, 'en curated+tm percent: expected 90, got ' + snap.curatedPlusTmPercent);",
+    "    expect(snap.catalogPercent === 90, 'en catalog percent: expected 90, got ' + snap.catalogPercent);",
+    "    expect(snap.catalogPlusTmPercent === 90, 'en catalog+tm percent: expected 90, got ' + snap.catalogPlusTmPercent);",
     "    expect(snap.dynamicEvents === 10 && snap.dynamicByKind['ai-validated'] === 10, 'dynamic bucket must stay separate');",
-    "    expect(snap.curatedLocale === true, 'en must classify as a curated locale');",
+    "    expect(snap.catalogBackedLocale === true, 'en must classify as a catalog-backed locale');",
     "    let evaluation = healthy.evaluate(THRESHOLDS).find((item) => item.locale === 'en');",
     "    expect(evaluation?.applies === true && evaluation?.ok === true, 'healthy en must pass the 80% threshold');",
     "    const violating = new TranslationCoverageCollector({ storagePath: join(dir, 'bad.json') });",
-    "    for (let i = 0; i < 30; i += 1) violating.record('en', 'curated-served');",
+    "    for (let i = 0; i < 30; i += 1) violating.record('en', 'catalog-served');",
     "    for (let i = 0; i < 70; i += 1) violating.record('en', 'ai-validated');",
     "    evaluation = violating.evaluate(THRESHOLDS).find((item) => item.locale === 'en');",
     "    expect(evaluation?.applies === true && evaluation?.ok === false, 'violating en (30%) must be blocked by the 80% threshold');",
-    "    expect(evaluation?.curatedPlusTmPercent === 30, 'violating en must report 30% curated+tm');",
+    "    expect(evaluation?.catalogPlusTmPercent === 30, 'violating en must report 30% catalog+tm');",
     "    const sparse = new TranslationCoverageCollector({ storagePath: join(dir, 'sparse.json') });",
-    "    for (let i = 0; i < 10; i += 1) sparse.record('en', 'curated-served');",
+    "    for (let i = 0; i < 10; i += 1) sparse.record('en', 'catalog-served');",
     "    evaluation = sparse.evaluate(THRESHOLDS).find((item) => item.locale === 'en');",
     "    expect(evaluation?.applies === false, 'sparse locale below min events must not be enforced');",
-    "    const registry = new TranslationCoverageCollector({ storagePath: join(dir, 'registry.json') });",
-    "    for (let i = 0; i < 50; i += 1) registry.record('es', 'ai-validated');",
-    "    evaluation = registry.evaluate(THRESHOLDS).find((item) => item.locale === 'es');",
-    "    expect(evaluation?.applies === true && evaluation?.ok === true, 'registry locale (threshold 0) must pass');",
+    "    const undeclared = new TranslationCoverageCollector({ storagePath: join(dir, 'undeclared.json') });",
+    "    for (let i = 0; i < 50; i += 1) undeclared.record('xx', 'ai-validated');",
+    "    evaluation = undeclared.evaluate(THRESHOLDS).find((item) => item.locale === 'xx');",
+    "    expect(evaluation?.applies === true && evaluation?.ok === true, 'undeclared locale (threshold 0) must pass');",
     "    const empty = new TranslationCoverageCollector({ storagePath: join(dir, 'empty.json') });",
     "    expect(Object.keys(empty.getSnapshot()).length === 0 && empty.evaluate(THRESHOLDS).length === 0, 'no data must yield no evaluations');",
     "    const reloaded = new TranslationCoverageCollector({ storagePath });",
-    "    expect(reloaded.getSnapshot().pt?.catalogEvents === 100, 'counters must survive restarts');",
+    "    expect(reloaded.getSnapshot().en?.catalogEvents === 100, 'counters must survive restarts');",
     "    reloaded.reset();",
     "    expect(Object.keys(reloaded.getSnapshot()).length === 0, 'reset must zero the counters');",
     "  } finally {",
@@ -174,13 +174,13 @@ function runChecker(checkerPath, mode) {
 function renderHtml(summary) {
   const rows = Object.entries(summary.snapshot)
     .map(([locale, snap]) => {
-      return `      <tr><td>${escapeHtml(locale)}</td><td>${snap.curatedLocale ? 'curated' : snap.declared ? 'registry' : 'undeclared'}</td><td>${snap.catalogEvents}</td><td>${snap.curatedPercent}%</td><td>${snap.tmPercent}%</td><td>${snap.aiPercent}%</td><td>${snap.fallbackPercent}%</td><td><strong>${snap.curatedPlusTmPercent}%</strong></td><td>${snap.dynamicEvents}</td></tr>`;
+      return `      <tr><td>${escapeHtml(locale)}</td><td>${snap.catalogBackedLocale ? 'catalog-backed' : snap.declared ? 'registry' : 'undeclared'}</td><td>${snap.catalogEvents}</td><td>${snap.catalogPercent}%</td><td>${snap.tmPercent}%</td><td>${snap.aiPercent}%</td><td>${snap.fallbackPercent}%</td><td><strong>${snap.catalogPlusTmPercent}%</strong></td><td>${snap.dynamicEvents}</td></tr>`;
     })
     .join('\n');
   const evaluations = summary.evaluations
     .map(
       (item) =>
-        `      <tr class="${item.ok ? 'ok' : 'violation'}"><td>${escapeHtml(item.locale)}</td><td>${item.thresholdPercent}%</td><td>${item.eventsConsidered}</td><td>${item.curatedPlusTmPercent}%</td><td>${item.ok ? 'OK' : 'VIOLATION'}</td><td>${escapeHtml(item.reason)}</td></tr>`,
+        `      <tr class="${item.ok ? 'ok' : 'violation'}"><td>${escapeHtml(item.locale)}</td><td>${item.thresholdPercent}%</td><td>${item.eventsConsidered}</td><td>${item.catalogPlusTmPercent}%</td><td>${item.ok ? 'OK' : 'VIOLATION'}</td><td>${escapeHtml(item.reason)}</td></tr>`,
     )
     .join('\n');
   return `<!DOCTYPE html>
@@ -200,17 +200,17 @@ function renderHtml(summary) {
 </head>
 <body>
 <h1>Zavorth i18n coverage</h1>
-<p>Generated ${new Date().toISOString()} · thresholds: curated ≥ ${summary.thresholds.curatedLocales.minCuratedPlusTmPercent}% curated+TM, registry ≥ ${summary.thresholds.registryLocales.minCuratedPlusTmPercent}%, enforcement after ${summary.thresholds.minEventsPerLocale} events per locale.</p>
+<p>Generated ${new Date().toISOString()} · thresholds: catalog-backed ≥ ${summary.thresholds.catalogBackedLocales.minCatalogPlusTmPercent}% catalog+TM, undeclared ≥ ${summary.thresholds.undeclaredLocales.minCatalogPlusTmPercent}%, enforcement after ${summary.thresholds.minEventsPerLocale} events per locale.</p>
 <h2>Per-locale coverage (catalog bucket)</h2>
 <table>
-  <thead><tr><th>Locale</th><th>Class</th><th>Events</th><th>Curated</th><th>TM</th><th>AI</th><th>English fallback</th><th>Curated+TM</th><th>Dynamic events</th></tr></thead>
+  <thead><tr><th>Locale</th><th>Class</th><th>Events</th><th>Catalog</th><th>TM</th><th>AI</th><th>English fallback</th><th>Catalog+TM</th><th>Dynamic events</th></tr></thead>
   <tbody>
 ${rows || '      <tr><td colspan="9">No translation events recorded yet.</td></tr>'}
   </tbody>
 </table>
 <h2>Threshold evaluations</h2>
 <table>
-  <thead><tr><th>Locale</th><th>Threshold</th><th>Events</th><th>Curated+TM</th><th>Status</th><th>Reason</th></tr></thead>
+  <thead><tr><th>Locale</th><th>Threshold</th><th>Events</th><th>Catalog+TM</th><th>Status</th><th>Reason</th></tr></thead>
   <tbody>
 ${evaluations || '      <tr><td colspan="6">No evaluations (no data).</td></tr>'}
   </tbody>
@@ -281,7 +281,7 @@ function main() {
   } else {
     console.log('i18n:coverage — translation coverage by source');
     console.log(
-      `  thresholds: curated >= ${currentThresholds?.curatedLocales.minCuratedPlusTmPercent}% curated+TM, registry >= ${currentThresholds?.registryLocales.minCuratedPlusTmPercent}%, enforced after ${currentThresholds?.minEventsPerLocale} events per locale`,
+      `  thresholds: catalog-backed >= ${currentThresholds?.catalogBackedLocales.minCatalogPlusTmPercent}% catalog+TM, undeclared >= ${currentThresholds?.undeclaredLocales.minCatalogPlusTmPercent}%, enforced after ${currentThresholds?.minEventsPerLocale} events per locale`,
     );
     if (reset?.ok) console.log('  counters reset (explicit maintenance)');
     const locales = Object.keys(snapshot);
@@ -291,7 +291,7 @@ function main() {
       console.log('  per-locale coverage (catalog bucket):');
       for (const [locale, snap] of Object.entries(snapshot)) {
         console.log(
-          `    - ${locale} [${snap.curatedLocale ? 'curated' : snap.declared ? 'registry' : 'undeclared'}]: ${snap.catalogEvents} events | curated ${snap.curatedPercent}% | tm ${snap.tmPercent}% | ai ${snap.aiPercent}% | en-fallback ${snap.fallbackPercent}% | curated+tm ${snap.curatedPlusTmPercent}% | dynamic ${snap.dynamicEvents}`,
+          `    - ${locale} [${snap.catalogBackedLocale ? 'catalog-backed' : snap.declared ? 'registry' : 'undeclared'}]: ${snap.catalogEvents} events | catalog ${snap.catalogPercent}% | tm ${snap.tmPercent}% | ai ${snap.aiPercent}% | en-fallback ${snap.fallbackPercent}% | catalog+tm ${snap.catalogPlusTmPercent}% | dynamic ${snap.dynamicEvents}`,
         );
       }
     }
@@ -299,7 +299,7 @@ function main() {
       console.log('  threshold evaluations:');
       for (const item of evaluations) {
         console.log(
-          `    - ${item.locale}: ${item.ok ? 'OK' : 'VIOLATION'} (${item.curatedPlusTmPercent}% curated+tm vs ${item.thresholdPercent}% required, ${item.reason})`,
+          `    - ${item.locale}: ${item.ok ? 'OK' : 'VIOLATION'} (${item.catalogPlusTmPercent}% catalog+tm vs ${item.thresholdPercent}% required, ${item.reason})`,
         );
       }
     }

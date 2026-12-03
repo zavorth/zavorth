@@ -198,7 +198,9 @@ export const gateway_cs: GatewayCatalogSection = {
     "cache": "Mezipaměť",
     "cacheShort": "Mezipaměť",
     "memory": "Paměť",
-    "skills": "Dovednosti"
+    "skills": "Dovednosti",
+    "endpoint": "Endpoint",
+    "expressive": "Expresivní"
   },
   "themesPage": {
     "title": "Motivy",
@@ -1002,7 +1004,16 @@ export const gateway_cs: GatewayCatalogSection = {
     "auto": "Auto Kombo",
     "autoDesc": "Samoopravný inteligentní směrovací pool (Optimalizovaný výkon)",
     "lkgp": "Režim LKGP",
-    "lkgpDesc": "Poslední známý dobrý poskytovatel (Predikovatelná odolnost)"
+    "lkgpDesc": "Poslední známý dobrý poskytovatel (Predikovatelná odolnost)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Zachovává kontinuitu relace pomocí souhrnů předání při střídání účtů",
+    "contextRelayHandoffThreshold": "Práh předání",
+    "contextRelayHandoffThresholdHelp": "Když využití kvóty dosáhne tohoto práhu, ZavorthGateway vygeneruje strukturovaný souhrn předání, než se aktivní účet vyčerpá.",
+    "contextRelayMaxMessages": "Max. zpráv pro souhrn",
+    "contextRelayMaxMessagesHelp": "Omezuje, kolik nedávné historie se kondenzuje do souhrnu přenosu.",
+    "contextRelaySummaryModel": "Model souhrnu",
+    "contextRelaySummaryModelHelp": "Volitelný model pro přepsání, který se používá pouze pro generování souhrnu předání. Ponechte prázdné pro použití aktivního modelu komba.",
+    "contextRelayProviderNote": "Context Relay aktuálně generuje předání pro střídání účtů Codex. Pro nejlepší kontinuitu jej spárujte s více účty stejného poskytovatele."
   },
   "costs": {
     "title": "Náklady",
@@ -1088,8 +1099,8 @@ export const gateway_cs: GatewayCatalogSection = {
     "connectionFailed": "Připojení selhalo",
     "syncFailed": "Synchronizace cloudových dat selhalo",
     "cloudflaredTitle": "Rychlý tunel Cloudflare",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Vytvořte pro tento koncový bod Cloudflare Quick Tunnel.",
+    "cloudflaredUrlNotice": "Vytvoří dočasný Cloudflare Quick Tunnel. Adresa URL se po každém restartu změní.",
     "cloudflaredEnable": "Povolit tunel",
     "cloudflaredInstallAndEnable": "Nainstalovat a povolit",
     "cloudflaredDisable": "Zastavit tunel",
@@ -1102,8 +1113,8 @@ export const gateway_cs: GatewayCatalogSection = {
     "cloudflaredStarted": "Tunel Cloudflare byl spuštěn",
     "cloudflaredStopped": "Tunel Cloudflare byl zastaven",
     "cloudflaredRequestFailed": "Nepodařilo se aktualizovat tunel Cloudflare",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Adresy URL Quick Tunnel jsou dočasné a po každém restartu se změní.",
+    "cloudflaredUnsupportedNote": "Tato platforma není podporována pro spravované instalace. Nainstalujte cloudflared ručně nebo nasměrujte CLOUDFLARED_BIN na existující binárku.",
     "cloudflaredIdleNote": "Vytvořte dočasný Cloudflare Quick Tunnel pro tento koncový bod.",
     "cloudflaredLastError": "Poslední chyba: {error}",
     "providerModelsTitle": "{provider} — Modely",
@@ -1140,7 +1151,9 @@ export const gateway_cs: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Odešlete požadavky JSON-RPC na `POST /a2a` pomocí `message/send` nebo `message/stream`.",
     "a2aQuickStartStep3": "Sledujte a ovládejte úkoly pomocí příkazů `tasks/get` a `tasks/cancel`.",
     "completionsLegacy": "Completions (Zastaralé)",
-    "completionsLegacyDesc": "Zastaralé OpenAI text completion – akceptuje oba formáty, prompt string i messages array."
+    "completionsLegacyDesc": "Zastaralé OpenAI text completion – akceptuje oba formáty, prompt string i messages array.",
+    "musicGeneration": "Generování hudby",
+    "musicDesc": "Generujte hudbu a zvukové stopáže přes ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Koncová Proxy",
@@ -1595,9 +1608,9 @@ export const gateway_cs: GatewayCatalogSection = {
     "importingModelsProgress": "Importováno {current} z {total} modelů...",
     "foundModelsStartingImport": "Nalezeno {count} modelů. Zahájuji import...",
     "importingModelById": "Importuji {modelId}...",
-    "importSuccessCount": "Úspěšně importován {count, plural, one {# model} other {# modely}}!",
+    "importSuccessCount": "Úspěšně importován {count, plural, one {# model} few {# modely} many {# modelů} other {# modelů}}!",
     "noNewModelsAddedExisting": "Nebyly přidány žádné nové modely (všechny již existují).",
-    "importDoneCount": "✓ Hotovo! {count, plural, one {# importován model.} other {# importováno modelů.}}",
+    "importDoneCount": "✓ Hotovo! {count, plural, one {# importovaný model.} few {# importované modely.} many {# importovaných modelů.} other {# importovaných modelů.}}",
     "unexpectedErrorOccurred": "Došlo k neočekávané chybě",
     "connectionCountLabel": "{count, plural, one {# spojení} other {# spojení}}",
     "messagesPath": "zprávy",
@@ -1742,7 +1755,16 @@ export const gateway_cs: GatewayCatalogSection = {
     "close": "Zavřít",
     "statusDeactivated": "Deaktivováno (Manuální)",
     "statusBanned": "Zablokováno / Porušení sandboxu",
-    "statusCreditsExhausted": "Nedostatečný zůstatek / Kvóta vyčerpána"
+    "statusCreditsExhausted": "Nedostatečný zůstatek / Kvóta vyčerpána",
+    "repairEnv": "Opravit prostředí",
+    "repairEnvWorking": "Opravuje se...",
+    "repairEnvHint": "Obnoví chybějící výchozí hodnoty OAuth do souboru .env bez přepsání stávajících hodnot.",
+    "repairEnvSuccess": "Výchozí hodnoty OAuth byly obnoveny",
+    "repairEnvFailed": "Oprava souboru .env se zdařila",
+    "selectAllModels": "Vybrat vše",
+    "deselectAllModels": "Zrušit výběr všech",
+    "modelsActiveCount": "{active}/{total} aktivních",
+    "noModelsMatch": "Žádné modely neodpovídají „{filter}“"
   },
   "settings": {
     "title": "Nastavení",
@@ -1835,8 +1857,8 @@ export const gateway_cs: GatewayCatalogSection = {
     "themeDark": "Tmavý",
     "themeSystem": "Systém",
     "sidebarVisibility": "Skrýt položky postranního panelu",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Skryjte libovolnou položku postranní navigace pro menší vizuální nepořádek bez vypnutí funkcí",
+    "sidebarVisibilityHint": "Jakákoli sekce postranního panelu se automaticky skryje, když jsou skryty všechny její položky",
     "hideHealthLogs": "Skrýt protokoly kontrol zdraví",
     "hideHealthLogsDesc": "Pokud je zapnuto, potlačí zprávy [HealthCheck] v konzoli serveru",
     "themeAccent": "Barva motivu",
@@ -2236,7 +2258,13 @@ export const gateway_cs: GatewayCatalogSection = {
     "lkgpDesc": "Poslední známý dobrý poskytovatel (Predikovatelná odolnost)",
     "maintenance": "Údržba",
     "purgeExpiredLogs": "Vymazat expirované protokoly",
-    "purgeLogsFailed": "Nepodařilo se vymazat protokoly"
+    "purgeLogsFailed": "Nepodařilo se vymazat protokoly",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Směrování ve stylu priorit s automatickým předáváním kontextu při střídání účtů",
+    "contextRelayHandoffThreshold": "Práh předání",
+    "contextRelayMaxMessages": "Max. zpráv pro souhrn",
+    "contextRelaySummaryModel": "Model souhrnu",
+    "contextRelayProviderNote": "Context Relay aktuálně generuje předání pro účty Codex a používá tyto hodnoty jako globální výchozí hodnoty pro nová nebo nenakonfigurovaná komba."
   },
   "translator": {
     "title": "Překladatel",
@@ -2662,7 +2690,11 @@ export const gateway_cs: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Čekám na OpenAI autorizaci...",
     "waitingForZavorthBridgeAuthorization": "Čekám na ZavorthBridge autorizaci...",
     "waitingForQoderAuthorization": "Čekám na Qoder autorizaci...",
-    "exchangingCodeForTokens": "Vyměňuji kód za tokeny..."
+    "exchangingCodeForTokens": "Vyměňuji kód za tokeny...",
+    "nodeIncompatibleTitle": "Nekompatibilní verze Node.js",
+    "nodeIncompatibleDesc": "Používáte Node.js {version}, který není kompatibilní s Zavorth. Nativní modul SQLite (better-sqlite3) vyžaduje Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Oprava: nainstalujte Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth vyžaduje Node.js >=18 a <24. Pro stabilitu se doporučuje Node 22 LTS."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3153,5 +3185,64 @@ export const gateway_cs: GatewayCatalogSection = {
     "timeoutDesc": "Maximální doba čekání na odpověď",
     "networkAccess": "Síťový přístup",
     "networkAccessDesc": "Povolit odchozí síťové požadavky"
+  },
+  "studio": {
+    "title": "Interaktivní plátno",
+    "designMode": {
+      "draft": "Koncept",
+      "review": "Recenze",
+      "publish": "Publikovat"
+    },
+    "tabs": {
+      "editor": "Editor kódu",
+      "markdown": "Živý Markdown",
+      "diff": "Prohlížeč rozdílů",
+      "nodemap": "2D mapa uzlů",
+      "artifacts": "Artefakty",
+      "logs": "Logy",
+      "variants": "Varianty (3-Up)",
+      "tokens": "Designové tokeny",
+      "inspector": "Inspektor",
+      "critique": "Kritika UI a A11y"
+    },
+    "viewModes": {
+      "split": "Rozdělené zobrazení",
+      "full": "Celá obrazovka",
+      "variants3up": "3-Up varianty",
+      "collapsed": "Sbaleno"
+    },
+    "variants": {
+      "selectActive": "Vybrat jako aktivní",
+      "active": "Aktivní",
+      "round": "Kolo",
+      "tokens": "Tokeny",
+      "cost": "Náklady"
+    },
+    "tokens": {
+      "title": "Tokeny designového systému",
+      "copyCss": "Kopírovat proměnné CSS",
+      "colors": "Barvy",
+      "typography": "Typografie",
+      "spacing": "Měřítko odsazení",
+      "radii": "Poloměry ohraničení",
+      "shadows": "Stíny výšky"
+    },
+    "inspector": {
+      "title": "Inspektor prvků DOM",
+      "activeElement": "Aktivní prvek",
+      "selector": "Selektor",
+      "stableId": "Stabilní kotva",
+      "geometry": "Geometrie",
+      "directEdit": "Pro ruční stylování nebyly použity žádné tokeny LLM"
+    },
+    "critique": {
+      "title": "Kritika rozhraní a správa kvality",
+      "score": "Skóre přístupnosti",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Automatická oprava přístupnosti (0 tokenů)",
+      "autoFixSuccess": "Deterministické matematické opravy byly aplikovány bez tokenů LLM",
+      "issues": "Zjištěné problémy",
+      "checklist": "Kontrolní seznam přístupnosti"
+    }
   }
 };

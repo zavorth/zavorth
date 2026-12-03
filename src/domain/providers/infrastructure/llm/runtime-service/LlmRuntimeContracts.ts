@@ -28,6 +28,7 @@ import type { NormalizedToolCallMapper } from '../NormalizedToolCallMapper.js';
 import type { StructuredOutputBoundary } from '../StructuredOutputBoundary.js';
 import type { ContextPressureTelemetryService } from '../../../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
 import type { UniversalPromptCacheOptimizerService } from '../../../application/services/UniversalPromptCacheOptimizerService.js';
+import type { SessionTokenMeter } from '../../../../../domain/execution/infrastructure/sessions/SessionTokenMeter.js';
 import type { FabricResilienceRuntime } from '../../fabric/FabricResilienceRuntime.js';
 
 export type LlmRunOptions = {
@@ -187,6 +188,8 @@ export type LlmRuntimeServiceDeps = {
   toolCallMapper?: NormalizedToolCallMapper;
   structuredOutputBoundary?: StructuredOutputBoundary;
   contextPressure?: ContextPressureTelemetryService;
+  /** Per-session token collector; defaults to an in-memory meter without an audit log. */
+  tokenMeter?: SessionTokenMeter;
   /**
    * Prompt-cache optimizer applied on the prompt build path before every
    * provider adapter call. Defaults to the universal optimizer with the
@@ -233,6 +236,7 @@ export type LlmRuntimeExecutionContext = LlmRuntimeExecutionHost & {
   readonly toolCallMapper: NormalizedToolCallMapper;
   readonly structuredOutputBoundary: StructuredOutputBoundary;
   readonly contextPressure: ContextPressureTelemetryService;
+  readonly tokenMeter: SessionTokenMeter;
   readonly promptCacheOptimizer: UniversalPromptCacheOptimizerService;
   readonly defaultAllowFallback: boolean;
   readonly middlewareChain: MiddlewareChainPort | null;

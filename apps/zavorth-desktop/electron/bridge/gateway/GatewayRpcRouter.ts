@@ -1,6 +1,7 @@
 import type { GatewayClient } from '@zavorth/gateway-client-core';
 
 export interface GatewayRpcRequest {
+  readonly id?: string | number;
   readonly method: string;
   readonly params?: unknown;
 }
@@ -89,6 +90,15 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
     case 'chat.abort': return client.interruptSession(params as Params<'interruptSession'>);
     case 'design.formats': return client.listDesignFormats();
     case 'design.export': return client.exportDesign(params as Params<'exportDesign'>);
+    case 'canvas.document.read':
+      return requireMethod(client.readCanvasDocument, request.method)
+        .call(client, params as OptionalParams<'readCanvasDocument'>);
+    case 'canvas.document.write':
+      return requireMethod(client.writeCanvasDocument, request.method)
+        .call(client, params as OptionalParams<'writeCanvasDocument'>);
+    case 'canvas.document.generate':
+      return requireMethod(client.generateCanvasDocument, request.method)
+        .call(client, params as OptionalParams<'generateCanvasDocument'>);
     case 'session.branches.list':
     case 'sessions.branches.list':
       return client.listSessionBranches(String((params as { sessionKey?: string; sessionId?: string })?.sessionKey ?? (params as { sessionId?: string })?.sessionId ?? 'main'));
@@ -127,6 +137,8 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return client.getMeetingStatus();
     case 'meeting.sessions.list':
       return client.listMeetingSessions();
+    case 'meeting.setup':
+      return client.setupMeetingProvider(params as Params<'setupMeetingProvider'>);
     case 'meeting.join':
       return client.joinMeeting(params as Params<'joinMeeting'>);
     case 'meeting.leave':

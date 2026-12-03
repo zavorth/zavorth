@@ -1,16 +1,15 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
+  CRON_IPC_CHANNELS,
+  GATEWAY_IPC_CHANNELS,
   IPC_CHANNELS,
+  SECRET_IPC_CHANNELS,
+  SURFACE_IPC_CHANNELS,
   type FindInPageOptions,
   type FindInPageResult,
   type FindInPageStopAction,
   type QuickEntryHostStatus,
 } from './bridge/IpcContracts.js';
-
-type IpcListener = (...args: unknown[]) => void;
-type ElectronIpcWrapper = (_event: Electron.IpcRendererEvent, ...args: unknown[]) => void;
-
-const listenerWrappers = new WeakMap<IpcListener, Map<string, ElectronIpcWrapper>>();
 
 export interface DesktopApi {
   readonly platform: string;
@@ -99,159 +98,196 @@ export interface DesktopApi {
   };
 }
 
+const WHITELISTED_IPC_CHANNELS = new Set<string>([
+  ...Object.values(IPC_CHANNELS),
+  ...Object.values(CRON_IPC_CHANNELS),
+  ...Object.values(GATEWAY_IPC_CHANNELS),
+  ...Object.values(SECRET_IPC_CHANNELS),
+  ...Object.values(SURFACE_IPC_CHANNELS),
+]);
+
+const ALLOWED_CHANNEL_PREFIXES = [
+  'zavorth:',
+  'gateway:',
+  'studio:',
+  'workspace:',
+] as const;
+
+function isAllowedIpcChannel(channel: string): boolean {
+  if (typeof channel !== 'string' || !channel.trim()) {
+    return false;
+  }
+  if (WHITELISTED_IPC_CHANNELS.has(channel)) {
+    return true;
+  }
+  if (ALLOWED_CHANNEL_PREFIXES.some((prefix) => channel.startsWith(prefix))) {
+    return true;
+  }
+  return (
+    (process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID !== undefined) &&
+    channel.startsWith('test:')
+  );
+}
+
+type IpcListener = (...args: unknown[]) => void;
+type ElectronIpcWrapper = (_event: Electron.IpcRendererEvent, ...args: unknown[]) => void;
+
+const listenerWrappers = new Map<string, Map<IpcListener, Set<ElectronIpcWrapper>>>();
+
+function trackListenerWrapper(channel: string, listener: IpcListener, wrapper: ElectronIpcWrapper): void {
+  let byListener = listenerWrappers.get(channel);
+  if (!byListener) {
+    byListener = new Map();
+    listenerWrappers.set(channel, byListener);
+  }
+  let wrappers = byListener.get(listener);
+  if (!wrappers) {
+    wrappers = new Set();
+    byListener.set(listener, wrappers);
+  }
+  wrappers.add(wrapper);
+}
+
+function untrackListenerWrapper(channel: string, listener: IpcListener, wrapper: ElectronIpcWrapper): void {
+  const byListener = listenerWrappers.get(channel);
+  if (!byListener) return;
+  const wrappers = byListener.get(listener);
+  if (!wrappers) return;
+  wrappers.delete(wrapper);
+  if (wrappers.size === 0) byListener.delete(listener);
+  if (byListener.size === 0) listenerWrappers.delete(channel);
+}
+
 const desktopApi: DesktopApi = {
   platform: process.platform,
   version: process.versions.electron,
   skipIntro: process.env.ZAVORTH_SKIP_INTRO === '1',
   ipcInvoke: (channel: string, ...args: unknown[]): Promise<unknown> => {
+    if (!isAllowedIpcChannel(channel)) {
+      return Promise.reject(new Error(`Blocked IPC invoke channel: ${channel}`));
+    }
     return ipcRenderer.invoke(channel, ...args);
   },
   ipcSend: (channel: string, ...args: unknown[]): Promise<void> => {
+    if (!isAllowedIpcChannel(channel)) {
+      return Promise.reject(new Error(`Blocked IPC send channel: ${channel}`));
+    }
     ipcRenderer.send(channel, ...args);
     return Promise.resolve();
   },
   ipcOn: (channel: string, listener: IpcListener): (() => void) => {
+    if (!isAllowedIpcChannel(channel)) return () => {};
     const wrapper: ElectronIpcWrapper = (_event, ...args) => listener(...args);
-    let channelMap = listenerWrappers.get(listener);
-    if (!channelMap) {
-      channelMap = new Map();
-      listenerWrappers.set(listener, channelMap);
-    }
-    channelMap.set(channel, wrapper);
+    trackListenerWrapper(channel, listener, wrapper);
     ipcRenderer.on(channel, wrapper);
     return () => {
       ipcRenderer.removeListener(channel, wrapper);
-      channelMap?.delete(channel);
+      untrackListenerWrapper(channel, listener, wrapper);
     };
   },
   ipcOff: (channel: string, listener: IpcListener): void => {
-    const channelMap = listenerWrappers.get(listener);
-    const wrapper = channelMap?.get(channel);
-    if (wrapper) {
+    if (!isAllowedIpcChannel(channel)) return;
+    const wrappers = listenerWrappers.get(channel)?.get(listener);
+    if (!wrappers) return;
+    for (const wrapper of [...wrappers]) {
       ipcRenderer.removeListener(channel, wrapper);
-      channelMap?.delete(channel);
-      return;
+      untrackListenerWrapper(channel, listener, wrapper);
     }
-    ipcRenderer.removeListener(channel, listener as ElectronIpcWrapper);
   },
-  findInPage: (text: string, options?: FindInPageOptions): Promise<number> => {
-    return ipcRenderer.invoke(IPC_CHANNELS.FIND_IN_PAGE_START, text, options) as Promise<number>;
-  },
-  findNext: (text?: string): Promise<number> => {
-    return ipcRenderer.invoke(IPC_CHANNELS.FIND_IN_PAGE_NEXT, text) as Promise<number>;
-  },
-  findPrevious: (text?: string): Promise<number> => {
-    return ipcRenderer.invoke(IPC_CHANNELS.FIND_IN_PAGE_PREVIOUS, text) as Promise<number>;
-  },
-  stopFindInPage: (action?: FindInPageStopAction): Promise<void> => {
-    return ipcRenderer.invoke(IPC_CHANNELS.FIND_IN_PAGE_STOP, action) as Promise<void>;
-  },
+  findInPage: (text: string, options?: FindInPageOptions): Promise<number> =>
+    ipcRenderer.invoke(IPC_CHANNELS.FIND_IN_PAGE_START, text, options) as Promise<number>,
+  findNext: (text?: string): Promise<number> =>
+    ipcRenderer.invoke(IPC_CHANNELS.FIND_IN_PAGE_NEXT, text) as Promise<number>,
+  findPrevious: (text?: string): Promise<number> =>
+    ipcRenderer.invoke(IPC_CHANNELS.FIND_IN_PAGE_PREVIOUS, text) as Promise<number>,
+  stopFindInPage: (action?: FindInPageStopAction): Promise<void> =>
+    ipcRenderer.invoke(IPC_CHANNELS.FIND_IN_PAGE_STOP, action) as Promise<void>,
   onFoundInPage: (listener: (result: FindInPageResult) => void): (() => void) => {
     const wrapper = (_event: Electron.IpcRendererEvent, result: FindInPageResult) => listener(result);
     ipcRenderer.on(IPC_CHANNELS.FIND_IN_PAGE_RESULT, wrapper);
-    return () => {
-      ipcRenderer.removeListener(IPC_CHANNELS.FIND_IN_PAGE_RESULT, wrapper);
-    };
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.FIND_IN_PAGE_RESULT, wrapper);
   },
   requestMicrophoneAccess: () =>
-    ipcRenderer.invoke('zavorth:requestMicrophoneAccess') as Promise<boolean>,
+    ipcRenderer.invoke(IPC_CHANNELS.REQUEST_MICROPHONE_ACCESS) as Promise<boolean>,
   island: {
-    getMode: () => ipcRenderer.invoke('zavorth:island:get-mode') as Promise<string>,
-    setMode: (mode: string) => ipcRenderer.send('zavorth:island:set-mode', mode),
-    toggle: () => ipcRenderer.send('zavorth:island:toggle'),
-    updateRect: (rect: { x: number; y: number; w: number; h: number }) =>
-      ipcRenderer.send('zavorth:island:update-rect', rect),
-    sendState: (payload: unknown) => ipcRenderer.send('zavorth:island:state', payload),
-    pushState: (payload: unknown) => ipcRenderer.send('zavorth:island:state', payload),
-    sendControl: (payload: unknown) => ipcRenderer.send('zavorth:island:control', payload),
-    onState: (cb: (payload: unknown) => void) => desktopApi.ipcOn('zavorth:island:state', cb),
-    onMode: (cb: (mode: string) => void) =>
-      desktopApi.ipcOn('zavorth:island:mode', (m) => cb(String(m))),
-    onHover: (cb: (hovered: boolean) => void) =>
-      desktopApi.ipcOn('zavorth:island:hover', (h) => cb(Boolean(h))),
-    onControl: (cb: (payload: unknown) => void) => desktopApi.ipcOn('zavorth:island:control', cb),
-    getHotkeys: () => ipcRenderer.invoke('zavorth:island:hotkeys:get'),
+    getMode: () => ipcRenderer.invoke(IPC_CHANNELS.ISLAND_GET_MODE) as Promise<string>,
+    setMode: (mode: string) => ipcRenderer.send(IPC_CHANNELS.ISLAND_SET_MODE, mode),
+    toggle: () => ipcRenderer.send(IPC_CHANNELS.ISLAND_TOGGLE),
+    updateRect: (rect) => ipcRenderer.send(IPC_CHANNELS.ISLAND_UPDATE_RECT, rect),
+    sendState: (payload: unknown) => ipcRenderer.send(IPC_CHANNELS.ISLAND_STATE, payload),
+    pushState: (payload: unknown) => ipcRenderer.send(IPC_CHANNELS.ISLAND_STATE, payload),
+    sendControl: (payload: unknown) => ipcRenderer.send(IPC_CHANNELS.ISLAND_CONTROL, payload),
+    onState: (cb) => desktopApi.ipcOn(IPC_CHANNELS.ISLAND_STATE, cb),
+    onMode: (cb) => desktopApi.ipcOn(IPC_CHANNELS.ISLAND_MODE, (mode) => cb(String(mode))),
+    onHover: (cb) => desktopApi.ipcOn(IPC_CHANNELS.ISLAND_HOVER, (hovered) => cb(Boolean(hovered))),
+    onControl: (cb) => desktopApi.ipcOn(IPC_CHANNELS.ISLAND_CONTROL, cb),
+    getHotkeys: () => ipcRenderer.invoke(IPC_CHANNELS.ISLAND_HOTKEYS_GET),
     setHotkey: (action: string, accelerator: string | null) =>
-      ipcRenderer.invoke('zavorth:island:hotkeys:set', { action, accelerator }),
+      ipcRenderer.invoke(IPC_CHANNELS.ISLAND_HOTKEYS_SET, { action, accelerator }),
   },
   quickEntry: {
     getSettings: () =>
       ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_STATUS) as Promise<QuickEntryHostStatus>,
-    setSettings: (patch: { enabled?: boolean; shortcut?: string }) =>
+    setSettings: (patch) =>
       ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_SET, patch) as Promise<QuickEntryHostStatus>,
-    submit: (payload: { text: string; target: string }) =>
-      ipcRenderer.send('zavorth:quick-entry:submit', payload),
-    dismiss: () => ipcRenderer.send('zavorth:quick-entry:dismiss'),
-    pushState: (payload: { connected: boolean; sessions: readonly { id: string; title: string }[] }) =>
-      ipcRenderer.send('zavorth:quick-entry:state', payload),
-    onState: (cb) => desktopApi.ipcOn('zavorth:quick-entry:state', cb as IpcListener),
-    onSubmit: (cb) => desktopApi.ipcOn('zavorth:quick-entry:submit', cb as IpcListener),
-    onShown: (cb) => desktopApi.ipcOn('zavorth:quick-entry:shown', cb as IpcListener),
+    submit: (payload) => ipcRenderer.send(IPC_CHANNELS.QUICK_ENTRY_SUBMIT, payload),
+    dismiss: () => ipcRenderer.send(IPC_CHANNELS.QUICK_ENTRY_DISMISS),
+    pushState: (payload) => ipcRenderer.send(IPC_CHANNELS.QUICK_ENTRY_STATE, payload),
+    onState: (cb) => desktopApi.ipcOn(IPC_CHANNELS.QUICK_ENTRY_STATE, cb as IpcListener),
+    onSubmit: (cb) => desktopApi.ipcOn(IPC_CHANNELS.QUICK_ENTRY_SUBMIT, cb as IpcListener),
+    onShown: (cb) => desktopApi.ipcOn(IPC_CHANNELS.QUICK_ENTRY_SHOWN, cb as IpcListener),
   },
   companion: {
-    summon: (mode?: 'voice' | 'text') => ipcRenderer.invoke('zavorth:companion:summon', { mode }),
-    dismiss: () => ipcRenderer.invoke('zavorth:companion:dismiss'),
-    toggle: () => ipcRenderer.send('zavorth:companion:toggle'),
-    resize: (dim: { width: number; height: number }) =>
-      ipcRenderer.send('zavorth:companion:resize', dim),
-    getState: () =>
-      ipcRenderer.invoke('zavorth:companion:get-state') as Promise<{
-        visible: boolean;
-        bounds: { x: number; y: number; width: number; height: number } | null;
-      }>,
-    dispatchPrompt: (payload: { prompt: string; attachmentIds?: string[] }) =>
-      ipcRenderer.invoke('zavorth:companion:dispatch-prompt', payload),
-    captureScreen: () => ipcRenderer.invoke('zavorth:companion:capture-screen'),
-    onEvent: (cb) => desktopApi.ipcOn('zavorth:companion:event', cb as IpcListener),
-    onAction: (cb) => desktopApi.ipcOn('zavorth:companion:action', cb as IpcListener),
+    summon: (mode?: 'voice' | 'text') => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_SUMMON, { mode }),
+    dismiss: () => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_DISMISS),
+    toggle: () => ipcRenderer.send(IPC_CHANNELS.COMPANION_TOGGLE),
+    resize: (dim) => ipcRenderer.send(IPC_CHANNELS.COMPANION_RESIZE, dim),
+    getState: () => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_GET_STATE) as Promise<{
+      visible: boolean;
+      bounds: { x: number; y: number; width: number; height: number } | null;
+    }>,
+    dispatchPrompt: (payload) => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_DISPATCH_PROMPT, payload),
+    captureScreen: () => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_CAPTURE_SCREEN),
+    onEvent: (cb) => desktopApi.ipcOn(IPC_CHANNELS.COMPANION_EVENT, cb as IpcListener),
+    onAction: (cb) => desktopApi.ipcOn(IPC_CHANNELS.COMPANION_ACTION, cb as IpcListener),
   },
   petOverlay: {
-    open: (request: unknown) =>
-      ipcRenderer.invoke('zavorth:pet-overlay:open', request) as Promise<{
-        ok: boolean;
-        bounds?: { x: number; y: number; width: number; height: number };
-      }>,
-    close: () => ipcRenderer.invoke('zavorth:pet-overlay:close') as Promise<{ ok: boolean }>,
-    setBounds: (bounds: { x: number; y: number; width: number; height: number }) =>
-      ipcRenderer.send('zavorth:pet-overlay:set-bounds', bounds),
-    setIgnoreMouse: (ignore: boolean) =>
-      ipcRenderer.send('zavorth:pet-overlay:ignore-mouse', ignore),
-    setFocusable: (focusable: boolean) =>
-      ipcRenderer.send('zavorth:pet-overlay:set-focusable', focusable),
-    pushState: (payload: unknown) => ipcRenderer.send('zavorth:pet-overlay:state', payload),
-    control: (payload: unknown) => ipcRenderer.send('zavorth:pet-overlay:control', payload),
-    onState: (cb) => desktopApi.ipcOn('zavorth:pet-overlay:state', cb as IpcListener),
-    onControl: (cb) => desktopApi.ipcOn('zavorth:pet-overlay:control', cb as IpcListener),
+    open: (request: unknown) => ipcRenderer.invoke(IPC_CHANNELS.PET_OVERLAY_OPEN, request) as Promise<{
+      ok: boolean;
+      bounds?: { x: number; y: number; width: number; height: number };
+    }>,
+    close: () => ipcRenderer.invoke(IPC_CHANNELS.PET_OVERLAY_CLOSE) as Promise<{ ok: boolean }>,
+    setBounds: (bounds) => ipcRenderer.send(IPC_CHANNELS.PET_OVERLAY_SET_BOUNDS, bounds),
+    setIgnoreMouse: (ignore: boolean) => ipcRenderer.send(IPC_CHANNELS.PET_OVERLAY_IGNORE_MOUSE, ignore),
+    setFocusable: (focusable: boolean) => ipcRenderer.send(IPC_CHANNELS.PET_OVERLAY_SET_FOCUSABLE, focusable),
+    pushState: (payload: unknown) => ipcRenderer.send(IPC_CHANNELS.PET_OVERLAY_STATE, payload),
+    control: (payload: unknown) => ipcRenderer.send(IPC_CHANNELS.PET_OVERLAY_CONTROL, payload),
+    onState: (cb) => desktopApi.ipcOn(IPC_CHANNELS.PET_OVERLAY_STATE, cb as IpcListener),
+    onControl: (cb) => desktopApi.ipcOn(IPC_CHANNELS.PET_OVERLAY_CONTROL, cb as IpcListener),
   },
   introReveal: {
-    open: (payload?: { hideMain?: boolean }) =>
-      ipcRenderer.invoke('zavorth:intro-reveal:open', payload) as Promise<{ ok: boolean }>,
-    close: (payload?: { showMain?: boolean }) =>
-      ipcRenderer.invoke('zavorth:intro-reveal:close', payload) as Promise<{ ok: boolean }>,
-    skip: () => ipcRenderer.send('zavorth:intro-reveal:skip'),
-    ready: () => ipcRenderer.send('zavorth:intro-reveal:ready'),
-    onSkip: (cb) => desktopApi.ipcOn('zavorth:intro-reveal:skip', cb as IpcListener),
-    onClosed: (cb) => desktopApi.ipcOn('zavorth:intro-reveal:closed', cb as IpcListener),
+    open: (payload) => ipcRenderer.invoke(IPC_CHANNELS.INTRO_REVEAL_OPEN, payload) as Promise<{ ok: boolean }>,
+    close: (payload) => ipcRenderer.invoke(IPC_CHANNELS.INTRO_REVEAL_CLOSE, payload) as Promise<{ ok: boolean }>,
+    skip: () => ipcRenderer.send(IPC_CHANNELS.INTRO_REVEAL_SKIP),
+    ready: () => ipcRenderer.send(IPC_CHANNELS.INTRO_REVEAL_READY),
+    onSkip: (cb) => desktopApi.ipcOn(IPC_CHANNELS.INTRO_REVEAL_SKIP, cb as IpcListener),
+    onClosed: (cb) => desktopApi.ipcOn(IPC_CHANNELS.INTRO_REVEAL_CLOSED, cb as IpcListener),
   },
   wakeIndicator: {
-    getState: () =>
-      ipcRenderer.invoke('zavorth:wake-indicator:get') as Promise<
-        'hidden' | 'detected' | 'capturing'
-      >,
-    setState: (state: 'hidden' | 'detected' | 'capturing') =>
-      ipcRenderer.send('zavorth:wake-indicator:set', state),
-    onState: (cb) => desktopApi.ipcOn('zavorth:wake-indicator:state', cb as IpcListener),
+    getState: () => ipcRenderer.invoke(IPC_CHANNELS.WAKE_INDICATOR_GET) as Promise<'hidden' | 'detected' | 'capturing'>,
+    setState: (state) => ipcRenderer.send(IPC_CHANNELS.WAKE_INDICATOR_SET, state),
+    onState: (cb) => desktopApi.ipcOn(IPC_CHANNELS.WAKE_INDICATOR_STATE, cb as IpcListener),
   },
   voice: {
-    start: () => ipcRenderer.invoke('zavorth:voice:start'),
-    stop: () => ipcRenderer.invoke('zavorth:voice:stop'),
-    toggle: () => ipcRenderer.invoke('zavorth:voice:toggle'),
-    pushFrame: (bytes: unknown) => ipcRenderer.send('zavorth:voice:frame', bytes),
-    endCapture: () => ipcRenderer.send('zavorth:voice:frame-end'),
-    readConsent: () => ipcRenderer.invoke('zavorth:voice:consent:read'),
-    grantConsent: (scope: string) => ipcRenderer.invoke('zavorth:voice:consent:grant', scope),
-    onCommand: (cb) => desktopApi.ipcOn('zavorth:voice:command', cb as IpcListener),
-    onEvent: (cb) => desktopApi.ipcOn('zavorth:voice:event', cb as IpcListener),
+    start: () => ipcRenderer.invoke(IPC_CHANNELS.VOICE_START),
+    stop: () => ipcRenderer.invoke(IPC_CHANNELS.VOICE_STOP),
+    toggle: () => ipcRenderer.invoke(IPC_CHANNELS.VOICE_TOGGLE),
+    pushFrame: (bytes: unknown) => ipcRenderer.send(IPC_CHANNELS.VOICE_FRAME, bytes),
+    endCapture: () => ipcRenderer.send(IPC_CHANNELS.VOICE_FRAME_END),
+    readConsent: () => ipcRenderer.invoke(IPC_CHANNELS.VOICE_CONSENT_READ),
+    grantConsent: (scope: string) => ipcRenderer.invoke(IPC_CHANNELS.VOICE_CONSENT_GRANT, scope),
+    onCommand: (cb) => desktopApi.ipcOn(IPC_CHANNELS.VOICE_COMMAND, cb as IpcListener),
+    onEvent: (cb) => desktopApi.ipcOn(IPC_CHANNELS.VOICE_EVENT, cb as IpcListener),
   },
 };
 

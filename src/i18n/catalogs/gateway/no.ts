@@ -198,7 +198,9 @@ export const gateway_no: GatewayCatalogSection = {
     "cache": "Hurtigbuffer",
     "cacheShort": "Buffer",
     "memory": "Minne",
-    "skills": "Ferdigheter"
+    "skills": "Ferdigheter",
+    "endpoint": "Endepunkt",
+    "expressive": "Uttrykksfull"
   },
   "themesPage": {
     "title": "Temaer",
@@ -945,7 +947,7 @@ export const gateway_no: GatewayCatalogSection = {
     "recommendationsLabel": "Anbefalt oppsett",
     "applyRecommendations": "Bruk anbefalinger",
     "recommendationsUpdated": "Anbefalinger oppdatert for {strategy}.",
-    "recommendationsApplied": "Recommendations used to this combo.",
+    "recommendationsApplied": "Anbefalinger brukt på denne kombinasjonen.",
     "strategyRecommendations": {
       "priority": {
         "title": "Feilsikker grunnlinje",
@@ -991,7 +993,7 @@ export const gateway_no: GatewayCatalogSection = {
       },
       "strict-random": {
         "title": "Shuffle dekk distribusjon",
-        "description": "Each model is used exact once per cycle before reshuffling.",
+        "description": "Hver modell brukes nøyaktig én gang per syklus før ny stokking.",
         "tip1": "Bruk minst 2 modeller for meningsfull distribusjon.",
         "tip2": "Fungerer best med tilsvarende ytelsesmodeller.",
         "tip3": "Ideell for lastbalansering på tvers av flere API-kontoer."
@@ -1002,7 +1004,16 @@ export const gateway_no: GatewayCatalogSection = {
     "auto": "Autokombinasjon",
     "autoDesc": "Selvhelbredende smart rutingsbasseng (ytelsesoptimalisert)",
     "lkgp": "LKGP-modus",
-    "lkgpDesc": "Sist kjent"
+    "lkgpDesc": "Sist kjent",
+    "contextRelay": "Kontekstrelé",
+    "contextRelayDesc": "Bevarer øktkontinuitet med overleveringssammendrag når kontoer roteres",
+    "contextRelayHandoffThreshold": "Overleveringsterskel",
+    "contextRelayHandoffThresholdHelp": "Når kvotabruken når denne terskelen, genererer ZavorthGateway et strukturert overleveringssammendrag før den aktive kontoen er oppbrukt.",
+    "contextRelayMaxMessages": "Maks meldinger for sammendrag",
+    "contextRelayMaxMessagesHelp": "Begrenser hvor mye nylig historikk som fortettes til relésammendraget.",
+    "contextRelaySummaryModel": "Sammendragsmodell",
+    "contextRelaySummaryModelHelp": "Valgfri overstyringsmodell som bare brukes til å generere overleveringssammendraget. La stå tom for å gjenbruke den aktive kombimodellen.",
+    "contextRelayProviderNote": "Kontekstrelé genererer for øyeblikket overleveringer for Codex-kontorotasjon. Kombiner den med flere kontoer fra samme leverandør for best mulig kontinuitet."
   },
   "costs": {
     "title": "Kostnader",
@@ -1088,8 +1099,8 @@ export const gateway_no: GatewayCatalogSection = {
     "connectionFailed": "Tilkobling mislyktes",
     "syncFailed": "Kunne ikke synkronisere skydata",
     "cloudflaredTitle": "Cloudflare-hurtigtunnel",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Opprett en Cloudflare Quick Tunnel for dette endepunktet.",
+    "cloudflaredUrlNotice": "Oppretter en midlertidig Cloudflare Quick Tunnel. URL-en endres etter hver omstart.",
     "cloudflaredEnable": "Aktiver tunnel",
     "cloudflaredInstallAndEnable": "Installer og aktiver",
     "cloudflaredDisable": "Stopptunnel",
@@ -1102,8 +1113,8 @@ export const gateway_no: GatewayCatalogSection = {
     "cloudflaredStarted": "Cloudflare-tunnel startet",
     "cloudflaredStopped": "Cloudflare tunnel stoppet",
     "cloudflaredRequestFailed": "Kunne ikke oppdatere Cloudflare-tunnelen",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Quick Tunnel-URL-er er midlertidige og endres etter hver omstart.",
+    "cloudflaredUnsupportedNote": "Denne plattformen støttes ikke for administrerte installasjoner. Installer cloudflared manuelt eller pek CLOUDFLARED_BIN til en eksisterende binærfil.",
     "cloudflaredIdleNote": "Opprett en midlertidig Cloudflare-hurtigtunnel for dette endepunktet.",
     "cloudflaredLastError": "Siste feil: {error}",
     "providerModelsTitle": "{provider} — Modeller",
@@ -1140,7 +1151,9 @@ export const gateway_no: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Send JSON-RPC-forespørsler til `POST /a2a` ved å bruke `message/send` eller `message/stream`.",
     "a2aQuickStartStep3": "Spor og kontroller oppgaver ved å bruke `tasks/get` og `tasks/cancel`.",
     "completionsLegacy": "Fullføringer (Legacy)",
-    "completionsLegacyDesc": "Eldre OpenAI-tekstfullføringer — godtar både ledetekststreng og meldingsmatriseformat"
+    "completionsLegacyDesc": "Eldre OpenAI-tekstfullføringer — godtar både ledetekststreng og meldingsmatriseformat",
+    "musicGeneration": "Musikkgenerering",
+    "musicDesc": "Generer musikk- og lydspor via ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Endepunktproxy",
@@ -1595,9 +1608,9 @@ export const gateway_no: GatewayCatalogSection = {
     "importingModelsProgress": "Importerer {current} av {total} modeller ...",
     "foundModelsStartingImport": "Fant {count} modeller. Starter import...",
     "importingModelById": "Importerer {modelId}...",
-    "importSuccessCount": "Vellykket importert {count, plural, one {# model} other {# models}}!",
+    "importSuccessCount": "{count, plural, one {# modell} other {# modeller}} ble importert!",
     "noNewModelsAddedExisting": "Ingen nye modeller ble lagt til (alle finnes allerede).",
-    "importDoneCount": "✓ Ferdig! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ Ferdig! {count, plural, one {# modell importert.} other {# modeller importert.}}",
     "unexpectedErrorOccurred": "Det oppstod en uventet feil",
     "connectionCountLabel": "{count, plural, one {# tilkobling} other {# tilkoblinger}}",
     "messagesPath": "meldinger",
@@ -1742,7 +1755,16 @@ export const gateway_no: GatewayCatalogSection = {
     "close": "Lukk",
     "statusDeactivated": "Deaktivert (manuell)",
     "statusBanned": "Bannert / Sandbox Violation",
-    "statusCreditsExhausted": "Utilstrekkelig balanse / kvote oppbrukt"
+    "statusCreditsExhausted": "Utilstrekkelig balanse / kvote oppbrukt",
+    "repairEnv": "Reparer miljø",
+    "repairEnvWorking": "Reparerer...",
+    "repairEnvHint": "Gjenopprett manglende OAuth-standardverdier i .env uten å overskrive eksisterende verdier.",
+    "repairEnvSuccess": "OAuth-standardverdier gjenopprettet",
+    "repairEnvFailed": "Klarte ikke å reparere .env",
+    "selectAllModels": "Velg alle",
+    "deselectAllModels": "Fjern alle valg",
+    "modelsActiveCount": "{active}/{total} aktive",
+    "noModelsMatch": "Ingen modeller samsvarer med \"{filter}\""
   },
   "settings": {
     "title": "Innstillinger",
@@ -1835,8 +1857,8 @@ export const gateway_no: GatewayCatalogSection = {
     "themeDark": "Mørkt",
     "themeSystem": "Systemstandard",
     "sidebarVisibility": "Skjul sidefeltelementer",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Skjul et hvilket som helst navigasjonselement i sidepanelet for å redusere visuell støy uten å deaktivere funksjoner",
+    "sidebarVisibilityHint": "Enhver seksjon i sidepanelet skjules automatisk når alle elementene i den er skjult",
     "hideHealthLogs": "Skjul helsesjekklogger",
     "hideHealthLogsDesc": "Når PÅ, undertrykk [HealthCheck]-meldinger i serverkonsollen",
     "themeAccent": "Temafarge",
@@ -2185,7 +2207,7 @@ export const gateway_no: GatewayCatalogSection = {
     "viewFullDetails": "Se alle detaljer",
     "themeCoral": "Korall",
     "modelsDevTitle": "Modelldatabase",
-    "modelsDevDesc": "Auto-sync pricing, capabilities and specs from models.dev",
+    "modelsDevDesc": "Synkroniser priser, egenskaper og spesifikasjoner automatisk fra models.dev",
     "modelsDevEnabled": "Aktiver models.dev Sync",
     "modelsDevEnabledDesc": "Hent modellpriser, muligheter og spesifikasjoner fra open source models.dev-databasen",
     "modelsDevInterval": "Synkroniseringsintervall",
@@ -2236,7 +2258,13 @@ export const gateway_no: GatewayCatalogSection = {
     "lkgpDesc": "Sist kjente gode leverandør (forutsigbar motstandskraft)",
     "maintenance": "Vedlikehold",
     "purgeExpiredLogs": "Tøm utløpte logger",
-    "purgeLogsFailed": "Failed to purge logger"
+    "purgeLogsFailed": "Failed to purge logger",
+    "contextRelay": "Kontekstrelé",
+    "contextRelayDesc": "Ruting i prioriteringsstil med automatiske kontektoverleveringer når kontorotasjon finner sted",
+    "contextRelayHandoffThreshold": "Overleveringsterskel",
+    "contextRelayMaxMessages": "Maks meldinger for sammendrag",
+    "contextRelaySummaryModel": "Sammendragsmodell",
+    "contextRelayProviderNote": "Kontekstrelé genererer for øyeblikket overleveringer for Codex-kontoer og bruker disse verdiene som globale standarder for nye eller ukonfigurerte kombinasjoner."
   },
   "translator": {
     "title": "Oversetter",
@@ -2662,7 +2690,11 @@ export const gateway_no: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Venter på OpenAI-godkjenning...",
     "waitingForZavorthBridgeAuthorization": "Venter på ZavorthBridge-autorisasjon...",
     "waitingForQoderAuthorization": "Venter på Qoder-autorisasjon...",
-    "exchangingCodeForTokens": "Utveksler kode for tokens..."
+    "exchangingCodeForTokens": "Utveksler kode for tokens...",
+    "nodeIncompatibleTitle": "Inkompatibel Node.js-versjon",
+    "nodeIncompatibleDesc": "Du kjører Node.js {version}, som ikke er kompatibel med Zavorth. Den native SQLite-modulen (better-sqlite3) krever Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Fiks: installer Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth krever Node.js >=18 og <24. Node 22 LTS anbefales for stabilitet."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -2757,7 +2789,7 @@ export const gateway_no: GatewayCatalogSection = {
     "protocolsToc": "Protokoller",
     "apiReference": "API-referanse",
     "managementApiReference": "Management API-referanse",
-    "managementApiDescription": "Automation endpoints for proxy registry, scope assignments and legacy proxy migration.",
+    "managementApiDescription": "Automatiseringsendepunkter for proxyregister, omfangstilordninger og migrering av eldre proxyer.",
     "method": "Metode",
     "path": "Sti",
     "notes": "Notater",
@@ -3060,7 +3092,7 @@ export const gateway_no: GatewayCatalogSection = {
     "clearSuccess": "Cache cleared. {count} expired entries removed..",
     "clearError": "Kunne ikke tømme bufferen.",
     "unavailable": "Cache utilgjengelig",
-    "unavailableDesc": "Could not hente cache-statistikk. Kontroller at serveren kjører.",
+    "unavailableDesc": "Kunne ikke hente cache-statistikk. Kontroller at serveren kjører.",
     "promptCache": "Spørrebuffer (leverandørside)",
     "cachedRequests": "Bufret forespørsler",
     "cacheHitRate": "Cache Treff Rate",
@@ -3153,5 +3185,64 @@ export const gateway_no: GatewayCatalogSection = {
     "timeoutDesc": "Maksimal ventetid for svar",
     "networkAccess": "Nettverkstilgang",
     "networkAccessDesc": "Tillat utgående nettverksforespørsler"
+  },
+  "studio": {
+    "title": "Interaktivt lerretsarbeidsområde",
+    "designMode": {
+      "draft": "Utkast",
+      "review": "Gjennomgang",
+      "publish": "Publiser"
+    },
+    "tabs": {
+      "editor": "Kodeditor",
+      "markdown": "Sanntids-Markdown",
+      "diff": "Endringsviser",
+      "nodemap": "2D-nodenettverk",
+      "artifacts": "Artifakter",
+      "logs": "Logger",
+      "variants": "Varianter (3-opp)",
+      "tokens": "Designtokens",
+      "inspector": "Inspektør",
+      "critique": "UI-kritikk og A11y"
+    },
+    "viewModes": {
+      "split": "Delte visning",
+      "full": "Fullskjerm",
+      "variants3up": "3-opp-varianter",
+      "collapsed": "Skjult"
+    },
+    "variants": {
+      "selectActive": "Velg som aktiv",
+      "active": "Aktiv",
+      "round": "Runde",
+      "tokens": "Tokens",
+      "cost": "Kostnad"
+    },
+    "tokens": {
+      "title": "Designsystemets tokens",
+      "copyCss": "Kopier CSS-variabler",
+      "colors": "Farger",
+      "typography": "Typografi",
+      "spacing": "Avstandsskala",
+      "radii": "Kantbuer",
+      "shadows": "Skyggenivåer"
+    },
+    "inspector": {
+      "title": "DOM Elementinspirektør",
+      "activeElement": "Aktivt element",
+      "selector": "Velger",
+      "stableId": "Stabilt anker",
+      "geometry": "Geometri",
+      "directEdit": "Ingen LLM-tokens brukt til manuell stiling"
+    },
+    "critique": {
+      "title": "UI-kritikk og kvalitetsstyring",
+      "score": "A11y-poengsum",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Auto-fiks A11y (0 tokens)",
+      "autoFixSuccess": "Deterministiske matematiske reparasjoner brukt uten LLM-tokens",
+      "issues": "Oppdagede problemer",
+      "checklist": "Tilgjengelighetssjekkliste"
+    }
   }
 };

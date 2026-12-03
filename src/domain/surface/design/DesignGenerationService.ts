@@ -10,7 +10,12 @@ import type {
   DesignViewport,
   DesignReference,
 } from '../../../contracts/design/DesignArtifactContract.js';
-import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import type {
+  ILlmProvider,
+  ChatMessage,
+  LlmResponse,
+  ProviderChatOptions,
+} from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { createCanvasLiveBridgeScript } from '../canvas/infrastructure/live/CanvasLiveDataBridge.js';
 import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
 import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
@@ -45,6 +50,33 @@ export interface DesignGenerationResult {
   tokens: DesignTokenSet;
   variant: DesignVariant;
   usage: CanvasAttemptUsage;
+}
+
+/**
+ * Whether the service may answer without a language model.
+ *
+ * `allowed` keeps the deterministic prototype for compositions that
+ * intentionally run model-free. `forbidden` makes a missing or failing model a
+ * named failure, so a surface that promises a generated design never receives
+ * a template instead.
+ */
+export type DesignSynthesisPolicy = 'allowed' | 'forbidden';
+
+export type DesignGenerationErrorCode =
+  | 'provider-required'
+  | 'provider-failed'
+  | 'empty-answer';
+
+/** A named failure that a strict generation caller can report honestly. */
+export class DesignGenerationError extends Error {
+  public constructor(
+    public readonly code: DesignGenerationErrorCode,
+    message: string,
+    options?: { readonly cause?: unknown },
+  ) {
+    super(message, options);
+    this.name = 'DesignGenerationError';
+  }
 }
 
 const DEFAULT_TOKENS: DesignTokenSet = {
@@ -88,13 +120,24 @@ const DEFAULT_TOKENS: DesignTokenSet = {
 export class DesignGenerationService {
   private readonly sessionService: CanvasSessionService;
   private readonly llmProvider: ILlmProvider | null;
+  private readonly synthesis: DesignSynthesisPolicy;
+  private readonly reasoningEffort: ProviderChatOptions['reasoningEffort'];
 
   public constructor(options?: {
     sessionService?: CanvasSessionService;
     llmProvider?: ILlmProvider | null;
+    synthesis?: DesignSynthesisPolicy;
+    /**
+     * How much provider reasoning this generation may spend before writing the
+     * document. Omitted keeps the provider's default; a surface that promises a
+     * document within a fixed completion budget asks for a bounded effort.
+     */
+    reasoningEffort?: ProviderChatOptions['reasoningEffort'];
   }) {
     this.sessionService = options?.sessionService ?? getRuntimeEngineApiState().canvasSessions;
     this.llmProvider = options?.llmProvider ?? null;
+    this.synthesis = options?.synthesis ?? 'allowed';
+    this.reasoningEffort = options?.reasoningEffort;
   }
 
   public estimateCost(prompt: string, modelName?: string): CanvasAttemptUsage {
@@ -137,9 +180,17 @@ export class DesignGenerationService {
     let actualUsage: CanvasAttemptUsage = preflight;
 
     if (input.reference && !this.llmProvider) {
-      throw new Error(
+      throw new DesignGenerationError(
+        'provider-required',
         'A visual reference was provided but no language model provider is configured; '
         + 'reproducing a reference image requires a vision-capable provider.',
+      );
+    }
+
+    if (!this.llmProvider && this.synthesis === 'forbidden') {
+      throw new DesignGenerationError(
+        'provider-required',
+        'Design generation requires a configured language model provider.',
       );
     }
 
@@ -173,9 +224,17 @@ export class DesignGenerationService {
           modelName: input.model,
           temperature: 0.2,
           maxTokens: 8192,
+          ...(this.reasoningEffort ? { reasoningEffort: this.reasoningEffort } : {}),
         });
         const elapsed = Date.now() - startTime;
         logger.info(`[DesignGenerationService] LLM responded in ${elapsed}ms (${response.content?.length ?? 0} chars)`);
+
+        if (this.synthesis === 'forbidden' && !(response.content ?? '').trim()) {
+          throw new DesignGenerationError(
+            'empty-answer',
+            'The language model returned an empty design document.',
+          );
+        }
 
         if (response.tokens) {
           const promptTokens = response.tokens.input;
@@ -192,10 +251,17 @@ export class DesignGenerationService {
 
         generatedHtml = this.extractHtmlFromResponse(response.content || '', title, rawTokens);
       } catch (error: unknown) {
-        if (input.reference) {
+        if (error instanceof DesignGenerationError) {
+          throw error;
+        }
+        if (input.reference || this.synthesis === 'forbidden') {
           const reason = error instanceof Error ? error.message : String(error);
-          logger.error('[DesignGenerationService] Reference-driven generation failed; not synthesizing an unreferenced fallback', error);
-          throw new Error(`Design generation with a visual reference failed: ${reason}`);
+          logger.error('[DesignGenerationService] Generation failed; synthesis is not allowed for this caller', error);
+          throw new DesignGenerationError(
+            'provider-failed',
+            `Design generation failed: ${reason}`,
+            { cause: error },
+          );
         }
         logger.warn('[DesignGenerationService] LLM invocation failed, generating deterministic fallback prototype', error);
         generatedHtml = this.synthesizeInteractivePrototype(input.prompt, title, rawTokens);

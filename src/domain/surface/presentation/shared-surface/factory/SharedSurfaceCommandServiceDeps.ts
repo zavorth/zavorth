@@ -98,6 +98,8 @@ type PermissionKeyboardMarkup = {
   inline_keyboard: Array<Array<{ text: string; callback_data: string }>>;
 };
 
+import { UniversalGatewayClient } from '../UniversalGatewayClient.js';
+
 export type SharedSurfaceCommandServiceDeps = {
   runtimeDiagnostics: RuntimeDiagnosticsService;
   /**
@@ -106,6 +108,8 @@ export type SharedSurfaceCommandServiceDeps = {
    * must not leave a timer running after their work is done.
    */
   startProactiveTokenRefresh?: boolean;
+  /** Pre-configured gateway client (for testing or custom transports) */
+  gatewayClient?: UniversalGatewayClient;
   supervisedRuntimeService?: SupervisedRuntimeService;
   autoRepairService?: AutoRepairService;
   zavorthBridgePreferenceStore?: ZavorthBridgePreferenceStore;

@@ -5,7 +5,9 @@ import { resolveSessionAgentIds } from "../../agents/agent-scope.js";
 import {
   analyzeBootstrapBudget,
   buildBootstrapInjectionStats,
+  classifyBootstrapInjectionDisposition,
 } from "../../agents/bootstrap-budget.js";
+import type { BootstrapInjectionDisposition } from "../../agents/bootstrap-budget.types.js";
 import { createRealConversationClassifier } from "../../agents/compaction-real-conversation.js";
 import { resolveModelContextTokenProjection } from "../../agents/context.js";
 import {
@@ -18,10 +20,22 @@ import { selectModelCatalogRuntimeEntry } from "../../agents/model-catalog-view.
 import { resolveModelContextWindowProfile } from "../../agents/model-context-window.js";
 import type { AgentMessage } from "../../agents/runtime/index.js";
 import { buildSystemPromptReport } from "../../agents/system-prompt-report.js";
+import { normalizeSessionSystemPromptComposition } from "../../agents/system-prompt-composition.js";
 import { resolveEffectiveAgentRuntime } from "../../agents/thinking-runtime.js";
 import { resolveProjectedSessionContextTokens } from "../../config/sessions/context-token-provenance.js";
 import { resolveSessionStorePathForScope } from "../../config/sessions/session-store-path.js";
-import { formatInjectedWorkspaceFileLabel } from "../../config/sessions/session-system-prompt-report.js";
+import {
+  formatInjectedWorkspaceFileLabel,
+  type SessionSystemPromptCacheRegion,
+  type SessionSystemPromptCompositionEntry,
+  type SessionSystemPromptCompositionStage,
+  type SessionSystemPromptConflict,
+  type SessionSystemPromptDisposition,
+  type SessionSystemPromptLayer,
+  type SessionSystemPromptScope,
+  type SessionSystemPromptStage,
+  type SessionSystemPromptSubmission,
+} from "../../config/sessions/session-system-prompt-report.js";
 import {
   resolveFreshSessionTotalTokens,
   type SessionEntry,
@@ -46,6 +60,171 @@ function formatListTop(entries: Array<{ name: string; value: number }>, noun = "
   return [
     ...top.map((entry) => `- ${entry.name}: ${formatCharsAndTokens(entry.value)}`),
     ...(omitted ? [`… (+${omitted} more ${noun})`] : []),
+  ];
+}
+
+/**
+ * Stable, readable labels for the closed lineage vocabulary.
+ *
+ * `/context` is a human surface: raw enum tokens (`bootstrap-budget`,
+ * `outside-cache`, `provider-request-payload`) are replaced by one fixed
+ * label per value, so the projection stays readable and stable across runs.
+ */
+const COMPOSITION_LAYER_LABELS: Record<SessionSystemPromptLayer, string> = {
+  core: "Core",
+  workspace: "Workspace",
+  personal: "Personal",
+  provider: "Provider",
+  hook: "Hook",
+  runtime: "Runtime",
+  transport: "Transport",
+  other: "Other",
+};
+
+const COMPOSITION_STAGE_LABELS: Record<SessionSystemPromptStage, string> = {
+  source: "Source",
+  "bootstrap-budget": "Bootstrap budget",
+  render: "Render",
+  "provider-transform": "Provider transform",
+  "tool-refresh": "Tool refresh",
+  "prompt-build": "Prompt build",
+  "model-identity": "Model identity",
+  dispatch: "Dispatch",
+  "provider-payload": "Provider payload",
+  "provider-wire": "Provider wire",
+  "cli-finalize": "CLI finalize",
+  "cli-dispatch": "CLI dispatch",
+  other: "Other",
+};
+
+const COMPOSITION_CACHE_REGION_LABELS: Record<SessionSystemPromptCacheRegion, string> = {
+  stable: "Stable",
+  dynamic: "Dynamic",
+  mixed: "Mixed",
+  "model-only": "Model only",
+  "outside-cache": "Outside cache",
+  unknown: "Unknown",
+};
+
+const COMPOSITION_DISPOSITION_LABELS: Record<SessionSystemPromptDisposition, string> = {
+  injected: "Injected",
+  missing: "Missing",
+  truncated: "Truncated",
+  dropped: "Dropped",
+  excluded: "Excluded",
+  unknown: "Unknown",
+};
+
+const COMPOSITION_SCOPE_LABELS: Record<SessionSystemPromptScope, string> = {
+  "system-prompt": "System prompt",
+  "provider-request-payload": "Provider request payload",
+  "provider-wire-body": "Provider wire body",
+  "cli-system-prompt": "CLI system prompt",
+};
+
+const COMPOSITION_SUBMISSION_LABELS: Record<SessionSystemPromptSubmission, string> = {
+  "provider-api": "Provider API",
+  "google-cached-contents": "Google cached contents",
+  "cli-argv": "CLI argv",
+  "cli-file": "CLI file",
+  "cli-plugin": "CLI plugin",
+  "cli-node": "CLI node",
+  none: "None",
+  unknown: "Unknown",
+};
+
+const COMPOSITION_CONFLICT_OUTCOME_LABELS: Record<
+  SessionSystemPromptConflict["outcome"],
+  string
+> = {
+  winner: "Winner",
+  overridden: "Overridden",
+  merged: "Merged",
+  unknown: "Unknown",
+};
+
+/**
+ * Explicit per-disposition status for workspace files.
+ *
+ * The status is never a generic uppercase of the disposition: every measured
+ * state owns one stable label, including the unknown one.
+ */
+const WORKSPACE_FILE_STATUS_LABELS: Record<BootstrapInjectionDisposition, string> = {
+  injected: "OK",
+  missing: "MISSING",
+  truncated: "TRUNCATED",
+  dropped: "DROPPED",
+  excluded: "EXCLUDED",
+  unknown: "UNKNOWN",
+};
+
+function formatCompositionEntry(entry: SessionSystemPromptCompositionEntry): string {
+  const fields = [
+    `source=${entry.sourceId}`,
+    `layer=${COMPOSITION_LAYER_LABELS[entry.layer]}`,
+    `stage=${COMPOSITION_STAGE_LABELS[entry.stage]}`,
+    `cacheRegion=${COMPOSITION_CACHE_REGION_LABELS[entry.cacheRegion]}`,
+    `disposition=${COMPOSITION_DISPOSITION_LABELS[entry.disposition]}`,
+    ...(entry.chars === undefined ? [] : [`chars=${formatInt(entry.chars)}`]),
+  ];
+  if (entry.conflict) {
+    fields.push(`conflict key=${entry.conflict.key}`);
+    fields.push(`outcome=${COMPOSITION_CONFLICT_OUTCOME_LABELS[entry.conflict.outcome]}`);
+    if (entry.conflict.winnerSourceId !== undefined) {
+      fields.push(`winner=${entry.conflict.winnerSourceId}`);
+    }
+  }
+  return fields.join(" | ");
+}
+
+function formatCompositionStage(stage: SessionSystemPromptCompositionStage): string {
+  return [
+    `stage=${COMPOSITION_STAGE_LABELS[stage.stage]}`,
+    `cacheRegion=${COMPOSITION_CACHE_REGION_LABELS[stage.cacheRegion]}`,
+    `scope=${COMPOSITION_SCOPE_LABELS[stage.scope]}`,
+    ...(stage.submission === undefined
+      ? []
+      : [`submission=${COMPOSITION_SUBMISSION_LABELS[stage.submission]}`]),
+    `${stage.scope === "provider-request-payload" || stage.scope === "provider-wire-body" ? "bytes" : "chars"}=${formatInt(stage.chars)}`,
+    `hash=${stage.hash.slice(0, 12)}…`,
+  ].join(" | ");
+}
+
+function formatCompositionLineage(report: SessionSystemPromptReport): string[] {
+  const composition = normalizeSessionSystemPromptComposition(report.composition);
+  if (!composition) {
+    if (report.composition === undefined) {
+      return [
+        report.source === "estimate"
+          ? "Composition lineage: Unknown (estimate report; no execution lineage was recorded)."
+          : "Composition lineage: Unknown (legacy report; composition lineage was not recorded).",
+      ];
+    }
+    return ["Composition lineage: Unknown (malformed or unsupported composition data)."];
+  }
+
+  const observations = [
+    ...composition.entries.map((entry) => ({
+      sequence: entry.sequence,
+      text: formatCompositionEntry(entry),
+    })),
+    ...composition.stages.map((stage) => ({
+      sequence: stage.sequence,
+      text: formatCompositionStage(stage),
+    })),
+  ].toSorted((a, b) => a.sequence - b.sequence);
+
+  return [
+    "Composition lineage:",
+    ...(observations.length
+      ? observations.map((observation) => `- [${observation.sequence}] ${observation.text}`)
+      : ["- No observations recorded."]),
+    ...(composition.omittedEntries > 0
+      ? [`Omitted entries: ${formatInt(composition.omittedEntries)}`]
+      : []),
+    ...(composition.omittedStages > 0
+      ? [`Omitted stages: ${formatInt(composition.omittedStages)}`]
+      : []),
   ];
 }
 
@@ -317,13 +496,10 @@ export async function buildContextReply(params: HandleCommandsParams): Promise<R
   const fileLines = report.injectedWorkspaceFiles.map((f) => {
     const label = formatInjectedWorkspaceFileLabel(f, report.injectedWorkspaceFiles);
     const nativeUnverified = f.injectionStatus === "native_unverified";
+    const disposition = classifyBootstrapInjectionDisposition(f);
     const status = nativeUnverified
       ? "NATIVE/UNVERIFIED"
-      : f.missing
-        ? "MISSING"
-        : f.truncated
-          ? "TRUNCATED"
-          : "OK";
+      : WORKSPACE_FILE_STATUS_LABELS[disposition];
     const raw = f.missing ? "0" : formatCharsAndTokens(f.rawChars);
     const injected = nativeUnverified
       ? "unknown"
@@ -406,6 +582,7 @@ export async function buildContextReply(params: HandleCommandsParams): Promise<R
     systemPromptLine,
     ...(bootstrapWarningLines.length ? ["", ...bootstrapWarningLines] : []),
     ...(nativeUnverifiedWarningLines.length ? ["", ...nativeUnverifiedWarningLines] : []),
+    ...(detailed ? ["", ...formatCompositionLineage(report)] : []),
     "",
     "Injected workspace files:",
     ...fileLines,

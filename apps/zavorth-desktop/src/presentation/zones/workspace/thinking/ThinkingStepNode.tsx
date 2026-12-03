@@ -3,17 +3,18 @@ import {
   IconFileText,
   IconFilePlus,
   IconFileDiff,
+  IconGitFork,
   IconSearch,
   IconWorld,
   IconTerminal2,
   IconCopy,
   IconCheck,
   IconChevronRight,
-  IconChevronDown,
   IconArrowBackUp,
+  IconEye,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
-import { openInStudio, rollbackFileChange } from '@/core/studio/StudioGateway';
+import { openInStudio, rollbackFileChange } from '../../../../core/studio/StudioGateway';
 
 export interface DiffLine {
   readonly num: number;
@@ -29,9 +30,10 @@ export interface MatchLine {
 
 export interface ThinkingStep {
   readonly id: string;
-  readonly type: 'search' | 'web_search' | 'read' | 'create' | 'edit' | 'execute';
+  readonly type: 'search' | 'web_search' | 'read' | 'create' | 'edit' | 'execute' | 'handoff';
   readonly label: string;
   readonly shortName?: string;
+  readonly delegateTarget?: string;
   readonly path?: string;
   readonly query?: string;
   readonly sourceDomain?: string;
@@ -48,13 +50,19 @@ export interface ThinkingStep {
 
 export interface ThinkingStepNodeProps {
   readonly step: ThinkingStep;
+  readonly onInspectToolCall?: (step: ThinkingStep) => void;
 }
 
-export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
+export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
+  step,
+  onInspectToolCall,
+}) => {
   const t = useTranslator();
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isRollbackDone, setIsRollbackDone] = useState(false);
+
+  const inspectLabel = t('chat.tool.inspect');
 
   const handleCopy = (text: string) => {
     void navigator.clipboard.writeText(text);
@@ -64,10 +72,14 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
 
   const handleRollback = async (e: React.MouseEvent, filePath: string) => {
     e.stopPropagation();
-    const ok = await rollbackFileChange(filePath);
-    if (ok) {
-      setIsRollbackDone(true);
-      setTimeout(() => setIsRollbackDone(false), 2000);
+    try {
+      const ok = await rollbackFileChange(filePath);
+      if (ok) {
+        setIsRollbackDone(true);
+        setTimeout(() => setIsRollbackDone(false), 2000);
+      }
+    } catch (err) {
+      console.error('[ThinkingStepNode] Rollback failed:', err);
     }
   };
 
@@ -86,70 +98,113 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
     }
     switch (step.type) {
       case 'search':
-        return <IconSearch size={13} className="text-zv-muted" />;
+        return <IconSearch size={12} className="text-zv-muted shrink-0" />;
       case 'web_search':
-        return <IconWorld size={13} className="text-zv-muted" />;
+        return <IconWorld size={12} className="text-zv-muted shrink-0" />;
       case 'read':
-        return <IconFileText size={13} className="text-zv-muted" />;
+        return <IconFileText size={12} className="text-zv-muted shrink-0" />;
       case 'create':
-        return <IconFilePlus size={13} className="text-zv-muted" />;
+        return <IconFilePlus size={12} className="text-zv-muted shrink-0" />;
       case 'edit':
-        return <IconFileDiff size={13} className="text-zv-muted" />;
+        return <IconFileDiff size={12} className="text-zv-muted shrink-0" />;
       case 'execute':
-        return <IconTerminal2 size={13} className="text-zv-muted" />;
+        return <IconTerminal2 size={12} className="text-zv-muted shrink-0" />;
+      case 'handoff':
+        return <IconGitFork size={12} className="text-zv-accent-solid shrink-0" />;
       default:
-        return <IconFileText size={13} className="text-zv-muted" />;
+        return <IconFileText size={12} className="text-zv-muted shrink-0" />;
     }
   };
 
   return (
-    <div className="flex flex-col gap-0.5 text-[12px] select-none">
-      {/* Trigger Row */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 py-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer text-left group"
-      >
-        <span className="shrink-0">{renderIcon()}</span>
+    <div className="flex flex-col gap-0.5 text-[12px] select-none group/step">
+      {/* Calm 1-line Trigger Row: quiet, borderless, zero heavy boxes/borders */}
+      <div className="flex items-center justify-between py-0.5 gap-2">
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex items-center gap-1.5 text-[12px] text-zv-muted hover:text-zv-secondary transition-colors cursor-pointer text-left min-w-0 flex-1 group border-none bg-transparent p-0"
+          aria-expanded={isOpen}
+        >
+          <IconChevronRight
+            size={11}
+            stroke={1.6}
+            className={`shrink-0 text-zv-muted group-hover:text-zv-secondary transition-transform duration-150 ${
+              isOpen ? 'rotate-90 text-zv-secondary' : ''
+            }`}
+          />
 
-        {/* Step Label */}
-        <div className="flex items-center gap-1.5 truncate">
-          <span>{step.label}</span>
-          {step.shortName && (
-            <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-zv-primary transition-colors">
-              {step.shortName}
-            </span>
-          )}
-          {step.query && (
-            <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-zv-primary transition-colors">
-              &quot;{step.query}&quot;
-            </span>
-          )}
-          {step.type === 'edit' && step.addedLines !== undefined && (
-            <span className="font-mono text-[10.5px]">
-              <span className="text-zv-success">+{step.addedLines}</span>{' '}
-              <span className="text-zv-danger">-{step.removedLines}</span>
-            </span>
-          )}
-        </div>
+          <span className="shrink-0">{renderIcon()}</span>
 
-        {isOpen ? (
-          <IconChevronDown size={11} className="text-zv-disabled group-hover:text-zv-primary shrink-0" />
-        ) : (
-          <IconChevronRight size={11} className="text-zv-disabled group-hover:text-zv-primary shrink-0" />
+          {/* Step Label */}
+          <div className="flex items-center gap-1.5 truncate">
+            {step.type === 'handoff' ? (
+              <>
+                <span className="text-zv-muted">{t('chat.handoff.label')}</span>
+                {step.delegateTarget && (
+                  <span className="font-medium text-zv-primary shrink-0">
+                    {step.delegateTarget}
+                  </span>
+                )}
+                {step.summary && (
+                  <span className="text-zv-secondary truncate">{step.summary}</span>
+                )}
+              </>
+            ) : (
+              <>
+                <span>{step.label}</span>
+                {step.shortName && (
+                  <span className="font-mono text-zv-secondary text-[11.5px]">
+                    {step.shortName}
+                  </span>
+                )}
+                {step.query && (
+                  <span className="font-mono text-zv-secondary text-[11.5px]">
+                    &quot;{step.query}&quot;
+                  </span>
+                )}
+                {step.type === 'edit' && step.addedLines !== undefined && (
+                  <span className="font-mono text-[10.5px] tabular-nums">
+                    <span className="text-zv-success">+{step.addedLines}</span>{' '}
+                    <span className="text-zv-danger">-{step.removedLines}</span>
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        </button>
+
+        {/* Hover Inspect Action */}
+        {onInspectToolCall && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onInspectToolCall(step);
+            }}
+            className="opacity-0 group-hover/step:opacity-100 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-zv-muted hover:text-zv-secondary hover:bg-zv-hover border border-zv-line-subtle transition-opacity cursor-pointer shrink-0"
+            title={inspectLabel}
+            aria-label={inspectLabel}
+            data-testid="tool-inspect-button"
+          >
+            <IconEye size={11} />
+            <span>{inspectLabel}</span>
+          </button>
         )}
-      </button>
+      </div>
 
-      {/* Accordion Drawer */}
+      {/* Accordion Drawer: Structured Details */}
       {isOpen && (
-        <div className="ml-5 mt-0.5 mb-1.5 p-2 bg-zv-canvas border border-zv-line rounded-lg text-[11px] font-mono text-zv-secondary select-text">
+        <div className="ml-4 mt-0.5 mb-1.5 p-2 bg-zv-canvas/80 border border-zv-line rounded-lg text-[11px] font-mono text-zv-secondary select-text">
           {/* File Header Bar (If file-based step) */}
           {step.path && (
             <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-zv-line-subtle text-zv-muted text-[10.5px]">
               <span className="truncate pr-2">{step.path}</span>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
+                  type="button"
                   onClick={() => handleCopy(step.path ?? '')}
-                  className="p-1 hover:text-zv-primary rounded transition-colors"
+                  className="p-1 hover:text-zv-primary rounded transition-colors cursor-pointer"
                   title={t('workspace.copyPath')}
                 >
                   {copied ? <IconCheck size={11} className="text-zv-success" /> : <IconCopy size={11} />}
@@ -157,8 +212,9 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
 
                 {step.type === 'edit' && (
                   <button
-                    onClick={(e) => handleRollback(e, step.path ?? '')}
-                    className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-danger hover:border-zv-line-danger transition-colors"
+                    type="button"
+                    onClick={(e) => void handleRollback(e, step.path ?? '')}
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-danger hover:border-zv-line-danger transition-colors cursor-pointer"
                     title={t('workspace.rollbackChange')}
                   >
                     <IconArrowBackUp size={10} />
@@ -167,6 +223,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                 )}
 
                 <button
+                  type="button"
                   onClick={(e) =>
                     handleOpenStudio(
                       e,
@@ -174,10 +231,11 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                       step.type === 'create' ? 'create' : step.type === 'edit' ? 'edit' : 'read'
                     )
                   }
-                  className="px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-primary hover:border-zv-line-strong transition-colors"
+                  className="px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-primary hover:border-zv-line-strong transition-colors cursor-pointer"
                   title={t('workspace.openInStudio')}
                 >
-                  {t('common.studio')}</button>
+                  {t('common.studio')}
+                </button>
               </div>
             </div>
           )}
@@ -218,8 +276,9 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                     <span className="text-zv-muted">:{m.line}</span> {m.snippet}
                   </span>
                   <button
+                    type="button"
                     onClick={() => handleCopy(`${m.file}:${m.line}`)}
-                    className="p-0.5 text-zv-disabled hover:text-zv-primary transition-colors shrink-0"
+                    className="p-0.5 text-zv-disabled hover:text-zv-primary transition-colors shrink-0 cursor-pointer"
                     title={t('workspace.copyLocation')}
                   >
                     <IconCopy size={11} />

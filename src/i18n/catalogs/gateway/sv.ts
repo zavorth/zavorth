@@ -31,7 +31,7 @@ export const gateway_sv: GatewayCatalogSection = {
     "manage": "Hantera",
     "name": "Namn",
     "actions": "Åtgärder",
-    "status": "Status",
+    "status": "Tillstånd",
     "type": "Typ",
     "model": "Modell",
     "models": "modeller",
@@ -198,7 +198,9 @@ export const gateway_sv: GatewayCatalogSection = {
     "cache": "Cache",
     "cacheShort": "Cache",
     "memory": "Minne",
-    "skills": "Färdigheter"
+    "skills": "Färdigheter",
+    "endpoint": "Slutpunkt",
+    "expressive": "Uttrycksfull"
   },
   "themesPage": {
     "title": "Teman",
@@ -605,7 +607,7 @@ export const gateway_sv: GatewayCatalogSection = {
     "provider": "Leverantör",
     "model": "Modell",
     "providers": "Leverantörer",
-    "auth": "Auth",
+    "auth": "Autentisering",
     "noApiKeysAvailable": "Inga API-nycklar tillgängliga",
     "usingDefaultZavorthGateway": "Använder standard: sk_ZavorthGateway",
     "updateConfig": "Uppdatera Config",
@@ -991,7 +993,7 @@ export const gateway_sv: GatewayCatalogSection = {
       },
       "strict-random": {
         "title": "Blanda däcksfördelning",
-        "description": "Each model is used exact once per cycle before reshuffling.",
+        "description": "Varje modell används exakt en gång per cykel innan omblandning.",
         "tip1": "Använd minst 2 modeller för meningsfull distribution.",
         "tip2": "Fungerar bäst med modeller med likvärdiga prestanda.",
         "tip3": "Ideal för lastbalansering över flera API-konton."
@@ -1002,7 +1004,16 @@ export const gateway_sv: GatewayCatalogSection = {
     "auto": "Autokombi",
     "autoDesc": "Självläkande smart routingpool (prestandaoptimerad)",
     "lkgp": "LKGP-läge",
-    "lkgpDesc": "Senast kända bra leverantör (förutsägbar motståndskraft)"
+    "lkgpDesc": "Senast kända bra leverantör (förutsägbar motståndskraft)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Bevarar sessionskontinuitet med överlämningssammanfattningar när konton roterar",
+    "contextRelayHandoffThreshold": "Överlämningströskel",
+    "contextRelayHandoffThresholdHelp": "När kvotanvändningen når denna tröskel genererar ZavorthGateway en strukturerad överlämningssammanfattning innan det aktiva kontot är uttömt.",
+    "contextRelayMaxMessages": "Max meddelanden för sammanfattning",
+    "contextRelayMaxMessagesHelp": "Begränsar hur mycket av den senaste historiken som komprimeras i reläsammanfattningen.",
+    "contextRelaySummaryModel": "Sammanfattningsmodell",
+    "contextRelaySummaryModelHelp": "Valfri åsidosättningsmodell som endast används för att generera överlämningssammanfattningen. Lämna tom för att återanvända den aktiva kombomodellen.",
+    "contextRelayProviderNote": "Context Relay genererar för närvarande överlämningar för Codex-kontorotation. Para ihop det med flera konton från samma leverantör för bästa kontinuitet."
   },
   "costs": {
     "title": "Kostnader",
@@ -1088,8 +1099,8 @@ export const gateway_sv: GatewayCatalogSection = {
     "connectionFailed": "Anslutning misslyckades",
     "syncFailed": "Det gick inte att synkronisera molndata",
     "cloudflaredTitle": "Cloudflare Snabbtunnel",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Skapa en Cloudflare Quick Tunnel för den här slutpunkten.",
+    "cloudflaredUrlNotice": "Skapar en tillfällig Cloudflare Quick Tunnel. URL:en ändras efter varje omstart.",
     "cloudflaredEnable": "Aktivera Tunnel",
     "cloudflaredInstallAndEnable": "Installera och aktivera",
     "cloudflaredDisable": "Stopptunnel",
@@ -1102,8 +1113,8 @@ export const gateway_sv: GatewayCatalogSection = {
     "cloudflaredStarted": "Cloudflare-tunnel startade",
     "cloudflaredStopped": "Cloudflare tunnel stoped",
     "cloudflaredRequestFailed": "Det gick inte att uppdatera Cloudflare-tunneln",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Quick Tunnel-URL:er är tillfälliga och ändras efter varje omstart.",
+    "cloudflaredUnsupportedNote": "Den här plattformen stöds inte för hanterade installationer. Installera cloudflared manuellt eller peka CLOUDFLARED_BIN mot en befintlig binär.",
     "cloudflaredIdleNote": "Skapa en temporär Cloudflare Quick Tunnel för denna slutpunkt.",
     "cloudflaredLastError": "Senaste fel: {error}",
     "providerModelsTitle": "{provider} — Modeller",
@@ -1140,7 +1151,9 @@ export const gateway_sv: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Skicka JSON-RPC-förfrågningar till `POST /a2a` med `meddelande/sänd` eller `meddelande/ström`.",
     "a2aQuickStartStep3": "Spåra och kontrollera uppgifter med hjälp av `tasks/get` och `tasks/cancel`.",
     "completionsLegacy": "Slutförda (Legacy)",
-    "completionsLegacyDesc": "Legacy OpenAI-textkompletteringar — accepterar både promptsträng och meddelandematrisformat"
+    "completionsLegacyDesc": "Legacy OpenAI-textkompletteringar — accepterar både promptsträng och meddelandematrisformat",
+    "musicGeneration": "Musikgenerering",
+    "musicDesc": "Generera musik och ljudspår via ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Endpoint proxy",
@@ -1595,9 +1608,9 @@ export const gateway_sv: GatewayCatalogSection = {
     "importingModelsProgress": "Importerar {current} av {total} modeller...",
     "foundModelsStartingImport": "Hittade {count} modeller. Startar import...",
     "importingModelById": "Importerar {modelId}...",
-    "importSuccessCount": "{count, plural, one {# model} other {# models}} har importerats framgångsrikt!",
+    "importSuccessCount": "Importen lyckades: {count, plural, one {# modell} other {# modeller}}!",
     "noNewModelsAddedExisting": "Inga nya modeller har lagts till (alla finns redan).",
-    "importDoneCount": "✓ Klart! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ Klart! {count, plural, one {# modell importerad.} other {# modeller importerade.}}",
     "unexpectedErrorOccurred": "Ett oväntat fel inträffade",
     "connectionCountLabel": "{count, plural, one {# anslutning} other {# anslutningar}}",
     "messagesPath": "meddelanden",
@@ -1742,7 +1755,16 @@ export const gateway_sv: GatewayCatalogSection = {
     "close": "Stäng",
     "statusDeactivated": "Avaktiverad (manuell)",
     "statusBanned": "Förbjuden/Sandbox-överträdelse",
-    "statusCreditsExhausted": "Otillräckligt saldo/kvot slut"
+    "statusCreditsExhausted": "Otillräckligt saldo/kvot slut",
+    "repairEnv": "Reparera miljö",
+    "repairEnvWorking": "Reparerar...",
+    "repairEnvHint": "Återställ saknade OAuth-standardvärden i .env utan att skriva över befintliga värden.",
+    "repairEnvSuccess": "OAuth-standardvärden återställda",
+    "repairEnvFailed": "Det gick inte att reparera .env",
+    "selectAllModels": "Välj alla",
+    "deselectAllModels": "Avmarkera alla",
+    "modelsActiveCount": "{active}/{total} aktiva",
+    "noModelsMatch": "Inga modeller matchar \"{filter}\""
   },
   "settings": {
     "title": "Inställningar",
@@ -1835,8 +1857,8 @@ export const gateway_sv: GatewayCatalogSection = {
     "themeDark": "Mörkt",
     "themeSystem": "System",
     "sidebarVisibility": "Dölj objekt i sidofältet",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Dölj valfritt navigeringsobjekt i sidofältet för att minska visuellt rörigt utan att inaktivera funktioner",
+    "sidebarVisibilityHint": "Alla avsnitt i sidofältet döljs automatiskt när alla dess objekt är dolda",
     "hideHealthLogs": "Dölj loggar för hälsokontroll",
     "hideHealthLogsDesc": "När PÅ, dämpa [HealthCheck]-meddelanden i serverkonsolen",
     "themeAccent": "Temafärg",
@@ -1970,7 +1992,7 @@ export const gateway_sv: GatewayCatalogSection = {
     "add": "+ Lägg till",
     "session": "Session",
     "sessionDetailsAria": "Sessionsdetaljer",
-    "status": "Status",
+    "status": "Tillstånd",
     "authenticated": "Autentiserad",
     "guest": "Gäst",
     "loginTime": "Inloggningstid",
@@ -2236,7 +2258,13 @@ export const gateway_sv: GatewayCatalogSection = {
     "lkgpDesc": "Senast kända bra leverantör (förutsägbar motståndskraft)",
     "maintenance": "Underhåll",
     "purgeExpiredLogs": "Rensa utgångna loggar",
-    "purgeLogsFailed": "Det gick inte att rensa loggar"
+    "purgeLogsFailed": "Det gick inte att rensa loggar",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Prioriteringsliknande routning med automatiska kontextöverlämningar när kontorotation sker",
+    "contextRelayHandoffThreshold": "Överlämningströskel",
+    "contextRelayMaxMessages": "Max meddelanden för sammanfattning",
+    "contextRelaySummaryModel": "Sammanfattningsmodell",
+    "contextRelayProviderNote": "Context Relay genererar för närvarande överlämningar för Codex-konton och använder dessa värden som globala standardvärden för nya eller ej konfigurerade kombos."
   },
   "translator": {
     "title": "Översättare",
@@ -2259,7 +2287,7 @@ export const gateway_sv: GatewayCatalogSection = {
     "target": "Mål",
     "time": "Tid",
     "model": "Modell",
-    "status": "Status",
+    "status": "Tillstånd",
     "latency": "Latens",
     "totalTranslations": "Totala översättningar",
     "successful": "Framgångsrik",
@@ -2445,7 +2473,7 @@ export const gateway_sv: GatewayCatalogSection = {
     "noEvalSuitesFound": "Inga Eval Suites hittades",
     "noEvalSuitesDescription": "Eval-sviter kan definieras via API:t eller i kod. De testar modellutdata mot förväntade resultat med hjälp av strategier som innehåller, regex, exakt matchning och anpassade funktioner.",
     "columnCase": "Fall",
-    "columnStatus": "Status",
+    "columnStatus": "Tillstånd",
     "columnLatency": "Latens",
     "columnDetails": "Detaljer",
     "columnModel": "Modell",
@@ -2460,7 +2488,7 @@ export const gateway_sv: GatewayCatalogSection = {
     "modelsUnderTest": "Modeller under test",
     "searchSuitesPlaceholder": "Sök efter sviter...",
     "passSuffix": "passera",
-    "casesCount": "{count, plural, one {# case} other {# case}}",
+    "casesCount": "{count, plural, one {# fall} other {# fall}}",
     "runEval": "Kör Eval",
     "runningProgress": "Kör {current}/{total}...",
     "passRate": "genomslagsfrekvens",
@@ -2662,7 +2690,11 @@ export const gateway_sv: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Väntar på OpenAI-auktorisering...",
     "waitingForZavorthBridgeAuthorization": "Väntar på ZavorthBridge-auktorisering...",
     "waitingForQoderAuthorization": "Väntar på Qoder-auktorisering...",
-    "exchangingCodeForTokens": "Byter ut kod för tokens..."
+    "exchangingCodeForTokens": "Byter ut kod för tokens...",
+    "nodeIncompatibleTitle": "Inkompatibel Node.js-version",
+    "nodeIncompatibleDesc": "Du kör Node.js {version}, vilket inte är kompatibelt med Zavorth. Den ursprungliga SQLite-modulen (better-sqlite3) kräver Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Åtgärd: installera Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth kräver Node.js >=18 och <24. Node 22 LTS rekommenderas för stabilitet."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3141,7 +3173,7 @@ export const gateway_sv: GatewayCatalogSection = {
     "version": "Version",
     "tableDescription": "Beskrivning",
     "skill": "Färdighet",
-    "status": "Status",
+    "status": "Tillstånd",
     "duration": "Varaktighet",
     "time": "Tid",
     "sandboxConfig": "Sandlådekonfiguration",
@@ -3153,5 +3185,64 @@ export const gateway_sv: GatewayCatalogSection = {
     "timeoutDesc": "Maximal väntetid för svar",
     "networkAccess": "Nätverksåtkomst",
     "networkAccessDesc": "Tillåt utgående nätverksbegäranden"
+  },
+  "studio": {
+    "title": "Interaktiv arbetsyta för canvas",
+    "designMode": {
+      "draft": "Utkast",
+      "review": "Granskning",
+      "publish": "Publicera"
+    },
+    "tabs": {
+      "editor": "Kodredigerare",
+      "markdown": "Live-Markdown",
+      "diff": "Diff-visare",
+      "nodemap": "2D-nodkarta",
+      "artifacts": "Artefakter",
+      "logs": "Loggar",
+      "variants": "Varianter (3 upp)",
+      "tokens": "Designtoken",
+      "inspector": "Inspektör",
+      "critique": "UI-kritik och tillgänglighet"
+    },
+    "viewModes": {
+      "split": "Delad vy",
+      "full": "Helskärm",
+      "variants3up": "3-upp-varianter",
+      "collapsed": "Minimerad"
+    },
+    "variants": {
+      "selectActive": "Välj som aktiv",
+      "active": "Aktiv",
+      "round": "Runda",
+      "tokens": "Token",
+      "cost": "Kostnad"
+    },
+    "tokens": {
+      "title": "Designsystemets token",
+      "copyCss": "Kopiera CSS-variabler",
+      "colors": "Färger",
+      "typography": "Typografi",
+      "spacing": "Avståndsskala",
+      "radii": "Kantradie",
+      "shadows": "Höjdskuggor"
+    },
+    "inspector": {
+      "title": "DOM Elementinspektör",
+      "activeElement": "Aktivt element",
+      "selector": "Väljare",
+      "stableId": "Stabilt ankare",
+      "geometry": "Geometri",
+      "directEdit": "Inga LLM-tokens används för manuell styling"
+    },
+    "critique": {
+      "title": "UI-kritik och kvalitetsstyrning",
+      "score": "A11y-poäng",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Automatisk A11y-korrigering (0 tokens)",
+      "autoFixSuccess": "Deterministiska matematiska reparationer tillämpade utan LLM-tokens",
+      "issues": "Upptäckta problem",
+      "checklist": "Tillgänglighetschecklista"
+    }
   }
 };

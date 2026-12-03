@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { connectorCredentials, secrets } from '@zavorth/config/credentials.js';
 import type { TtsTransportType } from './SpeechSynthesisContract.js';
 
 /**
@@ -32,6 +33,10 @@ const ttsProviderBaseSchema = z.object({
   /** Language applied when the caller does not provide one (ISO 639-1). */
   languageCode: z.string().min(1).optional(),
   voices: z.array(ttsVoiceSchema).default([]),
+  meeting: z.object({
+    pcm16WavOutput: z.boolean(),
+    aliases: z.array(z.string().trim().min(1)).optional(),
+  }).optional(),
 });
 
 /**
@@ -203,7 +208,7 @@ export function resolveTtsApiKey(config: TtsProviderConfig): string | null {
   const envVars = [config.apiKeyEnvVar, ...(config.apiKeyEnvVarAliases || [])];
   for (const envVar of envVars) {
     if (!envVar) continue;
-    const value = process.env[envVar];
+    const value = connectorCredentials.get(envVar) ?? secrets.get(envVar);
     if (typeof value === 'string' && value.length > 0) {
       return value;
     }

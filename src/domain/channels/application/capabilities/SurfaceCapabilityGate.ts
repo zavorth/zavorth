@@ -52,6 +52,7 @@ export type SurfaceCapabilityContext = {
   supportsVoiceReply: boolean;
   supportsUrlButton: boolean;
   supportsSelectMenu?: boolean;
+  supportsInteractive?: boolean;
   evidenceSource: ChannelCapabilityEvidenceSource;
   hints: string[];
 };

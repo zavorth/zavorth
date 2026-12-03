@@ -51,7 +51,7 @@ describe('NATURAL_LOCALE_ALIASES map health', () => {
 });
 
 describe('resolveLocaleTag natural aliases', () => {
-  it('resolves the plan-named colloquial terms onto the product pair', () => {
+  it('resolves the plan-named colloquial terms onto their canonical locales', () => {
     expect(resolveLocaleTag('brasileiro')).toBe('pt');
     expect(resolveLocaleTag('americano')).toBe('en');
     expect(resolveLocaleTag('europeu')).toBe('pt');
@@ -88,18 +88,18 @@ describe('natural aliases through the language entry points', () => {
     expect(normalizeLocale('klingon')).toBe('klingon');
   });
 
-  it('classifies americano and brasileiro as Tier 1 curated natural aliases', () => {
+  it('classifies americano and brasileiro as Tier 1 catalog-backed natural aliases', () => {
     const manager = new SafetyTierManager();
     const americanoPolicy = manager.resolveSafetyTier('americano');
     expect(americanoPolicy.canonical).toBe('en');
-    expect(americanoPolicy.curatedLocale).toBe(true);
-    expect(americanoPolicy.allowsAiSynthesis).toBe(false);
+    expect(americanoPolicy.catalogBackedLocale).toBe(true);
+    expect(americanoPolicy.allowsAiSynthesis).toBe(true);
 
     const brasileiroPolicy = manager.resolveSafetyTier('brasileiro');
     expect(brasileiroPolicy.canonical).toBe('pt');
-    expect(brasileiroPolicy.curatedLocale).toBe(true);
+    expect(brasileiroPolicy.catalogBackedLocale).toBe(true);
     expect(brasileiroPolicy.tier).toBe(1);
-    expect(brasileiroPolicy.allowsAiSynthesis).toBe(false);
+    expect(brasileiroPolicy.allowsAiSynthesis).toBe(true);
   });
 
   it('learns natural signals as canonical tags in the preference ladder', async () => {

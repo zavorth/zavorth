@@ -3,10 +3,15 @@
  * Unifies session management, live streaming, tool approval, and model catalogs.
  */
 
-import { SessionPersistenceService, type SessionRecord } from '../../shared/infrastructure/storage/SessionPersistenceService.js';
+import {
+  SessionPersistenceService,
+  type SessionCostStatus,
+  type SessionRecord,
+} from '../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { DynamicModelCatalogService } from '../../domain/providers/catalog/DynamicModelCatalogService.js';
 import { DynamicCostEstimator } from '../../domain/governance/pricing/DynamicCostEstimator.js';
 import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
+import { resolveSessionForkService } from '../../domain/execution/infrastructure/sessions/SessionForkRuntime.js';
 
 export interface AcpClientStreamEvent {
   type: 'thought' | 'chunk' | 'tool_call' | 'tool_result' | 'done' | 'error';
@@ -19,7 +24,12 @@ export interface AcpClientStreamEvent {
 export interface AcpClientPromptResult {
   sessionId: string;
   response: string;
+  /** Known cumulative spend in USD. Unpriced turns are excluded. */
   cost: number;
+  /** Cost of the current turn, or null when its price is unknown. */
+  turnCost: number | null;
+  costStatus: SessionCostStatus;
+  unpricedTurns: number;
   tokens: {
     input: number;
     output: number;
@@ -37,6 +47,8 @@ export interface IAcpClientTransport {
 export class AcpClientBridge {
   private activeSessionId: string | null = null;
   private eventHandlers: Set<(event: AcpClientStreamEvent) => void> = new Set();
+
+  constructor() {}
 
   /**
    * Lists all available sessions from the unified persistent store.
@@ -81,9 +93,23 @@ export class AcpClientBridge {
 
   /**
    * Forks the active session into a new branch.
+   *
+   * The branch is decided by the session journal (the owner of the history
+   * and the lineage); the bridge only exposes the resulting session record.
    */
   async forkSession(sessionId: string, newTitle?: string): Promise<SessionRecord | null> {
-    const forked = SessionPersistenceService.forkSession(sessionId, newTitle);
+    const runtime = resolveSessionForkService();
+
+    const outcome = runtime.forkWholeSession(sessionId, {
+      ...(newTitle ? { title: newTitle } : {}),
+      surface: 'acp',
+    });
+    if (!outcome.ok) {
+      if (outcome.reason === 'not-found') return null;
+      throw new Error(outcome.error ?? 'The session fork failed.');
+    }
+
+    const forked = SessionPersistenceService.getSession(outcome.newSessionId);
     if (forked) {
       this.activeSessionId = forked.id;
     }
@@ -133,6 +159,9 @@ export class AcpClientBridge {
     let responseText: string;
     let inputTokens = 0;
     let outputTokens = 0;
+    let reasoningTokens = 0;
+    let cacheReadTokens = 0;
+    let cacheWriteTokens = 0;
 
     try {
       const provider = ProviderFactory.create(session.model);
@@ -143,6 +172,11 @@ export class AcpClientBridge {
       responseText = result.content || '';
       inputTokens = result.tokens?.input ?? Math.max(10, prompt.length);
       outputTokens = result.tokens?.output ?? Math.max(20, responseText.length);
+      reasoningTokens = result.tokens && 'reasoning' in result.tokens && typeof result.tokens.reasoning === 'number'
+        ? result.tokens.reasoning
+        : 0;
+      cacheReadTokens = result.tokens?.cacheRead ?? 0;
+      cacheWriteTokens = result.tokens?.cacheWrite ?? 0;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       this.emitEvent({ type: 'error', error: message });
@@ -154,24 +188,33 @@ export class AcpClientBridge {
     }
     this.emitEvent({ type: 'chunk', content: responseText });
 
-    const cost = DynamicCostEstimator.estimateCost(session.model, {
+    const turnCost = DynamicCostEstimator.estimateCost(session.model, {
       inputTokens,
       outputTokens,
-      reasoningTokens: 0,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
+      reasoningTokens,
+      cacheReadTokens,
+      cacheWriteTokens,
     });
 
+    const knownCost = session.cost + (turnCost ?? 0);
+    const unpricedTurns = (session.unpricedTurns ?? 0) + (turnCost === null ? 1 : 0);
+    const costStatus: SessionCostStatus = session.costStatus === 'unknown'
+      ? 'unknown'
+      : session.costStatus === 'partial' || unpricedTurns > 0
+        ? 'partial'
+        : 'complete';
     const updatedTokens = {
       input: session.tokens.input + inputTokens,
       output: session.tokens.output + outputTokens,
-      reasoning: session.tokens.reasoning,
-      cache_read: session.tokens.cache_read,
-      cache_write: session.tokens.cache_write,
+      reasoning: session.tokens.reasoning + reasoningTokens,
+      cache_read: session.tokens.cache_read + cacheReadTokens,
+      cache_write: session.tokens.cache_write + cacheWriteTokens,
     };
 
     SessionPersistenceService.updateSession(sessionId, {
-      cost: session.cost + cost,
+      cost: knownCost,
+      costStatus,
+      unpricedTurns,
       tokens: updatedTokens,
       messagesCount: session.messagesCount + 2,
     });
@@ -181,7 +224,10 @@ export class AcpClientBridge {
     return {
       sessionId,
       response: responseText,
-      cost,
+      cost: knownCost,
+      turnCost,
+      costStatus,
+      unpricedTurns,
       tokens: updatedTokens,
     };
   }

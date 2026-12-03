@@ -18,9 +18,14 @@ describe('builtinTtsProviderConfigs', () => {
   it('configures Gemini to request real PCM16 audio (honesty fix)', () => {
     const gemini = builtinTtsProviderConfigs().find((c) => c.providerId === 'gemini')!;
     expect(gemini.transport).toBe('http');
+    if (gemini.transport !== 'http') throw new Error('Gemini must use the HTTP transport.');
     expect(gemini.audioSource).toBe('pcm16-json');
-    // Model id is dynamic by doctrine (c8030542b): env-configured, never hardcoded.
-    expect(gemini.modelId).toBe(process.env.GEMINI_TTS_MODEL || undefined);
+    expect(gemini.modelId).toBe(process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts');
+    expect(gemini.authQueryParam).toBe('key');
+    expect(gemini.apiKeyEnvVarAliases).toEqual(['GOOGLE_API_KEY']);
+    expect(gemini.synthesizeUrl).toContain('/models/{model}:generateContent');
+    expect(gemini.synthesizeUrl).not.toContain('{apiKey}');
+    expect(gemini.meeting).toEqual({ pcm16WavOutput: true, aliases: ['google'] });
     expect(String(gemini.payloadTemplate)).toContain('responseModalities');
   });
 
@@ -32,5 +37,13 @@ describe('builtinTtsProviderConfigs', () => {
     expect(azure.apiKeyEnvVar).toBe('AZURE_SPEECH_KEY');
     expect(elevenlabs.apiKeyEnvVar).toBe('ELEVENLABS_API_KEY');
     expect(local.apiKeyEnvVar).toBeUndefined();
+  });
+
+  it('limits built-in Meeting synthesis to declared mono PCM16 WAV providers', () => {
+    const configs = builtinTtsProviderConfigs();
+    const compatible = configs.filter((config) => config.meeting?.pcm16WavOutput === true);
+
+    expect(compatible.map((config) => config.providerId)).toEqual(['local', 'gemini']);
+    expect(configs.find((config) => config.providerId === 'local')?.meeting?.aliases).toContain('native-os');
   });
 });

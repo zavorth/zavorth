@@ -254,6 +254,7 @@ export class PluginLoadService {
       const channelBindings: ZavorthPluginChannelAdapterBinding[] = [];
       const memoryBindings: ZavorthPluginMemoryBackendBinding[] = [];
       const providerBindings: ZavorthPluginProviderBinding[] = [];
+      const specializedBindings: ZavorthPluginSpecializedBinding[] = [];
       const findings: string[] = [];
       let moduleHandler: ZavorthPluginCapabilityHandler | null = null;
       const setModuleHandler = (handler: ZavorthPluginCapabilityHandler): void => {
@@ -295,6 +296,7 @@ export class PluginLoadService {
         channelBindings,
         memoryBindings,
         providerBindings,
+        specializedBindings,
         findings,
         approved,
         trust: plugin.state.trust,
@@ -420,6 +422,7 @@ export class PluginLoadService {
         channels: channelBindings,
         memoryBackends: memoryBindings,
         providers: providerBindings,
+        specializedBindings,
         sandbox,
       });
 
@@ -491,6 +494,17 @@ export class PluginLoadService {
     return record ? record.providers.slice() : [];
   }
 
+  public getSpecializedBindings(
+    pluginId: string,
+    kind?: ZavorthPluginSpecializedBinding['kind'],
+  ): ZavorthPluginSpecializedBinding[] {
+    const record = this.records.get(this.normalizeId(pluginId));
+    if (!record) return [];
+    return record.specializedBindings
+      .filter((binding) => !kind || binding.kind === kind)
+      .map((binding) => ({ ...binding }));
+  }
+
   public createRegistryHandler(pluginId: string): PluginRuntimeHandler | null {
     const id = this.normalizeId(pluginId);
     const record = this.records.get(id);
@@ -554,6 +568,7 @@ export class PluginLoadService {
     channelBindings: ZavorthPluginChannelAdapterBinding[];
     memoryBindings: ZavorthPluginMemoryBackendBinding[];
     providerBindings: ZavorthPluginProviderBinding[];
+    specializedBindings: ZavorthPluginSpecializedBinding[];
     findings: string[];
     approved: boolean;
     trust: string;
@@ -569,13 +584,12 @@ export class PluginLoadService {
       channelBindings,
       memoryBindings,
       providerBindings,
+      specializedBindings,
       findings,
       approved,
       trust,
       sandbox,
     } = input;
-
-    const specializedBindings: ZavorthPluginSpecializedBinding[] = [];
 
     const bindCapability = (capabilityId: string, handler: ZavorthPluginCapabilityHandler) => {
       const id = String(capabilityId || '').trim();

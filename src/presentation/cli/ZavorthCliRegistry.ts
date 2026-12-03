@@ -71,7 +71,6 @@ import { handleZavorthCliRegistryConnectorsCommand } from './ZavorthCliRegistryC
 import { handleZavorthCliRegistryScaffoldCommand } from './ZavorthCliRegistryScaffold.js';
 import { handleZavorthCliRegistrySkillsCommand } from './ZavorthCliRegistrySkills.js';
 import { handleZavorthCliCapabilityCommand } from './capability/ZavorthCliCapabilityNamespace.js';
-import { handleZavorthCliVoiceCommand } from './ZavorthCliVoiceCommand.js';
 import { handleZavorthCompileCommand } from './ZavorthCompileCommand.js';
 import { handleZavorthUpdateCommand } from './update/ZavorthUpdateCommand.js';
 import { handleZavorthCompletionsCommand } from './completions/ZavorthCompletionsCommand.js';
@@ -79,6 +78,8 @@ import { handleZavorthInspectCommand } from './inspect/ZavorthInspectCommand.js'
 import { handleZavorthManagedConfigCommand } from './managed-config/ZavorthManagedConfigCommand.js';
 import { handleZavorthLocalTaskCommand } from './local-task/ZavorthLocalTaskCommand.js';
 import { handleZavorthBotCliCommand } from './commands/ZavorthBotCliCommand.js';
+import { StdioGatewayTransport } from '@zavorth/domain/surface/presentation/transports/StdioGatewayTransport.js';
+import { getGlobalGatewayClientRegistry } from '@zavorth/domain/surface/presentation/shared-surface/GatewayClientRegistry.js';
 import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/execution/infrastructure/commands/index.js';
 import { errorMessage } from '../../utils/errorLike.js';
 import { UnifiedSlashCommandHandler } from './commands/UnifiedSlashCommandHandler.js';
@@ -173,7 +174,6 @@ export async function executeZavorthCliCommand(params: {
     commandName === 'integration-showcase' ||
     commandName === 'skill' ||
     commandName === 'skills' ||
-    commandName === 'voice' ||
     commandName === 'compile'
   );
 
@@ -536,11 +536,21 @@ async function executeZavorthCliCommandInner(params: {
     return localTaskResult;
   }
 
+  // Initialize gateway client for CLI (stdio transport)
+  const registry = getGlobalGatewayClientRegistry();
+  if (!registry.hasTransport('cli')) {
+    const stdioTransport = new StdioGatewayTransport();
+    registry.registerTransport('cli', stdioTransport);
+    await stdioTransport.connect();
+  }
+  const gatewayClient = registry.getClient('cli', effectiveFlags.sessionId || 'cli');
+
   const botResult = await handleZavorthBotCliCommand({
     commandName,
     args,
     flags: effectiveFlags,
     writer,
+    deps: { gatewayClient },
   });
   if (botResult) {
     return botResult;
@@ -723,11 +733,6 @@ async function executeZavorthCliCommandInner(params: {
   const skillsResult = await handleZavorthCliRegistrySkillsCommand(sharedParams);
   if (skillsResult) {
     return skillsResult;
-  }
-
-  const voiceResult = await handleZavorthCliVoiceCommand(sharedParams);
-  if (voiceResult) {
-    return voiceResult;
   }
 
   const compileResult = await handleZavorthCompileCommand(sharedParams);

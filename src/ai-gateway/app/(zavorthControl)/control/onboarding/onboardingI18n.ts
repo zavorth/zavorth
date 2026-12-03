@@ -29,8 +29,7 @@ export {
   type SupportedLocale,
 };
 
-export const CURATED_LOCALES = SUPPORTED_LOCALES;
-export type OnboardingCuratedLocale = SupportedLocale;
+export type OnboardingCopyLocale = SupportedLocale;
 export type OnboardingPersonalizationFieldKey = keyof Required<OnboardingPersonalizationAnswers>;
 export type OnboardingJourneyStatus = OnboardingJourneySnapshot['status'];
 export type OnboardingProviderReadinessStatus = OnboardingJourneyEvidence['provider']['status'];
@@ -396,10 +395,9 @@ export interface OnboardingCopyBundle {
 
 export interface ResolvedOnboardingCopy extends OnboardingCopyBundle {
   locale: SupportedLocale;
-  effectiveCopyLocale: OnboardingCuratedLocale;
+  effectiveCopyLocale: OnboardingCopyLocale;
   endonym: string;
   isRtl: boolean;
-  isCurated: boolean;
   isFallbackTranslation: boolean;
 }
 
@@ -1056,7 +1054,6 @@ export function getOnboardingCopy(locale?: string | null): ResolvedOnboardingCop
     effectiveCopyLocale: resolved,
     endonym: LOCALE_ENDONYMS[resolved],
     isRtl: RTL_LOCALES.has(resolved),
-    isCurated: true,
     isFallbackTranslation: false,
   };
 }

@@ -9,16 +9,16 @@ import {
   type RedactedPairedDevice,
 } from './cockpit/CockpitDeviceRegistryAdapter.js';
 import {
-  CockpitMeetingAdapter,
+  MeetingControlAdapter,
   validateMeetingUrl,
-  type CockpitMeetingTransport,
+  type MeetingControlTransport,
   type MeetingAudioBridgeHandle,
   type MeetingBotMode,
   type MeetingBotSession,
   type MeetingBotTransportKind,
   type MeetingTranscriptLine,
   type MeetingTranscriptSnapshot,
-} from './cockpit/CockpitMeetingAdapter.js';
+} from './meeting/MeetingControlAdapter.js';
 import {
   CockpitSessionBranchAdapter,
   type CockpitBranchEntry,
@@ -47,7 +47,7 @@ import {
 export type {
   CockpitBranchEntry,
   CockpitCallerContext,
-  CockpitMeetingTransport,
+  MeetingControlTransport,
   CockpitRewindPoint,
   CockpitSessionHeadRecord,
   CockpitTranscriptEntryRecord,
@@ -117,7 +117,7 @@ export type GatewayCockpitControlDeps = {
     readonly message: string;
     readonly installedVersion?: string;
   }>;
-  readonly meetingTransport?: CockpitMeetingTransport | null;
+  readonly meetingTransport?: MeetingControlTransport | null;
   readonly defaultMeetingAgentId?: string;
 };
 
@@ -253,7 +253,14 @@ const updateRunSchema = z.object({
 const meetingJoinSchema = z.object({
   meetingUrl: z.string().trim().url(),
   title: z.string().trim().max(160).optional(),
-  mode: z.enum(['observe', 'assist', 'transcribe']).default('assist'),
+  mode: z.enum(['observe', 'assist', 'transcribe', 'agent', 'bidi']).default('assist'),
+});
+
+const meetingSetupSchema = z.object({
+  providerId: z.enum(['google-meet', 'zoom-meetings', 'teams-meetings', 'slack-huddles']),
+  action: z.enum(['status', 'open-login', 'test']).default('status'),
+  // Omitted mode resolves to the governed Meeting configuration, then agent.
+  mode: z.enum(['observe', 'assist', 'transcribe', 'agent', 'bidi']).optional(),
 });
 
 const meetingLeaveSchema = z.object({
@@ -276,7 +283,7 @@ export class GatewayCockpitControlHandler {
   readonly devices: CockpitDeviceRegistryAdapter;
   readonly workboards: CockpitWorkboardAdapter;
   readonly updates: CockpitUpdateAdapter;
-  readonly meetings: CockpitMeetingAdapter;
+  readonly meetings: MeetingControlAdapter;
 
   constructor(deps: GatewayCockpitControlDeps = {}) {
     const now = deps.now ?? (() => Date.now());
@@ -317,7 +324,7 @@ export class GatewayCockpitControlHandler {
       checkLatestRelease: deps.checkLatestRelease,
       executeUpdate: deps.executeUpdate,
     });
-    this.meetings = new CockpitMeetingAdapter({
+    this.meetings = new MeetingControlAdapter({
       db: this.#db,
       now,
       sendEvent: deps.sendEvent,
@@ -522,6 +529,14 @@ export class GatewayCockpitControlHandler {
 
     if (method === 'meeting.sessions.list') {
       return this.meetings.listSessions();
+    }
+
+    if (method === 'meeting.setup') {
+      const parsed = meetingSetupSchema.safeParse(params);
+      if (!parsed.success) {
+        return { ok: false, code: 'invalid_params', message: parsed.error.message };
+      }
+      return this.meetings.setupProvider(parsed.data);
     }
 
     if (method === 'meeting.join') {

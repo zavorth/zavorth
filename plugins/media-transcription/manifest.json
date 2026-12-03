@@ -5,9 +5,9 @@
   "label": "Media Transcription",
   "version": "1.0.0",
   "moduleKind": "voice",
-  "summary": "Soft-fail OpenAI-compatible Whisper transcription (audio/transcriptions).",
-  "description": "Media pack. Reads a workspace-local audio file and POSTs multipart to OpenAI-compatible /audio/transcriptions when OPENAI_API_KEY and network.external are available. Path-traversal safe. Soft-fail without key or file. URL-only input returns setup tips (not fetched by default).",
-  "tags": ["media", "transcription", "stt", "whisper"],
+  "summary": "Soft-fail file transcription and explicitly selected continuous Meeting STT.",
+  "description": "Media pack. Preserves workspace-file Whisper transcription and advertises a separate continuous PCM16 Meeting session through its specialized binding. Network access requires permission; credentials are never returned.",
+  "tags": ["media", "transcription", "stt", "whisper", "realtime", "meeting"],
   "source": {
     "kind": "local",
     "locator": "bundled://media-transcription",

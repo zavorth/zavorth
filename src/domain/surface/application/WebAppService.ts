@@ -16,6 +16,7 @@ import type { WebAppRealtimeInfrastructure } from '../presentation/web-app/WebAp
 import type { WebAppSharedSurfaceFactorySource } from '../presentation/web-app/WebAppSharedSurfaceFactoryService.js';
 import type { UniversalAgentToolRuntime } from '../../execution/infrastructure/agent/AgentRunService.js';
 import type { ZavorthAgentGateway } from '../../execution/infrastructure/agent/ZavorthAgentGateway.js';
+import type { MeetingPluginOsHost } from '../../meeting/MeetingRuntimeContract.js';
 import {
   createWebAppServiceComposition,
   type WebAppServiceComposition,
@@ -33,6 +34,7 @@ export type { WebAppOperationsDeps } from '../presentation/web-app/WebAppService
 export type WebAppServiceOptions = {
   agentGateway?: ZavorthAgentGateway | null;
   toolRuntime?: UniversalAgentToolRuntime | null;
+  pluginOs?: MeetingPluginOsHost | null;
   skillCatalogApi?: import('../../ecosystem/application/SkillCatalogApiService.js').SkillCatalogApiService | null;
   skillMcpSidecar?: import('../../providers/application/SkillMcpSidecarService.js').SkillMcpSidecarService | null;
   skillLibraryPresentation?: import('./SkillLibraryPresentationService.js').SkillLibraryPresentationService | null;
@@ -69,6 +71,7 @@ export class WebAppService {
       isComputerUseEnabled: this.isComputerUseEnabled.bind(this),
       agentGateway: options.agentGateway || null,
       toolRuntime: options.toolRuntime || null,
+      pluginOs: options.pluginOs || null,
       skillCatalogApi: options.skillCatalogApi || null,
       skillMcpSidecar: options.skillMcpSidecar || null,
       skillLibraryPresentation: options.skillLibraryPresentation || null,

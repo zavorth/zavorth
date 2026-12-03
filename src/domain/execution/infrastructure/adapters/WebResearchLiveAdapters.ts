@@ -10,7 +10,9 @@ import type {
   WebExtractLiveAdapterInput,
   WebExtractLiveAdapterOutput,
   IWebExtractLiveAdapter,
-} from '../../../../application/services/WebExtractService.js';type FetchRuntime = {
+} from '../../../../application/services/WebExtractService.js';
+import { withSharedBrowserPage } from '../../../browser/SharedBrowserPage.js';
+type FetchRuntime = {
   fetchImpl?: typeof fetch;
 };
 
@@ -387,46 +389,50 @@ export class BrowserCaptureWebExtractLiveAdapter implements IWebExtractLiveAdapt
       return this.runner(input);
     }
 
-    const playwright = await import('playwright');
-    const browser = await playwright.chromium.launch({ headless: this.config.headless });
-    try {
-      const page = await browser.newPage();
-      await page.goto(input.target, {
-        waitUntil: 'domcontentloaded',
-        timeout: this.config.timeoutMs,
-      });
-      const title = await page.title();
-      const text = await page.locator('body').innerText({ timeout: this.config.timeoutMs }).catch(() => '');
-      const html = await page.content();
-      const screenshot = await page.screenshot({ fullPage: true, type: 'png' });
-      return {
-        title: title || input.target,
-        text: text.slice(0, input.limits.maxChars),
-        html,
-        links: extractLinks(html, input.target).slice(0, input.limits.maxLinks),
-        screenshot,
-        contentType: 'text/html',
-        providerEvidence: {
-          providerId: this.providerId,
-          mode: input.mode,
-          target: input.target,
-          metadata: {
-            browserCapture: true,
-            headless: this.config.headless,
-            secretValuesSerialized: false,
+    return await withSharedBrowserPage(
+      {
+        sessionId: `web-research:${this.providerId}`,
+        profileKey: `web-research-${this.providerId}`,
+        purpose: `web-research:${this.providerId}`,
+        launchMode: this.config.headless ? 'headless' : 'headed',
+      },
+      async (page) => {
+        await page.goto(input.target, {
+          waitUntil: 'domcontentloaded',
+          timeout: this.config.timeoutMs,
+        });
+        const title = await page.title();
+        const text = await page.locator('body').innerText({ timeout: this.config.timeoutMs }).catch(() => '');
+        const html = await page.content();
+        const screenshot = await page.screenshot({ fullPage: true, type: 'png' });
+        return {
+          title: title || input.target,
+          text: text.slice(0, input.limits.maxChars),
+          html,
+          links: extractLinks(html, input.target).slice(0, input.limits.maxLinks),
+          screenshot,
+          contentType: 'text/html',
+          providerEvidence: {
+            providerId: this.providerId,
+            mode: input.mode,
+            target: input.target,
+            metadata: {
+              browserCapture: true,
+              headless: this.config.headless,
+              secretValuesSerialized: false,
+            },
           },
-        },
-      };
-    } finally {
-      await browser.close();
-    }
+        };
+      },
+    );
   }
 }
 
 async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
-  } catch (error: unknown) {return null;
+  } catch {
+    return null;
   }
 }
 
@@ -494,7 +500,8 @@ function extractLinks(html: string, baseUrl: string): string[] {
     .map((match) => {
       try {
         return new URL(match[1] || '', baseUrl).toString();
-      } catch (error: unknown) {return '';
+      } catch {
+        return '';
       }
     })
     .filter(Boolean)

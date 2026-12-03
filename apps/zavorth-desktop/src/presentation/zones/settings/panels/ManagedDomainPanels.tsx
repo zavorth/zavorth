@@ -21,7 +21,7 @@ import {
   switchGatewayEndpoint,
 } from '@/core/shell/LayoutBus';
 import { sessionUsageTelemetryStore } from '@/core/gateway/GatewayStores';
-import { reorderProvidersFallback } from '@/core/providers/ProvidersBus';
+import { $providersList, reorderProvidersFallback } from '@/core/providers/ProvidersBus';
 import {
   companionMessageStore,
   companionMoodStore,
@@ -62,6 +62,23 @@ export interface DomainPanelDefinition {
   readonly allowScopeSelection?: boolean;
   readonly fields: readonly DomainSettingField[];
 }
+
+export const USAGE_PANEL_DEFINITION: DomainPanelDefinition = {
+  id: 'usage',
+  titleKey: 'settings.panel.usage.title',
+  descriptionKey: 'settings.panel.usage.description',
+  defaultScope: 'profile',
+  fields: [
+    {
+      key: 'usage.cost_alert_usd',
+      labelKey: 'settings.field.usage.cost_alert_usd.label',
+      descriptionKey: 'settings.field.usage.cost_alert_usd.description',
+      type: 'number',
+      defaultValue: 5,
+      onApply: (v) => syncGatewayConfigValue('usage.costAlertUsd', v),
+    },
+  ],
+};
 
 export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
   {
@@ -508,22 +525,7 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
       },
     ],
   },
-  {
-    id: 'usage',
-    titleKey: 'settings.panel.usage.title',
-    descriptionKey: 'settings.panel.usage.description',
-    defaultScope: 'profile',
-    fields: [
-      {
-        key: 'usage.cost_alert_usd',
-        labelKey: 'settings.field.usage.cost_alert_usd.label',
-        descriptionKey: 'settings.field.usage.cost_alert_usd.description',
-        type: 'number',
-        defaultValue: 5,
-        onApply: (v) => syncGatewayConfigValue('usage.costAlertUsd', v),
-      },
-    ],
-  },
+  USAGE_PANEL_DEFINITION,
   {
     id: 'toolset',
     titleKey: 'settings.panel.toolset.title',
@@ -708,6 +710,22 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
   const gatewayStatus = useStore(gatewayStatusStore);
   const currentEffort = useStore(effortLevelStore);
   const currentPermission = useStore(permissionModeStore);
+  const effortLabelKey = currentEffort
+    ? EFFORT_RUNTIME_LABEL_KEYS[currentEffort.toLowerCase()]
+    : undefined;
+  const effortLabel = currentEffort
+    ? effortLabelKey
+      ? t(effortLabelKey)
+      : currentEffort
+    : t('common.unknown');
+  const permissionLabelKey = currentPermission
+    ? APPROVAL_RUNTIME_LABEL_KEYS[currentPermission]
+    : undefined;
+  const permissionLabel = currentPermission
+    ? permissionLabelKey
+      ? t(permissionLabelKey)
+      : currentPermission
+    : t('common.unknown');
 
   const [scope, setScope] = useState<SettingsScope>(definition.defaultScope);
   const [values, setValues] = useState<Record<string, boolean | string | number>>({});
@@ -782,6 +800,17 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
     };
 
     void apply();
+  };
+
+  const providers = useStore($providersList);
+
+  const resolveFieldOptions = (field: DomainSettingField): readonly string[] => {
+    const base = field.options ?? [];
+    if (field.key === 'memory.provider' || field.key === 'voice.provider') {
+      const dynamicIds = providers.filter((p) => p.enabled).map((p) => p.id);
+      return Array.from(new Set([...base, ...dynamicIds]));
+    }
+    return base;
   };
 
   const handleRetry = () => {
@@ -890,7 +919,7 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
                     onChange={(e) => handleFieldChange(field, e.target.value)}
                     className="px-2 py-1 text-xs rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] disabled:opacity-50"
                   >
-                    {field.options.map((opt) => {
+                    {resolveFieldOptions(field).map((opt) => {
                       const optKey = field.optionLabelKeys?.[opt];
                       return (
                         <option key={opt} value={opt}>
@@ -925,7 +954,9 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
 
         {definition.id === 'usage' && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('settings.usage.activeTokens', { count: usageTelemetry?.totalTokens ?? 0 })}
+            {usageTelemetry
+              ? t('settings.usage.activeTokens', { count: usageTelemetry.totalTokens })
+              : t('statusbar.state.unavailable')}
           </div>
         )}
         {definition.id === 'gateway' && (
@@ -941,18 +972,12 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
         )}
         {definition.id === 'chat' && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('settings.chat.activeEffort', {
-              effort: EFFORT_RUNTIME_LABEL_KEYS[currentEffort.toLowerCase()]
-                ? t(EFFORT_RUNTIME_LABEL_KEYS[currentEffort.toLowerCase()])
-                : currentEffort,
-            })}
+            {t('settings.chat.activeEffort', { effort: effortLabel })}
           </div>
         )}
         {definition.id === 'safety' && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('statusbar.item.approvalMode')}: {APPROVAL_RUNTIME_LABEL_KEYS[currentPermission]
-              ? t(APPROVAL_RUNTIME_LABEL_KEYS[currentPermission])
-              : currentPermission}
+            {t('statusbar.item.approvalMode')}: {permissionLabel}
           </div>
         )}
         <DomainInteractiveWidgets

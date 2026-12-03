@@ -98,7 +98,7 @@ export function computeSemanticDiff(
 export class SystemConfigTool extends BaseTool {
   public readonly name = 'system_config';
   public readonly description =
-    'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM providers & models), "channels" (messaging adapters), and "task_routes". '
+    'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM, speech, realtime, and other AI providers), "browser" (shared browser runtime backend, profiles, launch mode, and resource limits), "meeting" (Meeting provider selection, mode, and voice/STT/TTS provider identifiers), "channels" (messaging adapters), "voice-dictation" (voice island: dictation readiness, consent scopes and the global dictation shortcut), and "task_routes". '
     + 'A dynamic mod (action create_mod) can declare runtime hooks and rules (change or veto runtime behavior) and prismTemplates: declarative visual pieces (id, name, description, category, supportedChannels, fields, bodyHtml, css, motion) that become callable by zavorth_show_widget. '
     + 'Use it when the operator asks for a new behavior, a new visual piece, a connection, or a toggle; every change goes through the approval harness and produces a receipt.';
 
@@ -122,9 +122,9 @@ export class SystemConfigTool extends BaseTool {
       },
       subsystemId: {
         type: 'string',
-        enum: ['extensions', 'governance', 'trust', 'providers', 'channels', 'task_routes', 'llm-routes', 'container-engine'],
+        enum: ['extensions', 'governance', 'trust', 'providers', 'browser', 'meeting', 'channels', 'task_routes', 'llm-routes', 'container-engine', 'surfaces', 'voice-dictation'],
         description:
-          'Target subsystem ID: "extensions" (runtime mods/rules/tools), "governance" (safety/approval posture), "trust" (grants/reputation), "providers" (AI models/providers), "channels" (messaging adapters), "task_routes" (model routing), "container-engine" (CRM container engines: list/get/set active engine). Use action=list to discover all registered subsystems.',
+          'Target subsystem ID: "extensions" (runtime mods/rules/tools), "governance" (safety/approval posture), "trust" (grants/reputation), "providers" (AI models and capabilities), "browser" (shared browser runtime backend/profiles/resource limits), "meeting" (Meeting provider, mode, voice/STT/TTS provider selections), "channels" (messaging adapters), "task_routes" (model routing), "container-engine" (CRM container engines: list/get/set active engine), "surfaces" (chat-first toggles such as enabling/disabling PrismUI widgets), "voice-dictation" (voice island: dictation readiness, consent scopes and the global dictation shortcut). Use action=list to discover all registered subsystems.',
       },
       change: {
         type: 'object',
@@ -143,7 +143,8 @@ export class SystemConfigTool extends BaseTool {
           '   - "llm.before_request": context has "prompt", "model";\n' +
           '   - "llm.after_request": context has "response", "usage".\n' +
           '2) governance: { posture: "balanced" | "strict" | "autonomous" };\n' +
-          '3) extensions (toggle): { action: "enable_tool" | "disable_tool" | "enable_mod" | "disable_mod" | "delete_mod", targetId: string }.',
+          '3) extensions (toggle): { action: "enable_tool" | "disable_tool" | "enable_mod" | "disable_mod" | "delete_mod", targetId: string };\n' +
+          '4) voice-dictation: { action: "set_hotkey", hotkeyAction: "island.dictate", combo: "CommandOrControl+Shift+D" } changes the global shortcut that opens the dictation; { action: "grant_consent", scope: "voice-capture-local" | "voice-paste-external" | "voice-mute-other-apps" } authorizes one voice capability.',
       },
       rationale: {
         type: 'string',

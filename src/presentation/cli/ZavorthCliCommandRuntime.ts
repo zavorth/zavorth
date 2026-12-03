@@ -5,7 +5,7 @@ import path from 'path';
 import { getCommandAliases } from './locales/localeManager.js';
 import { resolveZavorthSimpleCommand, type ZavorthSimpleCommandPlan } from './SimpleCommandRouter.js';
 import { formatCliHelp } from './ZavorthCliSurfaceHelpers.js';
-import { envString } from '@zavorth/config/runtimeEnv';
+import { envBoolean, envString } from '@zavorth/config/runtimeEnv';
 import { envEntry } from '@zavorth/config/processEnvironment.js';
 import {
   buildZavorthCliFailureReport,
@@ -62,11 +62,17 @@ export async function printCliPanel(title: string, lines: string[], type: 'defau
 }
 
 export const entryDir = path.dirname(path.resolve(process.argv[1] || process.cwd()));
+const runningStandaloneBundle =
+  envBoolean('ZAVORTH_STANDALONE') || /(?:^|[\\/])zavorth-bundle\.cjs$/i.test(process.argv[1] || '');
 // Compiled output mirrors the tsconfig rootDirs layout at dist/src/**.
 export const runningFromDist =
   path.basename(entryDir).toLowerCase() === 'src' &&
   path.basename(path.dirname(entryDir)).toLowerCase() === 'dist';
-export const projectRoot = runningFromDist ? path.resolve(entryDir, '..', '..') : path.resolve(entryDir, '..');
+export const projectRoot = runningStandaloneBundle
+  ? entryDir
+  : runningFromDist
+    ? path.resolve(entryDir, '..', '..')
+    : path.resolve(entryDir, '..');
 
 export const PUBLIC_COMMANDS = [
   'chat',

@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import type { InProcessSttProviderConfig } from '../SttProviderConfigSchema.js';
 import type {
   ISpeechTranscriptionAdapter,
@@ -12,6 +13,8 @@ import {
 } from '../SttAdapterUtils.js';
 
 type ModuleLoader = (_modulePath: string) => unknown;
+
+const runtimeRequire = createRequire(__filename);
 
 /**
  * In-process transport adapter.
@@ -33,7 +36,11 @@ export class InProcessTranscriptionAdapter implements ISpeechTranscriptionAdapte
     this.config = config;
     this.providerId = config.providerId;
     this.modelId = config.modelId || null;
-    this.loader = deps.loader || ((modulePath: string) => require(modulePath));
+    this.loader = deps.loader || ((modulePath: string) => runtimeRequire(modulePath));
+  }
+
+  public get meetingCapabilities() {
+    return this.config.meeting;
   }
 
   public isAvailable(): boolean {
@@ -41,6 +48,8 @@ export class InProcessTranscriptionAdapter implements ISpeechTranscriptionAdapte
   }
 
   public async transcribe(input: SttTranscribeInput): Promise<SttTranscribeOutput> {
+    input.signal?.throwIfAborted();
+    const modelId = input.modelId?.trim() || this.modelId;
     const mod = this.loader(this.config.engineModule) as Record<string, unknown>;
     const fn = mod[this.config.engineFunction];
     if (typeof fn !== 'function') {
@@ -50,11 +59,13 @@ export class InProcessTranscriptionAdapter implements ISpeechTranscriptionAdapte
       buffer: input.audio,
       contentType: input.contentType,
       language: input.languageHint || undefined,
-      model: this.modelId || undefined,
+      model: modelId || undefined,
       wordTimestamps: input.wordTimestamps || undefined,
       temperature: typeof input.temperature === 'number' ? input.temperature : undefined,
       prompt: input.prompt || undefined,
+      signal: input.signal,
     });
+    input.signal?.throwIfAborted();
 
     if (typeof result === 'string') {
       const text = sttStringOrEmpty(result);
@@ -62,7 +73,7 @@ export class InProcessTranscriptionAdapter implements ISpeechTranscriptionAdapte
         text,
         language: input.languageHint || null,
         segments: sttBuildSegments({}, text, input.speakerLabels),
-        providerEvidence: sttEvidence(this.providerId, this.modelId, {
+        providerEvidence: sttEvidence(this.providerId, modelId, {
           mode: 'batch',
           transport: 'in-process',
           engine: this.config.engineModule,
@@ -75,7 +86,7 @@ export class InProcessTranscriptionAdapter implements ISpeechTranscriptionAdapte
       text,
       language: input.languageHint || null,
       segments: sttBuildSegments(record, text, input.speakerLabels),
-      providerEvidence: sttEvidence(this.providerId, this.modelId, {
+      providerEvidence: sttEvidence(this.providerId, modelId, {
         mode: 'batch',
         transport: 'in-process',
         engine: this.config.engineModule,

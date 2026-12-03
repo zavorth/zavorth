@@ -516,15 +516,17 @@ export const Statusbar: React.FC = () => {
           )}
 
           {!isHidden('context-usage') && (
-            <span
+            <button
+              type="button"
               data-testid="statusbar-item-context-usage"
-              className="px-1.5 py-0.5 font-mono"
+              onClick={() => window.dispatchEvent(new CustomEvent('zavorth:open-trajectory-inspector'))}
+              className="px-1.5 py-0.5 rounded font-mono tabular-nums hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)] transition-colors cursor-pointer"
               title={t('statusbar.item.contextUsage')}
             >
               {contextPct === null
                 ? t('statusbar.state.unavailable')
                 : t('statusbar.label.contextPct', { pct: contextPct })}
-            </span>
+            </button>
           )}
 
           {!isHidden('cache-hit-rate') && (
@@ -581,10 +583,12 @@ export const Statusbar: React.FC = () => {
             >
               <Icon name="chrome.shield" size={11} />
               <span>
-                {t(
-                  APPROVAL_MODE_KEYS[permissionMode as (typeof APPROVAL_MODES)[number]] ??
-                    'statusbar.approvalMode.workspaceAuto',
-                )}
+                {permissionMode
+                  ? t(
+                      APPROVAL_MODE_KEYS[permissionMode as (typeof APPROVAL_MODES)[number]] ??
+                        'common.unknown',
+                    )
+                  : t('common.unknown')}
               </span>
             </button>
           )}

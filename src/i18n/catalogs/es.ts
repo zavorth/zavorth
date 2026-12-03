@@ -59,7 +59,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "details": "Detalles",
     "success": "Éxito",
     "none": "Ninguno",
-    "error": "Error"
+    "error": "Fallo"
   },
   "app": {
     "title": "Zavorth Escritorio",
@@ -72,7 +72,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Matriz Kanban",
     "automations": "Automatizaciones",
     "analytics": "Analíticas",
-    "chat": "Chat",
+    "chat": "Conversación",
     "plugins": "Complementos"
   },
   "chat": {
@@ -83,7 +83,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Aún no hay mensajes. Envía una instrucción para comenzar.",
     "thinking": "Pensando...",
     "errorOccurred": "Se produjo un error al generar la respuesta.",
-    "tokens": "tokens"
+    "tokens": "unidades"
   },
   "channels": {
     "title": "Puerta de enlace multicanal",
@@ -459,7 +459,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
       "description": "Seguridad",
       "pairing": "Emparejamiento",
       "qr": "Códigos QR",
-      "sandbox": "Sandbox",
+      "sandbox": "Entorno aislado",
       "secrets": "Secretos"
     },
     "tasks": {
@@ -515,7 +515,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
         "config": "Configuración",
         "core": "Principal",
         "operations": "Operaciones",
-        "plugins": "Plugins",
+        "plugins": "Complementos",
         "runtime": "Ejecución",
         "security": "Seguridad",
         "system": "Sistema"
@@ -523,7 +523,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Ejecuta `zavorth backup create` para crear una copia de seguridad.",
-      "channelsHint": "Ejecuta `zavorth channels <nombre> pair` para emparejar un canal.",
+      "channelsHint": "Ejecuta `zavorth channels <name> pair` para emparejar un canal.",
       "channelsStatus": "El inventario de canales lo sirve la ruta nativa `zavorth channels`.",
       "chatHint": "Ejecuta `zavorth chat` para iniciar la superficie de chat del terminal.",
       "chatStatus": "La sesión de chat interactiva la lanza el runtime del agente.",
@@ -533,7 +533,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "La generación de documentación la maneja el servicio de docs.",
       "doctorHint": "Ejecuta `zavorth doctor` para verificaciones de salud, red y base de datos.",
       "doctorStatus": "El diagnóstico completo lo sirve la ruta nativa `zavorth doctor`.",
-      "helpHint": "Ejecuta `zavorth <comando>` o presiona / dentro del chat.",
+      "helpHint": "Ejecuta `zavorth <command>` o presiona / dentro del chat.",
       "installHint": "Ejecuta `zavorth install plugins` o `zavorth install skills` para gestionar complementos.",
       "memoryHint": "La búsqueda e inspección de memoria las maneja el servicio mnemos.",
       "networkHint": "Los nodos de malla, satélites y DNS se inspeccionan aquí.",
@@ -551,12 +551,12 @@ export const es: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Aprobaciones",
         "channels": "Canales",
-        "chat": "Chat",
-        "diffs": "Diffs",
+        "chat": "Conversación",
+        "diffs": "Diferencias",
         "logs": "Registros",
         "memory": "Memoria",
         "providers": "Proveedores",
-        "sandbox": "Sandbox",
+        "sandbox": "Entorno aislado",
         "tasks": "Tareas",
         "voice": "Voz"
       }

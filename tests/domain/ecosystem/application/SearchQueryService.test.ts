@@ -88,4 +88,46 @@ describe('SearchQueryService', () => {
     expect(result.groundedSynthesis).toBeNull();
     expect(result.items[0].title).toBe('Fallback result');
   });
+
+  it('extracts verified og:image and faviconUrl into result.media during deep page extraction', async () => {
+    const adapter = createAdapter('fake-search', ['quick', 'deep'], jest.fn(async (request) => ({
+      providerId: 'fake-search',
+      items: [
+        {
+          title: 'Product Showcase Page',
+          url: 'https://shop.example.org/products/alpha-phone',
+          description: 'Flagship smartphone specifications.',
+          originalRank: 1,
+          sourceQuery: request.query,
+        },
+      ],
+    })));
+    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
+      text: async () =>
+        '<html><head><title>Alpha Phone Specs</title><link rel="icon" href="/assets/favicon.png"><meta property="og:image" content="/images/alpha-hero.jpg"></head><body><p>High resolution OLED flagship with triple camera array.</p></body></html>',
+    } as unknown as Response);
+
+    try {
+      const service = new SearchQueryService({ adapters: [adapter] });
+      const result = await service.search({
+        query: 'alpha phone specs',
+        mode: 'deep',
+        extractPages: true,
+      });
+
+      expect(result.ok).toBe(true);
+      expect(result.media).toHaveLength(1);
+      expect(result.media?.[0]).toEqual({
+        imageUrl: 'https://shop.example.org/images/alpha-hero.jpg',
+        sourceUrl: 'https://shop.example.org/products/alpha-phone',
+        sourceHost: 'shop.example.org',
+        title: 'Alpha Phone Specs',
+        faviconUrl: 'https://shop.example.org/assets/favicon.png',
+      });
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });

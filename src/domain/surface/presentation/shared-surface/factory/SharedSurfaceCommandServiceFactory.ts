@@ -90,7 +90,7 @@ import type { SharedSurfaceCommandServiceDeps } from "./SharedSurfaceCommandServ
 
 export type { SharedSurfaceCommandServiceDeps };
 
-export function buildSharedSurfaceCommandServiceComposition(
+export async function buildSharedSurfaceCommandServiceComposition(
   deps: SharedSurfaceCommandServiceDeps,
 ) {
   const parser = deps.parser || new ChannelCommandParser();
@@ -451,7 +451,7 @@ export function buildSharedSurfaceCommandServiceComposition(
       platformRegistryService,
       teamCatalogService,
     });
-  return buildSharedSurfaceCommandServiceAssembly(
+  return await buildSharedSurfaceCommandServiceAssembly(
     {
       runtimeDiagnostics: deps.runtimeDiagnostics,
       startProactiveTokenRefresh: deps.startProactiveTokenRefresh,
@@ -461,6 +461,7 @@ export function buildSharedSurfaceCommandServiceComposition(
       zavorthBridgePreferenceStore,
       integrationHubService,
       gatewayService,
+      gatewayClient: deps.gatewayClient,
       channelActionService,
       channelMeshService,
       securityMeshService,
@@ -551,14 +552,14 @@ export function buildSharedSurfaceCommandServiceComposition(
   );
 }
 
-export type SharedSurfaceCommandServiceComposition = ReturnType<
-  typeof buildSharedSurfaceCommandServiceComposition
+export type SharedSurfaceCommandServiceComposition = Awaited<
+  ReturnType<typeof buildSharedSurfaceCommandServiceComposition>
 > & {
-  parser: ChannelCommandParser;
+  parser?: ChannelCommandParser;
   channelActionService: ZavorthChannelActionService;
   channelMeshService: ZavorthChannelMeshService;
   discordSurfacePolicyService: DiscordSurfacePolicyService;
-  engineeringCoreService: EngineeringCoreService;
+  engineeringCoreService?: EngineeringCoreService | null;
   surfaceTaskDispatcher: SharedSurfaceCommandServiceDeps['surfaceTaskDispatcher'] | null;
 };
 

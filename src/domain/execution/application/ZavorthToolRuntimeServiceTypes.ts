@@ -10,7 +10,7 @@ import type { SpeechSynthesisService } from '../../surface/application/SpeechSyn
 import type { ZavorthWatchModeControlPlaneService } from '../../../application/services/ZavorthWatchModeControlPlaneService.js';
 import type { EchoSpeechSynthesisProvider } from '../../surface/domain/SpeechSynthesisPorts.js';
 import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
-import type { ToolCategory } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
+import type { IZavorthTool, ToolCategory } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
 import type { EchoToolCall } from '../../ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 
 export type EchoSurfaceOptions = {
@@ -41,6 +41,8 @@ export type ZavorthEchoRuntime = {
   capabilitySurfaceState?: CapabilitySurfaceStateService;
   controlPlaneApi?: InternalControlPlaneApiPort;
   watchModeControlPlane?: Pick<ZavorthWatchModeControlPlaneService, 'buildSnapshot'>;
+  /** Extra IZavorthTool instances to register in the orchestrator (e.g. gateway room manage tool). */
+  extraTools?: IZavorthTool[];
 };
 
 export type ToolExecutionTrace = {

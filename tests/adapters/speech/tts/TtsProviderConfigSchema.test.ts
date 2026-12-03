@@ -3,10 +3,11 @@ import {
   resolveTtsApiKey,
   TTS_TRANSPORT_TYPES,
 } from '../../../../src/domain/channels/infrastructure/adapters/speech/tts/TtsProviderConfigSchema.js';
+import { parseTtsConfig } from '../SpeechProviderConfigTestUtils.js';
 
 describe('TtsProviderConfigSchema', () => {
   it('validates an http provider with defaults applied', () => {
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'azure',
       transport: 'http',
       synthesizeUrl: 'https://{region}.tts.speech.microsoft.com/cognitiveservices/v1',
@@ -22,7 +23,7 @@ describe('TtsProviderConfigSchema', () => {
   });
 
   it('validates a cli provider with platform commands', () => {
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'local',
       transport: 'cli',
       command: 'say',
@@ -48,7 +49,7 @@ describe('TtsProviderConfigSchema', () => {
 
   it('resolves api keys from the environment', () => {
     process.env.TTS_TEST_API_KEY = 'secret-abc';
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'test',
       transport: 'http',
       synthesizeUrl: 'https://example.com',
@@ -59,13 +60,37 @@ describe('TtsProviderConfigSchema', () => {
   });
 
   it('returns null api key when the env var is missing', () => {
-    const config = ttsProviderConfigSchema.parse({
+    const config = parseTtsConfig({
       providerId: 'test',
       transport: 'http',
       synthesizeUrl: 'https://example.com',
       apiKeyEnvVar: 'TTS_TEST_MISSING_KEY',
     });
     expect(resolveTtsApiKey(config)).toBeNull();
+  });
+
+  it('resolves credential aliases and preserves Meeting capability aliases', () => {
+    const primary = process.env.GEMINI_API_KEY;
+    const fallback = process.env.GOOGLE_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    process.env.GOOGLE_API_KEY = 'fallback-secret';
+    try {
+      const config = parseTtsConfig({
+        providerId: 'gemini',
+        transport: 'http',
+        synthesizeUrl: 'https://example.com/{model}',
+        apiKeyEnvVar: 'GEMINI_API_KEY',
+        apiKeyEnvVarAliases: ['GOOGLE_API_KEY'],
+        meeting: { pcm16WavOutput: true, aliases: ['google'] },
+      });
+      expect(resolveTtsApiKey(config)).toBe('fallback-secret');
+      expect(config.meeting?.aliases).toEqual(['google']);
+    } finally {
+      if (primary === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = primary;
+      if (fallback === undefined) delete process.env.GOOGLE_API_KEY;
+      else process.env.GOOGLE_API_KEY = fallback;
+    }
   });
 
   it('exposes all TTS transport types', () => {

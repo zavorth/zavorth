@@ -59,7 +59,7 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "error": "Fejl",
     "success": "Succes",
     "none": "Ingen",
-    "status": "Status"
+    "status": "Tilstand"
   },
   "app": {
     "tagline": "Autonom AI-udviklingssuite",
@@ -71,9 +71,9 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Kanban-matrix",
     "automations": "Automatiseringer",
     "analytics": "Analyse",
-    "title": "Zavorth Desktop",
-    "chat": "Chat",
-    "plugins": "Plugins"
+    "title": "Zavorth Skrivebord",
+    "chat": "Samtale",
+    "plugins": "Udvidelser"
   },
   "chat": {
     "placeholder": "Spørg Zavorth om hvad som helst eller tildel en kodeopgave...",
@@ -81,9 +81,9 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Ingen beskeder endnu. Send en prompt for at begynde.",
     "thinking": "Tænker...",
     "errorOccurred": "Der opstod en fejl under generering af svaret.",
-    "send": "Send",
-    "stop": "Stop",
-    "tokens": "tokens"
+    "send": "Afsend",
+    "stop": "Stands",
+    "tokens": "tegn"
   },
   "channels": {
     "title": "Multikanal-gateway",
@@ -197,7 +197,7 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "createTask": "Ny opgave",
     "taskTitle": "Opgavetitel",
     "priority": "Prioritet",
-    "backlog": "Backlog"
+    "backlog": "Efterslæb"
   },
   "autoRepair": {
     "title": "Lukket kredsløb automatisk reparation",
@@ -247,7 +247,7 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "prompt": {
       "hint": "Brug de interaktive kontroller, svar med optionsnummeret, eller beskriv din beslutning med dine egne ord.",
       "clarificationNeeded": "Jeg kunne ikke fastslå din beslutning med sikkerhed. Vælg venligst et optionsnummer eller klik på en af knapperne.",
-      "entry": "{ordinal}[{risk}] {label} — ref {ref}"
+      "entry": "{ordinal}[{risk}] {label} — ref. {ref}"
     },
     "choices": {
       "header": "Vælg hvordan denne handling skal håndteres:",
@@ -327,7 +327,7 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "authLabel": "Godkendelse",
     "connectedAtLabel": "Forbundet kl.",
     "disconnectServiceHint": "• Afbryd en tjeneste: `/disconnect <target>`",
-    "statusLabel": "Status"
+    "statusLabel": "Tilstand"
   },
   "bot": {
     "toneUpdated": "Persona-holdning opdateret for {id}.",
@@ -368,7 +368,7 @@ export const da: LocalizationCatalog = overlayOnEnglish({
         "reject": "✗ Afvis"
       },
       "queueTitle": "Afventende godkendelser ({count})",
-      "ref": "Ref: {shortId}"
+      "ref": "Reference: {shortId}"
     },
     "selfmod": {
       "apply": {
@@ -515,15 +515,15 @@ export const da: LocalizationCatalog = overlayOnEnglish({
         "config": "Konfiguration",
         "core": "Generelt",
         "operations": "Drift",
-        "plugins": "Plugins",
+        "plugins": "Udvidelser",
         "runtime": "Kørsel",
         "security": "Sikkerhed",
-        "system": "System"
+        "system": "Systemet"
       }
     },
     "panel": {
       "backupHint": "Kør `zavorth backup create` for at oprette en sikkerhedskopi.",
-      "channelsHint": "Kør `zavorth channels <navn> pair` for at parre en kanal.",
+      "channelsHint": "Kør `zavorth channels <name> pair` for at parre en kanal.",
       "channelsStatus": "Kanaloversigten leveres via den indbyggede `zavorth channels`-sti.",
       "chatHint": "Kør `zavorth chat` for at starte terminalchatten.",
       "chatStatus": "Den interaktive chatsession startes af agentkørslen.",
@@ -533,7 +533,7 @@ export const da: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Dokumentationsgenerering håndteres af docs-tjenesten.",
       "doctorHint": "Kør `zavorth doctor` for helbreds-, netværks- og databasekontroller.",
       "doctorStatus": "Fuld systemdiagnostik leveres via den indbyggede `zavorth doctor`-sti.",
-      "helpHint": "Kør `zavorth <kommando>` eller tryk på / i chatten.",
+      "helpHint": "Kør `zavorth <command>` eller tryk på / i chatten.",
       "installHint": "Kør `zavorth install plugins` eller `zavorth install skills` for at administrere tilføjelser.",
       "memoryHint": "Hukommelsessøgning og -inspektion håndteres af mnemos-tjenesten.",
       "networkHint": "Mesh-noder, satellitter og DNS inspiceres her.",
@@ -551,7 +551,7 @@ export const da: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Godkendelser",
         "channels": "Kanaler",
-        "chat": "Chat",
+        "chat": "Samtale",
         "diffs": "Diff",
         "logs": "Logge",
         "memory": "Hukommelse",

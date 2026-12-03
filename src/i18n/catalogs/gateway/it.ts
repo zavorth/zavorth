@@ -198,7 +198,9 @@ export const gateway_it: GatewayCatalogSection = {
     "cache": "Cache",
     "cacheShort": "Cache",
     "memory": "Memoria",
-    "skills": "Competenze"
+    "skills": "Competenze",
+    "endpoint": "Endpoint",
+    "expressive": "Espressivo"
   },
   "themesPage": {
     "title": "Temi",
@@ -1002,7 +1004,16 @@ export const gateway_it: GatewayCatalogSection = {
     "auto": "Combinazione automatica",
     "autoDesc": "Pool di routing intelligente con autoriparazione (prestazioni ottimizzate)",
     "lkgp": "Modalità LKGP",
-    "lkgpDesc": "Ultimo fornitore noto di validità (resilienza prevedibile)"
+    "lkgpDesc": "Ultimo fornitore noto di validità (resilienza prevedibile)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Preserva la continuità della sessione con riepiloghi di passaggio di consegne quando gli account ruotano",
+    "contextRelayHandoffThreshold": "Soglia di passaggio di consegne",
+    "contextRelayHandoffThresholdHelp": "Quando l'utilizzo della quota raggiunge questa soglia, ZavorthGateway genera un riepilogo strutturato del passaggio di consegne prima che l'account attivo venga esaurito.",
+    "contextRelayMaxMessages": "Messaggi massimi per il riepilogo",
+    "contextRelayMaxMessagesHelp": "Limita quanta cronologia recente viene condensata nel riepilogo del relay.",
+    "contextRelaySummaryModel": "Modello di riepilogo",
+    "contextRelaySummaryModelHelp": "Modello di override opzionale utilizzato solo per generare il riepilogo del passaggio di consegne. Lasciare vuoto per riutilizzare il modello combo attivo.",
+    "contextRelayProviderNote": "Context Relay attualmente genera passaggi di consegne per la rotazione degli account Codex. Abbinalo a più account dello stesso provider per la migliore continuità."
   },
   "costs": {
     "title": "Costi",
@@ -1088,8 +1099,8 @@ export const gateway_it: GatewayCatalogSection = {
     "connectionFailed": "Connessione non riuscita",
     "syncFailed": "Impossibile sincronizzare i dati cloud",
     "cloudflaredTitle": "Tunnel rapido di Cloudflare",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Crea un Cloudflare Quick Tunnel per questo endpoint.",
+    "cloudflaredUrlNotice": "Crea un Cloudflare Quick Tunnel temporaneo. L'URL cambia dopo ogni riavvio.",
     "cloudflaredEnable": "Abilita tunnel",
     "cloudflaredInstallAndEnable": "Installa e abilita",
     "cloudflaredDisable": "Ferma il tunnel",
@@ -1102,8 +1113,8 @@ export const gateway_it: GatewayCatalogSection = {
     "cloudflaredStarted": "È iniziato il tunnel Cloudflare",
     "cloudflaredStopped": "Il tunnel Cloudflare si è fermato",
     "cloudflaredRequestFailed": "Impossibile aggiornare il tunnel Cloudflare",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Gli URL di Quick Tunnel sono temporanei e cambieranno dopo ogni riavvio.",
+    "cloudflaredUnsupportedNote": "Questa piattaforma non è supportata per le installazioni gestite. Installa cloudflared manualmente o punta CLOUDFLARED_BIN a un binario esistente.",
     "cloudflaredIdleNote": "Crea un Cloudflare Quick Tunnel temporaneo per questo endpoint.",
     "cloudflaredLastError": "Ultimo errore: {error}",
     "providerModelsTitle": "{provider} — Modelli",
@@ -1140,7 +1151,9 @@ export const gateway_it: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Invia richieste JSON-RPC a \"POST /a2a\" utilizzando \"message/send\" o \"message/stream\".",
     "a2aQuickStartStep3": "Tieni traccia e controlla le attività utilizzando \"tasks/get\" e \"tasks/cancel\".",
     "completionsLegacy": "Completamenti (precedente)",
-    "completionsLegacyDesc": "Completamenti di testo Legacy OpenAI: accetta sia la stringa di prompt che il formato di array di messaggi"
+    "completionsLegacyDesc": "Completamenti di testo Legacy OpenAI: accetta sia la stringa di prompt che il formato di array di messaggi",
+    "musicGeneration": "Generazione musicale",
+    "musicDesc": "Genera musica e tracce audio tramite ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proxy dell'endpoint",
@@ -1595,9 +1608,9 @@ export const gateway_it: GatewayCatalogSection = {
     "importingModelsProgress": "Importazione di {current} di modelli {total}...",
     "foundModelsStartingImport": "Trovati modelli {count}. Avvio dell'importazione...",
     "importingModelById": "Importazione di {modelId}...",
-    "importSuccessCount": "Importazione di {count, plural, one {# model} other {# models}} riuscita!",
+    "importSuccessCount": "Importazione riuscita: {count, plural, one {# modello} many {# modelli} other {# modelli}}!",
     "noNewModelsAddedExisting": "Non sono stati aggiunti nuovi modelli (esistono già tutti).",
-    "importDoneCount": "✓ Fatto! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ Fatto! {count, plural, one {# modello importato.} many {# modelli importati.} other {# modelli importati.}}",
     "unexpectedErrorOccurred": "Si è verificato un errore imprevisto",
     "connectionCountLabel": "{count, plural, one {# collegamento} many {# collegamenti} other {# collegamenti}}",
     "messagesPath": "messaggi",
@@ -1742,7 +1755,16 @@ export const gateway_it: GatewayCatalogSection = {
     "close": "Chiudi",
     "statusDeactivated": "Disattivato (manuale)",
     "statusBanned": "Vietato/violazione sandbox",
-    "statusCreditsExhausted": "Saldo insufficiente/Quota esaurita"
+    "statusCreditsExhausted": "Saldo insufficiente/Quota esaurita",
+    "repairEnv": "Ripara env",
+    "repairEnvWorking": "Riparazione in corso...",
+    "repairEnvHint": "Ripristina le impostazioni predefinite mancanti di OAuth in .env senza sovrascrivere i valori esistenti.",
+    "repairEnvSuccess": "Valori predefiniti di OAuth ripristinati",
+    "repairEnvFailed": "Impossibile riparare .env",
+    "selectAllModels": "Seleziona tutti",
+    "deselectAllModels": "Deseleziona tutti",
+    "modelsActiveCount": "{active}/{total} attivi",
+    "noModelsMatch": "Nessun modello corrisponde a \"{filter}\""
   },
   "settings": {
     "title": "Impostazioni",
@@ -1835,8 +1857,8 @@ export const gateway_it: GatewayCatalogSection = {
     "themeDark": "Buio",
     "themeSystem": "Sistema",
     "sidebarVisibility": "Nascondi gli elementi della barra laterale",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Nascondi qualsiasi voce di navigazione laterale per ridurre il disordine visivo senza disattivare funzionalità",
+    "sidebarVisibilityHint": "Qualsiasi sezione della barra laterale viene nascosta automaticamente quando tutte le sue voci sono nascoste",
     "hideHealthLogs": "Nascondi i registri di controllo dello stato",
     "hideHealthLogsDesc": "Quando è attivo, elimina i messaggi [HealthCheck] nella console del server",
     "themeAccent": "Colore del tema",
@@ -2236,7 +2258,13 @@ export const gateway_it: GatewayCatalogSection = {
     "lkgpDesc": "Ultimo fornitore noto di validità (resilienza prevedibile)",
     "maintenance": "Manutenzione",
     "purgeExpiredLogs": "Elimina i registri scaduti",
-    "purgeLogsFailed": "Impossibile eliminare i registri"
+    "purgeLogsFailed": "Impossibile eliminare i registri",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Routing in stile prioritario con passaggi di contesto automatici quando avviene la rotazione degli account",
+    "contextRelayHandoffThreshold": "Soglia di passaggio di consegne",
+    "contextRelayMaxMessages": "Messaggi massimi per il riepilogo",
+    "contextRelaySummaryModel": "Modello di riepilogo",
+    "contextRelayProviderNote": "Context Relay attualmente genera passaggi di consegne per gli account Codex e utilizza questi valori come impostazioni predefinite globali per combo nuove o non configurate."
   },
   "translator": {
     "title": "Traduttore",
@@ -2460,7 +2488,7 @@ export const gateway_it: GatewayCatalogSection = {
     "modelsUnderTest": "Modelli in prova",
     "searchSuitesPlaceholder": "Cerca suite...",
     "passSuffix": "passaggio",
-    "casesCount": "{count, plural, one {# case} other {# case}}",
+    "casesCount": "{count, plural, one {# caso} other {# casi}}",
     "runEval": "Esegui valutazione",
     "runningProgress": "In esecuzione {current}/{total}...",
     "passRate": "tasso di passaggio",
@@ -2662,7 +2690,11 @@ export const gateway_it: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "In attesa dell'autorizzazione OpenAI...",
     "waitingForZavorthBridgeAuthorization": "In attesa dell'autorizzazione ZavorthBridge...",
     "waitingForQoderAuthorization": "In attesa dell'autorizzazione Qoder...",
-    "exchangingCodeForTokens": "Scambio di codice per token..."
+    "exchangingCodeForTokens": "Scambio di codice per token...",
+    "nodeIncompatibleTitle": "Versione di Node.js non compatibile",
+    "nodeIncompatibleDesc": "Stai eseguendo Node.js {version}, che non è compatibile con Zavorth. Il modulo SQLite nativo (better-sqlite3) richiede Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Correzione: installa Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth richiede Node.js >=18 e <24. Node 22 LTS è consigliato per la stabilità."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3132,7 +3164,7 @@ export const gateway_it: GatewayCatalogSection = {
     "description": "Gestire e monitorare le competenze dell'IA",
     "skillsTab": "Competenze",
     "executionsTab": "Esecuzioni",
-    "sandboxTab": "Sandbox",
+    "sandboxTab": "Area di prova",
     "loading": "Caricamento competenze...",
     "noSkills": "Nessuna competenza trovata",
     "noExecutions": "Nessuna esecuzione trovata",
@@ -3154,7 +3186,63 @@ export const gateway_it: GatewayCatalogSection = {
     "networkAccess": "Accesso alla rete",
     "networkAccessDesc": "Consenti richieste di rete in uscita"
   },
-  "app": {
-    "title": "Zavorth Desktop"
+  "studio": {
+    "title": "Spazio di lavoro Canvas interattivo",
+    "designMode": {
+      "draft": "Bozza",
+      "review": "Revisione",
+      "publish": "Pubblica"
+    },
+    "tabs": {
+      "editor": "Editor di codice",
+      "markdown": "Markdown in tempo reale",
+      "diff": "Visualizzatore differenze",
+      "nodemap": "Mappa nodi 2D",
+      "artifacts": "Artifatti",
+      "logs": "Log",
+      "variants": "Varianti (3 in alto)",
+      "tokens": "Token di design",
+      "inspector": "Ispettore",
+      "critique": "Critica UI e A11y"
+    },
+    "viewModes": {
+      "split": "Vista divisa",
+      "full": "Schermo intero",
+      "variants3up": "Varianti 3 in alto",
+      "collapsed": "Compresso"
+    },
+    "variants": {
+      "selectActive": "Seleziona come attivo",
+      "active": "Attivo",
+      "round": "Round",
+      "tokens": "token",
+      "cost": "Costo"
+    },
+    "tokens": {
+      "title": "Token del sistema di design",
+      "copyCss": "Copia variabili CSS",
+      "colors": "Colori",
+      "typography": "Tipografia",
+      "spacing": "Scala spaziatura",
+      "radii": "Raggi bordo",
+      "shadows": "Ombre di elevazione"
+    },
+    "inspector": {
+      "title": "Ispettore elementi DOM",
+      "activeElement": "Elemento attivo",
+      "selector": "Selettore",
+      "stableId": "Ancoraggio Stabile",
+      "geometry": "Geometria",
+      "directEdit": "Zero LLM token utilizzati per lo stile manuale"
+    },
+    "critique": {
+      "title": "Critica UI e Governance della Qualità",
+      "score": "Punteggio A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Correggi automaticamente A11y (0 token)",
+      "autoFixSuccess": "Riparazioni matematiche deterministiche applicate senza token LLM",
+      "issues": "Problemi Rilevati",
+      "checklist": "Lista di Controllo per l'Accessibilità"
+    }
   }
 };

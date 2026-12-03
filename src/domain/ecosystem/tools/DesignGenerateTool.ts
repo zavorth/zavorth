@@ -6,6 +6,8 @@ import {
   type DesignGenerationResult,
 } from '../../surface/design/DesignGenerationService.js';
 import { loadDesignReference } from '../../surface/design/DesignReferenceLoader.js';
+import { createStudioLlmProvider } from '../../surface/design/StudioDesignLlmProvider.js';
+import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 
 export class DesignGenerateTool extends BaseTool {
   public readonly name = 'zavorth_design_generate';
@@ -57,7 +59,15 @@ export class DesignGenerateTool extends BaseTool {
 
   public constructor(options?: { service?: DesignGenerationService; llmProvider?: ILlmProvider | null }) {
     super();
-    this.service = options?.service || new DesignGenerationService({ llmProvider: options?.llmProvider });
+    let llmProvider = options?.llmProvider;
+    if (llmProvider === undefined && !options?.service) {
+      try {
+        llmProvider = createStudioLlmProvider(getRuntimeCompositionRoot('tool').getLlmRuntimeService());
+      } catch {
+        llmProvider = null;
+      }
+    }
+    this.service = options?.service || new DesignGenerationService({ llmProvider });
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {

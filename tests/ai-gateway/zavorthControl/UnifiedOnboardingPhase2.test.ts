@@ -421,7 +421,7 @@ describe('Unified Onboarding Phase 2 — Catalog API, i18n, Client & UI', () => 
         expect.objectContaining({ id: 'gpt-4o', name: 'GPT-4o' }),
       );
       expect(catalog.locales.supported).toHaveLength(37);
-      expect(catalog.locales.curated).toEqual(catalog.locales.supported);
+      expect(catalog.locales.catalogBacked).toEqual(catalog.locales.supported);
       expect(catalog.locales.rtl).toEqual(['ar', 'he', 'fa']);
 
       const arRes = await getCatalogRoute(
@@ -476,7 +476,6 @@ describe('Unified Onboarding Phase 2 — Catalog API, i18n, Client & UI', () => 
         const resolvedCopy = getOnboardingCopy(locale);
         expect(resolvedCopy.locale).toBe(locale);
         expect(resolvedCopy.effectiveCopyLocale).toBe(locale);
-        expect(resolvedCopy.isCurated).toBe(true);
         expect(resolvedCopy.isFallbackTranslation).toBe(false);
         expect(Object.keys(resolvedCopy.steps.personalization.fields)).toHaveLength(16);
       }

@@ -92,20 +92,20 @@ async function buildOnDemand(): Promise<{
 
 /**
  * Translate and register the active locale's CLI copy. Returns what
- * happened: curated (the policy-curated locale, AI refused),
+ * happened: source (the English authorial source, AI refused),
  * translated (merged catalog content + new AI strings), unchanged (the
  * locale's catalog already carries non-English copy — AI never touches
  * repository-owned content), or unavailable (no provider).
  */
 export async function primeCliTranslations(locale?: string): Promise<{
   locale: string;
-  status: 'curated' | 'translated' | 'unavailable' | 'unchanged';
+  status: 'source' | 'translated' | 'unavailable' | 'unchanged';
   keys: number;
 }> {
   const i18n = getI18nService();
   const target = (locale || i18n.getLocale()).toLowerCase();
   if (target === DEFAULT_LOCALE) {
-    return { locale: target, status: 'curated', keys: 0 };
+    return { locale: target, status: 'source', keys: 0 };
   }
 
   const english = {

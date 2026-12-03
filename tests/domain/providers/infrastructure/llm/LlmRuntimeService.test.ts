@@ -518,4 +518,34 @@ yield {
     const runtime = new LlmRuntimeService('aigateway');
     expect(runtime.isProviderAvailable('aigateway')).toBe(true);
   });
+
+  it('repairs inline tool JSON/XML into structured toolCalls only for declared tools', async () => {
+    const provider = {
+      chat: jest.fn().mockResolvedValue({
+        content: 'Let me render that.\n<tool_call><name>zavorth_show_widget</name><parameters>{"title": "ROI"}</parameters></tool_call>',
+        toolCalls: [],
+        finishReason: 'stop',
+      }),
+    };
+    jest.spyOn(ProviderFactory, 'create').mockReturnValue(asPartial(provider));
+
+    const runtime = new LlmRuntimeService('openrouter');
+    jest.spyOn(runtime, 'isProviderAvailable').mockReturnValue(true);
+    const result = await runtime.chatDetailed(
+      messages,
+      [
+        {
+          name: 'zavorth_show_widget',
+          description: 'Show widget',
+          parameters: { type: 'object', properties: {} },
+        },
+      ],
+      { providerName: 'openrouter', modelName: 'minimax/minimax-m3.1-flash' },
+    );
+
+    expect(result.response.toolCalls).toHaveLength(1);
+    expect(result.response.toolCalls?.[0]?.name).toBe('zavorth_show_widget');
+    expect(result.response.toolCalls?.[0]?.arguments).toEqual({ title: 'ROI' });
+    expect(result.response.content).toBe('Let me render that.');
+  });
 });

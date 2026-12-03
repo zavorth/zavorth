@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
-import { IconDice, IconSparkles, IconChevronDown, IconArrowLeft } from '@tabler/icons-react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useStore } from '@nanostores/react';
+import { IconDice, IconChevronDown, IconArrowLeft } from '@tabler/icons-react';
 import type { BotSummary, MessageKey } from '@zavorth/ui';
 import {
   ProceduralAvatar,
@@ -9,6 +10,7 @@ import {
   useTranslator,
   type AvatarShapeId,
 } from '@zavorth/ui';
+import { $allAvailableModels, type ModelOption } from '../../../core/providers/ProvidersBus';
 
 export interface BotCreatorViewProps {
   readonly editingBot?: BotSummary | null | undefined;
@@ -24,7 +26,7 @@ export interface SuggestionPreset {
   readonly purposeKey: MessageKey;
   readonly shape: AvatarShapeId;
   readonly color: string;
-  readonly model: string;
+  readonly model?: string | undefined;
 }
 
 const COLOR_PRESETS: readonly { id: string; hex: string; labelKey: MessageKey }[] = [
@@ -54,7 +56,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.inboxHelper.purpose',
     shape: 'squircle',
     color: '#d946ef',
-    model: 'Claude-3.7-Sonnet',
   },
   {
     id: 'trip-planner',
@@ -62,7 +63,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.tripPlanner.purpose',
     shape: 'teardrop',
     color: '#007aff',
-    model: 'GPT-4o',
   },
   {
     id: 'personal-organizer',
@@ -70,7 +70,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.personalOrganizer.purpose',
     shape: 'hexagon',
     color: '#f5a623',
-    model: 'DeepSeek-V4.1-Flash',
   },
   {
     id: 'shopping-scout',
@@ -78,7 +77,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.shoppingScout.purpose',
     shape: 'squircle',
     color: '#34c759',
-    model: 'Gemini-2.0-Flash',
   },
   {
     id: 'code-engineer',
@@ -86,7 +84,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.codeEngineer.purpose',
     shape: 'hexagon',
     color: '#5d67ee',
-    model: 'DeepSeek-V4.1-Flash',
   },
   {
     id: 'researcher',
@@ -94,18 +91,8 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.researcher.purpose',
     shape: 'pebble',
     color: '#f36c21',
-    model: 'Claude-3.7-Sonnet',
   },
 ];
-
-const MODEL_CHOICES = [
-  { id: 'auto', label: 'Default (Inherit workspace model)', badge: 'Auto' },
-  { id: 'Claude-3.7-Sonnet', label: 'Claude 3.7 Sonnet', badge: 'Superior' },
-  { id: 'GPT-4o', label: 'GPT-4o', badge: 'Fast' },
-  { id: 'DeepSeek-V4.1-Flash', label: 'DeepSeek V4.1', badge: 'Efficient' },
-  { id: 'Gemini-2.5-Pro', label: 'Gemini 2.5 Pro', badge: 'General' },
-  { id: 'Gemini-2.0-Flash', label: 'Gemini 2.0 Flash', badge: 'Flash' },
-] as const;
 
 export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
   editingBot,
@@ -116,20 +103,59 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
 }) => {
   const t = useTranslator();
   const toast = useToast();
+  const availableModels = useStore($allAvailableModels);
 
   const isEditing = Boolean(editingBot);
   const [name, setName] = useState(editingBot?.name ?? '');
   const [purpose, setPurpose] = useState(editingBot?.mandate ?? editingBot?.role ?? '');
   const [color, setColor] = useState<string | undefined>(editingBot?.color);
   const [shape, setShape] = useState<AvatarShapeId | undefined>(editingBot?.shape as AvatarShapeId | undefined);
-  const [model, setModel] = useState<string>(editingBot?.modelPreference ?? 'Claude-3.7-Sonnet');
+  const [model, setModel] = useState<string>(editingBot?.modelPreference ?? 'auto');
   const [activeSuggestionId, setActiveSuggestionId] = useState<string | null>(null);
   const [isPopActive, setIsPopActive] = useState(false);
   const [diceNonce, setDiceNonce] = useState(1);
+  const popTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setName(editingBot?.name ?? '');
+    setPurpose(editingBot?.mandate ?? editingBot?.role ?? '');
+    setColor(editingBot?.color);
+    setShape(editingBot?.shape as AvatarShapeId | undefined);
+    setModel(editingBot?.modelPreference ?? 'auto');
+    setActiveSuggestionId(null);
+  }, [editingBot]);
+
+  useEffect(() => {
+    return () => {
+      if (popTimerRef.current) {
+        clearTimeout(popTimerRef.current);
+        popTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const selectableModels = useMemo(() => {
+    const seen = new Set<string>();
+    const list: ModelOption[] = [];
+    for (const m of availableModels) {
+      if (seen.has(m.id)) continue;
+      seen.add(m.id);
+      list.push(m);
+    }
+    return list;
+  }, [availableModels]);
+
+  const hasSelectedModelInList = model === 'auto' || selectableModels.some((m) => m.id === model);
 
   const triggerPop = () => {
+    if (popTimerRef.current) {
+      clearTimeout(popTimerRef.current);
+    }
     setIsPopActive(true);
-    setTimeout(() => setIsPopActive(false), 300);
+    popTimerRef.current = setTimeout(() => {
+      setIsPopActive(false);
+      popTimerRef.current = null;
+    }, 300);
   };
 
   const handleRandomizeName = () => {
@@ -146,7 +172,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
     setPurpose(t(suggestion.purposeKey));
     setShape(suggestion.shape);
     setColor(suggestion.color);
-    setModel(suggestion.model);
+    setModel(suggestion.model ?? 'auto');
     triggerPop();
   };
 
@@ -160,7 +186,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
     triggerPop();
   };
 
-  const displayName = name.trim() || (isEditing ? t('bots.creator.title') : t('bots.creator.title'));
+  const displayName = name.trim() || t('bots.creator.title');
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,8 +221,10 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
     const newBot: BotSummary = {
       id: botId,
       name: name.trim(),
-      role: purpose.trim() || 'Autonomous Assistant',
-      mandate: purpose.trim() || 'Assist with analysis and execution',
+      role: purpose.trim() || t('bots.studio.defaultRole'),
+      mandate:
+        purpose.trim() ||
+        t('bots.creator.defaultMandate'),
       avatar: 'sparkles',
       composition: 'specialist',
       isolationMode: 'direct',
@@ -204,7 +232,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
       modelPreference: model === 'auto' ? undefined : model,
       color,
       shape,
-      group: 'Meus Agentes',
+      group: t('bots.group.myAgents'),
     };
 
     toast.success(t('bots.creator.createdToast'), { description: newBot.name });
@@ -271,7 +299,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                 title={t('bots.creator.autoColor')}
                 className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${
                   color === undefined
-                    ? 'ring-2 ring-offset-2 ring-offset-zv-canvas ring-zv-accent shadow-zv-sm scale-110'
+                    ? 'ring-2 ring-offset-2 ring-offset-zv-canvas ring-zv-primary shadow-zv-sm scale-110'
                     : 'hover:scale-105 opacity-85 hover:opacity-100'
                 }`}
                 style={{
@@ -289,7 +317,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                     title={t(c.labelKey)}
                     className={`w-6 h-6 rounded-full transition-all cursor-pointer ${
                       isSelected
-                        ? 'ring-2 ring-offset-2 ring-offset-zv-canvas ring-zv-accent shadow-zv-sm scale-110'
+                        ? 'ring-2 ring-offset-2 ring-offset-zv-canvas ring-zv-primary shadow-zv-sm scale-110'
                         : 'hover:scale-105 opacity-85 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: c.hex }}
@@ -303,15 +331,18 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
           <div className="flex items-center justify-center gap-1.5 flex-wrap">
             {AVATAR_SHAPE_IDS.map((shapeId) => {
               const isSelected = shape === shapeId;
+              const shapeLabel = t(`bots.avatar.shape.${shapeId}`);
               return (
                 <button
                   key={shapeId}
                   type="button"
                   onClick={() => handleSelectShape(shapeId)}
-                  title={`Forma: ${shapeId}`}
+                  title={shapeLabel}
+                  aria-label={shapeLabel}
+                  aria-pressed={isSelected}
                   className={`w-8 h-8 rounded-lg p-1 flex items-center justify-center transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-zv-accent-soft border-2 border-zv-accent shadow-zv-sm scale-105'
+                      ? 'bg-zv-raised border-2 border-zv-primary shadow-zv-sm scale-105'
                       : 'bg-zv-raised/60 hover:bg-zv-hover border border-zv-line/70'
                   }`}
                 >
@@ -319,7 +350,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                     size={22}
                     name={shapeId}
                     shape={shapeId}
-                    color={color ?? '#8b5cf6'}
+                    color={color ?? '#52525b'}
                     motion="none"
                   />
                 </button>
@@ -329,7 +360,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
 
           {/* Form Fields */}
           <form onSubmit={handleCreate} className="flex flex-col gap-3.5 pt-1">
-            {/* Field: Nome * */}
+            {/* Name */}
             <div className="flex flex-col gap-1">
               <label className="text-[11.5px] font-medium text-zv-secondary">
                 {t('bots.creator.name')} <span className="text-zv-danger-solid">*</span>
@@ -343,7 +374,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                     setActiveSuggestionId(null);
                   }}
                   placeholder={t('bots.creator.namePlaceholder')}
-                  className="w-full h-8 pl-3 pr-8 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-accent text-[12.5px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
+                  className="w-full h-8 pl-3 pr-8 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-strong text-[12.5px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
                   required
                 />
                 <button
@@ -357,7 +388,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
               </div>
             </div>
 
-            {/* Field: Em que este agente deve ajudar? */}
+            {/* Purpose / Mandate */}
             <div className="flex flex-col gap-1">
               <label className="text-[11.5px] font-medium text-zv-secondary">
                 {t('bots.creator.purpose')}
@@ -370,11 +401,11 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                 }}
                 rows={3}
                 placeholder={t('bots.creator.purposePlaceholder')}
-                className="w-full px-3 py-2 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-accent text-[12.5px] text-zv-primary placeholder-zv-muted outline-none transition-colors resize-none leading-relaxed"
+                className="w-full px-3 py-2 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-strong text-[12.5px] text-zv-primary placeholder-zv-muted outline-none transition-colors resize-none leading-relaxed"
               />
             </div>
 
-            {/* Field: Modelo */}
+            {/* Model */}
             <div className="flex flex-col gap-1">
               <label className="text-[11.5px] font-medium text-zv-secondary">
                 {t('bots.creator.model')}
@@ -383,13 +414,21 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                 <select
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  className="w-full h-8 pl-3 pr-8 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-accent text-[12.5px] text-zv-primary outline-none transition-colors appearance-none cursor-pointer"
+                  className="w-full h-8 pl-3 pr-8 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-strong text-[12.5px] text-zv-primary outline-none transition-colors appearance-none cursor-pointer"
                 >
-                  {MODEL_CHOICES.map((m) => (
+                  <option value="auto" className="bg-zv-canvas text-zv-primary">
+                    {t('bots.creator.modelAuto')}
+                  </option>
+                  {selectableModels.map((m) => (
                     <option key={m.id} value={m.id} className="bg-zv-canvas text-zv-primary">
-                      {m.label} ({m.badge})
+                      {m.name} ({m.provider})
                     </option>
                   ))}
+                  {!hasSelectedModelInList && model && (
+                    <option value={model} className="bg-zv-canvas text-zv-primary">
+                      {model}
+                    </option>
+                  )}
                 </select>
                 <IconChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none" />
               </div>
@@ -400,7 +439,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
               <button
                 type="submit"
                 disabled={!name.trim()}
-                className="w-full max-w-[200px] h-9 rounded-xl bg-zv-raised hover:bg-zv-hover active:scale-98 border border-zv-line hover:border-zv-line-accent text-zv-primary text-[13px] font-medium transition-all shadow-zv-sm cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2"
+                className="w-full max-w-[200px] h-9 rounded-xl bg-zv-primary text-zv-canvas hover:opacity-90 active:scale-[0.98] text-[13px] font-medium transition-all shadow-zv-sm cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2"
               >
                 <span>{isEditing ? t('bots.creator.save') : t('bots.creator.create')}</span>
               </button>
@@ -430,8 +469,8 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                     onClick={() => handleSelectSuggestion(s)}
                     className={`p-3.5 rounded-xl flex flex-col gap-2.5 text-left transition-all cursor-pointer group relative ${
                       isSelected
-                        ? 'bg-zv-raised border-2 border-zv-accent/80 shadow-zv-sm ring-2 ring-zv-accent/20'
-                        : 'bg-zv-raised/40 hover:bg-zv-raised/80 border border-zv-line/70 hover:border-zv-accent/50'
+                        ? 'bg-zv-raised border-2 border-zv-primary shadow-zv-sm ring-1 ring-zv-primary/25'
+                        : 'bg-zv-raised/40 hover:bg-zv-raised/80 border border-zv-line/70 hover:border-zv-line-strong'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
@@ -443,12 +482,12 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                           color={s.color}
                           motion="idle"
                         />
-                        <strong className="text-[12.5px] font-semibold text-zv-primary group-hover:text-zv-accent transition-colors truncate">
+                        <strong className="text-[12.5px] font-semibold text-zv-primary transition-colors truncate">
                           {t(s.nameKey)}
                         </strong>
                       </div>
                       <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded-full bg-zv-overlay border border-zv-line text-zv-secondary shrink-0">
-                        {s.model.split('-')[0]}
+                        {s.model ? s.model.split('-')[0] : t('common.auto')}
                       </span>
                     </div>
                     <span className="text-[11.5px] text-zv-muted line-clamp-2 leading-relaxed">

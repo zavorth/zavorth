@@ -17,6 +17,7 @@ import { PrismStateService } from '../../surface/application/services/PrismState
 import { GenerativeUIReliabilityService } from '../../surface/application/services/GenerativeUIReliabilityService.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export interface AstSyntaxCheckResult {
   readonly valid: boolean;
@@ -38,6 +39,18 @@ const WIDGET_RUNTIME_TYPES: ReadonlySet<string> = new Set([
   'mod-custom',
 ]);
 
+/** Declarative native client templates rendered directly by surface React runtimes. */
+const NATIVE_CLIENT_TEMPLATES: ReadonlySet<string> = new Set([
+  'quiz',
+  'ui-tree',
+  'simulator',
+  'slider',
+  'interactive-choice',
+  'single-choice',
+  'multi-choice',
+  'streaming-chart',
+]);
+
 /** Well-known callable template ids advertised to the model. */
 const WIDGET_KNOWN_TEMPLATE_IDS: readonly string[] = [
   'html5-micro',
@@ -45,8 +58,16 @@ const WIDGET_KNOWN_TEMPLATE_IDS: readonly string[] = [
   'canvas-studio',
   'webgl',
   'mod-custom',
+  'ui-tree',
+  'simulator',
+  'slider',
+  'quiz',
+  'interactive-choice',
+  'single-choice',
+  'multi-choice',
   'metric-card',
   'chart-view',
+  'streaming-chart',
   'data-table',
   'interactive-form',
   'timeline-view',
@@ -111,6 +132,15 @@ export interface ShowWidgetToolCapabilities {
 export class ShowWidgetTool extends BaseTool {
   public readonly name = 'zavorth_show_widget';
 
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'surface-ui',
+      requiredTrustLevel: 'read_only',
+      tags: ['prism', 'widget', 'surface-ui'],
+      exposure: 'on-demand',
+    } satisfies ToolDeclarativeMetadata,
+  };
+
   public readonly description =
     'Renders an interactive, sandboxed visual widget inline in the chat or pinned to the dashboard. ' +
     'Supports arbitrary HTML/CSS/JS, WebGL, React-Tailwind, Canvas 2D/3D or structured data reports with bidirectional RPC feedback. ' +
@@ -144,7 +174,7 @@ export class ShowWidgetTool extends BaseTool {
         type: 'string',
         enum: [...WIDGET_KNOWN_TEMPLATE_IDS],
         description:
-          "Widget template. Macro-templates ('metric-card', 'chart-view', 'data-table', 'interactive-form', 'timeline-view', 'map-view') take a JSON 'report' and save 90%+ tokens; custom runtime types ('html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom') take 'widget_code'. Template ids registered at runtime by mods are also accepted.",
+          "Widget template. Macro-templates ('metric-card', 'chart-view', 'data-table', 'interactive-form', 'timeline-view', 'map-view', 'streaming-chart') take a JSON 'report' and save 90%+ tokens; native interaction templates ('ui-tree', 'quiz', 'interactive-choice', 'single-choice', 'multi-choice', 'simulator', 'slider') render directly on the client; custom runtime types ('html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom') take 'widget_code'. Diagrams use 'ui-tree' or a canvas runtime type; there is no separate 'diagram' template. Template ids registered at runtime by mods are also accepted.",
       },
       externalScripts: {
         type: 'array',
@@ -445,11 +475,13 @@ export class ShowWidgetTool extends BaseTool {
     const finalExternalScripts = [...externalScripts];
 
     const isPrismTemplate = Boolean(template && this.templateCatalog.hasTemplate(template));
+    const isNativeClientTemplate = NATIVE_CLIENT_TEMPLATES.has(template);
     const isRuntimeType = WIDGET_RUNTIME_TYPES.has(template);
-    if (!isPrismTemplate && !isRuntimeType) {
+    if (!isPrismTemplate && !isNativeClientTemplate && !isRuntimeType) {
       const available = this.templateCatalog
         .listTemplates()
         .map((entry) => entry.id)
+        .concat(Array.from(NATIVE_CLIENT_TEMPLATES))
         .concat(Array.from(WIDGET_RUNTIME_TYPES))
         .sort();
       return JSON.stringify({
@@ -618,12 +650,14 @@ export class ShowWidgetTool extends BaseTool {
       isMacroTemplate: isPrismTemplate,
     });
 
-    // 3. Return Output Payload to LLM
+    // 3. Return Output Payload to LLM & Surface Hydration
     const result = {
       status: 'success',
       widgetId,
       title,
       template,
+      ...(report ? { report } : {}),
+      ...(widgetCode ? { widgetCode } : {}),
       externalScripts: finalExternalScripts,
       size,
       pin,

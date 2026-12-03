@@ -76,7 +76,7 @@ import type {
 } from '../../channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import { randomUUID } from 'node:crypto';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { PROVIDER_IDS, PROVIDER_LABELS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 type RuntimeRecord = Record<string, unknown>;
 type ComposerCatalogOptions = NonNullable<ConstructorParameters<typeof ComposerCatalogService>[0]>;
@@ -1335,29 +1335,13 @@ private readonly audioTranscription = new AudioTranscriptionService({
       return runtimeProvider;
     }
 
-    switch (normalizeProviderName(config.llmProvider || '')) {
-      case 'aigateway':
-        return 'Zavorth Gateway';
-      case PROVIDER_IDS.gemini:
-        return 'Gemini';
-      case 'deepseek':
-        return 'DeepSeek';
-      case PROVIDER_IDS.openai:
-        return 'OpenAI';
-      case 'minimax':
-        return 'MiniMax';
-      case 'openrouter':
-        return 'OpenRouter';
-      case 'qwen':
-      case 'puter':
-        return 'Qwen';
-      case 'opencode':
-        return 'OpenCode';
-      case 'ollama':
-        return 'Ollama';
-      default:
-        return String(config.llmProvider || '').trim() || 'Provider not provided';
-    }
+    const normalized = normalizeProviderName(config.llmProvider || '');
+    if (normalized === 'aigateway') return 'Zavorth Gateway';
+    if (normalized === 'puter') return 'Qwen';
+    if (normalized === 'opencode') return 'OpenCode';
+    const knownLabel = (PROVIDER_LABELS as Record<string, string>)[normalized];
+    if (knownLabel) return knownLabel;
+    return String(config.llmProvider || '').trim() || 'Provider not provided';
   }
 
   private resolveCurrentModelLabel(): string {

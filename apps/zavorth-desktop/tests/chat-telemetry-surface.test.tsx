@@ -199,7 +199,10 @@ describe('R1 & R2 Real Gateway Session Telemetry, Lifecycle & Composer Undo Scre
     });
     expect(emptyUndoEvent.defaultPrevented).toBe(false);
 
-    const nativeValueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    const nativeValueSetter = Object.getOwnPropertyDescriptor(
+      Object.getPrototypeOf(input),
+      'value',
+    )?.set;
     const typeStep = (nextText: string) => {
       act(() => {
         nativeValueSetter?.call(input, nextText);

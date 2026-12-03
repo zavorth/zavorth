@@ -3,7 +3,99 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Zavorth Workspace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var storedConfig = localStorage.getItem('zavorth.theme.custom');
+          var customConfig = storedConfig ? JSON.parse(storedConfig) : null;
+          var storedMode = customConfig && customConfig.mode
+            ? customConfig.mode
+            : localStorage.getItem('zavorth.theme.mode') || localStorage.getItem('zavorth.theme.boot_color_scheme') || localStorage.getItem('zavorth-boot-color-scheme');
+          var isDark = storedMode === 'dark' || (storedMode !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var resolvedMode = isDark ? 'dark' : 'light';
+
+          function parseHex(hex) {
+            var clean = String(hex || '').replace('#', '');
+            if (clean.length === 3) {
+              return [
+                parseInt(clean[0] + clean[0], 16) || 0,
+                parseInt(clean[1] + clean[1], 16) || 0,
+                parseInt(clean[2] + clean[2], 16) || 0
+              ];
+            }
+            return [
+              parseInt(clean.substring(0, 2), 16) || 0,
+              parseInt(clean.substring(2, 4), 16) || 0,
+              parseInt(clean.substring(4, 6), 16) || 0
+            ];
+          }
+
+          function mixHex(hex1, hex2, weight) {
+            var c1 = parseHex(hex1);
+            var c2 = parseHex(hex2);
+            var w = Math.max(0, Math.min(1, weight));
+            var r = Math.round(c1[0] * (1 - w) + c2[0] * w).toString(16).padStart(2, '0');
+            var g = Math.round(c1[1] * (1 - w) + c2[1] * w).toString(16).padStart(2, '0');
+            var b = Math.round(c1[2] * (1 - w) + c2[2] * w).toString(16).padStart(2, '0');
+            return '#' + r + g + b;
+          }
+
+          root.setAttribute('data-zv-mode', resolvedMode);
+          root.classList.toggle('dark', isDark);
+          if (customConfig && customConfig.preset) {
+            root.setAttribute('data-zv-theme-preset', customConfig.preset);
+          }
+
+          var bg = customConfig && customConfig.background
+            ? customConfig.background
+            : (localStorage.getItem('zavorth.theme.boot_background') || localStorage.getItem('zavorth-boot-background') || (isDark ? '#191918' : '#ffffff'));
+          var fg = customConfig && customConfig.foreground
+            ? customConfig.foreground
+            : (isDark ? '#ecebe8' : '#1f2328');
+
+          if (customConfig && customConfig.preset !== 'custom' && resolvedMode === 'light') {
+            bg = '#ffffff';
+            fg = '#1f2328';
+          }
+
+          var raised = isDark ? mixHex(bg, fg, 0.05) : '#ffffff';
+          var sunken = isDark ? mixHex(bg, '#000000', 0.22) : mixHex(bg, '#000000', 0.035);
+          var borderSubtle = isDark ? mixHex(bg, fg, 0.065) : mixHex(bg, fg, 0.07);
+
+          root.style.backgroundColor = bg;
+          root.style.colorScheme = resolvedMode;
+          root.style.setProperty('color-scheme', resolvedMode);
+          var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+          if (schemeMeta) {
+            schemeMeta.setAttribute('content', resolvedMode);
+          }
+
+          root.style.setProperty('--zv-canvas', bg);
+          root.style.setProperty('--zv-canvas-bg', bg);
+          root.style.setProperty('--zv-raised', raised);
+          root.style.setProperty('--zv-sunken', sunken);
+          root.style.setProperty('--zv-foreground', fg);
+          root.style.setProperty('--zv-alias-surface-canvas', bg);
+          root.style.setProperty('--zv-skin-surface-canvas', bg);
+          root.style.setProperty('--zv-alias-surface-raised', raised);
+          root.style.setProperty('--zv-skin-surface-raised', raised);
+          root.style.setProperty('--zv-alias-surface-sunken', sunken);
+          root.style.setProperty('--zv-skin-surface-sunken', sunken);
+          root.style.setProperty('--zv-alias-border-subtle', borderSubtle);
+          root.style.setProperty('--zv-skin-border-subtle', borderSubtle);
+          root.style.setProperty('--zv-alias-text-primary', fg);
+          root.style.setProperty('--zv-skin-text-primary', fg);
+        } catch {
+          // Keep defaults if localStorage is restricted.
+        }
+      })();
+    </script>
   </head>
   <body class="bg-zv-canvas text-zv-primary antialiased select-none overflow-hidden h-screen w-screen">
     <div id="root" class="h-full w-full"></div>

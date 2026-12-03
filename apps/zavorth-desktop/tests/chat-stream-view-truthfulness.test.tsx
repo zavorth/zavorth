@@ -135,6 +135,31 @@ const approvalFeedbackSession: WorkspaceSession = {
   ],
 };
 
+const delegatedAgentSession: WorkspaceSession = {
+  ...suppliedRecordsSession,
+  messages: [
+    {
+      id: 'delegated-agent-record',
+      role: 'assistant',
+      content: 'The delegated agent is inspecting the regression.',
+      thoughts: 'Delegating the investigation to a specialist.',
+      thinkingDurationMs: 1200,
+      timestamp: 6,
+      toolCalls: [
+        {
+          id: 'delegated-agent-tool',
+          toolName: 'spawn_agent',
+          args: {
+            agent: 'Researcher',
+            task: 'Investigate the regression in the renderer',
+          },
+          status: 'running',
+        },
+      ],
+    },
+  ],
+};
+
 describe('ChatStreamView authoritative runtime records', () => {
   beforeEach(() => {
     sendConversationMessageMock.mockReset();
@@ -183,6 +208,29 @@ describe('ChatStreamView authoritative runtime records', () => {
     expect(renderedText()).toContain('Used inspect_supplied_record');
     expect(renderedText()).toContain('controlled.txt');
     expect(renderedText()).not.toMatch(/duck|higgsfield|simulator/i);
+
+    view.unmount();
+  });
+
+  it('renders delegated tool calls as handoff steps with the target and brief', () => {
+    sessionsStore.set([delegatedAgentSession]);
+    const view = renderNode(
+      <I18nProvider locale="en">
+        <ChatStreamView sessionId="eng-400" />
+      </I18nProvider>,
+    );
+    const renderedText = () => view.container.textContent ?? '';
+
+    const thoughtButton = Array.from(view.container.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Thought for'),
+    );
+    expect(thoughtButton).toBeDefined();
+    act(() => thoughtButton?.click());
+
+    expect(renderedText()).toContain('Handed off');
+    expect(renderedText()).toContain('Researcher');
+    expect(renderedText()).toContain('Investigate the regression in the renderer');
+    expect(renderedText()).not.toContain('Used spawn_agent');
 
     view.unmount();
   });

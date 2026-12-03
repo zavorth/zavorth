@@ -194,7 +194,9 @@
     "cache": "Pamięć podręczna",
     "cacheShort": "Podręczna",
     "memory": "Pamięć",
-    "skills": "Umiejętności"
+    "skills": "Umiejętności",
+    "endpoint": "Punkt końcowy",
+    "expressive": "Wyrazisty"
   },
   "themesPage": {
     "title": "Motywy",
@@ -998,7 +1000,16 @@
     "auto": "Kombinacja automatyczna",
     "autoDesc": "Samonaprawiająca się inteligentna pula routingu (zoptymalizowana pod kątem wydajności)",
     "lkgp": "Tryb LKGP",
-    "lkgpDesc": "Ostatni znany dobry dostawca (przewidywalna odporność)"
+    "lkgpDesc": "Ostatni znany dobry dostawca (przewidywalna odporność)",
+    "contextRelay": "Przekazywanie kontekstu",
+    "contextRelayDesc": "Zachowuje ciągłość sesji za pomocą podsumowań przekazania w przypadku rotacji kont",
+    "contextRelayHandoffThreshold": "Próg przekazania",
+    "contextRelayHandoffThresholdHelp": "Gdy użycie limitu osiągnie ten próg, ZavorthGateway generuje strukturalne podsumowanie przekazania przed wyczerpaniem aktywnego konta.",
+    "contextRelayMaxMessages": "Maks. wiadomości do podsumowania",
+    "contextRelayMaxMessagesHelp": "Ogranicza ilość niedawnej historii podsumowywanej w przekazaniu.",
+    "contextRelaySummaryModel": "Model podsumowania",
+    "contextRelaySummaryModelHelp": "Opcjonalny model zastępczy używany wyłącznie do generowania podsumowania przekazania. Pozostaw puste, aby użyć ponowie aktywnego modelu combo.",
+    "contextRelayProviderNote": "Przekazywanie kontekstu generuje obecnie przekazania dla rotacji kont Codex. Połącz je z wieloma kontami tego samego dostawcy, aby uzyskać najlepszą ciągłość."
   },
   "costs": {
     "title": "Koszty",
@@ -1084,8 +1095,8 @@
     "connectionFailed": "Połączenie nie powiodło się",
     "syncFailed": "Nie udało się zsynchronizować danych w chmurze",
     "cloudflaredTitle": "Szybki tunel Cloudflare",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Utwórz Cloudflare Quick Tunnel dla tego punktu końcowego.",
+    "cloudflaredUrlNotice": "Tworzy tymczasowy Cloudflare Quick Tunnel. Adres URL zmienia się po każdym restarcie.",
     "cloudflaredEnable": "Włącz tunel",
     "cloudflaredInstallAndEnable": "Zainstaluj i włącz",
     "cloudflaredDisable": "Zatrzymaj tunel",
@@ -1098,8 +1109,8 @@
     "cloudflaredStarted": "Tunel Cloudflare został uruchomiony",
     "cloudflaredStopped": "Tunel Cloudflare został zatrzymany",
     "cloudflaredRequestFailed": "Nie udało się zaktualizować tunelu Cloudflare",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Adresy URL Quick Tunnel są tymczasowe i zmieniają się po każdym restarcie.",
+    "cloudflaredUnsupportedNote": "Ta platforma nie jest obsługiwana w instalacjach zarządzanych. Zainstaluj cloudflared ręcznie lub wskaż CLOUDFLARED_BIN na istniejący plik binarny.",
     "cloudflaredIdleNote": "Utwórz tymczasowy szybki tunel Cloudflare dla tego punktu końcowego.",
     "cloudflaredLastError": "Ostatni błąd: {error}",
     "providerModelsTitle": "{provider} — Modele",
@@ -1136,7 +1147,9 @@
     "a2aQuickStartStep2": "Wysyłaj żądania JSON-RPC do `POST /a2a` przy użyciu `message/send` lub `message/stream`.",
     "a2aQuickStartStep3": "Śledź i kontroluj zadania przy użyciu `tasks/get` i `tasks/cancel`.",
     "completionsLegacy": "Zakończenia (starsze wersje)",
-    "completionsLegacyDesc": "Uzupełnienia tekstu starszej wersji OpenAI — akceptują zarówno ciąg znaków podpowiedzi, jak i format tablicy komunikatów"
+    "completionsLegacyDesc": "Uzupełnienia tekstu starszej wersji OpenAI — akceptują zarówno ciąg znaków podpowiedzi, jak i format tablicy komunikatów",
+    "musicGeneration": "Generowanie muzyki",
+    "musicDesc": "Generuj utwory muzyczne i audio przez ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Serwer proxy punktu końcowego",
@@ -1591,9 +1604,9 @@
     "importingModelsProgress": "Importowanie {current} z {total} modeli...",
     "foundModelsStartingImport": "Znaleziono {count} modeli. Rozpoczynam importowanie...",
     "importingModelById": "Importowanie {modelId}...",
-    "importSuccessCount": "Pomyślnie zaimportowano {count, plural, one {# model} other {# models}}!",
+    "importSuccessCount": "Pomyślnie zaimportowano {count, plural, one {# model} few {# modele} many {# modeli} other {# modeli}}!",
     "noNewModelsAddedExisting": "Nie dodano żadnych nowych modeli (wszystkie już istnieją).",
-    "importDoneCount": "✓ Gotowe! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ Gotowe! {count, plural, one {# model zaimportowany.} few {# modele zaimportowane.} many {# modeli zaimportowanych.} other {# modeli zaimportowanych.}}",
     "unexpectedErrorOccurred": "Wystąpił nieoczekiwany błąd",
     "connectionCountLabel": "{count, plural, one {# połączenie} few {# połączenia} many {# połączeń} other {# połączenia}}",
     "messagesPath": "wiadomości",
@@ -1738,7 +1751,16 @@
     "close": "Zamknij",
     "statusDeactivated": "Dezaktywowana (ręczna)",
     "statusBanned": "Zablokowany / Naruszenie piaskownicy",
-    "statusCreditsExhausted": "Niewystarczające saldo / wyczerpany limit"
+    "statusCreditsExhausted": "Niewystarczające saldo / wyczerpany limit",
+    "repairEnv": "Napraw środowisko",
+    "repairEnvWorking": "Naprawianie...",
+    "repairEnvHint": "Przywróć brakujące domyślne ustawienia OAuth do pliku .env bez nadpisywania istniejących wartości.",
+    "repairEnvSuccess": "Przywrócono domyślne ustawienia OAuth",
+    "repairEnvFailed": "Nie udało się naprawić pliku .env",
+    "selectAllModels": "Zaznacz wszystko",
+    "deselectAllModels": "Odznacz wszystko",
+    "modelsActiveCount": "Liczba aktywnych {active}/{total}",
+    "noModelsMatch": "Brak modeli pasujących do \"{filter}\""
   },
   "settings": {
     "title": "Ustawienia",
@@ -1831,8 +1853,8 @@
     "themeDark": "Ciemny",
     "themeSystem": "Systemu",
     "sidebarVisibility": "Ukryj elementy paska bocznego",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Ukryj dowolną pozycję nawigacji w pasku bocznym, aby zmniejszyć bałagan wizualny bez wyłączania funkcji",
+    "sidebarVisibilityHint": "Każda sekcja paska bocznego jest automatycznie ukrywana, gdy wszystkie jej pozycje są ukryte",
     "hideHealthLogs": "Ukryj dzienniki kontroli stanu",
     "hideHealthLogsDesc": "Gdy opcja jest włączona, pomiń komunikaty [HealthCheck] w konsoli serwera",
     "themeAccent": "Kolor motywu",
@@ -2232,7 +2254,13 @@
     "lkgpDesc": "Ostatni znany dobry dostawca (przewidywalna odporność)",
     "maintenance": "Konserwacja",
     "purgeExpiredLogs": "Usuń wygasłe dzienniki",
-    "purgeLogsFailed": "Nie udało się wyczyścić dzienników"
+    "purgeLogsFailed": "Nie udało się wyczyścić dzienników",
+    "contextRelay": "Przekazywanie kontekstu",
+    "contextRelayDesc": "Routing w stylu priorytetowym z automatycznym przekazywaniem kontekstu w przypadku rotacji kont",
+    "contextRelayHandoffThreshold": "Próg przekazania",
+    "contextRelayMaxMessages": "Maks. wiadomości do podsumowania",
+    "contextRelaySummaryModel": "Model podsumowania",
+    "contextRelayProviderNote": "Przekazywanie kontekstu generuje obecnie przekazania dla kont Codex i używa tych wartości jako globalnych domyślnych ustawień dla nowych lub nieskonfigurowanych kombinacji."
   },
   "translator": {
     "title": "Tłumacz",
@@ -2456,7 +2484,7 @@
     "modelsUnderTest": "Modele w fazie testów",
     "searchSuitesPlaceholder": "Wyszukaj apartamenty...",
     "passSuffix": "przejść",
-    "casesCount": "{count, plural, one {# case} other {# przypadki}}",
+    "casesCount": "{count, plural, one {# przypadek} few {# przypadki} many {# przypadków} other {# przypadków}}",
     "runEval": "Uruchom Eval",
     "runningProgress": "Uruchamiam {current}/{total}...",
     "passRate": "wskaźnik zdawalności",
@@ -2658,7 +2686,11 @@
     "waitingForOpenAIAuthorization": "Oczekiwanie na autoryzację OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Oczekiwanie na autoryzację mostka ZavorthBridge...",
     "waitingForQoderAuthorization": "Oczekiwanie na autoryzację Qodera...",
-    "exchangingCodeForTokens": "Wymiana kodu na tokeny..."
+    "exchangingCodeForTokens": "Wymiana kodu na tokeny...",
+    "nodeIncompatibleTitle": "Niezgodna wersja Node.js",
+    "nodeIncompatibleDesc": "Uruchamiasz program Node.js {version}, który nie jest zgodny z Zavorth. Natywny moduł SQLite (better-sqlite3) wymaga programu Node.js w wersji 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Napraw: zainstaluj Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth wymaga Node.js >=18 i <24. Node 22 LTS jest zalecany dla stabilności."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3149,5 +3181,64 @@
     "timeoutDesc": "Maksymalny czas oczekiwania na odpowiedź",
     "networkAccess": "Dostęp do sieci",
     "networkAccessDesc": "Zezwalaj na wychodzące żądania sieciowe"
+  },
+  "studio": {
+    "title": "Interaktywna przestrzeń robocza kanwy",
+    "designMode": {
+      "draft": "Szkic",
+      "review": "Przegląd",
+      "publish": "Opublikuj"
+    },
+    "tabs": {
+      "editor": "Edytor kodu",
+      "markdown": "Markdown na żywo",
+      "diff": "Przeglądarka różnic",
+      "nodemap": "Mapa węzłów 2D",
+      "artifacts": "Artefakty",
+      "logs": "Dzienniki",
+      "variants": "Warianty (3 obok siebie)",
+      "tokens": "Tokeny designu",
+      "inspector": "Inspektor",
+      "critique": "Krytyka UI i A11y"
+    },
+    "viewModes": {
+      "split": "Widok podzielony",
+      "full": "Pełny ekran",
+      "variants3up": "3 warianty obok siebie",
+      "collapsed": "Zwinięty"
+    },
+    "variants": {
+      "selectActive": "Wybierz jako aktywny",
+      "active": "Aktywny",
+      "round": "Runda",
+      "tokens": "Tokeny",
+      "cost": "Koszt"
+    },
+    "tokens": {
+      "title": "Tokeny systemu projektowania",
+      "copyCss": "Skopiuj zmienne CSS",
+      "colors": "Kolory",
+      "typography": "Typografia",
+      "spacing": "Skala odstępów",
+      "radii": "Promienie obramowania",
+      "shadows": "Cienie uniesienia"
+    },
+    "inspector": {
+      "title": "Inspektor elementów DOM",
+      "activeElement": "Aktywny element",
+      "selector": "Selektor",
+      "stableId": "Stabilna kotwica",
+      "geometry": "Geometria",
+      "directEdit": "Zero tokenów LLM użytych do ręcznego stylowania"
+    },
+    "critique": {
+      "title": "Krytyka interfejsu i zarządzenie jakością",
+      "score": "Wynik A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Automatyczna naprawa A11y (0 tokenów)",
+      "autoFixSuccess": "Zastosowano deterministyczne naprawy matematyczne bez tokenów LLM",
+      "issues": "Wykryte problemy",
+      "checklist": "Lista kontrolna dostępności"
+    }
   }
 }

@@ -1,6 +1,8 @@
-import type { TurnTokenomics, ApprovalRequest } from '@zavorth/ui';
+import type { TurnTokenomics, ApprovalRequest, ChatAttachment } from '@zavorth/ui';
+import type { SessionLiveSteps } from './sessionSliceStore';
 
 export type MessageRole = 'user' | 'assistant' | 'system' | 'tool';
+export type MessageDeliveryStatus = 'sending' | 'sent' | 'read' | 'failed';
 
 export interface ToolCallExecution {
   readonly id: string;
@@ -17,11 +19,16 @@ export interface WorkspaceMessage {
   readonly role: MessageRole;
   readonly content: string;
   readonly timestamp: number;
+  readonly deliveryStatus?: MessageDeliveryStatus;
+  readonly retryPrompt?: string;
   readonly thoughts?: string;
   readonly thinkingDurationMs?: number;
   readonly tokenomics?: TurnTokenomics;
   readonly approvalRequest?: ApprovalRequest;
   readonly toolCalls?: readonly ToolCallExecution[];
+  readonly liveSteps?: SessionLiveSteps;
+  readonly attachments?: readonly ChatAttachment[];
+  readonly widgetIds?: readonly string[];
   readonly codeCitations?: readonly {
     readonly filePath: string;
     readonly lineStart?: number;
@@ -57,13 +64,35 @@ export interface WorkspaceProjectWorktree {
   readonly isAgentWorktree?: boolean;
 }
 
+export type SessionEnvironment = 'local' | 'worktree' | 'remote';
+export type SessionSource = 'chat' | 'automation' | 'plugin';
+export type SessionGroupByMode = 'project' | 'repo' | 'environment' | 'status' | 'none';
+export type SessionSortOrder = 'updated' | 'last-prompt' | 'custom';
+export type ProjectSortOrder = 'updated' | 'last-prompt' | 'custom';
+export type SessionEnvironmentFilter = 'all' | 'local' | 'remote';
+
+export interface SidebarFilterState {
+  readonly last7Days: boolean;
+  readonly automationsOnly: boolean;
+  readonly pluginsOnly: boolean;
+  readonly environment: SessionEnvironmentFilter;
+}
+
+export interface SidebarDisplayFlags {
+  readonly showWorktree: boolean;
+  readonly showDecorations: boolean;
+}
+
 export interface WorkspaceProject {
   readonly id: string;
   readonly name: string;
   readonly path: string;
   readonly createdAt: number;
+  readonly repoName?: string;
   readonly branch?: string;
   readonly dirtyCount?: number;
+  readonly diffAdditions?: number;
+  readonly diffDeletions?: number;
   readonly worktrees?: readonly WorkspaceProjectWorktree[];
 }
 
@@ -78,6 +107,19 @@ export interface WorkspaceSession {
   readonly statusIndicator?: 'blue' | 'amber' | 'green' | 'none';
   readonly createdAt: number;
   readonly updatedAt: number;
+  readonly lastPromptAt?: number;
+  readonly cwd?: string;
+  readonly repoName?: string;
+  readonly worktreeBranch?: string;
+  readonly environment?: SessionEnvironment;
+  readonly source?: SessionSource;
+  readonly isArchived?: boolean;
+  readonly parentSessionId?: string;
+  readonly branchKind?: 'side' | 'fork';
+  readonly sideContext?: {
+    readonly sourceSessionTitle: string;
+    readonly selectedText: string;
+  };
   readonly messages: readonly WorkspaceMessage[];
   readonly subagents: readonly SubagentSession[];
   readonly activeTasks: readonly BackgroundTask[];

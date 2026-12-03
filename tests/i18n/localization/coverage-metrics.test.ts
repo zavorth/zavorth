@@ -15,8 +15,8 @@ import { TranslationMemory } from '../../../src/i18n/localization/translation-me
 
 const THRESHOLDS: CoverageThresholds = {
   minEventsPerLocale: 50,
-  curatedLocales: { minCuratedPlusTmPercent: 80 },
-  registryLocales: { minCuratedPlusTmPercent: 0 },
+  catalogBackedLocales: { minCatalogPlusTmPercent: 80 },
+  undeclaredLocales: { minCatalogPlusTmPercent: 0 },
 };
 
 function makeTempDir(prefix: string): string {
@@ -40,50 +40,50 @@ describe('TranslationCoverageCollector', () => {
 
   it('computes per-source percentages over the catalog bucket', () => {
     const collector = new TranslationCoverageCollector({ storagePath: storagePath('a.json') });
-    for (let i = 0; i < 90; i += 1) collector.record('en', 'curated-served');
+    for (let i = 0; i < 90; i += 1) collector.record('en', 'catalog-served');
     for (let i = 0; i < 10; i += 1) collector.record('en', 'ai-validated');
 
     const snap = collector.getSnapshot().en;
     expect(snap?.catalogEvents).toBe(100);
-    expect(snap?.curatedPercent).toBe(90);
+    expect(snap?.catalogPercent).toBe(90);
     expect(snap?.aiPercent).toBe(10);
-    expect(snap?.curatedPlusTmPercent).toBe(90);
-    expect(snap?.curatedLocale).toBe(true);
-    expect(snap?.byKind['curated-served']).toBe(90);
+    expect(snap?.catalogPlusTmPercent).toBe(90);
+    expect(snap?.catalogBackedLocale).toBe(true);
+    expect(snap?.byKind['catalog-served']).toBe(90);
   });
 
   it('keeps the dynamic bucket out of catalog percentages', () => {
     const collector = new TranslationCoverageCollector({ storagePath: storagePath('b.json') });
-    collector.record('en', 'curated-served');
+    collector.record('en', 'catalog-served');
     for (let i = 0; i < 25; i += 1) collector.record('en', 'ai-validated', 'dynamic');
 
     const snap = collector.getSnapshot().en;
     expect(snap?.catalogEvents).toBe(1);
     expect(snap?.dynamicEvents).toBe(25);
-    expect(snap?.curatedPlusTmPercent).toBe(100);
+    expect(snap?.catalogPlusTmPercent).toBe(100);
     expect(snap?.dynamicByKind['ai-validated']).toBe(25);
   });
 
   it('enforces product thresholds and blocks violations', () => {
     const healthy = new TranslationCoverageCollector({ storagePath: storagePath('c.json') });
-    for (let i = 0; i < 90; i += 1) healthy.record('en', 'curated-served');
+    for (let i = 0; i < 90; i += 1) healthy.record('en', 'catalog-served');
     for (let i = 0; i < 10; i += 1) healthy.record('en', 'ai-validated');
     const healthyEvaluation = healthy.evaluate(THRESHOLDS).find((item) => item.locale === 'en');
     expect(healthyEvaluation?.applies).toBe(true);
     expect(healthyEvaluation?.ok).toBe(true);
 
     const violating = new TranslationCoverageCollector({ storagePath: storagePath('d.json') });
-    for (let i = 0; i < 30; i += 1) violating.record('en', 'curated-served');
+    for (let i = 0; i < 30; i += 1) violating.record('en', 'catalog-served');
     for (let i = 0; i < 70; i += 1) violating.record('en', 'ai-validated');
     const violatingEvaluation = violating.evaluate(THRESHOLDS).find((item) => item.locale === 'en');
     expect(violatingEvaluation?.applies).toBe(true);
-    expect(violatingEvaluation?.curatedPlusTmPercent).toBe(30);
+    expect(violatingEvaluation?.catalogPlusTmPercent).toBe(30);
     expect(violatingEvaluation?.ok).toBe(false);
   });
 
   it('skips enforcement below the minimum event count and for empty data', () => {
     const sparse = new TranslationCoverageCollector({ storagePath: storagePath('e.json') });
-    for (let i = 0; i < 10; i += 1) sparse.record('en', 'curated-served');
+    for (let i = 0; i < 10; i += 1) sparse.record('en', 'catalog-served');
     const sparseEvaluation = sparse.evaluate(THRESHOLDS).find((item) => item.locale === 'en');
     expect(sparseEvaluation?.applies).toBe(false);
     expect(sparseEvaluation?.ok).toBe(true);
@@ -93,12 +93,12 @@ describe('TranslationCoverageCollector', () => {
     expect(empty.evaluate(THRESHOLDS)).toHaveLength(0);
   });
 
-  it('applies registry thresholds to declared non-product locales', () => {
+  it('applies undeclared thresholds to undeclared locales', () => {
     const collector = new TranslationCoverageCollector({ storagePath: storagePath('g.json') });
-    for (let i = 0; i < 50; i += 1) collector.record('es', 'ai-validated');
-    const evaluation = collector.evaluate(THRESHOLDS).find((item) => item.locale === 'es');
+    for (let i = 0; i < 50; i += 1) collector.record('xx', 'ai-validated');
+    const evaluation = collector.evaluate(THRESHOLDS).find((item) => item.locale === 'xx');
     expect(evaluation?.applies).toBe(true);
-    expect(evaluation?.curatedLocale).toBe(false);
+    expect(evaluation?.catalogBackedLocale).toBe(false);
     expect(evaluation?.ok).toBe(true);
   });
 
@@ -157,7 +157,7 @@ describe('ZavorthOnDemandTranslationService coverage collection', () => {
           const source = JSON.parse(prompt.slice(prompt.indexOf('SOURCE JSON:\n') + 'SOURCE JSON:\n'.length)) as Record<string, string>;
           const translated: Record<string, string> = {};
           for (const [key, value] of Object.entries(source)) {
-            translated[key] = key === 'save' ? 'Guardar' : `es:${value}`;
+            translated[key] = key === 'save' ? 'Guardar' : `xx:${value}`;
           }
           return JSON.stringify(translated);
         },
@@ -177,35 +177,35 @@ describe('ZavorthOnDemandTranslationService coverage collection', () => {
     await service.getOrSynthesizeCatalog('en');
     // Tier 1 strings path refusal: catalog bucket.
     await service.getOrTranslateStrings('en', { 'a.b': 'Hello' });
-    // Registry locale synthesis: ai-validated in the catalog bucket.
-    await service.getOrSynthesizeCatalog('es');
+    // Undeclared locale synthesis: ai-validated in the catalog bucket.
+    await service.getOrSynthesizeCatalog('xx');
     // Dynamic text for a product locale: dynamic bucket.
     await service.translateDynamicText('Zavorth is locked', 'en');
 
     const snapshot = collector.getSnapshot();
-    expect(snapshot.en?.byKind['curated-served']).toBe(1);
+    expect(snapshot.en?.byKind['catalog-served']).toBe(1);
     expect(snapshot.en?.byKind.refused).toBe(1);
     expect(snapshot.en?.dynamicByKind['ai-validated']).toBe(1);
     expect(snapshot.en?.dynamicEvents).toBe(1);
     expect(snapshot.en?.catalogEvents).toBe(2);
-    expect(snapshot.es?.byKind['ai-validated']).toBe(1);
+    expect(snapshot.xx?.byKind['ai-validated']).toBe(1);
   });
 
   it('accumulates coverage across service instances sharing the collector path', async () => {
     const collector = new TranslationCoverageCollector({ storagePath: coveragePath });
-    await makeService(collector, path.join(storageDir, 'b1')).getOrSynthesizeCatalog('es');
+    await makeService(collector, path.join(storageDir, 'b1')).getOrSynthesizeCatalog('xx');
     await makeService(
       new TranslationCoverageCollector({ storagePath: coveragePath }),
       path.join(storageDir, 'b2'),
-    ).getOrSynthesizeCatalog('es');
+    ).getOrSynthesizeCatalog('xx');
 
     const snapshot = new TranslationCoverageCollector({ storagePath: coveragePath }).getSnapshot();
-    expect(snapshot.es?.byKind['ai-validated']).toBe(2);
+    expect(snapshot.xx?.byKind['ai-validated']).toBe(2);
   });
 
   it('records nothing when no collector is provided', async () => {
     const service = makeService(undefined, path.join(storageDir, 'c'));
-    const catalog = await service.getOrSynthesizeCatalog('es');
+    const catalog = await service.getOrSynthesizeCatalog('xx');
     expect(catalog.common.save).toBe('Guardar');
     expect(fs.existsSync(coveragePath)).toBe(false);
   });

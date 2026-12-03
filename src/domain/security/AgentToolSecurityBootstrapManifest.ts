@@ -174,6 +174,8 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'ConsensusWithFallback', toolName: 'consensus_with_fallback' },
   { className: 'ConsensusWithFallbackTool', toolName: 'consensus_with_fallback' },
   { className: 'BrowserCdpSupervisorTool', toolName: 'browser_cdp_control' },
+  { className: 'BrowserRuntimeTool', toolName: 'browser_runtime' },
+  { className: 'MeetingControlTool', toolName: 'meeting' },
   { className: 'McpOAuthManagerTool', toolName: 'mcp_oauth_manager' },
   { className: 'RbacEngine', toolName: 'rbac_engine' },
   { className: 'AbacEngine', toolName: 'abac_engine' },
@@ -220,4 +222,7 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'SandboxServeTool', toolName: 'zavorth_sandbox_serve' },
   { className: 'WebCaptureTool', toolName: 'zavorth_web_capture' },
   { className: 'ShowWidgetTool', toolName: 'zavorth_show_widget' },
+  { className: 'BotManageTool', toolName: 'bot_manage' },
+  { className: 'UpdateStepsTool', toolName: 'update_steps' },
+  { className: 'ProviderAuthorTool', toolName: 'provider_author' },
 ] as const;

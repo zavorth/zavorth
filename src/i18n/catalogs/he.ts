@@ -523,7 +523,7 @@ export const he: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "הרץ `zavorth backup create` ליצירת תמונת מצב.",
-      "channelsHint": "הרץ `zavorth channels <שם> pair` לצימוד ערוץ.",
+      "channelsHint": "הרץ `zavorth channels <name> pair` לצימוד ערוץ.",
       "channelsStatus": "מלאי הערוצים מסופק דרך הנתיב המקומי `zavorth channels`.",
       "chatHint": "הרץ `zavorth chat` להפעלת ממשק הצ'אט בטרמינל.",
       "chatStatus": "הפעלת הצ'אט האינטראקטיבי מתבצעת על ידי סביבת הרצת הסוכן.",
@@ -533,7 +533,7 @@ export const he: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "יצירת התיעוד מתבצעת על ידי שירות docs.",
       "doctorHint": "הרץ `zavorth doctor` לבדיקות בריאות, רשת ומסד נתונים.",
       "doctorStatus": "האבחון המלא מסופק דרך הנתיב המקומי `zavorth doctor`.",
-      "helpHint": "הרץ `zavorth <פקודה>` או לחץ / בתוך הצ'אט.",
+      "helpHint": "הרץ `zavorth <command>` או לחץ / בתוך הצ'אט.",
       "installHint": "הרץ `zavorth install plugins` או `zavorth install skills` לניהול תוספים.",
       "memoryHint": "חיפוש ובחינה בזיכרון מתבצעים על ידי שירות mnemos.",
       "networkHint": "צמתי רשת, לוויינים ו-DNS נבחנים כאן.",

@@ -9,6 +9,17 @@
 
 export const VOICE_DICTATION_CONTRACT_VERSION = 'voice-dictation/v1' as const;
 
+/**
+ * The operator whose voice grants the island reads.
+ *
+ * The consent is per capability **and per operator**: the desktop and the CLI
+ * are different actors of the same machine, and a grant given to one is never
+ * a grant to the other. The voice island is the desktop's surface, so this is
+ * the identity the desktop and the voice meta-tool share — one string, one
+ * namespace, one grant.
+ */
+export const VOICE_DICTATION_OPERATOR_ID = 'desktop-operator' as const;
+
 /** Consent scopes, each one authorizing a distinct capability. */
 export const VOICE_DICTATION_CONSENT_SCOPES = [
   'voice-capture-local',
@@ -126,6 +137,54 @@ export type VoiceDictationContextPort = {
 export type VoiceDictationWriteOutcome = 'written' | 'copied' | 'skipped';
 
 export type VoiceDictationDestination = 'external-app' | 'clipboard' | null;
+
+/** What the operator granted, capability by capability. */
+export type VoiceDictationCapabilityReadiness = {
+  readonly scope: VoiceDictationConsentScope;
+  readonly status: 'accepted' | 'pending' | 'revoked';
+  readonly updatedAt: string | null;
+};
+
+/** The truth about the recognizer this machine chose to listen with. */
+export type VoiceDictationRecognitionReadiness = {
+  /** Whether a recognizer was chosen at all. */
+  readonly configured: boolean;
+  /** Where the choice came from: the preference, the environment, or nothing. */
+  readonly source: 'preference' | 'env_explicit' | 'legacy_cascade' | null;
+  readonly providers: readonly string[];
+  readonly model: string | null;
+  readonly language: string;
+  /** Why no recognizer was chosen. */
+  readonly reason: string | null;
+  /** The truth about the local recognizer on this machine. */
+  readonly local: {
+    readonly ready: boolean;
+    readonly binaryPath: string | null;
+    readonly modelPath: string;
+    readonly reason: string | null;
+  };
+};
+
+/**
+ * The whole truth about the dictation on this machine, read at once.
+ *
+ * The shape lives in the contract because every surface that answers "what
+ * can the voice do here?" answers with it — the doctor, the CLI and the voice
+ * meta-tool — and the shape must not drift between them.
+ */
+export type VoiceDictationReadiness = {
+  readonly operator: string;
+  readonly capabilities: readonly VoiceDictationCapabilityReadiness[];
+  readonly recognition: VoiceDictationRecognitionReadiness;
+  readonly receipts: {
+    readonly path: string;
+    readonly count: number;
+  };
+  readonly paste: {
+    readonly supported: boolean;
+    readonly strategy: string;
+  };
+};
 
 /**
  * The receipt is the only artifact that survives a dictation: it proves the

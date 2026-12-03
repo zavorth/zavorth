@@ -1,9 +1,11 @@
-import { app, BrowserWindow, globalShortcut, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { registerSystemBridge } from './bridge/SystemBridge.js';
+import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
 import { handleExternalWindowOpen } from './bridge/SystemFileBridge.js';
+import { IPC_CHANNELS } from './bridge/IpcContracts.js';
 import { registerLocalizationBridge } from './bridge/LocalizationBridge.js';
+import { initializeGatewayIpcBridge } from './bridge/gateway/GatewayIpcBridge.js';
 import { registerSecretsVaultHandlers } from './bridge/SecretsVaultBridge.js';
 import { registerFindInPageHandlers, registerFindInPageWindow } from './find-in-page.js';
 import { registerSurfaceWindowHandlers } from './surfaces/SurfaceWindowManager.js';
@@ -35,6 +37,7 @@ let mainWindow: BrowserWindow | null = null;
 let petOverlayWindow: BrowserWindow | null = null;
 let cleanupBridge: (() => void) | null = null;
 let cleanupLocalizationBridge: (() => void) | null = null;
+let cleanupGatewayIpc: (() => void) | null = null;
 let cleanupFindInPage: (() => void) | null = null;
 let cleanupSurfaces: (() => void) | null = null;
 let cleanupIslandIpc: (() => void) | null = null;
@@ -55,6 +58,21 @@ const isDev =
   (process.env.NODE_ENV === 'development' || !app.isPackaged);
 const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
 
+function cleanupRegisteredBridges(): void {
+  if (cleanupBridge) {
+    cleanupBridge();
+    cleanupBridge = null;
+  }
+  if (cleanupLocalizationBridge) {
+    cleanupLocalizationBridge();
+    cleanupLocalizationBridge = null;
+  }
+  if (cleanupGatewayIpc) {
+    cleanupGatewayIpc();
+    cleanupGatewayIpc = null;
+  }
+}
+
 function registerSurfaceUrlLoader(
   win: BrowserWindow,
   distHtmlPath: string,
@@ -70,6 +88,8 @@ function registerSurfaceUrlLoader(
 }
 
 async function createMainWindow(): Promise<BrowserWindow> {
+  cleanupRegisteredBridges();
+
   const preloadPath = path.join(__dirname, 'preload.cjs');
   const distHtmlPath = path.join(__dirname, '../dist/index.html');
 
@@ -92,6 +112,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      webviewTag: true,
     },
     show: false,
   });
@@ -110,7 +131,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
 
   const onQuickEntrySubmit = (_event: Electron.IpcMainEvent, payload: unknown) => {
     if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
-      window.webContents.send('zavorth:quick-entry:submit', payload);
+      window.webContents.send(IPC_CHANNELS.QUICK_ENTRY_SUBMIT, payload);
     }
     surfaceHandlers.manager.hideSurface('surface-quick-entry');
   };
@@ -122,13 +143,13 @@ async function createMainWindow(): Promise<BrowserWindow> {
       quickEntryState: payload,
     });
   };
-  ipcMain.on('zavorth:quick-entry:submit', onQuickEntrySubmit);
-  ipcMain.on('zavorth:quick-entry:dismiss', onQuickEntryDismiss);
-  ipcMain.on('zavorth:quick-entry:state', onQuickEntryState);
+  ipcMain.on(IPC_CHANNELS.QUICK_ENTRY_SUBMIT, onQuickEntrySubmit);
+  ipcMain.on(IPC_CHANNELS.QUICK_ENTRY_DISMISS, onQuickEntryDismiss);
+  ipcMain.on(IPC_CHANNELS.QUICK_ENTRY_STATE, onQuickEntryState);
   cleanupQuickEntryRelay = () => {
-    ipcMain.removeListener('zavorth:quick-entry:submit', onQuickEntrySubmit);
-    ipcMain.removeListener('zavorth:quick-entry:dismiss', onQuickEntryDismiss);
-    ipcMain.removeListener('zavorth:quick-entry:state', onQuickEntryState);
+    ipcMain.removeListener(IPC_CHANNELS.QUICK_ENTRY_SUBMIT, onQuickEntrySubmit);
+    ipcMain.removeListener(IPC_CHANNELS.QUICK_ENTRY_DISMISS, onQuickEntryDismiss);
+    ipcMain.removeListener(IPC_CHANNELS.QUICK_ENTRY_STATE, onQuickEntryState);
   };
 
   cleanupBridge = registerSystemBridge(window, process.cwd(), {
@@ -137,6 +158,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
     },
   });
   cleanupLocalizationBridge = registerLocalizationBridge();
+  cleanupGatewayIpc = initializeGatewayIpcBridge(window);
 
   islandController = createIslandWindowController({
     isDev,
@@ -163,7 +185,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
     onCaptureScreen: () => screenCapturer.captureActiveDisplay(),
     onDispatchPrompt: async (prompt, attachmentIds) => {
       if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
-        window.webContents.send('zavorth:companion:action', { prompt, attachmentIds });
+        window.webContents.send(IPC_CHANNELS.COMPANION_ACTION, { prompt, attachmentIds });
         return { ok: true };
       }
       return { ok: false, error: 'Main window unavailable' };
@@ -253,11 +275,11 @@ async function createMainWindow(): Promise<BrowserWindow> {
   const onWakeSet = (_event: Electron.IpcMainEvent, nextState: unknown) => {
     wakeIndicatorController?.setState(nextState);
   };
-  ipcMain.handle('zavorth:wake-indicator:get', onWakeGet);
-  ipcMain.on('zavorth:wake-indicator:set', onWakeSet);
+  ipcMain.handle(IPC_CHANNELS.WAKE_INDICATOR_GET, onWakeGet);
+  ipcMain.on(IPC_CHANNELS.WAKE_INDICATOR_SET, onWakeSet);
   cleanupWakeIndicatorIpc = () => {
-    ipcMain.removeHandler('zavorth:wake-indicator:get');
-    ipcMain.removeListener('zavorth:wake-indicator:set', onWakeSet);
+    ipcMain.removeHandler(IPC_CHANNELS.WAKE_INDICATOR_GET);
+    ipcMain.removeListener(IPC_CHANNELS.WAKE_INDICATOR_SET, onWakeSet);
   };
 
   registerFindInPageWindow(window);
@@ -265,6 +287,22 @@ async function createMainWindow(): Promise<BrowserWindow> {
   window.once('ready-to-show', () => {
     window.show();
     islandController?.open();
+  });
+
+  window.on('close', (event) => {
+    const guard = getWindowCloseGuardState(window);
+    if (!guard.hasActiveTasks || !guard.confirmOnClose) return;
+
+    const choice = dialog.showMessageBoxSync(window, {
+      type: 'warning',
+      buttons: ['Keep Running', 'Quit'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Active Tasks Running',
+      message: 'Tasks are still running in Zavorth.',
+      detail: 'Closing the window will interrupt active background tasks. Are you sure you want to quit?',
+    });
+    if (choice === 0) event.preventDefault();
   });
 
   window.on('closed', () => {
@@ -282,9 +320,10 @@ async function createMainWindow(): Promise<BrowserWindow> {
   if (isDev) {
     try {
       await window.loadURL(devServerUrl);
-    } catch {
+    } catch (error: unknown) {
+      console.warn('[main] Initial development-server load failed; retrying:', error);
       setTimeout(() => {
-        void window.loadURL(devServerUrl);
+        if (!window.isDestroyed()) void window.loadURL(devServerUrl);
       }, 1000);
     }
   } else {
@@ -299,14 +338,7 @@ function disposeAllResources(): void {
     cleanupConversationBridge();
     cleanupConversationBridge = null;
   }
-  if (cleanupBridge) {
-    cleanupBridge();
-    cleanupBridge = null;
-  }
-  if (cleanupLocalizationBridge) {
-    cleanupLocalizationBridge();
-    cleanupLocalizationBridge = null;
-  }
+  cleanupRegisteredBridges();
   if (cleanupFindInPage) {
     cleanupFindInPage();
     cleanupFindInPage = null;
@@ -377,12 +409,16 @@ app.whenReady().then(async () => {
   });
 });
 
+app.on('before-quit', () => {
+  cleanupRegisteredBridges();
+});
+
 app.on('will-quit', () => {
   disposeAllResources();
   try {
     globalShortcut.unregisterAll();
-  } catch {
-    // Ignore globalShortcut shutdown cleanup errors.
+  } catch (error: unknown) {
+    console.warn('[main] Failed to unregister global shortcuts during shutdown:', error);
   }
 });
 

@@ -326,23 +326,23 @@ describe('ZavorthOnDemandTranslationService placeholder gate', () => {
           const source = JSON.parse(prompt.slice(prompt.indexOf('SOURCE JSON:\n') + 'SOURCE JSON:\n'.length)) as Record<string, string>;
           const translated: Record<string, string> = {};
           for (const [key, value] of Object.entries(source)) {
-            translated[key] = key === 'save' ? 'Spara' : `sv:${value}`;
+            translated[key] = key === 'save' ? 'Spara' : `xx:${value}`;
           }
           return JSON.stringify(translated);
         },
       },
     });
 
-    const catalog = await service.getOrSynthesizeCatalog('sv');
+    const catalog = await service.getOrSynthesizeCatalog('xx');
     expect(catalog.common.save).toBe('Spara');
     const relativeCorruptedPath = corruptedPath!.slice(sectionName.length + 1);
     expect(getLeafAtPath((catalog as unknown as Record<string, unknown>)[sectionName], relativeCorruptedPath)).toBe(
-      `sv:${getLeafAtPath((en as unknown as Record<string, unknown>)[sectionName], relativeCorruptedPath)}`,
+      `xx:${getLeafAtPath((en as unknown as Record<string, unknown>)[sectionName], relativeCorruptedPath)}`,
     );
     expect(calls.count).toBeGreaterThan(0);
 
     const persisted = JSON.parse(
-      fs.readFileSync(path.join(storageDir, `sv.${sectionName}.json`), 'utf8'),
+      fs.readFileSync(path.join(storageDir, `xx.${sectionName}.json`), 'utf8'),
     ) as { schema?: number };
     expect(persisted.schema).toBe(2);
   });

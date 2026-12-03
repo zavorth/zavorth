@@ -3,6 +3,7 @@ import { PrismTemplateCatalog } from '../../infrastructure/templates/PrismTempla
 import { isRichAppSurface } from '../surface-affordance/SurfaceCapabilityPredicates.js';
 import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js';
 import { resolveSurfaceAnimationCapability } from '../surface-affordance/animationCapability.js';
+import { isPrismUiEnabled } from './SurfacePreferencesStore.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type DegradationKind = 'inline' | 'ascii_text' | 'image_preview' | 'concise_text';
@@ -60,6 +61,9 @@ export class PrismUIChannelDegradationService {
    * future — is answered by what it declares it can do.
    */
   public supportsInteractive(channel: string): boolean {
+    if (!isPrismUiEnabled()) {
+      return false;
+    }
     const profile = resolveSurfaceProfileForChannel(channel);
     return isRichAppSurface(profile);
   }

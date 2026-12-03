@@ -42,6 +42,9 @@ export function initializePluginOsRuntime(
       channelAdapters: pluginOsWireAdapters.channelAdapters,
       memoryBackends: pluginOsWireAdapters.memoryBackends,
       providers: pluginOsWireAdapters.providers,
+      meetingAdapters: pluginOsWireAdapters.meetingAdapters,
+      browserProviders: pluginOsWireAdapters.browserProviders,
+      realtimeProviders: pluginOsWireAdapters.realtimeProviders,
     },
   });
 
@@ -94,6 +97,9 @@ export function initializePluginOsRuntime(
           channelAdapters: pluginOsWireAdapters.channelAdapters,
           memoryBackends: pluginOsWireAdapters.memoryBackends,
           providers: pluginOsWireAdapters.providers,
+          meetingAdapters: pluginOsWireAdapters.meetingAdapters,
+          browserProviders: pluginOsWireAdapters.browserProviders,
+          realtimeProviders: pluginOsWireAdapters.realtimeProviders,
         },
       })
       .then((snap: { summary?: { loaded?: number; wired?: number } }) => {
@@ -103,7 +109,7 @@ export function initializePluginOsRuntime(
           const adapterSnap = pluginOsWireAdapters.snapshot();
           if (!toolRuntimeDisposed) {
             logger.info(
-              `[BOOT] plugin-os-adapters channels=${adapterSnap.channels.length} memory=${adapterSnap.memoryBackends.length} providers=${adapterSnap.providers.length}`,
+              `[BOOT] plugin-os-adapters channels=${adapterSnap.channels.length} memory=${adapterSnap.memoryBackends.length} providers=${adapterSnap.providers.length} meetings=${adapterSnap.meetingAdapters.length} browsers=${adapterSnap.browserProviders.length} realtime=${adapterSnap.realtimeVoiceProviders.length + adapterSnap.transcriptionProviders.length + adapterSnap.ttsProviders.length}`,
             );
           }
         } catch {

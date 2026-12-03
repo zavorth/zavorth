@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   CommandPalette,
@@ -11,13 +11,21 @@ import { CodexView } from '@/app/codex';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
 import { OnboardingSurface } from '@/presentation/zones/onboarding/OnboardingSurface';
 import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
+import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
+import { SwarmRoomsView } from '@/presentation/zones/rooms/SwarmRoomsView';
+import { UsageAndCostsView } from '@/presentation/zones/usage/UsageAndCostsView';
+import { ArtifactsLibraryView } from '@/presentation/zones/artifacts/ArtifactsLibraryView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
+import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
+import { CommandPaletteModal } from './CommandPaletteModal';
 import { Titlebar } from '@/presentation/zones/chrome/Titlebar';
 import { Statusbar } from '@/presentation/zones/chrome/Statusbar';
 import { FindBar } from '@/presentation/zones/chrome/FindBar';
 import { FloatingSurfacesHost } from '@/presentation/surfaces';
+import { $providersList } from '@/core/providers/ProvidersBus';
 import {
   activeSessionIdStore,
+  botSessionsStore,
   createNewSession,
   editingBotStore,
   initRuntimeSync,
@@ -34,6 +42,8 @@ import {
   closeSurface,
   openOnboardingFromLink,
   openSurface,
+  recordSessionNavigation,
+  registerSessionNavigationHandlers,
   type DesktopSurface,
 } from '@/core/shell/SurfaceBus';
 import {
@@ -58,6 +68,13 @@ import {
   startSettingsLocationSync,
 } from '@/core/settings/SettingsBus';
 import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus';
+import {
+  $workspaceLayout,
+  adjustUiScaleAction,
+  resetUiScaleAction,
+  toggleRightPane,
+} from '@/core/workspace/workspaceLayoutStorage';
+import { keybindingsStore, matchesKeybinding } from '@/core/settings/KeybindingsBus';
 import { initDesktopHaptics } from '@/core/motion/HapticsBus';
 import { initDesktopKeybinds } from '@/core/keybinds/DesktopKeybindsBus';
 import {
@@ -68,17 +85,9 @@ import { startDesktopOnboardingAutoOpen } from '@/core/shell/DesktopOnboardingAu
 import { startQuickEntryBridge } from '@/core/surfaces/QuickEntryBridge';
 import { startDesktopShellOutboxRecovery } from '@/core/conversation/DesktopConversationRuntime';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
-import { ContextWindowSync } from '@/core/context/ContextWindowSync';
-import {
-  installIntroRevealBridgeListeners,
-  shouldPlayFirstRunIntro,
-  startIntroReveal,
-} from '@/app/intro-reveal/intro-state';
+import { workspaceConnectionStatusStore } from '@/core/gateway/IWorkspaceGatewayPort';
 
-/**
- * Returns whether the current URL explicitly targets a desktop surface.
- * Settings use `tab`, while the shell surface registry uses `surface`.
- */
+/** Returns whether the current URL explicitly targets a desktop surface. */
 export function hasExplicitDesktopSurfaceDeepLink(search: string): boolean {
   const params = new URLSearchParams(search);
   return (
@@ -105,28 +114,34 @@ export const WorkspaceShell: React.FC = () => {
   const isSidebarOpen = useStore(sidebarOpenStore);
   const sidebarWidth = useStore(sidebarWidthStore);
   const isPaletteOpen = useStore(commandPaletteOpenStore);
+  const [isHoverPeeking, setIsHoverPeeking] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
   const activeSurface = useStore(activeSurfaceStore);
   const editingBot = useStore(editingBotStore);
+  const providersList = useStore($providersList);
+  const workspaceLayout = useStore($workspaceLayout);
+
+  const activeProvidersCount = useMemo(
+    () => providersList.filter((provider) => provider.enabled).length,
+    [providersList],
+  );
 
   useEffect(() => {
-    const initialSearch =
-      typeof window !== 'undefined' ? window.location.search : '';
+    const initialSearch = typeof window !== 'undefined' ? window.location.search : '';
     const stopReasoningPreferenceSync = startReasoningDisplayPreferenceSync();
     const stopTypographyPreferenceSync = startTypographyPreferenceSync();
     initDesktopHaptics();
     initDesktopKeybinds();
-    void initRuntimeSync();
+    let runtimeSyncStarted = false;
+    const stopRuntimeSync = workspaceConnectionStatusStore.subscribe((status) => {
+      if (status !== 'connected' || runtimeSyncStarted) return;
+      runtimeSyncStarted = true;
+      void initRuntimeSync();
+    });
     openSettingsFromLink();
     const stopSettingsLocationSync = startSettingsLocationSync();
     const stopQuickEntryBridge = startQuickEntryBridge();
-    const stopIntroListeners = installIntroRevealBridgeListeners();
-    if (
-      typeof window !== 'undefined' &&
-      window.zavorthDesktop?.introReveal &&
-      shouldPlayFirstRunIntro(hasExplicitDesktopSurfaceDeepLink(initialSearch))
-    ) {
-      startIntroReveal();
-    }
     const stopShellOutboxRecovery = startDesktopShellOutboxRecovery(
       () => getRendererGatewayClient() as Parameters<typeof startDesktopShellOutboxRecovery>[0] extends () => infer R ? R : never,
     );
@@ -142,6 +157,7 @@ export const WorkspaceShell: React.FC = () => {
       setSidebarOpen(false);
     }
 
+    // First-run goes straight to onboarding; the Intro film is explicit-only.
     let stopOnboardingAutoOpen: (() => void) | null = null;
     if (
       typeof window !== 'undefined' &&
@@ -156,14 +172,93 @@ export const WorkspaceShell: React.FC = () => {
 
     return () => {
       stopOnboardingAutoOpen?.();
+      stopRuntimeSync();
       stopReasoningPreferenceSync();
       stopTypographyPreferenceSync();
       stopSettingsLocationSync();
       stopQuickEntryBridge();
-      stopIntroListeners();
       stopShellOutboxRecovery();
       offGatewayStatusState?.();
     };
+  }, []);
+
+  // Synchronize session selection changes with SurfaceBus navigation history.
+  useEffect(() => {
+    const unregisterHandlers = registerSessionNavigationHandlers({
+      getSessionId: () => activeSessionIdStore.get(),
+      setSessionId: (sessionId) => {
+        if (!sessionId) {
+          activeSessionIdStore.set('');
+          return;
+        }
+        const sessionExists =
+          sessionsStore.get().some((session) => session.id === sessionId) ||
+          botSessionsStore.get().some((session) => session.id === sessionId);
+        if (sessionExists) {
+          setActiveSession(sessionId);
+        }
+      },
+    });
+
+    const initialSessionId = activeSessionIdStore.get();
+    if (initialSessionId) {
+      recordSessionNavigation(initialSessionId);
+    }
+
+    const unsubscribeSession = activeSessionIdStore.listen((nextSessionId) => {
+      recordSessionNavigation(nextSessionId);
+    });
+
+    return () => {
+      unsubscribeSession();
+      unregisterHandlers();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.zoom = String(workspaceLayout.uiScale);
+    }
+  }, [workspaceLayout.uiScale]);
+
+  // Global shortcuts driven by KeybindingsBus plus UI zoom shortcuts.
+  useEffect(() => {
+    const handleGlobalKeys = (event: KeyboardEvent) => {
+      const bindings = keybindingsStore.get();
+      if (matchesKeybinding(event, bindings.openSettings)) {
+        event.preventDefault();
+        openSettings();
+      } else if (matchesKeybinding(event, bindings.commandPalette)) {
+        event.preventDefault();
+        setIsCommandPaletteOpen((previous) => !previous);
+      } else if (matchesKeybinding(event, bindings.toggleRightPanel)) {
+        event.preventDefault();
+        toggleRightPane();
+      } else if (matchesKeybinding(event, bindings.newSession)) {
+        event.preventDefault();
+        const hasOpenModal =
+          activeSurfaceStore.get() === 'settings' ||
+          (typeof document !== 'undefined' &&
+            document.querySelector('[aria-modal="true"]') !== null);
+        if (hasOpenModal) return;
+        setIsCommandPaletteOpen(false);
+        openSurface('workspace');
+        void createNewSession().catch((error: unknown) => {
+          console.error('[WorkspaceShell] Failed to create new session via shortcut:', error);
+        });
+      } else if ((event.ctrlKey || event.metaKey) && (event.key === '=' || event.key === '+')) {
+        event.preventDefault();
+        adjustUiScaleAction(0.1);
+      } else if ((event.ctrlKey || event.metaKey) && (event.key === '-' || event.key === '_')) {
+        event.preventDefault();
+        adjustUiScaleAction(-0.1);
+      } else if ((event.ctrlKey || event.metaKey) && event.key === '0') {
+        event.preventDefault();
+        resetUiScaleAction();
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeys);
+    return () => window.removeEventListener('keydown', handleGlobalKeys);
   }, []);
 
   const actionHandlers = useMemo(
@@ -197,43 +292,64 @@ export const WorkspaceShell: React.FC = () => {
       },
       'keybinds.openPanel': () => openSettings('shortcuts'),
       'session.new': () => {
+        setIsCommandPaletteOpen(false);
+        openSurface('workspace');
         void createNewSession();
       },
       'session.next': () => {
         const list = sessionsStore.get();
         if (list.length <= 1) return;
-        const idx = list.findIndex((s) => s.id === activeSessionIdStore.get());
-        const next = list[(idx + 1) % list.length];
+        const index = list.findIndex((session) => session.id === activeSessionIdStore.get());
+        const next = list[(index + 1) % list.length];
         if (next) setActiveSession(next.id);
       },
       'session.prev': () => {
         const list = sessionsStore.get();
         if (list.length <= 1) return;
-        const idx = list.findIndex((s) => s.id === activeSessionIdStore.get());
-        const prev = list[(idx - 1 + list.length) % list.length];
-        if (prev) setActiveSession(prev.id);
+        const index = list.findIndex((session) => session.id === activeSessionIdStore.get());
+        const previous = list[(index - 1 + list.length) % list.length];
+        if (previous) setActiveSession(previous.id);
       },
       'appearance.toggleMode': () => {
         if (typeof document === 'undefined') return;
         const current = document.documentElement.getAttribute(ZAVORTH_MODE_ATTRIBUTE);
         document.documentElement.setAttribute(
           ZAVORTH_MODE_ATTRIBUTE,
-          current === 'light' ? 'dark' : 'light'
+          current === 'light' ? 'dark' : 'light',
         );
       },
     }),
-    []
+    [],
   );
 
   useKeybinding(actionHandlers);
 
-  const handleSidebarResizeStart = (e: React.MouseEvent): void => {
-    e.preventDefault();
-    const startX = e.clientX;
+  // Edge hover-peek detection while the pinned sidebar is closed.
+  useEffect(() => {
+    if (isSidebarOpen) {
+      setIsHoverPeeking(false);
+      return;
+    }
+
+    const handlePointerMove = (event: MouseEvent) => {
+      if (event.clientX <= 14) {
+        setIsHoverPeeking(true);
+      } else if (isHoverPeeking && event.clientX > 274) {
+        setIsHoverPeeking(false);
+      }
+    };
+
+    window.addEventListener('mousemove', handlePointerMove);
+    return () => window.removeEventListener('mousemove', handlePointerMove);
+  }, [isSidebarOpen, isHoverPeeking]);
+
+  const handleSidebarResizeStart = (event: React.MouseEvent): void => {
+    event.preventDefault();
+    const startX = event.clientX;
     const startWidth = sidebarWidth;
 
-    const onMouseMove = (moveEvt: MouseEvent): void => {
-      setSidebarWidth(startWidth + (moveEvt.clientX - startX));
+    const onMouseMove = (moveEvent: MouseEvent): void => {
+      setSidebarWidth(startWidth + (moveEvent.clientX - startX));
     };
 
     const onMouseUp = (): void => {
@@ -247,16 +363,43 @@ export const WorkspaceShell: React.FC = () => {
 
   return (
     <div className="flex flex-col h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
-      <ContextWindowSync />
-      {/* Top Native Titlebar (hidden during full-screen onboarding) */}
       {activeSurface !== 'onboarding' && <Titlebar />}
 
-      {/* Middle Shell: Left Sidebar + Main Surface */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
+        {!isSidebarOpen && activeSurface !== 'onboarding' && (
+          <div
+            className="fixed left-0 top-0 bottom-0 w-[14px] z-30 pointer-events-auto cursor-e-resize"
+            onMouseEnter={() => setIsHoverPeeking(true)}
+            data-testid="edge-hover-trigger"
+          />
+        )}
+
+        {!isSidebarOpen && isHoverPeeking && activeSurface !== 'onboarding' && (
+          <div
+            className="fixed left-0 top-0 bottom-0 z-40 shadow-2xl transition-transform duration-200 ease-out bg-zv-canvas"
+            onMouseLeave={() => setIsHoverPeeking(false)}
+            data-testid="hover-peek-sidebar"
+          >
+            <SidebarRail
+              onToggleCollapse={() => {
+                setIsHoverPeeking(false);
+                setSidebarOpen(false);
+              }}
+              onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+            />
+          </div>
+        )}
+
         {isSidebarOpen && activeSurface !== 'onboarding' && (
           <div className="flex h-full shrink-0">
-            <div style={{ width: `${sidebarWidth}px` }} className="h-full flex shrink-0 overflow-hidden">
-              <SidebarRail onToggleCollapse={() => setSidebarOpen(false)} />
+            <div
+              style={{ width: `${sidebarWidth}px` }}
+              className="h-full flex shrink-0 overflow-hidden"
+            >
+              <SidebarRail
+                onToggleCollapse={() => setSidebarOpen(false)}
+                onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+              />
             </div>
             <div
               onMouseDown={handleSidebarResizeStart}
@@ -270,10 +413,14 @@ export const WorkspaceShell: React.FC = () => {
         <main id="workspace-main-content" className="flex-1 flex overflow-hidden min-w-0">
           {activeSurface === 'onboarding' ? (
             <OnboardingSurface onNavigateBack={closeSurface} className="flex-1" />
-          ) : activeSurface === 'marketplace' ? (
+          ) : activeSurface === 'marketplace' || activeSurface === 'capabilities' ? (
             <MarketplaceView
               operations={desktopMarketplaceOperations}
               onNavigateBack={closeSurface}
+              renderProviders={(query) => (
+                <ProvidersSettingsPanel externalSearchQuery={query ?? ''} />
+              )}
+              activeProvidersCount={activeProvidersCount}
               className="flex-1"
             />
           ) : activeSurface === 'bots' ? (
@@ -297,6 +444,14 @@ export const WorkspaceShell: React.FC = () => {
               }}
               className="flex-1"
             />
+          ) : activeSurface === 'scheduled' ? (
+            <ScheduleView onNavigateBack={closeSurface} className="flex-1" />
+          ) : activeSurface === 'usage' ? (
+            <UsageAndCostsView onNavigateBack={closeSurface} className="flex-1" />
+          ) : activeSurface === 'artifacts' ? (
+            <ArtifactsLibraryView onNavigateBack={closeSurface} className="flex-1" />
+          ) : activeSurface === 'rooms' ? (
+            <SwarmRoomsView onNavigateBack={closeSurface} className="flex-1" />
           ) : activeSurface === 'codex' ? (
             <CodexView onNavigateBack={closeSurface} />
           ) : (
@@ -304,26 +459,23 @@ export const WorkspaceShell: React.FC = () => {
           )}
         </main>
 
-        {/* Capture-phase Find-in-Page Bar */}
         <FindBar />
       </div>
 
-      {/* Bottom Statusbar (hidden during full-screen onboarding) */}
       {activeSurface !== 'onboarding' && <Statusbar />}
 
-      {/* Global Command Palette */}
+      <CommandPaletteModal
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onToggleSidebar={() => setSidebarOpen(!sidebarOpenStore.get())}
+      />
+
       <CommandPalette
         isOpen={isPaletteOpen}
         onOpenChange={(open) => commandPaletteOpenStore.set(open)}
       />
 
-      {/* Settings Modal */}
-      <SettingsModal
-        isOpen={activeSurface === 'settings'}
-        onClose={closeSettings}
-      />
-
-      {/* Floating Surfaces Host (§15 F2: Island, HUD, Companion, Quick Entry, Wake Indicator) */}
+      <SettingsModal isOpen={activeSurface === 'settings'} onClose={closeSettings} />
       <FloatingSurfacesHost />
     </div>
   );

@@ -4,6 +4,7 @@ import {
   type SessionSourceAssertion,
 } from "../../../config/sessions/session-source-authority.js";
 import type { ImageContent } from "../../../llm/types.js";
+import type { SessionSystemPromptReport } from "../../../config/sessions/session-system-prompt-report.js";
 import type { createTrajectoryRuntimeRecorder } from "../../../trajectory/runtime.js";
 import { isZavorthSystemUpdateMessage } from "../../internal-runtime-context.js";
 import type { Agent, AgentMessage } from "../../runtime/index.js";
@@ -42,6 +43,7 @@ import type { createChatGPTV2CompactionBoundary } from "./chatgpt-v2-compaction.
 import { wrapStreamFnWithMessageTransform } from "./message-transform-stream-wrapper.js";
 import { isMidTurnPrecheckSignal, type MidTurnPrecheckRequest } from "./midturn-precheck.js";
 import type { RuntimeContextCustomMessage } from "./runtime-context-prompt.js";
+import { recordEmbeddedSystemPromptStage } from "./system-prompt-lineage.js";
 import type { EmbeddedRunAttemptParams } from "./types.js";
 
 type PromptSubmissionSession = {
@@ -105,6 +107,7 @@ export async function submitEmbeddedAttemptPrompt(input: {
   runtimeOnly: boolean;
   setNextUserMessagePersistence?: (mode: NextUserMessagePersistence) => void;
   systemPrompt: string;
+  systemPromptReport?: SessionSystemPromptReport;
   toolResultAggregateMaxChars: number;
   toolResultMaxChars: number;
   toolResultPromptProjectionState: ToolResultPromptProjectionState;
@@ -171,6 +174,15 @@ export async function submitEmbeddedAttemptPrompt(input: {
       };
     };
     activeSession.agent.prepareNextTurnWithContext = prepareNextTurn;
+    const recordSystemPromptDispatch = (requestContext: Parameters<StreamFn>[1]) => {
+      recordEmbeddedSystemPromptStage(input.systemPromptReport, {
+        stage: "dispatch",
+        cacheRegion: "mixed",
+        systemPrompt: requestContext.systemPrompt ?? "",
+        generatedAt: Date.now(),
+        submission: "provider-api",
+      });
+    };
     const persistThenStream: StreamFn = async (model, context, options) =>
       runWithSessionSourceScope(
         input.assertHostActive,
@@ -210,6 +222,7 @@ export async function submitEmbeddedAttemptPrompt(input: {
                   input.prepareRequestTokenPressure?.(compactionContext),
                 );
                 assertRequestCurrent();
+                recordSystemPromptDispatch(compactionContext);
                 return baseStreamFn(compactionModel, compactionContext, compactionOptions);
               },
               model,
@@ -240,6 +253,7 @@ export async function submitEmbeddedAttemptPrompt(input: {
           if (foregroundRequest) {
             projectionRecorder?.markSentToProvider?.();
           }
+          recordSystemPromptDispatch(requestContext);
           const stream = await baseStreamFn(model, requestContext, options);
           return stream;
         },

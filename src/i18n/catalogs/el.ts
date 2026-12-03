@@ -28,7 +28,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "κατάσταση παρόχου",
     "qsHome": "σύντομη κατάσταση και επόμενο βήμα",
     "qsCapabilities": "πλήρης λίστα εντολών",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI κώδικα:",
     "codeShell": "κέλυφος κώδικα (διαδραστικό)",
     "codeVersion": "έκδοση Code TUI",
     "commands": "Εντολές:",
@@ -73,7 +73,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Πίνακας Kanban",
     "automations": "Αυτοματισμοί",
     "analytics": "Αναλυτικά στοιχεία",
-    "title": "Zavorth Desktop"
+    "title": "Zavorth Επιφάνεια Εργασίας"
   },
   "chat": {
     "placeholder": "Ρωτήστε το Zavorth οτιδήποτε ή αναθέστε μια αποστολή προγραμματισμού...",
@@ -83,7 +83,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Δεν υπάρχουν μηνύματα ακόμη. Στείλτε ένα αίτημα για να ξεκινήσετε.",
     "thinking": "Σκέφτομαι...",
     "errorOccurred": "Παρουσιάστηκε σφάλμα κατά τη δημιουργία της απάντησης.",
-    "tokens": "tokens"
+    "tokens": "διακριτικά"
   },
   "channels": {
     "title": "Πύλη Πολλαπλών Καναλιών",
@@ -523,7 +523,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Εκτελέστε `zavorth backup create` για να δημιουργήσετε αντίγραφο ασφαλείας.",
-      "channelsHint": "Εκτελέστε `zavorth channels <όνομα> pair` για να συζεύξετε κανάλι.",
+      "channelsHint": "Εκτελέστε `zavorth channels <name> pair` για να συζεύξετε κανάλι.",
       "channelsStatus": "Η λίστα καναλιών παρέχεται από την εγγενή διαδρομή `zavorth channels`.",
       "chatHint": "Εκτελέστε `zavorth chat` για να ξεκινήσετε τη συνομιλία τερματικού.",
       "chatStatus": "Η διαδραστική συνεδρία συνομιλίας ξεκινά από το περιβάλλον του πράκτορα.",
@@ -533,7 +533,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Η δημιουργία τεκμηρίωσης γίνεται από την υπηρεσία docs.",
       "doctorHint": "Εκτελέστε `zavorth doctor` για ελέγχους υγείας, δικτύου και βάσης δεδομένων.",
       "doctorStatus": "Τα πλήρη διαγνωστικά συστήματος παρέχονται από την εγγενή διαδρομή `zavorth doctor`.",
-      "helpHint": "Εκτελέστε `zavorth <εντολή>` ή πατήστε / μέσα στη συνομιλία.",
+      "helpHint": "Εκτελέστε `zavorth <command>` ή πατήστε / μέσα στη συνομιλία.",
       "installHint": "Εκτελέστε `zavorth install plugins` ή `zavorth install skills` για διαχείριση προσθηκών.",
       "memoryHint": "Η αναζήτηση και επιθεώρηση μνήμης γίνεται από την υπηρεσία mnemos.",
       "networkHint": "Κόμβοι πλέγματος, δορυφόροι και DNS ελέγχονται εδώ.",

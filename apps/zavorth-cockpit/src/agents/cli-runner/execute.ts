@@ -55,6 +55,10 @@ import { cliBackendLog, CLI_BACKEND_LOG_OUTPUT_ENV } from "./log.js";
 import { createClaudeCliModelCallDiagnostics } from "./model-call-diagnostics.js";
 import { composeCliPromptContext } from "./prompt-context.js";
 import { resolveCliNoOutputTimeoutMs, resolveCliRunTimeoutOverrideMs } from "./reliability.js";
+import {
+  resolveCliProcessSystemPromptDelivery,
+  resolveCliSystemPromptDelivery,
+} from "./system-prompt-lineage.js";
 import { recordCliModelCompleted, recordCliTrajectoryEvent } from "./trajectory.js";
 import type { PreparedCliRunContext } from "./types.js";
 
@@ -129,7 +133,13 @@ export async function executePreparedCliRun(
     systemPromptArg &&
     (!useResume || backend.systemPromptWhen === "always" || resendSystemPromptForSoftResume);
   let systemPromptFile: Awaited<ReturnType<typeof writeCliSystemPromptFile>> | undefined;
-  const nodeSystemPrompt = nodePlacement && shouldSendSystemPrompt ? systemPromptArg : undefined;
+  const nodeSystemPrompt = nodePlacement
+    ? resolveCliSystemPromptDelivery({
+        transport: "node",
+        systemPrompt: systemPromptArg,
+        shouldSend: Boolean(shouldSendSystemPrompt),
+      })?.systemPrompt
+    : undefined;
 
   const attemptPrompt = cliSessionIdToUse
     ? params.prompt
@@ -282,6 +292,16 @@ export async function executePreparedCliRun(
         systemPrompt: systemPromptArg,
       });
     }
+    const processSystemPromptDelivery =
+      !nodePlacement && !usePluginOwnedExecution
+        ? resolveCliProcessSystemPromptDelivery({
+            backend,
+            systemPrompt: systemPromptArg,
+            systemPromptFilePath: systemPromptFile?.filePath,
+            useResume,
+            sendSystemPromptOnResume: resendSystemPromptForSoftResume,
+          })
+        : undefined;
     const cliTurnStartedAt = Date.now();
     const restoreSkillEnv =
       params.skillsSnapshot && !params.controlOperation
@@ -512,6 +532,9 @@ export async function executePreparedCliRun(
         diagnostics,
         nodePlacement,
         nodeSystemPrompt,
+        ...(processSystemPromptDelivery
+          ? { systemPromptDelivery: processSystemPromptDelivery }
+          : {}),
         nodeEnv: nodeEnv && Object.keys(nodeEnv).length > 0 ? nodeEnv : undefined,
         nodeClearEnv: nodeClearEnv.length > 0 ? nodeClearEnv : undefined,
         useManagedClaudeLiveSession,

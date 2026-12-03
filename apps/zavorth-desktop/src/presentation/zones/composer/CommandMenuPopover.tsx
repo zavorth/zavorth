@@ -2,8 +2,6 @@ import React from 'react';
 import { useTranslator } from '@zavorth/ui';
 import {
   IconPaperclip,
-  IconShieldCheck,
-  IconDatabase,
   IconDownload,
   IconCrosshair,
   IconPlug,
@@ -20,99 +18,58 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
 }) => {
   const t = useTranslator();
   return (
-    <div className="absolute bottom-full left-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] text-zv-primary select-none">
-      {/* Add Section */}
-      <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
-        {t('action.add')}</div>
-
+    <div
+      data-testid="composer-attach-menu"
+      className="zv-popover-enter absolute bottom-full left-0 mb-2 w-[212px] bg-zv-surface/95 backdrop-blur-xl border border-zv-line/80 rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] text-zv-primary select-none"
+    >
       <button
+        type="button"
         onClick={() => {
           onSelectCommand('file');
           onClose();
         }}
-        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
       >
-        <IconPaperclip size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-        <span className="font-medium text-zv-primary">{t('composer.commandMenu.file')}</span>
-      </button>
-
-      {/* Commands Section */}
-      <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider border-t border-zv-line mt-0.5">
-        {t('composer.commandMenu.commands')}</div>
-
-      <button
-        onClick={() => {
-          onSelectCommand('/permission');
-          onClose();
-        }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
-      >
-        <div className="flex items-center gap-2">
-          <IconShieldCheck size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-          <span className="font-medium text-zv-primary">{t('composer.commandMenu.permission')}</span>
-        </div>
-        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          {t('composer.commandMenu.sandbox')}</span>
+        <IconPaperclip size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.file')}</span>
       </button>
 
       <button
-        onClick={() => {
-          onSelectCommand('/model');
-          onClose();
-        }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
-      >
-        <div className="flex items-center gap-2">
-          <IconDatabase size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-          <span className="font-medium text-zv-primary">{t('composer.commandMenu.model')}</span>
-        </div>
-        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          {t('composer.commandMenu.engine')}</span>
-      </button>
-
-      <button
-        onClick={() => {
-          onSelectCommand('/export');
-          onClose();
-        }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
-      >
-        <div className="flex items-center gap-2">
-          <IconDownload size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-          <span className="font-medium text-zv-primary">{t('composer.commandMenu.export')}</span>
-        </div>
-        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          {t('composer.commandMenu.exportZip')}</span>
-      </button>
-
-      <button
+        type="button"
         onClick={() => {
           onSelectCommand('/preview-select');
           onClose();
         }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
       >
-        <div className="flex items-center gap-2">
-          <IconCrosshair size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-          <span className="font-medium text-zv-primary">preview-select</span>
-        </div>
-        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          {t('composer.commandMenu.attachElement')}</span>
+        <IconCrosshair size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.attachElement')}</span>
       </button>
 
       <button
+        type="button"
         onClick={() => {
           onSelectCommand('/connectors');
           onClose();
         }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
       >
-        <div className="flex items-center gap-2">
-          <IconPlug size={13} className="text-zv-secondary group-hover:text-zv-primary" />
-          <span className="font-medium text-zv-primary">{t('composer.commandMenu.connectors')}</span>
-        </div>
-        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
-          {t('composer.commandMenu.mcpTools')}</span>
+        <IconPlug size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.connectors')}</span>
+      </button>
+
+      <div className="my-0.5 border-t border-zv-line/50" />
+
+      <button
+        type="button"
+        onClick={() => {
+          onSelectCommand('/export');
+          onClose();
+        }}
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
+      >
+        <IconDownload size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.export')}</span>
       </button>
     </div>
   );

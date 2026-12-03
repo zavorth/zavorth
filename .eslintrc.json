@@ -76,6 +76,12 @@
           }
         ]
       }
+    },
+    {
+      "files": ["tests/**/*.ts", "tests/**/*.tsx"],
+      "parserOptions": {
+        "project": null
+      }
     }
   ],
   "ignorePatterns": [

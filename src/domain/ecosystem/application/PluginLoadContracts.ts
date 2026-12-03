@@ -7,6 +7,7 @@ import type {
   ZavorthPluginMemoryBackendBinding,
   ZavorthPluginProviderBinding,
   ZavorthPluginRuntimeHookEvent,
+  ZavorthPluginSpecializedBinding,
 } from '../../../contracts/core/PluginRuntimeContract.js';
 import type { PluginSandboxPolicyService } from '../../governance/application/PluginSandboxPolicyService.js';
 import type { PluginSandbox } from '../plugin-sdk/sandbox.js';
@@ -52,6 +53,7 @@ export type LoadedPluginRuntimeRecord = {
   channels: ZavorthPluginChannelAdapterBinding[];
   memoryBackends: ZavorthPluginMemoryBackendBinding[];
   providers: ZavorthPluginProviderBinding[];
+  specializedBindings: ZavorthPluginSpecializedBinding[];
   /** Enforcement sandbox bound to this plugin's package dir (F6.2). */
   sandbox?: PluginSandbox;
 };

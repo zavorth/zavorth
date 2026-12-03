@@ -23,22 +23,11 @@
     }
   },
   "include": [
-    "electron/bridge/gateway/GatewayIpcBridge.ts",
-    "electron/main.ts",
-    "electron/preload.ts"
+    "electron/**/*.ts"
   ],
   "exclude": [
     "node_modules",
     "dist",
-    "dist-electron",
-    "electron/bridge/gateway/GatewayTransport.ts",
-    "electron/bridge/gateway/GatewayStreamBridge.ts",
-    "electron/bridge/gateway/GatewayTransport.ts",
-    "electron/bridge/gateway/GatewayStreamBridge.ts",
-    "electron/bridge/MarketplaceBridge.ts",
-    "electron/bridge/TerminalBridge.ts",
-    "electron/bridge/SessionDatabase.ts",
-    "**/GatewayTransport.ts",
-    "**/GatewayStreamBridge.ts"
+    "dist-electron"
   ]
 }

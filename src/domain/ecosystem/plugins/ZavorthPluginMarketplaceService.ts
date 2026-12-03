@@ -95,6 +95,43 @@ export class ZavorthPluginMarketplaceService {
     this.scheduleFlush();
   }
 
+  public listPlugins(): MarketplacePlugin[] {
+    return Array.from(this.plugins.values()).map((plugin) => ({ ...plugin }));
+  }
+
+  public registerCustomPlugin(input: {
+    id: string;
+    name: string;
+    description: string;
+    category?: string;
+    author?: string;
+    tags?: string[];
+    config?: Record<string, unknown>;
+  }): MarketplacePlugin {
+    const now = new Date().toISOString();
+    const existing = this.plugins.get(input.id);
+    const record: MarketplacePlugin = {
+      id: input.id,
+      name: input.name,
+      description: input.description,
+      version: existing?.version || '1.0.0',
+      author: input.author || 'Custom',
+      category: input.category || 'custom',
+      tags: Array.isArray(input.tags) ? input.tags : ['custom'],
+      downloads: existing?.downloads ?? 1,
+      rating: existing?.rating ?? 5,
+      reviews: existing?.reviews ?? 0,
+      created_at: existing?.created_at || now,
+      updated_at: now,
+      installed: true,
+      enabled: true,
+      config: { ...(existing?.config || {}), ...(input.config || {}) },
+    };
+    this.plugins.set(record.id, record);
+    this.scheduleFlush();
+    return { ...record };
+  }
+
   public search(query: string, category?: string): string {
     let results = Array.from(this.plugins.values());
     if (category) results = results.filter((p) => p.category === category);

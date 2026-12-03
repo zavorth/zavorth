@@ -59,7 +59,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "error": "Fout",
     "success": "Sukses",
     "none": "Geen",
-    "status": "Status"
+    "status": "Toestand"
   },
   "app": {
     "title": "Zavorth Lessenaar",
@@ -82,7 +82,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Nog geen boodskappe nie. Stuur 'n prompt om te begin.",
     "thinking": "Dink...",
     "errorOccurred": "'n Fout het voorgekom tydens die opwekking van die antwoord.",
-    "stop": "Stop",
+    "stop": "Staak",
     "tokens": "tekens"
   },
   "channels": {
@@ -326,7 +326,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "healthLabel": "Gesondheid",
     "connectedAtLabel": "Gekoppel Op",
     "disconnectServiceHint": "• Ontkoppel 'n diens: `/disconnect <target>`",
-    "statusLabel": "Status",
+    "statusLabel": "Toestand",
     "authLabel": "Magtiging"
   },
   "bot": {
@@ -368,7 +368,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
         "reject": "✗ Verwerp"
       },
       "queueTitle": "Hangende goedkeurings ({count})",
-      "item": "Item #{ordinal} · {subject}"
+      "item": "Punt #{ordinal} · {subject}"
     },
     "selfmod": {
       "apply": {
@@ -523,7 +523,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Voer `zavorth backup create` uit om 'n rugsteun te maak.",
-      "channelsHint": "Voer `zavorth channels <naam> pair` uit om 'n kanaal te koppel.",
+      "channelsHint": "Voer `zavorth channels <name> pair` uit om 'n kanaal te koppel.",
       "channelsStatus": "Die kanaal-inventaris word deur die inheemse `zavorth channels`-roete verskaf.",
       "chatHint": "Voer `zavorth chat` uit om die terminaal-kantroppervlak te begin.",
       "chatStatus": "Die interaktiewe kantsessie word deur die agent-looptyd gelanceer.",
@@ -533,7 +533,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Dokumentasie-generering word deur die docs-diens hanteer.",
       "doctorHint": "Voer `zavorth doctor` uit vir gesondheid-, netwerk- en databasetoetse.",
       "doctorStatus": "Volledige stelsel diagnostiek word deur die inheemse `zavorth doctor`-roete verskaf.",
-      "helpHint": "Voer `zavorth <opdrag` uit of druk / binne die klets.",
+      "helpHint": "Voer `zavorth <command>` uit of druk / binne die klets.",
       "installHint": "Voer `zavorth install plugins` of `zavorth install skills` uit om bykomendhede te bestuur.",
       "memoryHint": "Geheuesoek en -inspeksie word deur die mnemos-diens hanteer.",
       "networkHint": "Maas-nodusse, satelliete en DNS word hier geïnspekteer.",

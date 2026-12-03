@@ -102,7 +102,7 @@ function ensureChecker() {
     "expect(contracts.resolveLocaleTag('français') === 'fr', 'french endonym must resolve');",
     "",
     "// 6. Endonym index health: bijective under the fold, no collisions with",
-    "// registry tags, regional aliases, or hand-curated colloquial keys.",
+    "// registry tags, regional aliases, or hand-maintained colloquial keys.",
     "const fold = (text) => text.trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');",
     "const seenEndonymKeys = new Map();",
     "for (const [locale, endonym] of Object.entries(contracts.LOCALE_ENDONYMS)) {",
@@ -119,10 +119,10 @@ function ensureChecker() {
     "}",
     "expect(normalizeLocale('français') === 'fr', 'the facade detector must resolve endonyms');",
     "const tier = new SafetyTierManager().resolveSafetyTier('brasileiro');",
-    "expect(tier.canonical === 'pt' && tier.curatedLocale === true && tier.tier === 1,",
-    "  'brasileiro must resolve onto canonical pt, a curated Tier 1 locale');",
+    "expect(tier.canonical === 'pt' && tier.catalogBackedLocale === true && tier.tier === 1,",
+    "  'brasileiro must resolve onto canonical pt, a catalog-backed Tier 1 locale');",
     "const americanoTier = new SafetyTierManager().resolveSafetyTier('americano');",
-    "expect(americanoTier.canonical === 'en' && americanoTier.curatedLocale === true && americanoTier.tier === 1, 'americano must reach the Tier 1 en source of truth');",
+    "expect(americanoTier.canonical === 'en' && americanoTier.catalogBackedLocale === true && americanoTier.tier === 1, 'americano must reach the Tier 1 en source');",
     "const prefDir = mkdtempSync(join(tmpdir(), 'zavorth-natural-aliases-'));",
     "try {",
     "  const preferences = new ZavorthUserLocalePreferenceService({ storageDir: prefDir });",
@@ -195,7 +195,7 @@ function main() {
   } else {
     console.log('i18n:natural-aliases-test — colloquial locale names');
     console.log('  scenarios: map health (1:1, registry-owned, no collisions), resolution with case/accent/suffix');
-    console.log('             tolerance, precedence (curated > regional > colloquial), and the entry-point funnels');
+    console.log('             tolerance, precedence (canonical > regional > colloquial), and the entry-point funnels');
     if (failures.length) {
       console.log('\nFailures:');
       for (const failure of failures) console.log(`  - ${failure}`);

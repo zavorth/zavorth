@@ -1,10 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
+import { IconActivity, IconBroadcast, IconFolderOpen, IconPuzzle } from '@tabler/icons-react';
 import {
   UnifiedSidebar,
   useTranslator,
   type SessionSummary,
   type ProjectSummary,
+  type ProjectWorktree,
+  type SessionStatusIndicator,
+  type SessionEnvironment,
+  type SessionSource,
+  type SidebarActiveFilterChip,
 } from '@zavorth/ui';
 import {
   sessionsStore,
@@ -24,6 +30,22 @@ import {
   togglePinSession,
   renameSession,
   deleteSession,
+  archiveSession,
+  unarchiveSession,
+  groupByStore,
+  sortOrderStore,
+  projectSortOrderStore,
+  customSessionOrderStore,
+  customProjectOrderStore,
+  moveSessionInCustomOrder,
+  moveProjectInCustomOrder,
+  sidebarFiltersStore,
+  setSidebarFilters,
+  setEnvironmentFilter,
+  displayFlagsStore,
+  showArchivedOnlyStore,
+  setShowArchivedOnly,
+  archivedSessionIdsStore,
   promptOpenProjectFolder,
   spawnBotSession,
   addBotToSwarm,
@@ -34,38 +56,98 @@ import {
   selectedGroupIdStore,
   pinnedBotIdsStore,
   togglePinBot,
+  spawnBotGroupSession,
   openProjectInTerminal,
   openProjectInExplorer,
   updateActiveWorkspace,
+  streamingSessionIdsStore,
 } from '@/core/session/SessionBus';
+import { workspaceDiffStore } from '@/core/workspace/WorkspaceFilesBus';
+import { $worktreesByCwd } from '@/core/workspace/codingStatusStore';
+import { $channelsStore } from '@/core/channels/ChannelsBus';
+import { getWorkspaceGatewayPort } from '@/core/gateway/IWorkspaceGatewayPort';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import {
   activeSurfaceStore,
   openSurface,
+  canGoBackStore,
+  canGoForwardStore,
+  goBack,
+  goForward,
 } from '@/core/shell/SurfaceBus';
 import { openSettings } from '@/core/settings/SettingsBus';
+import { createGatewayGroup, gatewayGroupsStore, openGroupChatSession, approvalsStore } from '@/core/gateway/GatewayStores';
+import { serverRequestsStore } from '@/core/gateway/serverRequestsStore';
 import {
-  $activeCodexId,
-  $codices,
-  deleteCodex,
-  openCreateCodexView,
-  selectCodex,
-} from '@/store/codex';
-import {
-  activeGroupIdStore,
-  closeChatSession,
-  createGatewayGroup,
-  openGroupChatSession,
-} from '@/core/gateway/GatewayStores';
+  triageFilterStore,
+  setTriageFilter,
+  computeSessionTriageStatus,
+  ackSessionViewed,
+  getTriagePillCounts,
+  unreadSessionIdsStore,
+  type SessionTriageFilter,
+} from '@/core/session/sessionUnreadStore';
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
+import { SidebarConnectionStatus } from './SidebarConnectionStatus';
+import {
+  $workspaceLayout,
+  setLeftSidebarWidthAction,
+  startHorizontalDrag,
+  MIN_SIDEBAR_WIDTH,
+  MAX_SIDEBAR_WIDTH,
+} from '@/core/workspace/workspaceLayoutStorage';
 
 export interface SidebarRailProps {
   readonly onToggleCollapse?: () => void;
+  readonly onOpenCommandPalette?: () => void;
 }
 
-export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) => {
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function extractPathBasename(targetPath?: string): string | undefined {
+  if (!targetPath) return undefined;
+  const trimmed = targetPath.trim();
+  if (!trimmed) return undefined;
+  return trimmed.split(/[\\/]/).filter(Boolean).pop();
+}
+
+function isRemoteGatewayTransport(): boolean {
+  if (typeof window !== 'undefined') {
+    const explicitUrl = (window as unknown as { readonly __ZAVORTH_GATEWAY_URL__?: string })
+      .__ZAVORTH_GATEWAY_URL__;
+    if (explicitUrl) {
+      try {
+        const hostname = new URL(explicitUrl).hostname.toLowerCase();
+        if (hostname && hostname !== '127.0.0.1' && hostname !== 'localhost' && hostname !== '::1') {
+          return true;
+        }
+      } catch {
+        // Ignore invalid gateway URL override
+      }
+    }
+    const protocolHost = window.location?.hostname?.toLowerCase();
+    if (
+      !desktopBridge.isElectron &&
+      getWorkspaceGatewayPort().isLive() &&
+      protocolHost &&
+      protocolHost !== '127.0.0.1' &&
+      protocolHost !== 'localhost' &&
+      protocolHost !== '::1'
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export const SidebarRail: React.FC<SidebarRailProps> = ({
+  onToggleCollapse,
+  onOpenCommandPalette,
+}) => {
   const t = useTranslator();
+  const layout = useStore($workspaceLayout);
   const sessions = useStore(sessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const projects = useStore(projectsStore);
@@ -73,37 +155,83 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const bots = useStore(botsStore);
   const activeTab = useStore(activeSidebarTabStore);
   const activeSurface = useStore(activeSurfaceStore);
+  const canGoBack = useStore(canGoBackStore);
+  const canGoForward = useStore(canGoForwardStore);
   const selectedBotId = useStore(selectedBotIdStore);
   const botGroups = useStore(botGroupsStore);
+  const gatewayGroups = useStore(gatewayGroupsStore);
   const selectedGroupId = useStore(selectedGroupIdStore);
   const pinnedBotIds = useStore(pinnedBotIdsStore);
-  const codices = useStore($codices);
-  const activeCodexId = useStore($activeCodexId);
+
+  // Reactive subscriptions for triage, grouping, sorting, filtering, and decorations
+  const triageFilter = useStore(triageFilterStore);
+  const unreadIds = useStore(unreadSessionIdsStore);
+  const streamingIds = useStore(streamingSessionIdsStore);
+  const serverRequests = useStore(serverRequestsStore);
+  const approvals = useStore(approvalsStore);
+  const groupBy = useStore(groupByStore);
+  const sortOrder = useStore(sortOrderStore);
+  const projectSortOrder = useStore(projectSortOrderStore);
+  const customSessionOrder = useStore(customSessionOrderStore);
+  const customProjectOrder = useStore(customProjectOrderStore);
+  const sidebarFilters = useStore(sidebarFiltersStore);
+  const displayFlags = useStore(displayFlagsStore);
+  const archivedOnly = useStore(showArchivedOnlyStore);
+  const archivedIds = useStore(archivedSessionIdsStore);
+  const workspaceDiff = useStore(workspaceDiffStore);
+  const worktreesByCwd = useStore($worktreesByCwd);
+  const channels = useStore($channelsStore);
 
   const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
   const [contextMenuTop, setContextMenuTop] = useState(200);
   const [isForgeModalOpen, setIsForgeModalOpen] = useState(false);
   const [displayOptionsTrigger, setDisplayOptionsTrigger] = useState<HTMLButtonElement | null>(null);
+  const [isDraggingWidth, setIsDraggingWidth] = useState(false);
+  const asideRef = useRef<HTMLElement | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
 
-  const openGroupRoom = (groupId: string): void => {
-    const group = (botGroups ?? []).find((candidate) => candidate.id === groupId);
-    if (!group) return;
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+    };
+  }, []);
 
-    selectedGroupIdStore.set(group.id);
-    selectedBotIdStore.set(null);
-    openSurface('workspace');
-
-    // The room id is the group id. Member session ids are passed separately so
-    // no member can accidentally become the room's identity.
-    if (activeGroupIdStore.get() !== group.id) {
-      openGroupChatSession(group.id, group.memberIds);
-    }
-    activeSessionIdStore.set(group.id);
+  const handleSidebarResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    dragCleanupRef.current?.();
+    setIsDraggingWidth(true);
+    const startW = asideRef.current?.getBoundingClientRect().width ?? layout.leftSidebarWidth;
+    const maxAllowed =
+      typeof window !== 'undefined'
+        ? Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, window.innerWidth - 340))
+        : MAX_SIDEBAR_WIDTH;
+    dragCleanupRef.current = startHorizontalDrag(
+      e.clientX,
+      (deltaX) => {
+        setLeftSidebarWidthAction(
+          Math.min(Math.max(startW + deltaX, MIN_SIDEBAR_WIDTH), maxAllowed),
+        );
+      },
+      () => {
+        dragCleanupRef.current = null;
+        setIsDraggingWidth(false);
+      },
+    );
   };
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
+    const installedChannelIds = new Set(
+      Object.values(channels)
+        .filter((ch) => ch.installed)
+        .map((ch) => ch.id),
+    );
+    const remoteTransport = isRemoteGatewayTransport();
+
     return sessions.map((s) => {
-      const totalTokens = s.messages.reduce((acc, m) => {
+      const matchingProject = projects.find(
+        (p) => p.id === s.workspaceId || (Boolean(s.cwd) && p.path === s.cwd),
+      );
+      const totalTokens = (s.messages ?? []).reduce((acc, m) => {
         if (!m.tokenomics) return acc;
         return (
           acc +
@@ -114,45 +242,275 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         );
       }, 0);
 
-      const costCents = s.messages.reduce(
+      const costCents = (s.messages ?? []).reduce(
         (acc, m) => acc + (m.tokenomics?.costCents ?? 0),
-        0
+        0,
       );
+
+      let lastPromptAt = s.lastPromptAt;
+      if (lastPromptAt === undefined) {
+        for (const msg of s.messages ?? []) {
+          if (msg.role === 'user' && (lastPromptAt === undefined || msg.timestamp > lastPromptAt)) {
+            lastPromptAt = msg.timestamp;
+          }
+        }
+      }
+
+      const triage = computeSessionTriageStatus(s.id);
+      const statusIndicator: SessionStatusIndicator =
+        triage === 'needs-attention'
+          ? 'amber'
+          : triage === 'working'
+          ? 'blue'
+          : triage === 'unread'
+          ? 'green'
+          : 'none';
+
+      const projectWorktrees = matchingProject?.path ? worktreesByCwd[matchingProject.path] : undefined;
+      const matchedCwdWorktree =
+        s.cwd && projectWorktrees
+          ? projectWorktrees.find((w) => !w.isMain && w.path === s.cwd)
+          : s.cwd && matchingProject?.worktrees
+            ? matchingProject.worktrees.find((w) => !w.isPrimary && w.path === s.cwd)
+            : undefined;
+      const activeSubagentBranch = s.subagents?.find(
+        (sub) => sub.branchName && (sub.status === 'running' || sub.status === 'waiting_approval'),
+      )?.branchName;
+      const worktreeBranch =
+        s.worktreeBranch ?? (matchedCwdWorktree?.branch || undefined) ?? activeSubagentBranch;
+
+      const repoName =
+        s.repoName ??
+        matchingProject?.repoName ??
+        extractPathBasename(matchingProject?.path ?? s.cwd) ??
+        matchingProject?.name;
+
+      const environment: SessionEnvironment =
+        s.environment ??
+        (remoteTransport ? 'remote' : worktreeBranch ? 'worktree' : 'local');
+
+      const hasPluginOrMcpToolCall = s.messages.some((m) =>
+        m.toolCalls?.some((tc) => {
+          const rawName = tc.toolName ?? (tc as { readonly name?: string }).name ?? '';
+          const name = rawName.toLowerCase();
+          return (
+            name.startsWith('mcp.') ||
+            name.startsWith('mcp:') ||
+            name.startsWith('plugin.') ||
+            Array.from(installedChannelIds).some((cid) => name.includes(cid))
+          );
+        }),
+      );
+
+      const source: SessionSource =
+        s.source ??
+        (s.botId || s.id.startsWith('cron-') || s.id.startsWith('automation-') || s.workspaceId === 'bots'
+          ? 'automation'
+          : s.id.startsWith('plugin-') ||
+              s.id.startsWith('channel-') ||
+              s.id.startsWith('mcp-') ||
+              s.workspaceId === 'plugins' ||
+              hasPluginOrMcpToolCall
+            ? 'plugin'
+            : 'chat');
+
+      const isArchived = Boolean(s.isArchived || archivedIds.includes(s.id));
+      const isActiveWorkspaceSession =
+        Boolean(activeWorkspace?.id) &&
+        (s.workspaceId === activeWorkspace?.id ||
+          (Boolean(s.cwd) && s.cwd === activeWorkspace?.path));
+      const showSessionDiff =
+        s.id === activeSessionId && isActiveWorkspaceSession && workspaceDiff !== null;
 
       return {
         id: s.id,
         title: s.title,
         projectId: s.workspaceId,
-        projectName: s.workspaceName,
+        projectName: s.workspaceName ?? matchingProject?.name,
         isPinned: s.isPinned,
         createdAt: s.createdAt,
         updatedAt: s.updatedAt,
-        statusIndicator: s.statusIndicator,
+        lastPromptAt,
+        statusIndicator,
+        triageStatus: triage,
+        isArchived,
+        parentSessionId: s.parentSessionId,
+        branchKind: s.branchKind,
+        repoName,
+        environment,
+        source,
+        worktreeBranch,
+        diffAdditions: showSessionDiff ? workspaceDiff.totalAdditions : undefined,
+        diffDeletions: showSessionDiff ? workspaceDiff.totalDeletions : undefined,
+        dirtyCount: showSessionDiff
+          ? workspaceDiff.files.length
+          : s.id === activeSessionId
+            ? matchingProject?.dirtyCount
+            : undefined,
         totalTokens: totalTokens > 0 ? totalTokens : undefined,
         costCents: costCents > 0 ? costCents : undefined,
         messageCount: s.messages.length,
       };
     });
-  }, [sessions]);
+  }, [
+    sessions,
+    projects,
+    unreadIds,
+    streamingIds,
+    serverRequests,
+    approvals,
+    archivedIds,
+    worktreesByCwd,
+    channels,
+    activeSessionId,
+    activeWorkspace,
+    workspaceDiff,
+  ]);
+
+  const [selectedChannelOrigin, setSelectedChannelOrigin] = useState<string>('all');
+
+  const availableChannelOrigins = useMemo(() => {
+    const origins = new Map<string, string>();
+    origins.set('local', t('blocoC.sidebar.gatewayLocal'));
+    for (const ch of Object.values(channels)) {
+      const id = String(ch.id || '').trim().toLowerCase();
+      if (id && !origins.has(id)) {
+        origins.set(id, ch.name || ch.id);
+      }
+    }
+    return Array.from(origins.entries()).map(([id, label]) => ({ id, label }));
+  }, [channels, t]);
+
+  const filteredSessions = useMemo(() => {
+    const cutoff7d = Date.now() - SEVEN_DAYS_MS;
+    return mappedSessions.filter((s) => {
+      if (archivedOnly ? !s.isArchived : s.isArchived) return false;
+      if (triageFilter !== 'all' && s.triageStatus !== triageFilter) return false;
+      if (sidebarFilters.last7Days && (s.updatedAt || s.createdAt) < cutoff7d) return false;
+      if (sidebarFilters.automationsOnly && s.source !== 'automation') return false;
+      if (sidebarFilters.pluginsOnly && s.source !== 'plugin') return false;
+      if (sidebarFilters.environment === 'local' && s.environment === 'remote') return false;
+      if (sidebarFilters.environment === 'remote' && s.environment !== 'remote') return false;
+      if (selectedChannelOrigin !== 'all') {
+        const isLocalOrigin = selectedChannelOrigin === 'local';
+        if (isLocalOrigin && s.environment === 'remote') return false;
+        if (!isLocalOrigin && s.source !== selectedChannelOrigin && !s.id.toLowerCase().includes(selectedChannelOrigin)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [mappedSessions, archivedOnly, triageFilter, sidebarFilters, selectedChannelOrigin]);
+
+  const pillCounts = useMemo(() => {
+    const scopedIds = mappedSessions
+      .filter((s) => (archivedOnly ? Boolean(s.isArchived) : !s.isArchived))
+      .map((s) => s.id);
+    return getTriagePillCounts(scopedIds);
+  }, [mappedSessions, archivedOnly, unreadIds, streamingIds, serverRequests, approvals]);
+
+  const activeFilterChips = useMemo<readonly SidebarActiveFilterChip[]>(() => {
+    const chips: SidebarActiveFilterChip[] = [];
+    if (sidebarFilters.last7Days) {
+      chips.push({
+        id: 'last-7-days',
+        label: t('display.filterLast7Days'),
+        onClear: () => setSidebarFilters({ last7Days: false }),
+      });
+    }
+    if (sidebarFilters.automationsOnly) {
+      chips.push({
+        id: 'automations',
+        label: t('display.filterAutomations'),
+        onClear: () => setSidebarFilters({ automationsOnly: false }),
+      });
+    }
+    if (sidebarFilters.pluginsOnly) {
+      chips.push({
+        id: 'plugins',
+        label: t('display.filterPlugins'),
+        onClear: () => setSidebarFilters({ pluginsOnly: false }),
+      });
+    }
+    if (sidebarFilters.environment !== 'all') {
+      chips.push({
+        id: `env-${sidebarFilters.environment}`,
+        label:
+          sidebarFilters.environment === 'remote'
+            ? t('display.filterRemote')
+            : t('display.filterThisComputer'),
+        onClear: () => setEnvironmentFilter('all'),
+      });
+    }
+    if (archivedOnly) {
+      chips.push({
+        id: 'archived-only',
+        label: t('display.archivedOnly'),
+        onClear: () => setShowArchivedOnly(false),
+      });
+    }
+    return chips;
+  }, [sidebarFilters, archivedOnly, t]);
+
+  const hasActiveFilters =
+    triageFilter !== 'all' ||
+    archivedOnly ||
+    sidebarFilters.last7Days ||
+    sidebarFilters.automationsOnly ||
+    sidebarFilters.pluginsOnly ||
+    sidebarFilters.environment !== 'all';
 
   const mappedProjects: readonly ProjectSummary[] = useMemo(() => {
-    return projects.map((p) => ({
-      id: p.id,
-      name: p.name,
-      path: p.path,
-      createdAt: p.createdAt,
-      branch: p.branch,
-      dirtyCount: p.dirtyCount,
-      worktrees: p.worktrees,
-      sessionsCount: sessions.filter((s) => s.workspaceId === p.id).length,
-    }));
-  }, [projects, sessions]);
+    return projects.map((p) => {
+      const isActiveWs =
+        p.id === activeWorkspace?.id || (Boolean(p.path) && p.path === activeWorkspace?.path);
+      const cwdWorktrees = p.path ? worktreesByCwd[p.path] : undefined;
+      const mappedWorktrees: readonly ProjectWorktree[] | undefined =
+        p.worktrees && p.worktrees.length > 0
+          ? p.worktrees
+          : cwdWorktrees && cwdWorktrees.length > 0
+            ? cwdWorktrees.map((w) => ({
+                id: w.path,
+                path: w.path,
+                branch: w.branch ?? '',
+                isPrimary: w.isMain,
+              }))
+            : undefined;
+      const primaryBranch = mappedWorktrees?.find((w) => w.isPrimary)?.branch || undefined;
+      const branch =
+        p.branch ?? (isActiveWs ? workspaceDiff?.branch : undefined) ?? primaryBranch;
+      const dirtyCount =
+        p.dirtyCount ?? (isActiveWs && workspaceDiff ? workspaceDiff.files.length : undefined);
+      const diffAdditions =
+        p.diffAdditions ?? (isActiveWs ? workspaceDiff?.totalAdditions : undefined);
+      const diffDeletions =
+        p.diffDeletions ?? (isActiveWs ? workspaceDiff?.totalDeletions : undefined);
+
+      return {
+        id: p.id,
+        name: p.name,
+        path: p.path,
+        createdAt: p.createdAt,
+        repoName: p.repoName ?? extractPathBasename(p.path) ?? p.name,
+        branch,
+        dirtyCount,
+        diffAdditions,
+        diffDeletions,
+        worktrees: mappedWorktrees,
+        sessionsCount: mappedSessions.filter(
+          (s) => s.projectId === p.id && (archivedOnly ? s.isArchived : !s.isArchived),
+        ).length,
+      };
+    });
+  }, [projects, mappedSessions, archivedOnly, activeWorkspace, worktreesByCwd, workspaceDiff]);
 
   const handleSelectSession = (id: string, isSplit?: boolean) => {
-    openSurface('workspace');
+    ackSessionViewed(id);
     if (isSplit) {
+      openSurface('workspace');
       setSplitSession(id);
     } else {
+      openSurface('workspace', id);
       setActiveSession(id);
       const session = sessions.find((s) => s.id === id);
       if (session?.workspaceId) {
@@ -187,132 +545,218 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
     return projects.find((p) => p.id === activeContextMenuProjectId) ?? null;
   }, [projects, activeContextMenuProjectId]);
 
+  const triagePills: readonly {
+    readonly id: SessionTriageFilter;
+    readonly label: string;
+    readonly count: number;
+    readonly testId: string;
+  }[] = [
+    {
+      id: 'all',
+      label: t('sidebar.triage.all'),
+      count: pillCounts.all,
+      testId: 'triage-pill-all',
+    },
+    {
+      id: 'needs-attention',
+      label: t('sidebar.triage.needsAttention'),
+      count: pillCounts.needsAttention,
+      testId: 'triage-pill-needs-attention',
+    },
+    {
+      id: 'working',
+      label: t('sidebar.triage.working'),
+      count: pillCounts.working,
+      testId: 'triage-pill-working',
+    },
+    {
+      id: 'unread',
+      label: t('sidebar.triage.unread'),
+      count: pillCounts.unread,
+      testId: 'triage-pill-unread',
+    },
+  ];
+
   return (
     <>
-      <UnifiedSidebar
-        activeTab={activeTab}
-        onTabChange={(tab) => {
-          setSidebarTab(tab);
-          if (tab === 'sessions') {
-            openSurface('workspace');
-            const currentActiveId = activeSessionIdStore.get();
-            const isBot = botSessionsStore.get().some((b: { id: string }) => b.id === currentActiveId);
-            const isGroup = activeGroupIdStore.get() !== null;
-            if (isBot || isGroup) {
-              const normalSessions = sessionsStore.get();
-              const nextSession = normalSessions[0];
-              if (nextSession) {
-                setActiveSession(nextSession.id);
-              } else {
-                activeSessionIdStore.set('');
-                closeChatSession();
+      {isDraggingWidth && (
+        <div
+          data-testid="left-sidebar-drag-shield"
+          className="fixed inset-0 z-50 cursor-col-resize select-none pointer-events-auto"
+        />
+      )}
+
+      <aside
+        ref={asideRef}
+        style={{
+          width: `${layout.leftSidebarWidth}px`,
+          minWidth: `${MIN_SIDEBAR_WIDTH}px`,
+          maxWidth: `${MAX_SIDEBAR_WIDTH}px`,
+        }}
+        className="h-full bg-zv-sunken flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
+        data-testid="sidebar-rail-host"
+      >
+
+        <div className="flex-1 min-h-0 flex flex-col [&>aside]:w-full [&>aside]:flex-1 [&>aside]:min-h-0 [&>aside]:border-r-0 [&>aside]:bg-transparent">
+          <UnifiedSidebar
+            activeTab={activeTab}
+            onTabChange={(tab) => {
+              setSidebarTab(tab);
+              if (tab === 'sessions') {
+                openSurface('workspace');
+                const currentActiveId = activeSessionIdStore.get();
+                const isBot = botSessionsStore.get().some((b: { id: string }) => b.id === currentActiveId);
+                if (isBot) {
+                  const normalSessions = sessionsStore.get();
+                  if (normalSessions.length > 0) {
+                    activeSessionIdStore.set(normalSessions[0].id);
+                  } else {
+                    activeSessionIdStore.set('');
+                  }
+                }
+              } else if (tab === 'bots') {
+                setSelectedBotId(null);
+                openSurface('bots');
               }
-            }
-          } else if (tab === 'bots') {
-            setSelectedBotId(null);
-            openSurface('bots');
-          }
-        }}
-        onToggleCollapse={onToggleCollapse}
-        layoutVariant="legacy-tree"
-        sessions={mappedSessions}
-        activeSessionId={activeSessionId}
-        onSelectSession={handleSelectSession}
-        onTogglePin={togglePinSession}
-        onRenameSession={renameSession}
-        onDeleteSession={deleteSession}
-        onNewSession={() => {
-          openSurface('workspace');
-          createNewSession();
-        }}
-        bots={bots ?? []}
-        groups={botGroups}
-        selectedBotId={selectedBotId ?? undefined}
-        selectedGroupId={selectedGroupId ?? undefined}
-        pinnedBotIds={pinnedBotIds}
-        onSelectBot={(id) => {
-          setSelectedBotId(id);
-          selectedGroupIdStore.set(null);
-          openSurface('workspace');
-          void spawnBotSession(id);
-        }}
-        onSelectGroup={(groupId) => {
-          openGroupRoom(groupId);
-        }}
-        onSpawnBotSession={(id) => {
-          const exactGroup = botGroups.find((group) => group.id === id);
-          const legacyGroupId = id.startsWith('bot-group-') ? id.replace(/^bot-group-/, '') : null;
-          const legacyGroup = legacyGroupId
-            ? botGroups.find((group) => group.id === legacyGroupId)
-            : undefined;
-          const group = exactGroup ?? legacyGroup;
-          if (group) {
-            openGroupRoom(group.id);
-          } else {
-            setSelectedBotId(id);
-            selectedGroupIdStore.set(null);
-            openSurface('workspace');
-            void spawnBotSession(id);
-          }
-        }}
-        onTogglePinBot={togglePinBot}
-        onAddToSwarm={addBotToSwarm}
-        onOpenBotsStudio={() => {
-          setSidebarTab('bots');
-          openBotCreator();
-        }}
-        onCreateBot={() => {
-          setSidebarTab('bots');
-          openBotCreator();
-        }}
-        onCreateGroup={() => {
-          // Real multi-bot room: created on the gateway, with the focused bot
-          // as its first member so the group opens on a live conversation.
-          const memberIds = activeSessionId ? [activeSessionId] : [];
-          void createGatewayGroup(t('bots.sidebar.createGroup'), memberIds)
-            .then((group) => {
-              setSidebarTab('bots');
-              selectedBotIdStore.set(null);
-              selectedGroupIdStore.set(group.id);
+            }}
+            onToggleCollapse={onToggleCollapse}
+            canGoBack={canGoBack}
+            canGoForward={canGoForward}
+            onGoBack={goBack}
+            onGoForward={goForward}
+            layoutVariant="legacy-tree"
+            sessions={filteredSessions}
+            activeSessionId={activeSessionId}
+            triagePills={triagePills}
+            activeTriageFilter={triageFilter}
+            onSelectTriageFilter={setTriageFilter}
+            onSelectSession={handleSelectSession}
+            onTogglePin={togglePinSession}
+            onRenameSession={renameSession}
+            onDeleteSession={deleteSession}
+            onArchiveSession={archiveSession}
+            onUnarchiveSession={unarchiveSession}
+            sessionGroupingMode={groupBy}
+            sessionSortOrder={sortOrder}
+            projectSortOrder={projectSortOrder}
+            customSessionOrder={customSessionOrder}
+            customProjectOrder={customProjectOrder}
+            onMoveSession={moveSessionInCustomOrder}
+            onMoveProject={moveProjectInCustomOrder}
+            archivedOnly={archivedOnly}
+            displayFlags={displayFlags}
+            activeFilterChips={activeFilterChips}
+            hasActiveFilters={hasActiveFilters}
+            onNewSession={() => {
               openSurface('workspace');
-            })
-            .catch((error: unknown) => {
-              console.error('[SidebarRail] Failed to create gateway group:', error);
-            });
-        }}
-        onEditBot={(bot) => {
-          setSidebarTab('bots');
-          openBotEditor(bot);
-        }}
-        isBotsActive={activeTab === 'bots'}
-        projects={mappedProjects}
-        activeProjectId={activeWorkspace?.id}
-        onSelectProject={handleSelectProject}
-        onOpenFolderDialog={() => void promptOpenProjectFolder(t('sidebar.openProjectFolder'))}
-        onOpenTerminal={openProjectInTerminal}
-        onOpenExplorer={openProjectInExplorer}
-        onNewSessionInProject={handleNewSessionInProject}
-        onOpenProjectContextMenu={handleOpenContextMenu}
-        onOpenMarketplace={() => openSurface('marketplace')}
-        isMarketplaceActive={activeSurface === 'marketplace'}
-        onOpenSettings={() => openSettings()}
-        codices={codices}
-        activeCodexId={activeCodexId}
-        isCodexActive={activeSurface === 'codex'}
-        onCreateCodex={() => {
-          openCreateCodexView();
-          openSurface('codex');
-        }}
-        onSelectCodex={(id) => {
-          selectCodex(id);
-          openSurface('codex');
-        }}
-        onDeleteCodex={deleteCodex}
-        onOpenDisplayOptions={(trigger) =>
-          setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))
-        }
-        displayOptionsOpen={displayOptionsTrigger !== null}
-      />
+              void createNewSession().catch((err: unknown) => {
+                console.error('[SidebarRail] Failed to create new session:', err);
+              });
+            }}
+            bots={bots ?? []}
+            groups={botGroups}
+            selectedBotId={selectedBotId ?? undefined}
+            selectedGroupId={selectedGroupId ?? undefined}
+            pinnedBotIds={pinnedBotIds}
+            onSelectBot={(id) => {
+              setSelectedBotId(id);
+              selectedGroupIdStore.set(null);
+              openSurface('workspace');
+              void spawnBotSession(id);
+            }}
+            onSelectGroup={(groupId) => {
+              selectedGroupIdStore.set(groupId);
+              selectedBotIdStore.set(null);
+              openSurface('workspace');
+              const room = gatewayGroups.find((group) => group.id === groupId);
+              if (room) {
+                openGroupChatSession(room.id, room.memberIds);
+                return;
+              }
+              void spawnBotGroupSession(groupId);
+            }}
+            onSpawnBotSession={(id) => {
+              const room = gatewayGroups.find((group) => group.id === id);
+              if (room) {
+                selectedGroupIdStore.set(room.id);
+                selectedBotIdStore.set(null);
+                openSurface('workspace');
+                openGroupChatSession(room.id, room.memberIds);
+              } else if (id.startsWith('bot-group-')) {
+                const grpId = id.replace(/^bot-group-/, '');
+                selectedGroupIdStore.set(grpId);
+                selectedBotIdStore.set(null);
+                openSurface('workspace');
+                void spawnBotGroupSession(grpId);
+              } else {
+                setSelectedBotId(id);
+                selectedGroupIdStore.set(null);
+                openSurface('workspace');
+                void spawnBotSession(id);
+              }
+            }}
+            onTogglePinBot={togglePinBot}
+            onAddToSwarm={addBotToSwarm}
+            onOpenBotsStudio={() => {
+              setSidebarTab('bots');
+              openBotCreator();
+            }}
+            onCreateBot={() => {
+              setSidebarTab('bots');
+              openBotCreator();
+            }}
+            onCreateGroup={() => {
+              const memberIds = activeSessionId ? [activeSessionId] : [];
+              void createGatewayGroup(t('bots.sidebar.createGroup'), memberIds)
+                .then((group) => {
+                  setSidebarTab('bots');
+                  selectedBotIdStore.set(null);
+                  selectedGroupIdStore.set(group.id);
+                  openSurface('workspace');
+                })
+                .catch((error: unknown) => {
+                  console.error('[SidebarRail] Failed to create gateway group:', error);
+                });
+            }}
+            onEditBot={(bot) => {
+              setSidebarTab('bots');
+              openBotEditor(bot);
+            }}
+            isBotsActive={activeTab === 'bots'}
+            projects={mappedProjects}
+            activeProjectId={activeWorkspace?.id}
+            onSelectProject={handleSelectProject}
+            onOpenFolderDialog={() => void promptOpenProjectFolder(t('sidebar.openProjectFolder'))}
+            onOpenTerminal={openProjectInTerminal}
+            onOpenExplorer={openProjectInExplorer}
+            onNewSessionInProject={handleNewSessionInProject}
+            onOpenProjectContextMenu={handleOpenContextMenu}
+            onOpenMarketplace={() => openSurface('marketplace')}
+            isMarketplaceActive={activeSurface === 'marketplace'}
+            onOpenScheduled={() => openSurface('scheduled')}
+            isScheduledActive={activeSurface === 'scheduled'}
+            onOpenRooms={() => openSurface('rooms')}
+            isRoomsActive={activeSurface === 'rooms'}
+            onOpenSettings={() => openSettings()}
+            onOpenSearch={onOpenCommandPalette}
+            onOpenDisplayOptions={(trigger) =>
+              setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))
+            }
+            displayOptionsOpen={displayOptionsTrigger !== null}
+          />
+          <SidebarConnectionStatus />
+        </div>
+      </aside>
+
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        data-testid="left-sidebar-resize-handle"
+        onMouseDown={handleSidebarResizeStart}
+        className="group relative w-[7px] -ml-[3px] -mr-[3px] h-full cursor-col-resize flex items-stretch justify-center shrink-0 z-30 select-none"
+      >
+        <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
+      </div>
 
       {displayOptionsTrigger && (
         <DisplayOptionsPopover

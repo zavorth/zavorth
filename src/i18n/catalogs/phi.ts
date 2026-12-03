@@ -395,13 +395,13 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
   },
   "command": {
     "backup": {
-      "description": "Backup",
+      "description": "Kopyang pang-backup",
       "reset": "I-reset ang estado"
     },
     "channels": {
       "description": "Mga nakakonektang channel",
       "doctor": "Diagnostika ng channel",
-      "gateway": "Channel gateway",
+      "gateway": "Gateway ng channel",
       "message": "Magpadala ng mensahe sa channel",
       "pair": "I-pair ang channel",
       "status": "Status ng channel",
@@ -459,11 +459,11 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
       "description": "Seguridad",
       "pairing": "Pag-papair",
       "qr": "Mga QR code",
-      "sandbox": "Sandbox",
+      "sandbox": "Lugar ng pagsubok",
       "secrets": "Mga lihim"
     },
     "tasks": {
-      "board": "Task board",
+      "board": "Talaan ng gawain",
       "cron": "Mga naka-schedule na gawain",
       "description": "Mga gawain at automation",
       "goals": "Mga layunin",
@@ -516,14 +516,14 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
         "core": "Pangunahin",
         "operations": "Operasyon",
         "plugins": "Mga plugin",
-        "runtime": "Runtime",
+        "runtime": "Oras ng pagtakbo",
         "security": "Seguridad",
         "system": "Sistema"
       }
     },
     "panel": {
       "backupHint": "Patakbuhin ang `zavorth backup create` para makagawa ng snapshot.",
-      "channelsHint": "Patakbuhin ang `zavorth channels <pangalan> pair` para mag-pair ng channel.",
+      "channelsHint": "Patakbuhin ang `zavorth channels <name> pair` para mag-pair ng channel.",
       "channelsStatus": "Ang inventory ng channel ay mula sa native na `zavorth channels` path.",
       "chatHint": "Patakbuhin ang `zavorth chat` para simulan ang terminal chat.",
       "chatStatus": "Ang interactive na chat session ay sinisimulan ng agent runtime.",
@@ -533,7 +533,7 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Ang pagbuo ng dokumentasyon ay hawak ng docs service.",
       "doctorHint": "Patakbuhin ang `zavorth doctor` para sa mga pagsusuri ng kalusugan, network at database.",
       "doctorStatus": "Ang buong diagnostika ng sistema ay mula sa native na `zavorth doctor` path.",
-      "helpHint": "Patakbuhin ang `zavorth <utos>` o pindutin ang / sa loob ng chat.",
+      "helpHint": "Patakbuhin ang `zavorth <command>` o pindutin ang / sa loob ng chat.",
       "installHint": "Patakbuhin ang `zavorth install plugins` o `zavorth install skills` para pamahalaan ang mga add-on.",
       "memoryHint": "Ang paghahanap at inspeksyon ng memorya ay hawak ng mnemos service.",
       "networkHint": "Ang mga mesh node, satelayt at DNS ay sinisiyasat dito.",
@@ -551,12 +551,12 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Mga pag-aprub",
         "channels": "Mga channel",
-        "chat": "Chat",
+        "chat": "Usapan",
         "diffs": "Mga diff",
         "logs": "Mga log",
         "memory": "Memorya",
         "providers": "Mga provider",
-        "sandbox": "Sandbox",
+        "sandbox": "Lugar ng pagsubok",
         "tasks": "Mga gawain",
         "voice": "Boses"
       }

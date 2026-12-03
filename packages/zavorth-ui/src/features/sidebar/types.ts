@@ -1,6 +1,36 @@
+export const DISPLAY_OPTIONS_POPOVER_ID = 'zavorth-display-options';
+
 export type SidebarTab = 'sessions' | 'bots' | 'projects';
 
 export type SessionStatusIndicator = 'blue' | 'amber' | 'green' | 'none';
+
+export type SessionTriageFilter = 'all' | 'needs-attention' | 'working' | 'unread';
+
+export interface TriagePillItem {
+  readonly id: SessionTriageFilter;
+  readonly label: string;
+  readonly count: number;
+  readonly testId?: string | undefined;
+}
+
+export type SessionEnvironment = 'local' | 'worktree' | 'remote';
+
+export type SessionSource = 'chat' | 'automation' | 'plugin';
+
+export type SessionEnvironmentFilter = 'all' | 'local' | 'remote';
+
+export type SidebarTriageStatus = 'needs-attention' | 'working' | 'unread' | 'ready';
+
+export interface SidebarDisplayFlags {
+  readonly showWorktree: boolean;
+  readonly showDecorations: boolean;
+}
+
+export interface SidebarActiveFilterChip {
+  readonly id: string;
+  readonly label: string;
+  readonly onClear: () => void;
+}
 
 export interface SessionSummary {
   readonly id: string;
@@ -10,12 +40,23 @@ export interface SessionSummary {
   readonly isPinned: boolean;
   readonly createdAt: number;
   readonly updatedAt: number;
+  readonly lastPromptAt?: number | undefined;
   readonly totalTokens?: number | undefined;
   readonly costCents?: number | undefined;
   readonly modelId?: string | undefined;
   readonly statusIndicator?: SessionStatusIndicator | undefined;
+  readonly triageStatus?: SidebarTriageStatus | undefined;
   readonly isArchived?: boolean | undefined;
   readonly messageCount?: number | undefined;
+  readonly repoName?: string | undefined;
+  readonly environment?: SessionEnvironment | undefined;
+  readonly source?: SessionSource | undefined;
+  readonly worktreeBranch?: string | undefined;
+  readonly diffAdditions?: number | undefined;
+  readonly diffDeletions?: number | undefined;
+  readonly dirtyCount?: number | undefined;
+  readonly parentSessionId?: string | undefined;
+  readonly branchKind?: 'side' | 'fork' | undefined;
 }
 
 export type DateGroupKey = 'today' | 'yesterday' | 'past7days' | 'past30days' | 'older';
@@ -28,9 +69,23 @@ export const DATE_GROUP_LABELS: Readonly<Record<DateGroupKey, string>> = {
   older: 'Older',
 };
 
-export type SidebarSortOrder = 'updated' | 'created' | 'tokens' | 'cost';
+export type SidebarSortOrder =
+  | 'updated'
+  | 'last-prompt'
+  | 'custom'
+  | 'created'
+  | 'tokens'
+  | 'cost';
 
-export type SidebarGroupingMode = 'date' | 'project';
+export type ProjectSortOrder = 'updated' | 'last-prompt' | 'custom';
+
+export type SidebarGroupingMode =
+  | 'date'
+  | 'project'
+  | 'repo'
+  | 'environment'
+  | 'status'
+  | 'none';
 
 export type BotComposition =
   | 'specialist'
@@ -113,8 +168,11 @@ export interface ProjectSummary {
   readonly path: string;
   readonly createdAt: number;
   readonly lastOpenedAt?: number | undefined;
+  readonly repoName?: string | undefined;
   readonly branch?: string | undefined;
   readonly dirtyCount?: number | undefined;
+  readonly diffAdditions?: number | undefined;
+  readonly diffDeletions?: number | undefined;
   readonly worktrees?: readonly ProjectWorktree[] | undefined;
   readonly sessionsCount?: number | undefined;
 }

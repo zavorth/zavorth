@@ -27,8 +27,60 @@ export type RuntimeBrowserSidecarResponse = {
   payload: unknown;
   runtime: 'browser-sidecar';
   isolated: true;
+  ownership: 'external';
+  survivesTeardown: true;
   error?: string;
 };
+
+const METADATA_HOSTS = new Set([
+  '169.254.169.254',
+  'metadata',
+  'metadata.google.internal',
+  'fd00:ec2::254',
+  '100.100.100.200',
+]);
+
+function isLoopbackSidecarHost(hostname: string): boolean {
+  const normalized = hostname.trim().toLowerCase().replace(/^\[|\]$/gu, '');
+  return normalized === 'localhost'
+    || normalized === '::1'
+    || /^127(?:\.\d{1,3}){3}$/u.test(normalized)
+    || /^::ffff:127(?:\.\d{1,3}){3}$/u.test(normalized);
+}
+
+/**
+ * The sidecar is an explicitly external, isolated runtime. Its endpoint may be
+ * local or remote, but it must never point at a cloud metadata service and a
+ * remote endpoint must use TLS so the bearer token is not exposed in transit.
+ */
+export function validateBrowserSidecarBaseUrl(rawBaseUrl: string): { baseUrl: string; error: string | null } {
+  const trimmed = rawBaseUrl.trim().replace(/\/+$/u, '');
+  if (!trimmed) return { baseUrl: '', error: null };
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { baseUrl: trimmed, error: 'Browser sidecar URL is invalid.' };
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { baseUrl: trimmed, error: 'Browser sidecar URL must use http or https.' };
+  }
+  if (parsed.username || parsed.password) {
+    return { baseUrl: trimmed, error: 'Browser sidecar URL must not embed credentials; use ZAVORTH_BROWSER_SIDECAR_TOKEN.' };
+  }
+  const hostname = parsed.hostname.trim().toLowerCase().replace(/^\[|\]$/gu, '');
+  if (METADATA_HOSTS.has(hostname)) {
+    return { baseUrl: trimmed, error: 'Browser sidecar URL must not target a cloud metadata endpoint.' };
+  }
+  if (hostname === '0.0.0.0' || hostname === '::') {
+    return { baseUrl: trimmed, error: 'Browser sidecar URL must target a specific host, not a wildcard bind address.' };
+  }
+  if (!isLoopbackSidecarHost(hostname) && parsed.protocol !== 'https:') {
+    return { baseUrl: trimmed, error: 'Remote browser sidecar URLs must use https so the bearer token is not sent in plaintext.' };
+  }
+  return { baseUrl: trimmed, error: null };
+}
 
 type RuntimeBrowserSidecarFetch = typeof fetch;
 type RuntimeBrowserSidecarReceiptRecorder = Pick<
@@ -37,7 +89,9 @@ type RuntimeBrowserSidecarReceiptRecorder = Pick<
 >;
 
 export class RuntimeBrowserSidecarService {
+  public readonly ownership = 'external' as const;
   private readonly baseUrl: string;
+  private readonly endpointError: string | null;
   private readonly token: string;
   private readonly fetchImpl: RuntimeBrowserSidecarFetch;
   private readonly receipts: RuntimeBrowserSidecarReceiptRecorder | null;
@@ -48,7 +102,11 @@ export class RuntimeBrowserSidecarService {
     fetchImpl?: RuntimeBrowserSidecarFetch;
     receiptService?: RuntimeBrowserSidecarReceiptRecorder | null;
   } = {}) {
-    this.baseUrl = String(options.baseUrl || envString('ZAVORTH_BROWSER_SIDECAR_URL') || '').trim().replace(/\/+$/u, '');
+    const validation = validateBrowserSidecarBaseUrl(
+      String(options.baseUrl || envString('ZAVORTH_BROWSER_SIDECAR_URL') || ''),
+    );
+    this.baseUrl = validation.baseUrl;
+    this.endpointError = validation.error;
     this.token = String(options.token || secrets.get('ZAVORTH_BROWSER_SIDECAR_TOKEN') || '').trim();
     this.fetchImpl = options.fetchImpl || fetch;
     this.receipts = options.receiptService === undefined
@@ -58,6 +116,21 @@ export class RuntimeBrowserSidecarService {
 
   public isConfigured(): boolean {
     return this.baseUrl.length > 0;
+  }
+
+  /** Ownership contract for status surfaces and tests. */
+  public describeOwnership(): {
+    ownership: 'external';
+    endpoint: string | null;
+    isolated: true;
+    survivesTeardown: true;
+  } {
+    return {
+      ownership: 'external',
+      endpoint: this.isConfigured() ? this.baseUrl : null,
+      isolated: true,
+      survivesTeardown: true,
+    };
   }
 
   public async execute(request: RuntimeBrowserSidecarRequest): Promise<RuntimeBrowserSidecarResponse> {
@@ -74,6 +147,18 @@ export class RuntimeBrowserSidecarService {
         summary: 'Remote browser sidecar not configured.',
       });
       throw new Error('Remote browser sidecar not configured. set ZAVORTH_BROWSER_SIDECAR_URL.');
+    }
+
+    if (this.endpointError) {
+      this.recordBrowserReceipt({
+        action: request.action,
+        args: request.args,
+        auditId,
+        status: 'blocked',
+        durationMs: Date.now() - startedAt,
+        summary: this.endpointError,
+      });
+      throw new Error(this.endpointError);
     }
 
     const controller = new AbortController();
@@ -108,6 +193,8 @@ export class RuntimeBrowserSidecarService {
         payload: parsed,
         runtime: 'browser-sidecar',
         isolated: true,
+        ownership: 'external',
+        survivesTeardown: true,
       };
       this.recordBrowserReceipt({
         action: request.action,

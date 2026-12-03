@@ -53,7 +53,18 @@ export interface SearchExtractedContent {
   title?: string | null;
   excerpt?: string | null;
   publishedAt?: string | null;
+  imageUrl?: string | null;
+  imageUrls?: string[] | null;
+  faviconUrl?: string | null;
   error?: string | null;
+}
+
+export interface SearchMediaItem {
+  readonly imageUrl: string;
+  readonly sourceUrl: string;
+  readonly sourceHost: string;
+  readonly title?: string;
+  readonly faviconUrl?: string | null;
 }
 
 export interface SearchProviderEvidence {
@@ -87,6 +98,7 @@ export interface SearchQueryResult {
   mode: SearchQueryMode;
   evidenceDomain: SearchEvidenceDomain;
   items: SearchResultItem[];
+  media?: SearchMediaItem[];
   groundedSynthesis?: SearchGroundedSynthesis | null;
   policyDecision: SearchQueryPolicyDecision;
   error?: SearchQueryError | null;

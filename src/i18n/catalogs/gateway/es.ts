@@ -198,7 +198,9 @@ export const gateway_es: GatewayCatalogSection = {
     "cache": "Caché",
     "cacheShort": "Caché",
     "memory": "Memoria",
-    "skills": "Habilidades"
+    "skills": "Habilidades",
+    "endpoint": "Punto de enlace",
+    "expressive": "Expresivo"
   },
   "themesPage": {
     "title": "Temas",
@@ -1002,7 +1004,16 @@ export const gateway_es: GatewayCatalogSection = {
     "auto": "Combo automático",
     "autoDesc": "Grupo de enrutamiento inteligente con autorreparación (optimizado para rendimiento)",
     "lkgp": "Modo LKGP",
-    "lkgpDesc": "Último proveedor válido conocido (resiliencia predecible)"
+    "lkgpDesc": "Último proveedor válido conocido (resiliencia predecible)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Preserva la continuidad de la sesión con resúmenes de transferencia cuando rotan las cuentas",
+    "contextRelayHandoffThreshold": "Umbral de transferencia",
+    "contextRelayHandoffThresholdHelp": "Cuando el uso de la cuota alcanza este umbral, ZavorthGateway genera un resumen de transferencia estructurado antes de que se agote la cuenta activa.",
+    "contextRelayMaxMessages": "Máximo de mensajes para el resumen",
+    "contextRelayMaxMessagesHelp": "Limita cuánta historia reciente se condensa en el resumen de relay.",
+    "contextRelaySummaryModel": "Modelo de resumen",
+    "contextRelaySummaryModelHelp": "Modelo de anulación opcional utilizado únicamente para generar el resumen de transferencia. Déjalo vacío para reutilizar el modelo de combo activo.",
+    "contextRelayProviderNote": "Context Relay actualmente genera transferencias para la rotación de cuentas de Codex. Combínalo con varias cuentas del mismo proveedor para obtener la mejor continuidad."
   },
   "costs": {
     "title": "Costos",
@@ -1088,8 +1099,8 @@ export const gateway_es: GatewayCatalogSection = {
     "connectionFailed": "La conexión falló",
     "syncFailed": "No se pudieron sincronizar los datos de la nube",
     "cloudflaredTitle": "Túnel rápido de Cloudflare",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Crea un Cloudflare Quick Tunnel para este endpoint.",
+    "cloudflaredUrlNotice": "Crea un Cloudflare Quick Tunnel temporal. La URL cambia tras cada reinicio.",
     "cloudflaredEnable": "Activar túnel",
     "cloudflaredInstallAndEnable": "Instalar y activar",
     "cloudflaredDisable": "Detener túnel",
@@ -1102,8 +1113,8 @@ export const gateway_es: GatewayCatalogSection = {
     "cloudflaredStarted": "Túnel de Cloudflare iniciado",
     "cloudflaredStopped": "Túnel de Cloudflare detenido",
     "cloudflaredRequestFailed": "Error al actualizar el túnel de Cloudflare",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Las URL de Quick Tunnel son temporales y cambiarán tras cada reinicio.",
+    "cloudflaredUnsupportedNote": "Esta plataforma no es compatible con instalaciones administradas. Instala cloudflared manualmente o apunta CLOUDFLARED_BIN a un binario existente.",
     "cloudflaredIdleNote": "Crea un túnel rápido temporal de Cloudflare para este endpoint.",
     "cloudflaredLastError": "Último error: {error}",
     "providerModelsTitle": "{provider} — Modelos",
@@ -1140,7 +1151,9 @@ export const gateway_es: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Envíe solicitudes JSON-RPC a `POST /a2a` usando `message/send` o `message/stream`.",
     "a2aQuickStartStep3": "Realice un seguimiento y controle las tareas utilizando `tasks/get` y `tasks/cancel`.",
     "completionsLegacy": "Completions (heredado)",
-    "completionsLegacyDesc": "Completions de texto heredadas de OpenAI: aceptan tanto el formato de cadena de prompt como el de array de mensajes"
+    "completionsLegacyDesc": "Completions de texto heredadas de OpenAI: aceptan tanto el formato de cadena de prompt como el de array de mensajes",
+    "musicGeneration": "Generación de música",
+    "musicDesc": "Genera música y pistas de audio mediante ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proxy de endpoint",
@@ -1595,9 +1608,9 @@ export const gateway_es: GatewayCatalogSection = {
     "importingModelsProgress": "Importando {current} de {total} modelos...",
     "foundModelsStartingImport": "Se encontraron {count} modelos. Iniciando importación...",
     "importingModelById": "Importando {modelId}...",
-    "importSuccessCount": "¡Importado exitosamente {count, plural, one {# model} other {# models}}!",
+    "importSuccessCount": "¡Importado con éxito: {count, plural, one {# modelo} other {# modelos}}!",
     "noNewModelsAddedExisting": "No se agregaron nuevos modelos (todos ya existen).",
-    "importDoneCount": "✓ ¡Listo! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ ¡Listo! {count, plural, one {# modelo importado.} other {# modelos importados.}}",
     "unexpectedErrorOccurred": "Ocurrió un error inesperado",
     "connectionCountLabel": "{count, plural, one {# conexión} other {# conexiones}}",
     "messagesPath": "mensajes",
@@ -1747,7 +1760,11 @@ export const gateway_es: GatewayCatalogSection = {
     "close": "Cerrar",
     "statusDeactivated": "Desactivado (Manual)",
     "statusBanned": "Bloqueado / Violación de Sandbox",
-    "statusCreditsExhausted": "Saldo insuficiente / Cuota agotada"
+    "statusCreditsExhausted": "Saldo insuficiente / Cuota agotada",
+    "selectAllModels": "Seleccionar todo",
+    "deselectAllModels": "Deseleccionar todos",
+    "modelsActiveCount": "{active}/{total} activo",
+    "noModelsMatch": "Ningún modelo coincide con \"{filter}\""
   },
   "settings": {
     "title": "Configuración",
@@ -1840,8 +1857,8 @@ export const gateway_es: GatewayCatalogSection = {
     "themeDark": "oscuro",
     "themeSystem": "Sistema",
     "sidebarVisibility": "Ocultar elementos de la barra lateral",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Oculta cualquier entrada de navegación lateral para reducir el desorden visual sin desactivar funciones",
+    "sidebarVisibilityHint": "Cualquier sección de la barra lateral se oculta automáticamente cuando todas sus entradas están ocultas",
     "hideHealthLogs": "Ocultar registros de verificación de estado",
     "hideHealthLogsDesc": "Cuando está activado, suprime los mensajes [HealthCheck] en la consola del servidor",
     "themeAccent": "Color del tema",
@@ -2241,7 +2258,13 @@ export const gateway_es: GatewayCatalogSection = {
     "lkgpDesc": "Último proveedor válido (resiliencia predecible)",
     "maintenance": "Mantenimiento",
     "purgeExpiredLogs": "Purgar registros expirados",
-    "purgeLogsFailed": "Error al purgar los registros"
+    "purgeLogsFailed": "Error al purgar los registros",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Enrutamiento tipo prioridad con transferencias de contexto automáticas cuando ocurre la rotación de cuentas",
+    "contextRelayHandoffThreshold": "Umbral de transferencia",
+    "contextRelayMaxMessages": "Máximo de mensajes para el resumen",
+    "contextRelaySummaryModel": "Modelo de resumen",
+    "contextRelayProviderNote": "Context Relay actualmente genera transferencias para cuentas de Codex y utiliza estos valores como valores predeterminados globales para combos nuevos o no configurados."
   },
   "translator": {
     "title": "Traductor",
@@ -2392,7 +2415,7 @@ export const gateway_es: GatewayCatalogSection = {
     "errorMessage": "Error: {message}",
     "requestFailed": "Solicitud fallida",
     "noTextExtracted": "(No se extrae texto)",
-    "liveMonitorDescriptionPrefix": "Shows translation events as API calls flow through ZavorthGateway. Events come from the in-memory buffer (resets on restart). uso",
+    "liveMonitorDescriptionPrefix": "Muestra eventos de traducción a medida que las llamadas API fluyen por ZavorthGateway. Los eventos provienen del búfer en memoria (se reinicia al reiniciar). Use",
     "liveMonitorDescriptionSuffix": "o llamadas API externas para generar eventos."
   },
   "usage": {
@@ -2667,7 +2690,11 @@ export const gateway_es: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Esperando autorización de OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Esperando la autorización de ZavorthBridge...",
     "waitingForQoderAuthorization": "Esperando autorización de Qoder...",
-    "exchangingCodeForTokens": "Intercambiando código por tokens..."
+    "exchangingCodeForTokens": "Intercambiando código por tokens...",
+    "nodeIncompatibleTitle": "Versión de Node.js incompatible",
+    "nodeIncompatibleDesc": "Estás ejecutando Node.js {version}, que no es compatible con Zavorth. El módulo SQLite nativo (better-sqlite3) requiere Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Solución: instala Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth requiere Node.js >=18 y <24. Se recomienda Node 22 LTS para mayor estabilidad."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3159,7 +3186,63 @@ export const gateway_es: GatewayCatalogSection = {
     "networkAccess": "Acceso a la red",
     "networkAccessDesc": "Permitir solicitudes de red salientes"
   },
-  "app": {
-    "title": "Zavorth Escritorio"
+  "studio": {
+    "title": "Espacio de trabajo de lienzo interactivo",
+    "designMode": {
+      "draft": "Borrador",
+      "review": "Revisión",
+      "publish": "Publicar"
+    },
+    "tabs": {
+      "editor": "Editor de código",
+      "markdown": "Markdown en vivo",
+      "diff": "Visor de diferencias",
+      "nodemap": "Mapa de nodos 2D",
+      "artifacts": "Artefactos",
+      "logs": "Registros",
+      "variants": "Variantes (3 vistas)",
+      "tokens": "Tokens de diseño",
+      "inspector": "Inspector",
+      "critique": "Crítica de interfaz y accesibilidad"
+    },
+    "viewModes": {
+      "split": "Vista dividida",
+      "full": "Pantalla completa",
+      "variants3up": "Variantes en 3 vistas",
+      "collapsed": "Contraído"
+    },
+    "variants": {
+      "selectActive": "Seleccionar como activo",
+      "active": "Activo",
+      "round": "Ronda",
+      "tokens": "tokens",
+      "cost": "Costo"
+    },
+    "tokens": {
+      "title": "Tokens del sistema de diseño",
+      "copyCss": "Copiar variables CSS",
+      "colors": "Colores",
+      "typography": "Tipografía",
+      "spacing": "Escala de espaciado",
+      "radii": "Radios de borde",
+      "shadows": "Sombras de elevación"
+    },
+    "inspector": {
+      "title": "Inspector de elementos DOM",
+      "activeElement": "Elemento activo",
+      "selector": "Selector",
+      "stableId": "Anclaje estable",
+      "geometry": "Geometría",
+      "directEdit": "No se usaron tokens LLM para el estilo manual"
+    },
+    "critique": {
+      "title": "Crítica de interfaz y gobernanza de calidad",
+      "score": "Puntuación de A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Corrección automática de A11y (0 tokens)",
+      "autoFixSuccess": "Reparaciones matemáticas deterministas aplicadas sin tokens LLM",
+      "issues": "Problemas detectados",
+      "checklist": "Lista de verificación de accesibilidad"
+    }
   }
 };

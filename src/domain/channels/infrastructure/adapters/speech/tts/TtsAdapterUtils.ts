@@ -39,7 +39,7 @@ export function ttsReadError(payload: unknown, status: number): string {
 export async function ttsReadJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
-  } catch (error: unknown) {
+  } catch {
     return null;
   }
 }

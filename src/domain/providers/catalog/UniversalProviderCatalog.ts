@@ -77,6 +77,11 @@ export const UNIVERSAL_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   { id: 'jina_reranker', name: 'Jina Reranker', category: 'search_rag', envKey: 'JINA_API_KEY', protocol: 'openai_compatible', runtimeSupported: false },
   { id: 'cohere_rerank', name: 'Cohere Rerank', category: 'search_rag', envKey: 'COHERE_API_KEY', protocol: 'openai_compatible', runtimeSupported: false },
   { id: 'cross_encoder', name: 'Cross Encoder', category: 'search_rag', envKey: 'CROSS_ENCODER_API_KEY', protocol: 'openai_compatible', runtimeSupported: false },
+  { id: 'brave_search', name: 'Brave Search', category: 'search_rag', envKey: 'BRAVE_SEARCH_API_KEY', protocol: 'openai_compatible', runtimeSupported: true, baseUrl: 'https://api.search.brave.com/res/v1' },
+  { id: 'tavily', name: 'Tavily Search', category: 'search_rag', envKey: 'TAVILY_API_KEY', protocol: 'openai_compatible', runtimeSupported: true, baseUrl: 'https://api.tavily.com' },
+  { id: 'exa', name: 'Exa Search', category: 'search_rag', envKey: 'EXA_API_KEY', protocol: 'openai_compatible', runtimeSupported: true, baseUrl: 'https://api.exa.ai' },
+  { id: 'serper', name: 'Serper Search', category: 'search_rag', envKey: 'SERPER_API_KEY', protocol: 'openai_compatible', runtimeSupported: true, baseUrl: 'https://google.serper.dev' },
+  { id: 'searxng', name: 'SearXNG', category: 'search_rag', envKey: 'SEARXNG_BASE_URL', envKeys: ['SEARXNG_BASE_URL', 'SEARXNG_API_KEY'], protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'ai21', name: 'AI21 Labs', category: 'cloud', envKey: 'AI21_API_KEY', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'aleph_alpha', name: 'Aleph Alpha', category: 'cloud', envKey: 'ALEPH_ALPHA_API_KEY', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'nvidia', name: 'NVIDIA', category: 'cloud', envKey: 'NVIDIA_API_KEY', protocol: 'openai_compatible', runtimeSupported: true, baseUrl: 'https://integrate.api.nvidia.com/v1', openaiCompatible: true },
@@ -206,7 +211,22 @@ export function resolveProviderDefaultModel(providerIdentifier: string): string 
     return process.env[envModelKey]!;
   }
 
-  const selected = selectModel({ task: 'default', providerId: normalized, strategy: 'cheapest' });
+  const toolCapable = selectModel({
+    task: 'default',
+    providerId: normalized,
+    strategy: 'cheapest',
+    require: { outputText: true, minContextLength: 1, toolCall: true },
+  });
+  if (toolCapable.winner?.modelId) {
+    return toolCapable.winner.modelId;
+  }
+
+  const selected = selectModel({
+    task: 'default',
+    providerId: normalized,
+    strategy: 'cheapest',
+    require: { outputText: true, minContextLength: 1 },
+  });
   if (selected.winner?.modelId) {
     return selected.winner.modelId;
   }
@@ -217,8 +237,16 @@ export function resolveProviderDefaultModel(providerIdentifier: string): string 
   try {
     const dynamicProvider = DynamicModelCatalogService.getProvider(normalized);
     if (dynamicProvider && dynamicProvider.models) {
-      const firstModel = Object.keys(dynamicProvider.models)[0];
-      if (firstModel) return firstModel;
+      const entries = Object.entries(dynamicProvider.models);
+      const conversational = entries.find(([, model]) => {
+        const outputs = model.modalities?.output;
+        const outputsText = !outputs || outputs.includes('text');
+        const ctxOk = typeof model.limit?.context !== 'number' || model.limit.context > 0;
+        return outputsText && ctxOk;
+      });
+      if (conversational?.[0]) {
+        return conversational[0];
+      }
     }
   } catch {
     return '';

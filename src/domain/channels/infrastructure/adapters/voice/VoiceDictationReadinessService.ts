@@ -18,7 +18,7 @@
 import { config } from '../../../../../shared/config/index.js';
 import {
   VOICE_DICTATION_CONSENT_SCOPES,
-  type VoiceDictationConsentScope,
+  type VoiceDictationReadiness,
 } from '../../../../../contracts/voice/VoiceDictationContract.js';
 import type { VoiceConsentService } from '../../../voice/VoiceConsentService.js';
 import { VoiceConsentService as VoiceConsentServiceImpl } from '../../../voice/VoiceConsentService.js';
@@ -32,46 +32,6 @@ import {
   type VoiceDictationReceiptFileStorage,
 } from './VoiceDictationReceiptFileStorage.js';
 import { VoiceOsPasteBridge } from './host/VoiceOsPasteBridge.js';
-
-/** What the operator granted, capability by capability. */
-export type VoiceDictationCapabilityReadiness = {
-  scope: VoiceDictationConsentScope;
-  status: 'accepted' | 'pending' | 'revoked';
-  updatedAt: string | null;
-};
-
-export type VoiceDictationRecognitionReadiness = {
-  /** Whether a recognizer was chosen at all. */
-  configured: boolean;
-  /** Where the choice came from: the preference, the environment, or nothing. */
-  source: 'preference' | 'env_explicit' | 'legacy_cascade' | null;
-  providers: string[];
-  model: string | null;
-  language: string;
-  /** Why no recognizer was chosen. */
-  reason: string | null;
-  /** The truth about the local recognizer on this machine. */
-  local: {
-    ready: boolean;
-    binaryPath: string | null;
-    modelPath: string;
-    reason: string | null;
-  };
-};
-
-export type VoiceDictationReadiness = {
-  operator: string;
-  capabilities: VoiceDictationCapabilityReadiness[];
-  recognition: VoiceDictationRecognitionReadiness;
-  receipts: {
-    path: string;
-    count: number;
-  };
-  paste: {
-    supported: boolean;
-    strategy: string;
-  };
-};
 
 export type VoiceDictationReadinessOptions = {
   projectRoot?: string;
@@ -125,7 +85,7 @@ export class VoiceDictationReadinessService {
         providers: resolved.ok ? [...resolved.providers] : [],
         model: resolved.ok ? resolved.model : null,
         language: resolved.ok ? resolved.language : 'auto',
-        reason: resolved.ok ? null : resolved.message,
+        reason: resolved.ok === false ? resolved.message : null,
         local,
       },
       receipts: {

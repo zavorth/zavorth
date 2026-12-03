@@ -64,6 +64,7 @@ describe('F3 Cockpit Parity & Provider Radar Bridge', () => {
       runUpdate: vi.fn(async () => ({ currentVersion: '1.0.1', latestVersion: '1.0.1', updateAvailable: false, channel: 'stable', lastCheckedAt: 1, running: false, statusText: 'Updated', lastRun: null })),
       getMeetingStatus: vi.fn(async () => ({ activeCount: 0, totalCount: 0, activeSession: null })),
       listMeetingSessions: vi.fn(async () => ({ sessions: [] })),
+      setupMeetingProvider: vi.fn(async () => ({ providerId: 'google-meet', installationReady: true, userReady: false })),
       joinMeeting: vi.fn(async () => ({ ok: true, session: { sessionId: 'm1' } })),
       leaveMeeting: vi.fn(async () => ({ ok: true, session: { sessionId: 'm1', status: 'ended' } })),
     } as never;
@@ -73,12 +74,14 @@ describe('F3 Cockpit Parity & Provider Radar Bridge', () => {
     await dispatchGatewayRpc(clientMock, { method: 'device.pair.list' });
     await dispatchGatewayRpc(clientMock, { method: 'update.check', params: { channel: 'beta' } });
     await dispatchGatewayRpc(clientMock, { method: 'meeting.join', params: { meetingUrl: 'https://meet.example.com/1' } });
+    await dispatchGatewayRpc(clientMock, { method: 'meeting.setup', params: { providerId: 'google-meet', action: 'test' } });
 
     expect(clientMock.listSessionBranches).toHaveBeenCalledWith('main');
     expect(clientMock.getWorkboard).toHaveBeenCalledWith('main');
     expect(clientMock.listDevices).toHaveBeenCalled();
     expect(clientMock.checkUpdate).toHaveBeenCalledWith('beta');
     expect(clientMock.joinMeeting).toHaveBeenCalledWith({ meetingUrl: 'https://meet.example.com/1' });
+    expect(clientMock.setupMeetingProvider).toHaveBeenCalledWith({ providerId: 'google-meet', action: 'test' });
   });
 
   it('enforces SSRF protection and persists model folders in ProviderRadarBridge', async () => {
@@ -194,5 +197,45 @@ describe('F3 Cockpit Parity & Provider Radar Bridge', () => {
       scanBtn.click();
     });
     expect(container.querySelector('[data-testid="radar-snapshot-local"]')?.textContent).toContain('12ms');
+  });
+
+  it('guides Meeting provider setup without treating unknown configuration as ready', async () => {
+    const setupMeetingProvider = vi.fn(async (params: { providerId: string; action: string }) => ({
+      providerId: params.providerId,
+      providerLabel: params.providerId,
+      installed: true as const,
+      installationReady: true,
+      userReady: false,
+      checks: [{ id: 'login' as const, state: 'configuration_required' as const, message: 'Sign in required.' }],
+      modes: [],
+      ...(params.action === 'test' ? { tested: true } : {}),
+    }));
+    const joinMeeting = vi.fn(async () => ({ ok: true, session: null }));
+    setRendererGatewayClient({
+      state: 'connected',
+      listMeetingSessions: vi.fn(async () => ({ sessions: [] })),
+      setupMeetingProvider,
+      joinMeeting,
+    } as never);
+
+    await act(async () => {
+      root.render(
+        <I18nProvider locale="en">
+          <CockpitOpsSection domainId="voice" />
+        </I18nProvider>,
+      );
+    });
+
+    for (const providerId of ['google-meet', 'zoom-meetings', 'teams-meetings', 'slack-huddles']) {
+      expect(container.querySelector(`[data-testid="cockpit-meeting-setup-${providerId}"]`)).not.toBeNull();
+    }
+    expect(container.querySelector('[data-testid="cockpit-meeting-setup-google-meet"]')?.textContent).toContain('Configuration required');
+    expect((container.querySelector('[data-testid="cockpit-meeting-mode"]') as HTMLSelectElement).value).toBe('transcribe');
+
+    const testButton = container.querySelector('[data-testid="cockpit-meeting-setup-test-google-meet"]') as HTMLButtonElement;
+    await act(async () => {
+      testButton.click();
+    });
+    expect(setupMeetingProvider).toHaveBeenCalledWith({ providerId: 'google-meet', action: 'test' });
   });
 });

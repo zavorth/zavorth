@@ -7,7 +7,7 @@ import {
 import { primeCliTranslations } from '../../src/domain/execution/infrastructure/commands/CliTranslationPrime.js';
 
 describe('CLI copy from the locale catalogs', () => {
-  it('resolves curated locale copy with the English base as fallback', () => {
+  it('resolves catalog-backed locale copy with the English base as fallback', () => {
     const i18n = getI18nService();
     const previous = i18n.getLocale();
 
@@ -33,8 +33,8 @@ describe('CLI copy from the locale catalogs', () => {
   });
 
   it('keeps every locale equal: catalog content is never machine-overwritten', async () => {
-    // English is the policy-curated locale (AI refused by the tier policy).
-    expect((await primeCliTranslations('en')).status).toBe('curated');
+    // English is the authorial source; the prime never machine-translates it.
+    expect((await primeCliTranslations('en')).status).toBe('source');
 
     // pt carries repository-owned Portuguese copy: the prime leaves it
     // alone instead of overwriting quality content with machine text.

@@ -1,76 +1,73 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  $studioActiveTabId,
-  $studioLastEditNotice,
-  $studioOpenTabs,
-  applyDirectEdit,
-  createNewStudioFile,
-  rollbackStudioTab,
-  updateStudioContent,
-  type StudioFileTab,
-} from '../src/core/studio/StudioStore';
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const draftTab: StudioFileTab = {
-  id: 'draft-tab',
-  path: 'draft.md',
-  name: 'draft.md',
-  language: 'markdown',
-  content: '# Draft',
-  originalContent: '# Draft',
-  isDirty: false,
-};
+async function loadStudio(): Promise<{
+  layout: typeof import('../src/core/workspace/workspaceLayoutStorage');
+  studio: typeof import('../src/store/studio');
+}> {
+  vi.resetModules();
+  const layout = await import('../src/core/workspace/workspaceLayoutStorage');
+  const studio = await import('../src/store/studio');
+  return { layout, studio };
+}
 
-describe('Studio local-draft store', () => {
+describe('Studio right-rail routing', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
-    $studioOpenTabs.set([draftTab]);
-    $studioActiveTabId.set(draftTab.id);
-    $studioLastEditNotice.set(null);
+    window.localStorage.clear();
   });
 
-  afterEach(() => {
-    vi.clearAllTimers();
-    vi.useRealTimers();
+  it('opens Studio on its right-rail tab, even when the rail was closed', async () => {
+    const { layout, studio } = await loadStudio();
+    layout.openRightPaneTab('files');
+    layout.closeRightPane();
+
+    studio.openStudio();
+
+    expect(layout.$workspaceLayout.get().rightPanelTab).toBe(studio.STUDIO_PANE_ID);
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(true);
   });
 
-  it('keeps edits dirty in memory and resets the baseline only on explicit rollback', () => {
-    updateStudioContent(draftTab.id, '# Changed draft');
+  it('closes the rail only while Studio is the surface being closed', async () => {
+    const { layout, studio } = await loadStudio();
+    layout.openRightPaneTab('terminal');
 
-    expect($studioOpenTabs.get()[0]).toMatchObject({
-      content: '# Changed draft',
-      originalContent: '# Draft',
-      isDirty: true,
-    });
-    expect($studioLastEditNotice.get()).toBeNull();
+    studio.closeStudio();
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(true);
 
-    rollbackStudioTab(draftTab.id);
-
-    expect($studioOpenTabs.get()[0]).toMatchObject({
-      content: '# Draft',
-      originalContent: '# Draft',
-      isDirty: false,
-    });
-    expect($studioLastEditNotice.get()).toEqual({
-      tone: 'success',
-      key: 'toast.success.fileRolledBack',
-    });
+    layout.openRightPaneTab(studio.STUDIO_PANE_ID);
+    studio.closeStudio();
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(false);
   });
 
-  it('emits typed semantic notice descriptors instead of localized store strings', () => {
-    applyDirectEdit(draftTab.id, 'Draft', 'Changed draft');
+  it('toggles Studio from another tab and closes it when it is already active', async () => {
+    const { layout, studio } = await loadStudio();
+    layout.openRightPaneTab('files');
 
-    expect($studioLastEditNotice.get()).toEqual({
-      tone: 'info',
-      key: 'studio.notice.directEdit',
-      values: { text: 'Changed draft' },
-    });
+    studio.toggleStudio();
+    expect(layout.$workspaceLayout.get().rightPanelTab).toBe(studio.STUDIO_PANE_ID);
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(true);
 
-    createNewStudioFile('notes.md', 'markdown');
+    studio.toggleStudio();
+    expect(layout.$workspaceLayout.get().isRightPaneOpen).toBe(false);
+  });
 
-    expect($studioLastEditNotice.get()).toEqual({
-      tone: 'info',
-      key: 'studio.notice.fileCreated',
-      values: { name: 'notes.md' },
-    });
+  it('keeps a known viewport and decodes an unknown stored value to the phone', async () => {
+    window.localStorage.setItem('zavorth.studio.viewport', 'smart-fridge');
+    const unknown = await loadStudio();
+    expect(unknown.studio.$studioViewport.get()).toBe('iphone-17-pro');
+
+    window.localStorage.setItem('zavorth.studio.viewport', 'desktop');
+    const known = await loadStudio();
+    expect(known.studio.$studioViewport.get()).toBe('desktop');
+  });
+
+  it('starts on Preview and exposes the three tabs the pane renders', async () => {
+    const { studio } = await loadStudio();
+    expect(studio.$studioActiveTab.get()).toBe('preview');
+
+    studio.$studioActiveTab.set('audit');
+    expect(studio.$studioActiveTab.get()).toBe('audit');
+    studio.$studioActiveTab.set('activity');
+    expect(studio.$studioActiveTab.get()).toBe('activity');
   });
 });

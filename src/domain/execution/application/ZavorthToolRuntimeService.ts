@@ -49,7 +49,7 @@ import { EchoExecutionLoop } from './EchoExecutionLoop.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
 
 import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
-import type { ToolCategory } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
+import type { IZavorthTool, ToolCategory } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
 import type {
   EchoExecutionEntry,
   EchoPhysicalSignalRecord,
@@ -119,6 +119,10 @@ export class ZavorthEchoService {
       startBackgroundBridges: false,
       profileAccessGate: this.buildProfileAccessGate(profileAccessAdvisor),
     });
+    // Register any extra tools (e.g. GatewayRoomGroupManageTool) in the orchestrator
+    for (const tool of runtime.extraTools ?? []) {
+      this.orchestrator.registerTool(tool);
+    }
     this.executionBoundary = runtime.executionBoundary || new EchoExecutionBoundaryService();
     this.executionLedger = runtime.executionLedger || new ExecutionLedgerService({
       filePath: this.resolveDefaultRuntimeFile('echo-execution-ledger.json'),

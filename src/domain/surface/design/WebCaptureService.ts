@@ -5,6 +5,7 @@ import { SsrfSecurityViolationException } from '../../security/SsrfSecurityViola
 import { UrlSafetyService } from '../../security/UrlSafetyService.js';
 import { DesignTokenExtractorService } from './DesignTokenExtractorService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { withSharedBrowserPage } from '../../browser/SharedBrowserPage.js';
 
 export interface WebCaptureDriverResult {
   readonly finalUrl: string;
@@ -174,126 +175,106 @@ async function defaultDnsLookup(hostname: string): Promise<string[]> {
 
 export class DefaultPlaywrightWebCaptureDriver implements WebCaptureDriver {
   public async capture(params: WebCaptureDriverParams): Promise<WebCaptureDriverResult> {
-    const { chromium } = await import('playwright-core');
-    let browser;
-    try {
-      browser = await chromium.launch({
-        headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
-      });
-    } catch {
-      try {
-        browser = await chromium.launch({
-          channel: 'chrome',
-          headless: true,
-          args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    return await withSharedBrowserPage(
+      {
+        sessionId: 'design-web-capture',
+        profileKey: 'design-web-capture',
+        purpose: 'design:web-capture',
+        launchMode: 'headless',
+      },
+      async (page) => {
+        await page.setViewportSize(params.viewport);
+
+        // Route blocking for heavy resources & tracking beacons
+        await page.route('**/*', async (route) => {
+          const req = route.request();
+          const type = req.resourceType();
+          const reqUrl = req.url().toLowerCase();
+
+          if (type === 'media' || type === 'video' || type === 'audio') {
+            await route.abort();
+            return;
+          }
+
+          if (
+            reqUrl.includes('google-analytics.com') ||
+            reqUrl.includes('googletagmanager.com') ||
+            reqUrl.includes('doubleclick.net') ||
+            reqUrl.includes('connect.facebook.net') ||
+            reqUrl.includes('hotjar.com') ||
+            reqUrl.includes('segment.io') ||
+            reqUrl.includes('adservice.google.com')
+          ) {
+            await route.abort();
+            return;
+          }
+
+          await route.continue();
         });
-      } catch {
-        browser = await chromium.launch({
-          channel: 'msedge',
-          headless: true,
-          args: ['--no-sandbox', '--disable-setuid-sandbox'],
+
+        await page.goto(params.url, {
+          waitUntil: 'domcontentloaded',
+          timeout: params.timeoutMs,
         });
-      }
-    }
 
-    try {
-      const context = await browser.newContext({
-        viewport: params.viewport,
-      });
-      const page = await context.newPage();
+        const finalUrl = page.url();
+        const title = (await page.title()) || 'Untitled';
 
-      // Route blocking for heavy resources & tracking beacons
-      await page.route('**/*', async (route) => {
-        const req = route.request();
-        const type = req.resourceType();
-        const reqUrl = req.url().toLowerCase();
+        // Evaluate custom properties and landmark styles in page context
+        const cssText = await page.evaluate(() => {
+          const cssLines: string[] = [];
 
-        if (type === 'media' || type === 'video' || type === 'audio') {
-          await route.abort();
-          return;
-        }
-
-        if (
-          reqUrl.includes('google-analytics.com') ||
-          reqUrl.includes('googletagmanager.com') ||
-          reqUrl.includes('doubleclick.net') ||
-          reqUrl.includes('connect.facebook.net') ||
-          reqUrl.includes('hotjar.com') ||
-          reqUrl.includes('segment.io') ||
-          reqUrl.includes('adservice.google.com')
-        ) {
-          await route.abort();
-          return;
-        }
-
-        await route.continue();
-      });
-
-      await page.goto(params.url, {
-        waitUntil: 'domcontentloaded',
-        timeout: params.timeoutMs,
-      });
-
-      const finalUrl = page.url();
-      const title = (await page.title()) || 'Untitled';
-
-      // Evaluate custom properties and landmark styles in page context
-      const cssText = await page.evaluate(() => {
-        const cssLines: string[] = [];
-
-        try {
-          for (const sheet of Array.from(document.styleSheets)) {
-            try {
-              for (const rule of Array.from(sheet.cssRules || [])) {
-                if (rule instanceof CSSStyleRule) {
-                  const sel = rule.selectorText?.toLowerCase() || '';
-                  if (sel === ':root' || sel === 'html' || sel === 'body') {
-                    cssLines.push(rule.cssText);
+          try {
+            for (const sheet of Array.from(document.styleSheets)) {
+              try {
+                for (const rule of Array.from(sheet.cssRules || [])) {
+                  if (rule instanceof CSSStyleRule) {
+                    const sel = rule.selectorText?.toLowerCase() || '';
+                    if (sel === ':root' || sel === 'html' || sel === 'body') {
+                      cssLines.push(rule.cssText);
+                    }
                   }
                 }
+              } catch {
+                // Ignore cross-origin stylesheet access restrictions
               }
-            } catch {
-              // Ignore cross-origin stylesheet access restrictions
+            }
+          } catch {
+            // Best-effort: skip stylesheet text that the page does not expose.
+          }
+
+          const landmarks = ['body', 'h1', 'h2', 'p', 'button', 'a', 'header', 'nav', 'main'];
+          for (const sel of landmarks) {
+            const el = document.querySelector(sel);
+            if (el) {
+              const cs = window.getComputedStyle(el);
+              cssLines.push(
+                `${sel} { color: ${cs.color}; background-color: ${cs.backgroundColor}; font-family: ${cs.fontFamily}; font-size: ${cs.fontSize}; border-radius: ${cs.borderRadius}; box-shadow: ${cs.boxShadow}; }`
+              );
             }
           }
-        } catch {}
 
-        const landmarks = ['body', 'h1', 'h2', 'p', 'button', 'a', 'header', 'nav', 'main'];
-        for (const sel of landmarks) {
-          const el = document.querySelector(sel);
-          if (el) {
-            const cs = window.getComputedStyle(el);
-            cssLines.push(
-              `${sel} { color: ${cs.color}; background-color: ${cs.backgroundColor}; font-family: ${cs.fontFamily}; font-size: ${cs.fontSize}; border-radius: ${cs.borderRadius}; box-shadow: ${cs.boxShadow}; }`
-            );
+          return cssLines.join('\n');
+        });
+
+        let screenshotBuffer: Buffer | undefined;
+        if (params.captureScreenshot) {
+          try {
+            const screenshot = await page.screenshot({ type: 'png' });
+            screenshotBuffer = Buffer.from(screenshot);
+          } catch (err: unknown) {
+            logger.warn('[DefaultPlaywrightWebCaptureDriver] Screenshot capture degraded', err);
           }
         }
 
-        return cssLines.join('\n');
-      });
-
-      let screenshotBuffer: Buffer | undefined;
-      if (params.captureScreenshot) {
-        try {
-          const screenshot = await page.screenshot({ type: 'png' });
-          screenshotBuffer = Buffer.from(screenshot);
-        } catch (err: unknown) {
-          logger.warn('[DefaultPlaywrightWebCaptureDriver] Screenshot capture degraded', err);
-        }
-      }
-
-      return {
-        finalUrl,
-        title,
-        cssText,
-        screenshotBuffer,
-      };
-    } finally {
-      await browser.close().catch((err: unknown) => {
-        logger.debug('[DefaultPlaywrightWebCaptureDriver] Browser close error suppressed', err);
-      });
-    }
+        return {
+          finalUrl,
+          title,
+          cssText,
+          screenshotBuffer,
+        };
+      },
+    );
   }
 }
 

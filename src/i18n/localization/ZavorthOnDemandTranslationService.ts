@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import type { GatewayCatalogSection, LocalizationCatalog, SupportedLocale } from './localeContracts.js';
+import { BUILTIN_CATALOGS } from '../../i18n/catalogs/index.js';
 import { en } from '../../i18n/catalogs/en.js';
 import { legacy_en } from '../../i18n/catalogs/legacy/en.js';
 
@@ -174,17 +175,18 @@ export class ZavorthOnDemandTranslationService {
     const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
     this.noteBestEffortTranslation(normalized, tierPolicy);
 
-    // Tier 1 (curated locales) holds repository-owned content by policy:
-    // serve the curated catalog directly, refusing AI synthesis and bypassing
-    // caches so legacy machine caches can never surface.
-    if (tierPolicy.curatedLocale) {
-      const curatedCatalog = en;
-      this.memoryCache.set(normalized, curatedCatalog);
-      this.safetyTierManager.recordTranslationOutcome(normalized, 'curated-served');
-      logger.debug('[OnDemandTranslation] curated locale served from the curated catalog', {
+    // Catalog-backed locales are served from their repository catalog. The
+    // catalog is the same capability for every registry locale; AI is a gap
+    // filler on the section path, never an override of repository-owned copy.
+    if (tierPolicy.catalogBackedLocale && tierPolicy.canonical) {
+      const catalog =
+        tierPolicy.canonical === 'en' ? en : BUILTIN_CATALOGS[tierPolicy.canonical] ?? en;
+      this.memoryCache.set(normalized, catalog);
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'catalog-served');
+      logger.debug('[OnDemandTranslation] catalog-backed locale served from its repository catalog', {
         locale: normalized,
       });
-      return curatedCatalog;
+      return catalog;
     }
 
     if (!tierPolicy.allowsAiSynthesis) {
@@ -201,7 +203,7 @@ export class ZavorthOnDemandTranslationService {
     }
 
     // 2. Compose the catalog section by section: each section resolves
-    // through curated content, per-section disk cache, translation memory,
+    // through repository catalogs, per-section disk cache, translation memory,
     // and chunked AI synthesis with per-leaf degradation. A section that
     // cannot be translated at all keeps its English source, so a single
     // bad section can no longer discard the whole catalog.
@@ -248,8 +250,8 @@ export class ZavorthOnDemandTranslationService {
   }
 
   /**
-   * Translates the operator-surface legacy sections for a locale outside the
-   * curated registry. Each section is translated once and persisted; a
+   * Translates the operator-surface legacy sections for a locale without a
+   * repository section. Each section is translated once and persisted; a
    * section that cannot be translated keeps its English source.
    */
   private async getOrTranslateOperatorLegacySections(
@@ -298,30 +300,25 @@ export class ZavorthOnDemandTranslationService {
       }
     };
 
-    // Tier 1 (curated locales) holds repository-owned content by policy:
-    // serve the curated section when the catalog carries it and refuse AI
-    // synthesis otherwise.
-    if (tierPolicy.curatedLocale) {
+    // Every catalog-backed locale is served from its repository catalog when
+    // the section exists. A missing section falls through to the same
+    // validated AI path used by every other locale; it is never refused just
+    // because the locale is English or Portuguese.
+    if (tierPolicy.catalogBackedLocale && tierPolicy.canonical) {
       if (tierPolicy.canonical === 'en') {
-        recordOutcome('curated-served');
+        recordOutcome('catalog-served');
         return sourceSection;
       }
-      const curatedSection = lookupCuratedSection(tierPolicy.canonical, sectionName);
-      if (curatedSection) {
-        this.sectionMemoryCache.set(cacheKey, curatedSection);
-        recordOutcome('curated-served');
-        logger.debug('[OnDemandTranslation] curated locale section served from the curated catalog', {
+      const catalogSection = lookupCatalogSection(tierPolicy.canonical, sectionName);
+      if (catalogSection) {
+        this.sectionMemoryCache.set(cacheKey, catalogSection);
+        recordOutcome('catalog-served');
+        logger.debug('[OnDemandTranslation] catalog-backed locale section served from its repository catalog', {
           locale: normalized,
           sectionName,
         });
-        return curatedSection;
+        return catalogSection;
       }
-      recordOutcome('fallback-english');
-      logger.debug(
-        '[OnDemandTranslation] curated locale has no curated section; refusing AI synthesis; caller falls back to English',
-        { locale: normalized, sectionName },
-      );
-      return null;
     }
 
     if (!tierPolicy.allowsAiSynthesis) {
@@ -487,7 +484,7 @@ export class ZavorthOnDemandTranslationService {
     const normalized = params.locale.toLowerCase().trim();
     const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
     this.noteBestEffortTranslation(normalized, tierPolicy);
-    if (tierPolicy.curatedLocale || !tierPolicy.allowsAiSynthesis || !this.providerBridge) {
+    if (tierPolicy.canonical === 'en' || !tierPolicy.allowsAiSynthesis || !this.providerBridge) {
       return null;
     }
 
@@ -621,10 +618,10 @@ export class ZavorthOnDemandTranslationService {
     const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
     this.noteBestEffortTranslation(normalized, tierPolicy);
 
-    // Tier 1 (curated locales) holds repository-owned content by policy:
-    // the on-demand strings path refuses AI so machine text never enters a
-    // curated locale; callers resolve curated strings through the catalogs.
-    if (tierPolicy.curatedLocale || !tierPolicy.allowsAiSynthesis) {
+    // English is the source language, so its strings are already final. Every
+    // other locale uses the same validated AI path; no locale is refused
+    // because of a hardcoded pair.
+    if (tierPolicy.canonical === 'en' || !tierPolicy.allowsAiSynthesis) {
       this.safetyTierManager.recordTranslationOutcome(normalized, 'refused');
       logger.debug('[OnDemandTranslation] strings path refused by safety policy; caller falls back per key', {
         locale: normalized,
@@ -989,14 +986,12 @@ function isLocalizedMessageTreeNode(value: unknown): boolean {
   return Object.values(value).every(isLocalizedMessageTreeNode);
 }
 
-const CURATED_SECTION_CATALOGS: Readonly<Partial<Record<SupportedLocale, LocalizationCatalog>>> = {
-  en,
-
-};
-
-function lookupCuratedSection(locale: SupportedLocale | null, sectionName: string): GatewayCatalogSection | null {
+function lookupCatalogSection(
+  locale: SupportedLocale | null,
+  sectionName: string,
+): GatewayCatalogSection | null {
   if (!locale) return null;
-  const catalog = CURATED_SECTION_CATALOGS[locale];
+  const catalog = BUILTIN_CATALOGS[locale];
   if (!catalog) return null;
   const section = (catalog as unknown as Readonly<Record<string, unknown>>)[sectionName];
   return isLocalizedMessageTree(section) ? section : null;

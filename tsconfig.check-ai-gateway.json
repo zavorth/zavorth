@@ -32,6 +32,8 @@
       "@zavorth/runtime/*": ["./src/runtime/*"],
       "@zavorth/domain/*.js": ["./src/domain/*.ts", "./src/domain/*.tsx"],
       "@zavorth/domain/*": ["./src/domain/*"],
+      "@zavorth/i18n/*.js": ["./src/i18n/*.ts"],
+      "@zavorth/i18n/*": ["./src/i18n/*"],
       "@zavorth/application/*.js": ["./src/application/*.ts", "./src/application/*.tsx"],
       "@zavorth/application/*": ["./src/application/*"],
       "@zavorth/infrastructure/*.js": ["./src/infrastructure/*.ts", "./src/infrastructure/*.tsx"],

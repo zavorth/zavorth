@@ -10,6 +10,9 @@ import {
   extractToolSecurityApprovalEnvelope,
   verifyToolSecurityApprovalEnvelope,
 } from '../../../../domain/security/ToolApprovalEnvelope.js';
+import { getSharedBrowserRuntime } from '../../../browser/SharedBrowserRuntime.js';
+import type { BrowserRuntimeService, BrowserSessionLease } from '../../../browser/BrowserRuntimeService.js';
+import type { PlaywrightBrowserSession } from '../../../browser/PlaywrightBrowserAdapters.js';
 
 type McpToolContent = {
   type: 'text';
@@ -36,11 +39,13 @@ type PlaywrightPageLike = {
     };
   };
   evaluate<T>(fn: (args: Record<string, unknown>) => T | Promise<T>, args: Record<string, unknown>): Promise<T>;
+  isClosed?(): boolean;
   close?(): Promise<void>;
 };
 
 type PlaywrightContextLike = {
   newPage(): Promise<PlaywrightPageLike>;
+  pages?(): PlaywrightPageLike[];
   route?(
     pattern: string,
     handler: (route: {
@@ -69,6 +74,13 @@ type AutomaticBrowserToolOptions = {
   isolationGuard?: RuntimeIsolationGuardService;
   browserSidecar?: Pick<RuntimeBrowserSidecarService, 'execute' | 'isConfigured'> | null;
   validateNavigationUrl?: (url: string) => Promise<URL>;
+  /** Shared runtime is the default owner; set null only for isolated tests. */
+  browserRuntime?: Pick<
+    BrowserRuntimeService<PlaywrightBrowserSession>,
+    'ensure' | 'release' | 'status'
+  > | null;
+  browserSessionId?: string;
+  browserProfileKey?: string;
 };
 
 export type AutomaticBrowserDoctorReport = {
@@ -90,14 +102,27 @@ export class AutomaticBrowserTool {
   private browser: PlaywrightBrowserLike | null = null;
   private context: PlaywrightContextLike | null = null;
   private page: PlaywrightPageLike | null = null;
+  private sharedLease: BrowserSessionLease<PlaywrightBrowserSession> | null = null;
   private readonly isolationGuard: RuntimeIsolationGuardService;
   private readonly browserSidecar: Pick<RuntimeBrowserSidecarService, 'execute' | 'isConfigured'> | null;
+  private readonly browserRuntime: Pick<
+    BrowserRuntimeService<PlaywrightBrowserSession>,
+    'ensure' | 'release' | 'status'
+  > | null;
+  private readonly browserSessionId: string;
+  private readonly browserProfileKey: string;
+  private readonly routedContexts = new WeakSet<object>();
 
   constructor(private readonly options: AutomaticBrowserToolOptions = {}) {
     this.isolationGuard = options.isolationGuard || new RuntimeIsolationGuardService();
     this.browserSidecar = options.browserSidecar === null
       ? null
       : options.browserSidecar || new RuntimeBrowserSidecarService();
+    this.browserRuntime = options.browserRuntime === null
+      ? null
+      : options.browserRuntime || getSharedBrowserRuntime();
+    this.browserSessionId = options.browserSessionId || 'mcp-browser';
+    this.browserProfileKey = options.browserProfileKey || 'mcp-browser';
   }
 
   public getToolDefinitions() {
@@ -223,6 +248,11 @@ export class AutomaticBrowserTool {
   }
 
   public async shutdown(): Promise<void> {
+    if (this.sharedLease) {
+      await this.discardPageSession();
+      return;
+    }
+
     const page = this.page;
     const context = this.context;
     const browser = this.browser;
@@ -250,8 +280,59 @@ export class AutomaticBrowserTool {
     }
   }
 
+  private async discardPageSession(): Promise<void> {
+    const lease = this.sharedLease;
+    const browser = this.browser;
+    this.page = null;
+    this.context = null;
+    this.browser = null;
+    this.sharedLease = null;
+    if (lease && this.browserRuntime) {
+      try {
+        await this.browserRuntime.release(lease.handle.sessionId);
+      } catch {
+        // Best-effort: idle eviction remains the fallback.
+      }
+      return;
+    }
+    try {
+      await browser?.close?.();
+    } catch {
+      // noop
+    }
+  }
+
   public async diagnose(): Promise<AutomaticBrowserDoctorReport> {
     const checkedAt = new Date().toISOString();
+
+    if (this.browserRuntime) {
+      try {
+        const status = await this.browserRuntime.status();
+        return {
+          checkedAt,
+          ok: status.available,
+          moduleName: 'shared-browser-runtime',
+          moduleAvailable: true,
+          launchable: status.available,
+          error: status.available ? null : status.hint || 'The shared browser runtime is unavailable.',
+          recommendations: status.available
+            ? ['The shared browser runtime is ready for AutomaticBrowserTool.']
+            : this.buildDoctorRecommendations(status.hint || 'The shared browser runtime is unavailable.'),
+        };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? asErrorLike(error).message : String(error);
+        return {
+          checkedAt,
+          ok: false,
+          moduleName: 'shared-browser-runtime',
+          moduleAvailable: true,
+          launchable: false,
+          error: message,
+          recommendations: this.buildDoctorRecommendations(message),
+        };
+      }
+    }
+
     let browser: PlaywrightBrowserLike | null = null;
 
     try {
@@ -666,7 +747,28 @@ export class AutomaticBrowserTool {
   }
 
   private async ensurePage(): Promise<PlaywrightPageLike> {
+    if (this.page && !this.page.isClosed?.()) {
+      return this.page;
+    }
     if (this.page) {
+      // The shared runtime may evict an idle session, which closes its pages.
+      // Drop the stale handle and let ensure() relaunch the session.
+      await this.discardPageSession();
+    }
+
+    if (this.browserRuntime) {
+      const lease = await this.browserRuntime.ensure({
+        sessionId: this.browserSessionId,
+        profileKey: this.browserProfileKey,
+        purpose: 'mcp-browser',
+        launchMode: 'headless',
+      });
+      this.sharedLease = lease;
+      this.context = lease.browser.context as unknown as PlaywrightContextLike;
+      this.browser = (lease.browser.browser || null) as unknown as PlaywrightBrowserLike | null;
+      await this.installRouteGuard(this.context);
+      this.page = this.context.pages?.().find((candidate) => !candidate.url().startsWith('about:'))
+        || await this.context.newPage();
       return this.page;
     }
 
@@ -682,18 +784,23 @@ export class AutomaticBrowserTool {
       ...this.options.launchOptions,
     });
     this.context = await this.browser.newContext();
-    if (typeof this.context.route === 'function') {
-      await this.context.route('**/*', async (route) => {
-        try {
-          await this.validateNavigationUrl(route.request().url());
-          await route.continue();
-        } catch {
-          await route.abort('blockedbyclient');
-        }
-      });
-    }
+    await this.installRouteGuard(this.context);
     this.page = await this.context.newPage();
     return this.page;
+  }
+
+  private async installRouteGuard(context: PlaywrightContextLike): Promise<void> {
+    if (typeof context.route !== 'function') return;
+    if (this.routedContexts.has(context as object)) return;
+    await context.route('**/*', async (route) => {
+      try {
+        await this.validateNavigationUrl(route.request().url());
+        await route.continue();
+      } catch {
+        await route.abort('blockedbyclient');
+      }
+    });
+    this.routedContexts.add(context as object);
   }
 
   private async loadPlaywright(): Promise<PlaywrightModuleLike> {
@@ -711,17 +818,17 @@ export class AutomaticBrowserTool {
     try {
       return {
         moduleName: 'playwright-core',
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         playwright: require('playwright-core') as PlaywrightModuleLike,
       };
     } catch (coreError: unknown) {
       try {
         return {
           moduleName: 'playwright',
-          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
           playwright: require('playwright') as PlaywrightModuleLike,
         };
-      } catch (error: unknown) {
+      } catch {
         const detail = coreError instanceof Error ? ` (${coreError.message})` : '';
         throw new Error(
           `AutomaticBrowserTool requires playwright-core or provisioned playwright for real navigation${detail}.`,

@@ -23,6 +23,7 @@ import {
   submitQuickEntryPrompt,
 } from '../src/core/surfaces/FloatingSurfaceBus';
 import { startQuickEntryBridge } from '../src/core/surfaces/QuickEntryBridge';
+import { syncGatewayConnectionState } from '../src/core/gateway/GatewayStores';
 import { gatewayStatusStore, hudModeStore } from '../src/core/shell/LayoutBus';
 import { reducedMotionStore } from '../src/core/surfaces/ReducedMotionDetector';
 import {
@@ -75,6 +76,7 @@ beforeEach(() => {
     activePort: 0,
     mode: 'disconnected',
   });
+  syncGatewayConnectionState('disconnected');
 });
 
 afterEach(() => {
@@ -246,6 +248,7 @@ describe('Quick Entry renderer integration', () => {
         activePort: 18789,
         mode: 'live-gateway',
       });
+      syncGatewayConnectionState('connected');
       expect(quickEntryConnectedStore.get()).toBe(true);
       showFloatingSurface('quick-entry');
       const delivery = submitQuickEntryPrompt('Ship the verified fix', 'current');

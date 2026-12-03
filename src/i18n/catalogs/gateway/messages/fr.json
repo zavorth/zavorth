@@ -26,7 +26,7 @@
     "configure": "Configurer",
     "manage": "Gérer",
     "name": "Nom",
-    "actions": "Actions",
+    "actions": "Opérations",
     "status": "Statut",
     "type": "Tapez",
     "model": "Modèle",
@@ -194,7 +194,9 @@
     "cache": "Cache",
     "cacheShort": "Cache",
     "memory": "Mémoire",
-    "skills": "Compétences"
+    "skills": "Compétences",
+    "endpoint": "Point de terminaison",
+    "expressive": "Expressif"
   },
   "themesPage": {
     "title": "Thèmes",
@@ -317,7 +319,7 @@
     "name": "Nom",
     "usage": "Utilisation",
     "created": "Créé",
-    "actions": "Actions",
+    "actions": "Opérations",
     "reqs": "demandes",
     "neverUsed": "Jamais utilisé",
     "deleteConfirm": "Supprimer cette clé API ...",
@@ -998,7 +1000,16 @@
     "auto": "Combo auto",
     "autoDesc": "Pool de routage intelligent avec auto-réparation (performances optimisées)",
     "lkgp": "Mode LKGP",
-    "lkgpDesc": "Dernier fournisseur valide connu (résilience prévisible)"
+    "lkgpDesc": "Dernier fournisseur valide connu (résilience prévisible)",
+    "contextRelay": "Relais de contexte",
+    "contextRelayDesc": "Préserve la continuité de la session avec des résumés de transfert lors de la rotation des comptes",
+    "contextRelayHandoffThreshold": "Seuil de transfert",
+    "contextRelayHandoffThresholdHelp": "Lorsque l'utilisation du quota atteint ce seuil, ZavorthGateway génère un résumé de transfert structuré avant que le compte actif ne soit épuisé.",
+    "contextRelayMaxMessages": "Nombre maximal de messages pour le résumé",
+    "contextRelayMaxMessagesHelp": "Limite la quantité d'historique récent condensée dans le résumé du relais.",
+    "contextRelaySummaryModel": "Modèle de résumé",
+    "contextRelaySummaryModelHelp": "Modèle de substitution optionnel utilisé uniquement pour générer le résumé de transfert. Laissez vide pour réutiliser le modèle combiné actif.",
+    "contextRelayProviderNote": "Le relais de contexte génère actuellement des transferts pour la rotation des comptes Codex. Associez-le à plusieurs comptes du même fournisseur pour une continuité optimale."
   },
   "costs": {
     "title": "Coûts",
@@ -1084,8 +1095,8 @@
     "connectionFailed": "La connexion a échoué",
     "syncFailed": "Échec de la synchronisation des données cloud",
     "cloudflaredTitle": "Tunnel rapide Cloudflare",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Créez un Cloudflare Quick Tunnel pour ce point de terminaison.",
+    "cloudflaredUrlNotice": "Crée un Cloudflare Quick Tunnel temporaire. L'URL change à chaque redémarrage.",
     "cloudflaredEnable": "Activer le tunnel",
     "cloudflaredInstallAndEnable": "Installer et activer",
     "cloudflaredDisable": "Arrêter le tunnel",
@@ -1098,8 +1109,8 @@
     "cloudflaredStarted": "Tunnel Cloudflare démarré",
     "cloudflaredStopped": "Tunnel Cloudflare arrêté",
     "cloudflaredRequestFailed": "Échec de la mise à jour du tunnel Cloudflare",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Les URL Quick Tunnel sont temporaires et changeront à chaque redémarrage.",
+    "cloudflaredUnsupportedNote": "Cette plateforme n'est pas prise en charge pour les installations gérées. Installez cloudflared manuellement ou pointez CLOUDFLARED_BIN vers un binaire existant.",
     "cloudflaredIdleNote": "Créer un Cloudflare Quick Tunnel temporaire pour ce point de terminaison.",
     "cloudflaredLastError": "Dernière erreur : {error}",
     "providerModelsTitle": "{provider} — Modèles",
@@ -1136,7 +1147,9 @@
     "a2aQuickStartStep2": "Envoyez des requêtes JSON-RPC à `POST /a2a` en utilisant `message/send` ou `message/stream`.",
     "a2aQuickStartStep3": "Suivez et contrôlez les tâches à l’aide de `tasks/get` et `tasks/cancel`.",
     "completionsLegacy": "Complétions (héritées)",
-    "completionsLegacyDesc": "Complétions de texte OpenAI héritées — accepte à la fois une chaîne de prompt et un tableau de messages"
+    "completionsLegacyDesc": "Complétions de texte OpenAI héritées — accepte à la fois une chaîne de prompt et un tableau de messages",
+    "musicGeneration": "Génération de musique",
+    "musicDesc": "Générez de la musique et des pistes audio via ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proxy de point de terminaison",
@@ -1591,9 +1604,9 @@
     "importingModelsProgress": "Importation de {current} des modèles {total}...",
     "foundModelsStartingImport": "Modèles {count} trouvés. Démarrage de l'importation...",
     "importingModelById": "Importation de {modelId}...",
-    "importSuccessCount": "{count, plural, one {# model} other {# models}} a été importé avec succès !",
+    "importSuccessCount": "Importation réussie : {count, plural, one {# modèle} other {# modèles}} !",
     "noNewModelsAddedExisting": "Aucun nouveau modèle n'a été ajouté (tous existent déjà).",
-    "importDoneCount": "✓ C'est fait ! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ C'est fait ! {count, plural, one {# modèle importé.} other {# modèles importés.}}",
     "unexpectedErrorOccurred": "Une erreur inattendue s'est produite",
     "connectionCountLabel": "{count, plural, one {# connexion} other {# connexions}}",
     "messagesPath": "messages",
@@ -1738,7 +1751,16 @@
     "close": "Fermer",
     "statusDeactivated": "Désactivé (Manuel)",
     "statusBanned": "Banni / Violation du bac à sable",
-    "statusCreditsExhausted": "Solde insuffisant / Quota épuisé"
+    "statusCreditsExhausted": "Solde insuffisant / Quota épuisé",
+    "repairEnv": "Réparer l'environnement",
+    "repairEnvWorking": "Réparation en cours...",
+    "repairEnvHint": "Restaure les valeurs par défaut manquantes de OAuth dans .env sans écraser les valeurs existantes.",
+    "repairEnvSuccess": "Valeurs par défaut de OAuth restaurées",
+    "repairEnvFailed": "Échec de la réparation de .env",
+    "selectAllModels": "Tout sélectionner",
+    "deselectAllModels": "Tout désélectionner",
+    "modelsActiveCount": "{active}/{total} actif",
+    "noModelsMatch": "Aucun modèle ne correspond à \"{filter}\""
   },
   "settings": {
     "title": "Paramètres",
@@ -1831,8 +1853,8 @@
     "themeDark": "Sombre",
     "themeSystem": "Système",
     "sidebarVisibility": "Masquer les éléments de la barre latérale",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Masquez toute entrée de navigation latérale pour réduire l'encombrement visuel sans désactiver de fonctionnalités",
+    "sidebarVisibilityHint": "Toute section de la barre latérale est masquée automatiquement lorsque toutes ses entrées sont masquées",
     "hideHealthLogs": "Masquer les journaux de contrôle de santé",
     "hideHealthLogsDesc": "Lorsqu'il est activé, supprimez les messages [HealthCheck] dans la console du serveur",
     "themeAccent": "Couleur du thème",
@@ -2232,7 +2254,13 @@
     "lkgpDesc": "Dernier bon fournisseur connu (Résilience prévisible)",
     "maintenance": "Maintenance",
     "purgeExpiredLogs": "Purger les journaux expirés",
-    "purgeLogsFailed": "Impossible de purger les journaux"
+    "purgeLogsFailed": "Impossible de purger les journaux",
+    "contextRelay": "Relais de contexte",
+    "contextRelayDesc": "Routage de style prioritaire avec transferts de contexte automatiques lors de la rotation des comptes",
+    "contextRelayHandoffThreshold": "Seuil de transfert",
+    "contextRelayMaxMessages": "Nombre maximal de messages pour le résumé",
+    "contextRelaySummaryModel": "Modèle de résumé",
+    "contextRelayProviderNote": "Le relais de contexte génère actuellement des transferts pour les comptes Codex et utilise ces valeurs comme paramètres globaux par défaut pour les combinaisons nouvelles ou non configurées."
   },
   "translator": {
     "title": "Traducteur",
@@ -2508,7 +2536,7 @@
     "account": "Compte",
     "modelQuotas": "Quotas de modèles",
     "lastUsed": "Dernière actualisation",
-    "actions": "Actions",
+    "actions": "Opérations",
     "refreshQuota": "Actualiser le quota",
     "today": "Aujourd'hui",
     "tomorrow": "Demain",
@@ -2658,7 +2686,11 @@
     "waitingForOpenAIAuthorization": "En attente d'autorisation OpenAI...",
     "waitingForZavorthBridgeAuthorization": "En attente d'autorisation ZavorthBridge...",
     "waitingForQoderAuthorization": "En attente d'autorisation Qoder...",
-    "exchangingCodeForTokens": "Échange du code contre des jetons..."
+    "exchangingCodeForTokens": "Échange du code contre des jetons...",
+    "nodeIncompatibleTitle": "Version de Node.js incompatible",
+    "nodeIncompatibleDesc": "Vous exécutez Node.js {version}, qui n'est pas compatible avec Zavorth. Le module SQLite natif (better-sqlite3) nécessite Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Correctif : installer Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth nécessite Node.js >=18 et <24. Node 22 LTS est recommandé pour plus de stabilité."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3093,7 +3125,7 @@
     "model": "Modèle",
     "created": "Créé",
     "expires": "Expire",
-    "actions": "Actions",
+    "actions": "Opérations",
     "peakCached": "Pic en cache",
     "deduplicatedRequests": "Requêtes dédupliquées",
     "savedCalls": "Appels API économisés",
@@ -3117,7 +3149,7 @@
     "key": "Clé",
     "content": "Contenu",
     "created": "Créé",
-    "actions": "Actions",
+    "actions": "Opérations",
     "factual": "Factuelle",
     "episodic": "Épisodique",
     "procedural": "Procédurale",
@@ -3150,7 +3182,63 @@
     "networkAccess": "Accès réseau",
     "networkAccessDesc": "Autoriser les requêtes réseau sortantes"
   },
-  "app": {
-    "title": "Bureau Zavorth"
+  "studio": {
+    "title": "Espace de travail Canevas Interactif",
+    "designMode": {
+      "draft": "Brouillon",
+      "review": "Révision",
+      "publish": "Publier"
+    },
+    "tabs": {
+      "editor": "Éditeur de code",
+      "markdown": "Markdown en direct",
+      "diff": "Visionneuse de diff",
+      "nodemap": "Carte de nœuds 2D",
+      "artifacts": "Artefacts",
+      "logs": "Journaux",
+      "variants": "Variantes (3 en haut)",
+      "tokens": "Jetons de design",
+      "inspector": "Inspecteur",
+      "critique": "Critique UI et A11y"
+    },
+    "viewModes": {
+      "split": "Vue partagée",
+      "full": "Plein écran",
+      "variants3up": "Variantes 3 en haut",
+      "collapsed": "Réduit"
+    },
+    "variants": {
+      "selectActive": "Sélectionner comme actif",
+      "active": "Actif",
+      "round": "Tour",
+      "tokens": "jetons",
+      "cost": "Coût"
+    },
+    "tokens": {
+      "title": "Jetons du système de design",
+      "copyCss": "Copier les variables CSS",
+      "colors": "Couleurs",
+      "typography": "Typographie",
+      "spacing": "Échelle d'espacement",
+      "radii": "Rayons de bordure",
+      "shadows": "Ombres d'élévation"
+    },
+    "inspector": {
+      "title": "Inspecteur d'éléments DOM",
+      "activeElement": "Élément actif",
+      "selector": "Sélecteur",
+      "stableId": "Ancre stable",
+      "geometry": "Géométrie",
+      "directEdit": "Aucun token LLM utilisé pour le style manuel"
+    },
+    "critique": {
+      "title": "Critique UI et gouvernance de la qualité",
+      "score": "Score d'accessibilité",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Correction auto A11y (0 jetons)",
+      "autoFixSuccess": "Réparations mathématiques déterministes appliquées sans tokens LLM",
+      "issues": "Problèmes détectés",
+      "checklist": "Liste de contrôle d'accessibilité"
+    }
   }
 }

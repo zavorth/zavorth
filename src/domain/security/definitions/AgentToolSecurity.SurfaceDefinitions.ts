@@ -258,6 +258,22 @@ export const SURFACE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinitio
     description: 'Browser control via CDP WebSocket.',
   },
   {
+    toolName: 'browser_runtime',
+    surface: 'native-tool',
+    capabilities: ['network', 'local-observation'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Shared browser runtime status, session reservation, and release.',
+  },
+  {
+    toolName: 'meeting',
+    surface: 'native-tool',
+    capabilities: ['network', 'external-send', 'untrusted-input', 'local-observation'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Canonical Meeting setup, join, status, transcript, and leave actions.',
+  },
+  {
     toolName: 'rbac_engine',
     surface: 'native-tool',
     capabilities: ['local-observation'],

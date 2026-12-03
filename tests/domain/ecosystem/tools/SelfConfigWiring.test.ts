@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry.js';
 import { wireSelfConfigToolRuntime } from '../../../../src/bootstrap/selfConfigWiring.js';
+import { SubsystemRegistry } from '../../../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import {
   clearApprovalReceiptSinks,
   getUnifiedApprovalHarness,
@@ -55,6 +56,31 @@ describe('SelfConfig bootstrap wiring', () => {
 
     expect(fs.existsSync(path.join(wiring.stateDirectory, 'queue-items.json'))).toBe(true);
     expect(fs.existsSync(path.join(wiring.stateDirectory, 'harness-pending.json'))).toBe(true);
+
+    wiring.dispose();
+  });
+
+  it('seeds default subsystems into a shared registry and preserves existing entries', () => {
+    const toolRegistry = new ToolRegistry();
+    const registry = new SubsystemRegistry();
+    const existing = {
+      id: 'container-engine',
+      sensitivity: 'normal' as const,
+      describe: () => ({ summary: 'Existing container engine', state: {}, changeSchema: {} }),
+      validate: () => ({ ok: true as const }),
+      apply: () => ({}),
+    };
+    registry.register(existing);
+
+    const wiring = wireSelfConfigToolRuntime(toolRegistry, {
+      projectRoot: tmp,
+      subsystemRegistry: registry,
+    });
+
+    expect(registry.get('container-engine')).toBe(existing);
+    for (const id of ['providers', 'browser', 'meeting', 'pricing']) {
+      expect(registry.get(id)).toBeDefined();
+    }
 
     wiring.dispose();
   });

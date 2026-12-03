@@ -54,6 +54,8 @@ import type {
   GroupUpdateParams,
   GroupDeleteParams,
   RoomSendParams,
+  RoomHistoryParams,
+  RoomHistoryResult,
   McpCatalogParams,
   McpOAuthCallbackParams,
   McpOAuthCallbackResult,
@@ -92,6 +94,12 @@ import type {
   DesignExportFormatsResult,
   DesignExportRequest,
   DesignExportResult,
+  CanvasDocumentReadParams,
+  CanvasDocumentReadResult,
+  CanvasDocumentWriteParams,
+  CanvasDocumentWriteResult,
+  CanvasDocumentGenerateParams,
+  CanvasDocumentGenerateResult,
 } from './protocol.js';
 
 // ============================================================================
@@ -174,6 +182,10 @@ export class GatewayClientImpl implements GatewayClient {
     handler: (params: unknown) => Promise<unknown>
   ): () => void {
     return this.#transport.onServerRequest(method, handler);
+  }
+
+  async notify(method: string, params: unknown): Promise<void> {
+    return this.#transport.notify(method, params);
   }
 
   // ============================================================================
@@ -271,6 +283,15 @@ export class GatewayClientImpl implements GatewayClient {
    */
   async sendRoomMessage(params: RoomSendParams): Promise<RoomSendResult> {
     return this.#transport.call('room.send', params);
+  }
+
+  /**
+   * Reads the room's own transcript. The host keeps what the room said, so a
+   * surface that opens the room reads the conversation instead of an empty
+   * screen.
+   */
+  async getRoomHistory(params: RoomHistoryParams): Promise<RoomHistoryResult> {
+    return this.#transport.call('room.history', params);
   }
 
   // ============================================================================
@@ -515,6 +536,9 @@ export class GatewayClientImpl implements GatewayClient {
       sessionId: params.sessionId,
       message: params.message,
       platform: params.platform ?? 'desktop',
+      ...(params.attachments && params.attachments.length > 0
+        ? { attachments: params.attachments }
+        : {}),
     });
   }
 
@@ -635,6 +659,22 @@ export class GatewayClientImpl implements GatewayClient {
 
   async exportDesign(params: DesignExportRequest): Promise<DesignExportResult> {
     return this.#transport.call('design.export', params);
+  }
+
+  // ============================================================================
+  // Studio Canvas Document Methods
+  // ============================================================================
+
+  async readCanvasDocument(params: CanvasDocumentReadParams): Promise<CanvasDocumentReadResult> {
+    return this.#transport.call('canvas.document.read', params);
+  }
+
+  async writeCanvasDocument(params: CanvasDocumentWriteParams): Promise<CanvasDocumentWriteResult> {
+    return this.#transport.call('canvas.document.write', params);
+  }
+
+  async generateCanvasDocument(params: CanvasDocumentGenerateParams): Promise<CanvasDocumentGenerateResult> {
+    return this.#transport.call('canvas.document.generate', params);
   }
 
   // ============================================================================

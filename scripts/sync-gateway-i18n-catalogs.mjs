@@ -8,8 +8,8 @@
  * gateway strings become seed data owned by the unified localization system.
  *
  * Materialization policy: machine-local AI translation caches under
- * ~/.zavorth/locales/ stay unversioned; only curated catalog content reaches
- * the repository, and only through this reviewed regeneration step — never
+ * ~/.zavorth/locales/ stay unversioned; only reviewed catalog content reaches
+ * the repository, and only through this reviewed regeneration step - never
  * raw AI output.
  *
  * Every file must carry a plain canonical registry tag. Regional or historical

@@ -124,6 +124,10 @@ export const legacy_pt: LegacyCatalogSection = {
     },
     welcome: 'Bem-vindo ao Zavorth, {name}.',
     welcome_anonymous: 'Bem-vindo ao Zavorth.',
+    sessions: {
+      costPartial: '≥ {known} ({count} turno(s) sem preço)',
+      costUnknown: 'custo indisponível',
+    },
   },
   common: {
     actions: {
@@ -239,11 +243,11 @@ export const legacy_pt: LegacyCatalogSection = {
       approvals: 'Aprovações',
       automations: 'Automações',
       channels: 'Canais',
-      chat: 'Chat',
+      chat: "Conversa",
       memory: 'Memória',
       providers: 'Provedores',
       settings: 'Configurações',
-      skills: 'Skills',
+      skills: "Habilidades",
       workspace: 'Área de Trabalho',
     },
     workspace: {
@@ -294,6 +298,17 @@ export const legacy_pt: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Failover indisponível para {modality} ({reason}; considerados: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Aviso de roteamento: {note}.',
       fabricRetryIn: ', nova tentativa em {seconds}s',
+      sessionJournal: 'Diário de sessão:',
+      sessionJournalHealthy: 'saudável',
+      sessionJournalDegraded: 'degradado',
+      sessionJournalMirror: 'espelho: {status} ({sessions} sessão(ões) rastreada(s), {recovered} anexo(s) recuperado(s))',
+      sessionJournalSpend: 'gasto: {sessions} sessão(ões), {turns} turno(s), {tokens} token(s), {cost} USD ({unpriced} turno(s) sem preço)',
+      sessionJournalSpendUnavailable: 'gasto: indisponível (não foi possível ler o diário de sessão)',
+      sessionJournalUnavailable: '(diagnóstico do diário de sessão indisponível)',
+      tokenPricing: 'Preço de tokens:',
+      tokenPricingReady: 'pronto',
+      tokenPricingDegraded: 'degradado',
+      tokenPricingUnavailable: 'indisponível',
     },
   },
   errors: {
@@ -1871,7 +1886,7 @@ export const legacy_pt: LegacyCatalogSection = {
       title: 'Prova',
     },
     riskBudget: {
-      autopilot: 'Autopilot',
+      autopilot: "Autopiloto",
       chipLabel: 'Orçamento de risco',
       observer: 'Observador',
       operator: 'Operador',

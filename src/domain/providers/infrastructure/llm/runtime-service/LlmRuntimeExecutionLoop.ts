@@ -29,6 +29,7 @@ import {
 import {
   optimizePromptCacheForProvider as optimizePromptCacheForProviderBridge,
 } from '../LlmPromptCacheOptimizerBridge.js';
+import { repairToolCalls } from '../ToolCallExtractionMapper.js';
 import type {
   ChatMessage,
   LlmRuntimeExecutionContext,
@@ -330,7 +331,7 @@ export async function executeLlmRuntimeDetailed(
         }
 
         const provider = ctx.createProvider(providerName);
-        const response = await ctx.chatProvider({
+        const rawResponse = await ctx.chatProvider({
           provider,
           providerName,
           modelName,
@@ -343,6 +344,49 @@ export async function executeLlmRuntimeDetailed(
           },
           options,
         });
+        let response = rawResponse;
+        if (
+          (!rawResponse.toolCalls || rawResponse.toolCalls.length === 0) &&
+          typeof rawResponse.content === 'string' &&
+          rawResponse.content.trim().length > 0 &&
+          Array.isArray(promptCachePlan.tools) &&
+          promptCachePlan.tools.length > 0
+        ) {
+          const allowedToolNames = new Set(
+            promptCachePlan.tools
+              .map((t) => {
+                const candidate = t as { readonly name?: string; readonly function?: { readonly name?: string } };
+                return candidate.name ?? candidate.function?.name ?? '';
+              })
+              .filter((name) => name.length > 0),
+          );
+          const repaired = repairToolCalls(rawResponse.content);
+          const validatedCalls = repaired.toolCalls
+            .filter((call) => allowedToolNames.has(call.function.name))
+            .map((call) => {
+              let parsedArgs: Record<string, unknown> = {};
+              try {
+                const candidate = JSON.parse(call.function.arguments || '{}') as unknown;
+                if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+                  parsedArgs = candidate as Record<string, unknown>;
+                }
+              } catch {
+                parsedArgs = {};
+              }
+              return {
+                id: call.id,
+                name: call.function.name,
+                arguments: parsedArgs,
+              };
+            });
+          if (validatedCalls.length > 0) {
+            response = {
+              ...rawResponse,
+              content: repaired.cleanedContent,
+              toolCalls: validatedCalls,
+            };
+          }
+        }
         void circuit.recordSuccess(providerName);
         fabric.breaker.recordSuccess(providerName, fabricAdapterId);
         recordLlmRuntimeAttempt(attempts, {

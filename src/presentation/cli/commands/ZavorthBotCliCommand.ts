@@ -1,21 +1,24 @@
-import { PersonaRegistryService } from '../../../domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
-import { DynamicPersonaCompilerService } from '../../../domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
-import { EnsemblePersonaTaskRunner } from '../../../domain/execution/infrastructure/agent/roster/EnsemblePersonaTaskRunner.js';
-import { getRuntimeCompositionRoot } from '../../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
-import { PeerReviewAdvisoryService } from '../../../domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
-import { LivingPersonaEntity } from '../../../domain/execution/infrastructure/agent/roster/LivingPersonaEntity.js';
-import { PersonaDiskMemoryProvider } from '../../../domain/execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
-import { PersonaPipelineExecutor } from '../../../domain/execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
+import { DynamicPersonaCompilerService } from '@zavorth/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
+import { EnsemblePersonaTaskRunner } from '@zavorth/domain/execution/infrastructure/agent/roster/EnsemblePersonaTaskRunner.js';
+import { getRuntimeCompositionRoot } from '@zavorth/domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import { PeerReviewAdvisoryService } from '@zavorth/domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
+import { LivingPersonaEntity } from '@zavorth/domain/execution/infrastructure/agent/roster/LivingPersonaEntity.js';
+import { PersonaDiskMemoryProvider } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
+import { PersonaPipelineExecutor } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
+import { PersonaRegistryService } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import {
   parsePipelineCommand,
   parsePipelineChainWithPrompts,
-} from '../../../domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
-import type { PersonaTaskRunner } from '../../../domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+} from '@zavorth/domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
+import type { PersonaTaskRunner } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import type { Persona } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaContract.js';
+import type { GatewayAgentSummary } from '@zavorth/domain/gateway/application/GatewayAgentDirectoryService.js';
+import { UniversalGatewayClient } from '@zavorth/domain/surface/presentation/shared-surface/UniversalGatewayClient.js';
 import type { CliExecutionResult, CliWriter, ZavorthCliFlags } from '../ZavorthCliContract.js';
 import { logger } from '../../../logger.js';
 
 export interface ZavorthBotCliCommandDeps {
-  personaRegistryService?: PersonaRegistryService;
+  gatewayClient: UniversalGatewayClient;
   dynamicCompilerService?: DynamicPersonaCompilerService;
   personaRunner?: PersonaTaskRunner;
   peerReviewService?: PeerReviewAdvisoryService;
@@ -34,14 +37,18 @@ export async function handleZavorthBotCliCommand(input: {
     return null;
   }
 
-  const registry = input.deps?.personaRegistryService || new PersonaRegistryService();
+  if (!input.deps?.gatewayClient) {
+    throw new Error('ZavorthBotCliCommand requires gatewayClient in deps');
+  }
+
+  const gatewayClient = input.deps.gatewayClient;
   const compiler = input.deps?.dynamicCompilerService || new DynamicPersonaCompilerService();
   const runner =
     input.deps?.personaRunner ||
     new EnsemblePersonaTaskRunner(null, getRuntimeCompositionRoot('cli').getLlmRuntimeService());
   const peerReview = input.deps?.peerReviewService || new PeerReviewAdvisoryService();
   const pipelineExecutor =
-    input.deps?.pipelineExecutor || new PersonaPipelineExecutor(registry, runner);
+    input.deps?.pipelineExecutor || new PersonaPipelineExecutor(new PersonaRegistryService(), runner);
   const livingEntities = input.deps?.livingPersonaEntities || new Map<string, LivingPersonaEntity>();
 
   const tokens = String(input.args || '')
@@ -53,46 +60,62 @@ export async function handleZavorthBotCliCommand(input: {
 
   switch (subcommand) {
     case 'list':
-      return handleList(registry, input.flags, input.writer);
+      return handleList(gatewayClient, input.flags, input.writer);
     case 'create':
-      return handleCreate(registry, compiler, subArgs, input.flags, input.writer);
+      return handleCreate(gatewayClient, compiler, subArgs, input.flags, input.writer);
     case 'inspect':
-      return handleInspect(registry, subArgs, input.flags, input.writer);
+      return handleInspect(gatewayClient, subArgs, input.flags, input.writer);
     case 'delete':
-      return handleDelete(registry, subArgs, input.flags, input.writer);
+      return handleDelete(gatewayClient, subArgs, input.flags, input.writer);
     case 'chat':
-      return handleChat(registry, runner, subArgs, input.flags.sessionId, input.flags, input.writer);
+      return handleChat(gatewayClient, runner, subArgs, input.flags.sessionId, input.flags, input.writer);
     case 'review':
       return handleReview(peerReview, subArgs, input.flags, input.writer);
     case 'posture':
     case 'tone':
-      return handlePosture(registry, livingEntities, subArgs, input.flags, input.writer);
+      return handlePosture(gatewayClient, livingEntities, subArgs, input.flags, input.writer);
     case 'memory':
-      return handleMemory(registry, livingEntities, subArgs, input.flags, input.writer);
+      return handleMemory(gatewayClient, livingEntities, subArgs, input.flags, input.writer);
     case 'pipeline':
-      return handlePipeline(registry, pipelineExecutor, subArgs, input.flags, input.writer);
+      return handlePipeline(gatewayClient, pipelineExecutor, subArgs, input.flags, input.writer);
     default:
       return printUsage(input.writer);
   }
 }
 
-function getOrCreateLivingEntity(
+async function getOrCreateLivingEntity(
   personaId: string,
-  registry: PersonaRegistryService,
+  gatewayClient: UniversalGatewayClient,
   livingEntities: Map<string, LivingPersonaEntity>,
-): LivingPersonaEntity | null {
+): Promise<LivingPersonaEntity | null> {
   const normalizedId = personaId.replace(/^@+/, '').toLowerCase();
-  let entity = livingEntities.get(normalizedId);
-  if (entity) {
-    return entity;
+  const existing = livingEntities.get(normalizedId);
+  if (existing) {
+    return existing;
   }
-  const persona = registry.getPersona(normalizedId);
-  if (!persona) {
+  const agent = await gatewayClient.agents.get(normalizedId);
+  if (!agent) {
     return null;
   }
-  const storageDir = (registry as unknown as { storageDir?: string }).storageDir;
+  const persona: Persona = {
+    id: agent.id,
+    name: agent.name,
+    role: agent.role,
+    avatar: '🤖',
+    systemPrompt: `You are ${agent.name}. ${agent.role || ''}`.trim(),
+    modelPreference: agent.modelProfile,
+    isolationMode: agent.isolationMode as 'direct' | 'docker',
+    posture: { caution: 0.5, directness: 0.8 },
+    allowedTools: [],
+    mayAddress: agent.mayAddress,
+    passiveInspectionEnabled: false,
+    allowedDomains: [],
+    createdAt: agent.createdAt,
+    updatedAt: agent.updatedAt,
+  };
+  const storageDir = '/tmp/gateway-cli-adapter';
   const memoryProvider = new PersonaDiskMemoryProvider(storageDir);
-  entity = new LivingPersonaEntity(
+  const entity = new LivingPersonaEntity(
     {
       id: persona.id,
       name: persona.name,
@@ -108,20 +131,19 @@ function getOrCreateLivingEntity(
 }
 
 async function handleList(
-  registry: PersonaRegistryService,
+  gatewayClient: UniversalGatewayClient,
   flags: ZavorthCliFlags,
   writer: CliWriter,
 ): Promise<CliExecutionResult> {
-  await registry.initialize();
-  const personas = registry.listPersonas();
+  const agents = await gatewayClient.agents.list();
 
   if (flags.json) {
-    const jsonStr = JSON.stringify(personas, null, 2);
+    const jsonStr = JSON.stringify(agents, null, 2);
     writer.line(jsonStr);
     return { ok: true, handled: true, output: [jsonStr], error: null };
   }
 
-  if (personas.length === 0) {
+  if (agents.length === 0) {
     const body = 'No personas currently registered. Create one using: zavorth bot create <intent>';
     writer.line(body);
     return { ok: true, handled: true, output: [body], error: null };
@@ -130,10 +152,10 @@ async function handleList(
   const lines = [
     'Zavorth Autonomous Personas Roster',
     '',
-    ...personas.map((p) => {
+    ...agents.map((p) => {
       const modeBadge = p.isolationMode === 'docker' ? 'docker' : 'direct';
-      const passiveBadge = p.passiveInspectionEnabled ? 'observer' : 'task';
-      return `• @${p.id} (${p.name}) — ${p.role}\n  Mode: ${modeBadge} | ${passiveBadge} | Tools: ${p.allowedTools?.length ?? 'all'}`;
+      const passiveBadge = p.mayAddress && p.mayAddress.length > 0 ? 'connected' : 'task';
+      return `• @${p.id} (${p.name}) — ${p.role}\n  Mode: ${modeBadge} | ${passiveBadge} | Model: ${p.modelProfile || 'default'}`;
     }),
     '',
     'Use: zavorth bot inspect <id> for details.',
@@ -144,7 +166,7 @@ async function handleList(
 }
 
 async function handleCreate(
-  registry: PersonaRegistryService,
+  gatewayClient: UniversalGatewayClient,
   compiler: DynamicPersonaCompilerService,
   intentDescription: string,
   flags: ZavorthCliFlags,
@@ -156,26 +178,32 @@ async function handleCreate(
     return { ok: false, handled: true, output: [body], error: body };
   }
 
-  await registry.initialize();
   try {
     const compiled = await compiler.compileFromIntent({ userIntent: intentDescription });
-    const persona = await registry.registerPersona(compiled);
+    const agent = await gatewayClient.agents.create({
+      name: compiled.name,
+      role: compiled.role,
+      modelProfile: compiled.modelPreference,
+      isolationMode: compiled.isolationMode,
+      mayAddress: compiled.mayAddress,
+    });
 
     if (flags.json) {
-      const jsonStr = JSON.stringify(persona, null, 2);
+      const jsonStr = JSON.stringify(agent, null, 2);
       writer.line(jsonStr);
       return { ok: true, handled: true, output: [jsonStr], error: null };
     }
 
     const body = [
-      `Persona Created: @${persona.id}`,
+      `Persona Created: @${agent.id}`,
       '',
-      `- Name: ${persona.name}`,
-      `- Role: ${persona.role}`,
-      `- Isolation Mode: ${persona.isolationMode}`,
-      `- Allowed Tools: ${persona.allowedTools && persona.allowedTools.length > 0 ? persona.allowedTools.join(', ') : 'All Workspace Tools'}`,
+      `- Name: ${agent.name}`,
+      `- Role: ${agent.role}`,
+      `- Isolation Mode: ${agent.isolationMode}`,
+      `- Model: ${agent.modelProfile || 'default'}`,
+      `- May Address: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a: string) => `@${a}`).join(', ') : 'none'}`,
       '',
-      `Invoke by typing: @${persona.id} <your task> or zavorth bot chat ${persona.id} <your task>`,
+      `Invoke by typing: @${agent.id} <your task> or zavorth bot chat ${agent.id} <your task>`,
     ].join('\n');
     writer.line(body);
     return { ok: true, handled: true, output: [body], error: null };
@@ -189,7 +217,7 @@ async function handleCreate(
 }
 
 async function handleInspect(
-  registry: PersonaRegistryService,
+  gatewayClient: UniversalGatewayClient,
   rawId: string,
   flags: ZavorthCliFlags,
   writer: CliWriter,
@@ -200,34 +228,33 @@ async function handleInspect(
     return { ok: false, handled: true, output: [body], error: body };
   }
 
-  await registry.initialize();
-  const persona = registry.getPersona(rawId);
-  if (!persona) {
+  const agent = await gatewayClient.agents.get(rawId);
+  if (!agent) {
     const body = `Persona @${rawId} not found in the roster.`;
     writer.error(body);
     return { ok: false, handled: true, output: [body], error: body };
   }
 
   if (flags.json) {
-    const jsonStr = JSON.stringify(persona, null, 2);
+    const jsonStr = JSON.stringify(agent, null, 2);
     writer.line(jsonStr);
     return { ok: true, handled: true, output: [jsonStr], error: null };
   }
 
   const body = [
-    `Persona Details: @${persona.id}`,
+    `Persona Details: @${agent.id}`,
     '',
-    `- Name: ${persona.name}`,
-    `- Role: ${persona.role}`,
-    `- Avatar: ${persona.avatar}`,
-    `- Isolation Mode: ${persona.isolationMode}`,
-    `- Passive Inspection: ${persona.passiveInspectionEnabled ? 'Active' : 'Disabled'}`,
-    `- Allowed Domains: ${persona.allowedDomains && persona.allowedDomains.length > 0 ? persona.allowedDomains.map((d) => `\`${d}\``).join(', ') : 'None'}`,
-    `- Allowed Tools: ${persona.allowedTools && persona.allowedTools.length > 0 ? persona.allowedTools.map((t) => `\`${t}\``).join(', ') : 'Default Workspace Tools'}`,
+    `- Name: ${agent.name}`,
+    `- Role: ${agent.role}`,
+    `- Isolation Mode: ${agent.isolationMode}`,
+    `- Model Profile: ${agent.modelProfile || 'default'}`,
+    `- May Address: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a: string) => `\`@${a}\``).join(', ') : 'none'}`,
+    `- Created: ${agent.createdAt}`,
+    `- Updated: ${agent.updatedAt}`,
     '',
     'System Prompt Instructions:',
     '---',
-    persona.systemPrompt,
+    `You are ${agent.name}. ${agent.role || ''}`.trim(),
     '---',
   ].join('\n');
   writer.line(body);
@@ -235,7 +262,7 @@ async function handleInspect(
 }
 
 async function handleDelete(
-  registry: PersonaRegistryService,
+  gatewayClient: UniversalGatewayClient,
   rawId: string,
   flags: ZavorthCliFlags,
   writer: CliWriter,
@@ -246,8 +273,7 @@ async function handleDelete(
     return { ok: false, handled: true, output: [body], error: body };
   }
 
-  await registry.initialize();
-  const deleted = await registry.deletePersona(rawId);
+  const deleted = await gatewayClient.agents.delete(rawId);
   if (deleted) {
     if (flags.json) {
       const jsonStr = JSON.stringify({ ok: true, deleted: true, id: rawId }, null, 2);
@@ -265,7 +291,7 @@ async function handleDelete(
 }
 
 async function handleChat(
-  registry: PersonaRegistryService,
+  gatewayClient: UniversalGatewayClient,
   runner: PersonaTaskRunner,
   args: string,
   sessionId: string,
@@ -285,13 +311,29 @@ async function handleChat(
     return { ok: false, handled: true, output: [body], error: body };
   }
 
-  await registry.initialize();
-  const persona = registry.getPersona(targetId);
-  if (!persona) {
+  const agent = await gatewayClient.agents.get(targetId);
+  if (!agent) {
     const body = `Persona @${targetId} not found.`;
     writer.error(body);
     return { ok: false, handled: true, output: [body], error: body };
   }
+
+  const persona: Persona = {
+    id: agent.id,
+    name: agent.name,
+    role: agent.role,
+    avatar: '🤖',
+    systemPrompt: `You are ${agent.name}. ${agent.role || ''}`.trim(),
+    modelPreference: agent.modelProfile,
+    isolationMode: agent.isolationMode as 'direct' | 'docker',
+    posture: { caution: 0.5, directness: 0.8 },
+    allowedTools: [],
+    mayAddress: agent.mayAddress,
+    passiveInspectionEnabled: false,
+    allowedDomains: [],
+    createdAt: agent.createdAt,
+    updatedAt: agent.updatedAt,
+  };
 
   try {
     const result = await runner.runPersonaTask({
@@ -361,7 +403,7 @@ async function handleReview(
 }
 
 async function handlePosture(
-  registry: PersonaRegistryService,
+  gatewayClient: UniversalGatewayClient,
   livingEntities: Map<string, LivingPersonaEntity>,
   subArgs: string,
   flags: ZavorthCliFlags,
@@ -379,8 +421,7 @@ async function handlePosture(
   const id = rawId.replace(/^@+/, '').toLowerCase();
   const rest = parts.slice(1).join(' ').trim();
 
-  await registry.initialize();
-  const entity = getOrCreateLivingEntity(id, registry, livingEntities);
+  const entity = await getOrCreateLivingEntity(id, gatewayClient, livingEntities);
   if (!entity) {
     const body = `Persona @${rawId} not found in the roster.`;
     writer.error(body);
@@ -427,7 +468,10 @@ async function handlePosture(
 
   entity.updatePosture(delta);
   const updatedPosture = entity.getPosture();
-  await registry.updatePersona(id, { posture: updatedPosture });
+  await gatewayClient.agents.update({
+    agentId: id,
+    posture: updatedPosture,
+  });
 
   if (flags.json) {
     const jsonStr = JSON.stringify({ ok: true, personaId: id, posture: updatedPosture }, null, 2);
@@ -441,7 +485,7 @@ async function handlePosture(
 }
 
 async function handleMemory(
-  registry: PersonaRegistryService,
+  gatewayClient: UniversalGatewayClient,
   livingEntities: Map<string, LivingPersonaEntity>,
   subArgs: string,
   flags: ZavorthCliFlags,
@@ -459,8 +503,7 @@ async function handleMemory(
   const id = rawId.replace(/^@+/, '').toLowerCase();
   const actionOrQuery = parts.slice(1).join(' ').trim();
 
-  await registry.initialize();
-  const entity = getOrCreateLivingEntity(id, registry, livingEntities);
+  const entity = await getOrCreateLivingEntity(id, gatewayClient, livingEntities);
   if (!entity) {
     const body = `Persona @${rawId} not found in the roster.`;
     writer.error(body);
@@ -504,7 +547,6 @@ async function handleMemory(
     return { ok: true, handled: true, output: [body], error: null };
   }
 
-  // Otherwise store fact
   await entity.storeMemory(actionOrQuery);
   const memories = await entity.queryMemories(actionOrQuery, 10);
   if (flags.json) {
@@ -518,7 +560,7 @@ async function handleMemory(
 }
 
 async function handlePipeline(
-  registry: PersonaRegistryService,
+  gatewayClient: UniversalGatewayClient,
   pipelineExecutor: PersonaPipelineExecutor,
   subArgs: string,
   flags: ZavorthCliFlags,
@@ -531,9 +573,9 @@ async function handlePipeline(
     return { ok: false, handled: true, output: [body], error: body };
   }
 
-  await registry.initialize();
+  const agents = await gatewayClient.agents.list();
   const validPersonaIds = new Set<string>();
-  for (const p of registry.listPersonas()) {
+  for (const p of agents) {
     validPersonaIds.add(p.id.toLowerCase());
   }
 

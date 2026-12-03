@@ -194,7 +194,9 @@
     "cache": "Önbellek",
     "cacheShort": "Önbellek",
     "memory": "Bellek",
-    "skills": "Yetenekler"
+    "skills": "Yetenekler",
+    "endpoint": "Uç Nokta",
+    "expressive": "İfade Edici"
   },
   "themesPage": {
     "title": "Temalar",
@@ -998,7 +1000,16 @@
     "auto": "Otomatik Birleşim",
     "autoDesc": "Kendini onaran akıllı yönlendirme havuzu (Performansı optimize edilmiş)",
     "lkgp": "LKGP Modu",
-    "lkgpDesc": "Bilinen Son İyi Sağlayıcı (Öngörülebilir esneklik)"
+    "lkgpDesc": "Bilinen Son İyi Sağlayıcı (Öngörülebilir esneklik)",
+    "contextRelay": "Bağlam Aktarıcısı",
+    "contextRelayDesc": "Hesaplar değiştiğinde devir özetleriyle oturum sürekliliğini korur",
+    "contextRelayHandoffThreshold": "Devir Eşiği",
+    "contextRelayHandoffThresholdHelp": "Kota kullanımı bu eşiğe ulaştığında, aktif hesap tükenmeden önce ZavorthGateway yapılandırılmış bir devir özeti oluşturur.",
+    "contextRelayMaxMessages": "Özet İçin Maksimum Mesaj Sayısı",
+    "contextRelayMaxMessagesHelp": "Aktarım özetinde ne kadar yakın geçmişin sıkıştırılacağını sınırlandırır.",
+    "contextRelaySummaryModel": "Özet Modeli",
+    "contextRelaySummaryModelHelp": "Yalnızca devir özeti oluşturmak için kullanılan isteğe bağlı geçersiz kılma modeli. Aktif combo modelini yeniden kullanmak için boş bırakın.",
+    "contextRelayProviderNote": "Bağlam Aktarıcısı şu anda Codex hesap değişimi için devirler üretir. En iyi süreklilik için aynı sağlayıcının birden fazla hesabı ile eşleştirin."
   },
   "costs": {
     "title": "Maliyetler",
@@ -1084,8 +1095,8 @@
     "connectionFailed": "Bağlantı başarısız oldu",
     "syncFailed": "Bulut verileri senkronize edilemedi",
     "cloudflaredTitle": "Cloudflare Hızlı Tüneli",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Bu uç nokta için bir Cloudflare Quick Tunnel oluşturun.",
+    "cloudflaredUrlNotice": "Geçici bir Cloudflare Quick Tunnel oluşturur. URL her yeniden başlatmada değişir.",
     "cloudflaredEnable": "Tüneli Etkinleştir",
     "cloudflaredInstallAndEnable": "Yükle ve Etkinleştir",
     "cloudflaredDisable": "Tüneli Durdur",
@@ -1098,8 +1109,8 @@
     "cloudflaredStarted": "Cloudflare tüneli başlatıldı",
     "cloudflaredStopped": "Cloudflare tüneli durduruldu",
     "cloudflaredRequestFailed": "Cloudflare tüneli güncellenemedi",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Quick Tunnel URL'leri geçicidir ve her yeniden başlatmada değişir.",
+    "cloudflaredUnsupportedNote": "Bu platform yönetilen kurulumlar için desteklenmiyor. cloudflared'i elle yükleyin veya CLOUDFLARED_BIN'i mevcut bir ikili dosyaya yönlendirin.",
     "cloudflaredIdleNote": "Bu uç nokta için geçici bir Cloudflare Hızlı Tüneli oluşturun.",
     "cloudflaredLastError": "Son hata: {error}",
     "providerModelsTitle": "{provider} — Modeller",
@@ -1136,7 +1147,9 @@
     "a2aQuickStartStep2": "JSON-RPC isteklerini `message/send` veya `message/stream` kullanarak `POST /a2a` adresine gönderin.",
     "a2aQuickStartStep3": "Görevleri `tasks/get` ve `tasks/cancel` ile izleyin ve yönetin.",
     "completionsLegacy": "Tamamlamalar (Eski)",
-    "completionsLegacyDesc": "Eski OpenAI metin tamamlamaları — hem bilgi istemi dizesini hem de mesaj dizisi biçimini kabul eder"
+    "completionsLegacyDesc": "Eski OpenAI metin tamamlamaları — hem bilgi istemi dizesini hem de mesaj dizisi biçimini kabul eder",
+    "musicGeneration": "Müzik Üretimi",
+    "musicDesc": "ComfyUI (Stable Audio, MusicGen) aracılığıyla müzik ve ses parçaları üretin"
   },
   "endpoints": {
     "tabProxy": "Uç Nokta Proxy",
@@ -1738,7 +1751,16 @@
     "close": "Kapat",
     "statusDeactivated": "Devre dışı bırakıldı (Manuel)",
     "statusBanned": "Yasaklı / Korumalı Alan İhlali",
-    "statusCreditsExhausted": "Yetersiz Bakiye / Kota Tükenmiş"
+    "statusCreditsExhausted": "Yetersiz Bakiye / Kota Tükenmiş",
+    "repairEnv": "Ortamı onar",
+    "repairEnvWorking": "Onarılıyor...",
+    "repairEnvHint": "Mevcut değerlerin üzerine yazmadan eksik OAuth varsayılanlarını .env dosyasına geri yükleyin.",
+    "repairEnvSuccess": "OAuth varsayılanları geri yüklendi",
+    "repairEnvFailed": ".env onarılamadı",
+    "selectAllModels": "Tümünü seç",
+    "deselectAllModels": "Tüm seçimleri kaldır",
+    "modelsActiveCount": "{active}/{total} aktif",
+    "noModelsMatch": "\"{filter}\" ile eşleşen model yok"
   },
   "settings": {
     "title": "Ayarlar",
@@ -1831,8 +1853,8 @@
     "themeDark": "Koyu",
     "themeSystem": "Sistem",
     "sidebarVisibility": "Kenar çubuğu öğelerini gizle",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Özellikleri devre dışı bırakmadan görsel karmaşayı azaltmak için herhangi bir kenar çubuğu gezinme öğesini gizleyin",
+    "sidebarVisibilityHint": "Kenar çubuğunun herhangi bir bölümü, tüm öğeleri gizlendiğinde otomatik olarak gizlenir",
     "hideHealthLogs": "Sağlık Kontrolü Günlüklerini Gizle",
     "hideHealthLogsDesc": "Açıkken, sunucu konsolundaki [HealthCheck] mesajlarını gizler.",
     "themeAccent": "Tema rengi",
@@ -2232,7 +2254,13 @@
     "lkgpDesc": "Bilinen Son İyi Sağlayıcı (Öngörülebilir esneklik)",
     "maintenance": "Bakım",
     "purgeExpiredLogs": "Süresi Dolmuş Günlükleri Temizle",
-    "purgeLogsFailed": "Günlükler temizlenemedi"
+    "purgeLogsFailed": "Günlükler temizlenemedi",
+    "contextRelay": "Bağlam Aktarıcısı",
+    "contextRelayDesc": "Hesap değişimi gerçekleştiğinde otomatik bağlam devirleriyle öncelikli stil yönlendirme",
+    "contextRelayHandoffThreshold": "Devir Eşiği",
+    "contextRelayMaxMessages": "Özet İçin Maksimum Mesaj Sayısı",
+    "contextRelaySummaryModel": "Özet Modeli",
+    "contextRelayProviderNote": "Bağlam Aktarıcısı şu anda Codex hesapları için devirler üretir ve bu değerleri yeni veya yapılandırılmamış combolar için küresel varsayılanlar olarak kullanır."
   },
   "translator": {
     "title": "Çeviri",
@@ -2651,14 +2679,18 @@
     "backToLogin": "Girişe Geri Dön",
     "forgotPassword": "Şifrenizi mi unuttunuz...",
     "defaultPasswordHint": "Varsayılan şifre: 123456 (INITIAL_PASSWORD ayarlanmadığı sürece)",
-    "Authorization": "Authorization",
+    "Authorization": "Yetkilendirme",
     "Content-Disposition": "Content-Disposition",
     "waitingForAuthorization": "Yetkilendirme bekleniyor...",
     "waitingForGoogleAuthorization": "Google yetkilendirmesi bekleniyor...",
     "waitingForOpenAIAuthorization": "OpenAI yetkilendirmesi bekleniyor...",
     "waitingForZavorthBridgeAuthorization": "ZavorthBridge yetkilendirmesi bekleniyor...",
     "waitingForQoderAuthorization": "Qoder yetkilendirmesi bekleniyor...",
-    "exchangingCodeForTokens": "Kod jetonlarla değiştiriliyor..."
+    "exchangingCodeForTokens": "Kod jetonlarla değiştiriliyor...",
+    "nodeIncompatibleTitle": "Uyumsuz Node.js Sürümü",
+    "nodeIncompatibleDesc": "Zavorth ile uyumlu olmayan Node.js {version} çalıştırıyorsunuz. Yerel SQLite modülü (better-sqlite3) Node.js 18-22 LTS gerektirir.",
+    "nodeIncompatibleFixLabel": "Düzeltme: Node.js 22 LTS yükleyin",
+    "nodeIncompatibleHint": "Zavorth, Node.js >=18 ve <24 gerektirir. Kararlılık için Node 22 LTS önerilir."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3150,7 +3182,63 @@
     "networkAccess": "Ağ Erişimi",
     "networkAccessDesc": "Giden ağ isteklerine izin ver"
   },
-  "app": {
-    "title": "Zavorth Masaüstü"
+  "studio": {
+    "title": "İnteraktif Tuval Çalışma Alanı",
+    "designMode": {
+      "draft": "Taslak",
+      "review": "İnceleme",
+      "publish": "Yayınla"
+    },
+    "tabs": {
+      "editor": "Kod Düzenleyici",
+      "markdown": "Canlı Markdown",
+      "diff": "Fark Görüntüleyici",
+      "nodemap": "2B Düğüm Haritası",
+      "artifacts": "Yapıtlar",
+      "logs": "Günlükler",
+      "variants": "Varyantlar (3'lü)",
+      "tokens": "Tasarım Jetonları",
+      "inspector": "İnceleyici",
+      "critique": "Arayüz Eleştirisi ve A11y"
+    },
+    "viewModes": {
+      "split": "Bölünmüş Görünüm",
+      "full": "Tam Ekran",
+      "variants3up": "3'lü Varyantlar",
+      "collapsed": "Daraltılmış"
+    },
+    "variants": {
+      "selectActive": "Aktif Olarak Seç",
+      "active": "Aktif",
+      "round": "Tur",
+      "tokens": "belirteç",
+      "cost": "Maliyet"
+    },
+    "tokens": {
+      "title": "Tasarım Sistemi Jetonları",
+      "copyCss": "CSS Değişkenlerini Kopyala",
+      "colors": "Renkler",
+      "typography": "Tipografi",
+      "spacing": "Boşluk Ölçeği",
+      "radii": "Kenar Yarıçapları",
+      "shadows": "Yükseklik Gölgeleri"
+    },
+    "inspector": {
+      "title": "DOM Öğe İnceleyicisi",
+      "activeElement": "Aktif Öğe",
+      "selector": "Seçici",
+      "stableId": "Kararlı Çapa",
+      "geometry": "Geometri",
+      "directEdit": "Manuel biçimlendirme için sıfır LLM simgesi kullanıldı"
+    },
+    "critique": {
+      "title": "Arayüz Eleştirisi ve Kalite Yönetimi",
+      "score": "Erişilebilirlik Puanı",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Erişilebilirlik Otomatik Düzeltme (0 simge)",
+      "autoFixSuccess": "LLM simgeleri kullanılmadan deterministik matematiksel onarımlar uygulandı",
+      "issues": "Tespit Edilen Sorunlar",
+      "checklist": "Erişilebilirlik Kontrol Listesi"
+    }
   }
 }

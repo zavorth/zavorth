@@ -36,6 +36,7 @@ import {
   SUPPORTED_LOCALES,
   type SupportedLocale,
 } from '../../i18n/localization/localeContracts.js';
+import { BUILTIN_CATALOGS } from '../../i18n/catalogs/index.js';
 import {
   getShippedChannelTranslation,
   resolveOnboardingCatalogLocale,
@@ -986,7 +987,9 @@ export async function buildUnifiedOnboardingCatalogPayload(
     missionTemplates: buildDefaultZavorthGuidedMissionTemplates(),
     locales: {
       supported: [...SUPPORTED_LOCALES],
-      curated: [...SUPPORTED_LOCALES],
+      catalogBacked: SUPPORTED_LOCALES.filter((locale) =>
+        Object.prototype.hasOwnProperty.call(BUILTIN_CATALOGS, locale),
+      ),
       rtl: Array.from(RTL_LOCALES),
       endonyms: { ...LOCALE_ENDONYMS },
     },

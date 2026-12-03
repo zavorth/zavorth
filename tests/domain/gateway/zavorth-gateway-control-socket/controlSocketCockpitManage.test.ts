@@ -5,7 +5,7 @@ import type { ConversationId, OrgId, UserId } from '../../../../packages/gateway
 import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/infrastructure/SqliteGatewayConversationStore.js';
 import {
   GatewayCockpitControlHandler,
-  type CockpitMeetingTransport,
+  type MeetingControlTransport,
 } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketCockpitManage.js';
 import { handleGatewayControlSocketMessage } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.js';
 
@@ -519,14 +519,43 @@ describe('GatewayCockpitControlHandler', () => {
       expect(ssrfBlocked.code).toBe('ssrf_blocked');
     }
 
-    const unavailableJoin = await noTransport.handle('meeting.join', {
+    const plainHttpBlocked = await noTransport.handle('meeting.join', {
+      meetingUrl: 'http://meet.google.com/room-101',
+      mode: 'assist',
+    });
+    expect(plainHttpBlocked.ok).toBe(false);
+    if (!plainHttpBlocked.ok) {
+      expect(plainHttpBlocked.code).toBe('ssrf_blocked');
+    }
+
+    const unknownHostBlocked = await noTransport.handle('meeting.join', {
       meetingUrl: 'https://meet.example.com/room-101',
+      mode: 'assist',
+    });
+    expect(unknownHostBlocked.ok).toBe(false);
+    if (!unknownHostBlocked.ok) {
+      expect(unknownHostBlocked.code).toBe('ssrf_blocked');
+    }
+
+    const unavailableJoin = await noTransport.handle('meeting.join', {
+      meetingUrl: 'https://meet.google.com/room-101',
       mode: 'transcribe',
     });
     expect(unavailableJoin.ok).toBe(false);
     if (!unavailableJoin.ok) {
       expect(unavailableJoin.code).toBe('meeting_runtime_unavailable');
     }
+    const unavailableSetup = await noTransport.handle('meeting.setup', {
+      providerId: 'google-meet',
+      action: 'status',
+    });
+    expect(unavailableSetup).toMatchObject({ ok: false, code: 'meeting_runtime_unavailable' });
+    const invalidSetup = await noTransport.handle('meeting.setup', {
+      providerId: 'controlled-html',
+      action: 'status',
+    });
+    expect(invalidSetup).toMatchObject({ ok: false, code: 'invalid_params' });
+
     const listAfterFail = await noTransport.handle('meeting.sessions.list', {});
     expect(listAfterFail.ok).toBe(true);
     if (listAfterFail.ok) {
@@ -535,9 +564,22 @@ describe('GatewayCockpitControlHandler', () => {
 
     let bridgeStopped = false;
     let browserLeft = false;
-    const mockTransport: CockpitMeetingTransport = {
+    const setupCalls: Array<{ providerId: string; action: string; mode?: string }> = [];
+    const mockTransport: MeetingControlTransport = {
       kind: 'chrome',
       isReady: () => true,
+      setupProvider: async (params) => {
+        setupCalls.push(params);
+        return {
+          providerId: params.providerId,
+          providerLabel: 'Google Meet',
+          installed: true,
+          installationReady: true,
+          userReady: false,
+          checks: [{ id: 'login', state: 'configuration_required', message: 'Sign in required.' }],
+          modes: [],
+        };
+      },
       launchSession: async () => ({
         launched: true,
         tabId: 'tab-77',
@@ -561,7 +603,16 @@ describe('GatewayCockpitControlHandler', () => {
       }),
       leaveSession: async () => {
         browserLeft = true;
-        return { left: true, note: 'Left call cleanly' };
+        return {
+          left: true,
+          note: 'Left call cleanly',
+          transcript: {
+            droppedLines: 0,
+            lines: [
+              { at: '2026-11-24T18:00:06Z', speaker: 'Alice', text: 'Final caption persisted.' },
+            ],
+          },
+        };
       },
     };
 
@@ -570,8 +621,23 @@ describe('GatewayCockpitControlHandler', () => {
       meetingTransport: mockTransport,
     });
 
+    const setup = await readyHandler.handle('meeting.setup', {
+      providerId: 'google-meet',
+      action: 'test',
+      mode: 'assist',
+    });
+    expect(setup).toMatchObject({ ok: true, result: { providerId: 'google-meet', userReady: false } });
+    expect(setupCalls).toEqual([{ providerId: 'google-meet', action: 'test', mode: 'assist' }]);
+
+    const governedSetup = await readyHandler.handle('meeting.setup', {
+      providerId: 'google-meet',
+      action: 'status',
+    });
+    expect(governedSetup).toMatchObject({ ok: true });
+    expect(setupCalls.at(-1)).toEqual({ providerId: 'google-meet', action: 'status' });
+
     const joined = await readyHandler.handle('meeting.join', {
-      meetingUrl: 'https://meet.example.com/room-101',
+      meetingUrl: 'https://meet.google.com/room-101',
       title: 'Weekly Engineering',
       mode: 'transcribe',
     });
@@ -591,11 +657,28 @@ describe('GatewayCockpitControlHandler', () => {
     if (left.ok) {
       const ended = (left.result as { session: { status: string; transcriptCount: number; browserLeft: boolean } }).session;
       expect(ended.status).toBe('ended');
-      expect(ended.transcriptCount).toBe(2);
+      expect(ended.transcriptCount).toBe(3);
       expect(ended.browserLeft).toBe(true);
     }
     expect(bridgeStopped).toBe(true);
     expect(browserLeft).toBe(true);
+
+    for (const mode of ['agent', 'bidi'] as const) {
+      const canonicalJoin = await readyHandler.handle('meeting.join', {
+        meetingUrl: `https://meet.google.com/${mode}-room`,
+        mode,
+      });
+      expect(canonicalJoin.ok).toBe(true);
+      if (!canonicalJoin.ok) continue;
+      const canonicalSession = (canonicalJoin.result as {
+        session: { sessionId: string; mode: string };
+      }).session;
+      expect(canonicalSession.mode).toBe(mode);
+      const canonicalLeave = await readyHandler.handle('meeting.leave', {
+        sessionId: canonicalSession.sessionId,
+      });
+      expect(canonicalLeave.ok).toBe(true);
+    }
   });
 
   it('dispatches cockpit RPCs cleanly through handleGatewayControlSocketMessage', async () => {

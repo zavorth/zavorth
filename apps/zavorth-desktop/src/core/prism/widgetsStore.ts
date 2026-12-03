@@ -66,7 +66,7 @@ export function upsertDesktopWidget(spec: Partial<DesktopWidgetSpec> & { title: 
 
   const merged: DesktopWidgetSpec = {
     id: widgetId,
-    title: spec.title.trim() || 'Interactive Widget',
+    title: spec.title.trim() || spec.template || widgetId,
     template: spec.template || existing?.template,
     widgetCode: spec.widgetCode !== undefined ? spec.widgetCode : existing?.widgetCode,
     report: spec.report !== undefined ? spec.report : existing?.report,
@@ -104,22 +104,56 @@ export function togglePinDesktopWidget(widgetId: string): boolean {
   return nextPinned;
 }
 
+export interface WidgetStateSyncEvent {
+  readonly widgetId: string;
+  readonly sessionId?: string;
+  readonly state: Record<string, unknown>;
+  readonly patch: Record<string, unknown>;
+}
+
+type WidgetStateSyncDispatcher = (event: WidgetStateSyncEvent) => void;
+let stateSyncDispatcher: WidgetStateSyncDispatcher | null = null;
+
+export function registerWidgetStateSyncDispatcher(dispatcher: WidgetStateSyncDispatcher): () => void {
+  stateSyncDispatcher = dispatcher;
+  return () => {
+    if (stateSyncDispatcher === dispatcher) {
+      stateSyncDispatcher = null;
+    }
+  };
+}
+
 export function setDesktopWidgetState(widgetId: string, patch: Record<string, unknown>): void {
   const current = $desktopWidgets.get();
   const widget = current[widgetId];
   if (!widget) return;
 
+  const nextState = {
+    ...(widget.state ?? {}),
+    ...patch,
+  };
+
   $desktopWidgets.set({
     ...current,
     [widgetId]: {
       ...widget,
-      state: {
-        ...(widget.state ?? {}),
-        ...patch,
-      },
+      state: nextState,
       updatedAt: Date.now(),
     },
   });
+
+  if (stateSyncDispatcher) {
+    try {
+      stateSyncDispatcher({
+        widgetId,
+        sessionId: widget.sessionId,
+        state: nextState,
+        patch,
+      });
+    } catch {
+      // Gateway sync errors must never break local widget interaction.
+    }
+  }
 }
 
 export function openWidgetInRail(widgetId: string): void {

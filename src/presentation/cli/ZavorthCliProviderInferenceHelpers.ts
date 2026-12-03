@@ -87,33 +87,43 @@ export async function inferText(provider: string, prompt: string, args: string[]
   }
 }
 
+const OPENAI_COMPATIBLE_DEFAULT_BASE_URLS: Readonly<Record<string, string>> = {
+  openrouter: 'https://openrouter.ai/api/v1',
+  groq: 'https://api.groq.com/openai/v1',
+  deepseek: 'https://api.deepseek.com/v1',
+  [PROVIDER_IDS.openai]: 'https://api.openai.com/v1',
+};
+
+function resolveOpenAiLikeApiKey(providerId: string): string | undefined {
+  switch (providerId) {
+    case PROVIDER_IDS.openai:
+      return providerKeys.resolve(PROVIDER_IDS.openai);
+    case 'openrouter':
+      return providerKeys.resolve('openrouter');
+    case 'groq':
+      return providerKeys.resolve('groq');
+    case 'deepseek':
+      return providerKeys.resolve('deepseek');
+    default:
+      return undefined;
+  }
+}
+
 export function resolveOpenAiLikeProvider(provider: string, args: string[]): { baseUrl: string; apiKey?: string; model: string } {
-  if (provider === 'openrouter') {
-    return {
-      baseUrl: envString('OPENROUTER_BASE_URL') || 'https://openrouter.ai/api/v1',
-      apiKey: providerKeys.resolve('openrouter'),
-      model: readFlag(args, 'model') || envString('OPENROUTER_MODEL') || '',
-    };
+  const normalized = provider.trim().toLowerCase() || PROVIDER_IDS.openai;
+  const prefix = envPrefix(normalized);
+  const defaultBaseUrl = OPENAI_COMPATIBLE_DEFAULT_BASE_URLS[normalized] || '';
+  const baseUrl = envString(`${prefix}_BASE_URL`) || defaultBaseUrl;
+  const apiKey = resolveOpenAiLikeApiKey(normalized);
+  let model = readFlag(args, 'model') || envString(`${prefix}_MODEL`) || '';
+  if (!model && normalized !== 'openrouter') {
+    try {
+      model = getModelForProvider(normalized);
+    } catch {
+      model = '';
+    }
   }
-  if (provider === 'groq') {
-    return {
-      baseUrl: envString('GROQ_BASE_URL') || 'https://api.groq.com/openai/v1',
-      apiKey: providerKeys.resolve('groq'),
-      model: readFlag(args, 'model') || envString('GROQ_MODEL') || getModelForProvider('groq'),
-    };
-  }
-  if (provider === 'deepseek') {
-    return {
-      baseUrl: envString('DEEPSEEK_BASE_URL') || 'https://api.deepseek.com/v1',
-      apiKey: providerKeys.resolve('deepseek'),
-      model: readFlag(args, 'model') || envString('DEEPSEEK_MODEL') || getModelForProvider('deepseek'),
-    };
-  }
-  return {
-    baseUrl: envString('OPENAI_BASE_URL') || 'https://api.openai.com/v1',
-    apiKey: providerKeys.resolve(PROVIDER_IDS.openai),
-    model: readFlag(args, 'model') || envString('OPENAI_MODEL') || getModelForProvider(PROVIDER_IDS.openai),
-  };
+  return { baseUrl, apiKey, model };
 }
 
 export function idFromSpec(spec: string): string {

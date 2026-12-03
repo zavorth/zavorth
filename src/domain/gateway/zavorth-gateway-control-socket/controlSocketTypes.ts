@@ -203,6 +203,22 @@ export interface RenderDesignExportParams {
   snapshotDataUrl?: string | null;
 }
 
+export interface ReadCanvasDocumentParams {
+  sessionId: string;
+}
+
+export interface WriteCanvasDocumentParams {
+  sessionId: string;
+  content: string;
+  language?: string | null;
+}
+
+export interface GenerateCanvasDocumentParams {
+  sessionId: string;
+  prompt: string;
+  model?: string;
+}
+
 export interface ConnectDesignExportParams {
   service: string;
   token: string;
@@ -266,6 +282,23 @@ export type GatewayControlSocketDeps = {
    * per composition; missing dep replies with a typed error, never crashes.
    */
   executeSurfaceCommand?: (input: ExecuteSurfaceCommandParams) => Promise<Record<string, unknown>>;
+  /**
+   * Projects the active attempt's HTML document for Studio. Reading never
+   * creates a session. Optional per composition; missing dep replies with a
+   * typed error, never crashes.
+   */
+  readCanvasDocument?: (input: ReadCanvasDocumentParams) => Promise<Record<string, unknown>>;
+  /**
+   * Persists HTML content to the active attempt's HTML document. Optional per
+   * composition; missing dep replies with a typed error.
+   */
+  writeCanvasDocument?: (input: WriteCanvasDocumentParams) => Promise<Record<string, unknown>>;
+  /**
+   * Generates a design attempt through the canonical language-model runtime
+   * and returns the resulting document projection. The composition must supply
+   * a strict generation service; this door has no synthetic fallback.
+   */
+  generateCanvasDocument?: (input: GenerateCanvasDocumentParams) => Promise<Record<string, unknown>>;
   /**
    * Renders a design export artifact through the export chain (P4 of the
    * design foundation). Optional per composition; missing dep replies with

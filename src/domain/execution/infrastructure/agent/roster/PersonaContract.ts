@@ -3,6 +3,22 @@ import type { ZavorthEnsembleIsolationMode } from '../../../../../domain/executi
 
 export type PersonaIsolationMode = ZavorthEnsembleIsolationMode;
 
+/**
+ * Every isolation mode a persona may run in, in the order the contract
+ * validates them.
+ *
+ * The list lives here, next to the type it enumerates, so a caller that
+ * receives a mode from the wire can narrow it against the same source the
+ * validator reads instead of keeping a private copy that drifts.
+ */
+export const PERSONA_ISOLATION_MODES: readonly PersonaIsolationMode[] = [
+  'direct',
+  'temp-worktree',
+  'docker',
+  'wsl',
+  'external-sandbox',
+];
+
 export const PersonaPostureSchema = z.record(
   z.string().min(1),
   z.number().min(0).max(1),
@@ -50,6 +66,12 @@ export interface Persona {
   scheduleRoutines?: PersonaRoutine[];
   posture?: PersonaPosture;
   metadata?: Record<string, unknown>;
+  /**
+   * Which other personas this persona may hand off work to.
+   * Empty array means no handoff targets (this persona is a leaf).
+   * Absent means handoff is not configured for this persona.
+   */
+  mayAddress?: readonly string[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -68,6 +90,8 @@ export interface CreatePersonaInput {
   scheduleRoutines?: PersonaRoutine[];
   posture?: PersonaPosture;
   metadata?: Record<string, unknown>;
+  /** Which other personas this persona may hand off work to. */
+  mayAddress?: readonly string[] | null;
 }
 
 export interface UpdatePersonaInput {
@@ -83,6 +107,8 @@ export interface UpdatePersonaInput {
   scheduleRoutines?: PersonaRoutine[];
   posture?: PersonaPosture;
   metadata?: Record<string, unknown>;
+  /** Which other personas this persona may hand off work to. */
+  mayAddress?: readonly string[] | null;
 }
 
 export function sanitizePersonaId(rawId: string): string {
@@ -130,13 +156,7 @@ export function validatePersonaInput(input: CreatePersonaInput): { valid: boolea
     return { valid: false, error: 'Persona systemPrompt is required.' };
   }
 
-  const validIsolationModes: PersonaIsolationMode[] = [
-    'direct',
-    'temp-worktree',
-    'docker',
-    'wsl',
-    'external-sandbox',
-  ];
+  const validIsolationModes = PERSONA_ISOLATION_MODES;
 
   if (input.isolationMode && !validIsolationModes.includes(input.isolationMode)) {
     return {

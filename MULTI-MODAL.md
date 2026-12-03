@@ -33,6 +33,9 @@ When and how to use different output modalities.
 
 - **When to use:** architecture explanations
 - **Enabled:** yes
+- **Renderer:** use the Prism `ui-tree` template for native block diagrams, or
+  `canvas-studio` / `html5-micro` widget code when the diagram needs a canvas.
+  There is no separate `diagram` template.
 
 ## File boundary
 

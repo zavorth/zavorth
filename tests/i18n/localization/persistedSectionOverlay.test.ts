@@ -16,8 +16,8 @@ import {
 
 /**
  * The translation pipeline persists a translated section per locale; the
- * runtime reads the curated catalogs. The overlay is the bridge: curated copy
- * wins, the persisted translation fills the gaps.
+ * runtime reads the repository catalogs. The overlay is the bridge: catalog
+ * copy wins, the persisted translation fills the gaps.
  */
 describe('persisted section overlay', () => {
   const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-i18n-overlay-'));
@@ -26,7 +26,7 @@ describe('persisted section overlay', () => {
     fs.rmSync(storageDir, { recursive: true, force: true });
   });
 
-  it('layers a persisted translation over a locale that has no curated copy', () => {
+  it('layers a persisted translation over a locale that has no catalog copy', () => {
     // The stored translation must match the current English source, otherwise
     // the pipeline would re-translate it and the overlay leaves it alone.
     const source = legacyEn.diagnostics as never;
@@ -52,7 +52,7 @@ describe('persisted section overlay', () => {
       .toBe('Diagnóstico do runtime de modelos');
   });
 
-  it('keeps the curated leaf when the locale already has one', () => {
+  it('keeps the catalog leaf when the locale already has one', () => {
     const source = legacyEn.diagnostics as never;
     const translated = {
       ...(source as Record<string, unknown>),

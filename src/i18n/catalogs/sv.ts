@@ -59,7 +59,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "error": "Fel",
     "success": "Lyckades",
     "none": "Ingen",
-    "status": "Status"
+    "status": "Tillstånd"
   },
   "app": {
     "tagline": "Självständig AI-utvecklingssvit",
@@ -72,7 +72,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Kanban-matris",
     "automations": "Automatiseringar",
     "analytics": "Analys",
-    "title": "Zavorth Desktop",
+    "title": "Zavorth Skrivbord",
     "plugins": "Tillägg"
   },
   "chat": {
@@ -83,7 +83,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Inga meddelanden än. Skicka en prompt för att börja.",
     "thinking": "Tänker...",
     "errorOccurred": "Ett fel uppstod när svaret genererades.",
-    "tokens": "tokens"
+    "tokens": "tecken"
   },
   "channels": {
     "title": "Flerkanalsgateway",
@@ -197,7 +197,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "createTask": "Ny uppgift",
     "taskTitle": "Uppgiftstitel",
     "priority": "Prioritet",
-    "backlog": "Backlog"
+    "backlog": "Eftersläpande"
   },
   "autoRepair": {
     "title": "Sluten återkopplingsloop för automatisk reparation",
@@ -247,7 +247,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "prompt": {
       "hint": "Använd de interaktiva kontrollerna, svara med alternativnumret, eller beskriv ditt beslut med egna ord.",
       "clarificationNeeded": "Jag kunde inte fastställa ditt beslut med säkerhet. Välj ett alternativnummer eller klicka på en av knapparna.",
-      "entry": "{ordinal}[{risk}] {label} — ref {ref}"
+      "entry": "{ordinal}[{risk}] {label} — ref. {ref}"
     },
     "choices": {
       "header": "Välj hur denna åtgärd ska hanteras:",
@@ -327,7 +327,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "authLabel": "Autentisering",
     "connectedAtLabel": "Ansluten vid",
     "disconnectServiceHint": "• Koppla från en tjänst: `/disconnect <target>`",
-    "statusLabel": "Status"
+    "statusLabel": "Tillstånd"
   },
   "bot": {
     "toneUpdated": "Persona-hållning uppdaterad för {id}.",
@@ -368,7 +368,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
         "reject": "✗ Avvisa"
       },
       "queueTitle": "Väntande godkännanden ({count})",
-      "ref": "Ref: {shortId}"
+      "ref": "Referens: {shortId}"
     },
     "selfmod": {
       "apply": {
@@ -515,15 +515,15 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
         "config": "Konfiguration",
         "core": "Allmänt",
         "operations": "Drift",
-        "plugins": "Plugins",
+        "plugins": "Tillägg",
         "runtime": "Körning",
         "security": "Säkerhet",
-        "system": "System"
+        "system": "Systemet"
       }
     },
     "panel": {
       "backupHint": "Kör `zavorth backup create` för att skapa en säkerhetskopia.",
-      "channelsHint": "Kör `zavorth channels <namn> pair` för att parkoppla en kanal.",
+      "channelsHint": "Kör `zavorth channels <name> pair` för att parkoppla en kanal.",
       "channelsStatus": "Kanalöversikten levereras via den inbyggda `zavorth channels`-vägen.",
       "chatHint": "Kör `zavorth chat` för att starta terminalchatten.",
       "chatStatus": "Den interaktiva chattsessionen startas av agentkörningen.",
@@ -533,7 +533,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Dokumentationsgenerering hanteras av docs-tjänsten.",
       "doctorHint": "Kör `zavorth doctor` för hälsa-, nätverks- och databaskontroller.",
       "doctorStatus": "Fullständig systemdiagnostik levereras via den inbyggda `zavorth doctor`-vägen.",
-      "helpHint": "Kör `zavorth <kommando>` eller tryck på / i chatten.",
+      "helpHint": "Kör `zavorth <command>` eller tryck på / i chatten.",
       "installHint": "Kör `zavorth install plugins` eller `zavorth install skills` för att hantera tillägg.",
       "memoryHint": "Minnessökning och -inspektion hanteras av mnemos-tjänsten.",
       "networkHint": "Mesh-noder, satelliter och DNS inspekteras här.",

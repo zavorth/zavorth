@@ -1,19 +1,44 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconPlus,
   IconArrowUp,
   IconChevronDown,
   IconMicrophone,
-  IconPlayerStop,
   IconCrosshair,
+  IconMessageCircle,
+  IconPencil,
+  IconTrash,
   IconX,
   IconFolder,
   IconFolderPlus,
   IconCheck,
+  IconArrowBackUp,
+  IconBolt,
+  IconFileText,
+  IconLockCheck,
+  IconCpu,
+  IconGitBranch,
+  IconTerminal2,
+  IconWorld,
+  IconUpload,
 } from '@tabler/icons-react';
 import {
-  addMessageToActiveSession,
+  buildSmartPasteAttachment,
+  shouldConvertPasteToAttachment,
+} from '../../../core/composer/smartPasteAttachment';
+import { registerComposerFileAttachmentConsumer } from '../../../core/composer/ComposerFileAttachments';
+import type { NativePickedFile } from '../../../../electron/bridge/IpcContracts.js';
+import {
+  $composerAttachmentInjection,
+  $composerQuotes,
+  clearComposerQuotes,
+  focusComposerQuote,
+  formatComposerQuotesForPrompt,
+  removeComposerQuote,
+  setActiveEditingQuoteId,
+} from '../../../core/workspace/surfaceNavigationStore';
+import {
   getActiveSession,
   selectedModelStore,
   effortLevelStore,
@@ -22,7 +47,6 @@ import {
   activeWorkspaceStore,
   projectsStore,
   attachPickedElement,
-  type PickedElement,
   updateSelectedModel,
   updateEffortLevel,
   updatePermissionMode,
@@ -30,75 +54,329 @@ import {
   promptOpenProjectFolder,
   initRuntimeSync,
   isStreamingStore,
+  dispatchPromptToAgent,
+  deliverPromptToBot,
   cancelActiveStream,
   botsStore,
-} from '@/core/session/SessionBus';
+  sessionsStore,
+  activeSessionIdStore,
+  appendMessageToSession,
+  splitSessionIdStore,
+  setSplitSession,
+} from '../../../core/session/SessionBus';
+import { openSettings } from '../../../core/settings/SettingsBus';
 import {
   buildMentionCandidates,
   filterMentionCandidates,
   findMentionQuery,
+  resolveMentions,
   type MentionCandidate,
   type MentionQuery,
-} from '@/core/session/mentions';
+} from '../../../core/session/mentions';
 import {
-  defaultActionRegistry,
-  parseReferenceToken,
-  resolveReferences,
-  type ParsedReferenceToken,
-  type ReferenceCandidate,
-  type ReferenceResolverPort,
-  type ComposerDraftAttachment,
-} from '@zavorth/core';
+  activeGroupIdStore,
+  approvalsStore,
+  chatMessagesStore,
+  chatSessionIdStore,
+  chatStreamingStore,
+  resolveGatewayApproval,
+  sendChatMessage,
+  sendRoomMessageToGateway,
+} from '../../../core/gateway/GatewayStores';
+import {
+  formatSessionAsMarkdown,
+  slugifyFilename,
+  triggerFileDownload,
+  type ExportableMessage,
+} from '../../../core/session/sessionExportFormatter';
+import type { WorkspaceMessage } from '../../../core/session/types';
+import {
+  activeServerRequestStore,
+  serverRequestsStore,
+  resolveApprovalServerRequest,
+  resolveClarifyServerRequest,
+  resolveValueServerRequest,
+  rejectServerRequest,
+} from '../../../core/gateway/serverRequestsStore';
+import {
+  $activeReasoningTelemetry,
+  $currentContextProjections,
+  $sessionCumulativeSummary,
+} from '../../../core/tokens/tokenomicsStore';
+import {
+  useComposerQueueUndo,
+  isUndoShortcut,
+  isRedoShortcut,
+} from '../../../core/composer/useComposerQueueUndo';
+import { planComposerSend } from '../../../core/gateway/roomSendPlan';
+import { roomSendFailureKey } from '../../../core/gateway/roomSendFailure';
+import { buildRoomMentionCandidates } from '../../../core/gateway/roomMentions';
+import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
+import { CommandMenuPopover } from './CommandMenuPopover';
+import { ComposerSelectionToolbar } from './ComposerSelectionToolbar';
+import { ModelSelectorPopover } from './ModelSelectorPopover';
+import { PermissionPopover } from './PermissionPopover';
+import { ConnectorsPopover } from './ConnectorsPopover';
+import { MentionPopover } from './MentionPopover';
+import { ProviderIcon } from './ProviderIcons';
+import { ComposerQueueTray } from './ComposerQueueTray';
+import { ComposerStatusStack } from './ComposerStatusStack';
+import { ApprovalDock, ValueRequestDock } from './ApprovalDock';
+import { ClarifyDock } from './ClarifyDock';
 import {
   CheckpointBadge,
   ContextCompactionNotice,
   EffortPanel,
-  GlyphSpinner,
-  StatusStack,
   normalizeEffortAlias,
-  triggerHaptic,
+  StatusStack,
   useComposerDraftUndo,
-  useKeybinding,
   useToast,
   useTranslator,
+  type ChatAttachment,
+  type ChatAttachmentKind,
+  type MessageKey,
 } from '@zavorth/ui';
+import type { ComposerDraftAttachment } from '@zavorth/core';
 import {
-  canUndoTurnStore,
   checkpointsStore,
   compactionNoticeStore,
   dismissStatusStackItem,
-  recordTurnSnapshot,
   statusStackGroupsStore,
-  undoLastTurn,
-} from '@/core/shell/LayoutBus';
-import { systemInfoStore } from '@/core/settings/SettingsBus';
-import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import {
-  IPC_CHANNELS,
-  type FileTreeNode,
-  type DevServerCandidate,
-  type NativePickedFile,
-} from '../../../../electron/bridge/IpcContracts.js';
-import { registerComposerFileAttachmentConsumer } from '@/core/composer/ComposerFileAttachments';
-import { CommandMenuPopover } from './CommandMenuPopover';
-import { ModelSelectorPopover, type ModelOption } from './ModelSelectorPopover';
-import { PermissionPopover } from './PermissionPopover';
-import { ConnectorsPopover } from './ConnectorsPopover';
-import { MentionPopover } from './MentionPopover';
-import { contextWindowStore } from '@/core/context/ContextWindowStore';
-import {
-  activeGroupIdStore,
-  chatMessagesStore,
-  chatStreamingStore,
-} from '@/core/gateway/GatewayStores';
-import { sendConversationMessage } from '@/core/conversation/DesktopConversationService';
-import { selectedConversationStore } from '@/core/conversation/ConversationStore';
+} from '../../../core/shell/LayoutBus';
+import { usePromptHistory } from './usePromptHistory';
+
+interface SpeechRecognitionAlternative {
+  readonly transcript: string;
+  readonly confidence: number;
+}
+
+interface SpeechRecognitionResult {
+  readonly isFinal: boolean;
+  readonly length: number;
+  readonly [index: number]: SpeechRecognitionAlternative | undefined;
+}
+
+interface SpeechRecognitionResultList {
+  readonly length: number;
+  readonly [index: number]: SpeechRecognitionResult | undefined;
+}
+
+interface SpeechRecognitionEventLike {
+  readonly resultIndex: number;
+  readonly results: SpeechRecognitionResultList;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  readonly error: string;
+  readonly message?: string;
+}
+
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
+
+interface SpeechRecognitionWindow extends Window {
+  readonly SpeechRecognition?: SpeechRecognitionConstructor;
+  readonly webkitSpeechRecognition?: SpeechRecognitionConstructor;
+}
 
 export interface ComposerProps {
   readonly isRunning?: boolean;
   readonly onStop?: () => void;
   readonly initialPrompt?: string;
   readonly onTriggerPick?: () => void;
+  readonly targetSessionId?: string;
+}
+
+const MAX_DIRECT_PASTE_BYTES = 65_536;
+const MAX_INLINE_DATA_URL_BYTES = 20 * 1024 * 1024;
+
+const TEXT_EXTENSIONS = new Set([
+  '.txt',
+  '.md',
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.json',
+  '.yaml',
+  '.yml',
+  '.toml',
+  '.env',
+  '.sh',
+  '.py',
+  '.rs',
+  '.go',
+  '.html',
+  '.css',
+  '.scss',
+  '.csv',
+  '.xml',
+  '.sql',
+]);
+
+const EXTENSION_MIME_FALLBACKS: Readonly<Record<string, string>> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.avif': 'image/avif',
+  '.bmp': 'image/bmp',
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.flac': 'audio/flac',
+  '.opus': 'audio/opus',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.mkv': 'video/x-matroska',
+  '.avi': 'video/x-msvideo',
+  '.pdf': 'application/pdf',
+  '.json': 'application/json',
+  '.md': 'text/markdown',
+  '.txt': 'text/plain',
+  '.csv': 'text/csv',
+  '.html': 'text/html',
+};
+
+function getFileExtension(fileName: string): string {
+  const dotIdx = fileName.lastIndexOf('.');
+  return dotIdx >= 0 ? fileName.slice(dotIdx).toLowerCase() : '';
+}
+
+function detectFileKindAndMime(file: File): {
+  readonly kind: ChatAttachmentKind;
+  readonly mimeType: string;
+} {
+  const ext = getFileExtension(file.name);
+  const rawMime = file.type?.trim().toLowerCase() || EXTENSION_MIME_FALLBACKS[ext] || 'application/octet-stream';
+  if (rawMime.startsWith('image/')) {
+    return { kind: 'image', mimeType: rawMime };
+  }
+  if (rawMime.startsWith('audio/')) {
+    return { kind: 'audio', mimeType: rawMime };
+  }
+  if (rawMime.startsWith('video/')) {
+    return { kind: 'video', mimeType: rawMime };
+  }
+  return { kind: 'file', mimeType: rawMime };
+}
+
+function readBlobAsDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('FileReader did not produce a Data URL string'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file as Data URL'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function readBlobAsText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('FileReader did not produce a text string'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file as text'));
+    reader.readAsText(blob);
+  });
+}
+
+async function readFileAsChatAttachment(
+  file: File,
+  origin: 'upload' | 'paste',
+): Promise<ChatAttachment> {
+  const { kind, mimeType } = detectFileKindAndMime(file);
+  const ext = getFileExtension(file.name);
+  const id = `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const fileWithPath = file as File & { readonly path?: string };
+  const filePath =
+    typeof fileWithPath.path === 'string' && fileWithPath.path.trim()
+      ? fileWithPath.path.trim()
+      : undefined;
+  const fallbackName =
+    file.name && file.name.trim()
+      ? file.name.trim()
+      : `pasted-${kind}-${Date.now()}.${mimeType.split('/')[1] || 'bin'}`;
+
+  let dataUrl: string | undefined;
+  let previewText: string | undefined;
+
+  const isTextCandidate =
+    TEXT_EXTENSIONS.has(ext) || mimeType.startsWith('text/') || mimeType === 'application/json';
+
+  if (isTextCandidate && file.size <= MAX_DIRECT_PASTE_BYTES) {
+    try {
+      previewText = await readBlobAsText(file);
+    } catch {
+      // Fallback to binary dataUrl read below
+    }
+  }
+
+  if (file.size <= MAX_INLINE_DATA_URL_BYTES) {
+    try {
+      dataUrl = await readBlobAsDataUrl(file);
+    } catch {
+      // Keep metadata-only attachment if FileReader fails in restricted environment
+    }
+  }
+
+  return {
+    id,
+    kind,
+    name: fallbackName,
+    mimeType,
+    ...(dataUrl ? { dataUrl, url: dataUrl } : {}),
+    ...(filePath ? { filePath } : {}),
+    sizeBytes: file.size,
+    ...(previewText !== undefined ? { previewText } : {}),
+    origin,
+  };
+}
+
+const COMPACT_PERMISSION_KEYS: Readonly<Record<string, MessageKey>> = {
+  'Workspace Auto': 'composer.permission.autoEdit',
+  Auto: 'composer.permission.autoEdit',
+  'Workspace Write': 'composer.permission.autoEdit',
+  Guarded: 'composer.permission.ask',
+  'Read-only': 'composer.permission.read',
+  'Plan Mode': 'composer.permission.plan',
+  Plan: 'composer.permission.plan',
+  'Full Access': 'composer.permission.full',
+};
+
+function formatCompactModeLabel(
+  mode: string,
+  t: (key: MessageKey, values?: Record<string, string | number>) => string,
+): string {
+  const key = COMPACT_PERMISSION_KEYS[mode];
+  return key ? t(key) : mode;
 }
 
 export const TwoLineComposer: React.FC<ComposerProps> = ({
@@ -106,89 +384,147 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   onStop,
   initialPrompt = '',
   onTriggerPick,
+  targetSessionId,
 }) => {
   const t = useTranslator();
   const toast = useToast();
-  const activeSession = getActiveSession();
-  const lastAppliedPickedRef = useRef<ReturnType<typeof pickedElementStore.get>>(null);
+  const openRoomId = useStore(activeGroupIdStore);
+  const storeActiveSessionId = useStore(activeSessionIdStore);
+  const activeSessionId = targetSessionId || storeActiveSessionId;
   const skipPickedAttachmentEffectRef = useRef(false);
-  const syncPickedFromAttachments = React.useCallback(
+  const lastAppliedPickedRef = useRef<ReturnType<typeof pickedElementStore.get>>(null);
+
+  const syncPickedFromAttachments = useCallback(
     (nextAttachments: readonly ComposerDraftAttachment[]) => {
-      const elementAttachment = nextAttachments.find(
-        (item) => item.kind === 'element' && typeof item.selector === 'string',
-      );
-      if (elementAttachment && elementAttachment.selector) {
-        const currentPicked = pickedElementStore.get();
-        if (currentPicked?.selector !== elementAttachment.selector) {
-          const nextPicked: PickedElement = {
-            id: elementAttachment.elementId ?? elementAttachment.id,
-            selector: elementAttachment.selector,
-            tag: elementAttachment.tag ?? '',
-            text: elementAttachment.text ?? '',
-            summary: elementAttachment.summary ?? elementAttachment.text ?? '',
-          };
-          lastAppliedPickedRef.current = nextPicked;
+      const elAtt = nextAttachments.find((item) => item.kind === 'element');
+      const current = pickedElementStore.get();
+      if (elAtt) {
+        const selector = elAtt.selector ?? elAtt.name;
+        if (current?.selector !== selector) {
           skipPickedAttachmentEffectRef.current = true;
-          attachPickedElement(nextPicked);
+          attachPickedElement({
+            id: elAtt.elementId ?? `el-${selector}`,
+            selector,
+            tag: elAtt.tag ?? 'element',
+            text: elAtt.text ?? elAtt.summary ?? '',
+            summary: elAtt.summary ?? selector,
+          });
+          lastAppliedPickedRef.current = pickedElementStore.get();
         }
-      } else if (pickedElementStore.get() !== null) {
-        lastAppliedPickedRef.current = null;
+      } else if (current) {
         skipPickedAttachmentEffectRef.current = true;
+        lastAppliedPickedRef.current = null;
         attachPickedElement(null);
       }
     },
     [],
   );
+
   const {
     draft: prompt,
     setDraft: setPrompt,
-    attachments,
-    setAttachments,
-    recordUndoPoint,
-    withUndoPoint,
-    undo: undoDraft,
-    redo: redoDraft,
-    canUndo: canUndoDraft,
-    canRedo: canRedoDraft,
-    reset: resetDraft,
-    handleKeyDown: handleDraftKeyDown,
+    attachments: draftUndoAttachments,
+    setAttachments: setDraftUndoAttachments,
+    recordUndoPoint: recordDraftPoint,
+    withUndoPoint: withDraftUndoPoint,
+    handleKeyDown: handleDraftUndoKeyDown,
   } = useComposerDraftUndo({
     initialText: initialPrompt,
-    sessionId: activeSession?.id,
+    sessionId: activeSessionId,
     onAttachmentsChange: syncPickedFromAttachments,
   });
+
+  const [attachments, setAttachments] = useState<readonly ChatAttachment[]>([]);
+  const [groupDeliveryUnavailable, setGroupDeliveryUnavailable] = useState(false);
+  const [recentSteer, setRecentSteer] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+
   const selectedModel = useStore(selectedModelStore);
   const effort = useStore(effortLevelStore);
   const mode = useStore(permissionModeStore);
   const pickedElement = useStore(pickedElementStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
   const projects = useStore(projectsStore);
-  const sessionIsStreaming = useStore(isStreamingStore);
-  const gatewayIsStreaming = useStore(chatStreamingStore);
-  const activeGroupId = useStore(activeGroupIdStore);
-  const groupMessages = useStore(chatMessagesStore);
+  const isStreaming = useStore(isStreamingStore);
   const bots = useStore(botsStore);
-  const isGroupSession = activeGroupId !== null;
-  const activeStreaming = isGroupSession ? gatewayIsStreaming : sessionIsStreaming || isRunning;
+  const statusStackGroups = useStore(statusStackGroupsStore);
+  const compactionNotice = useStore(compactionNoticeStore);
+  const checkpoints = useStore(checkpointsStore);
+  const roomMembers = useRoomMembers(openRoomId);
 
-  // Popover toggle states
+  const withDraftUndoPointRef = useRef(withDraftUndoPoint);
+  withDraftUndoPointRef.current = withDraftUndoPoint;
+
+  useEffect(() => {
+    setGroupDeliveryUnavailable(false);
+  }, [openRoomId]);
+
+  useEffect(() => {
+    if (skipPickedAttachmentEffectRef.current) {
+      skipPickedAttachmentEffectRef.current = false;
+      return;
+    }
+    if (!pickedElement) {
+      lastAppliedPickedRef.current = null;
+      return;
+    }
+    if (lastAppliedPickedRef.current === pickedElement) return;
+    lastAppliedPickedRef.current = pickedElement;
+    const elId = `el-${pickedElement.selector}`;
+    withDraftUndoPointRef.current(() => {
+      setDraftUndoAttachments((prev) => {
+        if (prev.some((item) => item.id === elId)) return prev;
+        return [
+          ...prev,
+          {
+            id: elId,
+            name: pickedElement.selector,
+            kind: 'element',
+            selector: pickedElement.selector,
+            text: pickedElement.text,
+            elementId: pickedElement.id,
+            tag: pickedElement.tag,
+            summary: pickedElement.summary,
+          },
+        ];
+      });
+    });
+  }, [pickedElement, setDraftUndoAttachments]);
+
+  const activeServerRequest = useStore(activeServerRequestStore);
+  const allServerRequests = useStore(serverRequestsStore);
+  const pendingApprovals = useStore(approvalsStore);
+  const activeTelemetry = useStore($activeReasoningTelemetry);
+  const quotes = useStore($composerQuotes);
+  const [isAnnotationHoverOpen, setIsAnnotationHoverOpen] = useState(false);
+  const annotationCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openAnnotationHover = () => {
+    if (annotationCloseTimerRef.current) {
+      clearTimeout(annotationCloseTimerRef.current);
+      annotationCloseTimerRef.current = null;
+    }
+    setIsAnnotationHoverOpen(true);
+  };
+
+  const closeAnnotationHover = () => {
+    annotationCloseTimerRef.current = setTimeout(() => {
+      setIsAnnotationHoverOpen(false);
+    }, 150);
+  };
+  const contextProjections = useStore($currentContextProjections);
+  const cumulativeTokenomics = useStore($sessionCumulativeSummary);
+
+  const [isRoomSending, setIsRoomSending] = useState(false);
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [slashDismissed, setSlashDismissed] = useState(false);
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [isPermissionOpen, setIsPermissionOpen] = useState(false);
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
   const [isEffortPanelOpen, setIsEffortPanelOpen] = useState(false);
-  const [groupDeliveryUnavailable, setGroupDeliveryUnavailable] = useState(false);
-
-  useEffect(() => {
-    setGroupDeliveryUnavailable(false);
-    setIsCommandMenuOpen(false);
-    setIsModelOpen(false);
-    setIsPermissionOpen(false);
-    setIsConnectorsOpen(false);
-    setIsWorkspaceMenuOpen(false);
-    setIsEffortPanelOpen(false);
-  }, [activeGroupId]);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
 
   const commandRef = useRef<HTMLDivElement>(null);
   const modelRef = useRef<HTMLDivElement>(null);
@@ -197,27 +533,169 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const workspaceMenuRef = useRef<HTMLDivElement>(null);
   const effortPanelRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const composerFileAttachmentHandlerRef = useRef<(files: readonly NativePickedFile[]) => boolean>(() => false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const lastEscTimeRef = useRef<number>(0);
+  const steerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rawPasteMetaRef = useRef<Map<string, { readonly rawText: string; readonly lineCount: number }>>(
+    new Map(),
+  );
+  const dragDepthRef = useRef(0);
+  const injectedAttachment = useStore($composerAttachmentInjection);
+  const lastAttachmentNonceRef = useRef(0);
+
+  useEffect(() => {
+    if (!injectedAttachment || injectedAttachment.nonce <= lastAttachmentNonceRef.current) return;
+    lastAttachmentNonceRef.current = injectedAttachment.nonce;
+    const { attachment, rawText, lineCount } = injectedAttachment;
+    rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
+    setAttachments((prev) => {
+      if (attachment.url) {
+        const filtered = prev.filter((item) => item.url !== attachment.url);
+        return [...filtered, attachment];
+      }
+      return [...prev, attachment];
+    });
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  }, [injectedAttachment]);
+
+  const composerFileAttachmentHandlerRef = useRef<(files: readonly NativePickedFile[]) => boolean>(
+    () => false,
+  );
+  composerFileAttachmentHandlerRef.current = (files: readonly NativePickedFile[]): boolean => {
+    if (files.length === 0) return false;
+    const names = files.map((file) => file.name).join(', ');
+    const nextAttachments: ChatAttachment[] = files.map((file, index) => ({
+      id: `file-${Date.now()}-${index}-${file.name}`,
+      kind: 'file',
+      name: file.name,
+      mimeType: 'application/octet-stream',
+      filePath: file.path,
+    }));
+    setAttachments((prev) => [...prev, ...nextAttachments]);
+    setPrompt((prev) => `${prev.trim()} @${names} `.trimStart());
+    return true;
+  };
+
+  useEffect(
+    () =>
+      registerComposerFileAttachmentConsumer({
+        sessionId: activeSessionId || undefined,
+        attach: (files) => composerFileAttachmentHandlerRef.current(files),
+      }),
+    [activeSessionId],
+  );
+
+  const isBusy = isStreaming || isRunning;
+
+  // Composer queue and draft undo integration
+  const composerUndo = useComposerQueueUndo({
+    sessionKey: activeSessionId,
+    isBusy,
+    isOnline: true,
+    onDispatchQueuedEntry: async (entry) => {
+      await dispatchPromptToAgent(entry.text);
+      return true;
+    },
+    getDraftSnapshot: () => ({
+      text: prompt,
+      caret: textareaRef.current?.selectionStart ?? prompt.length,
+    }),
+    applyDraftSnapshot: (snapshot) => {
+      setPrompt(snapshot.text);
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.selectionStart = snapshot.caret;
+          textareaRef.current.selectionEnd = snapshot.caret;
+        }
+      });
+    },
+    editorRef: textareaRef,
+  });
+
+  // When edit begins on a queued entry, populate composer draft
+  const editingEntry = composerUndo.queueState.editingEntry;
+  useEffect(() => {
+    if (editingEntry) {
+      setPrompt(editingEntry.originalText);
+      textareaRef.current?.focus();
+    }
+  }, [editingEntry]);
+
+  const { handleHistoryKeyDown } = usePromptHistory({ prompt, setPrompt, textareaRef });
 
   // Mention autocomplete
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
-  const mentionCandidates = useMemo(() => buildMentionCandidates(bots ?? []), [bots]);
-  const mentionRouteCandidates = useMemo(
-    () => mentionCandidates.map((candidate) => ({
-      sessionId: candidate.id,
-      agentId: candidate.id,
-      name: candidate.name,
-      role: candidate.role,
-    })),
-    [mentionCandidates],
+  const mentionCandidates = useMemo(
+    () =>
+      openRoomId
+        ? buildRoomMentionCandidates(roomMembers.members, (sessionId) => {
+            const member = roomMembers.members.find(
+              (item) => item.sessionId === sessionId,
+            );
+            return member?.displayName ?? t('room.member.unnamed');
+          })
+        : buildMentionCandidates(bots ?? []),
+    [openRoomId, roomMembers.members, bots, t],
   );
   const mentionMatches = useMemo(
     () => (mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.text) : []),
     [mentionCandidates, mentionQuery],
   );
   const isMentionOpen = mentionQuery !== null && mentionMatches.length > 0;
+
+  const contextChips = useMemo(() => {
+    const seen = new Set<string>();
+    const chips: Array<{
+      readonly handle: string;
+      readonly kind: 'file' | 'git' | 'terminal';
+      readonly tokens: number;
+    }> = [];
+    const regex = /(?:^|\s)@([\w./-]+)/g;
+    let match: RegExpExecArray | null = regex.exec(prompt);
+    while (match !== null) {
+      const handle = match[1];
+      if (handle && !seen.has(handle)) {
+        seen.add(handle);
+        const lower = handle.toLowerCase();
+        const kind: 'file' | 'git' | 'terminal' =
+          lower === 'git' || lower.startsWith('git:')
+            ? 'git'
+            : lower === 'terminal' || lower.startsWith('term')
+              ? 'terminal'
+              : 'file';
+        const tokens =
+          kind === 'git'
+            ? 240
+            : kind === 'terminal'
+              ? 180
+              : Math.max(120, Math.min(2400, handle.length * 42));
+        chips.push({ handle, kind, tokens });
+      }
+      match = regex.exec(prompt);
+    }
+    return chips;
+  }, [prompt]);
+
+  const totalContextTokens = useMemo(
+    () => contextChips.reduce((sum, chip) => sum + chip.tokens, 0),
+    [contextChips],
+  );
+
+  const handleRemoveContextChip = useCallback(
+    (handle: string) => {
+      const escaped = handle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const next = prompt
+        .replace(new RegExp(`(^|\\s)@${escaped}(?=\\s|$)`, 'g'), '$1')
+        .replace(/\s{2,}/g, ' ')
+        .trimStart();
+      setPrompt(next);
+    },
+    [prompt],
+  );
 
   useEffect(() => {
     void initRuntimeSync();
@@ -229,27 +707,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
   }, [initialPrompt]);
 
+  // Auto-grow textarea height up to 180px
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      const computedHeight = Math.min(Math.max(textareaRef.current.scrollHeight, 24), 180);
+      textareaRef.current.style.height = `${computedHeight}px`;
+    }
+  }, [prompt]);
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (commandRef.current && !commandRef.current.contains(target)) {
-        setIsCommandMenuOpen(false);
-      }
-      if (modelRef.current && !modelRef.current.contains(target)) {
-        setIsModelOpen(false);
-      }
-      if (permissionRef.current && !permissionRef.current.contains(target)) {
-        setIsPermissionOpen(false);
-      }
-      if (connectorsRef.current && !connectorsRef.current.contains(target)) {
-        setIsConnectorsOpen(false);
-      }
-      if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(target)) {
-        setIsWorkspaceMenuOpen(false);
-      }
-      if (effortPanelRef.current && !effortPanelRef.current.contains(target)) {
-        setIsEffortPanelOpen(false);
-      }
+      if (commandRef.current && !commandRef.current.contains(target)) setIsCommandMenuOpen(false);
+      if (modelRef.current && !modelRef.current.contains(target)) setIsModelOpen(false);
+      if (permissionRef.current && !permissionRef.current.contains(target)) setIsPermissionOpen(false);
+      if (connectorsRef.current && !connectorsRef.current.contains(target)) setIsConnectorsOpen(false);
+      if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(target)) setIsWorkspaceMenuOpen(false);
+      if (effortPanelRef.current && !effortPanelRef.current.contains(target)) setIsEffortPanelOpen(false);
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -265,156 +740,466 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsEffortPanelOpen(false);
   };
 
-  const resetSubmittedComposer = () => {
-    resetDraft('');
-    setAttachments([]);
-    setMentionQuery(null);
-    attachPickedElement(null);
-    closeAllPopovers();
+  // Double-Esc on empty composer: trigger rewind picker modal
+  useEffect(() => {
+    const handleWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (
+        textareaRef.current &&
+        (document.activeElement === textareaRef.current || document.activeElement === document.body)
+      ) {
+        const hasOpenPopover =
+          isCommandMenuOpen ||
+          isModelOpen ||
+          isPermissionOpen ||
+          isConnectorsOpen ||
+          isWorkspaceMenuOpen ||
+          isEffortPanelOpen ||
+          isMentionOpen;
+
+        if (hasOpenPopover) {
+          closeAllPopovers();
+          setMentionQuery(null);
+          lastEscTimeRef.current = 0;
+          return;
+        }
+
+        if (prompt.trim() === '') {
+          const now = Date.now();
+          if (now - lastEscTimeRef.current <= 450) {
+            lastEscTimeRef.current = 0;
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker'));
+            }
+          } else {
+            lastEscTimeRef.current = now;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleWindowKeyDown);
+    return () => window.removeEventListener('keydown', handleWindowKeyDown);
+  }, [
+    isCommandMenuOpen,
+    isModelOpen,
+    isPermissionOpen,
+    isConnectorsOpen,
+    isWorkspaceMenuOpen,
+    isEffortPanelOpen,
+    isMentionOpen,
+    prompt,
+  ]);
+
+  const ingestFiles = useCallback((files: readonly File[], origin: 'upload' | 'paste') => {
+    if (files.length === 0) return;
+    void Promise.all(files.map((file) => readFileAsChatAttachment(file, origin))).then(
+      (loaded) => {
+        if (loaded.length > 0) {
+          setAttachments((prev) => [...prev, ...loaded]);
+        }
+      },
+    );
+  }, []);
+
+  const deliverToMentionedAgents = (
+    message: string,
+    attachedItems?: readonly ChatAttachment[],
+  ) => {
+    if (!message && (!attachedItems || attachedItems.length === 0)) return;
+    const activeBotId = getActiveSession()?.botId;
+    for (const mention of resolveMentions(message, mentionCandidates)) {
+      if (mention.botId === activeBotId) continue;
+      const agent = mentionCandidates.find((candidate) => candidate.id === mention.botId);
+      void deliverPromptToBot(mention.botId, message, attachedItems).catch((error: unknown) => {
+        toast.error(t('composer.mention.deliveryFailed'), {
+          description: agent?.name ?? mention.handle,
+          duration: 8000,
+        });
+        console.error('Failed to deliver mention:', error);
+      });
+    }
   };
 
-  const handleSend = async (): Promise<void> => {
-    if (activeStreaming) {
-      if (isGroupSession) {
+  const sendToRoom = (
+    groupId: string,
+    message: string,
+    attachedItems?: readonly ChatAttachment[],
+  ): void => {
+    if (isRoomSending) return;
+    setIsRoomSending(true);
+    setMentionQuery(null);
+    closeAllPopovers();
+    chatStreamingStore.set(true);
+
+    const payloadAttachments =
+      attachedItems && attachedItems.length > 0 ? attachedItems : undefined;
+    void sendRoomMessageToGateway(groupId, message, payloadAttachments).then(
+      (result) => {
+        const accepted =
+          Array.isArray(result?.assignments) && result.assignments.some((item) => item.ok);
+        if (!accepted) {
+          chatStreamingStore.set(false);
+          setIsRoomSending(false);
+          setGroupDeliveryUnavailable(true);
+          toast.error(t('composer.room.sendFailed'));
+          return;
+        }
+        chatMessagesStore.set([
+          ...chatMessagesStore.get(),
+          {
+            id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            role: 'user',
+            content: message,
+            timestamp: Date.now(),
+            ...(payloadAttachments ? { attachments: payloadAttachments } : {}),
+          },
+        ]);
+        setGroupDeliveryUnavailable(false);
+        setPrompt('');
+        attachPickedElement(null);
+        setAttachments([]);
+        setIsRoomSending(false);
+      },
+      (error: unknown) => {
+        chatStreamingStore.set(false);
+        setIsRoomSending(false);
         setGroupDeliveryUnavailable(true);
-        toast.error(t('statusbar.state.unavailable'));
+        toast.error(t('composer.room.sendFailed'), {
+          description: t(roomSendFailureKey(error)),
+          duration: 0,
+          action: {
+            label: t('action.retry'),
+            onClick: () => sendToRoom(groupId, message, attachedItems),
+          },
+        });
+        console.error('Failed to send room message:', error);
+      },
+    );
+  };
+
+  const handleSteerSend = (steerText: string) => {
+    if (steerTimerRef.current) {
+      clearTimeout(steerTimerRef.current);
+    }
+    setRecentSteer(steerText);
+    setPrompt('');
+    void dispatchPromptToAgent(steerText);
+    steerTimerRef.current = setTimeout(() => {
+      setRecentSteer(null);
+      steerTimerRef.current = null;
+    }, 3000);
+  };
+
+  const handleSend = () => {
+    if (isBusy) {
+      const trimmed = prompt.trim();
+      if (trimmed) {
+        handleSteerSend(trimmed);
         return;
       }
-      triggerHaptic('cancel');
       cancelActiveStream();
       onStop?.();
       return;
     }
 
     const trimmed = prompt.trim();
-    const target = selectedConversationStore.get();
-    if (!target || (isGroupSession && (!trimmed || target.kind !== 'channel'))) {
-      if (isGroupSession) setGroupDeliveryUnavailable(true);
-      toast.error(t('statusbar.state.unavailable'));
-      return;
-    }
-    if (!isGroupSession && !trimmed && !pickedElement) return;
+    const activeQuotes = $composerQuotes.get();
+    if (!trimmed && !pickedElement && attachments.length === 0 && activeQuotes.length === 0) return;
 
     const element = pickedElement;
-    const activeAgentId = getActiveSession()?.botId;
-    try {
-      const result = await sendConversationMessage({
-        target,
-        message: trimmed,
-        elementContext: !isGroupSession && element
-          ? {
-              selector: element.selector,
-              text: element.text,
-              outerHtml: element.summary,
-            }
-          : undefined,
-        mentionCandidates: isGroupSession ? [] : mentionRouteCandidates,
-        activeAgentId,
-      });
-      if (selectedConversationStore.get()?.id !== result.conversationId) return;
-      if (result.status === 'rejected') throw new Error('The conversation backend rejected the message.');
+    const currentAttachments = attachments;
+    const plan = planComposerSend({
+      groupId: targetSessionId ? null : activeGroupIdStore.get(),
+      sessionId: targetSessionId || activeSessionIdStore.get(),
+    });
 
-      triggerHaptic('submit');
-      recordTurnSnapshot({
-        turnId: `turn-${Date.now()}`,
-        prompt: trimmed,
-        timestamp: Date.now(),
-      });
-      resetSubmittedComposer();
-      if (isGroupSession) setGroupDeliveryUnavailable(false);
+    if (plan.target.kind === 'room') {
+      sendToRoom(plan.target.groupId, trimmed, currentAttachments);
+      return;
+    }
 
-      for (const mention of result.mentionDeliveries.filter((delivery) => !delivery.ok)) {
-        const agent = mentionCandidates.find((candidate) => candidate.id === mention.agentId);
-        toast.error(t('composer.mention.deliveryFailed'), {
-          description: agent?.name ?? mention.agentId,
-          duration: 8000,
-        });
-        console.error('Failed to deliver a mention:', mention.error);
-      }
-    } catch (error) {
-      if (selectedConversationStore.get()?.id !== target.id) return;
-      if (isGroupSession) setGroupDeliveryUnavailable(true);
-      toast.error(t('statusbar.state.unavailable'));
-      console.error('[TwoLineComposer] Failed to send conversation message:', error);
+    if (targetSessionId && activeSessionIdStore.get() !== targetSessionId) {
+      activeSessionIdStore.set(targetSessionId);
+    }
+
+    setPrompt('');
+    setMentionQuery(null);
+    attachPickedElement(null);
+    setAttachments([]);
+    closeAllPopovers();
+
+    const targetSession = sessionsStore.get().find((s) => s.id === activeSessionId);
+    const formattedQuotes = formatComposerQuotesForPrompt(activeQuotes);
+    const quotePrefix = formattedQuotes
+      ? `${formattedQuotes}\n\n`
+      : targetSession?.sideContext && targetSession.messages.length === 0
+        ? `[Context from "${targetSession.sideContext.sourceSessionTitle}"]\n> ${targetSession.sideContext.selectedText.split('\n').join('\n> ')}\n\n`
+        : '';
+
+    clearComposerQuotes();
+    setIsAnnotationHoverOpen(false);
+    void dispatchPromptToAgent(
+      `${quotePrefix}${trimmed || (element ? 'Inspect and refactor attached element' : '')}`,
+      element
+        ? {
+            selector: element.selector,
+            text: element.text,
+            outerHtml: element.summary,
+          }
+        : undefined,
+      currentAttachments.length > 0 ? currentAttachments : undefined,
+    );
+
+    if (plan.deliverMentionsLocally) {
+      deliverToMentionedAgents(trimmed, currentAttachments);
     }
   };
 
-  const isComposingRef = useRef(false);
-  const lastKnownSelectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
+  const handleEnqueue = useCallback(() => {
+    const trimmed = prompt.trim();
+    const activeQuotes = $composerQuotes.get();
+    if (!trimmed && !pickedElement && attachments.length === 0 && activeQuotes.length === 0) return;
 
-  const syncSelectionRef = (el: HTMLInputElement | null) => {
-    if (!el) return;
-    lastKnownSelectionRef.current = {
-      start: el.selectionStart ?? prompt.length,
-      end: el.selectionEnd ?? prompt.length,
-    };
-  };
+    composerUndo.enqueuePrompt({
+      text: trimmed,
+      attachments: [
+        ...(pickedElement
+          ? [
+              {
+                id: pickedElement.selector,
+                kind: 'element' as const,
+                label: pickedElement.selector,
+                refText: pickedElement.text,
+              },
+            ]
+          : []),
+        ...attachments.map((att) => ({
+          id: att.id,
+          kind: 'file' as const,
+          label: att.name,
+          refText: att.previewText ?? att.dataUrl ?? att.url ?? att.name,
+        })),
+      ],
+    });
 
-  const handleCompositionStart = () => {
-    isComposingRef.current = true;
-    const sel = inputRef.current
-      ? {
-          start: inputRef.current.selectionStart ?? prompt.length,
-          end: inputRef.current.selectionEnd ?? prompt.length,
-        }
-      : lastKnownSelectionRef.current;
-    recordUndoPoint(prompt, sel, { forceNew: true });
-  };
+    setPrompt('');
+    attachPickedElement(null);
+    setAttachments([]);
+  }, [composerUndo, pickedElement, attachments, prompt]);
 
-  const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
-    isComposingRef.current = false;
-    const value = e.currentTarget.value;
-    const caret = e.currentTarget.selectionStart ?? value.length;
-    setPrompt(value);
-    setMentionQuery(findMentionQuery(value, caret));
-    setMentionIndex(0);
-    setActiveRefToken(parseReferenceToken(value, caret));
-    lastKnownSelectionRef.current = { start: caret, end: caret };
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
+    lastEscTimeRef.current = 0;
     const caret = e.target.selectionStart ?? value.length;
-
-    if (!isComposingRef.current) {
-      const prevSel = lastKnownSelectionRef.current;
-      const hadSelection = prevSel.start !== prevSel.end;
-      const isSingleCharInsert = value.length === prompt.length + 1 && !hadSelection;
-      recordUndoPoint(prompt, prevSel, { forceNew: !isSingleCharInsert });
-    }
-
+    recordDraftPoint(
+      prompt,
+      { start: prompt.length, end: prompt.length },
+      { forceNew: value.length !== prompt.length + 1 },
+    );
+    composerUndo.recordDraftUndoPoint({ coalesce: true });
     setPrompt(value);
-    lastKnownSelectionRef.current = { start: caret, end: caret };
+    if (groupDeliveryUnavailable) setGroupDeliveryUnavailable(false);
 
     setMentionQuery(findMentionQuery(value, caret));
     setMentionIndex(0);
+  };
 
-    const refToken = parseReferenceToken(value, caret);
-    setActiveRefToken(refToken);
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const clipboardFiles: File[] = [];
+    if (e.clipboardData.files && e.clipboardData.files.length > 0) {
+      clipboardFiles.push(...Array.from(e.clipboardData.files));
+    } else if (e.clipboardData.items && e.clipboardData.items.length > 0) {
+      for (let i = 0; i < e.clipboardData.items.length; i += 1) {
+        const item = e.clipboardData.items[i];
+        if (item && item.kind === 'file') {
+          const file = item.getAsFile();
+          if (file) {
+            clipboardFiles.push(file);
+          }
+        }
+      }
+    }
+
+    if (clipboardFiles.length > 0) {
+      e.preventDefault();
+      ingestFiles(clipboardFiles, 'paste');
+      return;
+    }
+
+    const pasted = e.clipboardData.getData('text/plain');
+    if (pasted && shouldConvertPasteToAttachment(pasted)) {
+      e.preventDefault();
+      void buildSmartPasteAttachment({
+        text: pasted,
+        workspacePath: activeWorkspace?.path,
+      }).then(({ attachment, rawText, lineCount }) => {
+        rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
+        setAttachments((prev) => [...prev, attachment]);
+      });
+    }
   };
 
   const acceptMention = (candidate: MentionCandidate) => {
     if (!mentionQuery) return;
+    const before = prompt.slice(0, mentionQuery.start);
+    const after = prompt.slice(mentionQuery.end);
+    const insertion = `@${candidate.handle} `;
+    const caret = (before + insertion).length;
 
-    withUndoPoint(() => {
-      const before = prompt.slice(0, mentionQuery.start);
-      const after = prompt.slice(mentionQuery.end);
-      const insertion = `@${candidate.handle} `;
-      const caret = (before + insertion).length;
+    setPrompt(before + insertion + after);
+    setMentionQuery(null);
 
-      setPrompt(before + insertion + after);
-      setMentionQuery(null);
-
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-        inputRef.current?.setSelectionRange(caret, caret);
-      });
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(caret, caret);
     });
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (handleDraftKeyDown(e)) {
+  const slashCandidates = useMemo(
+    () => [
+      { id: '/split', description: t('commandPalette.action.toggleSplit') },
+      { id: '/usage', description: t('blocoC.usage.title') },
+      { id: '/connectors', argsHint: '[name]', description: t('composer.commandMenu.mcpTools') },
+      { id: '/export', argsHint: '[json|md]', description: t('composer.commandMenu.exportZip') },
+      { id: '/rewind', argsHint: '[turn]', description: t('rewind.openButton') },
+    ],
+    [t],
+  );
+
+  const slashQuery = useMemo(() => {
+    if (slashDismissed) return null;
+    if (!prompt.startsWith('/')) return null;
+    if (prompt.includes(' ') || prompt.includes('\n')) return null;
+    return prompt.slice(1).toLowerCase();
+  }, [prompt, slashDismissed]);
+
+  const slashMatches = useMemo(() => {
+    if (slashQuery === null) return [];
+    return slashCandidates.filter(
+      (cmd) =>
+        cmd.id.slice(1).toLowerCase().includes(slashQuery) ||
+        cmd.description.toLowerCase().includes(slashQuery),
+    );
+  }, [slashCandidates, slashQuery]);
+
+  const isSlashOpen = slashQuery !== null && slashMatches.length > 0;
+
+  useEffect(() => {
+    setSlashIndex(0);
+    if (!prompt.startsWith('/')) {
+      setSlashDismissed(false);
+    }
+  }, [prompt]);
+
+  const handleExportMarkdown = useCallback(() => {
+    const session = getActiveSession();
+    const title = session?.title ?? t('chat.thread.fallbackTitle');
+    const gatewayMessages =
+      chatSessionIdStore.get() === activeSessionId ? chatMessagesStore.get() : [];
+    const sourceMessages = gatewayMessages.length > 0 ? gatewayMessages : (session?.messages ?? []);
+    const exportable: readonly ExportableMessage[] = sourceMessages.map((m) => {
+      const wm = m as WorkspaceMessage;
+      return {
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        timestamp: m.timestamp,
+        model: wm.tokenomics?.modelName,
+        thinkingText: wm.thoughts,
+      };
+    });
+    const markdown = formatSessionAsMarkdown(title, exportable);
+    triggerFileDownload(`${slugifyFilename(title)}.md`, markdown, 'text/markdown;charset=utf-8');
+    toast.success(t('toast.success.sessionExported'));
+  }, [activeSessionId, t, toast]);
+
+  const executeInlineSlashCommand = useCallback(
+    (cmdId: string) => {
+      setPrompt('');
+      setSlashDismissed(false);
+      if (cmdId === '/split') {
+        setSplitSession(splitSessionIdStore.get() ? null : activeSessionId);
+      } else if (cmdId === '/usage') {
+        openSettings('usage');
+      } else if (cmdId === '/connectors') {
+        setIsConnectorsOpen(true);
+      } else if (cmdId === '/export') {
+        handleExportMarkdown();
+      } else if (cmdId === '/rewind') {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker'));
+        }
+      }
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    },
+    [activeSessionId, handleExportMarkdown],
+  );
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (handleDraftUndoKeyDown(e)) {
       return;
+    }
+    if (isUndoShortcut(e) || isRedoShortcut(e)) {
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      const hasOpenPopover =
+        isCommandMenuOpen ||
+        isModelOpen ||
+        isPermissionOpen ||
+        isConnectorsOpen ||
+        isWorkspaceMenuOpen ||
+        isEffortPanelOpen ||
+        isMentionOpen;
+
+      if (hasOpenPopover) {
+        e.preventDefault();
+        closeAllPopovers();
+        setMentionQuery(null);
+        lastEscTimeRef.current = 0;
+        return;
+      }
+
+      if (prompt.trim() === '') {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastEscTimeRef.current <= 450) {
+          lastEscTimeRef.current = 0;
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker'));
+          }
+        } else {
+          lastEscTimeRef.current = now;
+        }
+        return;
+      }
+    }
+
+    if (isSlashOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSlashDismissed(true);
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSlashIndex((index) => (index + 1) % slashMatches.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlashIndex((index) => (index - 1 + slashMatches.length) % slashMatches.length);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        const chosen = slashMatches[slashIndex];
+        if (!chosen) return;
+        e.preventDefault();
+        executeInlineSlashCommand(chosen.id);
+        return;
+      }
     }
 
     if (isMentionOpen) {
@@ -435,306 +1220,304 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         acceptMention(candidate);
         return;
       }
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setMentionQuery(null);
-        return;
-      }
     }
 
+    // History navigation (ArrowUp/ArrowDown when not in mention mode)
+    if (handleHistoryKeyDown(e)) {
+      e.preventDefault();
+      return;
+    }
+
+    // Ctrl+Enter or Cmd+Enter: enqueue cleanly into ComposerQueueTray
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      handleEnqueue();
+      return;
+    }
+
+    // Enter without Shift: Send (or Steer if busy)
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
+      return;
     }
-    if (e.key === '/' && prompt === '' && !isGroupSession) {
-      setIsCommandMenuOpen(true);
-    }
-  };
-
-  const appendFilesToDraft = (
-    files: ReadonlyArray<{ readonly name: string; readonly path?: string }>,
-  ) => {
-    const names = files.map((file) => file.name).join(', ');
-    const nextAttachments: ComposerDraftAttachment[] = files.map((file, index) => ({
-      id: `file-${Date.now()}-${index}-${file.name}`,
-      name: file.name,
-      kind: 'file',
-      path: file.path,
-    }));
-    withUndoPoint(() => {
-      setAttachments((prev) => [...prev, ...nextAttachments]);
-      setPrompt((prev) => `${prev.trim()} @${names} `.trimStart());
-    });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    appendFilesToDraft(Array.from(files));
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (files.length === 0) return;
+    ingestFiles(files, 'upload');
     e.target.value = '';
   };
 
-  composerFileAttachmentHandlerRef.current = (files) => {
-    if (files.length === 0) return false;
-    appendFilesToDraft(files);
-    return true;
+  const hasSupportedDragPayload = (dt: DataTransfer): boolean =>
+    dt.types.includes('Files') || dt.types.includes('text/plain') || dt.types.includes('text/uri-list');
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasSupportedDragPayload(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current += 1;
+    setIsDragOver(true);
   };
 
-  const activeSessionId = activeSession?.id;
-  useEffect(() => registerComposerFileAttachmentConsumer({
-    sessionId: activeSessionId,
-    attach: (files) => composerFileAttachmentHandlerRef.current(files),
-  }), [activeSessionId]);
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasSupportedDragPayload(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!isDragOver) setIsDragOver(true);
+  };
 
-  const handleRemoveAttachment = (attachmentId: string) => {
-    const removed = attachments.find((item) => item.id === attachmentId);
-    withUndoPoint(() => {
-      setAttachments((prev) => prev.filter((item) => item.id !== attachmentId));
-    });
-    if (removed?.kind === 'element' && pickedElementStore.get()?.selector === removed.selector) {
-      lastAppliedPickedRef.current = null;
-      attachPickedElement(null);
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasSupportedDragPayload(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDragOver(false);
     }
   };
 
-  const withUndoPointRef = useRef(withUndoPoint);
-  withUndoPointRef.current = withUndoPoint;
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current = 0;
+    setIsDragOver(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+      ingestFiles(files, 'upload');
+      return;
+    }
+
+    const droppedText =
+      e.dataTransfer.getData('text/plain') || e.dataTransfer.getData('text/uri-list');
+    if (!droppedText.trim()) return;
+
+    if (shouldConvertPasteToAttachment(droppedText)) {
+      void buildSmartPasteAttachment({
+        text: droppedText,
+        workspacePath: activeWorkspace?.path,
+      }).then(({ attachment, rawText, lineCount }) => {
+        rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
+        setAttachments((prev) => [...prev, attachment]);
+      });
+      return;
+    }
+
+    setPrompt((prev) => (prev.trim() ? `${prev}\n${droppedText.trim()}` : droppedText.trim()));
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingEntry) return;
+    composerUndo.commitEdit(editingEntry.entryId, { text: prompt });
+    setPrompt('');
+  };
+
+  const handleCancelEdit = () => {
+    composerUndo.cancelEdit();
+    setPrompt('');
+  };
 
   useEffect(() => {
-    if (skipPickedAttachmentEffectRef.current) {
-      skipPickedAttachmentEffectRef.current = false;
-      return;
-    }
-    if (!pickedElement) {
-      lastAppliedPickedRef.current = null;
-      return;
-    }
-    if (lastAppliedPickedRef.current === pickedElement) return;
-    lastAppliedPickedRef.current = pickedElement;
-    const elId = `el-${pickedElement.selector}`;
-    withUndoPointRef.current(() => {
-      setAttachments((prev) => {
-        if (prev.some((item) => item.id === elId)) return prev;
-        return [
-          ...prev,
-          {
-            id: elId,
-            name: pickedElement.selector,
-            kind: 'element',
-            selector: pickedElement.selector,
-            text: pickedElement.text,
-            elementId: pickedElement.id,
-            tag: pickedElement.tag,
-            summary: pickedElement.summary,
-          },
-        ];
-      });
-    });
-  }, [pickedElement, setAttachments]);
-
-  const handleExportSession = () => {
-    const session = getActiveSession();
-    if (!session) return;
-    const exportData = {
-      app: 'Zavorth Desktop',
-      version: systemInfoStore.get()?.appVersion ?? 'unknown',
-      exportedAt: new Date().toISOString(),
-      session,
-    };
-    const jsonStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportData, null, 2));
-    const anchor = document.createElement('a');
-    anchor.setAttribute('href', jsonStr);
-    anchor.setAttribute('download', `zavorth-session-${session.id}.json`);
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  };
-
-  const handleSelectCommand = (cmd: string) => {
-    setIsCommandMenuOpen(false);
-
-    if (cmd === 'file') {
-      fileInputRef.current?.click();
-    } else if (cmd === '/permission') {
-      setIsPermissionOpen(true);
-    } else if (cmd === '/model') {
-      setIsModelOpen(true);
-    } else if (cmd === '/export') {
-      handleExportSession();
-    } else if (cmd === '/preview-select') {
-      onTriggerPick?.();
-    } else if (cmd === '/connectors') {
-      setIsConnectorsOpen(true);
-    } else if (cmd.startsWith('/')) {
-      withUndoPoint(() => {
-        setPrompt(`${cmd} `);
-      });
-    }
-  };
-
-  useKeybinding({
-    'composer.focus': () => {
-      inputRef.current?.focus();
-    },
-    'composer.modelPicker': () => {
-      if (isGroupSession) return;
-      closeAllPopovers();
-      setIsModelOpen((prev) => !prev);
-    },
-  });
-
-  const contextWindow = useStore(contextWindowStore);
-  const contextUsedPercent = contextWindow.breakdown?.percentUsed ?? null;
-  const statusStackGroups = useStore(statusStackGroupsStore);
-  const compactionNotice = useStore(compactionNoticeStore);
-  const checkpoints = useStore(checkpointsStore);
-  const canUndoTurn = useStore(canUndoTurnStore);
-
-  const [activeRefToken, setActiveRefToken] = useState<ParsedReferenceToken | null>(null);
-  const [refCandidates, setRefCandidates] = useState<readonly ReferenceCandidate[]>([]);
-  const [refNotFound, setRefNotFound] = useState(false);
-
-  const refResolverPort = useMemo<ReferenceResolverPort>(() => {
-    const flattenFiles = (nodes: readonly FileTreeNode[], acc: ReferenceCandidate[] = []): ReferenceCandidate[] => {
-      for (const n of nodes) {
-        if (!n.isDirectory) {
-          acc.push({
-            kind: 'file',
-            id: n.relativePath,
-            label: n.name,
-            insertText: `@${n.relativePath} `,
-            detail: n.relativePath,
-          });
-        } else if (n.children) {
-          flattenFiles(n.children, acc);
-        }
-      }
-      return acc;
-    };
-
-    return {
-      async searchFiles(q: string) {
-        try {
-          const nodes = await desktopBridge.sendIpc<readonly FileTreeNode[]>(IPC_CHANNELS.WORKSPACE_READ_TREE, {
-            workspacePath: activeWorkspace.path,
-            maxDepth: 2,
-          });
-          const all = Array.isArray(nodes) ? flattenFiles(nodes) : [];
-          return all.filter((item) => item.label.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
-        } catch {
-          return [];
-        }
-      },
-      async searchPaths(q: string) {
-        try {
-          const nodes = await desktopBridge.sendIpc<readonly FileTreeNode[]>(IPC_CHANNELS.WORKSPACE_READ_TREE, {
-            workspacePath: activeWorkspace.path,
-            maxDepth: 2,
-          });
-          const dirs = Array.isArray(nodes)
-            ? nodes
-                .filter((n) => n.isDirectory && n.relativePath.toLowerCase().includes(q.toLowerCase()))
-                .map((n): ReferenceCandidate => ({
-                  kind: 'path',
-                  id: n.relativePath,
-                  label: n.relativePath,
-                  insertText: `#${n.relativePath} `,
-                }))
-            : [];
-          return dirs.slice(0, 8);
-        } catch {
-          return [];
-        }
-      },
-      async listCommands(q: string) {
-        const lower = q.toLowerCase();
-        return defaultActionRegistry
-          .list()
-          .filter((a) => a.id.toLowerCase().includes(lower) || (a.label?.toLowerCase().includes(lower) ?? false))
-          .slice(0, 8)
-          .map((a): ReferenceCandidate => ({
-            kind: 'command',
-            id: a.id,
-            label: `/${a.id}`,
-            insertText: `/${a.id} `,
-            detail: a.label,
-          }));
-      },
-      async searchUrls(q: string) {
-        try {
-          const servers = await desktopBridge.sendIpc<readonly DevServerCandidate[]>(IPC_CHANNELS.DEVSERVER_LIST);
-          const lower = q.toLowerCase();
-          return (Array.isArray(servers) ? servers : [])
-            .filter((s) => s.url.toLowerCase().includes(lower))
-            .map((s): ReferenceCandidate => ({
-              kind: 'url',
-              id: s.url,
-              label: s.url,
-              insertText: `${s.url} `,
-            }));
-        } catch {
-          return [];
-        }
-      },
-    };
-  }, [activeWorkspace.path]);
-
-  useEffect(() => {
-    if (!activeRefToken) {
-      setRefCandidates([]);
-      setRefNotFound(false);
-      return;
-    }
-    let cancelled = false;
-    void resolveReferences(refResolverPort, activeRefToken.trigger, activeRefToken.query).then((res) => {
-      if (cancelled) return;
-      setRefCandidates(res.items);
-      setRefNotFound(res.notFound);
-    });
     return () => {
-      cancelled = true;
+      if (steerTimerRef.current) {
+        clearTimeout(steerTimerRef.current);
+        steerTimerRef.current = null;
+      }
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
     };
-  }, [activeRefToken, refResolverPort]);
+  }, []);
 
-  const applyReferenceCandidate = (candidate: ReferenceCandidate) => {
-    if (!activeRefToken) return;
-    withUndoPoint(() => {
-      const before = prompt.slice(0, activeRefToken.startIndex);
-      const after = prompt.slice(activeRefToken.endIndex);
-      setPrompt(before + candidate.insertText + after);
-      setActiveRefToken(null);
-    });
-  };
+  const handleToggleVoice = useCallback(() => {
+    if (isRecordingVoice) {
+      recognitionRef.current?.stop();
+      setIsRecordingVoice(false);
+      return;
+    }
 
-  const turnCount = isGroupSession
-    ? Math.ceil(groupMessages.length / 2)
-    : activeSession
-      ? Math.ceil(activeSession.messages.length / 2)
-      : 0;
+    if (typeof window === 'undefined') {
+      toast.info(t('composer.voice.unsupported'));
+      return;
+    }
+
+    const speechWindow = window as SpeechRecognitionWindow;
+    const RecognitionCtor = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+
+    if (!RecognitionCtor) {
+      toast.info(t('composer.voice.unsupported'));
+      return;
+    }
+
+    try {
+      const recognition = new RecognitionCtor();
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.lang = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en';
+
+      recognition.onresult = (event) => {
+        const chunks: string[] = [];
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          if (!result || !result.isFinal) continue;
+          const transcript = result[0]?.transcript.trim();
+          if (transcript) {
+            chunks.push(transcript);
+          }
+        }
+        if (chunks.length > 0) {
+          const addition = chunks.join(' ');
+          setPrompt((prev) => {
+            const trimmedEnd = prev.trimEnd();
+            return trimmedEnd ? `${trimmedEnd} ${addition}` : addition;
+          });
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setIsRecordingVoice(false);
+        recognitionRef.current = null;
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          toast.error(t('toast.errors.microphonePermission'));
+        } else if (event.error !== 'aborted') {
+          toast.error(t('composer.voice.error'));
+        }
+      };
+
+      recognition.onend = () => {
+        setIsRecordingVoice(false);
+        recognitionRef.current = null;
+      };
+
+      recognitionRef.current = recognition;
+      setIsRecordingVoice(true);
+      recognition.start();
+    } catch {
+      setIsRecordingVoice(false);
+      recognitionRef.current = null;
+      toast.error(t('composer.voice.error'));
+    }
+  }, [isRecordingVoice, t, toast]);
+
+  // Turn count & context projection metrics
+  const activeSession = getActiveSession();
+  const workspaceLabel =
+    activeWorkspace?.name?.trim() ||
+    activeWorkspace?.path?.split(/[\\/]/).filter(Boolean).pop() ||
+    t('composer.defaultWorkspace');
+  const turnsCount =
+    cumulativeTokenomics?.turnsCount ??
+    (activeSession?.messages ? Math.max(1, Math.ceil(activeSession.messages.length / 2)) : 0);
+  const contextUsedPercent = Math.min(
+    100,
+    Math.max(0, Math.round(contextProjections?.usagePercentage ?? (activeTelemetry?.usage ? (activeTelemetry.usage.totalTokens / 200_000) * 100 : 0))),
+  );
+
   const isBotSession = activeSession?.workspaceId === 'bots';
-  const composerPlaceholder = isBotSession
-    ? `Mensagem para ${activeSession.workspaceName || 'Agente'}...`
-    : t('composer.placeholder');
+  const isLegacyGroup = activeSession?.workspaceId === 'group' && !openRoomId;
+  const composerPlaceholder = isLegacyGroup
+    ? t('room.legacy.notRouted')
+    : isBotSession
+      ? t('bots.chat.placeholder', { name: activeSession.workspaceName || t('bots.studio.defaultRole') })
+      : isBusy
+        ? t('composer.steer.hint')
+        : activeSession?.workspaceId === 'group'
+          ? t('bots.chat.groupPlaceholder', { title: activeSession.workspaceName ?? t('room.header.fallbackTitle') })
+          : t('composer.placeholder');
+
+  // Morph in place: Server Requests or RPC Approvals
+  const pendingServerApproval = activeServerRequest?.kind === 'approval' ? activeServerRequest : null;
+  const pendingRpcApproval = pendingApprovals[0];
+  const isShowingRequestDock = Boolean(pendingServerApproval || pendingRpcApproval || activeServerRequest);
+  const nonServerRpcCount = pendingApprovals.filter((a) => a.source !== 'server-request').length;
+  const totalPendingQueueCount = allServerRequests.length + nonServerRpcCount;
+
+  const wasShowingRequestDockRef = useRef(false);
+  useEffect(() => {
+    if (wasShowingRequestDockRef.current && !isShowingRequestDock) {
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+      });
+    }
+    wasShowingRequestDockRef.current = isShowingRequestDock;
+  }, [isShowingRequestDock]);
+
+  const handleResolvePendingApproval = (
+    decision: 'allow' | 'deny',
+    correction?: string,
+    scope?: 'once' | 'session' | 'duration' | 'always',
+    answers?: readonly {
+      readonly questionId: string;
+      readonly selectedOptionIds: readonly string[];
+      readonly writeInText?: string;
+    }[],
+  ) => {
+    if (pendingServerApproval) {
+      resolveApprovalServerRequest(pendingServerApproval.id, {
+        choice: decision,
+        ...(scope ? { scope } : {}),
+        ...(correction ? { customResponse: correction } : {}),
+        ...(answers ? { answers } : {}),
+      });
+      if (correction) {
+        void dispatchPromptToAgent(correction);
+      }
+      return;
+    }
+    if (pendingRpcApproval) {
+      const approvalId = String(pendingRpcApproval.id ?? pendingRpcApproval.requestId ?? '');
+      void resolveGatewayApproval(approvalId, decision === 'allow' ? 'approve' : 'reject', undefined, {
+        ...(scope ? { scope } : {}),
+        ...(correction ? { customResponse: correction } : {}),
+        ...(answers ? { answers } : {}),
+      });
+      if (correction) {
+        void dispatchPromptToAgent(correction);
+      }
+    }
+  };
 
   return (
     <div
-      data-testid="composer-root"
-      data-streaming={activeStreaming ? 'true' : 'false'}
-      className="relative px-6 pb-4 pt-1 shrink-0 bg-zv-canvas select-none"
+      className="relative px-5 pb-3 pt-1 shrink-0 bg-zv-canvas select-none"
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
     >
-      {/* Hidden File Picker Input */}
-      {!isGroupSession && (
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleFileChange}
-          multiple
-          className="hidden"
-        />
+      {isDragOver && (
+        <div
+          data-testid="composer-drop-overlay"
+          className="absolute inset-0 z-50 flex items-center justify-center bg-zv-canvas/70 backdrop-blur-md pointer-events-none animate-in fade-in duration-150"
+        >
+          <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-zv-overlay/95 border border-zv-line-accent/50 shadow-zv-xl animate-in zoom-in-95 duration-200">
+            <div className="size-8 rounded-xl bg-zv-accent-soft text-zv-accent flex items-center justify-center border border-zv-line-accent/30 animate-pulse shrink-0">
+              <IconUpload size={16} stroke={1.8} />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[12.5px] font-medium text-zv-primary leading-tight">
+                {t('composer.dropzone.title')}
+              </span>
+              <span className="text-[10.5px] text-zv-muted leading-tight mt-0.5">
+                {t('composer.dropzone.hint')}
+              </span>
+            </div>
+          </div>
+        </div>
       )}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        multiple
+        className="hidden"
+      />
 
-      <div className="max-w-[700px] mx-auto flex flex-col gap-2 relative">
-        {isGroupSession && groupDeliveryUnavailable && (
+      <div className="max-w-[768px] mx-auto w-full flex flex-col gap-1.5 relative">
+        {Boolean(openRoomId) && groupDeliveryUnavailable && (
           <div
             className="text-[11.5px] text-zv-warning px-1"
             data-testid="group-composer-unavailable"
@@ -742,7 +1525,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             {t('statusbar.state.unavailable')}
           </div>
         )}
-        {/* Status Stack (§7.1), Compaction Notice & Checkpoints */}
+        {/* Gateway Lifecycle Status Stack, Compaction Notice & Checkpoints */}
         <StatusStack groups={statusStackGroups} onDismissItem={dismissStatusStackItem} />
         <ContextCompactionNotice state={compactionNotice} />
         {checkpoints.length > 0 && (
@@ -752,425 +1535,858 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             ))}
           </div>
         )}
-        {canUndoTurn && (
-          <div className="flex justify-end">
+        {/* Status Stack above Queue Tray */}
+        <ComposerStatusStack sessionId={activeSessionId} />
+
+        {/* Composer Queue Tray (rendered above composer bar) */}
+        <ComposerQueueTray
+          scope={activeSessionId}
+          isBusy={isBusy}
+          onSteerEntry={(entry) => handleSteerSend(entry.text)}
+          onSendEntryNow={(entry) => {
+            composerUndo.cancelEntry(entry.id);
+            void dispatchPromptToAgent(entry.text);
+          }}
+          onBeginEdit={(entry) => composerUndo.beginEdit(entry.id)}
+        />
+
+        {/* Editing Queued Prompt Feedback Banner */}
+        {editingEntry && (
+          <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-zv-raised border border-zv-line text-[11.5px] text-zv-primary animate-in fade-in duration-100">
+            <span className="font-medium text-zv-primary">
+              {t('composer.queue.editing')}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleSaveEdit}
+                className="px-2 py-0.5 rounded text-[11px] font-medium bg-zv-primary text-zv-canvas hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                {t('action.save')}
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="px-2 py-0.5 rounded text-[11px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+              >
+                {t('action.cancel')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Recent Steer / Unsend Feedback Strip */}
+        {recentSteer && (
+          <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-zv-overlay border border-zv-line text-[11px] text-zv-secondary animate-in fade-in duration-150">
+            <div className="flex items-center gap-1.5 truncate">
+              <IconBolt size={12} className="text-zv-primary shrink-0" />
+              <span className="truncate">{recentSteer}</span>
+            </div>
             <button
               type="button"
-              data-testid="composer-undo-turn"
               onClick={() => {
-                const restored = undoLastTurn();
-                if (restored) {
-                  setPrompt(restored.prompt);
-                }
+                setPrompt(recentSteer);
+                setRecentSteer(null);
               }}
-              className="text-[11px] text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] underline"
+              aria-label={t('composer.steer.unsend')}
+              className="flex items-center gap-1 text-[10.5px] font-medium text-zv-primary hover:underline transition-colors cursor-pointer shrink-0 ml-2"
             >
-              {t('chat.undo.label')}
+              <IconArrowBackUp size={12} />
+              <span>{t('composer.steer.unsend')}</span>
             </button>
           </div>
         )}
 
-        {/* Inline Reference Autocomplete (@file, #path, /cmd, :url) */}
-        {activeRefToken && (
-          <div
-            data-testid="composer-reference-popover"
-            className="rounded-lg border border-[var(--zv-alias-border-default)] bg-[var(--zv-alias-surface-overlay)] p-1.5 shadow-[var(--zv-alias-shadow-md)] text-xs"
-          >
-            {refNotFound ? (
-              <div data-testid="composer-reference-not-found" className="px-2 py-1 text-[var(--zv-alias-text-muted)]">
-                {t('chat.refs.notFound')}
-              </div>
-            ) : (
-              <ul className="flex flex-col gap-0.5 max-h-36 overflow-y-auto">
-                {refCandidates.map((c) => (
-                  <li key={`${c.kind}-${c.id}`}>
-                    <button
-                      type="button"
-                      onClick={() => applyReferenceCandidate(c)}
-                      className="w-full text-left px-2 py-1 rounded hover:bg-[var(--zv-alias-surface-hover)] flex items-center justify-between gap-2"
-                    >
-                      <span className="font-mono truncate">{c.label}</span>
-                      {c.detail && <span className="text-[10px] text-[var(--zv-alias-text-muted)] truncate">{c.detail}</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-
-        {/* Command Menu Popover (+ Button) */}
-        {!isGroupSession && isCommandMenuOpen && (
-          <div ref={commandRef}>
-            <CommandMenuPopover
-              onSelectCommand={handleSelectCommand}
-              onClose={() => setIsCommandMenuOpen(false)}
-            />
-          </div>
-        )}
-
-        {/* Model & effort selector popover (grouped by provider, search, effort slider) */}
-        {!isGroupSession && isModelOpen && (
-          <div ref={modelRef}>
-            <ModelSelectorPopover
-              currentModelId={selectedModel.id}
-              currentEffort={effort}
-              onSelectModel={(m) => {
-                void updateSelectedModel(m);
-              }}
-              onSelectEffort={(eff) => {
-                void updateEffortLevel(eff);
-              }}
-              onClose={() => setIsModelOpen(false)}
-            />
-          </div>
-        )}
-
-        {/* Permission Presets Popover */}
-        {!isGroupSession && isPermissionOpen && (
-          <div ref={permissionRef}>
-            <PermissionPopover
-              currentMode={mode}
-              onSelectMode={(m) => {
-                void updatePermissionMode(m);
-              }}
-              onClose={() => setIsPermissionOpen(false)}
-            />
-          </div>
-        )}
-
-        {/* Connectors Management Popover */}
-        {isConnectorsOpen && (
-          <div ref={connectorsRef}>
-            <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
-          </div>
-        )}
-
-        {/* Attached Picked Element Context Pill (Discreet Dark Charcoal) */}
-        {!isGroupSession && pickedElement && (
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas border border-zv-line text-[11px] text-zv-primary w-fit shadow-zv-md transition-all animate-in fade-in duration-150">
-            <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
-            <span className="font-mono text-zv-primary text-[11px] font-medium">{pickedElement.selector}</span>
-            <span className="text-zv-muted text-[10.5px] truncate max-w-[240px]">({pickedElement.text})</span>
-            <button
-              type="button"
-              data-testid="composer-picked-remove"
-              onClick={() => handleRemoveAttachment(`el-${pickedElement.selector}`)}
-              className="ml-1 p-0.5 text-zv-muted hover:text-zv-primary rounded cursor-pointer transition-colors"
-              title={t('composer.removeAttachment')}
-            >
-              <IconX size={11} />
-            </button>
-          </div>
-        )}
-
-        {/* Docked workspace tab emerging from composer top (Only in Workspace Sessions) */}
-        {!isBotSession && !isGroupSession && activeWorkspace && (
-          <div className="relative z-10 -mb-[1px] ml-3 self-start">
-            <button
-              type="button"
-              onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-t-xl bg-zv-canvas border-t border-l border-r border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer select-none shadow-zv-sm"
-              title={t('composer.projectHint')}
-            >
-              <IconFolder size={15} className="text-zv-secondary shrink-0" />
-              <span className="font-medium text-zv-primary">{activeWorkspace.name}</span>
-              <IconChevronDown size={11} className="text-zv-muted ml-0.5" />
-            </button>
-
-            {/* Project Switcher Dropdown (Refined Charcoal Card) */}
-            {isWorkspaceMenuOpen && (
-              <div
-                ref={workspaceMenuRef}
-                className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
-              >
-                <div className="px-2.5 py-1 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
-                  {t('composer.activeProject')}</div>
-                {projects.map((p) => {
-                  const isActive = p.id === activeWorkspace.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        void updateActiveWorkspace(p);
-                        setIsWorkspaceMenuOpen(false);
-                      }}
-                      className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-zv-raised text-zv-primary font-medium'
-                          : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <IconFolder size={16} className={isActive ? 'text-zv-primary' : 'text-zv-muted'} />
-                        <div className="flex flex-col min-w-0">
-                          <span className="truncate text-[12px] leading-tight">{p.name}</span>
-                          {p.path && (
-                            <span className="truncate text-[10px] text-zv-disabled font-mono leading-tight pt-0.5">
-                              {p.path}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {isActive && <IconCheck size={13} className="text-zv-primary shrink-0 ml-2" />}
-                    </button>
-                  );
-                })}
-                <div className="border-t border-zv-line my-1" />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setIsWorkspaceMenuOpen(false);
-                    await promptOpenProjectFolder(t('sidebar.openProjectFolder'));
-                  }}
-                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-                >
-                  <IconFolderPlus size={16} className="text-zv-muted" />
-                  <span className="text-[12px]">{t('composer.openAnotherFolder')}</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Attachments bar */}
-        {!isGroupSession && attachments.length > 0 && (
-          <div data-testid="composer-attachments" className="flex flex-wrap gap-1.5 pb-1.5">
-            {attachments.map((att) => (
-              <span
-                key={att.id}
-                data-testid={`composer-attachment-${att.id}`}
-                title={att.path ?? att.name}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-zv-raised border border-zv-line text-zv-secondary"
-              >
-                <span className="truncate max-w-[160px]">{att.name}</span>
-                <button
-                  type="button"
-                  data-testid={`composer-attachment-remove-${att.id}`}
-                  onClick={() => handleRemoveAttachment(att.id)}
-                  className="text-zv-muted hover:text-zv-primary cursor-pointer"
-                  aria-label={att.name}
-                >
-                  <IconX size={11} />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Compact single-line uniform composer bar */}
-        <div className="relative bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-zv-xl transition-all flex items-center gap-2">
-          {/* Left: Plus Button */}
-          <button
-            type="button"
-            disabled={isGroupSession}
-            aria-disabled={isGroupSession}
-            onClick={() => {
-              const nextState = !isCommandMenuOpen;
-              closeAllPopovers();
-              setIsCommandMenuOpen(nextState);
-            }}
-            className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors shrink-0 ${
-              isGroupSession
-                ? 'text-zv-disabled cursor-not-allowed'
-                : `cursor-pointer ${
-                    isCommandMenuOpen
-                      ? 'bg-zv-raised text-zv-primary'
-                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-                  }`
-            }`}
-            title={isGroupSession ? t('statusbar.state.unavailable') : t('composer.attachHint')}
-          >
-            <IconPlus size={14} />
-          </button>
-
-          {/* Center: Single-Line Uniform Input */}
-          <input
-            ref={inputRef}
-            type="text"
-            value={prompt}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            onSelect={(e) => syncSelectionRef(e.currentTarget)}
-            onCompositionStart={handleCompositionStart}
-            onCompositionEnd={handleCompositionEnd}
-            placeholder={composerPlaceholder}
-            className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-normal text-zv-primary placeholder-zv-muted font-normal"
-            aria-autocomplete="list"
-            aria-expanded={isMentionOpen}
-            data-testid="composer-input"
+        {/* Morph in place: Active Server Request / Approval / Clarify / Sudo / Secret */}
+        {pendingServerApproval || pendingRpcApproval ? (
+          <ApprovalDock
+            id={pendingServerApproval?.id ?? String(pendingRpcApproval?.id ?? '')}
+            title={pendingServerApproval?.title ?? String(pendingRpcApproval?.title ?? '')}
+            description={pendingServerApproval?.description ?? String(pendingRpcApproval?.description ?? '')}
+            command={pendingServerApproval?.command ?? (typeof pendingRpcApproval?.command === 'string' ? pendingRpcApproval.command : undefined)}
+            toolName={pendingServerApproval?.toolName ?? (typeof pendingRpcApproval?.toolName === 'string' ? pendingRpcApproval.toolName : undefined)}
+            riskLevel={pendingServerApproval?.riskLevel ?? 'medium'}
+            scopeOptions={pendingServerApproval?.scopeOptions ?? (Array.isArray(pendingRpcApproval?.scopeOptions) ? (pendingRpcApproval.scopeOptions as ('once' | 'session' | 'duration' | 'always')[]) : undefined)}
+            defaultScope={pendingServerApproval?.defaultScope ?? (typeof pendingRpcApproval?.defaultScope === 'string' ? (pendingRpcApproval.defaultScope as 'once' | 'session' | 'duration' | 'always') : undefined)}
+            questions={pendingServerApproval?.questions ?? (Array.isArray(pendingRpcApproval?.questions) ? (pendingRpcApproval.questions as NonNullable<typeof pendingServerApproval>['questions']) : undefined)}
+            allowDefer={pendingServerApproval?.allowDefer ?? Boolean(pendingRpcApproval?.allowDefer)}
+            queuePosition={1}
+            queueCount={totalPendingQueueCount}
+            onAllow={(scope) => handleResolvePendingApproval('allow', undefined, scope)}
+            onDeny={() => handleResolvePendingApproval('deny')}
+            onDenyAndSteer={(correction) => handleResolvePendingApproval('deny', correction)}
+            onSubmitAnswers={(answers) => handleResolvePendingApproval('allow', undefined, undefined, answers)}
           />
-
-          {/* Right: Voice Dictation + Send Button */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-zv-disabled transition-colors cursor-not-allowed"
-              title={t('composer.voice')}
-            >
-              <IconMicrophone size={14} />
-            </button>
-
-            {activeStreaming ? (
-              isGroupSession ? (
-                <button
-                  type="button"
-                  disabled
-                  aria-disabled="true"
-                  className="w-7 h-7 rounded-full bg-zv-raised text-zv-disabled flex items-center justify-center cursor-not-allowed"
-                  title={t('statusbar.state.unavailable')}
-                >
-                  <IconArrowUp size={14} className="stroke-[2.5]" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSend}
-                  className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center shadow-zv-md transition-all cursor-pointer animate-pulse"
-                  title={t('composer.stopStreaming')}
-                >
-                  <IconPlayerStop size={12} className="fill-white" />
-                </button>
-              )
-            ) : (
-              <button
-                type="button"
-                data-testid="composer-send"
-                disabled={isGroupSession ? !prompt.trim() : !prompt.trim() && !pickedElement}
-                onClick={handleSend}
-                className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                  (isGroupSession ? prompt.trim() : prompt.trim() || pickedElement)
-                    ? 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-md cursor-pointer'
-                    : 'bg-zv-raised text-zv-disabled cursor-not-allowed'
-                }`}
-                title={t('composer.sendMessage')}
-              >
-                <IconArrowUp size={14} className="stroke-[2.5]" />
-              </button>
-            )}
-          </div>
-
-          {/* Mention autocomplete */}
-          {isMentionOpen && (
-            <MentionPopover
-              candidates={mentionMatches}
-              activeIndex={mentionIndex}
-              onSelect={acceptMention}
-              onHover={setMentionIndex}
-            />
-          )}
-        </div>
-
-        {/* Clean Sub-bar Below Composer (Directly on Background, No Clunky Card Border) */}
-        {!isGroupSession && (
-        <div
-          data-testid="composer-session-controls"
-          className="flex items-center justify-between text-[11px] text-zv-muted select-none px-1"
-        >
-          {/* Left: Execution Permission Mode */}
-          <button
-            type="button"
-            onClick={() => {
-              const nextState = !isPermissionOpen;
-              closeAllPopovers();
-              setIsPermissionOpen(nextState);
+        ) : activeServerRequest?.kind === 'clarify' ? (
+          <ClarifyDock
+            id={activeServerRequest.id}
+            question={activeServerRequest.question}
+            options={activeServerRequest.options}
+            multiSelect={activeServerRequest.multiSelect}
+            questions={activeServerRequest.questions}
+            queuePosition={1}
+            queueCount={totalPendingQueueCount}
+            onSubmit={(answerOrAnswers) => {
+              const targetSid = activeServerRequest.sessionId ?? activeSessionId;
+              const normalizedQuestions =
+                activeServerRequest.questions && activeServerRequest.questions.length > 0
+                  ? activeServerRequest.questions
+                  : [
+                      {
+                        id: 'clarify-q1',
+                        question: activeServerRequest.question,
+                        isMultiSelect: activeServerRequest.multiSelect,
+                        options: activeServerRequest.options.map((opt) => ({ id: opt, label: opt })),
+                        allowWriteIn: true,
+                      },
+                    ];
+              const answersSummary = Array.isArray(answerOrAnswers) &&
+                answerOrAnswers.length > 0 &&
+                typeof answerOrAnswers[0] === 'object' &&
+                answerOrAnswers[0] !== null &&
+                'questionId' in answerOrAnswers[0]
+                ? (answerOrAnswers as readonly {
+                    readonly questionId: string;
+                    readonly selectedOptionIds: readonly string[];
+                    readonly writeInText?: string;
+                  }[])
+                : [
+                    {
+                      questionId: normalizedQuestions[0]?.id ?? 'clarify-q1',
+                      selectedOptionIds: Array.isArray(answerOrAnswers)
+                        ? (answerOrAnswers as readonly string[])
+                        : typeof answerOrAnswers === 'string' &&
+                            activeServerRequest.options.includes(answerOrAnswers)
+                          ? [answerOrAnswers]
+                          : [],
+                      ...(typeof answerOrAnswers === 'string' &&
+                      !activeServerRequest.options.includes(answerOrAnswers)
+                        ? { writeInText: answerOrAnswers }
+                        : {}),
+                    },
+                  ];
+              resolveClarifyServerRequest(activeServerRequest.id, answerOrAnswers);
+              if (targetSid) {
+                appendMessageToSession(targetSid, {
+                  id: `clarify-summary-${activeServerRequest.id}`,
+                  role: 'assistant',
+                  content: '',
+                  timestamp: Date.now(),
+                  approvalRequest: {
+                    id: `clarify-summary-${activeServerRequest.id}`,
+                    title: activeServerRequest.question || normalizedQuestions[0]?.question || t('approval.actionTitle'),
+                    description: '',
+                    commandOrDetails: '',
+                    toolName: 'clarify',
+                    riskLevel: 'low',
+                    blastRadius: '',
+                    status: 'approved',
+                    questions: normalizedQuestions,
+                    answers: answersSummary,
+                  },
+                });
+              }
             }}
-            className="flex items-center gap-1 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary px-1 py-0.5 rounded transition-colors cursor-pointer"
-            title={t('composer.permissionHint')}
-          >
-            <span>{mode}</span>
-            <IconChevronDown size={10} className="text-zv-disabled" />
-          </button>
+            onSkip={() => rejectServerRequest(activeServerRequest.id, 'User skipped clarify')}
+          />
+        ) : activeServerRequest?.kind === 'sudo' || activeServerRequest?.kind === 'secret' ? (
+          <ValueRequestDock
+            id={activeServerRequest.id}
+            kind={activeServerRequest.kind}
+            promptText={activeServerRequest.kind === 'secret' ? activeServerRequest.prompt : undefined}
+            keyName={activeServerRequest.kind === 'secret' ? activeServerRequest.key : undefined}
+            onSubmit={(val) => resolveValueServerRequest(activeServerRequest.id, val)}
+            onCancel={() => rejectServerRequest(activeServerRequest.id, 'Cancelled by user')}
+          />
+        ) : (
+          <>
+            {/* Unified Composer Card: Integrated Attachments & Fluid Annotation Pill */}
+            <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-all duration-150 flex flex-col">
+              {quotes.length > 0 && (
+                <div className="px-3 pt-2.5 pb-0.5 flex items-center">
+                  <div
+                    className="relative inline-flex items-center"
+                    onMouseEnter={openAnnotationHover}
+                    onMouseLeave={closeAnnotationHover}
+                  >
+                    <div
+                      data-testid="composer-annotation-pill"
+                      className="group inline-flex items-center gap-1.5 rounded-full bg-zv-hover/65 hover:bg-zv-hover px-2.5 py-1 text-[11.5px] font-medium text-zv-primary transition-colors duration-150 select-none cursor-default"
+                    >
+                      <IconMessageCircle size={12} className="text-zv-secondary shrink-0" />
+                      <span>
+                        {quotes.length === 1
+                          ? `1 ${t('studio.doc.quote').toLowerCase()}`
+                          : `${quotes.length} ${t('studio.doc.quote').toLowerCase()}s`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          clearComposerQuotes();
+                          setIsAnnotationHoverOpen(false);
+                        }}
+                        data-testid="composer-annotation-clear"
+                        title={t('composer.removeAttachment')}
+                        aria-label={t('composer.removeAttachment')}
+                        className="ml-0.5 size-4 rounded-full bg-zv-primary text-zv-canvas flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-150 cursor-pointer"
+                      >
+                        <IconX size={10} />
+                      </button>
+                    </div>
 
-          {/* Right: Unified Model + Effort Button, Context Ring, and Turn Info */}
-          <div className="flex items-center gap-3 font-mono text-[11px]">
-            {activeStreaming && (
-              <span
-                data-testid="composer-streaming-badge"
-                className="inline-flex items-center gap-1 text-[var(--zv-alias-accent-solid)] text-[10.5px]"
-              >
-                <GlyphSpinner label="Streaming" />
-                <span>streaming</span>
-              </span>
-            )}
-            {/* Subtle Turn Counter */}
-            <span className="text-zv-muted text-[10.5px]">{turnCount} turns</span>
+                    {/* Sleek Hover Summary Popover above the pill (Codex reference) */}
+                    {isAnnotationHoverOpen && (
+                      <div
+                        data-testid="composer-annotation-hover-card"
+                        onMouseEnter={openAnnotationHover}
+                        onMouseLeave={closeAnnotationHover}
+                        className="absolute bottom-full left-0 mb-2 z-50 w-[320px] max-h-[260px] overflow-y-auto rounded-2xl border border-zv-line/80 bg-zv-surface/95 backdrop-blur-md p-3 shadow-zv-xl space-y-2.5 animate-in fade-in zoom-in-95 slide-in-from-bottom-1 duration-150"
+                      >
+                        {quotes.map((q, idx) => (
+                          <div
+                            key={q.id}
+                            className={`space-y-1 ${idx > 0 ? 'pt-2.5 border-t border-zv-line/60' : ''}`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  focusComposerQuote(q.id);
+                                }}
+                                data-testid={`composer-annotation-jump-${idx + 1}`}
+                                className="min-w-0 flex-1 space-y-0.5 text-left rounded-md -m-1 p-1 hover:bg-zv-hover/70 transition-colors cursor-pointer"
+                              >
+                                <div className="text-[11px] text-zv-muted">
+                                  {`${idx + 1}. ${t('studio.doc.quote')}:`}
+                                </div>
+                                <div className="text-[12px] text-zv-primary leading-snug line-clamp-2">
+                                  {q.text}
+                                </div>
+                              </button>
+                              <div className="flex items-center gap-0.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsAnnotationHoverOpen(false);
+                                    focusComposerQuote(q.id);
+                                    setActiveEditingQuoteId(q.id);
+                                  }}
+                                  data-testid={`composer-annotation-edit-${idx + 1}`}
+                                  title={t('bots.chat.edit')}
+                                  aria-label={t('bots.chat.edit')}
+                                  className="p-1 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                                >
+                                  <IconPencil size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeComposerQuote(q.id)}
+                                  data-testid={`composer-annotation-delete-${idx + 1}`}
+                                  title={t('marketplace.action.delete')}
+                                  aria-label={t('marketplace.action.delete')}
+                                  className="p-1 rounded-md text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
+                                >
+                                  <IconTrash size={12} />
+                                </button>
+                              </div>
+                            </div>
 
-            {/* Model Selector Button */}
-            <button
-              type="button"
-              onClick={() => {
-                const nextState = !isModelOpen;
-                closeAllPopovers();
-                setIsModelOpen(nextState);
-              }}
-              className="flex items-center gap-1.5 text-[11px] font-sans font-medium text-zv-secondary hover:text-zv-primary px-1 py-0.5 rounded transition-colors cursor-pointer"
-              title={t('composer.modelHint')}
-            >
-              <span>{selectedModel.name}</span>
-              <IconChevronDown size={10} className="text-zv-disabled" />
-            </button>
-
-            {/* Dedicated Cognitive Effort Button with EffortPanel */}
-            <div className="relative" ref={effortPanelRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  const nextState = !isEffortPanelOpen;
-                  closeAllPopovers();
-                  setIsEffortPanelOpen(nextState);
-                }}
-                className={`flex items-center gap-1 font-mono text-[10.5px] px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
-                  isEffortPanelOpen
-                    ? 'bg-zv-overlay text-zv-violet'
-                    : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                }`}
-                title={t('effort.selector.hint')}
-              >
-                <span>{effort}</span>
-                <IconChevronDown size={9} className="text-zv-muted" />
-              </button>
-
-              {isEffortPanelOpen && (
-                <div className="absolute bottom-full right-0 mb-2 w-[340px] z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <EffortPanel
-                    currentLevel={normalizeEffortAlias(effort)}
-                    onSelectLevel={(lvl) => {
-                      updateEffortLevel(lvl);
-                      setIsEffortPanelOpen(false);
-                    }}
-                    onClose={() => setIsEffortPanelOpen(false)}
-                  />
+                            {q.comment && (
+                              <div className="pt-0.5 space-y-0.5">
+                                <div className="text-[11px] text-zv-muted">
+                                  {t('workspace.sideChat.quote')}:
+                                </div>
+                                <div className="text-[12px] text-zv-primary leading-snug">
+                                  {q.comment}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
+              )}
+
+              {(pickedElement || draftUndoAttachments.length > 0 || contextChips.length > 0 || attachments.length > 0) && (
+                <div className="px-2.5 pt-2 pb-1 flex flex-col gap-1.5 border-b border-zv-line/50">
+                  {contextChips.length > 0 && (
+                    <div
+                      className="flex flex-wrap items-center gap-1.5"
+                      data-testid="composer-context-chips"
+                    >
+                      {contextChips.map((chip) => (
+                        <span
+                          key={chip.handle}
+                          data-testid="composer-context-chip"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-zv-line bg-zv-canvas/80 px-2 py-0.5 text-[11px] font-medium text-zv-secondary"
+                        >
+                          {chip.kind === 'git' ? (
+                            <IconGitBranch size={11} className="text-zv-muted shrink-0" />
+                          ) : chip.kind === 'terminal' ? (
+                            <IconTerminal2 size={11} className="text-zv-muted shrink-0" />
+                          ) : (
+                            <IconFileText size={11} className="text-zv-muted shrink-0" />
+                          )}
+                          <span className="font-mono text-zv-primary">@{chip.handle}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveContextChip(chip.handle)}
+                            title={t('composer.removeAttachment')}
+                            aria-label={t('composer.removeAttachment')}
+                            className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                          >
+                            <IconX size={10} />
+                          </button>
+                        </span>
+                      ))}
+                      <span
+                        className="text-[10px] font-mono text-zv-muted tabular-nums px-1"
+                        data-testid="composer-context-estimate"
+                      >
+                        {t('composer.contextEstimate', { tokens: totalContextTokens })}
+                      </span>
+                    </div>
+                  )}
+
+                  {(pickedElement || draftUndoAttachments.some((a) => a.kind === 'element') || attachments.length > 0) && (
+                    <div
+                      className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none"
+                      data-testid="composer-attachments"
+                    >
+                      {pickedElement && (
+                        <span
+                          key={`el-${pickedElement.selector}`}
+                          title={pickedElement.selector}
+                          className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas/80 border border-zv-line text-[11px] text-zv-primary shrink-0"
+                        >
+                          <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
+                          <span className="font-mono text-zv-primary text-[11px] font-medium">
+                            {pickedElement.selector}
+                          </span>
+                          <span className="text-zv-muted text-[10.5px] truncate max-w-[240px]">
+                            ({pickedElement.text})
+                          </span>
+                          <button
+                            type="button"
+                            data-testid="composer-picked-remove"
+                            onClick={() => {
+                              withDraftUndoPoint(() => {
+                                setDraftUndoAttachments((prev) =>
+                                  prev.filter((item) => item.kind !== 'element'),
+                                );
+                              });
+                              lastAppliedPickedRef.current = null;
+                              attachPickedElement(null);
+                            }}
+                            className="ml-1 p-0.5 text-zv-muted hover:text-zv-primary rounded cursor-pointer transition-colors"
+                            title={t('composer.removeAttachment')}
+                          >
+                            <IconX size={11} />
+                          </button>
+                        </span>
+                      )}
+                      {attachments.map((att) => {
+                        const previewSrc = att.dataUrl ?? att.url;
+                        const pasteMeta = rawPasteMetaRef.current.get(att.id);
+                        const isWebPageContext = att.kind === 'file' && Boolean(att.url);
+                        const extBadge = (() => {
+                          if (isWebPageContext) return 'WEB';
+                          const match = att.name.match(/\.([a-zA-Z0-9]{1,4})$/);
+                          if (match?.[1]) return match[1].toUpperCase();
+                          if (att.kind === 'audio') return 'AUD';
+                          if (att.kind === 'video') return 'VID';
+                          return 'DOC';
+                        })();
+
+                        if (att.kind === 'image' && previewSrc) {
+                          return (
+                            <div
+                              key={att.id}
+                              data-testid="composer-attachment-item"
+                              className="relative group size-8 rounded-lg overflow-hidden border border-zv-line bg-zv-canvas shrink-0"
+                            >
+                              <img
+                                src={previewSrc}
+                                alt={att.name}
+                                className="size-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  rawPasteMetaRef.current.delete(att.id);
+                                  setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                                }}
+                                title={t('composer.removeAttachment')}
+                                aria-label={t('composer.removeAttachment')}
+                                className="absolute inset-0 bg-zv-canvas/75 text-zv-primary flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                              >
+                                <IconX size={12} />
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <span
+                            key={att.id}
+                            data-testid="composer-attachment-item"
+                            title={att.filePath ?? att.name}
+                            className="group h-8 max-w-[205px] px-2 rounded-lg bg-zv-canvas/85 border border-zv-line/80 hover:border-zv-line-strong transition-colors inline-flex items-center gap-1.5 shrink-0"
+                          >
+                            {isWebPageContext ? (
+                              <IconWorld size={13.5} stroke={1.6} className="text-zv-accent shrink-0" />
+                            ) : (
+                              <IconFileText size={13.5} stroke={1.6} className="text-zv-muted shrink-0" />
+                            )}
+
+                            <span className="truncate text-[12px] font-medium text-zv-primary leading-none">
+                              {att.name}
+                            </span>
+
+                            <span className="text-[9.5px] font-mono text-zv-muted uppercase shrink-0">
+                              {extBadge}
+                            </span>
+
+                            {pasteMeta && (
+                              <button
+                                type="button"
+                                data-testid="composer-attachment-inline-btn"
+                                onClick={() => {
+                                  setPrompt((prev) =>
+                                    prev.trim().length > 0 ? `${prev}\n\n${pasteMeta.rawText}` : pasteMeta.rawText,
+                                  );
+                                  rawPasteMetaRef.current.delete(att.id);
+                                  setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                                  requestAnimationFrame(() => textareaRef.current?.focus());
+                                }}
+                                title={t('composer.pasteAsText')}
+                                aria-label={t('composer.pasteAsText')}
+                                className="p-0.5 rounded text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+                              >
+                                <IconArrowBackUp size={11} />
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                rawPasteMetaRef.current.delete(att.id);
+                                setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                              }}
+                              title={t('composer.removeAttachment')}
+                              aria-label={t('composer.removeAttachment')}
+                              className="p-0.5 rounded text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+                            >
+                              <IconX size={11} />
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Inline / Slash Command Autocomplete Popover */}
+              {isSlashOpen && (
+                <div
+                  role="listbox"
+                  data-testid="composer-slash-autocomplete"
+                  className="zv-popover-enter absolute bottom-full left-0 mb-2 z-50 w-[296px] max-w-full rounded-xl border border-zv-line/45 bg-zv-surface/95 backdrop-blur-xl p-1 shadow-zv-md flex flex-col gap-0.5"
+                >
+                  {slashMatches.map((cmd, idx) => {
+                    const active = idx === slashIndex;
+                    return (
+                      <button
+                        key={cmd.id}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onMouseEnter={() => setSlashIndex(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          executeInlineSlashCommand(cmd.id);
+                        }}
+                        className={`flex items-center justify-between gap-2.5 rounded-lg px-2 py-1 text-left text-[11.5px] transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-zv-hover/85 text-zv-primary'
+                            : 'text-zv-secondary hover:bg-zv-hover/50 hover:text-zv-primary'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 font-mono text-[11.5px] shrink-0">
+                          <span className="font-medium text-zv-primary">{cmd.id}</span>
+                          {'argsHint' in cmd && cmd.argsHint && (
+                            <span className="text-[10.5px] text-zv-muted/70">{cmd.argsHint}</span>
+                          )}
+                        </span>
+                        <span className="text-[11px] text-zv-muted truncate">{cmd.description}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Input Row: + (left), <textarea>, and Mic + Send/Stop (right) */}
+              <div className="px-2.5 py-2 flex items-end gap-1.5">
+              {/* Left: Plus (+) Attach / Command button */}
+              <div className="relative shrink-0 flex items-center mb-0.5" ref={commandRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextState = !isCommandMenuOpen;
+                    closeAllPopovers();
+                    setIsCommandMenuOpen(nextState);
+                  }}
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                    isCommandMenuOpen
+                      ? 'bg-zv-hover text-zv-primary'
+                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                  }`}
+                  title={t('composer.attachHint')}
+                  aria-label={t('composer.attachHint')}
+                >
+                  <IconPlus size={15} stroke={1.5} />
+                </button>
+
+                {isCommandMenuOpen && (
+                  <div className="absolute bottom-full left-0 mb-2 z-50">
+                    <CommandMenuPopover
+                      onSelectCommand={(cmd) => {
+                        setIsCommandMenuOpen(false);
+                        if (cmd === 'file') fileInputRef.current?.click();
+                        else if (cmd === '/permission') setIsPermissionOpen(true);
+                        else if (cmd === '/model') setIsModelOpen(true);
+                        else if (cmd === '/export') handleExportMarkdown();
+                        else if (cmd === '/preview-select') onTriggerPick?.();
+                        else if (cmd === '/connectors') setIsConnectorsOpen(true);
+                        else if (cmd === '/split') {
+                          setSplitSession(splitSessionIdStore.get() ? null : activeSessionId);
+                        }
+                        else if (cmd === '/usage') openSettings('usage');
+                        else if (cmd.startsWith('/')) setPrompt(`${cmd} `);
+                      }}
+                      onClose={() => setIsCommandMenuOpen(false)}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Center: Auto-growing Textarea with crisp, balanced typography */}
+              <ComposerSelectionToolbar
+                textareaRef={textareaRef}
+                value={prompt}
+                onChange={setPrompt}
+              />
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={prompt}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                placeholder={composerPlaceholder}
+                className="flex-1 bg-transparent border-0 outline-none font-sans text-[14px] leading-[1.55] text-zv-primary placeholder:text-zv-muted/75 font-normal resize-none py-0.5 custom-scrollbar min-h-[24px]"
+                aria-autocomplete="list"
+                aria-expanded={isMentionOpen}
+                data-testid="composer-input"
+              />
+
+              {/* Right: Voice Mic & Send / Stop Buttons */}
+              <div className="flex items-center gap-1 shrink-0 mb-0.5">
+                <button
+                  type="button"
+                  onClick={handleToggleVoice}
+                  aria-pressed={isRecordingVoice}
+                  data-testid="composer-voice-btn"
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                    isRecordingVoice
+                      ? 'bg-zv-danger-soft text-zv-danger ring-1 ring-zv-line-danger animate-pulse'
+                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                  }`}
+                  title={
+                    isRecordingVoice
+                      ? t('composer.voice.listening')
+                      : t('composer.voice')
+                  }
+                  aria-label={
+                    isRecordingVoice
+                      ? t('composer.voice.listening')
+                      : t('composer.voice')
+                  }
+                >
+                  <IconMicrophone size={15} stroke={1.4} />
+                </button>
+
+                {isBusy && !prompt.trim() ? (
+                  <button
+                    type="button"
+                    onClick={handleSend}
+                    data-testid="composer-stop-btn"
+                    className="w-7 h-7 rounded-full bg-zv-primary text-zv-canvas hover:opacity-85 active:scale-95 flex items-center justify-center transition-all duration-150 cursor-pointer shrink-0"
+                    title={t('composer.stopStreaming')}
+                    aria-label={t('composer.stopStreaming')}
+                  >
+                    <span className="block w-2.5 h-2.5 rounded-[3px] bg-current" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={
+                      (!prompt.trim() && !pickedElement && attachments.length === 0 && quotes.length === 0) ||
+                      isRoomSending ||
+                      isLegacyGroup
+                    }
+                    onClick={handleSend}
+                    data-testid="composer-send"
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150 shrink-0 ${
+                      (prompt.trim() || pickedElement || attachments.length > 0) && !isRoomSending
+                        ? isBusy
+                          ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 active:scale-95 cursor-pointer'
+                          : 'bg-zv-primary text-zv-canvas hover:opacity-90 active:scale-95 cursor-pointer'
+                        : 'bg-zv-sunken/80 text-zv-disabled cursor-not-allowed'
+                    }`}
+                    title={
+                      isRoomSending
+                        ? t('composer.room.sending')
+                        : isBusy
+                          ? t('composer.queue.steer')
+                          : t('composer.sendMessage')
+                    }
+                    aria-label={
+                      isRoomSending
+                        ? t('composer.room.sending')
+                        : isBusy
+                          ? t('composer.queue.steer')
+                          : t('composer.sendMessage')
+                    }
+                    aria-busy={isRoomSending}
+                  >
+                    {isBusy && prompt.trim() ? (
+                      <IconBolt size={14} stroke={1.75} />
+                    ) : (
+                      <IconArrowUp size={14} stroke={2} />
+                    )}
+                  </button>
+                )}
+              </div>
+              </div>
+
+              {isMentionOpen && (
+                <MentionPopover
+                  candidates={mentionMatches}
+                  activeIndex={mentionIndex}
+                  onSelect={acceptMention}
+                  onHover={setMentionIndex}
+                />
               )}
             </div>
 
-            {/* Radial Context Token Gauge with Percent */}
-            <div
-              className="flex items-center gap-1 text-zv-muted text-[10.5px]"
-              title={t('context.window')}
-            >
-              <span
-                className="size-3 rounded-full shrink-0"
-                role="img"
-                aria-label={
-                  contextUsedPercent === null
-                    ? t('context.unavailable')
-                    : t('context.usageAria', { pct: String(contextUsedPercent) })
-                }
-                style={{
-                  background: `conic-gradient(var(--zv-alias-text-secondary) ${(contextUsedPercent ?? 0) * 3.6}deg, var(--zv-alias-border-default) 0)`,
-                  WebkitMaskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
-                  maskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
-                }}
-              />
-              <span>{contextUsedPercent === null ? '—' : `${contextUsedPercent}%`}</span>
+            {/* Clean Reference-Style Footer Row: Workspace & Permission (left) · Model, Effort & Context Ring (right) */}
+            <div className="px-1.5 pt-1.5 flex items-center justify-between gap-2 flex-nowrap min-w-0 text-[11.5px] text-zv-muted select-none">
+              {/* Left Controls: Workspace + Permission Mode */}
+              <div className="flex items-center gap-1 min-w-0 overflow-hidden">
+                {!isBotSession && activeWorkspace && (
+                  <div className="relative min-w-0 shrink" ref={workspaceMenuRef}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextState = !isWorkspaceMenuOpen;
+                        closeAllPopovers();
+                        setIsWorkspaceMenuOpen(nextState);
+                      }}
+                      className="flex items-center gap-1 text-[11.5px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover/70 transition-colors cursor-pointer select-none whitespace-nowrap max-w-full"
+                      title={`${t('composer.projectHint')}: ${workspaceLabel}`}
+                    >
+                      <IconFolder size={12} stroke={1.5} className="text-zv-muted shrink-0" />
+                      <span className="font-medium truncate max-w-[110px]">{workspaceLabel}</span>
+                    </button>
+
+                    {isWorkspaceMenuOpen && (
+                      <div
+                        className="absolute bottom-full left-0 mb-2 w-[260px] bg-zv-overlay border border-zv-line rounded-xl shadow-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100"
+                      >
+                        <div className="px-2.5 py-1 text-[10px] font-medium text-zv-muted uppercase tracking-wider">
+                          {t('composer.activeProject')}
+                        </div>
+                        {projects.map((p) => {
+                          const isActive = p.id === activeWorkspace.id;
+                          return (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                void updateActiveWorkspace(p);
+                                setIsWorkspaceMenuOpen(false);
+                              }}
+                              className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                                isActive
+                                  ? 'bg-zv-raised text-zv-primary font-medium'
+                                  : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <IconFolder size={15} stroke={1.5} className={isActive ? 'text-zv-primary' : 'text-zv-muted'} />
+                                <div className="flex flex-col min-w-0">
+                                  <span className="truncate text-[12px] leading-tight">{p.name}</span>
+                                  {p.path && (
+                                    <span className="truncate text-[10px] text-zv-disabled font-mono leading-tight pt-0.5">
+                                      {p.path}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              {isActive && <IconCheck size={13} stroke={1.75} className="text-zv-primary shrink-0 ml-2" />}
+                            </button>
+                          );
+                        })}
+                        <div className="border-t border-zv-line my-1" />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setIsWorkspaceMenuOpen(false);
+                            await promptOpenProjectFolder(t('sidebar.openProjectFolder'));
+                          }}
+                          className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                        >
+                          <IconFolderPlus size={15} stroke={1.5} className="text-zv-muted" />
+                          <span className="text-[12px]">{t('composer.openAnotherFolder')}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="relative min-w-0 shrink" ref={permissionRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextState = !isPermissionOpen;
+                      closeAllPopovers();
+                      setIsPermissionOpen(nextState);
+                    }}
+                    className="flex items-center gap-1 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-1.5 py-0.5 rounded-md hover:bg-zv-hover/70 transition-colors cursor-pointer whitespace-nowrap max-w-full"
+                    title={`${t('composer.permissionHint')} (${mode})`}
+                  >
+                    <span className="truncate max-w-[116px]">{formatCompactModeLabel(mode, t)}</span>
+                  </button>
+
+                  {isPermissionOpen && (
+                    <div className="absolute bottom-full left-0 mb-2 z-50">
+                      <PermissionPopover
+                        currentMode={mode}
+                        onSelectMode={(m) => {
+                          void updatePermissionMode(m);
+                        }}
+                        onClose={() => setIsPermissionOpen(false)}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {isConnectorsOpen && (
+                  <div ref={connectorsRef} className="absolute bottom-full left-0 mb-2 z-50">
+                    <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
+                  </div>
+                )}
+              </div>
+
+              {/* Right Controls: Model · Effort · Context Ring */}
+              <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                <div className="relative shrink-0" ref={modelRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextState = !isModelOpen;
+                      closeAllPopovers();
+                      setIsModelOpen(nextState);
+                    }}
+                    className="flex items-center gap-1 text-[11.5px] font-semibold text-zv-primary hover:bg-zv-hover/70 px-1.5 py-0.5 rounded-md transition-colors cursor-pointer max-w-full"
+                    title={t('composer.modelHint')}
+                  >
+                    <span className="truncate max-w-[140px]">
+                      {selectedModel.id.toLowerCase() === 'auto' ? t('common.auto') : selectedModel.name}
+                    </span>
+                  </button>
+
+                  {isModelOpen && (
+                    <div className="absolute bottom-full right-0 mb-2 z-50">
+                      <ModelSelectorPopover
+                        currentModelId={selectedModel.id}
+                        currentEffort={effort}
+                        onSelectModel={(m) => {
+                          void updateSelectedModel(m);
+                        }}
+                        onSelectEffort={(eff) => {
+                          void updateEffortLevel(eff);
+                        }}
+                        onClose={() => setIsModelOpen(false)}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="relative shrink-0" ref={effortPanelRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextState = !isEffortPanelOpen;
+                      closeAllPopovers();
+                      setIsEffortPanelOpen(nextState);
+                    }}
+                    className={`flex items-center gap-1 text-[11.5px] font-medium px-1.5 py-0.5 rounded-md transition-colors cursor-pointer shrink-0 ${
+                      isEffortPanelOpen
+                        ? 'bg-zv-overlay text-zv-primary'
+                        : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                    }`}
+                    title={t('effort.selector.hint')}
+                  >
+                    <span>{effort}</span>
+                  </button>
+
+                  {isEffortPanelOpen && (
+                    <div className="absolute bottom-full right-0 mb-2 w-[340px] z-50 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100">
+                      <EffortPanel
+                        currentLevel={normalizeEffortAlias(effort)}
+                        onSelectLevel={(lvl) => {
+                          updateEffortLevel(lvl);
+                          setIsEffortPanelOpen(false);
+                        }}
+                        onClose={() => setIsEffortPanelOpen(false)}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Clean Context Ring (hover for exact turns / % / tok/s) */}
+                <div
+                  className="flex items-center justify-center pl-1 pr-0.5"
+                  title={`${t('common.contextLabel')} ${contextUsedPercent}% · ${
+                    turnsCount === 1
+                      ? t('common.turnsSingle', { count: turnsCount })
+                      : t('common.turnsCount', { count: turnsCount })
+                  }${
+                    activeTelemetry?.tokensPerSecond
+                      ? ` · ${t('common.tokensPerSecond', { value: Math.round(activeTelemetry.tokensPerSecond) })}`
+                      : ''
+                  }`}
+                >
+                  <span
+                    className="size-3.5 rounded-full shrink-0"
+                    role="img"
+                    aria-label={`${t('common.contextLabel')} ${contextUsedPercent}%`}
+                    style={{
+                      background: `conic-gradient(var(--zv-alias-accent-solid) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-strong) 0)`,
+                      WebkitMaskImage: 'radial-gradient(circle, transparent 0 56%, #000 58%)',
+                      maskImage: 'radial-gradient(circle, transparent 0 56%, #000 58%)',
+                    }}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
         )}
       </div>
     </div>

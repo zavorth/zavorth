@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconRobot, IconPlus, IconSearch, IconArrowLeft } from '@tabler/icons-react';
+import { IconDotsVertical, IconPlus, IconRobot, IconSearch, IconArrowLeft } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
-import { ProceduralAvatar, Menu, MenuItem, MenuSeparator, useTranslator } from '@zavorth/ui';
+import { ProceduralAvatar, Menu, MenuItem, MenuSeparator, useToast, useTranslator } from '@zavorth/ui';
 import { botsStore, spawnBotSession, addBotToSwarm, saveBot, deleteBot } from '@/core/session/SessionBus';
 import { activeSurfaceStore } from '@/core/shell/SurfaceBus';
 import { BotForgeModal } from './BotForgeModal';
@@ -24,6 +24,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
   className = '',
 }) => {
   const t = useTranslator();
+  const toast = useToast();
   const bots = useStore(botsStore);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingBot, setEditingBot] = useState<BotSummary | undefined>(undefined);
@@ -173,13 +174,13 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                   align="end"
                   trigger={({ ref: menuRef, ...restTriggerProps }) => (
                     <button
-                      ref={menuRef as any}
+                      ref={menuRef as React.Ref<HTMLButtonElement>}
                       {...restTriggerProps}
                       type="button"
                       className="w-6 h-6 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-raised opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                       title={t('bots.card.actions')}
                     >
-                      <IconRobot size={12} className="rotate-0" />
+                      <IconDotsVertical size={13} />
                       <span className="sr-only">{t('bots.card.actions')}</span>
                     </button>
                   )}
@@ -192,7 +193,10 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                   </MenuItem>
                   <MenuItem
                     icon="chrome.users"
-                    onSelect={() => addBotToSwarm(bot.id)}
+                    onSelect={() => {
+                      addBotToSwarm(bot.id);
+                      toast.info(`${bot.name} — ${t('bots.card.dispatch')}`);
+                    }}
                   >
                     {t('bots.card.dispatch')}
                   </MenuItem>

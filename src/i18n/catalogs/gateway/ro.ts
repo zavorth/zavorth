@@ -198,7 +198,9 @@ export const gateway_ro: GatewayCatalogSection = {
     "cache": "Cache",
     "cacheShort": "Cache",
     "memory": "Memorie",
-    "skills": "Abilități"
+    "skills": "Abilități",
+    "endpoint": "Punct final",
+    "expressive": "Expresiv"
   },
   "themesPage": {
     "title": "Teme",
@@ -1002,7 +1004,16 @@ export const gateway_ro: GatewayCatalogSection = {
     "auto": "Combo automat",
     "autoDesc": "Pool de rutare inteligentă cu auto-vindecare (performanță optimizată)",
     "lkgp": "Modul LKGP",
-    "lkgpDesc": "Ultimul furnizor bun cunoscut (reziliență previzibilă)"
+    "lkgpDesc": "Ultimul furnizor bun cunoscut (reziliență previzibilă)",
+    "contextRelay": "Releu de context",
+    "contextRelayDesc": "Menține continuitatea sesiunii cu rezumate de predare la rotația conturilor",
+    "contextRelayHandoffThreshold": "Prag de predare",
+    "contextRelayHandoffThresholdHelp": "Când utilizarea cotei atinge acest prag, ZavorthGateway generează un rezumat structurat de predare înainte ca contul activ să fie epuizat.",
+    "contextRelayMaxMessages": "Număr maxim de mesaje pentru rezumat",
+    "contextRelayMaxMessagesHelp": "Limitează cât din istoricul recent este condensat în rezumatul releului.",
+    "contextRelaySummaryModel": "Model de rezumat",
+    "contextRelaySummaryModelHelp": "Model opțional de suprascriere utilizat doar pentru generarea rezumatului de predare. Lăsați gol pentru a reutiliza modelul combo activ.",
+    "contextRelayProviderNote": "Releul de context generează în prezent predări pentru rotația conturilor Codex. Asociați-l cu mai multe conturi de la același furnizor pentru o continuitate optimă."
   },
   "costs": {
     "title": "Costuri",
@@ -1088,8 +1099,8 @@ export const gateway_ro: GatewayCatalogSection = {
     "connectionFailed": "Conexiunea a eșuat",
     "syncFailed": "Nu s-au putut sincroniza datele din cloud",
     "cloudflaredTitle": "Tunel rapid Cloudflare",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Creați un Cloudflare Quick Tunnel pentru acest endpoint.",
+    "cloudflaredUrlNotice": "Creează un Cloudflare Quick Tunnel temporar. URL-ul se schimbă după fiecare repornire.",
     "cloudflaredEnable": "Activați tunelul",
     "cloudflaredInstallAndEnable": "Instalare și activare",
     "cloudflaredDisable": "Oprire tunel",
@@ -1102,13 +1113,13 @@ export const gateway_ro: GatewayCatalogSection = {
     "cloudflaredStarted": "Tunelul Cloudflare început",
     "cloudflaredStopped": "Tunelul Cloudflare oprit",
     "cloudflaredRequestFailed": "Actualizarea tunelului Cloudflare eșuat",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "URL-urile Quick Tunnel sunt temporare și se vor schimba după fiecare repornire.",
+    "cloudflaredUnsupportedNote": "Această platformă nu este acceptată pentru instalări gestionate. Instalați cloudflared manual sau îndreptați CLOUDFLARED_BIN către un binar existent.",
     "cloudflaredIdleNote": "Creați un tunel rapid Cloudflare temporar pentru acest punct final.",
     "cloudflaredLastError": "Ultima eroare: {error}",
     "providerModelsTitle": "{provider} — Modele",
     "noModelsForProvider": "Nu există modele disponibile pentru acest furnizor.",
-    "chat": "Chat",
+    "chat": "Conversație",
     "embedding": "Încorporarea",
     "image": "Imagine",
     "custom": "personalizat",
@@ -1140,7 +1151,9 @@ export const gateway_ro: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Trimiteți solicitări JSON-RPC la `POST /a2a` folosind `message/send` sau `message/stream`.",
     "a2aQuickStartStep3": "Urmăriți și controlați sarcinile folosind `task`s/compultions``,",
     "completionsLegacy": "obținere ` și anulări `task`/ (Legacy)",
-    "completionsLegacyDesc": "Completări de text OpenAI vechi — acceptă atât formatul de șir prompt, cât și formatul matricei de mesaje"
+    "completionsLegacyDesc": "Completări de text OpenAI vechi — acceptă atât formatul de șir prompt, cât și formatul matricei de mesaje",
+    "musicGeneration": "Generare de muzică",
+    "musicDesc": "Generați muzică și piese audio prin ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proxy endpoint",
@@ -1451,7 +1464,7 @@ export const gateway_ro: GatewayCatalogSection = {
     "unknown": "Necunoscut",
     "oauthLabel": "OAuth",
     "compatibleLabel": "Compatibil",
-    "chat": "Chat",
+    "chat": "Conversație",
     "responses": "Răspunsuri",
     "messages": "Mesaje",
     "oauthProviders": "Furnizori OAuth",
@@ -1595,9 +1608,9 @@ export const gateway_ro: GatewayCatalogSection = {
     "importingModelsProgress": "Se importă {current} din {total} modele...",
     "foundModelsStartingImport": "S-au găsit {count} modele. Se începe importul...",
     "importingModelById": "Se importă {modelId}...",
-    "importSuccessCount": "Importat cu succes {count, plural, one {# model} other {# models}}!",
+    "importSuccessCount": "Import reușit: {count, plural, one {# model} few {# modele} other {# modele}}!",
     "noNewModelsAddedExisting": "Nu au fost adăugate modele noi (toate există deja).",
-    "importDoneCount": "✓ Gata! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ Gata! {count, plural, one {# model importat.} few {# modele importate.} other {# modele importate.}}",
     "unexpectedErrorOccurred": "A apărut o eroare neașteptată",
     "connectionCountLabel": "{count, plural, one {# conexiune} few {# conexiuni} other {# conexiuni}}",
     "messagesPath": "mesaje",
@@ -1742,7 +1755,16 @@ export const gateway_ro: GatewayCatalogSection = {
     "close": "Închide",
     "statusDeactivated": "Dezactivat (manual)",
     "statusBanned": "Interzis/Încălcare Sandbox",
-    "statusCreditsExhausted": "Sold insuficient / Cotă epuizată"
+    "statusCreditsExhausted": "Sold insuficient / Cotă epuizată",
+    "repairEnv": "Reparare mediu",
+    "repairEnvWorking": "Se repară...",
+    "repairEnvHint": "Restaurați valorile implicite lipsă OAuth în .env fără a suprascrie valorile existente.",
+    "repairEnvSuccess": "Valorile implicite OAuth au fost restaurate",
+    "repairEnvFailed": "Eșec la repararea fișierului .env",
+    "selectAllModels": "Selectați tot",
+    "deselectAllModels": "Deselectați tot",
+    "modelsActiveCount": "{active}/{total} active",
+    "noModelsMatch": "Niciun model nu corespunde cu „{filter}”"
   },
   "settings": {
     "title": "Setări",
@@ -1835,8 +1857,8 @@ export const gateway_ro: GatewayCatalogSection = {
     "themeDark": "Întuneric",
     "themeSystem": "Sistem",
     "sidebarVisibility": "Ascunde elementele din bara laterală",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Ascundeți orice intrare de navigare din bara laterală pentru a reduce aglomerația vizuală fără a dezactiva funcții",
+    "sidebarVisibilityHint": "Orice secțiune a barei laterale este ascunsă automat când toate intrările sale sunt ascunse",
     "hideHealthLogs": "Ascundeți jurnalele de verificare a stării de sănătate",
     "hideHealthLogsDesc": "Când este ACTIVAT, suprimați mesajele [HealthCheck] din consola serverului",
     "themeAccent": "Culoarea temei",
@@ -2236,7 +2258,13 @@ export const gateway_ro: GatewayCatalogSection = {
     "lkgpDesc": "Last Known Good Resilii",
     "maintenance": "Mentenanță",
     "purgeExpiredLogs": "Purge la resiliență previzibilă",
-    "purgeLogsFailed": "Purge la capacitate previzibilă loguri"
+    "purgeLogsFailed": "Purge la capacitate previzibilă loguri",
+    "contextRelay": "Releu de context",
+    "contextRelayDesc": "Rutare de tip prioritar cu predări automate de context la rotația conturilor",
+    "contextRelayHandoffThreshold": "Prag de predare",
+    "contextRelayMaxMessages": "Număr maxim de mesaje pentru rezumat",
+    "contextRelaySummaryModel": "Model de rezumat",
+    "contextRelayProviderNote": "Releul de context generează în prezent predări pentru conturile Codex și utilizează aceste valori ca implicite globale pentru combo-urile noi sau neconfigurate."
   },
   "translator": {
     "title": "Traducător",
@@ -2619,7 +2647,7 @@ export const gateway_ro: GatewayCatalogSection = {
     "runOnboardingWizard": "Rulați expertul de onboarding pentru a vă configura parola și pentru a vă conecta primul furnizor de AI.",
     "startOnboarding": "Începeți integrarea",
     "secureYourInstance": "Asigurați-vă instanța",
-    "setPasswordDescription": "Set a password to protect your zavorthControl and secure your API endpoints from neauthorized access.",
+    "setPasswordDescription": "Definiți o parolă pentru a proteja zavorthControl și a securiza punctele finale API împotriva accesului neautorizat.",
     "configurePassword": "Configurați parola",
     "continue": "Continuă",
     "windowWillClose": "Această fereastră se va închide automat...",
@@ -2662,7 +2690,11 @@ export const gateway_ro: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Se așteaptă autorizarea OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Așteptând autorizarea punctului final Zavorth...",
     "waitingForQoderAuthorization": "Se așteaptă autorizarea Qoder...",
-    "exchangingCodeForTokens": "Se schimbă codul pentru jetoane..."
+    "exchangingCodeForTokens": "Se schimbă codul pentru jetoane...",
+    "nodeIncompatibleTitle": "Versiune Node.js incompatibilă",
+    "nodeIncompatibleDesc": "Rulați Node.js {version}, care nu este compatibil cu Zavorth. Modulul SQLite nativ (better-sqlite3) necesită Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Remediere: instalați Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth necesită Node.js >=18 și <24. Node 22 LTS este recomandat pentru stabilitate."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3132,7 +3164,7 @@ export const gateway_ro: GatewayCatalogSection = {
     "description": "Gestionați și monitorizați abilitățile AI",
     "skillsTab": "Abilități",
     "executionsTab": "Execuții",
-    "sandboxTab": "Sandbox",
+    "sandboxTab": "Mediu izolat",
     "loading": "Încărcare abilități...",
     "noSkills": "Nu s-au găsit abilități",
     "noExecutions": "Nu s-au găsit execuții",
@@ -3153,5 +3185,64 @@ export const gateway_ro: GatewayCatalogSection = {
     "timeoutDesc": "Timp maxim de așteptare pentru răspuns",
     "networkAccess": "Acces la rețea",
     "networkAccessDesc": "Permite solicitări de rețea de ieșire"
+  },
+  "studio": {
+    "title": "Spațiu de lucru Canvas interactiv",
+    "designMode": {
+      "draft": "Ciornă",
+      "review": "Revizuire",
+      "publish": "Publicare"
+    },
+    "tabs": {
+      "editor": "Editor de cod",
+      "markdown": "Markdown în timp real",
+      "diff": "Vizualizator Diff",
+      "nodemap": "Hartă de noduri 2D",
+      "artifacts": "Artefacte",
+      "logs": "Jurnaluri",
+      "variants": "Variante (3 în sus)",
+      "tokens": "Tokenuri de design",
+      "inspector": "Inspector",
+      "critique": "Critică UI & A11y"
+    },
+    "viewModes": {
+      "split": "Vizualizare divizată",
+      "full": "Ecran complet",
+      "variants3up": "Variante 3 în sus",
+      "collapsed": "Restrâns"
+    },
+    "variants": {
+      "selectActive": "Selectează ca activ",
+      "active": "Activ",
+      "round": "Rundă",
+      "tokens": "Tokenuri",
+      "cost": "Cost"
+    },
+    "tokens": {
+      "title": "Tokenuri pentru sistemul de design",
+      "copyCss": "Copiați variabilele CSS",
+      "colors": "Culori",
+      "typography": "Tipografie",
+      "spacing": "Scală de spațiere",
+      "radii": "Raze de bordură",
+      "shadows": "Umbre de elevație"
+    },
+    "inspector": {
+      "title": "DOM Inspector de Elemente",
+      "activeElement": "Element Activ",
+      "selector": "Selector",
+      "stableId": "Ancoră Stabilă",
+      "geometry": "Geometrie",
+      "directEdit": "Zero tokenuri LLM utilizate pentru stilizare manuală"
+    },
+    "critique": {
+      "title": "Critica UI și Guvernarea Calității",
+      "score": "Scor A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Corectare Automată A11y (0 tokenuri)",
+      "autoFixSuccess": "Reparații matematice deterministe aplicate fără tokenuri LLM",
+      "issues": "Probleme Detectate",
+      "checklist": "Lista de Verificare pentru Accesibilitate"
+    }
   }
 };

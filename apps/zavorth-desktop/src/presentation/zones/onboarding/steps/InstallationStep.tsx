@@ -88,7 +88,7 @@ export const InstallationStep: React.FC<InstallationStepProps> = ({
         <p className="text-[13.5px] leading-relaxed text-zv-muted">{stepCopy.description}</p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-5 max-w-lg pt-1">
+      <div className="grid w-full max-w-md gap-2.5 pt-1 text-start">
         {stepCopy.pillarItems.map((pillar) => {
           const PillarIcon =
             pillar.id === 'style'
@@ -97,11 +97,14 @@ export const InstallationStep: React.FC<InstallationStepProps> = ({
                 ? IconSparkles
                 : IconMessage;
           return (
-            <div key={pillar.id} className="flex items-center gap-2 text-start">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-zv-sunken text-zv-secondary">
+            <div
+              key={pillar.id}
+              className="flex w-full items-start gap-3 rounded-xl zv-onboarding-surface-subtle px-3.5 py-2.5"
+            >
+              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-zv-sunken text-zv-secondary">
                 <PillarIcon size={14} aria-hidden={true} />
               </span>
-              <div className="leading-tight">
+              <div className="min-w-0 leading-tight">
                 <div className="text-[12px] font-medium text-zv-primary">{pillar.label}</div>
                 <div className="text-[11px] text-zv-muted">{pillar.summary}</div>
               </div>

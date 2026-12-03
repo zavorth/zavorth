@@ -7,13 +7,15 @@ import {
   TurnTokenomicsBadge,
   MessageBubble,
   ChatThread,
+  RichMessageBody,
   CANONICAL_EFFORT_CONFIGS,
   normalizeEffortAlias,
+  type ChatAttachment,
   type ChatMessage,
   type ApprovalRequest,
   type TurnTokenomics,
 } from '../src/features/chat';
-import { click, render } from './harness';
+import { click, dispatch, render } from './harness';
 
 describe('Chat Feature Components', () => {
   describe('normalizeEffortAlias', () => {
@@ -58,7 +60,8 @@ describe('Chat Feature Components', () => {
       expect(view.container.textContent).toContain('Run schema migration');
       expect(view.container.textContent).toContain('npm run migrate:database');
       expect(view.container.textContent).toContain('Alters production SQLite tables in place');
-      expect(view.container.textContent).toContain('High impact operation');
+      expect(view.container.textContent).toContain('Go');
+      expect(view.container.textContent).toContain('Deny');
 
       const goBtn = view.container.querySelector('button[title*="Approve"]');
       expect(goBtn).toBeTruthy();
@@ -206,6 +209,182 @@ describe('Chat Feature Components', () => {
       expect(view.container.textContent).toContain('(1.2s)');
 
       view.unmount();
+    });
+  });
+
+  describe('RichMessageBody', () => {
+    it('renders tactile 24-bar waveform slider for audio attachments and seeks on click', async () => {
+      const audioAttachment: ChatAttachment = {
+        id: 'aud-1',
+        kind: 'audio',
+        name: 'voice-note.mp3',
+        mimeType: 'audio/mpeg',
+        url: 'https://example.com/voice-note.mp3',
+      };
+
+      const view = await render(
+        <RichMessageBody content="Listen to this:" attachments={[audioAttachment]} />,
+      );
+
+      const audioPill = view.container.querySelector('[data-testid="chat-inline-audio"]');
+      expect(audioPill).toBeTruthy();
+      expect(audioPill?.textContent).toContain('voice-note.mp3');
+      expect(audioPill?.textContent).toContain('0:00 / 0:00');
+
+      const slider = audioPill?.querySelector('[role="slider"]') as HTMLElement | null;
+      expect(slider).toBeTruthy();
+      expect(slider?.getAttribute('aria-valuemin')).toBe('0');
+      expect(slider?.getAttribute('aria-valuemax')).toBe('100');
+      expect(slider?.getAttribute('aria-valuenow')).toBe('0');
+
+      const bars = slider?.querySelectorAll('span');
+      expect(bars?.length).toBe(24);
+
+      const audioEl = audioPill?.querySelector('audio') as HTMLAudioElement | null;
+      expect(audioEl).toBeTruthy();
+      if (audioEl && slider) {
+        Object.defineProperty(audioEl, 'duration', { value: 40, configurable: true });
+        await dispatch(audioEl, new Event('loadedmetadata'));
+        expect(slider.getAttribute('aria-valuemax')).toBe('40');
+
+        vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue({
+          left: 0,
+          right: 200,
+          width: 200,
+          top: 0,
+          bottom: 20,
+          height: 20,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        });
+
+        await dispatch(
+          slider,
+          new MouseEvent('click', { clientX: 100, bubbles: true, cancelable: true }),
+        );
+
+        expect(audioEl.currentTime).toBe(20);
+        expect(slider.getAttribute('aria-valuenow')).toBe('20');
+      }
+
+      view.unmount();
+    });
+
+    it('interleaves [[attachment:...]], ![alt](attachment:...), and [[widget:...]] inline without footer duplication', async () => {
+      const attachments: ChatAttachment[] = [
+        {
+          id: 'att-img',
+          kind: 'image',
+          name: 'diagram.png',
+          mimeType: 'image/png',
+          url: 'https://example.com/diagram.png',
+        },
+        {
+          id: 'att-doc',
+          kind: 'file',
+          name: 'report.pdf',
+          mimeType: 'application/pdf',
+          url: 'https://example.com/report.pdf',
+          sizeBytes: 2048,
+        },
+        {
+          id: 'att-footer',
+          kind: 'file',
+          name: 'appendix.txt',
+          mimeType: 'text/plain',
+          url: 'https://example.com/appendix.txt',
+          sizeBytes: 512,
+        },
+      ];
+
+      const renderWidget = vi.fn((specOrId: unknown) => (
+        <div data-testid={`rendered-widget-${String(specOrId)}`}>Widget {String(specOrId)}</div>
+      ));
+
+      const markdown = [
+        'Here is the diagram ![Architecture](attachment:att-img) and report [[attachment:report.pdf]].',
+        '',
+        '[[widget:w-inline]]',
+      ].join('\n');
+
+      const view = await render(
+        <RichMessageBody
+          content={markdown}
+          attachments={attachments}
+          widgetIds={['w-inline', 'w-footer']}
+          renderWidget={renderWidget}
+        />,
+      );
+
+      // Inline image and inline file pill rendered once each (not duplicated in footer)
+      expect(view.container.querySelectorAll('[data-testid="chat-inline-image"]').length).toBe(1);
+      const filePills = view.container.querySelectorAll('[data-testid="chat-inline-file-pill"]');
+      expect(filePills.length).toBe(2); // report.pdf inline + appendix.txt in footer
+
+      const footer = view.container.querySelector('[data-testid="chat-attachments-footer"]');
+      expect(footer).toBeTruthy();
+      expect(footer?.textContent).toContain('appendix.txt');
+      expect(footer?.textContent).not.toContain('report.pdf');
+      expect(footer?.textContent).not.toContain('diagram.png');
+
+      // w-inline rendered inline, w-footer rendered in footer only
+      expect(view.container.querySelectorAll('[data-testid="rendered-widget-w-inline"]').length).toBe(1);
+      expect(view.container.querySelectorAll('[data-testid="rendered-widget-w-footer"]').length).toBe(1);
+      const footerWidgets = view.container.querySelector('[data-testid="chat-inline-widgets"]');
+      expect(footerWidgets?.textContent).toContain('Widget w-footer');
+      expect(footerWidgets?.textContent).not.toContain('Widget w-inline');
+
+      view.unmount();
+    });
+
+    it('renders prism-streaming-skeleton while streaming an unclosed prism fence and renders widget when closed', async () => {
+      const renderWidget = vi.fn((specOrId: unknown) => {
+        const title =
+          typeof specOrId === 'object' && specOrId !== null && 'title' in specOrId
+            ? String((specOrId as { title: string }).title)
+            : String(specOrId);
+        return <div data-testid="rendered-prism-widget">{title}</div>;
+      });
+
+      const unclosedMarkdown = 'Generating chart:\n```prism\n{"title": "Sales"';
+      const streamingView = await render(
+        <RichMessageBody
+          content={unclosedMarkdown}
+          isStreaming={true}
+          renderWidget={renderWidget}
+        />,
+      );
+
+      const skeleton = streamingView.container.querySelector(
+        '[data-testid="prism-streaming-skeleton"]',
+      );
+      expect(skeleton).toBeTruthy();
+      expect(streamingView.container.querySelector('[data-testid="markdown-code-block"]')).toBeNull();
+      expect(renderWidget).not.toHaveBeenCalled();
+
+      streamingView.unmount();
+
+      const closedMarkdown = 'Generating chart:\n```prism\n{"title": "Sales"}\n```';
+      const completedView = await render(
+        <RichMessageBody
+          content={closedMarkdown}
+          isStreaming={false}
+          renderWidget={renderWidget}
+        />,
+      );
+
+      expect(
+        completedView.container.querySelector('[data-testid="prism-streaming-skeleton"]'),
+      ).toBeNull();
+      expect(
+        completedView.container.querySelector('[data-testid="chat-inline-prism-fence"]'),
+      ).toBeTruthy();
+      expect(
+        completedView.container.querySelector('[data-testid="rendered-prism-widget"]')?.textContent,
+      ).toBe('Sales');
+
+      completedView.unmount();
     });
   });
 });

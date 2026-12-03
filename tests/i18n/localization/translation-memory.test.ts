@@ -7,6 +7,7 @@ import {
   TranslationMemory,
 } from '../../../src/i18n/localization/translation-memory.js';
 import { ZavorthOnDemandTranslationService } from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
+import { SafetyTierManager } from '../../../src/i18n/localization/safety-tier-manager.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 
 function makeTempDir(prefix: string): string {
@@ -17,6 +18,7 @@ function makeService(options: {
   storageDir: string;
   tmDir?: string;
   translationMemory?: TranslationMemory;
+  safetyTierManager?: SafetyTierManager;
   calls: { count: number };
   response: unknown;
   prompts?: string[];
@@ -26,6 +28,7 @@ function makeService(options: {
     translationMemory:
       options.translationMemory ??
       (options.tmDir ? new TranslationMemory({ storageDir: options.tmDir }) : undefined),
+    safetyTierManager: options.safetyTierManager,
     jsonRepairService: new ZavorthJsonSchemaRepairService(),
     providerBridge: {
       async completePrompt(prompt: string) {
@@ -200,9 +203,17 @@ describe('ZavorthOnDemandTranslationService translation memory', () => {
     try {
       const batchCalls = { count: 0 };
       const prompts: string[] = [];
+      // Every registry locale now ships a builtin catalog, so Tier 2 is
+      // exercised with an injected manager that treats fr as catalog-less.
+      const memory = new TranslationMemory({ storageDir: tmDir });
+      const tierManager = new SafetyTierManager({
+        catalogBackedLocales: new Set(),
+        translationMemoryAvailable: (locale) => memory.hasEntries(locale),
+      });
       const batch = makeService({
         storageDir: freshStorage,
-        tmDir,
+        translationMemory: memory,
+        safetyTierManager: tierManager,
         calls: batchCalls,
         response: { 'a.three': 'Nova sequência' },
         prompts,
@@ -217,7 +228,7 @@ describe('ZavorthOnDemandTranslationService translation memory', () => {
       expect(prompts[0]).toContain('New string');
       expect(prompts[0]).not.toContain('Alpha {count}');
 
-      // Registry locales with memory coverage classify as Tier 2 (the Fase 2 probe activates).
+      // A declared locale without a catalog, covered by memory, classifies as Tier 2.
       const stats = batch.getTranslationConfidenceStats();
       expect(stats.fr?.tier).toBe(2);
       expect(stats.fr?.tmServed).toBe(1);

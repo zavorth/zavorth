@@ -115,9 +115,11 @@ export const ZavorthYamlSchema = z
         capabilityPolicy: z.string().default('owner_trusted'),
         language: z.string().default('en'),
         ttsVoice: z.string().default('en-US-BrianNeural'),
+        reasoningEffort: z.string().optional(),
       })
       .partial()
       .default({}),
+    reasoning: z.string().optional(),
     providers: z
       .object({
         default: z.string().default('auto'),

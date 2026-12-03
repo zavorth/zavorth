@@ -523,7 +523,7 @@ export const hi: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "स्नैपशॉट बनाने के लिए `zavorth backup create` चलाएँ।",
-      "channelsHint": "चैनल पेयर करने के लिए `zavorth channels <नाम> pair` चलाएँ।",
+      "channelsHint": "चैनल पेयर करने के लिए `zavorth channels <name> pair` चलाएँ।",
       "channelsStatus": "चैनल सूची नेटिव `zavorth channels` पथ से प्रदान की जाती है।",
       "chatHint": "टर्मिनल चैट सतह शुरू करने के लिए `zavorth chat` चलाएँ।",
       "chatStatus": "इंटरैक्टिव चैट सत्र एजेंट रनटाइम द्वारा शुरू किया जाता है।",
@@ -533,7 +533,7 @@ export const hi: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "दस्तावेज़ निर्माण docs सेवा द्वारा किया जाता है।",
       "doctorHint": "स्वास्थ्य, नेटवर्क और डेटाबेस जांच के लिए `zavorth doctor` चलाएँ।",
       "doctorStatus": "पूर्ण सिस्टम निदान नेटिव `zavorth doctor` पथ से प्रदान किया जाता है।",
-      "helpHint": "`zavorth <कमांड>` चलाएँ या चैट में / दबाएँ।",
+      "helpHint": "`zavorth <command>` चलाएँ या चैट में / दबाएँ।",
       "installHint": "ऐड-ऑन प्रबंधन के लिए `zavorth install plugins` या `zavorth install skills` चलाएँ।",
       "memoryHint": "मेमोरी खोज और निरीक्षण mnemos सेवा द्वारा किया जाता है।",
       "networkHint": "मेश नोड्स, सैटेलाइट और DNS यहाँ जांचे जाते हैं।",

@@ -8,6 +8,7 @@ import { SttBackendRegistry } from '../../channels/infrastructure/adapters/speec
 import { builtinSttProviderConfigs } from '../../channels/infrastructure/adapters/speech/stt/builtinSttProviderConfigs.js';
 import type { ISpeechTranscriptionAdapter } from '../../channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
 import type { SttTranscribeOutput } from '../../channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
+import { getVoicePreferenceService } from '../../channels/voice/VoicePreferenceService.js';
 import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 interface TranscriptionResult {
@@ -46,7 +47,7 @@ export class ZavorthSttTool extends BaseTool {
       },
       backend: {
         type: 'string',
-        description: "Backend STT: 'openai' (default), 'deepgram', 'gemini', 'azure', 'whisper.cpp', or any registered provider. Legacy aliases 'whisper' and 'local' still work.",
+        description: "Backend STT: 'whisper.cpp' (local default) or any registered provider from your voice policy (e.g. 'deepgram', 'gemini', 'azure', or installed STT packs). Legacy aliases 'whisper' and 'local' still work.",
       },
       language: {
         type: 'string',
@@ -89,12 +90,37 @@ export class ZavorthSttTool extends BaseTool {
    * here, and the catalog constant carries the narrower literal type. The
    * annotation keeps the field as wide as it was before the catalog existed.
    */
-  private defaultBackend: string = PROVIDER_IDS.openai;
+  private defaultBackend: string = 'whisper.cpp';
+  private readonly resolvePolicyStt: () => { ok: boolean; provider?: string | null };
 
-  constructor(options?: { storageDir?: string; registry?: SttBackendRegistry }) {
+  constructor(options?: {
+    storageDir?: string;
+    registry?: SttBackendRegistry;
+    resolvePolicyStt?: () => { ok: boolean; provider?: string | null };
+  }) {
     super();
     this.storageDir = options?.storageDir || path.join(process.cwd(), 'data', 'runtime', 'stt');
     this.registry = options?.registry || this.buildDefaultRegistry();
+    this.resolvePolicyStt =
+      options?.resolvePolicyStt || (() => getVoicePreferenceService().resolveStt());
+  }
+
+  private resolveTargetBackend(explicitBackend: unknown): string {
+    if (typeof explicitBackend === 'string' && explicitBackend.trim()) {
+      return this.resolveBackend(explicitBackend);
+    }
+    try {
+      const policy = this.resolvePolicyStt();
+      if (policy.ok && policy.provider) {
+        const mapped = this.resolveBackend(policy.provider);
+        if (this.registry.has(mapped)) {
+          return mapped;
+        }
+      }
+    } catch {
+      // Fall back to configured local-first default backend if voice policy is unavailable.
+    }
+    return this.defaultBackend;
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -150,7 +176,7 @@ export class ZavorthSttTool extends BaseTool {
       return `Error: format "${ext}" not supported. Use: ${supportedFormats.join(', ')}.`;
     }
 
-    const backend = this.resolveBackend(String(args.backend || this.defaultBackend));
+    const backend = this.resolveTargetBackend(args.backend);
     const language = typeof args.language === 'string' ? args.language : undefined;
     const model = typeof args.model === 'string' ? args.model : undefined;
     const wordTimestamps = args.word_timestamps === true;
@@ -208,7 +234,7 @@ export class ZavorthSttTool extends BaseTool {
       return `Error: audio file "${audioPath}" not found.`;
     }
 
-    const backend = this.resolveBackend(String(args.backend || this.defaultBackend));
+    const backend = this.resolveTargetBackend(args.backend);
 
     try {
       const result = await this.executeTranscription(resolvedPath, {

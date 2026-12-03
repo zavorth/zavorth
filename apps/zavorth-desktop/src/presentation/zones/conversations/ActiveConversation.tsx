@@ -34,6 +34,11 @@ export interface ActiveConversationProps {
   readonly onTogglePin?: (messageId: MessageId) => void;
   readonly onApprove?: (approvalId: string) => void;
   readonly onReject?: (approvalId: string) => void;
+  readonly onAnswerDecision?: (
+    decisionId: string,
+    answers: readonly { readonly questionId: string; readonly selectedOptionIds: readonly string[]; readonly writeInText?: string }[],
+    deny?: boolean,
+  ) => void;
   readonly onReconcile?: (approvalId: string, outcome: 'succeeded' | 'failed') => void;
   readonly onSent?: (result: ConversationServiceSendResult) => void;
 }
@@ -57,6 +62,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   onTogglePin,
   onApprove,
   onReject,
+  onAnswerDecision,
   onReconcile,
   onSent,
 }) => {
@@ -141,7 +147,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                   <span className="font-semibold text-zinc-100">{msg.author.id}</span>
                   <span
                     className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${
-                      isAgent ? 'bg-zv-accent-solid/20 text-zv-accent' : 'bg-zinc-800 text-zinc-300'
+                      isAgent ? 'bg-zv-accent-soft text-zv-accent' : 'bg-zinc-800 text-zinc-300'
                     }`}
                   >
                     {isAgent ? t('conversations.authorAgent') : t('conversations.authorHuman')}
@@ -174,6 +180,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
             busy={busyApprovalIds.has(approval.id)}
             onApprove={(id) => onApprove?.(id)}
             onReject={(id) => onReject?.(id)}
+            onAnswerDecision={onAnswerDecision}
             onReconcile={onReconcile}
           />
         ))}

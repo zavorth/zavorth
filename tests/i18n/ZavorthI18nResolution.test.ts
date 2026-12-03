@@ -80,7 +80,7 @@ describe('ZavorthI18nResolution', () => {
     }
   });
 
-  it('serves the real legacy translations for curated locales without patches', () => {
+  it('serves the real legacy translations for catalog-backed locales without patches', () => {
     const svc = new ZavorthI18nService();
     expect(svc.t('services.cards.title', { locale: 'pt-BR' })).toBe(LEGACY_PT_CARDS_TITLE);
     expect(svc.t('services.cards.title', { locale: 'en-US' })).toBe(LEGACY_EN_CARDS_TITLE);

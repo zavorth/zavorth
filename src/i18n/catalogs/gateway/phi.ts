@@ -198,7 +198,9 @@ export const gateway_phi: GatewayCatalogSection = {
     "cache": "Cache",
     "cacheShort": "Cache",
     "memory": "Memorya",
-    "skills": "Mga Kasanayan"
+    "skills": "Mga Kasanayan",
+    "endpoint": "Endpoint",
+    "expressive": "Expressive"
   },
   "themesPage": {
     "title": "Mga Tema",
@@ -1002,7 +1004,16 @@ export const gateway_phi: GatewayCatalogSection = {
     "auto": "Awtomatikong Combo",
     "autoDesc": "Self-healing smart routing pool (Na-optimize ang performance)",
     "lkgp": "LKGP Mode,",
-    "lkgpDesc": "Huling Kilalang Mabuting Provider (Mahuhulaan na katatagan),"
+    "lkgpDesc": "Huling Kilalang Mabuting Provider (Mahuhulaan na katatagan),",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Pinapanatili ang tuloy-tuloy na sesyon na may mga buod ng pagpapasa kapag umiikot ang mga account",
+    "contextRelayHandoffThreshold": "Hangganan ng Pagpapasa",
+    "contextRelayHandoffThresholdHelp": "Kapag umabot ang paggamit ng quota sa hangganang ito, ang ZavorthGateway ay lumilikha ng nakabalangkas na buod ng pagpapasa bago maubos ang aktibong account.",
+    "contextRelayMaxMessages": "Pinakamaraming Mensahe Para sa Buod",
+    "contextRelayMaxMessagesHelp": "Nililimitahan kung gaano karaming kamakailang kasaysayan ang ibinubuod sa buod ng relay.",
+    "contextRelaySummaryModel": "Modelo ng Buod",
+    "contextRelaySummaryModelHelp": "Opsyonal na modelo ng pag-override na ginagamit lamang sa pagbuo ng buod ng pagpapasa. Iwanang bakante upang muling gamitin ang aktibong modelo ng combo.",
+    "contextRelayProviderNote": "Ang Context Relay ay kasalukuyang lumilikha ng mga pagpapasa para sa pag-ikot ng Codex account. Ipares ito sa maraming account ng parehong provider para sa pinakamahusay na tuloy-tuloy na daloy."
   },
   "costs": {
     "title": "Mga gastos",
@@ -1088,8 +1099,8 @@ export const gateway_phi: GatewayCatalogSection = {
     "connectionFailed": "Nabigo ang koneksyon",
     "syncFailed": "Nabigong i-sync ang cloud data",
     "cloudflaredTitle": "Mabilisang Tunnel ng Cloudflare",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Gumawa ng Cloudflare Quick Tunnel para sa endpoint na ito.",
+    "cloudflaredUrlNotice": "Gumagawa ng pansamantalang Cloudflare Quick Tunnel. Nagbabago ang URL pagkatapos ng bawat restart.",
     "cloudflaredEnable": "Paganahin ang Tunnel",
     "cloudflaredInstallAndEnable": "I-install at Paganahin",
     "cloudflaredDisable": "Itigil ang Tunnel",
@@ -1102,8 +1113,8 @@ export const gateway_phi: GatewayCatalogSection = {
     "cloudflaredStarted": "Nagsimula ang lagusan ng Cloudflare",
     "cloudflaredStopped": "Cloudflare tunnels stopped",
     "cloudflaredRequestFailed": "Nabigong i-update ang Cloudflare tunnel",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "Pansamantala ang mga URL ng Quick Tunnel at magbabago pagkatapos ng bawat restart.",
+    "cloudflaredUnsupportedNote": "Hindi sinusuportahan ang platform na ito para sa mga managed install. Manu-manong i-install ang cloudflared o ituro ang CLOUDFLARED_BIN sa isang existing binary.",
     "cloudflaredIdleNote": "Gumawa ng pansamantalang Cloudflare Quick Tunnel para sa endpoint na ito.",
     "cloudflaredLastError": "Huling error: {error}",
     "providerModelsTitle": "{provider} — Mga modelo",
@@ -1140,7 +1151,9 @@ export const gateway_phi: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Ipadala ang mga kahilingan sa JSON-RPC sa `POST /a2a` gamit ang `message/send` o `message/stream`.",
     "a2aQuickStartStep3": "Subaybayan at kontrolin ang mga gawain gamit ang `tasks/get` at `tasks/cancel`.",
     "completionsLegacy": "Mga Pagkumpleto (Legacy),",
-    "completionsLegacyDesc": "Legacy OpenAI text completions — tumatanggap ng parehong prompt string at messages array format"
+    "completionsLegacyDesc": "Legacy OpenAI text completions — tumatanggap ng parehong prompt string at messages array format",
+    "musicGeneration": "Pagbuo ng Musika",
+    "musicDesc": "Bumuo ng musika at mga audio track sa pamamagitan ng ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proxy ng Endpoint",
@@ -1198,10 +1211,10 @@ export const gateway_phi: GatewayCatalogSection = {
     "profileConservative": "konserbatibo",
     "applyProfile": "Ilapat ang profile",
     "resetCircuitBreakers": "I-reset ang mga circuit breaker",
-    "resetCircuitBreakersHelp": "Clear current breaker state and failures counters for providers.",
+    "resetCircuitBreakersHelp": "I-reset ang kasalukuyang estado ng breaker at mga counter ng pagkabigo para sa mga provider.",
     "resetAllBreakers": "I-reset ang lahat ng mga breaker",
     "toolsAndScopes": "Mga tool at saklaw",
-    "tableTool": "Tool",
+    "tableTool": "Kasangkapan",
     "tableScopes": "Mga Saklaw",
     "tablePhase": "Yugto",
     "tableAudit": "Pag-audit",
@@ -1315,7 +1328,7 @@ export const gateway_phi: GatewayCatalogSection = {
     "hitsMisses": "Mga Hit / Miss",
     "signatureCache": "Cache ng Lagda",
     "signatureDefaults": "Mga Default",
-    "signatureTool": "Tool",
+    "signatureTool": "Kasangkapan",
     "signatureFamily": "Pamilya",
     "signatureSession": "Sesyon",
     "recovering": "Nagpapagaling",
@@ -1595,9 +1608,9 @@ export const gateway_phi: GatewayCatalogSection = {
     "importingModelsProgress": "Ini-import ang {current} ng {total} na mga modelo...",
     "foundModelsStartingImport": "Nakakita ng {count} na mga modelo. Sinisimulan ang pag-import...",
     "importingModelById": "Ini-import ang {modelId}...",
-    "importSuccessCount": "Matagumpay na na-import ang {count, plural, one {# model} other {# models}}!",
+    "importSuccessCount": "Matagumpay na na-import ang {count, plural, one {# modelo} other {# mga modelo}}!",
     "noNewModelsAddedExisting": "Walang mga bagong modelo ang naidagdag (lahat ay mayroon na).",
-    "importDoneCount": "✓ Tapos na! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ Tapos na! {count, plural, one {# modelo ang na-import.} other {# mga modelo ang na-import.}}",
     "unexpectedErrorOccurred": "May naganap na hindi inaasahang error",
     "connectionCountLabel": "{count, plural, one {# koneksyon} other {# na koneksyon}}",
     "messagesPath": "mga mensahe",
@@ -1742,7 +1755,16 @@ export const gateway_phi: GatewayCatalogSection = {
     "close": "Isara",
     "statusDeactivated": "Na-deactivate (Manual)",
     "statusBanned": "Pinagbawalan / Paglabag sa Sandbox",
-    "statusCreditsExhausted": "Hindi Sapat na Balanse / Quota Exhausted"
+    "statusCreditsExhausted": "Hindi Sapat na Balanse / Quota Exhausted",
+    "repairEnv": "Ayusin ang env",
+    "repairEnvWorking": "Inaayos...",
+    "repairEnvHint": "Ibalik ang mga nawawalang default ng OAuth sa .env nang hindi pinapatungan ang mga kasalukuyang halaga.",
+    "repairEnvSuccess": "Naibalik ang mga default ng OAuth",
+    "repairEnvFailed": "Nabigong ayusin ang .env",
+    "selectAllModels": "Piliin lahat",
+    "deselectAllModels": "Alisin sa pagkakapili ang lahat",
+    "modelsActiveCount": "aktibo ang {active}/{total}",
+    "noModelsMatch": "Walang modelong tumutugma sa \"{filter}\""
   },
   "settings": {
     "title": "Mga setting",
@@ -1835,8 +1857,8 @@ export const gateway_phi: GatewayCatalogSection = {
     "themeDark": "Madilim",
     "themeSystem": "Sistema",
     "sidebarVisibility": "Itago ang mga item sa sidebar",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Itago ang anumang navigation entry sa sidebar upang bawasan ang visual clutter nang hindi pinapatay ang anumang feature",
+    "sidebarVisibilityHint": "Awtomatikong naitatago ang anumang seksyon ng sidebar kapag nakatago ang lahat ng entry nito",
     "hideHealthLogs": "Itago ang Health Check Logs",
     "hideHealthLogsDesc": "Kapag NAKA-ON, sugpuin ang mga mensahe ng [HealthCheck] sa server console",
     "themeAccent": "Kulay ng tema",
@@ -2236,7 +2258,13 @@ export const gateway_phi: GatewayCatalogSection = {
     "lkgpDesc": "Huling Kilalang Mabuting Provider (Predictable resilience)",
     "maintenance": "Pagpapanatili",
     "purgeExpiredLogs": "Linisin ang mga Nag-expire na Log",
-    "purgeLogsFailed": "Nabigong i-purge logs"
+    "purgeLogsFailed": "Nabigong i-purge logs",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Pagruruta na istilong priyoridad na may awtomatikong pagpapasa ng konteksto kapag nagaganap ang pag-ikot ng account",
+    "contextRelayHandoffThreshold": "Hangganan ng Pagpapasa",
+    "contextRelayMaxMessages": "Pinakamaraming Mensahe Para sa Buod",
+    "contextRelaySummaryModel": "Modelo ng Buod",
+    "contextRelayProviderNote": "Ang Context Relay ay kasalukuyang lumilikha ng mga pagpapasa para sa mga Codex account at ginagamit ang mga halagang ito bilang mga pandaigdigang default para sa mga bago o hindi pa na-configure na combo."
   },
   "translator": {
     "title": "Tagasalin",
@@ -2662,7 +2690,11 @@ export const gateway_phi: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Naghihintay ng awtorisasyon sa OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Naghihintay ng awtorisasyon sa ZavorthBridge...",
     "waitingForQoderAuthorization": "Naghihintay ng awtorisasyon ng Qoder...",
-    "exchangingCodeForTokens": "Pagpapalit ng code para sa mga token..."
+    "exchangingCodeForTokens": "Pagpapalit ng code para sa mga token...",
+    "nodeIncompatibleTitle": "Hindi Tugmang Bersyon ng Node.js",
+    "nodeIncompatibleDesc": "Pinapatakbo mo ang Node.js {version}, na hindi tugma sa Zavorth. Ang katutubong SQLite module (better-sqlite3) ay nangangailangan ng Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Ayusin: i-install ang Node.js 22 LTS",
+    "nodeIncompatibleHint": "Ang Zavorth ay nangangailangan ng Node.js >=18 at <24. Inirerekomenda ang Node 22 LTS para sa katatagan."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -2958,7 +2990,7 @@ export const gateway_phi: GatewayCatalogSection = {
     "setupGuideTitle": "Gabay sa pag-setup,",
     "openCliTools": "Buksan ang CLI Tools",
     "setupGuideDetectCliTitle": "I-detect ang mga naka-install na CLI",
-    "setupGuideDetectCliDesc": "Click Refresh after installing or update a CLI so ZavorthGateway can rescan binaries and versions.",
+    "setupGuideDetectCliDesc": "I-click ang Refresh pagkatapos mag-install o mag-update ng CLI upang ma-scan muli ng ZavorthGateway ang mga binary at bersyon.",
     "setupGuideCustomAgentTitle": "Magrehistro ng custom na binary",
     "setupGuideCustomAgentDesc": "Gumamit ng Add Custom Agent kapag wala ang iyong CLI sa built-in na listahan. Magbigay ng binary name at version command.",
     "setupGuideCommandMissingTitle": "Ayusin ang 'command not found'",
@@ -3153,5 +3185,64 @@ export const gateway_phi: GatewayCatalogSection = {
     "timeoutDesc": "Maximum na oras ng paghihintay para sa pagtugon",
     "networkAccess": "Access sa Network",
     "networkAccessDesc": "Pahintulutan ang mga kahilingan sa papalabas na network"
+  },
+  "studio": {
+    "title": "Interactive Canvas Workspace",
+    "designMode": {
+      "draft": "Draft",
+      "review": "Suriin",
+      "publish": "I-publish"
+    },
+    "tabs": {
+      "editor": "Code Editor",
+      "markdown": "Live Markdown",
+      "diff": "Diff Viewer",
+      "nodemap": "2D Node Map",
+      "artifacts": "Mga Artifact",
+      "logs": "Mga Log",
+      "variants": "Mga Variant (3-Up)",
+      "tokens": "Design Tokens",
+      "inspector": "Inspector",
+      "critique": "UI Critique & A11y"
+    },
+    "viewModes": {
+      "split": "Split View",
+      "full": "Full Screen",
+      "variants3up": "Mga 3-Up na variant",
+      "collapsed": "Nakatiklop"
+    },
+    "variants": {
+      "selectActive": "Piliin bilang Aktibo",
+      "active": "Aktibo",
+      "round": "Ikutan",
+      "tokens": "Tokens",
+      "cost": "Halaga"
+    },
+    "tokens": {
+      "title": "Design System Tokens",
+      "copyCss": "Kopyahin ang CSS Variables",
+      "colors": "Mga Kulay",
+      "typography": "Tipograpiya",
+      "spacing": "Spacing Scale",
+      "radii": "Border Radii",
+      "shadows": "Mga Anino ng Elevation"
+    },
+    "inspector": {
+      "title": "DOM Tagasuri ng Elemento",
+      "activeElement": "Aktibong Elemento",
+      "selector": "Tagapili",
+      "stableId": "Matatag na Angkla",
+      "geometry": "Geometriya",
+      "directEdit": "Zero LLM na mga token ang ginamit para sa manu-manong pag-istilo"
+    },
+    "critique": {
+      "title": "Kritika sa UI at Pamamahala ng Kalidad",
+      "score": "Marka ng A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Auto-Fix A11y (0 na token)",
+      "autoFixSuccess": "Ang mga deterministikong ayos sa matematika ay inilapat nang walang mga token ng LLM",
+      "issues": "Mga Natukoy na Isyu",
+      "checklist": "Listahan ng mga Kailangan para sa Accessibility"
+    }
   }
 };

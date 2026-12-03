@@ -14,6 +14,7 @@ import {
   hudModeStore,
   rightRailOpenStore,
   sidebarOpenStore,
+  toggleRightRail,
 } from '@/core/shell/LayoutBus';
 
 const NO_DRAG_STYLE: React.CSSProperties = {
@@ -119,7 +120,7 @@ export const Titlebar: React.FC = () => {
         <button
           type="button"
           data-testid="titlebar-toggle-right-rail"
-          onClick={() => handleAction('view.toggleRightSidebar')}
+          onClick={() => toggleRightRail()}
           className={`p-1.5 rounded transition-colors ${
             isRightRailOpen
               ? 'text-[var(--zv-alias-text-primary)] bg-[var(--zv-alias-surface-selected)]'

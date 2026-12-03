@@ -19,6 +19,10 @@ import { resolveGlobalSingleton } from "../../shared/global-singleton.js";
 import { isDeeplyFrozenPlainData } from "../../shared/immutable-data.js";
 import { log } from "./logger.js";
 import {
+  buildProviderPromptCompositionObservation,
+  type ProviderPromptCompositionObservation,
+} from "./run/system-prompt-lineage.js";
+import {
   fingerprintMessage,
   messageFingerprints,
   type PromptHistoryFingerprint,
@@ -138,6 +142,7 @@ async function recordProviderPrompt(params: {
   signal?: AbortSignal;
   effectiveContextTokenBudget: number;
   encode?: boolean;
+  onPromptPrepared?: (observation: ProviderPromptCompositionObservation) => void;
 }) {
   const scope = stableStringify({
     provider: params.model.provider,
@@ -183,6 +188,15 @@ async function recordProviderPrompt(params: {
     );
   }
   params.state.lastAttempt = snapshot;
+  // One preparation publishes one coherent observation: an encoded request
+  // carries the payload and the wire identity in the same notification, so a
+  // consumer never observes a half-updated provider boundary.
+  params.onPromptPrepared?.(
+    buildProviderPromptCompositionObservation(payload, {
+      encode: params.encode === true,
+      generatedAt: Date.now(),
+    }),
+  );
   return payload.encoded;
 }
 
@@ -202,6 +216,7 @@ export function wrapStreamFnWithProviderPromptState(params: {
   state: ProviderPromptState;
   effectiveContextTokenBudget: number;
   recordEvent?: (type: string, data?: Record<string, unknown>) => void;
+  onPromptPrepared?: (observation: ProviderPromptCompositionObservation) => void;
 }): StreamFn {
   return async (model, context, options) => {
     params.state.lastAttempt = undefined; // Custom transports must not leave a stale candidate.
@@ -222,6 +237,7 @@ export function wrapStreamFnWithProviderPromptState(params: {
           payload: finalPayload,
           signal: options?.signal,
           effectiveContextTokenBudget: params.effectiveContextTokenBudget,
+          onPromptPrepared: params.onPromptPrepared,
         });
         return finalPayload;
       },
@@ -266,6 +282,7 @@ export function wrapStreamFnWithProviderPromptState(params: {
         signal: options?.signal,
         effectiveContextTokenBudget: params.effectiveContextTokenBudget,
         encode: true,
+        onPromptPrepared: params.onPromptPrepared,
       });
       const wire = params.state.lastAttempt?.wire;
       if (wire) {

@@ -22,6 +22,11 @@ import { getAppLogLevel } from "../../lib/logEnv";
 
 const isDev = process.env.NODE_ENV !== "production";
 const isTest = process.env.NODE_ENV === "test" || !!process.env.JEST_WORKER_ID;
+// A bundled CLI has no node_modules tree for pino's worker-thread transport
+// targets, so file logging must use the synchronous stream destination.
+const isStandaloneBundle =
+  process.env.ZAVORTH_STANDALONE === "1" ||
+  /(?:^|[\\/])zavorth-bundle\.cjs$/i.test(process.argv[1] || "");
 
 const baseConfig: pino.LoggerOptions = {
   level: getAppLogLevel(isDev ? "debug" : "info"),
@@ -65,6 +70,26 @@ function buildLogger(): { logger: pino.Logger; shutdown: () => Promise<void> } {
 
       // Resolve to absolute path for pino worker threads
       const absLogPath = resolve(logConfig.logFilePath);
+
+      if (isStandaloneBundle) {
+        // Standalone bundles cannot resolve pino/file or pino-pretty in a
+        // worker thread. Write JSON to stdout and the file synchronously.
+        const fileDestination = pino.destination({ dest: absLogPath, mkdir: true, sync: true });
+        const logger = pino(
+          baseConfig,
+          pino.multistream([
+            { stream: process.stdout, level: logLevel as pino.Level },
+            { stream: fileDestination, level: logLevel as pino.Level },
+          ]),
+        );
+        return {
+          logger,
+          shutdown: () => new Promise<void>((resolveShutdown) => {
+            fileDestination.flush?.();
+            setImmediate(resolveShutdown);
+          }),
+        };
+      }
 
       if (isDev) {
         // Dev: pino-pretty → stderr (stdout is reserved for command payloads), JSON → file

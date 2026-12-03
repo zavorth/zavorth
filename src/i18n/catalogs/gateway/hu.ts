@@ -198,7 +198,9 @@ export const gateway_hu: GatewayCatalogSection = {
     "cache": "Gyorsítótár",
     "cacheShort": "Gyorstár",
     "memory": "Memória",
-    "skills": "Képességek"
+    "skills": "Képességek",
+    "endpoint": "Végpont",
+    "expressive": "Kifejező"
   },
   "themesPage": {
     "title": "Témák",
@@ -383,7 +385,7 @@ export const gateway_hu: GatewayCatalogSection = {
     "unknownProvider": "ismeretlen",
     "copyMaskedKey": "Maszkolt kulcs másolása",
     "keyOnlyAvailableAtCreation": "A teljes kulcs csak a létrehozáskor érhető el – másolja ki a kulcs első létrehozásakor",
-    "modelsCount": "{count, plural, one {# model} other {# model}}",
+    "modelsCount": "{count, plural, one {# modell} other {# modell}}",
     "lastUsedOn": "Utolsó: {date}",
     "editPermissions": "Engedélyek szerkesztése",
     "deleteKey": "Kulcs törlése",
@@ -1002,7 +1004,16 @@ export const gateway_hu: GatewayCatalogSection = {
     "auto": "Automatikus kombináció",
     "autoDesc": "Öngyógyító intelligens útválasztási medence (teljesítményoptimalizált)",
     "lkgp": "LKGP mód",
-    "lkgpDesc": "Utolsó ismert jó szolgáltató (kiszámítható rugalmasság)"
+    "lkgpDesc": "Utolsó ismert jó szolgáltató (kiszámítható rugalmasság)",
+    "contextRelay": "Környezetovábbítás",
+    "contextRelayDesc": "Megőrzi a munkamenet folytonosságát átadási összefoglalókkal a fiókok váltásakor",
+    "contextRelayHandoffThreshold": "Átadási küszöbérték",
+    "contextRelayHandoffThresholdHelp": "Amikor a kvótahasználat eléri ezt a küszöbértéket, a ZavorthGateway strukturált átadási összefoglalót generál, mielőtt az aktív fiók kimerülne.",
+    "contextRelayMaxMessages": "Max. üzenetek az összefoglalóhoz",
+    "contextRelayMaxMessagesHelp": "Korlátozza, hogy a legutóbbi előzményekből mennyi sűrűsödjön be az továbbítási összefoglalóba.",
+    "contextRelaySummaryModel": "Összefoglaló modell",
+    "contextRelaySummaryModelHelp": "Opcionális felülbírálási modell, amelyet csak az átadási összefoglaló generálásához használ a rendszer. Hagyja üresen az aktív kombó modell újrafelhasználásához.",
+    "contextRelayProviderNote": "A Környezetovábbítás jelenleg átadásokat generál a Codex fiókváltásokhoz. A legjobb folytonosság érdekében párosítsa ugyanazon szolgáltató több fiókjával."
   },
   "costs": {
     "title": "Költségek",
@@ -1088,8 +1099,8 @@ export const gateway_hu: GatewayCatalogSection = {
     "connectionFailed": "A csatlakozás sikertelen",
     "syncFailed": "Nem sikerült szinkronizálni a felhőadatokat",
     "cloudflaredTitle": "Cloudflare gyorsalagút",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "Hozzon létre Cloudflare Quick Tunnelt ehhez a végponthoz.",
+    "cloudflaredUrlNotice": "Ideiglenes Cloudflare Quick Tunnelt hoz létre. Az URL minden újraindítás után megváltozik.",
     "cloudflaredEnable": "Alagút engedélyezése",
     "cloudflaredInstallAndEnable": "Telepítés és engedélyezés",
     "cloudflaredDisable": "Állítsa meg alagút",
@@ -1102,8 +1113,8 @@ export const gateway_hu: GatewayCatalogSection = {
     "cloudflaredStarted": "Elindult a Cloudflare alagút",
     "cloudflaredStopped": "A Cloudflare alagút leállt",
     "cloudflaredRequestFailed": "A Cloudflare alagút frissítése nem sikerült",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "A Quick Tunnel URL-ek ideiglenesek, és minden újraindítás után megváltoznak.",
+    "cloudflaredUnsupportedNote": "Ez a platform nem támogatott felügyelt telepítéshez. Telepítse kézzel a cloudflaredet, vagy irányítsa a CLOUDFLARED_BIN-t egy meglévő binárisra.",
     "cloudflaredIdleNote": "Hozzon létre egy ideiglenes Cloudflare gyorsalagutat ehhez a végponthoz.",
     "cloudflaredLastError": "Utolsó hiba: {error}",
     "providerModelsTitle": "{provider} – Modellek",
@@ -1112,7 +1123,7 @@ export const gateway_hu: GatewayCatalogSection = {
     "embedding": "Beágyazás",
     "image": "Kép",
     "custom": "szokás",
-    "modelsCount": "{count, plural, one {# model} other {# model}}",
+    "modelsCount": "{count, plural, one {# modell} other {# modell}}",
     "sectionTitle": "Integrációs felület",
     "sectionDescription": "OpenAI-kompatibilis API-k és működési protokoll-végpontok",
     "tabApis": "OpenAI-kompatibilis API-k",
@@ -1140,7 +1151,9 @@ export const gateway_hu: GatewayCatalogSection = {
     "a2aQuickStartStep2": "JSON-RPC kérések küldése a \"POST /a2a\" címre az \"üzenet/küldés\" vagy az \"üzenet/folyam\" használatával.",
     "a2aQuickStartStep3": "Kövesse nyomon és vezérelje a feladatokat a `tasks/get` és `tasks/cancel` használatával.",
     "completionsLegacy": "Befejezések (örökölt)",
-    "completionsLegacyDesc": "Régi OpenAI-szövegkiegészítések – elfogadja mind a prompt karakterlánc, mind az üzenettömb formátumát"
+    "completionsLegacyDesc": "Régi OpenAI-szövegkiegészítések – elfogadja mind a prompt karakterlánc, mind az üzenettömb formátumát",
+    "musicGeneration": "Zenealkotás",
+    "musicDesc": "Zene és hangtávok generálása a ComfyUI-on keresztül (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Végpont proxy",
@@ -1595,9 +1608,9 @@ export const gateway_hu: GatewayCatalogSection = {
     "importingModelsProgress": "{current}/{total} modell importálása...",
     "foundModelsStartingImport": "{count} modellt találtunk. Importálás indítása...",
     "importingModelById": "{modelId} importálása...",
-    "importSuccessCount": "{count, plural, one {# model} other {# models}} sikeresen importálva!",
+    "importSuccessCount": "{count, plural, one {# modell} other {# modell}} sikeresen importálva!",
     "noNewModelsAddedExisting": "Nem adtak hozzá új modelleket (már mindegyik létezik).",
-    "importDoneCount": "✓ Kész! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ Kész! {count, plural, one {# modell importálva.} other {# modell importálva.}}",
     "unexpectedErrorOccurred": "Váratlan hiba történt",
     "connectionCountLabel": "{count, plural, one {# kapcsolat} other {# kapcsolat}}",
     "messagesPath": "üzeneteket",
@@ -1742,7 +1755,16 @@ export const gateway_hu: GatewayCatalogSection = {
     "close": "Bezárás",
     "statusDeactivated": "Deaktiválva (kézi)",
     "statusBanned": "Tiltott / Sandbox megsértése",
-    "statusCreditsExhausted": "Elégtelen egyenleg/kvóta kimerült"
+    "statusCreditsExhausted": "Elégtelen egyenleg/kvóta kimerült",
+    "repairEnv": "Környezet javítása",
+    "repairEnvWorking": "Javítás...",
+    "repairEnvHint": "Hiányzó OAuth alapértelmezések visszaállítása a .env fájlba a meglévő értékek felülírása nélkül.",
+    "repairEnvSuccess": "OAuth alapértelmezések visszaállítva",
+    "repairEnvFailed": "A .env javítása sikertelen",
+    "selectAllModels": "Összes kijelölése",
+    "deselectAllModels": "Kijelölés törlése",
+    "modelsActiveCount": "{active}/{total} aktív",
+    "noModelsMatch": "Nincs a „{filter}” mintának megfelelő modell"
   },
   "settings": {
     "title": "Beállítások elemre",
@@ -1835,8 +1857,8 @@ export const gateway_hu: GatewayCatalogSection = {
     "themeDark": "Sötét",
     "themeSystem": "Rendszer",
     "sidebarVisibility": "Az oldalsáv elemeinek elrejtése",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "Rejtsen el bármely oldalsáv-navigációs elemet a vizuális zsúfoltság csökkentéséhez a funkciók letiltása nélkül",
+    "sidebarVisibilityHint": "Az oldalsáv bármely szakasza automatikusan elrejtésre kerül, ha minden eleme rejtett",
     "hideHealthLogs": "Állapotellenőrzési naplók elrejtése",
     "hideHealthLogsDesc": "Ha BE van kapcsolva, tiltsa le a [HealthCheck] üzeneteket a kiszolgálókonzolon",
     "themeAccent": "Téma színe",
@@ -2236,7 +2258,13 @@ export const gateway_hu: GatewayCatalogSection = {
     "lkgpDesc": "Utolsó ismert jó szolgáltató (kiszámítható rugalmasság)",
     "maintenance": "Karbantartás",
     "purgeExpiredLogs": "Lejárt naplók törlése",
-    "purgeLogsFailed": "Nem sikerült törölni a naplókat"
+    "purgeLogsFailed": "Nem sikerült törölni a naplókat",
+    "contextRelay": "Környezetovábbítás",
+    "contextRelayDesc": "Prioritás alapú útválasztás automatikus környezetátadással a fiókváltáskor",
+    "contextRelayHandoffThreshold": "Átadási küszöbérték",
+    "contextRelayMaxMessages": "Max. üzenetek az összefoglalóhoz",
+    "contextRelaySummaryModel": "Összefoglaló modell",
+    "contextRelayProviderNote": "A Környezetovábbítás jelenleg átadásokat generál a Codex fiókokhoz, és ezeket az értékeket globális alapértelmezésként használja az új vagy nem konfigurált kombókhoz."
   },
   "translator": {
     "title": "Fordító",
@@ -2460,7 +2488,7 @@ export const gateway_hu: GatewayCatalogSection = {
     "modelsUnderTest": "Teszt alatt lévő modellek",
     "searchSuitesPlaceholder": "Lakosztályok keresése...",
     "passSuffix": "sikeres",
-    "casesCount": "{count, plural, one {# case} other {# case}}",
+    "casesCount": "{count, plural, one {# eset} other {# eset}}",
     "runEval": "Fuss Eval",
     "runningProgress": "{current}/{total} fut...",
     "passRate": "áthaladási arány",
@@ -2662,7 +2690,11 @@ export const gateway_hu: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Várakozás az OpenAI engedélyezésére...",
     "waitingForZavorthBridgeAuthorization": "Várakozás a ZavorthBridge engedélyezésére...",
     "waitingForQoderAuthorization": "Várakozás az Qoder engedélyezésére...",
-    "exchangingCodeForTokens": "Kód cseréje tokenre..."
+    "exchangingCodeForTokens": "Kód cseréje tokenre...",
+    "nodeIncompatibleTitle": "Nem kompatibilis Node.js verzió",
+    "nodeIncompatibleDesc": "Ön a Node.js {version} verzióját futtatja, amely nem kompatibilis ezzel: Zavorth. A natív SQLite modul (better-sqlite3) a Node.js 18-22 LTS verzióját igényli.",
+    "nodeIncompatibleFixLabel": "Hibaelhárítás: Node.js 22 telepítése LTS",
+    "nodeIncompatibleHint": "A(z) Zavorth Node.js >=18 és <24 verziót igényel. A stabilitás érdekében a Node 22 LTS ajánlott."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3154,14 +3186,63 @@ export const gateway_hu: GatewayCatalogSection = {
     "networkAccess": "Hálózati hozzáférés",
     "networkAccessDesc": "Kimenő hálózati kérések engedélyezése"
   },
-  "connections": {
-    "noActiveConnections": "Nem található aktív kapcsolat.\n\n• Integráció csatlakoztatása: `/connect <target>`\n• Elérhető katalógus megtekintése: `/connections catalogue`",
-    "usageConnect": "**Connect Command Usage:**\n`/connect <target> [hitelesítési adatok]```/**n•gib.\n\n•gib. `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nHasználja a `/connections catalogue` az összes elérhető célpont megtekintéséhez.",
-    "usageDisconnect": "Használat: `/disconnect <target>`\nPélda: `/disconnect stripe`",
-    "catalogConnectHint": "Bármely cél csatlakoztatásához írja be: `/connect <target>`",
-    "disconnectServiceHint": "• Szolgáltatás leválasztása: `/disconnect <target>`"
-  },
-  "app": {
-    "title": "Zavorth asztali számítógép"
+  "studio": {
+    "title": "Interaktív vászon munkaterület",
+    "designMode": {
+      "draft": "Vázlat",
+      "review": "Átnézés",
+      "publish": "Közzététel"
+    },
+    "tabs": {
+      "editor": "Kódszerkesztő",
+      "markdown": "Élő Markdown",
+      "diff": "Különbségmegjelenítő",
+      "nodemap": "2D csomóponttérkép",
+      "artifacts": "Artefaktumok",
+      "logs": "Naplók",
+      "variants": "Változatok (3-as)",
+      "tokens": "Design tokenek",
+      "inspector": "Vizsgáló",
+      "critique": "UI kritika és A11y"
+    },
+    "viewModes": {
+      "split": "Osztott nézet",
+      "full": "Teljes képernyő",
+      "variants3up": "3-as változatok",
+      "collapsed": "Összecsukva"
+    },
+    "variants": {
+      "selectActive": "Kijelölés aktívként",
+      "active": "Aktív",
+      "round": "Kör",
+      "tokens": "tokenek",
+      "cost": "Költség"
+    },
+    "tokens": {
+      "title": "Designrendszer tokenek",
+      "copyCss": "CSS változók másolása",
+      "colors": "Színek",
+      "typography": "Tipográfia",
+      "spacing": "Térközelezési skála",
+      "radii": "Szegélysugarak",
+      "shadows": "Magassági árnyékok"
+    },
+    "inspector": {
+      "title": "DOM elemelemző",
+      "activeElement": "Aktív elem",
+      "selector": "Kiválasztó",
+      "stableId": "Stabil rögzítés",
+      "geometry": "Geometria",
+      "directEdit": "A manuális stílusozás nem használ LLM-tokeneket"
+    },
+    "critique": {
+      "title": "UI Kritika és Minőségirányítás",
+      "score": "A11y Pontszám",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Automatikus A11y javítás (0 token)",
+      "autoFixSuccess": "Determinisztikus matematikai javítások LLM-tokenek nélkül alkalmazva",
+      "issues": "Észlelt problémák",
+      "checklist": "Akadálymentesítési ellenőrzőlista"
+    }
   }
 };

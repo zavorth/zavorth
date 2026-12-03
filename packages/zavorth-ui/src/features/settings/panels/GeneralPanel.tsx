@@ -164,10 +164,6 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
 
       {/* 1. LANGUAGE & REGION */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">
-          {t('settings.general.languageTitle')}
-        </h3>
-
         <div className="zv-settings__row zv-settings__row--stacked">
           <div className="zv-settings__row-main">
             <div className="zv-settings__row-info">
@@ -272,9 +268,10 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
         </div>
       </div>
 
-      {/* 2. STARTUP & SESSION RECOVERY */}
+      {/* 2. APPLICATION BEHAVIOR & PREFERENCES */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">STARTUP & SESSION</h3>
+        <h3 className="zv-settings__section-title">{t('settings.general.behaviorTitle')}</h3>
+        <p className="zv-settings__section-desc">{t('settings.general.behaviorDescription')}</p>
 
         {/* Row 1: Resume Last Session */}
         <div className="zv-settings__row">
@@ -293,13 +290,8 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
             <span className="zv-settings__switch-slider" />
           </label>
         </div>
-      </div>
 
-      {/* 3. COMPOSER & EDITOR */}
-      <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">COMPOSER & EDITOR</h3>
-
-        {/* Row 1: Inline Autocomplete */}
+        {/* Row 2: Inline Autocomplete */}
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">
             <span className="zv-settings__row-title">{t('settings.general.inlineAutocompleteTitle')}</span>
@@ -317,7 +309,7 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
           </label>
         </div>
 
-        {/* Row 2: Double-Click Live Text Edit */}
+        {/* Row 3: Double-Click Live Text Edit */}
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">
             <span className="zv-settings__row-title">{t('settings.general.doubleClickEditTitle')}</span>

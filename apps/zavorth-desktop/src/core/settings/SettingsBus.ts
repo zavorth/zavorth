@@ -19,6 +19,7 @@ export * from './ScopedSettingsStore';
 export type DesktopSettingsTabId =
   | SettingsTabId
   | 'providers'
+  | 'instructions'
   | 'shortcuts'
   | 'haptics'
   | 'model'
@@ -36,6 +37,7 @@ export type DesktopSettingsTabId =
   | 'local-models'
   | 'execution'
   | 'usage'
+  | 'artifacts'
   | 'toolset'
   | 'connections'
   | 'pet'
@@ -56,6 +58,7 @@ export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'notifications',
   'sessions',
   'providers',
+  'instructions',
   'vault',
   'shortcuts',
   'haptics',
@@ -64,6 +67,7 @@ export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'local-models',
   'execution',
   'usage',
+  'artifacts',
   'toolset',
   'connections',
   'pet',
@@ -140,6 +144,12 @@ export const SETTINGS_PANELS_METADATA: readonly SettingsPanelSearchMeta[] = [
     ],
   },
   {
+    id: 'instructions',
+    titleKey: 'instructions.tabTitle',
+    searchText: 'System instructions, custom prompts, and compiled workspace rules.',
+    keywords: ['instructions', 'prompt', 'system', 'rules', 'guidelines'],
+  },
+  {
     id: 'shortcuts',
     titleKey: 'settings.tab.shortcuts',
     searchText: 'Keyboard shortcuts, command bindings, hotkey customization, and conflict resolution.',
@@ -204,6 +214,7 @@ export const SETTINGS_PANELS_METADATA: readonly SettingsPanelSearchMeta[] = [
   { id: 'local-models', titleKey: 'settings.panel.local-models.title', searchText: 'Local inference runtime endpoints.', keywords: ['local', 'ollama', 'llama'] },
   { id: 'execution', titleKey: 'settings.panel.execution.title', searchText: 'Isolation mode and persistent shell.', keywords: ['execution', 'sandbox', 'docker', 'shell'] },
   { id: 'usage', titleKey: 'settings.panel.usage.title', searchText: 'Session token telemetry and cost alert threshold.', keywords: ['usage', 'tokens', 'cost', 'activity'] },
+  { id: 'artifacts', titleKey: 'blocoC.artifacts.title', searchText: 'Artifacts library, generated files, images, and session deliverables.', keywords: ['artifacts', 'library', 'files', 'images', 'links'] },
   { id: 'toolset', titleKey: 'settings.panel.toolset.title', searchText: 'Tool execution policies, auto-approval, and schema limits.', keywords: ['toolset', 'tools', 'mcp', 'permissions'] },
   { id: 'connections', titleKey: 'settings.panel.connections.title', searchText: 'External webhooks, channels, and registered gateway endpoints.', keywords: ['connections', 'webhooks', 'registry', 'channels'] },
   { id: 'pet', titleKey: 'settings.panel.pet.title', searchText: 'Sentinel companion visibility, mood, and greeting.', keywords: ['pet', 'companion', 'mascot', 'sentinel'] },

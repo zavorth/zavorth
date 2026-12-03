@@ -174,7 +174,7 @@ export type UnifiedOnboardingMissionTemplateItem = ZavorthGuidedMissionTemplate;
 
 export interface UnifiedOnboardingLocaleRegistrySummary {
   supported: SupportedLocale[];
-  curated: SupportedLocale[];
+  catalogBacked: SupportedLocale[];
   rtl: SupportedLocale[];
   endonyms: Record<SupportedLocale, string>;
 }

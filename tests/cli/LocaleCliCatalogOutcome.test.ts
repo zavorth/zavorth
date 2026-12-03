@@ -54,12 +54,12 @@ describe('locale add evidence-based outcome classification', () => {
         changedCacheFiles: 0,
         preExistingCacheFiles: 0,
         providerCalls: 0,
-        curatedLocale: false,
+        catalogBackedLocale: false,
       }),
     ).toEqual({ kind: 'untranslated-fallback' });
   });
 
-  it('classifies a curated locale served without AI as curated-served', () => {
+  it('classifies a catalog-backed locale served without AI as catalog-served', () => {
     expect(
       classifyCatalogGenerationOutcome({
         totalLeaves: 10,
@@ -67,9 +67,9 @@ describe('locale add evidence-based outcome classification', () => {
         changedCacheFiles: 0,
         preExistingCacheFiles: 0,
         providerCalls: 0,
-        curatedLocale: true,
+        catalogBackedLocale: true,
       }),
-    ).toEqual({ kind: 'curated-served', translatedLeaves: 8, totalLeaves: 10 });
+    ).toEqual({ kind: 'catalog-served', translatedLeaves: 8, totalLeaves: 10 });
   });
 
   it('classifies a zero-provider-call run over pre-existing cache as cache-served', () => {
@@ -80,7 +80,7 @@ describe('locale add evidence-based outcome classification', () => {
         changedCacheFiles: 0,
         preExistingCacheFiles: 15,
         providerCalls: 0,
-        curatedLocale: false,
+        catalogBackedLocale: false,
       }),
     ).toEqual({ kind: 'cache-served', translatedLeaves: 8, totalLeaves: 10 });
   });
@@ -93,7 +93,7 @@ describe('locale add evidence-based outcome classification', () => {
         changedCacheFiles: 0,
         preExistingCacheFiles: 0,
         providerCalls: 0,
-        curatedLocale: false,
+        catalogBackedLocale: false,
       }),
     ).toEqual({ kind: 'memory-served', translatedLeaves: 8, totalLeaves: 10 });
   });
@@ -106,7 +106,7 @@ describe('locale add evidence-based outcome classification', () => {
         changedCacheFiles: 0,
         preExistingCacheFiles: 3,
         providerCalls: 6,
-        curatedLocale: false,
+        catalogBackedLocale: false,
       }),
     ).toEqual({ kind: 'translated', translatedLeaves: 8, totalLeaves: 10, changedCacheFiles: 0 });
   });
@@ -119,7 +119,7 @@ describe('locale add evidence-based outcome classification', () => {
         changedCacheFiles: 7,
         preExistingCacheFiles: 0,
         providerCalls: 4,
-        curatedLocale: false,
+        catalogBackedLocale: false,
       }),
     ).toEqual({ kind: 'translated', translatedLeaves: 9, totalLeaves: 10, changedCacheFiles: 7 });
   });

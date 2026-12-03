@@ -72,7 +72,7 @@ describe('CanvasSessionService (Durable Storage & Lifecycle)', () => {
     expect(session.designMode).toBe('draft');
     expect(session.attempts).toHaveLength(1);
     expect(session.attempts[0]?.usage?.totalTokens).toBe(1050);
-    expect(session.attempts[0]?.metadata).toEqual({ source: 'test-suite' });
+    expect(session.attempts[0]?.metadata).toMatchObject({ source: 'test-suite' });
 
     const files = fs.readdirSync(tempStorageDir);
     expect(files).toHaveLength(1);

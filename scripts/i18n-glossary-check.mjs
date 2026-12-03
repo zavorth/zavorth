@@ -5,7 +5,7 @@
  * Every neverTranslate glossary term (src/i18n/localization/glossary.ts)
  * that appears in an English source entry must survive verbatim in EVERY
  * locale file of the surface - machine translation drift anywhere is caught
- * before it ships, not just in the curated pair.
+ * before it ships, in every locale.
  *
  * Surfaces:
  * - canonical catalogs: src/i18n/catalogs (en.ts as source)

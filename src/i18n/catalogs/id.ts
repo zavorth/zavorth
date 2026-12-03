@@ -59,7 +59,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "error": "Kesalahan",
     "success": "Berhasil",
     "none": "Tidak Ada",
-    "status": "Status"
+    "status": "Keadaan"
   },
   "app": {
     "tagline": "Suite Pengembangan AI Otonom",
@@ -327,7 +327,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "authLabel": "Autentikasi",
     "connectedAtLabel": "Terhubung Pada",
     "disconnectServiceHint": "• Putuskan layanan: `/disconnect <target>`",
-    "statusLabel": "Status"
+    "statusLabel": "Keadaan"
   },
   "bot": {
     "toneUpdated": "Postur persona diperbarui untuk {id}.",
@@ -516,14 +516,14 @@ export const id: LocalizationCatalog = overlayOnEnglish({
         "core": "Utama",
         "operations": "Operasi",
         "plugins": "Plugin",
-        "runtime": "Runtime",
+        "runtime": "Masa jalan",
         "security": "Keamanan",
         "system": "Sistem"
       }
     },
     "panel": {
       "backupHint": "Jalankan `zavorth backup create` untuk membuat snapshot.",
-      "channelsHint": "Jalankan `zavorth channels <nama> pair` untuk memasangkan kanal.",
+      "channelsHint": "Jalankan `zavorth channels <name> pair` untuk memasangkan kanal.",
       "channelsStatus": "Inventaris kanal disediakan oleh jalur asli `zavorth channels`.",
       "chatHint": "Jalankan `zavorth chat` untuk memulai permukaan chat terminal.",
       "chatStatus": "Sesi chat interaktif diluncurkan oleh runtime agen.",
@@ -533,7 +533,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Pembuatan dokumentasi ditangani oleh layanan docs.",
       "doctorHint": "Jalankan `zavorth doctor` untuk pemeriksaan kesehatan, jaringan, dan basis data.",
       "doctorStatus": "Diagnostik sistem penuh disediakan oleh jalur asli `zavorth doctor`.",
-      "helpHint": "Jalankan `zavorth <perintah>` atau tekan / di dalam chat.",
+      "helpHint": "Jalankan `zavorth <command>` atau tekan / di dalam chat.",
       "installHint": "Jalankan `zavorth install plugins` atau `zavorth install skills` untuk mengelola add-on.",
       "memoryHint": "Pencarian dan pemeriksaan memori ditangani oleh layanan mnemos.",
       "networkHint": "Node mesh, satelit, dan DNS diperiksa di sini.",
@@ -551,7 +551,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Persetujuan",
         "channels": "Kanal",
-        "chat": "Chat",
+        "chat": "Obrolan",
         "diffs": "Perbedaan",
         "logs": "Log",
         "memory": "Memori",

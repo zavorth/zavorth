@@ -16,10 +16,7 @@ import {
   TokenomicsGetResponseSchema,
   RadarPingProviderRequestSchema,
   RadarPingProviderResponseSchema,
-  LocalizationLoadSliceRequestSchema,
-  LocalizationLoadSliceResponseSchema,
 } from '../../../../../src/domain/surface/presentation/wire/CanonicalWireContracts.js';
-import { ModularDomainLocaleLoader } from '../../../../../src/i18n/localization/ModularDomainLocaleLoader.js';
 
 describe('Onda 10: Canonical Zod Wire Protocol & Modular Locales', () => {
   describe('CanonicalWireProtocol (Zod Schema IPC Boundary)', () => {
@@ -140,55 +137,6 @@ describe('Onda 10: Canonical Zod Wire Protocol & Modular Locales', () => {
       const listener = handlers.get('capabilities.execute')!;
       const result = (await listener(null, { capabilityId: 'run_tests' })) as { ok: boolean };
       expect(result.ok).toBe(true);
-    });
-  });
-
-  describe('ModularDomainLocaleLoader (Modular 37 Locales Slicing)', () => {
-    let loader: ModularDomainLocaleLoader;
-
-    beforeEach(() => {
-      loader = new ModularDomainLocaleLoader();
-    });
-
-    it('canonicalizes locale tags using native Intl.Locale', () => {
-      const ptBr = loader.canonicalizeLocaleTag('pt-BR');
-      expect(ptBr.language).toBe('pt');
-      expect(ptBr.region).toBe('BR');
-      expect(ptBr.baseName).toBe('pt-BR');
-
-      const ja = loader.canonicalizeLocaleTag('ja');
-      expect(ja.language).toBe('ja');
-      expect(ja.baseName).toBe('ja');
-    });
-
-    it('loads domain slice for sparks in English and Portuguese', () => {
-      const enSparks = loader.loadSlice('en', 'sparks');
-      expect(enSparks.domain).toBe('sparks');
-      expect(enSparks.entries['sparks.hangarTitle']).toBe('Zavorth Sparks Hangar');
-      expect(enSparks.entries['sparks.swarmActive']).toBe('Swarm Mesh Active');
-
-      const ptSparks = loader.loadSlice('pt-BR', 'sparks');
-      expect(ptSparks.domain).toBe('sparks');
-      expect(ptSparks.entries['sparks.hangarTitle']).toBe('Hangar de Sparks do Zavorth');
-      expect(ptSparks.entries['sparks.swarmActive']).toBe('Enxame Ativo');
-    });
-
-    it('loads domain slice for chat, governance, and capabilities with cascading fallback', () => {
-      const chatSlice = loader.loadSlice('pt', 'chat');
-      expect(chatSlice.entries['chat.send']).toBe('Enviar');
-      expect(chatSlice.entries['chat.reasoning']).toBe('Processo de Raciocínio');
-
-      const govSlice = loader.loadSlice('pt', 'governance');
-      expect(govSlice.entries['governance.trustLoop']).toBe('Circuito de Confiança Golden Control');
-
-      const capSlice = loader.loadSlice('pt', 'capabilities');
-      expect(capSlice.entries['capabilities.title']).toBe('Hub Bento de Capacidades');
-    });
-
-    it('uses in-memory cache on repeated loads for instant performance', () => {
-      const first = loader.loadSlice('en', 'settings');
-      const second = loader.loadSlice('en', 'settings');
-      expect(first.entries).toBe(second.entries); // Same object reference from cache
     });
   });
 });

@@ -198,7 +198,9 @@ export const gateway_he: GatewayCatalogSection = {
     "cache": "מטמון",
     "cacheShort": "מטמון",
     "memory": "זיכרון",
-    "skills": "מיומנויות"
+    "skills": "מיומנויות",
+    "endpoint": "נקודת קצה",
+    "expressive": "הבעתי"
   },
   "themesPage": {
     "title": "ערכות נושא",
@@ -1002,7 +1004,16 @@ export const gateway_he: GatewayCatalogSection = {
     "auto": "קומבו אוטומטי",
     "autoDesc": "מאגר ניתוב חכם לריפוי עצמי (מוטב ביצועים)",
     "lkgp": "מצב LKGP",
-    "lkgpDesc": "ספק טוב אחרון ידוע (חוסן צפוי)"
+    "lkgpDesc": "ספק טוב אחרון ידוע (חוסן צפוי)",
+    "contextRelay": "ממסר הקשר",
+    "contextRelayDesc": "שומר על רציפות הפעילות באמצעות סיכומי העברה בעת החלפת חשבונות",
+    "contextRelayHandoffThreshold": "סף העברה",
+    "contextRelayHandoffThresholdHelp": "כאשר ניצולת המכסה מגיעה לסף זה, ZavorthGateway מייצר סיכום העברה ממונה לפני שייגמר החשבון הפעיל.",
+    "contextRelayMaxMessages": "מקסימום הודעות לסיכום",
+    "contextRelayMaxMessagesHelp": "מגביל את כמות ההיסטוריה האחרונה שעוברת דחיסה לתוך סיכום הממסר.",
+    "contextRelaySummaryModel": "מודל סיכום",
+    "contextRelaySummaryModelHelp": "מודל דריסה אופציונלי המשמש אך ורק לייצור סיכום ההעברה. יש להשאיר ריק כדי לעשות שימוש חוזר במודל הקומבו הפעיל.",
+    "contextRelayProviderNote": "ממסר הקשר מייצר כרגע העברות עבור החלפת חשבונות Codex. מומלץ לשדך אותו למספר חשבונות של אותו ספק לקבלת הרציפות הטובה ביותר."
   },
   "costs": {
     "title": "עלויות",
@@ -1088,8 +1099,8 @@ export const gateway_he: GatewayCatalogSection = {
     "connectionFailed": "החיבור נכשל",
     "syncFailed": "סנכרון נתוני ענן נכשל",
     "cloudflaredTitle": "מנהרה מהירה של Cloudflare",
-    "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
-    "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
+    "cloudflaredDescription": "צור Cloudflare Quick Tunnel עבור נקודת קצה זו.",
+    "cloudflaredUrlNotice": "יוצר Cloudflare Quick Tunnel זמני. כתובת ה-URL משתנה לאחר כל הפעלה מחדש.",
     "cloudflaredEnable": "אפשר את המנהרה",
     "cloudflaredInstallAndEnable": "התקן והפעל",
     "cloudflaredDisable": "עצור מנהרה",
@@ -1102,8 +1113,8 @@ export const gateway_he: GatewayCatalogSection = {
     "cloudflaredStarted": "מנהרת Cloudflare התחילה",
     "cloudflaredStopped": "מנהרת Cloudflare נעצרה",
     "cloudflaredRequestFailed": "נכשל עדכון מנהרת Cloudflare",
-    "cloudflaredTemporaryNote": "Quick Tunnel URLs are temporary and will change after restart.",
-    "cloudflaredUnsupportedNote": "This platform is not supported for managed installation.",
+    "cloudflaredTemporaryNote": "כתובות ה-URL של Quick Tunnel זמניות וישתנו לאחר כל הפעלה מחדש.",
+    "cloudflaredUnsupportedNote": "פלטפורמה זו אינה נתמכת להתקנות מנוהלות. התקן את cloudflared ידנית או הפנה את CLOUDFLARED_BIN לקובץ בינארי קיים.",
     "cloudflaredIdleNote": "צור מנהרת Cloudflare מהירה זמנית עבור נקודת קצה זו.",
     "cloudflaredLastError": "שגיאה אחרונה: {error}",
     "providerModelsTitle": "{provider} — דגמים",
@@ -1140,7 +1151,9 @@ export const gateway_he: GatewayCatalogSection = {
     "a2aQuickStartStep2": "שלח בקשות JSON-RPC אל 'POST /a2a' באמצעות 'הודעה/שלח' או 'הודעה/זרם'.",
     "a2aQuickStartStep3": "עקוב אחר משימות ושלוט בהן באמצעות `משימות/קבל` ו`משימות/ביטול`.",
     "completionsLegacy": "השלמות (מדור קודם)",
-    "completionsLegacyDesc": "השלמת טקסט OpenAI מדור קודם - מקבל גם מחרוזת הנחיות וגם פורמט מערך הודעות"
+    "completionsLegacyDesc": "השלמת טקסט OpenAI מדור קודם - מקבל גם מחרוזת הנחיות וגם פורמט מערך הודעות",
+    "musicGeneration": "הפקת מוזיקה",
+    "musicDesc": "הפקת מוזיקה ורצועות אודיו באמצעות ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proxy של נקודת קצה",
@@ -1595,9 +1608,9 @@ export const gateway_he: GatewayCatalogSection = {
     "importingModelsProgress": "מייבא {current} מתוך דגמי {total}...",
     "foundModelsStartingImport": "נמצאו דגמי {count}. מתחיל לייבא...",
     "importingModelById": "מייבא את {modelId}...",
-    "importSuccessCount": "{count, plural, one {# model} other {# models}} יובא בהצלחה!",
+    "importSuccessCount": "ייבוא موفق: {count, plural, one {# מודל} two {# מודלים} other {# מודלים}}!",
     "noNewModelsAddedExisting": "לא נוספו דגמים חדשים (כולם כבר קיימים).",
-    "importDoneCount": "✓ בוצע! {count, plural, one {# model imported.} other {# models imported.}}",
+    "importDoneCount": "✓ בוצע! {count, plural, one {# מודל יובא.} two {# מודלים יובאו.} other {# מודלים יובאו.}}",
     "unexpectedErrorOccurred": "אירעה שגיאה בלתי צפויה",
     "connectionCountLabel": "{count, plural, one {# חיבור} two {# חיבורים} other {# חיבורים}}",
     "messagesPath": "הודעות",
@@ -1742,7 +1755,16 @@ export const gateway_he: GatewayCatalogSection = {
     "close": "סגירה",
     "statusDeactivated": "מושבת (ידני)",
     "statusBanned": "אסור / הפרת ארגז חול",
-    "statusCreditsExhausted": "יתרה / מכסה לא מספקת"
+    "statusCreditsExhausted": "יתרה / מכסה לא מספקת",
+    "repairEnv": "תיקון סביבה",
+    "repairEnvWorking": "מתקן...",
+    "repairEnvHint": "שחזור ברירות מחדל חסרות של OAuth אל תוך קובץ .env מבלי לכתוב על ערכים קיימים.",
+    "repairEnvSuccess": "ברירות המחדל של OAuth שוחזרו",
+    "repairEnvFailed": "התיקון של .env נכשל",
+    "selectAllModels": "בחר הכל",
+    "deselectAllModels": "בטל בחירת הכל",
+    "modelsActiveCount": "{active}/{total} פעילים",
+    "noModelsMatch": "אין מודלים התואמים ל-\"{filter}\""
   },
   "settings": {
     "title": "הגדרות",
@@ -1835,8 +1857,8 @@ export const gateway_he: GatewayCatalogSection = {
     "themeDark": "כהה",
     "themeSystem": "מערכת",
     "sidebarVisibility": "הסתר פריטים בסרגל הצד",
-    "sidebarVisibilityDesc": "Hide any sidebar navigation entry to reduce visual clutter.",
-    "sidebarVisibilityHint": "Any sidebar section is hidden automatically when a...",
+    "sidebarVisibilityDesc": "הסתר כל פריט ניווט בסרגל הצד כדי לצמצם עומס חזותי מבלי להשבית תכונות",
+    "sidebarVisibilityHint": "כל קטע בסרגל הצד מוסתר אוטומטית כאשר כל הפריטים בו מוסתרים",
     "hideHealthLogs": "הסתר יומני בדיקת בריאות",
     "hideHealthLogsDesc": "כאשר מופעל, דחק הודעות [HealthCheck] במסוף השרת",
     "themeAccent": "צבע ערכת נושא",
@@ -2236,7 +2258,13 @@ export const gateway_he: GatewayCatalogSection = {
     "lkgpDesc": "ספק טוב אחרון ידוע (חוסן צפוי)",
     "maintenance": "תחזוקה",
     "purgeExpiredLogs": "נקה יומנים שפג תוקפם",
-    "purgeLogsFailed": "ניקוי היומנים נכשל"
+    "purgeLogsFailed": "ניקוי היומנים נכשל",
+    "contextRelay": "ממסר הקשר",
+    "contextRelayDesc": "ניתוב בסגנון עדיפות עם העברות הקשר אוטומטיות כאשר מתבצעת החלפת חשבון",
+    "contextRelayHandoffThreshold": "סף העברה",
+    "contextRelayMaxMessages": "מקסימום הודעות לסיכום",
+    "contextRelaySummaryModel": "מודל סיכום",
+    "contextRelayProviderNote": "ממסר הקשר מייצר כרגע העברות עבור חשבונות Codex ומשתמש בערכים אלו כברירות מחדל גלובליות עבור קומבos חדשים או כאלו שאינם מוגדרים."
   },
   "translator": {
     "title": "מתרגם",
@@ -2662,7 +2690,11 @@ export const gateway_he: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "ממתין להרשאת OpenAI...",
     "waitingForZavorthBridgeAuthorization": "ממתין לאישור ZavorthBridge...",
     "waitingForQoderAuthorization": "ממתין להרשאת Qoder...",
-    "exchangingCodeForTokens": "מחליף קוד לאסימונים..."
+    "exchangingCodeForTokens": "מחליף קוד לאסימונים...",
+    "nodeIncompatibleTitle": "גרסת Node.js אינה תואמת",
+    "nodeIncompatibleDesc": "אתה מריץ את Node.js {version}, שאינו תואם ל-Zavorth. מודול ה-SQLite המובנה (better-sqlite3) דורש את Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "תיקון: התקנת Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth דורש Node.js >=18 ו-<24. מומלץ להשתמש ב-Node 22 LTS עבור יציבות."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3153,5 +3185,64 @@ export const gateway_he: GatewayCatalogSection = {
     "timeoutDesc": "זמן המתנה מרבי לתגובה",
     "networkAccess": "גישה לרשת",
     "networkAccessDesc": "אפשר בקשות רשת יוצאות"
+  },
+  "studio": {
+    "title": "סביבת עבודה אינטראקטיבית של קנבס",
+    "designMode": {
+      "draft": "טיוטה",
+      "review": "סקירה",
+      "publish": "פרסום"
+    },
+    "tabs": {
+      "editor": "עורך קוד",
+      "markdown": "Markdown חי",
+      "diff": "מציג הבדלים",
+      "nodemap": "מפת צמתים דו-ממדית",
+      "artifacts": "תוצרים",
+      "logs": "יומנים",
+      "variants": "גרסאות (3-Up)",
+      "tokens": "אסימוני עיצוב",
+      "inspector": "מפקח",
+      "critique": "ביקורת ממשק משתמש ונגישות"
+    },
+    "viewModes": {
+      "split": "תצוגה מפוצלת",
+      "full": "מסך מלא",
+      "variants3up": "גרסאות 3-Up",
+      "collapsed": "ממוזער"
+    },
+    "variants": {
+      "selectActive": "בחר כפעיל",
+      "active": "פעיל",
+      "round": "סבב",
+      "tokens": "אסימונים",
+      "cost": "עלות"
+    },
+    "tokens": {
+      "title": "אסימוני מערכת עיצוב",
+      "copyCss": "העתק משתני CSS",
+      "colors": "צבעים",
+      "typography": "טיפוגרפיה",
+      "spacing": "סולם רווחים",
+      "radii": "רדיוס גבולות",
+      "shadows": "צלליות הגבהה"
+    },
+    "inspector": {
+      "title": "DOM בודק האלמנטים",
+      "activeElement": "אלמנט פעיל",
+      "selector": "בורר",
+      "stableId": "עוגן יציב",
+      "geometry": "גיאומטריה",
+      "directEdit": "לא נעשה שימוש בטוקני LLM לעיצוב ידני"
+    },
+    "critique": {
+      "title": "ביקורת ממשק משתמש ובקרת איכות",
+      "score": "ציון נגישות",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "תיקון אוטומטי לנגישות (0 אסימונים)",
+      "autoFixSuccess": "תיקונים מתמטיים דטרמיניסטיים הוחלו ללא טוקני LLM",
+      "issues": "בעיות שזוהו",
+      "checklist": "רשימת בדיקת נגישות"
+    }
   }
 };

@@ -44,9 +44,11 @@ export type SurfaceAffordanceId =
   | 'thread_binding'
   | 'animated_entrance'
   | 'citation_pills'
-  | 'citation_drawer';
+  | 'citation_drawer'
+  | 'interactive';
 
 export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
+  'interactive',
   'text',
   'inline_buttons',
   'button_rows',

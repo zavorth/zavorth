@@ -118,6 +118,12 @@ export function createSpecializedRegistrars(host: SpecializedRegistrarHost) {
     registerTranscriptionProvider(binding: ZavorthPluginSpecializedBinding) {
       bindSpecialized('transcription', { ...binding, kind: 'transcription' });
     },
+    registerRealtimeVoiceProvider(binding: ZavorthPluginSpecializedBinding) {
+      bindSpecialized('realtime_voice', { ...binding, kind: 'realtime_voice' });
+    },
+    registerMeetingAdapter(binding: ZavorthPluginSpecializedBinding) {
+      bindSpecialized('meeting', { ...binding, kind: 'meeting' });
+    },
     registerSecretSource(binding: ZavorthPluginSpecializedBinding) {
       bindSpecialized('secret_source', { ...binding, kind: 'secret_source' });
     },

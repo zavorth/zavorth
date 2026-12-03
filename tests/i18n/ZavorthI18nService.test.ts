@@ -161,11 +161,13 @@ describe('ZavorthI18nService', () => {
       expect(result).toContain('Ermy');
     });
 
-    it('should detect available locales', () => {
+    it('should detect every registry locale', () => {
       const svc = new ZavorthI18nService();
       const locales = svc.getAvailableLocales();
+      expect(locales).toHaveLength(37);
       expect(locales).toContain('en');
       expect(locales).toContain('pt');
+      expect(locales).toContain('ja');
     });
 
     it('should detect loaded namespaces', () => {

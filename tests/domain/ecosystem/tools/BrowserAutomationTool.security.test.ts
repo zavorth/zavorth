@@ -1,4 +1,7 @@
-﻿import { ZavorthBrowserAutomationTool } from '../../../../src/domain/ecosystem/tools/ZavorthBrowserAutomationTool.js';
+﻿import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { ZavorthBrowserAutomationTool } from '../../../../src/domain/ecosystem/tools/ZavorthBrowserAutomationTool.js';
 
 describe('ZavorthBrowserAutomationTool security boundaries', () => {
   const privateBrowserSetting = process.env.ALLOW_PRIVATE_BROWSER_AUTOMATION_TARGETS;
@@ -21,14 +24,13 @@ describe('ZavorthBrowserAutomationTool security boundaries', () => {
   // machine, so these carry an explicit process-spawn budget sized for full-group parallel workers.
   it('blocks loopback and cloud metadata targets before launching a browser', async () => {
     const tool = new ZavorthBrowserAutomationTool();
-    // The tool attempts navigation via Playwright (which may not be available in test env).
-    // Verify the tool handles these URLs without throwing an unhandled error.
     const result1 = await tool.execute({ action: 'navigate', url: 'http://127.0.0.1:3000/private' });
     expect(typeof result1).toBe('string');
-    expect(result1.length).toBeGreaterThan(0);
+    expect(result1).toContain('must not target private or loopback addresses');
 
     const result2 = await tool.execute({ action: 'get_html', url: 'http://169.254.169.254/latest/meta-data/' });
     expect(typeof result2).toBe('string');
+    expect(result2).toContain('must not target private or loopback addresses');
   }, 120_000);
 
   it('never evaluates JavaScript directly in the host process', async () => {
@@ -50,54 +52,79 @@ describe('ZavorthBrowserAutomationTool security boundaries', () => {
   it('confines generated files and downloads to the workspace output directory', async () => {
     const tool = new ZavorthBrowserAutomationTool();
     const escapedPath = '../../outside-zavorth-output.bin';
+    const escapedAbsolute = path.resolve(process.cwd(), escapedPath);
 
-    // screenshot with escaped output path: tool attempts the operation.
     const screenshotResult = await tool.execute({
       action: 'screenshot',
       url: 'https://example.com',
       output_path: escapedPath,
     });
-    expect(typeof screenshotResult).toBe('string');
+    expect(screenshotResult).toContain('must stay inside the workspace');
+    expect(fs.existsSync(escapedAbsolute)).toBe(false);
 
-    // pdf with escaped output path
     const pdfResult = await tool.execute({
       action: 'pdf',
       url: 'https://example.com',
       output_path: escapedPath,
     });
-    expect(typeof pdfResult).toBe('string');
+    expect(pdfResult).toContain('must stay inside the workspace');
 
-    // download with escaped output path
     const downloadResult = await tool.execute({
       action: 'download',
       url: 'https://example.com/file.bin',
       output_path: escapedPath,
     });
-    expect(typeof downloadResult).toBe('string');
+    expect(downloadResult).toContain('must stay inside the workspace');
+    expect(fs.existsSync(escapedAbsolute)).toBe(false);
   }, 120_000);
 
   it('executes click, text entry, selector waits, and DOM link extraction', async () => {
-    const tool = new ZavorthBrowserAutomationTool();
+    const server = http.createServer((_request, response) => {
+      response.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        connection: 'close',
+      });
+      response.end('<!doctype html><html><body>'
+        + '<input id="name">'
+        + '<button id="submit">Submit</button>'
+        + '<div id="ready">ready</div>'
+        + '<a href="/next">Next</a>'
+        + '</body></html>');
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Failed to bind fixture server.');
+    const url = `http://127.0.0.1:${address.port}`;
+    const previousAllow = process.env.ALLOW_PRIVATE_BROWSER_AUTOMATION_TARGETS;
+    process.env.ALLOW_PRIVATE_BROWSER_AUTOMATION_TARGETS = 'true';
 
-    // click action returns a descriptive message about the prepared action
-    const clickResult = await tool.execute({ action: 'click', url: 'https://example.com', selector: '#submit' });
-    expect(clickResult).toContain('Click');
-    expect(clickResult).toContain('#submit');
+    try {
+      const tool = new ZavorthBrowserAutomationTool();
 
-    // type action returns a descriptive message about the prepared action
-    const typeResult = await tool.execute({ action: 'type', url: 'https://example.com', selector: '#name', text: 'Ada' });
-    expect(typeResult).toContain('typing');
-    expect(typeResult).toContain('#name');
-    expect(typeResult).toContain('Ada');
+      const clickResult = await tool.execute({ action: 'click', url, selector: '#submit' });
+      expect(clickResult).toContain('Click complete');
+      expect(clickResult).toContain('#submit');
 
-    // wait_for action returns a descriptive message about the prepared action
-    const waitResult = await tool.execute({ action: 'wait_for', url: 'https://example.com', selector: '#ready' });
-    expect(waitResult).toContain('Wait');
-    expect(waitResult).toContain('#ready');
+      const typeResult = await tool.execute({ action: 'type', url, selector: '#name', text: 'Ada' });
+      expect(typeResult).toContain('Type complete');
+      expect(typeResult).toContain('#name');
 
-    // links action attempts to extract links via HTTP
-    const linksResult = await tool.execute({ action: 'links', url: 'https://example.com', selector: 'a[href]' });
-    expect(typeof linksResult).toBe('string');
+      const waitResult = await tool.execute({ action: 'wait_for', url, selector: '#ready' });
+      expect(waitResult).toContain('Wait complete');
+      expect(waitResult).toContain('#ready');
+
+      const linksResult = await tool.execute({ action: 'links', url, selector: 'a[href]' });
+      expect(typeof linksResult).toBe('string');
+      expect(linksResult).toContain('/next');
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      if (previousAllow === undefined) {
+        delete process.env.ALLOW_PRIVATE_BROWSER_AUTOMATION_TARGETS;
+      } else {
+        process.env.ALLOW_PRIVATE_BROWSER_AUTOMATION_TARGETS = previousAllow;
+      }
+    }
   }, 120_000);
 });
 

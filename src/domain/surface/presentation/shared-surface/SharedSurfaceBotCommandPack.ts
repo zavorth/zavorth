@@ -1,23 +1,26 @@
-import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import { PersonaRegistryService } from '../../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
-import { SparkRegistryService } from '../../../ecosystem/sparks/application/services/SparkRegistryService.js';
-import { DynamicPersonaCompilerService } from '../../../execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
-import { PeerReviewAdvisoryService } from '../../../execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
-import type { PersonaTaskRunner } from '../../../execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
-import { LivingPersonaEntity } from '../../../execution/infrastructure/agent/roster/LivingPersonaEntity.js';
-import { PersonaDiskMemoryProvider } from '../../../execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
-import type { Persona } from '../../../execution/infrastructure/agent/roster/PersonaContract.js';
+import type { IMessageContext } from '@zavorth/contracts/core/IMessageBroker.js';
+import { UniversalGatewayClient } from './UniversalGatewayClient.js';
+import { SparkRegistryService } from '@zavorth/domain/ecosystem/sparks/application/services/SparkRegistryService.js';
+import { DynamicPersonaCompilerService } from '@zavorth/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
+import { PeerReviewAdvisoryService } from '@zavorth/domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
+import type { PersonaTaskRunner } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import { LivingPersonaEntity } from '@zavorth/domain/execution/infrastructure/agent/roster/LivingPersonaEntity.js';
+import { PersonaDiskMemoryProvider } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
+import type { Persona } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaContract.js';
+import type { GatewayAgentSummary } from '@zavorth/domain/gateway/application/GatewayAgentDirectoryService.js';
+import { PersonaRegistryService } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import {
   parsePipelineCommand,
   parsePipelineChainWithPrompts,
-} from '../../application/surface-projection/interaction/OmniMentionRouter.js';
-import { PersonaPipelineExecutor } from '../../../execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
-import { createSparkExecutor } from '../../../ecosystem/sparks/application/services/SparkExecutor.js';
-import { createLegacyAwareLocalizationService } from '../../../../i18n/localization/legacySupport.js';
-import type { ZavorthLocalizationService } from '../../../../i18n/localization/ZavorthLocalizationService.js';
+} from '@zavorth/domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
+import { PersonaPipelineExecutor } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
+import { createSparkExecutor } from '@zavorth/domain/ecosystem/sparks/application/services/SparkExecutor.js';
+import { createLegacyAwareLocalizationService } from '@zavorth/i18n/localization/legacySupport.js';
+import type { ZavorthLocalizationService } from '@zavorth/i18n/localization/ZavorthLocalizationService.js';
 
 export interface SharedSurfaceBotCommandPackDeps {
-  personaRegistryService: PersonaRegistryService;
+  gatewayClient: UniversalGatewayClient;
+  personaRegistryService?: PersonaRegistryService;
   dynamicCompilerService?: DynamicPersonaCompilerService;
   peerReviewService?: PeerReviewAdvisoryService;
   personaRunner?: PersonaTaskRunner | null;
@@ -29,7 +32,8 @@ export interface SharedSurfaceBotCommandPackDeps {
 }
 
 export class SharedSurfaceBotCommandPack {
-  private readonly registry: PersonaRegistryService;
+  private readonly gatewayClient: UniversalGatewayClient;
+  private readonly personaRegistry: PersonaRegistryService | null;
   private readonly compiler: DynamicPersonaCompilerService;
   private readonly peerReviewService: PeerReviewAdvisoryService;
   private readonly personaRunner: PersonaTaskRunner | null;
@@ -37,21 +41,48 @@ export class SharedSurfaceBotCommandPack {
   private readonly sparkRegistry: SparkRegistryService | null;
   private readonly livingEntities: Map<string, LivingPersonaEntity>;
   private readonly localizationService: ZavorthLocalizationService;
+  private readonly agentCache: Map<string, GatewayAgentSummary> = new Map();
+  private cacheTimestamp: number = 0;
+  private readonly CACHE_TTL = 30000;
 
   constructor(deps: SharedSurfaceBotCommandPackDeps) {
-    this.registry = deps.personaRegistryService;
+    this.gatewayClient = deps.gatewayClient;
+    this.personaRegistry = deps.personaRegistryService ?? null;
     this.compiler = deps.dynamicCompilerService || new DynamicPersonaCompilerService();
     this.peerReviewService = deps.peerReviewService || new PeerReviewAdvisoryService();
     this.personaRunner = deps.personaRunner || null;
     this.pipelineExecutor =
       deps.pipelineExecutor !== undefined
         ? deps.pipelineExecutor
-        : deps.personaRunner
-        ? new PersonaPipelineExecutor(this.registry, deps.personaRunner)
+        : deps.personaRunner && this.personaRegistry
+        ? new PersonaPipelineExecutor(this.personaRegistry, deps.personaRunner)
         : null;
     this.sparkRegistry = deps.sparkRegistry || null;
     this.livingEntities = deps.livingPersonaEntities || deps.livingPersonaRegistry || new Map();
     this.localizationService = deps.localizationService || createLegacyAwareLocalizationService();
+  }
+
+  private async refreshAgentCache(): Promise<void> {
+    const now = Date.now();
+    if (now - this.cacheTimestamp < this.CACHE_TTL && this.agentCache.size > 0) {
+      return;
+    }
+    const agents = await this.gatewayClient.agents.list();
+    this.agentCache.clear();
+    for (const agent of agents) {
+      this.agentCache.set(agent.id.toLowerCase(), agent);
+    }
+    this.cacheTimestamp = now;
+  }
+
+  private async getAgentFromCache(id: string): Promise<GatewayAgentSummary | undefined> {
+    await this.refreshAgentCache();
+    return this.agentCache.get(id.toLowerCase());
+  }
+
+  private invalidateAgentCache(): void {
+    this.agentCache.clear();
+    this.cacheTimestamp = 0;
   }
 
   public registerLivingPersona(entity: LivingPersonaEntity): void {
@@ -148,10 +179,10 @@ export class SharedSurfaceBotCommandPack {
   }
 
   private async handleList(ctx: IMessageContext): Promise<void> {
-    await this.registry.initialize();
-    const personas = this.registry.listPersonas();
+    await this.refreshAgentCache();
+    const agents = Array.from(this.agentCache.values());
 
-    if (personas.length === 0) {
+    if (agents.length === 0) {
       await ctx.reply('No personas currently registered. Create one using `/bot create <description>`.');
       return;
     }
@@ -159,10 +190,10 @@ export class SharedSurfaceBotCommandPack {
     const lines = [
       '📋 **Zavorth Autonomous Personas Roster**',
       '',
-      ...personas.map((p) => {
+      ...agents.map((p) => {
         const modeBadge = p.isolationMode === 'docker' ? '🐳 docker' : '⚡ direct';
-        const passiveBadge = p.passiveInspectionEnabled ? '🛡️ observer' : '🎯 task';
-        return `• **@${p.id}** (${p.name}) — _${p.role}_\n  Mode: \`${modeBadge}\` | \`${passiveBadge}\` | Tools: ${p.allowedTools?.length ?? 'all'}`;
+        const passiveBadge = p.mayAddress && p.mayAddress.length > 0 ? '🔗 connected' : '🎯 task';
+        return `• **@${p.id}** (${p.name}) — _${p.role}_\n  Mode: \`${modeBadge}\` | \`${passiveBadge}\` | Model: ${p.modelProfile || 'default'}`;
       }),
       '',
       'Use `/bot inspect <id>` for details or mention `@<id>` to invoke.',
@@ -177,24 +208,51 @@ export class SharedSurfaceBotCommandPack {
       return;
     }
 
-    await this.registry.initialize();
     try {
       const compiled = await this.compiler.compileFromIntent({
         userIntent: intentDescription,
       });
 
-      const persona = await this.registry.registerPersona(compiled);
+      const agent = await this.gatewayClient.agents.create({
+        name: compiled.name,
+        role: compiled.role,
+        modelProfile: compiled.modelPreference,
+        isolationMode: compiled.isolationMode,
+        mayAddress: compiled.mayAddress,
+      });
+      this.invalidateAgentCache();
+
+      const persona: Persona = {
+        id: agent.id,
+        name: agent.name,
+        role: agent.role,
+        avatar: '🤖',
+        systemPrompt: `You are ${agent.name}. ${agent.role || ''}`.trim(),
+        modelPreference: agent.modelProfile,
+        isolationMode: agent.isolationMode as 'direct' | 'docker',
+        posture: { caution: 0.5, directness: 0.8 },
+        allowedTools: [],
+        mayAddress: agent.mayAddress,
+        passiveInspectionEnabled: false,
+        allowedDomains: [],
+        createdAt: agent.createdAt,
+        updatedAt: agent.updatedAt,
+      };
       this.getOrCreateLivingEntity(persona);
+      if (this.personaRegistry) {
+        await this.personaRegistry.registerPersona(persona);
+      }
 
       const lines = [
-        `✨ **Persona Created: @${persona.id}**`,
+        `✨ **Persona Created: @${agent.id}**`,
         '',
-        `- **Name**: ${persona.name}`,
-        `- **Role**: ${persona.role}`,
-        `- **Isolation Mode**: \`${persona.isolationMode}\``,
-        `- **Allowed Tools**: ${persona.allowedTools ? persona.allowedTools.map((t) => `\`${t}\``).join(', ') : 'All Workspace Tools'}`,
+        `- **Name**: ${agent.name}`,
+        `- **Role**: ${agent.role}`,
+        `- **Isolation Mode**: \`${agent.isolationMode}\``,
+        `- **Model**: ${agent.modelProfile || 'default'}`,
+        `- **May Address**: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a: string) => `\`@${a}\``).join(', ') : 'none'}`,
         '',
-        `_Invoke by typing: \`@${persona.id} <your task>\` or \`/bot chat ${persona.id} <your task>\`_`,
+        `_Invoke by typing: \`@${agent.id} <your task>\` or \`/bot chat ${agent.id} <your task>\`_`,
       ];
 
       await ctx.reply(lines.join('\n'));
@@ -210,27 +268,30 @@ export class SharedSurfaceBotCommandPack {
       return;
     }
 
-    await this.registry.initialize();
-    const persona = this.registry.getPersona(rawId);
-    if (!persona) {
-      await ctx.reply(`❌ Persona @${rawId} not found in the roster.`);
-      return;
+    const agent = await this.getAgentFromCache(rawId);
+    if (!agent) {
+      const direct = await this.gatewayClient.agents.get(rawId);
+      if (!direct) {
+        await ctx.reply(`❌ Persona @${rawId} not found in the roster.`);
+        return;
+      }
     }
 
+    const targetAgent = agent || (await this.gatewayClient.agents.get(rawId))!;
     const lines = [
-      `🤖 **Persona Details: @${persona.id}**`,
+      `🤖 **Persona Details: @${targetAgent.id}**`,
       '',
-      `- **Name**: ${persona.name}`,
-      `- **Role**: ${persona.role}`,
-      `- **Avatar**: ${persona.avatar}`,
-      `- **Isolation Mode**: \`${persona.isolationMode}\``,
-      `- **Passive Inspection**: \`${persona.passiveInspectionEnabled ? 'Active' : 'Disabled'}\``,
-      `- **Allowed Domains**: ${persona.allowedDomains && persona.allowedDomains.length > 0 ? persona.allowedDomains.map((d) => `\`${d}\``).join(', ') : 'None'}`,
-      `- **Allowed Tools**: ${persona.allowedTools && persona.allowedTools.length > 0 ? persona.allowedTools.map((t) => `\`${t}\``).join(', ') : 'Default Workspace Tools'}`,
+      `- **Name**: ${targetAgent.name}`,
+      `- **Role**: ${targetAgent.role}`,
+      `- **Isolation Mode**: \`${targetAgent.isolationMode}\``,
+      `- **Model Profile**: ${targetAgent.modelProfile || 'default'}`,
+      `- **May Address**: ${targetAgent.mayAddress.length > 0 ? targetAgent.mayAddress.map((a) => `\`@${a}\``).join(', ') : 'none'}`,
+      `- **Created**: ${targetAgent.createdAt}`,
+      `- **Updated**: ${targetAgent.updatedAt}`,
       '',
       '**System Prompt Instructions:**',
       '```markdown',
-      persona.systemPrompt,
+      `You are ${targetAgent.name}. ${targetAgent.role || ''}`.trim(),
       '```',
     ];
 
@@ -243,9 +304,13 @@ export class SharedSurfaceBotCommandPack {
       return;
     }
 
-    await this.registry.initialize();
-    const deleted = await this.registry.deletePersona(rawId);
+    const deleted = await this.gatewayClient.agents.delete(rawId);
     if (deleted) {
+      this.invalidateAgentCache();
+      this.livingEntities.delete(rawId.toLowerCase());
+      if (this.personaRegistry) {
+        await this.personaRegistry.deletePersona(rawId);
+      }
       await ctx.reply(`🗑️ Persona @${rawId} successfully deleted.`);
     } else {
       await ctx.reply(`❌ Persona @${rawId} could not be deleted (not found or system protected).`);
@@ -262,17 +327,33 @@ export class SharedSurfaceBotCommandPack {
       return;
     }
 
-    await this.registry.initialize();
-    const persona = this.registry.getPersona(targetId);
-    if (!persona) {
+    const agent = await this.getAgentFromCache(targetId);
+    if (!agent) {
       await ctx.reply(`❌ Persona @${targetId} not found.`);
       return;
     }
 
     if (!this.personaRunner) {
-      await ctx.reply(`⚠️ Persona @${persona.id} exists, but no execution backend is configured on this surface. Use \`/bot inspect ${persona.id}\` to review it, or wire a persona task runner to enable dispatch.`);
+      await ctx.reply(`⚠️ Persona @${agent.id} exists, but no execution backend is configured on this surface. Use \`/bot inspect ${agent.id}\` to review it, or wire a persona task runner to enable dispatch.`);
       return;
     }
+
+    const persona: Persona = {
+      id: agent.id,
+      name: agent.name,
+      role: agent.role,
+      avatar: '🤖',
+      systemPrompt: `You are ${agent.name}. ${agent.role || ''}`.trim(),
+      modelPreference: agent.modelProfile,
+      isolationMode: agent.isolationMode as 'direct' | 'docker',
+      posture: { caution: 0.5, directness: 0.8 },
+      allowedTools: [],
+      mayAddress: agent.mayAddress,
+      passiveInspectionEnabled: false,
+      allowedDomains: [],
+      createdAt: agent.createdAt,
+      updatedAt: agent.updatedAt,
+    };
 
     const result = await this.personaRunner.runPersonaTask({
       persona,
@@ -330,17 +411,33 @@ export class SharedSurfaceBotCommandPack {
     const id = rawId.replace(/^@+/, '').toLowerCase();
     const rest = parts.slice(1).join(' ').trim();
 
-    await this.registry.initialize();
+    await this.refreshAgentCache();
     let entity = this.livingEntities.get(id);
-    const basePersona = this.registry.getPersona(id);
+    const baseAgent = this.agentCache.get(id);
 
-    if (!entity && !basePersona) {
+    if (!entity && !baseAgent) {
       await ctx.reply(this.t('bot.personaNotFound', { id: rawId }, ctx.locale));
       return;
     }
 
-    if (!entity && basePersona) {
-      entity = this.getOrCreateLivingEntity(basePersona);
+    if (!entity && baseAgent) {
+      const persona: Persona = {
+        id: baseAgent.id,
+        name: baseAgent.name,
+        role: baseAgent.role,
+        avatar: '🤖',
+        systemPrompt: `You are ${baseAgent.name}. ${baseAgent.role || ''}`.trim(),
+        modelPreference: baseAgent.modelProfile,
+        isolationMode: baseAgent.isolationMode as 'direct' | 'docker',
+        posture: { caution: 0.5, directness: 0.8 },
+        allowedTools: [],
+        mayAddress: baseAgent.mayAddress,
+        passiveInspectionEnabled: false,
+        allowedDomains: [],
+        createdAt: baseAgent.createdAt,
+        updatedAt: baseAgent.updatedAt,
+      };
+      entity = this.getOrCreateLivingEntity(persona);
     }
 
     if (!rest) {
@@ -382,8 +479,13 @@ export class SharedSurfaceBotCommandPack {
 
     try {
       entity!.updatePosture(delta);
-      await this.registry.updatePersona(id, {
-        posture: entity!.getPosture(),
+      const updatedPosture = entity!.getPosture();
+      if (this.personaRegistry) {
+        await this.personaRegistry.updatePersona(id, { posture: updatedPosture });
+      }
+      await this.gatewayClient.agents.update({
+        agentId: id,
+        posture: updatedPosture,
       });
     } catch {
       await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
@@ -405,17 +507,33 @@ export class SharedSurfaceBotCommandPack {
     const id = rawId.replace(/^@+/, '').toLowerCase();
     const actionOrQuery = parts.slice(1).join(' ').trim();
 
-    await this.registry.initialize();
+    await this.refreshAgentCache();
     let entity = this.livingEntities.get(id);
-    const basePersona = this.registry.getPersona(id);
+    const baseAgent = this.agentCache.get(id);
 
-    if (!entity && !basePersona) {
+    if (!entity && !baseAgent) {
       await ctx.reply(this.t('bot.personaNotFound', { id: rawId }, ctx.locale));
       return;
     }
 
-    if (!entity && basePersona) {
-      entity = this.getOrCreateLivingEntity(basePersona);
+    if (!entity && baseAgent) {
+      const persona: Persona = {
+        id: baseAgent.id,
+        name: baseAgent.name,
+        role: baseAgent.role,
+        avatar: '🤖',
+        systemPrompt: `You are ${baseAgent.name}. ${baseAgent.role || ''}`.trim(),
+        modelPreference: baseAgent.modelProfile,
+        isolationMode: baseAgent.isolationMode as 'direct' | 'docker',
+        posture: { caution: 0.5, directness: 0.8 },
+        allowedTools: [],
+        mayAddress: baseAgent.mayAddress,
+        passiveInspectionEnabled: false,
+        allowedDomains: [],
+        createdAt: baseAgent.createdAt,
+        updatedAt: baseAgent.updatedAt,
+      };
+      entity = this.getOrCreateLivingEntity(persona);
     }
 
     if (actionOrQuery.toLowerCase() === 'clear') {
@@ -443,10 +561,10 @@ export class SharedSurfaceBotCommandPack {
   }
 
   private async handleNaturalMentionOrPipeline(ctx: IMessageContext, fullText: string): Promise<boolean> {
-    await this.registry.initialize();
+    await this.refreshAgentCache();
     const validPersonaIds = new Set<string>();
-    for (const p of this.registry.listPersonas()) {
-      validPersonaIds.add(p.id.toLowerCase());
+    for (const agent of this.agentCache.values()) {
+      validPersonaIds.add(agent.id.toLowerCase());
     }
     for (const key of this.livingEntities.keys()) {
       validPersonaIds.add(key.toLowerCase());
@@ -469,7 +587,7 @@ export class SharedSurfaceBotCommandPack {
       return true;
     }
 
-    // 2. Single Spark mention (@thea, @coder, etc.) - checked first since Thea is a system spark
+    // 2. Single Spark mention (@thea, @coder, etc.)
     if (this.sparkRegistry) {
       const sparkMention = this.sparkRegistry.resolveMention(fullText);
       if (sparkMention) {
@@ -498,7 +616,7 @@ export class SharedSurfaceBotCommandPack {
     }
 
     // 3. Single persona mention (@persona <prompt>)
-    const mention = this.registry.resolveMention(fullText);
+    const mention = await this.resolveMention(fullText, validPersonaIds);
     if (mention) {
       if (!this.personaRunner) {
         await ctx.reply(this.t('bot.backendNotConfigured', {}, ctx.locale));
@@ -519,6 +637,50 @@ export class SharedSurfaceBotCommandPack {
     return false;
   }
 
+  private async resolveMention(fullText: string, validPersonaIds: Set<string>): Promise<{ persona: Persona; strippedPrompt: string } | null> {
+    const mentionMatch = fullText.match(/^@(\S+)\s+(.+)$/);
+    if (!mentionMatch) {
+      return null;
+    }
+    const personaId = mentionMatch[1].toLowerCase();
+    const prompt = mentionMatch[2].trim();
+
+    if (!validPersonaIds.has(personaId)) {
+      return null;
+    }
+
+    let agent: GatewayAgentSummary | null | undefined = this.agentCache.get(personaId);
+    if (!agent) {
+      await this.refreshAgentCache();
+      agent = this.agentCache.get(personaId);
+    }
+    if (!agent) {
+      agent = await this.gatewayClient.agents.get(personaId);
+    }
+    if (!agent) {
+      return null;
+    }
+
+    const persona: Persona = {
+      id: agent.id,
+      name: agent.name,
+      role: agent.role,
+      avatar: '🤖',
+      systemPrompt: `You are ${agent.name}. ${agent.role || ''}`.trim(),
+      modelPreference: agent.modelProfile,
+      isolationMode: agent.isolationMode as 'direct' | 'docker',
+      posture: { caution: 0.5, directness: 0.8 },
+      allowedTools: [],
+      mayAddress: agent.mayAddress,
+      passiveInspectionEnabled: false,
+      allowedDomains: [],
+      createdAt: agent.createdAt,
+      updatedAt: agent.updatedAt,
+    };
+
+    return { persona, strippedPrompt: prompt };
+  }
+
   private async handlePipeline(ctx: IMessageContext, subArgs: string): Promise<void> {
     const trimmed = subArgs.trim();
     if (!trimmed) {
@@ -526,10 +688,10 @@ export class SharedSurfaceBotCommandPack {
       return;
     }
 
-    await this.registry.initialize();
+    await this.refreshAgentCache();
     const validPersonaIds = new Set<string>();
-    for (const p of this.registry.listPersonas()) {
-      validPersonaIds.add(p.id.toLowerCase());
+    for (const agent of this.agentCache.values()) {
+      validPersonaIds.add(agent.id.toLowerCase());
     }
     for (const key of this.livingEntities.keys()) {
       validPersonaIds.add(key.toLowerCase());

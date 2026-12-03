@@ -11,7 +11,6 @@ export interface SystemInfo {
   readonly appVersion: string;
   readonly cpuPercent?: number;
   readonly memoryUsedMb?: number;
-  readonly memoryTotalMb?: number;
 }
 
 export interface DevServerCandidate {
@@ -21,10 +20,27 @@ export interface DevServerCandidate {
   readonly status: 'active' | 'probing' | 'idle';
 }
 
+export interface DevServerListPayload {
+  readonly ports?: readonly number[];
+  readonly timeoutMs?: number;
+}
+
 export interface TitleBarOverlayPayload {
   readonly color: string;
   readonly symbolColor: string;
   readonly height: number;
+}
+
+export type WindowMaterial = 'none' | 'mica' | 'acrylic';
+
+export interface DesktopNotificationPayload {
+  readonly title: string;
+  readonly body: string;
+}
+
+export interface WindowActiveTasksPayload {
+  readonly hasActiveTasks: boolean;
+  readonly confirmOnClose: boolean;
 }
 
 export interface AgentExecutionStreamChunk {
@@ -52,64 +68,6 @@ export interface OpenDirectoryRequest {
   /** The title of the native dialog, in the language the operator reads. */
   readonly title?: string;
 }
-
-export interface OpenFilesRequest {
-  readonly title?: string;
-}
-
-export interface NativePickedFile {
-  readonly path: string;
-  readonly name: string;
-}
-
-export type OpenFilesResult =
-  | { readonly status: 'selected'; readonly files: readonly NativePickedFile[] }
-  | { readonly status: 'canceled' }
-  | { readonly status: 'error'; readonly error: 'file_dialog_failed' };
-
-export interface OpenExternalRequest {
-  readonly url: string;
-}
-
-export type OpenExternalResult =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly error: 'invalid_url' | 'open_failed' };
-
-export type SystemNotificationKind = 'turn-complete' | 'approval-required';
-export type SystemNotificationActionId = 'approve' | 'deny';
-export type SystemNotificationApprovalScope = 'once' | 'session' | 'duration' | 'always';
-
-export interface SystemNotificationAction {
-  readonly id: SystemNotificationActionId;
-  readonly text: string;
-}
-
-export interface SystemNotificationRequest {
-  readonly id: string;
-  readonly kind: SystemNotificationKind;
-  readonly title: string;
-  readonly body: string;
-  readonly sessionId: string;
-  readonly serverRequestId?: string;
-  readonly approvalId?: string;
-  readonly defaultScope?: SystemNotificationApprovalScope;
-  readonly detail?: string;
-  readonly actions?: readonly SystemNotificationAction[];
-}
-
-export type SystemNotificationActivatedPayload = Omit<SystemNotificationRequest, 'actions'> & {
-  readonly actionId?: SystemNotificationActionId;
-};
-
-export type SystemNotificationResult =
-  | { readonly status: 'shown'; readonly id: string }
-  | {
-      readonly status: 'unsupported' | 'failed';
-      readonly error:
-        | 'notifications.unsupported'
-        | 'notifications.invalid_request'
-        | 'notifications.show_failed';
-    };
 
 export interface RuntimeStateSnapshotPayload {
   readonly model: {
@@ -211,16 +169,21 @@ export interface GatewayStatusPayload {
   readonly url: string;
   readonly activePort: number;
   readonly mode: 'live-gateway' | 'sovereign-local' | 'disconnected';
-  readonly serverVersion?: string;
-  readonly profileName?: string;
-  readonly tier?: string;
+  readonly deviceId?: string | null;
+  readonly profileName?: string | null;
+  readonly tier?: string | null;
+  readonly serverVersion?: string | null;
 }
 
-export type {
-  FindInPageOptions,
-  FindInPageStopAction,
-  FindInPageResult,
-} from '@zavorth/core';
+/** Public desktop identity and connection facts safe to cross the IPC boundary. */
+export interface GatewayConnectionMetadata {
+  readonly clientId: string;
+  readonly deviceId: string | null;
+  readonly publicKeyBase64Url: string | null;
+  readonly platform: string;
+  readonly gatewayUrl: string;
+  readonly hasToken: boolean;
+}
 
 export interface FileTreeNode {
   readonly name: string;
@@ -248,6 +211,126 @@ export interface ReadFileResult {
   readonly content: string;
   readonly language: string;
   readonly size: number;
+  readonly mtimeMs?: number;
+}
+
+export interface WorkspaceWriteFilePayload {
+  readonly filePath: string;
+  readonly content: string;
+  readonly rootPath?: string;
+}
+
+export interface WriteFileResult {
+  readonly path: string;
+  readonly relativePath: string;
+  readonly size: number;
+  readonly mtimeMs?: number;
+}
+
+export interface WorkspaceSearchContentPayload {
+  readonly query: string;
+  readonly rootPath?: string;
+  readonly caseSensitive?: boolean;
+  readonly maxResults?: number;
+}
+
+export interface WorkspaceSearchMatch {
+  readonly path: string;
+  readonly relativePath: string;
+  readonly line: number;
+  readonly column: number;
+  readonly preview: string;
+}
+
+export type WorkspaceGitOpPayload =
+  | { readonly op: 'stage'; readonly cwd?: string; readonly filePath?: string }
+  | { readonly op: 'unstage'; readonly cwd?: string; readonly filePath?: string }
+  | { readonly op: 'revert'; readonly cwd?: string; readonly filePath?: string }
+  | { readonly op: 'commit'; readonly cwd?: string; readonly message: string; readonly scope?: 'staged' | 'all' }
+  | { readonly op: 'branches'; readonly cwd?: string; readonly action?: 'list' | 'switch'; readonly branch?: string }
+  | {
+      readonly op: 'worktree';
+      readonly cwd?: string;
+      readonly action: 'list' | 'add' | 'remove';
+      readonly name?: string;
+      readonly branch?: string;
+      readonly base?: string;
+      readonly existingBranch?: string;
+      readonly worktreePath?: string;
+      readonly force?: boolean;
+    }
+  | { readonly op: 'log'; readonly cwd?: string; readonly limit?: number }
+  | { readonly op: 'commit-detail'; readonly cwd?: string; readonly sha: string }
+  | { readonly op: 'blame'; readonly cwd?: string; readonly filePath: string };
+
+export interface WorkspaceGitBranchInfo {
+  readonly name: string;
+  readonly checkedOut: boolean;
+  readonly isDefault: boolean;
+  readonly isRemote: boolean;
+  readonly worktreePath: string | null;
+}
+
+export interface WorkspaceGitWorktreeInfo {
+  readonly path: string;
+  readonly branch: string | null;
+  readonly isMain: boolean;
+  readonly detached: boolean;
+  readonly locked: boolean;
+}
+
+export interface WorkspaceGitCommit {
+  readonly sha: string;
+  readonly shortSha: string;
+  readonly parents: readonly string[];
+  readonly subject: string;
+  readonly author: string;
+  readonly relativeDate: string;
+  readonly refs: readonly string[];
+}
+
+export interface WorkspaceGitCommitDetail {
+  readonly commit: WorkspaceGitCommit;
+  readonly files: readonly WorkspaceDiffItem[];
+}
+
+export interface WorkspaceGitBlameLine {
+  readonly lineNumber: number;
+  readonly sha: string;
+  readonly shortSha: string;
+  readonly author: string;
+  readonly relativeDate: string;
+  readonly content: string;
+}
+
+export interface WorkspaceGitOpResult {
+  readonly ok: boolean;
+  readonly op: WorkspaceGitOpPayload['op'];
+  readonly branch?: string | null;
+  readonly branches?: readonly WorkspaceGitBranchInfo[];
+  readonly worktrees?: readonly WorkspaceGitWorktreeInfo[];
+  readonly worktree?: {
+    readonly path: string;
+    readonly branch: string;
+    readonly repoRoot: string;
+  };
+  readonly commitSha?: string;
+  readonly commits?: readonly WorkspaceGitCommit[];
+  readonly commitDetail?: WorkspaceGitCommitDetail;
+  readonly blameLines?: readonly WorkspaceGitBlameLine[];
+  readonly error?: string;
+}
+
+export interface StudioRollbackPayload {
+  readonly filePath: string;
+  readonly cwd?: string;
+}
+
+export interface StudioRollbackResult {
+  readonly ok: boolean;
+  readonly filePath: string;
+  readonly restoredFrom: 'git-head' | 'removed-untracked';
+  readonly error?: string;
 }
 
 export interface WorkspaceDiffHunk {
@@ -285,6 +368,8 @@ export interface TerminalStartResult {
   readonly sessionId: string;
   readonly shell: string;
   readonly cwd: string;
+  readonly transport?: 'pty' | 'pipe';
+  readonly degraded?: boolean;
 }
 
 export interface TerminalWritePayload {
@@ -304,7 +389,7 @@ export interface TerminalClosePayload {
 
 export interface SavedMessageRecord {
   readonly id: string;
-  readonly orgId: string;
+  readonly orgId?: string;
   readonly sessionId: string;
   readonly role: 'user' | 'assistant' | 'system' | 'tool';
   readonly content: string;
@@ -313,17 +398,12 @@ export interface SavedMessageRecord {
   readonly author?: { readonly type: 'person' | 'agent' | 'system'; readonly id: string };
   readonly thoughts?: string;
   readonly toolCallsJson?: string;
-  readonly metadataJson?: string;
-}
-
-export interface SavedSessionHistory {
-  readonly hasMore: boolean;
-  readonly nextBefore: { readonly createdAt: number; readonly id: string } | null;
+  readonly metadataJson?: string | null;
 }
 
 export interface SavedSessionRecord {
   readonly id: string;
-  readonly orgId: string;
+  readonly orgId?: string;
   readonly backend?: 'local' | 'gateway';
   readonly projectId?: string;
   readonly title: string;
@@ -389,13 +469,51 @@ export interface MarketplaceOperationResult {
   readonly error?: string;
 }
 
+export interface MarketplaceToolPermissionPayload {
+  readonly itemId: string;
+  readonly toolId: string;
+  readonly state: 'allow' | 'approval' | 'deny';
+}
+
+export type MarketplaceToolPermissionsMap = Readonly<
+  Record<string, Readonly<Record<string, 'allow' | 'approval' | 'deny'>>>
+>;
+
+export interface HarnessProviderSummary {
+  readonly id: string;
+  readonly name?: string;
+  readonly type?: string;
+  readonly enabled: boolean;
+  readonly hasCredential: boolean;
+  readonly baseUrl?: string;
+  readonly defaultModel?: string;
+  readonly models?: readonly string[];
+}
+
+export interface HarnessProviderSavePayload {
+  readonly id: string;
+  readonly name?: string;
+  readonly type?: string;
+  readonly enabled: boolean;
+  readonly baseUrl?: string;
+  readonly apiKey?: string;
+  readonly defaultModel?: string;
+  readonly models?: readonly string[];
+  readonly isCustom?: boolean;
+}
+
+export interface HarnessProviderTestResult {
+  readonly ok: boolean;
+  readonly latencyMs?: number;
+  readonly error?: string;
+}
+
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
-  SYSTEM_OPEN_EXTERNAL: 'zavorth:system:open-external',
-  SYSTEM_NOTIFICATION_SHOW: 'zavorth:system:notification-show',
-  SYSTEM_NOTIFICATION_ACTIVATED: 'zavorth:system:notification-activated',
-  FILES_OPEN_DIALOG: 'zavorth:files:open-dialog',
   WINDOW_SET_TITLE_BAR_OVERLAY: 'zavorth:window:set-title-bar-overlay',
+  WINDOW_SET_MATERIAL: 'zavorth:window:set-material',
+  WINDOW_SET_ACTIVE_TASKS: 'zavorth:window:set-active-tasks',
+  NOTIFY_SHOW: 'zavorth:notify:show',
   AGENT_DISPATCH_PROMPT: 'zavorth:agent:dispatch',
   AGENT_STREAM_EVENT: 'zavorth:agent:stream',
   GATEWAY_CANCEL_PROMPT: 'zavorth:gateway:cancel',
@@ -409,7 +527,10 @@ export const IPC_CHANNELS = {
   WORKSPACE_READ_TREE: 'zavorth:workspace:read-tree',
   WORKSPACE_READ_FILE: 'zavorth:workspace:read-file',
   WORKSPACE_WRITE_FILE: 'zavorth:workspace:write-file',
+  WORKSPACE_SEARCH_CONTENT: 'workspace:search-content',
   WORKSPACE_GET_DIFF: 'zavorth:workspace:get-diff',
+  WORKSPACE_GIT_OP: 'zavorth:workspace:git-op',
+  STUDIO_ROLLBACK: 'studio:rollback',
   RUNTIME_GET_STATE: 'zavorth:runtime:get-state',
   RUNTIME_SET_MODEL: 'zavorth:runtime:set-model',
   RUNTIME_SET_EFFORT: 'zavorth:runtime:set-effort',
@@ -426,6 +547,30 @@ export const IPC_CHANNELS = {
   SESSION_UPDATE_META: 'zavorth:session:update-meta',
   SESSION_GATEWAY_LIST: 'zavorth:session:gateway-list',
   SESSION_GATEWAY_CREATE: 'zavorth:session:gateway-create',
+  MARKETPLACE_LIST_PLUGINS: 'zavorth:marketplace:list-plugins',
+  MARKETPLACE_TOGGLE_PLUGIN: 'zavorth:marketplace:toggle-plugin',
+  MARKETPLACE_LIST_SKILLS: 'zavorth:marketplace:list-skills',
+  MARKETPLACE_TOGGLE_SKILL: 'zavorth:marketplace:toggle-skill',
+  MARKETPLACE_ADD_CUSTOM: 'zavorth:marketplace:add-custom',
+  MARKETPLACE_SET_TOOL_PERMISSION: 'zavorth:marketplace:set-tool-permission',
+  MARKETPLACE_LIST_TOOL_PERMISSIONS: 'zavorth:marketplace:list-tool-permissions',
+  PROVIDERS_SYNC: 'zavorth:providers:sync',
+  PROVIDERS_SAVE: 'zavorth:providers:save',
+  PROVIDERS_DELETE: 'zavorth:providers:delete',
+  PROVIDERS_TEST: 'zavorth:providers:test',
+  LOCALE_GET: 'zavorth:locale:get',
+  LOCALE_SET: 'zavorth:locale:set',
+  LOCALE_TRANSLATE: 'zavorth:locale:translate',
+  SHELL_OPEN_PATH: 'zavorth:shell:open-path',
+  SHELL_OPEN_EXTERNAL: 'zavorth:shell:open-external',
+  FAVICON_RESOLVE: 'zavorth:favicon:resolve',
+  BROWSER_FETCH_READER: 'zavorth:browser:fetch-reader',
+  ATTACHMENT_SAVE_SESSION_FILE: 'zavorth:attachment:save-session-file',
+  STUDIO_CONVERT_OFFICE_PDF: 'zavorth:studio:convert-office-pdf',
+  SYSTEM_OPEN_EXTERNAL: 'zavorth:system:open-external',
+  SYSTEM_NOTIFICATION_SHOW: 'zavorth:system:notification-show',
+  SYSTEM_NOTIFICATION_ACTIVATED: 'zavorth:system:notification-activated',
+  FILES_OPEN_DIALOG: 'zavorth:files:open-dialog',
   CONVERSATION_CHANNEL_LIST: 'zavorth:conversation:channel-list',
   CONVERSATION_CHANNEL_UPSERT: 'zavorth:conversation:channel-upsert',
   CONVERSATION_MESSAGE_LIST: 'zavorth:conversation:message-list',
@@ -445,14 +590,6 @@ export const IPC_CHANNELS = {
   CONVERSATION_SUBMISSION_BEGIN: 'zavorth:conversation:submission-begin',
   CONVERSATION_SUBMISSION_COMPLETE: 'zavorth:conversation:submission-complete',
   CONVERSATION_SUBMISSION_FAIL: 'zavorth:conversation:submission-fail',
-  MARKETPLACE_LIST_PLUGINS: 'zavorth:marketplace:list-plugins',
-  MARKETPLACE_TOGGLE_PLUGIN: 'zavorth:marketplace:toggle-plugin',
-  MARKETPLACE_LIST_SKILLS: 'zavorth:marketplace:list-skills',
-  MARKETPLACE_TOGGLE_SKILL: 'zavorth:marketplace:toggle-skill',
-  MARKETPLACE_ADD_CUSTOM: 'zavorth:marketplace:add-custom',
-  LOCALE_GET: 'zavorth:locale:get',
-  LOCALE_SET: 'zavorth:locale:set',
-  LOCALE_TRANSLATE: 'zavorth:locale:translate',
   FIND_IN_PAGE_START: 'zavorth:find:start',
   FIND_IN_PAGE_NEXT: 'zavorth:find:next',
   FIND_IN_PAGE_PREVIOUS: 'zavorth:find:previous',
@@ -496,7 +633,296 @@ export const IPC_CHANNELS = {
   MODEL_FOLDERS_SAVE: 'zavorth:model-folders:save',
   MODEL_FOLDERS_DELETE: 'zavorth:model-folders:delete',
   MODEL_FOLDERS_ASSIGN: 'zavorth:model-folders:assign',
+  REQUEST_MICROPHONE_ACCESS: 'zavorth:requestMicrophoneAccess',
+  ISLAND_GET_MODE: 'zavorth:island:get-mode',
+  ISLAND_SET_MODE: 'zavorth:island:set-mode',
+  ISLAND_TOGGLE: 'zavorth:island:toggle',
+  ISLAND_UPDATE_RECT: 'zavorth:island:update-rect',
+  ISLAND_STATE: 'zavorth:island:state',
+  ISLAND_CONTROL: 'zavorth:island:control',
+  ISLAND_MODE: 'zavorth:island:mode',
+  ISLAND_HOVER: 'zavorth:island:hover',
+  ISLAND_HOTKEYS_GET: 'zavorth:island:hotkeys:get',
+  ISLAND_HOTKEYS_SET: 'zavorth:island:hotkeys:set',
+  QUICK_ENTRY_SUBMIT: 'zavorth:quick-entry:submit',
+  QUICK_ENTRY_DISMISS: 'zavorth:quick-entry:dismiss',
+  QUICK_ENTRY_STATE: 'zavorth:quick-entry:state',
+  QUICK_ENTRY_SHOWN: 'zavorth:quick-entry:shown',
+  COMPANION_SUMMON: 'zavorth:companion:summon',
+  COMPANION_DISMISS: 'zavorth:companion:dismiss',
+  COMPANION_TOGGLE: 'zavorth:companion:toggle',
+  COMPANION_RESIZE: 'zavorth:companion:resize',
+  COMPANION_GET_STATE: 'zavorth:companion:get-state',
+  COMPANION_DISPATCH_PROMPT: 'zavorth:companion:dispatch-prompt',
+  COMPANION_CAPTURE_SCREEN: 'zavorth:companion:capture-screen',
+  COMPANION_EVENT: 'zavorth:companion:event',
+  COMPANION_ACTION: 'zavorth:companion:action',
+  PET_OVERLAY_OPEN: 'zavorth:pet-overlay:open',
+  PET_OVERLAY_CLOSE: 'zavorth:pet-overlay:close',
+  PET_OVERLAY_SET_BOUNDS: 'zavorth:pet-overlay:set-bounds',
+  PET_OVERLAY_IGNORE_MOUSE: 'zavorth:pet-overlay:ignore-mouse',
+  PET_OVERLAY_SET_FOCUSABLE: 'zavorth:pet-overlay:set-focusable',
+  PET_OVERLAY_STATE: 'zavorth:pet-overlay:state',
+  PET_OVERLAY_CONTROL: 'zavorth:pet-overlay:control',
+  INTRO_REVEAL_OPEN: 'zavorth:intro-reveal:open',
+  INTRO_REVEAL_CLOSE: 'zavorth:intro-reveal:close',
+  INTRO_REVEAL_SKIP: 'zavorth:intro-reveal:skip',
+  INTRO_REVEAL_READY: 'zavorth:intro-reveal:ready',
+  INTRO_REVEAL_CLOSED: 'zavorth:intro-reveal:closed',
+  WAKE_INDICATOR_GET: 'zavorth:wake-indicator:get',
+  WAKE_INDICATOR_SET: 'zavorth:wake-indicator:set',
+  WAKE_INDICATOR_STATE: 'zavorth:wake-indicator:state',
+  VOICE_START: 'zavorth:voice:start',
+  VOICE_STOP: 'zavorth:voice:stop',
+  VOICE_TOGGLE: 'zavorth:voice:toggle',
+  VOICE_FRAME: 'zavorth:voice:frame',
+  VOICE_FRAME_END: 'zavorth:voice:frame-end',
+  VOICE_CONSENT_READ: 'zavorth:voice:consent:read',
+  VOICE_CONSENT_GRANT: 'zavorth:voice:consent:grant',
+  VOICE_COMMAND: 'zavorth:voice:command',
+  VOICE_EVENT: 'zavorth:voice:event',
 } as const;
+
+export const GATEWAY_IPC_CHANNELS = {
+  CONNECT: 'gateway:connect',
+  DISCONNECT: 'gateway:disconnect',
+  GET_STATE: 'gateway:get-state',
+  GET_CONNECTION_METADATA: 'gateway:get-connection-metadata',
+  WAIT_UNTIL_READY: 'gateway:wait-until-ready',
+  GET_CAPABILITIES: 'gateway:get-capabilities',
+  CALL: 'gateway:call',
+  NOTIFY: 'gateway:notify',
+  REALTIME_TICKET: 'gateway:realtime-ticket',
+  SESSION_CREATE: 'gateway:session-create',
+  SESSION_LIST: 'gateway:session-list',
+  SESSION_HISTORY: 'gateway:session-history',
+  SESSION_SEND: 'gateway:session-send',
+  SESSION_CLOSE: 'gateway:session-close',
+  SESSION_DELETE: 'gateway:session-delete',
+  SESSION_REWIND: 'gateway:session-rewind',
+  AGENTS_LIST: 'gateway:agents-list',
+  GROUP_CREATE: 'gateway:group-create',
+  GROUP_LIST: 'gateway:group-list',
+  GROUP_UPDATE: 'gateway:group-update',
+  GROUP_SET_LEADER: 'gateway:group-set-leader',
+  GROUP_DELETE: 'gateway:group-delete',
+  MCP_CATALOG: 'gateway:mcp-catalog',
+  MCP_ADD_SERVER: 'gateway:mcp-add-server',
+  MCP_TEST_SERVER: 'gateway:mcp-test-server',
+  APPROVAL_PENDING: 'gateway:approval-pending',
+  APPROVAL_RESPOND: 'gateway:approval-respond',
+  SPEND_APPROVE: 'gateway:spend-approve',
+  SPEND_STATUS: 'gateway:spend-status',
+  COST_CAP_GET: 'gateway:cost-cap-get',
+  COST_CAP_SET: 'gateway:cost-cap-set',
+  COST_ESTIMATE: 'gateway:cost-estimate',
+  EVENT: 'gateway:event',
+  RESPONSE: 'gateway:response',
+  SERVER_REQUEST: 'gateway:server-request',
+  SERVER_RESPONSE: 'gateway:server-response',
+  STATE_CHANGE: 'gateway:state-change',
+} as const;
+
+
+export interface SessionAttachmentSavePayload {
+  readonly sessionId?: string;
+  readonly filename: string;
+  readonly content: string;
+}
+
+export interface SessionAttachmentSaveResult {
+  readonly ok: boolean;
+  readonly filePath?: string;
+  readonly error?: string;
+}
+
+export interface ShellOpenPathResult {
+  readonly ok: boolean;
+  readonly error?: string;
+}
+
+export interface FaviconResolveResult {
+  readonly ok: boolean;
+  readonly origin: string;
+  readonly dataUrl: string | null;
+}
+
+export interface BrowserReaderOutgoingLink {
+  readonly title: string;
+  readonly url: string;
+}
+
+export interface BrowserReaderResult {
+  readonly ok: boolean;
+  readonly url: string;
+  readonly finalUrl: string;
+  readonly host: string;
+  readonly statusCode: number;
+  readonly frameBlocked: boolean;
+  readonly frameBlockReason?: string;
+  readonly title: string;
+  readonly description?: string;
+  readonly faviconUrl?: string;
+  readonly heroImageUrl?: string;
+  readonly paragraphs: readonly string[];
+  readonly links: readonly BrowserReaderOutgoingLink[];
+  readonly error?: string;
+}
+
+/** The locale the operator chose, or `null` when the system decides. */
+export type LocalePreferencePayload = string | null;
+
+/** A request for the runtime to translate the entries that are still missing. */
+export interface LocaleTranslateRequest {
+  readonly locale: string;
+  readonly entries: Readonly<Record<string, string>>;
+}
+
+/** The answer of the runtime: the entries it could translate. */
+export interface LocaleTranslateResponse {
+  readonly locale: string;
+  readonly translations: Readonly<Record<string, string>>;
+}
+
+/** Cron job — matches the legacy `src/api/cron.ts` contract. */
+export interface CronJob {
+  readonly id: string;
+  readonly name?: string | null;
+  readonly prompt?: string | null;
+  readonly schedule?: string | null;
+  readonly model?: string | null;
+  readonly provider?: string | null;
+  readonly deliver?: string | null;
+  readonly enabled: boolean;
+  readonly state?: string | null;
+  readonly last_run_at?: string | null;
+  readonly last_error?: string | null;
+  readonly next_run_at?: string | null;
+  readonly dead_letter_count?: number | null;
+  readonly no_agent?: boolean;
+  readonly script?: string | null;
+}
+
+export interface CronJobCreatePayload {
+  readonly prompt: string;
+  readonly schedule: string;
+  readonly name?: string;
+  readonly model?: string;
+  readonly provider?: string;
+  readonly deliver?: string;
+}
+
+export interface CronJobUpdates {
+  readonly name?: string | null;
+  readonly prompt?: string | null;
+  readonly schedule?: string | null;
+  readonly model?: string | null;
+  readonly provider?: string | null;
+  readonly deliver?: string | null;
+  readonly enabled?: boolean;
+}
+
+export interface CronDeliveryTarget {
+  readonly id: string;
+  readonly name: string;
+  readonly home_env_var?: string | null;
+  readonly home_target_set: boolean;
+}
+
+export interface CronBudgetOverview {
+  readonly mode: string;
+  readonly frozen: boolean;
+  readonly dayKey: string;
+  readonly activeLeasesCount: number;
+  readonly counters: Readonly<Record<string, number>>;
+  readonly limits: Readonly<Record<string, number>>;
+}
+
+/** Cron IPC channels. */
+export const CRON_IPC_CHANNELS = {
+  LIST: 'zavorth:cron:list',
+  GET: 'zavorth:cron:get',
+  CREATE: 'zavorth:cron:create',
+  UPDATE: 'zavorth:cron:update',
+  PAUSE: 'zavorth:cron:pause',
+  RESUME: 'zavorth:cron:resume',
+  TRIGGER: 'zavorth:cron:trigger',
+  DELETE: 'zavorth:cron:delete',
+  DELIVERY_TARGETS: 'zavorth:cron:delivery-targets',
+  BUDGET: 'zavorth:cron:budget',
+} as const;
+
+// Merged convergence contracts from parallel branches
+export interface OpenFilesRequest {
+  readonly title?: string;
+}
+
+export interface NativePickedFile {
+  readonly path: string;
+  readonly name: string;
+}
+
+export type {
+  FindInPageOptions,
+  FindInPageStopAction,
+  FindInPageResult,
+} from '@zavorth/core';
+
+export type OpenFilesResult =
+  | { readonly status: 'selected'; readonly files: readonly NativePickedFile[] }
+  | { readonly status: 'canceled' }
+  | { readonly status: 'error'; readonly error: 'file_dialog_failed' };
+
+export interface OpenExternalRequest {
+  readonly url: string;
+}
+
+export type OpenExternalResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly error: 'invalid_url' | 'open_failed' };
+
+export type SystemNotificationKind = 'turn-complete' | 'approval-required';
+
+export type SystemNotificationActionId = 'approve' | 'deny';
+
+export type SystemNotificationApprovalScope = 'once' | 'session' | 'duration' | 'always';
+
+export interface SystemNotificationAction {
+  readonly id: SystemNotificationActionId;
+  readonly text: string;
+}
+
+export interface SystemNotificationRequest {
+  readonly id: string;
+  readonly kind: SystemNotificationKind;
+  readonly title: string;
+  readonly body: string;
+  readonly sessionId: string;
+  readonly serverRequestId?: string;
+  readonly approvalId?: string;
+  readonly defaultScope?: SystemNotificationApprovalScope;
+  readonly detail?: string;
+  readonly actions?: readonly SystemNotificationAction[];
+}
+
+export type SystemNotificationActivatedPayload = Omit<SystemNotificationRequest, 'actions'> & {
+  readonly actionId?: SystemNotificationActionId;
+};
+
+export type SystemNotificationResult =
+  | { readonly status: 'shown'; readonly id: string }
+  | {
+      readonly status: 'unsupported' | 'failed';
+      readonly error:
+        | 'notifications.unsupported'
+        | 'notifications.invalid_request'
+        | 'notifications.show_failed';
+    };
+
+export interface SavedSessionHistory {
+  readonly hasMore: boolean;
+  readonly nextBefore: { readonly createdAt: number; readonly id: string } | null;
+}
 
 export interface RadarEndpointDescriptor {
   readonly id: string;
@@ -781,87 +1207,4 @@ export const SECRET_IPC_CHANNELS = {
   DELETE: 'secrets:delete',
   LIST: 'secrets:list',
   CAPABILITY: 'secrets:capability',
-} as const;
-
-/** The locale the operator chose, or `null` when the system decides. */
-export type LocalePreferencePayload = string | null;
-
-/** A request for the runtime to translate the entries that are still missing. */
-export interface LocaleTranslateRequest {
-  readonly locale: string;
-  readonly entries: Readonly<Record<string, string>>;
-}
-
-/** The answer of the runtime: the entries it could translate. */
-export interface LocaleTranslateResponse {
-  readonly locale: string;
-  readonly translations: Readonly<Record<string, string>>;
-}
-
-/** Cron job — matches the legacy `src/api/cron.ts` contract. */
-export interface CronJob {
-  readonly id: string;
-  readonly name?: string | null;
-  readonly prompt?: string | null;
-  readonly schedule?: string | null;
-  readonly model?: string | null;
-  readonly provider?: string | null;
-  readonly deliver?: string | null;
-  readonly enabled: boolean;
-  readonly state?: string | null;
-  readonly last_run_at?: string | null;
-  readonly last_error?: string | null;
-  readonly next_run_at?: string | null;
-  readonly dead_letter_count?: number | null;
-  readonly no_agent?: boolean;
-  readonly script?: string | null;
-}
-
-export interface CronJobCreatePayload {
-  readonly prompt: string;
-  readonly schedule: string;
-  readonly name?: string;
-  readonly model?: string;
-  readonly provider?: string;
-  readonly deliver?: string;
-}
-
-export interface CronJobUpdates {
-  readonly name?: string | null;
-  readonly prompt?: string | null;
-  readonly schedule?: string | null;
-  readonly model?: string | null;
-  readonly provider?: string | null;
-  readonly deliver?: string | null;
-  readonly enabled?: boolean;
-}
-
-export interface CronDeliveryTarget {
-  readonly id: string;
-  readonly name: string;
-  readonly home_env_var?: string | null;
-  readonly home_target_set: boolean;
-}
-
-export interface CronBudgetOverview {
-  readonly mode: string;
-  readonly frozen: boolean;
-  readonly dayKey: string;
-  readonly activeLeasesCount: number;
-  readonly counters: Readonly<Record<string, number>>;
-  readonly limits: Readonly<Record<string, number>>;
-}
-
-/** Cron IPC channels. */
-export const CRON_IPC_CHANNELS = {
-  LIST: 'zavorth:cron:list',
-  GET: 'zavorth:cron:get',
-  CREATE: 'zavorth:cron:create',
-  UPDATE: 'zavorth:cron:update',
-  PAUSE: 'zavorth:cron:pause',
-  RESUME: 'zavorth:cron:resume',
-  TRIGGER: 'zavorth:cron:trigger',
-  DELETE: 'zavorth:cron:delete',
-  DELIVERY_TARGETS: 'zavorth:cron:delivery-targets',
-  BUDGET: 'zavorth:cron:budget',
 } as const;

@@ -16,6 +16,70 @@ import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js'
 const CITATION_DIRECTIVE_RE = /::citation\{([^}]+)\}/gi;
 const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
 
+export interface SearchCitationCandidate {
+  readonly url: string;
+  readonly title?: string;
+  readonly faviconUrl?: string | null;
+  readonly snippet?: string | null;
+}
+
+function normalizeComparableUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    const normalizedPath =
+      parsed.pathname.length > 1 && parsed.pathname.endsWith('/')
+        ? parsed.pathname.slice(0, -1)
+        : parsed.pathname;
+    return `${parsed.protocol.toLowerCase()}//${parsed.host.toLowerCase()}${normalizedPath}${parsed.search}`;
+  } catch {
+    return trimmed;
+  }
+}
+
+function escapeDirectiveAttrValue(value: string): string {
+  return value.replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+}
+
+interface MarkdownSegment {
+  readonly isCode: boolean;
+  readonly text: string;
+}
+
+/**
+ * Splits markdown into code (fenced blocks and inline spans) and non-code prose segments
+ * so citation enrichment never mutates code snippets.
+ */
+function splitMarkdownCodeSegments(input: string): MarkdownSegment[] {
+  const segments: MarkdownSegment[] = [];
+  const tokenRe = /(^|\r?\n)([ \t]*(?:```|~~~)[^\r\n]*[\s\S]*?(?:\r?\n[ \t]*(?:```|~~~)[ \t]*(?=\r?\n|$)|$))|(`+[^`\r\n]+`+)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRe.exec(input)) !== null) {
+    const leadingNewline = match[1] ?? '';
+    const fencedBlock = match[2];
+    const inlineCode = match[3];
+    const codeStart = match.index + leadingNewline.length;
+    const codeText = fencedBlock ?? inlineCode ?? '';
+
+    if (codeStart > lastIndex) {
+      segments.push({ isCode: false, text: input.slice(lastIndex, codeStart) });
+    }
+    if (codeText) {
+      segments.push({ isCode: true, text: codeText });
+    }
+    lastIndex = codeStart + codeText.length;
+  }
+
+  if (lastIndex < input.length) {
+    segments.push({ isCode: false, text: input.slice(lastIndex) });
+  }
+
+  return segments;
+}
+
 /**
  * Known brand keys mapped by top-level or registrable host.
  */
@@ -160,6 +224,103 @@ export class UniversalCitationFormatterService {
   }
 
   /**
+   * Safely enriches assistant prose using verified search results from the current turn:
+   * 1. Never mutates fenced code blocks or inline code spans.
+   * 2. Enriches existing `::citation{...}` directives matching a searched URL with missing favicon/snippet.
+   * 3. Promotes plain Markdown links `[Label](url)` (excluding images) matching a searched URL into `::citation{...}`.
+   */
+  public enrichCitationsFromSearchResults(
+    text: string,
+    searchItems: readonly SearchCitationCandidate[],
+  ): string {
+    if (!text || searchItems.length === 0) return text;
+
+    const candidateByUrl = new Map<string, SearchCitationCandidate>();
+    for (const item of searchItems) {
+      if (!item?.url) continue;
+      const key = normalizeComparableUrl(item.url);
+      if (key && !candidateByUrl.has(key)) {
+        candidateByUrl.set(key, item);
+      }
+    }
+    if (candidateByUrl.size === 0) return text;
+
+    const segments = splitMarkdownCodeSegments(text);
+
+    return segments
+      .map((segment) => {
+        if (segment.isCode) return segment.text;
+
+        // 1. Enrich existing ::citation{...} directives with missing favicon/snippet
+        let prose = segment.text.replace(CITATION_DIRECTIVE_RE, (fullMatch, rawAttrs: string) => {
+          const attrs = this.parseDirectiveAttrs(rawAttrs);
+          const url = attrs.url;
+          if (!url) return fullMatch;
+
+          const candidate = candidateByUrl.get(normalizeComparableUrl(url));
+          if (!candidate) return fullMatch;
+
+          const additions: string[] = [];
+          if (!attrs.title && candidate.title) {
+            const safeTitle = escapeDirectiveAttrValue(candidate.title);
+            if (safeTitle) additions.push(`title="${safeTitle}"`);
+          }
+          if (!attrs.favicon) {
+            const resolvedFavicon =
+              candidate.faviconUrl?.trim() || this.assetResolver.resolveAsset(url).highResFaviconUrl;
+            if (resolvedFavicon) {
+              additions.push(`favicon="${escapeDirectiveAttrValue(resolvedFavicon)}"`);
+            }
+          }
+          if (!attrs.snippet && candidate.snippet) {
+            const safeSnippet = escapeDirectiveAttrValue(candidate.snippet).slice(0, 240);
+            if (safeSnippet) additions.push(`snippet="${safeSnippet}"`);
+          }
+
+          if (additions.length === 0) return fullMatch;
+          const trimmedAttrs = rawAttrs.trim();
+          return `::citation{${trimmedAttrs} ${additions.join(' ')}}`;
+        });
+
+        // 2. Promote plain Markdown links matching exact searched URLs (never touching images)
+        prose = prose.replace(
+          MARKDOWN_LINK_RE,
+          (fullMatch, label: string, url: string, offset: number, sourceText: string) => {
+            // Skip Markdown image syntax `![alt](url)`
+            if (offset > 0 && sourceText[offset - 1] === '!') {
+              return fullMatch;
+            }
+            // Skip linked images `[![alt](img)](url)`
+            if (label.trim().startsWith('![')) {
+              return fullMatch;
+            }
+            const candidate = candidateByUrl.get(normalizeComparableUrl(url));
+            if (!candidate) return fullMatch;
+
+            const safeTitle = escapeDirectiveAttrValue(label || candidate.title || this.resolveBrandKey(url).domain);
+            const resolvedFavicon =
+              candidate.faviconUrl?.trim() || this.assetResolver.resolveAsset(url).highResFaviconUrl;
+            const parts: string[] = [
+              `url="${escapeDirectiveAttrValue(url)}"`,
+              `title="${safeTitle}"`,
+            ];
+            if (resolvedFavicon) {
+              parts.push(`favicon="${escapeDirectiveAttrValue(resolvedFavicon)}"`);
+            }
+            if (candidate.snippet) {
+              const safeSnippet = escapeDirectiveAttrValue(candidate.snippet).slice(0, 240);
+              if (safeSnippet) parts.push(`snippet="${safeSnippet}"`);
+            }
+            return `::citation{${parts.join(' ')}}`;
+          },
+        );
+
+        return prose;
+      })
+      .join('');
+  }
+
+  /**
    * Formats a message and its citations for the targeted surface profile.
    */
   public formatForSurface(
@@ -167,7 +328,11 @@ export class UniversalCitationFormatterService {
     text: string,
     metadataCitations?: readonly CitationSource[],
   ): FormattedCitationResult {
-    const { cleanedText, sources } = this.extractCitations(text, metadataCitations);
+    const enrichedText =
+      metadataCitations && metadataCitations.length > 0
+        ? this.enrichCitationsFromSearchResults(text, metadataCitations)
+        : text;
+    const { cleanedText, sources } = this.extractCitations(enrichedText, metadataCitations);
 
     if (sources.length === 0) {
       return {

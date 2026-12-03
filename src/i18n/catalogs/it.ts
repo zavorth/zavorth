@@ -72,8 +72,8 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Matrice Kanban",
     "automations": "Automazioni",
     "analytics": "Analisi",
-    "title": "Zavorth Desktop",
-    "chat": "Chat"
+    "title": "Zavorth Scrivania",
+    "chat": "Conversazione"
   },
   "chat": {
     "placeholder": "Chiedi qualsiasi cosa a Zavorth o assegna una missione di programmazione...",
@@ -197,7 +197,7 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "createTask": "Nuova attività",
     "taskTitle": "Titolo dell'attività",
     "priority": "Priorità",
-    "backlog": "Backlog"
+    "backlog": "Arretrato"
   },
   "autoRepair": {
     "title": "Riparazione automatica a circuito chiuso",
@@ -395,7 +395,7 @@ export const it: LocalizationCatalog = overlayOnEnglish({
   },
   "command": {
     "backup": {
-      "description": "Backup",
+      "description": "Copia di sicurezza",
       "reset": "Reimposta lo stato"
     },
     "channels": {
@@ -459,7 +459,7 @@ export const it: LocalizationCatalog = overlayOnEnglish({
       "description": "Sicurezza",
       "pairing": "Associazione",
       "qr": "Codici QR",
-      "sandbox": "Sandbox",
+      "sandbox": "Area di prova",
       "secrets": "Segreti"
     },
     "tasks": {
@@ -523,7 +523,7 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Esegui `zavorth backup create` per creare uno snapshot.",
-      "channelsHint": "Esegui `zavorth channels <nome> pair` per associare un canale.",
+      "channelsHint": "Esegui `zavorth channels <name> pair` per associare un canale.",
       "channelsStatus": "L inventario dei canali è fornito dal percorso nativo `zavorth channels`.",
       "chatHint": "Esegui `zavorth chat` per avviare la superficie di chat del terminale.",
       "chatStatus": "La sessione di chat interattiva è avviata dal runtime dell agente.",
@@ -533,7 +533,7 @@ export const it: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "La generazione della documentazione è gestita dal servizio docs.",
       "doctorHint": "Esegui `zavorth doctor` per i controlli di salute, rete e database.",
       "doctorStatus": "La diagnostica completa è fornita dal percorso nativo `zavorth doctor`.",
-      "helpHint": "Esegui `zavorth <comando>` oppure premi / dentro la chat.",
+      "helpHint": "Esegui `zavorth <command>` oppure premi / dentro la chat.",
       "installHint": "Esegui `zavorth install plugins` o `zavorth install skills` per gestire i componenti.",
       "memoryHint": "La ricerca e l ispezione della memoria sono gestite dal servizio mnemos.",
       "networkHint": "Nodi mesh, satelliti e DNS vengono ispezionati qui.",
@@ -551,12 +551,12 @@ export const it: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Approvazioni",
         "channels": "Canali",
-        "chat": "Chat",
+        "chat": "Conversazione",
         "diffs": "Diff",
         "logs": "Registri",
         "memory": "Memoria",
         "providers": "Provider",
-        "sandbox": "Sandbox",
+        "sandbox": "Area di prova",
         "tasks": "Attività",
         "voice": "Voce"
       }

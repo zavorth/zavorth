@@ -1,5 +1,13 @@
-import { ipcMain, IpcMainInvokeEvent, BrowserWindow } from 'electron';
-import { resolveGatewayConnectionProfile } from './ConnectionProfile.js';
+import { ipcMain, IpcMainEvent, IpcMainInvokeEvent, BrowserWindow } from 'electron';
+import {
+  DESKTOP_DEVICE_IDENTITY_FILE,
+  resolveGatewayConnectionProfile,
+} from './ConnectionProfile.js';
+import {
+  loadOrCreateDesktopDeviceIdentity,
+  publicKeyRawBase64UrlFromPem,
+  type DesktopDeviceIdentity,
+} from './DeviceIdentity.js';
 import { dispatchGatewayRpc, type GatewayRpcRequest } from './GatewayRpcRouter.js';
 import { issueGatewayRealtimeTicket } from './GatewayRealtimeTicket.js';
 import {
@@ -21,6 +29,7 @@ import {
 } from '../BackendPoolManager.js';
 import {
   IPC_CHANNELS,
+  type GatewayConnectionMetadata,
   type GatewayEndpointDescriptor,
   type GatewayEndpointProbeResult,
   type GatewaySwitchRequest,
@@ -94,9 +103,11 @@ const GATEWAY_IPC_CHANNELS = {
   CONNECT: 'gateway:connect',
   DISCONNECT: 'gateway:disconnect',
   GET_STATE: 'gateway:get-state',
+  GET_CONNECTION_METADATA: 'gateway:get-connection-metadata',
   WAIT_UNTIL_READY: 'gateway:wait-until-ready',
   GET_CAPABILITIES: 'gateway:get-capabilities',
   CALL: 'gateway:call',
+  NOTIFY: 'gateway:notify',
   REALTIME_TICKET: 'gateway:realtime-ticket',
 
   // Sessions
@@ -136,6 +147,7 @@ const GATEWAY_IPC_CHANNELS = {
 
   // Events (main -> renderer)
   EVENT: 'gateway:event',
+  RESPONSE: 'gateway:response',
   SERVER_REQUEST: 'gateway:server-request',
   SERVER_RESPONSE: 'gateway:server-response',
   STATE_CHANGE: 'gateway:state-change',
@@ -148,6 +160,68 @@ const GATEWAY_IPC_CHANNELS = {
 let gatewayClient: GatewayClient | null = null;
 let isInitialized = false;
 let gatewayTransport: WsTransport | null = null;
+let gatewayConnectionMetadata: GatewayConnectionMetadata | null = null;
+
+function resolveDesktopDeviceIdentitySafely(): DesktopDeviceIdentity | null {
+  const overridePath = process.env.ZAVORTH_DESKTOP_DEVICE_IDENTITY_FILE?.trim();
+  const identityPath = overridePath || DESKTOP_DEVICE_IDENTITY_FILE;
+  try {
+    return loadOrCreateDesktopDeviceIdentity(identityPath);
+  } catch (error: unknown) {
+    console.warn(
+      '[GatewayIpcBridge] Failed to load or create desktop device identity; continuing without device metadata:',
+      error,
+    );
+    return null;
+  }
+}
+
+function buildSafeConnectionMetadata(
+  identity: DesktopDeviceIdentity | null,
+  gatewayUrl: string,
+  hasToken: boolean,
+): GatewayConnectionMetadata {
+  let publicKeyBase64Url: string | null = null;
+  if (identity) {
+    try {
+      publicKeyBase64Url = publicKeyRawBase64UrlFromPem(identity.publicKeyPem);
+    } catch (error: unknown) {
+      console.warn('[GatewayIpcBridge] Invalid device public key PEM; omitting public key metadata:', error);
+    }
+  }
+  const deviceId = identity?.deviceId ?? null;
+  const clientId = deviceId ? `zavorth-desktop-${deviceId.slice(0, 12)}` : `zavorth-main-${Date.now()}`;
+  return {
+    clientId,
+    deviceId,
+    publicKeyBase64Url,
+    platform: process.platform,
+    gatewayUrl,
+    hasToken,
+  };
+}
+
+/**
+ * Serializes a gateway failure for the renderer transport.
+ *
+ * The renderer needs the code, not only the message: the surface uses it to
+ * explain the failure in the operator's language.
+ */
+function serializeGatewayError(error: unknown): { code: string; message: string } {
+  if (error && typeof error === 'object') {
+    const record = error as { code?: unknown; message?: unknown };
+    const code =
+      typeof record.code === 'string' || typeof record.code === 'number'
+        ? String(record.code)
+        : 'gateway-call-failed';
+    const message =
+      typeof record.message === 'string' && record.message.trim()
+        ? record.message
+        : 'Gateway call failed';
+    return { code, message };
+  }
+  return { code: 'gateway-call-failed', message: String(error ?? 'Gateway call failed') };
+}
 
 function normalizeTransportSessionId(payload: unknown): unknown {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -379,6 +453,11 @@ export function initializeGatewayIpcBridge(
       gatewayClient = candidate.client;
       activeConnection = nextConnection;
       activeGatewayConnection = nextConnection;
+      gatewayConnectionMetadata = buildSafeConnectionMetadata(
+        deviceIdentity,
+        nextConnection.url,
+        Boolean(nextConnection.token),
+      );
       activeUrl = nextConnection.url;
       activeProfileId = nextConnection.id;
       profileRegistry = nextRegistry;
@@ -412,14 +491,77 @@ export function initializeGatewayIpcBridge(
       throw new Error('Invalid gateway RPC request');
     }
     profileBackendManager.touchProfile(activeConnection);
-    return dispatchGatewayRpc(gatewayClient, request);
+    try {
+      return await dispatchGatewayRpc(gatewayClient, request);
+    } catch (error: unknown) {
+      // ipcRenderer.invoke only transports an Error's message across the
+      // Electron boundary; a code attached to the thrown object is dropped.
+      // Keep the canonical code in the message so diagnostics and acceptance
+      // can still distinguish e.g. meeting_runtime_unavailable.
+      const { code, message } = serializeGatewayError(error);
+      throw new Error(`${code}: ${message}`);
+    }
   });
+
+  // The renderer transport sends JSON-RPC calls with ipcSend and waits for the
+  // answer on gateway:response. Both halves are required: without this listener
+  // every renderer gateway call hangs until the transport timeout.
+  const handleGatewayCall = (event: IpcMainEvent, request: GatewayRpcRequest): void => {
+    const respond = (message: unknown): void => {
+      if (!event.sender.isDestroyed()) {
+        event.sender.send(GATEWAY_IPC_CHANNELS.RESPONSE, message);
+      }
+    };
+    const requestId =
+      request && typeof request === 'object' ? request.id : undefined;
+    if (!gatewayClient) {
+      respond({
+        id: requestId,
+        error: { code: 'gateway-unavailable', message: 'Gateway client not initialized' },
+      });
+      return;
+    }
+    if (!request || typeof request.method !== 'string' || !request.method.trim()) {
+      respond({
+        id: requestId,
+        error: { code: 'invalid-request', message: 'Invalid gateway RPC request' },
+      });
+      return;
+    }
+    profileBackendManager.touchProfile(activeConnection);
+    void dispatchGatewayRpc(gatewayClient, request).then(
+      (result) => respond({ id: requestId, result }),
+      (error: unknown) => respond({ id: requestId, error: serializeGatewayError(error) }),
+    );
+  };
+  ipcMain.on(GATEWAY_IPC_CHANNELS.CALL, handleGatewayCall);
 
   ipcMain.handle(GATEWAY_IPC_CHANNELS.REALTIME_TICKET, async () => ({
     ticket: await issueGatewayRealtimeTicket(activeConnection),
   }));
 
   // Connection handlers
+  const deviceIdentity = resolveDesktopDeviceIdentitySafely();
+  gatewayConnectionMetadata = buildSafeConnectionMetadata(
+    deviceIdentity,
+    activeConnection.url,
+    Boolean(activeConnection.token),
+  );
+
+  const handleGatewayNotify = (
+    _event: Electron.IpcMainEvent,
+    request: { method?: string; params?: unknown },
+  ): void => {
+    const method = String(request?.method ?? '').trim();
+    if (!method) return;
+    void gatewayTransport?.notify(method, request?.params ?? {}).catch((error: unknown) => {
+      console.error('[GatewayIpcBridge] Notification failed:', error);
+    });
+  };
+  if (typeof ipcMain.on === 'function') {
+    ipcMain.on(GATEWAY_IPC_CHANNELS.NOTIFY, handleGatewayNotify);
+  }
+
   ipcMain.handle(GATEWAY_IPC_CHANNELS.CONNECT, async () => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     await gatewayClient.connect();
@@ -433,6 +575,10 @@ export function initializeGatewayIpcBridge(
   ipcMain.handle(GATEWAY_IPC_CHANNELS.GET_STATE, async () => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.state;
+  });
+
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.GET_CONNECTION_METADATA, async () => {
+    return gatewayConnectionMetadata;
   });
 
   ipcMain.handle(GATEWAY_IPC_CHANNELS.WAIT_UNTIL_READY, async () => {
@@ -881,6 +1027,10 @@ export function initializeGatewayIpcBridge(
     for (const channel of Object.values(GATEWAY_IPC_CHANNELS)) {
       ipcMain.removeHandler(channel);
     }
+    if (typeof ipcMain.removeListener === 'function') {
+      ipcMain.removeListener(GATEWAY_IPC_CHANNELS.NOTIFY, handleGatewayNotify);
+      ipcMain.removeListener(GATEWAY_IPC_CHANNELS.CALL, handleGatewayCall);
+    }
     if (gatewayClient) {
       gatewayClient.disconnect();
       gatewayClient = null;
@@ -892,12 +1042,34 @@ export function initializeGatewayIpcBridge(
     if (ownsBackendPool) {
       void profileBackendManager.dispose();
     }
+    gatewayConnectionMetadata = null;
     isInitialized = false;
   };
 }
 
 export function getGatewayClient(): GatewayClient | null {
   return gatewayClient;
+}
+
+export async function callGatewayRpc<T = unknown>(
+  method: string,
+  params?: Record<string, unknown>,
+): Promise<T | null> {
+  if (!gatewayTransport) return null;
+  try {
+    return (await gatewayTransport.call(method, params)) as T;
+  } catch (err: unknown) {
+    console.warn(`[GatewayIpcBridge] RPC ${method} failed:`, err);
+    return null;
+  }
+}
+
+export function getGatewayConnectionMetadata(): GatewayConnectionMetadata | null {
+  return gatewayConnectionMetadata;
+}
+
+export function isGatewayIpcBridgeInitialized(): boolean {
+  return isInitialized;
 }
 
 let activeGatewayConnection: DesktopGatewayProfile | null = null;

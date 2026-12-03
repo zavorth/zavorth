@@ -31,18 +31,26 @@ function register(ctx) {
   const logger = ctx.getLogger();
   const workspace = ctx.getWorkspacePath();
 
-  function statusPayload() {
-    const keyPresent = Boolean(apiKey());
-    const baseUrl = resolveBaseUrl();
+  function statusPayload(config = {}) {
+    const keyPresent = Boolean(apiKey(config));
+    let baseUrl = DEFAULT_BASE;
+    let baseUrlError = null;
+    try {
+      baseUrl = resolveBaseUrl(config);
+    } catch (error) {
+      baseUrlError = error instanceof Error ? error.message : String(error);
+    }
     return {
       ok: true,
       provider: 'openai-compatible-tts',
       keyPresent,
       baseUrlHost: safeHost(baseUrl),
       defaultModel: String(process.env.TTS_MODEL || DEFAULT_MODEL),
-      message: keyPresent
-        ? 'OPENAI_API_KEY present; synthesize available when network.external is granted.'
-        : 'Set OPENAI_API_KEY (and optional OPENAI_BASE_URL / TTS_MODEL) to enable TTS.',
+      message: baseUrlError
+        ? `TTS base URL is not allowed: ${baseUrlError}`
+        : keyPresent
+          ? 'OPENAI_API_KEY present; synthesize available when network.external is granted.'
+          : 'Set OPENAI_API_KEY (and optional OPENAI_BASE_URL / TTS_MODEL) to enable TTS.',
       setup: keyPresent
         ? null
         : [
@@ -55,7 +63,11 @@ function register(ctx) {
   }
 
   async function synthesize(input) {
-    const status = statusPayload();
+    const payload = input || {};
+    const config = payload.config && typeof payload.config === 'object' && !Array.isArray(payload.config)
+      ? payload.config
+      : {};
+    const status = statusPayload(config);
     if (!status.keyPresent) {
       return {
         ...status,
@@ -74,25 +86,24 @@ function register(ctx) {
       };
     }
 
-    const payload = input || {};
     const text = String(payload.text || payload.input || payload.message || '').trim();
     if (!text) {
       return { ok: false, message: 'text|input is required' };
     }
 
-    const model = String(payload.model || process.env.TTS_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+    const model = String(payload.model || config.model || process.env.TTS_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
     const voiceRaw =
-      String(payload.voice || DEFAULT_VOICE)
+      String(payload.voice || config.voice || DEFAULT_VOICE)
         .trim()
         .toLowerCase() || DEFAULT_VOICE;
     const voice = ALLOWED_VOICES.has(voiceRaw) ? voiceRaw : DEFAULT_VOICE;
-    const formatRaw = String(payload.format || payload.response_format || DEFAULT_FORMAT)
-      .trim()
-      .toLowerCase();
+    const formatRaw = payload.realtime === true
+      ? 'pcm'
+      : String(payload.format || payload.response_format || DEFAULT_FORMAT).trim().toLowerCase();
     const format = ALLOWED_FORMATS.has(formatRaw) ? formatRaw : DEFAULT_FORMAT;
-    const baseUrl = resolveBaseUrl().replace(/\/$/u, '');
 
     try {
+      const baseUrl = resolveBaseUrl(config).replace(/\/$/u, '');
       const audio = await postSpeech(
         `${baseUrl}/audio/speech`,
         {
@@ -101,7 +112,8 @@ function register(ctx) {
           voice,
           response_format: format,
         },
-        apiKey(),
+        apiKey(config),
+        payload.signal,
       );
 
       const bytes = audio && audio.length ? audio.length : 0;
@@ -111,6 +123,20 @@ function register(ctx) {
           message: 'TTS returned empty audio body',
           provider: 'openai-compatible-tts',
           model,
+        };
+      }
+
+      if (payload.realtime === true) {
+        if (bytes % 2 !== 0) return { ok: false, message: 'TTS returned invalid PCM16 audio.' };
+        return {
+          ok: true,
+          provider: 'openai-compatible-tts',
+          model,
+          voice,
+          format,
+          bytes,
+          sampleRate: 24000,
+          audioBase64: audio.toString('base64'),
         };
       }
 
@@ -166,8 +192,6 @@ function register(ctx) {
     }
   });
 
-  // Specialized registrar — records tts binding when host supports it.
-  // May re-bind the same capabilityId; semantics stay soft-fail synthesize.
   if (typeof ctx.registerTtsProvider === 'function') {
     try {
       ctx.registerTtsProvider({
@@ -175,19 +199,39 @@ function register(ctx) {
         id: 'openai-compatible-tts',
         capabilityId: 'media.tts.synthesize',
         label: 'OpenAI-Compatible TTS',
-        metadata: { pack: 'media' },
-        handler: async (input) => {
-          try {
-            return await synthesize(input || {});
-          } catch (error) {
-            logger.warn('media.tts.synthesize specialized handler failed', {
-              error: error instanceof Error ? error.message : String(error),
-            });
-            return {
-              ok: false,
-              message: error instanceof Error ? error.message : String(error),
-            };
+        metadata: {
+          pack: 'media',
+          aliases: ['openai', 'openai-realtime-tts'],
+          realtime: { pcm16: true, sampleRate: 24000 },
+        },
+        handler: (input = {}) => {
+          const config = input.config && typeof input.config === 'object' && !Array.isArray(input.config)
+            ? input.config
+            : {};
+          if (input.action === 'readiness') {
+            const status = statusPayload(config);
+            return status.keyPresent
+              ? { ready: true, message: 'OpenAI-compatible realtime PCM16 TTS is configured.' }
+              : {
+                  ready: false,
+                  code: 'realtime_credentials_required',
+                  message: 'Configure OPENAI_API_KEY or an explicit realtime apiKey for TTS.',
+                };
           }
+          return (async () => {
+            try {
+              return await synthesize(input || {});
+            } catch (error) {
+              logger.warn('media.tts.synthesize specialized handler failed', {
+                error: error instanceof Error ? error.message : String(error),
+              });
+              if (input.action === 'synthesize' && input.signal?.aborted) throw error;
+              return {
+                ok: false,
+                message: error instanceof Error ? error.message : String(error),
+              };
+            }
+          })();
         },
       });
     } catch (error) {
@@ -200,12 +244,68 @@ function register(ctx) {
   logger.info('media-tts registered');
 }
 
-function apiKey() {
-  return String(process.env.OPENAI_API_KEY || '').trim();
+function apiKey(config = {}) {
+  return String(config.apiKey || process.env.OPENAI_API_KEY || '').trim();
 }
 
-function resolveBaseUrl() {
-  return String(process.env.OPENAI_BASE_URL || process.env.OPENAI_API_BASE || DEFAULT_BASE).trim() || DEFAULT_BASE;
+/**
+ * TTS base URL policy: HTTPS is the default and plain HTTP is accepted only
+ * for an explicit loopback address (local OpenAI-compatible gateways).
+ * Embedded credentials and loopback/private/link-local hosts are rejected.
+ */
+function resolveBaseUrl(config = {}) {
+  const raw = String(
+    config.baseUrl || config.openAiBaseUrl || process.env.OPENAI_BASE_URL || process.env.OPENAI_API_BASE || '',
+  ).trim();
+  if (!raw) return DEFAULT_BASE;
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error('TTS base URL is invalid.');
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('TTS base URL must not contain embedded credentials.');
+  }
+  if (parsed.protocol === 'https:') {
+    if (!isPublicHost(parsed.hostname)) {
+      throw new Error('TTS base URL host is not allowed (no loopback, private, or link-local addresses).');
+    }
+    return raw.replace(/\/+$/u, '');
+  }
+  if (parsed.protocol === 'http:') {
+    if (!isLoopbackHost(parsed.hostname)) {
+      throw new Error('TTS base URL must use https: unless it targets an explicit loopback address.');
+    }
+    return raw.replace(/\/+$/u, '');
+  }
+  throw new Error('TTS base URL must use https: (or http: for an explicit loopback address).');
+}
+
+/** Explicit loopback address (127.0.0.0/8 or ::1); hostnames are not explicit. */
+function isLoopbackHost(hostname) {
+  const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return false;
+  if (host === '::1' || host === '0:0:0:0:0:0:0:1') return true;
+  return /^127(?:\.\d{1,3}){3}$/u.test(host);
+}
+
+function isPublicHost(hostname) {
+  const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return false;
+  if (isLoopbackHost(host)) return false;
+  if (host === 'localhost' || host.endsWith('.localhost')) return false;
+  if (host.endsWith('.local') || host.endsWith('.internal')) return false;
+  if (host === '0.0.0.0' || host.startsWith('169.254.')) return false;
+  if (/^10\./u.test(host) || /^192\.168\./u.test(host) || /^172\.(1[6-9]|2\d|3[0-1])\./u.test(host)) {
+    return false;
+  }
+  if (host.includes(':')) {
+    if (host === '::') return false;
+    if (/^f[cd]/u.test(host)) return false;
+    if (/^fe[89ab]/u.test(host)) return false;
+  }
+  return true;
 }
 
 function safeHost(url) {
@@ -255,8 +355,12 @@ function trySaveAudio(workspace, buffer, format, logger) {
   }
 }
 
-function postSpeech(url, body, key) {
+function postSpeech(url, body, key, signal) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason instanceof Error ? signal.reason : new Error('TTS request aborted.'));
+      return;
+    }
     let parsed;
     try {
       parsed = new URL(url);
@@ -289,6 +393,7 @@ function postSpeech(url, body, key) {
         const chunks = [];
         res.on('data', (c) => chunks.push(c));
         res.on('end', () => {
+          signal?.removeEventListener('abort', onAbort);
           const buf = Buffer.concat(chunks);
           const status = res.statusCode || 0;
           if (status >= 200 && status < 300) {
@@ -300,8 +405,17 @@ function postSpeech(url, body, key) {
         });
       },
     );
-    req.on('error', reject);
+    const onAbort = () => {
+      req.destroy();
+      reject(signal?.reason instanceof Error ? signal.reason : new Error('TTS request aborted.'));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    req.on('error', (error) => {
+      signal?.removeEventListener('abort', onAbort);
+      reject(error);
+    });
     req.on('timeout', () => {
+      signal?.removeEventListener('abort', onAbort);
       req.destroy();
       reject(new Error('TTS request timed out'));
     });
