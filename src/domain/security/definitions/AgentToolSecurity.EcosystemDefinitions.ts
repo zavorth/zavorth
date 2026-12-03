@@ -12,6 +12,23 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     description: 'Provider authoring - drafts and verifies a provider plugin against the contract harness and submits it for operator approval; it never publishes by itself and never accepts a credential (only the env var name).',
   },
   {
+    toolName: 'bot_manage',
+    surface: 'native-tool',
+    capabilities: ['filesystem', 'configuration'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    canMutateHost: false,
+    description: 'Bot and persona management - lists, inspects, creates, updates identity, and deletes persistent bots in the workspace bot directory; writes are scoped to the app home and require operator confirmation.',
+  },
+  {
+    toolName: 'update_steps',
+    surface: 'native-tool',
+    capabilities: ['local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Live task checklist - publishes step-by-step progress for the active chat session; advisory UI state only, with no world-side effects.',
+  },
+  {
     toolName: 'zavorth_provider_connect',
     surface: 'native-tool',
     capabilities: ['network', 'encryption', 'filesystem'],
