@@ -124,6 +124,7 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
           'knowledge_recall',
           'remember_fact',
           'conversation_recall',
+          'update_steps',
         ]);
       }
     });

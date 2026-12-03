@@ -21,7 +21,7 @@ describe('ZavorthProductExcellenceService', () => {
   });
 
   it('certifies research autonomy, personal product surfaces and governance together', async () => {
-    const projectRoot = path.resolve(__dirname, '..', '..');
+    const projectRoot = path.resolve(__dirname, '..', '..', '..');
     const service = new ZavorthProductExcellenceService({
       projectRoot,
       evidenceRoot,
@@ -66,7 +66,7 @@ describe('ZavorthProductExcellenceService', () => {
   });
 
   it('renders a concise operator report with the product QA command', async () => {
-    const projectRoot = path.resolve(__dirname, '..', '..');
+    const projectRoot = path.resolve(__dirname, '..', '..', '..');
     const service = new ZavorthProductExcellenceService({
       projectRoot,
       evidenceRoot,

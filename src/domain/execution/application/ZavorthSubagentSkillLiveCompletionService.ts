@@ -10,6 +10,7 @@ import {
 } from '../../../contracts/core/ZavorthSubagentSkillLiveCompletionContract.js';
 
 import { ZavorthNaturalInvocationRouter } from '../../gateway/application/ZavorthNaturalInvocationRouter.js';
+import type { RuntimeRisk } from '../agents/ZavorthSubagentRuntimeHelpers.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type Runtime = {
@@ -41,12 +42,21 @@ export class ZavorthSubagentSkillLiveCompletionService {
   public async buildSnapshot(): Promise<ZavorthSubagentSkillLiveCompletionSnapshot> {
     const generatedAt = this.now().toISOString();
     const skills = this.loadSkills();
+    // Certification probes are structured read-only calls: they declare their
+    // risk instead of relying on free-text keyword routing, and they never
+    // mutate the workspace or perform external I/O.
+    const readOnlyRiskHints: Partial<RuntimeRisk> = {
+      requiresApproval: false,
+      reason: 'Read-only certification probe without workspace mutation or external I/O.',
+      reasons: ['read-only-certification-probe'],
+    };
     const explicitSubagent = await this.subagentRuntime.execute({
       action: 'subagents.spawn',
       task: 'use subagents and inspect this runtime in read-only mode',
       mode: 'oneshot',
       explicitSubagents: true,
       persistState: false,
+      riskHints: readOnlyRiskHints,
     });
     const dryLiveSubagent = await this.subagentRuntime.execute({
       action: 'subagents.spawn',
@@ -57,17 +67,28 @@ export class ZavorthSubagentSkillLiveCompletionService {
       dryLive: true,
       maxLiveWorkers: 2,
       persistState: false,
+      riskHints: readOnlyRiskHints,
     });
     const naturalSubagent = await this.naturalRouter.plan({
       text: 'use subagents and send one agent to inspect and another to review in read-only mode',
       autoExecute: true,
       dryLiveSubagents: true,
       skillCatalog: skills,
+      intentHint: {
+        action: 'spawn_team',
+        confidence: 0.92,
+        roleIds: ['planner', 'qa'],
+      },
     });
     const naturalSkill = await this.naturalRouter.plan({
       text: 'use the best skill for a safe security review',
       autoExecute: false,
       skillCatalog: skills.length > 0 ? skills : [syntheticSkill()],
+      intentHint: {
+        action: 'use_skill',
+        confidence: 0.92,
+        skillQuery: 'security review',
+      },
     });
     const skillEntries = skills.map(toSkillEntry);
     const entries = this.buildEntries({

@@ -19,8 +19,8 @@ describe('ZavorthHostLiveCertificationService', () => {
           readiness: 'ready',
           implementationState: 'full',
           configured: false,
-          transport: 'local',
-          provider: 'local-provider',
+          transport: 'native',
+          provider: 'twilio',
           lastHealth: 'unknown',
           policyAllowedCount: 0,
         }),
@@ -40,7 +40,7 @@ describe('ZavorthHostLiveCertificationService', () => {
       productionLiveReady: false,
       status: 'contract-only',
     }));
-    expect(snapshot.entries[0].blockers.join('\n')).toContain('Provider real configurado');
+    expect(snapshot.entries[0].blockers.join('\n')).toContain('Provider real configured');
   });
 
   it('certifies a channel as live-ready only with provider and recipients', () => {
@@ -75,7 +75,7 @@ describe('ZavorthHostLiveCertificationService', () => {
     }));
   });
 
-  it('marks stubs and partials explicitly without masking them as live', () => {
+  it('marks local and partial routes explicitly without masking them as live', () => {
     const service = buildService({
       meshEntries: [
         channel({
@@ -97,10 +97,10 @@ describe('ZavorthHostLiveCertificationService', () => {
 
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.summary.stubOrPartial).toBe(1);
+    expect(snapshot.summary.localOrPartial).toBe(1);
     expect(snapshot.entries[0]).toEqual(expect.objectContaining({
-      status: 'stub-or-partial',
-      stubOrPartial: true,
+      status: 'local-or-partial',
+      localOrPartial: true,
       productionLiveReady: false,
     }));
   });

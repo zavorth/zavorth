@@ -92,11 +92,11 @@ describe('ZavorthRemoteTransportService', () => {
       expect.objectContaining({
         id: 'node-host',
         readiness: 'ready',
-        operatorSummary: expect.stringContaining('invocavel'),
+        operatorSummary: expect.stringContaining('invokable'),
         telemetry: expect.objectContaining({
           pendingWork: 0,
           updatedAt: '2026-04-02T11:59:30.000Z',
-          statusLine: expect.stringContaining('repair concluiu com sucesso'),
+          statusLine: expect.stringContaining('repair completed successfully'),
         }),
         details: expect.arrayContaining([
           expect.stringContaining('Maintenance: repair / completed'),
@@ -217,7 +217,7 @@ describe('ZavorthRemoteTransportService', () => {
       expect.objectContaining({
         readiness: 'disabled',
         actionHint: '/enable discord',
-        operatorSummary: expect.stringContaining('dormente no perfil atual'),
+        operatorSummary: expect.stringContaining('dormant in the current profile'),
       }),
     );
 
@@ -325,11 +325,11 @@ describe('ZavorthRemoteTransportService', () => {
     expect(zavorthBridge).toEqual(
       expect.objectContaining({
         readiness: 'disabled',
-        operatorSummary: expect.stringContaining('dormente no perfil atual'),
+        operatorSummary: expect.stringContaining('dormant in the current profile'),
         actionHint: '/enable zavorth-bridge-remote',
         telemetry: expect.objectContaining({
           lastError: null,
-          statusLine: expect.stringContaining('dormente pelo lifecycle'),
+          statusLine: expect.stringContaining('dormant per the current profile lifecycle'),
         }),
       }),
     );
@@ -418,10 +418,10 @@ describe('ZavorthRemoteTransportService', () => {
       expect.objectContaining({
         readiness: 'disabled',
         actionHint: '/connect AIGateway',
-        operatorSummary: expect.stringContaining('dormente no perfil atual'),
+        operatorSummary: expect.stringContaining('dormant in the current profile'),
         telemetry: expect.objectContaining({
           lastError: null,
-          statusLine: expect.stringContaining('dormente pelo lifecycle'),
+          statusLine: expect.stringContaining('dormant per the current profile lifecycle'),
         }),
       }),
     );

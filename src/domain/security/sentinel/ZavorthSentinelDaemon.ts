@@ -132,10 +132,14 @@ export class ZavorthSentinelDaemon {
     }
 
     return new Promise((resolve) => {
-      this.server?.close(() => {
+      this.server?.close(async () => {
         this.isListening = false;
         if (this.leaseStore) {
-          this.leaseStore.close().catch(() => {});
+          try {
+            await this.leaseStore.close();
+          } catch {
+            // The daemon is stopping; a WAL flush failure must not block shutdown.
+          }
         }
         if (os.platform() !== 'win32' && fs.existsSync(this.socketPath)) {
           try {

@@ -44,7 +44,7 @@ describe('AgentRunService Natural First Approval Safety Surface controls', () =>
     const intrinsicToolIds = new Set([
       'system_introspect', 'system_config', 'ui_extension',
       'subagent_spawn', 'selfmod', 'knowledge_recall',
-      'remember_fact', 'conversation_recall',
+      'remember_fact', 'conversation_recall', 'update_steps',
     ]);
     const exposedIds = result.run.toolExposure.tools.map(t => t.id);
     const nonIntrinsic = exposedIds.filter(id => !intrinsicToolIds.has(id));

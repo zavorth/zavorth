@@ -431,8 +431,8 @@ describe('ZavorthProductizationContractService', () => {
     expect(snapshot.website.status).toBe('blocked');
     expect(snapshot.control.items.find((item) => item.id === 'sandbox-posture')?.status).toBe('blocked');
     expect(snapshot.blockers).toEqual(expect.arrayContaining([
-      'WebsitePublicContractSnapshot ausente.',
-      'Sandbox posture nao esta conectada ao contrato de produto.',
+      'WebsitePublicContractSnapshot missing.',
+      'Sandbox posture is not connected to the product contract.',
     ]));
   });
 });

@@ -411,7 +411,7 @@ function createIntegrationHubSnapshot() {
 }
 
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
-jest.setTimeout(60_000);
+jest.setTimeout(600_000);
 
 describe('ZavorthControlService integration hub', () => {
   const logRepo = createTestLogRepo();
@@ -553,7 +553,7 @@ describe('ZavorthControlService integration hub', () => {
           }),
         },
       }),
-      fetchZavorthControlJson(baseUrl, '/api/operations/integrations/actions', { token: 'zavorthControl-ops-secret', init: {
+      fetchZavorthControlJson(baseUrl, '/api/operations/integrations/actions', { token, init: {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

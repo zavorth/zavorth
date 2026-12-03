@@ -6,7 +6,12 @@ import { PersonaRegistryService } from '../../../src/domain/execution/infrastruc
 import { DynamicPersonaCompilerService } from '../../../src/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
 import type { CreatePersonaInput } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaContract.js';
 import type { PersonaTaskRunner } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import { PersonaRegistryAgentClient } from '../../../src/domain/surface/presentation/shared-surface/PersonaRegistryAgentClient.js';
 import type { CliWriter, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
+
+function makeGatewayClient(registry: PersonaRegistryService): PersonaRegistryAgentClient {
+  return new PersonaRegistryAgentClient(registry);
+}
 
 function createFlags(overrides: Partial<ZavorthCliFlags> = {}): ZavorthCliFlags {
   return {
@@ -104,7 +109,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'list',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry },
+      deps: { gatewayClient: makeGatewayClient(registry) },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -123,7 +128,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'list',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry },
+      deps: { gatewayClient: makeGatewayClient(registry) },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -140,7 +145,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'create SQL database optimizer for slow postgres queries',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry, dynamicCompilerService: compiler },
+      deps: { gatewayClient: makeGatewayClient(registry), dynamicCompilerService: compiler },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -163,7 +168,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'create',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry },
+      deps: { gatewayClient: makeGatewayClient(registry) },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: false, handled: true }));
@@ -181,7 +186,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'create some intent',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry, dynamicCompilerService: compiler },
+      deps: { gatewayClient: makeGatewayClient(registry), dynamicCompilerService: compiler },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: false, handled: true }));
@@ -198,7 +203,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'inspect sql-guru',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry },
+      deps: { gatewayClient: makeGatewayClient(registry) },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -219,7 +224,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'inspect nope',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry },
+      deps: { gatewayClient: makeGatewayClient(registry) },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: false, handled: true }));
@@ -233,7 +238,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'inspect',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry },
+      deps: { gatewayClient: makeGatewayClient(registry) },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: false, handled: true }));
@@ -252,7 +257,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'chat sql-guru optimize the users join',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry, personaRunner: runner },
+      deps: { gatewayClient: makeGatewayClient(registry), personaRunner: runner },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -279,7 +284,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'chat sql-guru run the query',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry, personaRunner: runner },
+      deps: { gatewayClient: makeGatewayClient(registry), personaRunner: runner },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: false, handled: true }));
@@ -299,7 +304,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'chat sql-guru run the query',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry, personaRunner: runner },
+      deps: { gatewayClient: makeGatewayClient(registry), personaRunner: runner },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: false, handled: true }));
@@ -315,7 +320,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'chat nope do something',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry, personaRunner: runner },
+      deps: { gatewayClient: makeGatewayClient(registry), personaRunner: runner },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: false, handled: true }));
@@ -330,7 +335,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'chat sql-guru',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry },
+      deps: { gatewayClient: makeGatewayClient(registry) },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: false, handled: true }));
@@ -344,7 +349,7 @@ describe('ZavorthBotCliCommand', () => {
       args: 'frobnicate',
       flags: createFlags(),
       writer,
-      deps: { personaRegistryService: registry },
+      deps: { gatewayClient: makeGatewayClient(registry) },
     });
 
     expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -375,7 +380,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'delete sql-guru',
         flags: createFlags(),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -394,7 +399,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'delete sql-guru',
         flags: createFlags({ json: true }),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -411,7 +416,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'review Migrate session storage to Redis cluster',
         flags: createFlags(),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -431,7 +436,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'review Migrate session storage to Redis cluster',
         flags: createFlags({ json: true }),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -457,7 +462,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'posture sql-guru caution 0.95',
         flags: createFlags(),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -479,7 +484,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'posture sql-guru directness 0.88',
         flags: createFlags({ json: true }),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -504,7 +509,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'memory sql-guru B-tree indexes are mandatory for high selectivity filters',
         flags: createFlags(),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
       expect(storeResult).toEqual(expect.objectContaining({ ok: true, handled: true }));
       expect(lines.join('\n')).toContain('Stored memory for persona @sql-guru');
@@ -517,7 +522,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'memory sql-guru query selectivity',
         flags: createFlags(),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
       expect(queryResult).toEqual(expect.objectContaining({ ok: true, handled: true }));
       expect(lines.join('\n')).toContain('Persona @sql-guru retrieved 1 relevant memory item');
@@ -530,7 +535,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'memory sql-guru clear',
         flags: createFlags(),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
       expect(clearResult).toEqual(expect.objectContaining({ ok: true, handled: true }));
       expect(lines.join('\n')).toContain('Memories cleared for persona @sql-guru');
@@ -546,7 +551,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'memory sql-guru list',
         flags: createFlags({ json: true }),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -587,7 +592,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'pipeline @sql-guru optimize query -> @auditor verify security',
         flags: createFlags(),
         writer,
-        deps: { personaRegistryService: registry, pipelineExecutor: mockPipelineExecutor },
+        deps: { gatewayClient: makeGatewayClient(registry), pipelineExecutor: mockPipelineExecutor },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -622,7 +627,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'pipeline @sql-guru -> @auditor',
         flags: createFlags({ json: true }),
         writer,
-        deps: { personaRegistryService: registry, pipelineExecutor: mockPipelineExecutor },
+        deps: { gatewayClient: makeGatewayClient(registry), pipelineExecutor: mockPipelineExecutor },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -642,7 +647,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'list',
         flags: createFlags({ json: true }),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
@@ -661,7 +666,7 @@ describe('ZavorthBotCliCommand', () => {
         args: 'inspect sql-guru',
         flags: createFlags({ json: true }),
         writer,
-        deps: { personaRegistryService: registry },
+        deps: { gatewayClient: makeGatewayClient(registry) },
       });
 
       expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));

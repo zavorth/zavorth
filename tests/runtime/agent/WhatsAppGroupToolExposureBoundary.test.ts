@@ -44,7 +44,7 @@ describe('WhatsApp group tool exposure boundary', () => {
     const intrinsicToolIds = new Set([
       'system_introspect', 'system_config', 'ui_extension',
       'subagent_spawn', 'selfmod', 'knowledge_recall',
-      'remember_fact', 'conversation_recall',
+      'remember_fact', 'conversation_recall', 'update_steps',
     ]);
     const exposedNonIntrinsic = result.run.toolExposure.tools
       .map(t => t.id)

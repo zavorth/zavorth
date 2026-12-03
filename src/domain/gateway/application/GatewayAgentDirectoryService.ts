@@ -30,15 +30,29 @@ export type GatewayAgentSummary = {
   readonly updatedAt: string;
   /** Which other agents this agent may hand off work to. */
   readonly mayAddress: readonly string[];
+  /** Tools the persona is allowed to invoke. */
+  readonly allowedTools?: readonly string[];
+  /** Avatar identifier used by channel and CLI surfaces. */
+  readonly avatar?: string;
+  /** Full persona instruction set. */
+  readonly systemPrompt?: string;
+  /** Whether the persona runs passive background inspection. */
+  readonly passiveInspectionEnabled?: boolean;
 };
 
 export type GatewayAgentCreateInput = {
+  /** Deterministic id compiled from the operator intent, when available. */
+  readonly id?: string | null;
   readonly name: string;
   readonly modelProfile?: string | null;
   readonly role?: string | null;
   readonly isolationMode?: string | null;
   /** Which other agents this agent may hand off work to. */
   readonly mayAddress?: readonly string[] | null;
+  readonly avatar?: string | null;
+  readonly systemPrompt?: string | null;
+  readonly allowedTools?: readonly string[] | null;
+  readonly passiveInspectionEnabled?: boolean | null;
 };
 
 export type GatewayAgentUpdateInput = {
@@ -81,6 +95,10 @@ function mapPersona(persona: Persona): GatewayAgentSummary {
     createdAt: persona.createdAt,
     updatedAt: persona.updatedAt,
     mayAddress: persona.mayAddress ?? [],
+    allowedTools: persona.allowedTools ?? [],
+    avatar: persona.avatar,
+    systemPrompt: persona.systemPrompt,
+    passiveInspectionEnabled: persona.passiveInspectionEnabled,
   };
 }
 
@@ -109,15 +127,21 @@ export class GatewayAgentDirectoryService {
     }
 
     await this.registry.initialize();
-    const id = await this.deriveUniqueId(name);
+    const requestedId = normalizeOptional(input.id);
+    const id = await this.deriveUniqueId(requestedId ?? name);
     const persona = await this.registry.registerPersona({
       id,
       name,
       role: normalizeOptional(input.role) ?? name,
-      systemPrompt: `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
+      avatar: normalizeOptional(input.avatar) ?? undefined,
+      systemPrompt:
+        normalizeOptional(input.systemPrompt) ??
+        `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
       modelPreference: normalizeOptional(input.modelProfile),
       isolationMode: toIsolationMode(input.isolationMode),
+      allowedTools: input.allowedTools ? [...input.allowedTools] : null,
       mayAddress: input.mayAddress ?? null,
+      passiveInspectionEnabled: input.passiveInspectionEnabled ?? false,
     });
     return mapPersona(persona);
   }

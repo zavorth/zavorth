@@ -6,7 +6,7 @@ describe('ZavorthSchedulerPerceptionDeviceLiveCompletionService Surface controls
       now: () => new Date('2026-05-14T13:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-7-scheduler-perception-device-live-completion');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-7-scheduler-perception-device-live-completion');
     expect(snapshot.status).toBe('passed');
     expect(snapshot.summary.schedulerDailyUseReady).toBe(true);
     expect(snapshot.summary.perceptionReadOnlyReady).toBe(true);

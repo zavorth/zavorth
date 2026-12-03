@@ -191,8 +191,10 @@ export class ZavorthSensitiveActionFlowService {
   private buildPreview(rawRequest: string): ZavorthSensitiveActionPreview {
     const request = redactSensitiveText(rawRequest);
     const normalized = request.toLowerCase();
-    const kinds = new Set<ZavorthSensitiveActionKind>();
-    kinds.add('write');
+    const kinds = classifyActionKinds(normalized);
+    if (kinds.size === 0) {
+      kinds.add('read');
+    }
 
     const secrets = detectSensitiveData(rawRequest);
     const actionKinds = Array.from(kinds);
@@ -452,6 +454,35 @@ function resolveSurface(preview: ZavorthSensitiveActionPreview): SecurityPolicyB
   if (preview.actionKinds.includes('command')) return 'tool';
   if (preview.filesChanged > 0) return 'local-write';
   return 'workspace';
+}
+
+function classifyActionKinds(normalizedRequest: string): Set<ZavorthSensitiveActionKind> {
+  const kinds = new Set<ZavorthSensitiveActionKind>();
+  if (/\b(?:delete|remove|erase|drop|wipe|purge|unlink)\b/.test(normalizedRequest)) {
+    kinds.add('delete');
+  }
+  if (/\b(?:move|rename)\b/.test(normalizedRequest)) {
+    kinds.add('move');
+  }
+  if (/\b(?:run|execute|install|uninstall|build|deploy|publish|npm|pnpm|yarn|npx|shell|terminal)\b/.test(normalizedRequest)) {
+    kinds.add('command');
+  }
+  if (/(?:https?:\/\/|\b(?:fetch|download|upload|curl|wget|webhook)\b)/.test(normalizedRequest)) {
+    kinds.add('network');
+  }
+  if (/\b(?:send|email|notify|telegram|whatsapp|slack|discord|sms)\b/.test(normalizedRequest)) {
+    kinds.add('message');
+  }
+  if (/\b(?:edit|write|create|update|change|modify|patch|append|insert|replace|add|save|persist)\b/.test(normalizedRequest)) {
+    kinds.add('write');
+  }
+  if (
+    kinds.size === 0
+    && /\b(?:review|read|inspect|summarize|explain|analyze|audit|scan|list|show|describe|check|find|search|report)\b/.test(normalizedRequest)
+  ) {
+    kinds.add('read');
+  }
+  return kinds;
 }
 
 function normalizeDecision(value: unknown): ZavorthSensitiveActionFlowDecision {

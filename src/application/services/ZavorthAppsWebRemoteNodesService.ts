@@ -239,11 +239,11 @@ export class ZavorthAppsSatelliteNodesService {
   private buildHealth(): ZavorthAppsSatelliteHealth {
     const satellitePwaReady = this.hasRepoFile('src/presentation/web-remote/satellite.js')
       && this.hasRepoFile('src/presentation/web-remote/satellite.css');
-    const nodeHostReady = this.hasRepoFile('src/services/NodeInvokeService.ts')
-      && this.hasRepoFile('src/services/NodeHeartbeatService.ts')
-      && this.hasRepoFile('src/services/NodeHostCapabilityService.ts');
-    const companionPackReady = this.hasRepoFile('src/services/ZavorthNativeCompanionDevicePackService.ts');
-    const approvalCompanionReady = this.hasRepoFile('src/services/ZavorthSatelliteApprovalCompanionService.ts');
+    const nodeHostReady = this.hasRepoFile('src/application/services/NodeInvokeService.ts')
+      && this.hasRepoFile('src/application/services/NodeHeartbeatService.ts')
+      && this.hasRepoFile('src/domain/ecosystem/application/NodeHostCapabilityService.ts');
+    const companionPackReady = this.hasRepoFile('src/domain/channels/application/ZavorthNativeCompanionDevicePackService.ts');
+    const approvalCompanionReady = this.hasRepoFile('src/domain/channels/application/ZavorthWebRemoteApprovalCompanionService.ts');
     const gatewayReachable = isTruthy(this.env.ZAVORTH_GATEWAY_READY)
       || Boolean(String(this.env.ZAVORTH_GATEWAY_URL || this.env.ZAVORTH_WEB_BASE_URL || '').trim());
     const warnings = [
@@ -264,8 +264,8 @@ export class ZavorthAppsSatelliteNodesService {
   }
 
   private buildOfflineQueue(): ZavorthAppsSatelliteOfflineQueue {
-    const available = this.hasRepoFile('src/services/NodeInvocationStoreService.ts')
-      && this.hasRepoFile('src/services/NodeInvokeService.ts');
+    const available = this.hasRepoFile('src/application/services/NodeInvocationStoreService.ts')
+      && this.hasRepoFile('src/application/services/NodeInvokeService.ts');
     return {
       status: available ? 'ready' : 'needs-configuration',
       available,
@@ -425,8 +425,8 @@ export class ZavorthAppsSatelliteNodesService {
       surface({
         id: 'node-host',
         label: 'Node host',
-        status: this.hasRepoFile('src/services/NodeInvokeService.ts') ? 'ready' : 'needs-configuration',
-        liveClaim: this.hasRepoFile('src/services/NodeInvokeService.ts') ? 'live-ready' : 'configurable',
+        status: this.hasRepoFile('src/application/services/NodeInvokeService.ts') ? 'ready' : 'needs-configuration',
+        liveClaim: this.hasRepoFile('src/application/services/NodeInvokeService.ts') ? 'live-ready' : 'configurable',
         capabilities: ['headless pairing', 'heartbeat', 'offline assignment queue', 'capability doctor'],
         setupCommand: 'npm run nodes:host -- --pairing-code <code>',
         healthCommand: 'zavorth nodes health',
@@ -435,8 +435,8 @@ export class ZavorthAppsSatelliteNodesService {
       surface({
         id: 'approval-companion',
         label: 'Approval companion',
-        status: this.hasRepoFile('src/services/ZavorthSatelliteApprovalCompanionService.ts') ? 'ready' : 'needs-configuration',
-        liveClaim: this.hasRepoFile('src/services/ZavorthSatelliteApprovalCompanionService.ts') ? 'live-ready' : 'configurable',
+        status: this.hasRepoFile('src/domain/channels/application/ZavorthWebRemoteApprovalCompanionService.ts') ? 'ready' : 'needs-configuration',
+        liveClaim: this.hasRepoFile('src/domain/channels/application/ZavorthWebRemoteApprovalCompanionService.ts') ? 'live-ready' : 'configurable',
         capabilities: ['approval cards', 'risk summary', 'receipt preview', 'cross-surface decision sync'],
         setupCommand: 'npm run zavorth:satellite-approval-companion --silent',
         healthCommand: 'npm run zavorth:satellite-approval-companion:check --silent',

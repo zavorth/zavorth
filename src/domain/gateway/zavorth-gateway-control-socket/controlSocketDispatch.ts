@@ -30,7 +30,7 @@ import { resolveGatewayRoomGroupManageService } from '../application/GatewayRoom
 import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
 import { GatewayRoomGroupManageTool } from '../application/GatewayRoomGroupManageTool.js';
 import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
-import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
+import type { GatewayRoomMember, GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import path from 'node:path';
 import { envEntry } from '@zavorth/config/processEnvironment.js';
 import { handleCronManage } from './controlSocketCronManage.js';
@@ -104,7 +104,7 @@ function readRoutingPolicy(value: unknown): GatewayRoomRoutingPolicy | undefined
   throw new Error('routing must be one of everyone, lead or auto.');
 }
 
-function readRoomMembers(value: unknown): readonly { readonly sessionId: string; readonly name?: string }[] | undefined {
+function readRoomMembers(value: unknown): readonly GatewayRoomMember[] | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }
@@ -116,10 +116,12 @@ function readRoomMembers(value: unknown): readonly { readonly sessionId: string;
       return { sessionId: entry };
     }
     if (entry && typeof entry === 'object' && 'sessionId' in entry) {
-      const record = entry as { sessionId?: unknown; name?: unknown };
+      const record = entry as { sessionId?: unknown; name?: unknown; role?: unknown; agentId?: unknown };
       return {
         sessionId: String(record.sessionId ?? ''),
         ...(typeof record.name === 'string' ? { name: record.name } : {}),
+        ...(typeof record.role === 'string' ? { role: record.role } : {}),
+        ...(typeof record.agentId === 'string' ? { agentId: record.agentId } : {}),
       };
     }
     throw new Error('Each room member must be a string or an object with sessionId.');

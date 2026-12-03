@@ -70,6 +70,11 @@ const INTERMEDIATE_RESPONSE_MARKERS = [
   'response sequence',
   'spawning worker',
   'executor_recommendation:',
+  'zavorth foi derrubado e reiniciado com sucesso',
+  'resumo da operacao:',
+  'derrubada:',
+  'reinicializacao:',
+  'gateway do telegram iniciado com sucesso',
 ];
 
 export function normalizeZavorthBridgeUiText(value: string | null | undefined): string {
@@ -367,7 +372,12 @@ function extractPathLikeSegments(value: string): string[] {
 }
 
 function extractSymbolicSegments(value: string): string[] {
-  return tokenize(value).filter((token) => token.length >= 6 && allChars(token, isSymbolicAnchorChar) && containsUppercase(token));
+  return tokenize(value).filter((token) =>
+    token.length >= 6 &&
+    allChars(token, isSymbolicAnchorChar) &&
+    containsUppercase(token) &&
+    (containsDigit(token) || containsAny(token, ['_', '-', '='])),
+  );
 }
 
 function tokenize(value: string): string[] {

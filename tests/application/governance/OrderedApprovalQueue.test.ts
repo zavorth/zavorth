@@ -277,7 +277,7 @@ describe('OrderedApprovalQueue & Historical Prompt FTS (F17.2)', () => {
       const hit1 = searchResult.hits.find((h) => h.promptId === 'prompt-1');
       expect(hit1).toBeDefined();
       expect(hit1?.textSnippet).not.toContain('sk-ant-api03-secret1234567890abcdef');
-      expect(hit1?.textSnippet).toContain('[REDACTED');
+      expect(hit1?.textSnippet).toContain('[redacted-secret]');
 
       // Search with session filter
       const prodResult = ftsService.searchPrompts('Docker', { sessionId: 'session-prod' });

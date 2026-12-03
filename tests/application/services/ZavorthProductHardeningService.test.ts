@@ -8,7 +8,7 @@ import {
 
 describe('ZavorthProductHardeningService', () => {
   it('builds a consolidated maturity snapshot for product stabilization', async () => {
-    const projectRoot = path.resolve(__dirname, '..', '..');
+    const projectRoot = path.resolve(__dirname, '..', '..', '..');
     const snapshot = await new ZavorthProductHardeningService({
       projectRoot,
       now: () => new Date('2026-06-01T12:00:00.000Z'),
@@ -41,7 +41,7 @@ describe('ZavorthProductHardeningService', () => {
   });
 
   it('keeps the hardening report actionable and safe to show', async () => {
-    const projectRoot = path.resolve(__dirname, '..', '..');
+    const projectRoot = path.resolve(__dirname, '..', '..', '..');
     const service = new ZavorthProductHardeningService({
       projectRoot,
       now: () => new Date('2026-06-01T12:00:00.000Z'),

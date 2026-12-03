@@ -67,6 +67,7 @@ export type ZavorthSensitiveActionFlowUxCard = {
   actions: ZavorthSensitiveActionFlowUxAction[];
   safety: {
     zavorthControlCanExecute: false;
+    dashboardCanExecute: false;
     policyBrokerRequired: true;
     previewBeforeApply: true;
     receiptAlwaysGenerated: true;

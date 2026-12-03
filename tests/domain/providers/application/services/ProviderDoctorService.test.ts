@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { config } from '../../../../../src/shared/config/index';
 import { ProviderControlPlaneService } from '../../../../../src/domain/providers/application/services/ProviderControlPlaneService';
 import { ProviderDoctorService } from '../../../../../src/domain/providers/application/services/ProviderDoctorService';
@@ -15,6 +17,16 @@ describe('ProviderDoctorService', () => {
   const originalOpenAiKey = config.openaiApiKey;
   const originalOpenRouterKey = config.openRouterApiKey;
   const originalAIGatewayBaseUrl = config.AIGatewayBaseUrl;
+  const originalAIGatewayGatewayStatusFile = config.AIGatewayGatewayStatusFile;
+
+  beforeEach(() => {
+    // Keep the probe branch independent from a developer machine that already
+    // ran the AI Gateway: the status file is live state, not a test fixture.
+    (asPartial(config)).AIGatewayGatewayStatusFile = path.join(
+      os.tmpdir(),
+      'zavorth-provider-doctor-missing-status.json',
+    );
+  });
 
   afterEach(() => {
     (asPartial(config)).llmProvider = originalProvider;
@@ -22,6 +34,7 @@ describe('ProviderDoctorService', () => {
     (asPartial(config)).openaiApiKey = originalOpenAiKey;
     (asPartial(config)).openRouterApiKey = originalOpenRouterKey;
     (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
+    (asPartial(config)).AIGatewayGatewayStatusFile = originalAIGatewayGatewayStatusFile;
   });
 
   it('builds a readiness report with ready, pending and probe providers', () => {
@@ -30,6 +43,7 @@ describe('ProviderDoctorService', () => {
     (asPartial(config)).openaiApiKey = '';
     (asPartial(config)).openRouterApiKey = '';
     (asPartial(config)).AIGatewayBaseUrl = 'http://127.0.0.1:20128/v1';
+    (asPartial(config)).AIGatewayGatewayStatusFile = path.join(os.tmpdir(), `zavorth-provider-doctor-${Date.now()}.json`);
 
     const controlPlane = new ProviderControlPlaneService({
       clearProviderCache: jest.fn(),

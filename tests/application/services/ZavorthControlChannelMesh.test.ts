@@ -21,6 +21,10 @@ describe('ZavorthControl channel mesh', () => {
   const originalZavorthControlRuntimeStateFile = config.zavorthControlRuntimeStateFile;
   const tempDirs: string[] = [];
 
+  beforeEach(() => {
+    config.zavorthWebAuthToken = 'web-secret';
+  });
+
   afterEach(() => {
     config.zavorthWebAuthToken = originalWebAuthToken;
     config.zavorthControlRuntimeStateFile = originalZavorthControlRuntimeStateFile;
@@ -160,6 +164,7 @@ describe('ZavorthControl channel mesh', () => {
       service.getUrl(),
       '/api/operations/channels/actions',
       {
+        token: 'web-secret',
         init: {
           method: 'POST',
           headers: {
@@ -264,6 +269,7 @@ describe('ZavorthControl channel mesh', () => {
       service.getUrl(),
       '/api/operations/channels/actions',
       {
+        token: 'web-secret',
         init: {
           method: 'POST',
           headers: {
@@ -364,6 +370,7 @@ describe('ZavorthControl channel mesh', () => {
       service.getUrl(),
       '/api/operations/channels/actions',
       {
+        token: 'web-secret',
         init: {
           method: 'POST',
           headers: {

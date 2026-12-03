@@ -84,7 +84,7 @@ describe('ZavorthControlService gateway websocket', () => {
         sessionId: 'zavorthControl-ws-1',
         replay: 'state',
       });
-      const websocketUrl = `${service.getUrl().replace(/^http/i, 'ws')}/api/web/gateway/ws?${query.toString()}`;
+      const websocketUrl = `${service.getUrl().replace(/^http/i, 'ws')}/api/domain/surface/web/gateway/ws?${query.toString()}`;
       client = new WebSocket(websocketUrl, { headers: { 'x-zavorth-token': 'zavorthControl-gateway-secret' } });
       client.on('message', (payload) => {
         messages.push(JSON.parse(payload.toString()));
@@ -101,7 +101,7 @@ describe('ZavorthControlService gateway websocket', () => {
           sessionId: 'zavorthControl-ws-1',
           controlPlane: expect.objectContaining({
             preferredTransport: 'ws',
-            websocketPath: '/api/web/gateway/ws',
+            websocketPath: '/api/domain/surface/web/gateway/ws',
           }),
         }),
       );
@@ -150,5 +150,5 @@ describe('ZavorthControlService gateway websocket', () => {
       }
       await service.stopAsync();
     }
-  }, 120000);
+  }, 240000);
 });

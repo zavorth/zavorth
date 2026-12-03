@@ -13,12 +13,12 @@ import {
 import type { PersonaTaskRunner } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
 import type { Persona } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaContract.js';
 import type { GatewayAgentSummary } from '@zavorth/domain/gateway/application/GatewayAgentDirectoryService.js';
-import { UniversalGatewayClient } from '@zavorth/domain/surface/presentation/shared-surface/UniversalGatewayClient.js';
+import type { SurfaceAgentGatewayClient } from '@zavorth/domain/surface/presentation/shared-surface/PersonaRegistryAgentClient.js';
 import type { CliExecutionResult, CliWriter, ZavorthCliFlags } from '../ZavorthCliContract.js';
 import { logger } from '../../../logger.js';
 
 export interface ZavorthBotCliCommandDeps {
-  gatewayClient: UniversalGatewayClient;
+  gatewayClient: SurfaceAgentGatewayClient;
   dynamicCompilerService?: DynamicPersonaCompilerService;
   personaRunner?: PersonaTaskRunner;
   peerReviewService?: PeerReviewAdvisoryService;
@@ -85,7 +85,7 @@ export async function handleZavorthBotCliCommand(input: {
 
 async function getOrCreateLivingEntity(
   personaId: string,
-  gatewayClient: UniversalGatewayClient,
+  gatewayClient: SurfaceAgentGatewayClient,
   livingEntities: Map<string, LivingPersonaEntity>,
 ): Promise<LivingPersonaEntity | null> {
   const normalizedId = personaId.replace(/^@+/, '').toLowerCase();
@@ -131,7 +131,7 @@ async function getOrCreateLivingEntity(
 }
 
 async function handleList(
-  gatewayClient: UniversalGatewayClient,
+  gatewayClient: SurfaceAgentGatewayClient,
   flags: ZavorthCliFlags,
   writer: CliWriter,
 ): Promise<CliExecutionResult> {
@@ -154,7 +154,7 @@ async function handleList(
     '',
     ...agents.map((p) => {
       const modeBadge = p.isolationMode === 'docker' ? 'docker' : 'direct';
-      const passiveBadge = p.mayAddress && p.mayAddress.length > 0 ? 'connected' : 'task';
+      const passiveBadge = p.passiveInspectionEnabled ? 'observer' : 'task';
       return `• @${p.id} (${p.name}) — ${p.role}\n  Mode: ${modeBadge} | ${passiveBadge} | Model: ${p.modelProfile || 'default'}`;
     }),
     '',
@@ -166,7 +166,7 @@ async function handleList(
 }
 
 async function handleCreate(
-  gatewayClient: UniversalGatewayClient,
+  gatewayClient: SurfaceAgentGatewayClient,
   compiler: DynamicPersonaCompilerService,
   intentDescription: string,
   flags: ZavorthCliFlags,
@@ -181,11 +181,16 @@ async function handleCreate(
   try {
     const compiled = await compiler.compileFromIntent({ userIntent: intentDescription });
     const agent = await gatewayClient.agents.create({
+      id: compiled.id,
       name: compiled.name,
       role: compiled.role,
       modelProfile: compiled.modelPreference,
       isolationMode: compiled.isolationMode,
       mayAddress: compiled.mayAddress,
+      avatar: compiled.avatar,
+      systemPrompt: compiled.systemPrompt,
+      allowedTools: compiled.allowedTools,
+      passiveInspectionEnabled: compiled.passiveInspectionEnabled,
     });
 
     if (flags.json) {
@@ -201,6 +206,7 @@ async function handleCreate(
       `- Role: ${agent.role}`,
       `- Isolation Mode: ${agent.isolationMode}`,
       `- Model: ${agent.modelProfile || 'default'}`,
+      `- Allowed Tools: ${(agent.allowedTools ?? []).length > 0 ? (agent.allowedTools ?? []).join(', ') : 'none'}`,
       `- May Address: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a: string) => `@${a}`).join(', ') : 'none'}`,
       '',
       `Invoke by typing: @${agent.id} <your task> or zavorth bot chat ${agent.id} <your task>`,
@@ -217,7 +223,7 @@ async function handleCreate(
 }
 
 async function handleInspect(
-  gatewayClient: UniversalGatewayClient,
+  gatewayClient: SurfaceAgentGatewayClient,
   rawId: string,
   flags: ZavorthCliFlags,
   writer: CliWriter,
@@ -246,15 +252,18 @@ async function handleInspect(
     '',
     `- Name: ${agent.name}`,
     `- Role: ${agent.role}`,
+    `- Avatar: ${agent.avatar || 'robot'}`,
     `- Isolation Mode: ${agent.isolationMode}`,
+    `- Passive Inspection: ${agent.passiveInspectionEnabled ? 'Enabled' : 'Disabled'}`,
     `- Model Profile: ${agent.modelProfile || 'default'}`,
+    `- Allowed Tools: ${(agent.allowedTools ?? []).length > 0 ? (agent.allowedTools ?? []).join(', ') : 'none'}`,
     `- May Address: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a: string) => `\`@${a}\``).join(', ') : 'none'}`,
     `- Created: ${agent.createdAt}`,
     `- Updated: ${agent.updatedAt}`,
     '',
     'System Prompt Instructions:',
     '---',
-    `You are ${agent.name}. ${agent.role || ''}`.trim(),
+    agent.systemPrompt || `You are ${agent.name}. ${agent.role || ''}`.trim(),
     '---',
   ].join('\n');
   writer.line(body);
@@ -262,7 +271,7 @@ async function handleInspect(
 }
 
 async function handleDelete(
-  gatewayClient: UniversalGatewayClient,
+  gatewayClient: SurfaceAgentGatewayClient,
   rawId: string,
   flags: ZavorthCliFlags,
   writer: CliWriter,
@@ -274,7 +283,7 @@ async function handleDelete(
   }
 
   const deleted = await gatewayClient.agents.delete(rawId);
-  if (deleted) {
+  if (deleted.ok) {
     if (flags.json) {
       const jsonStr = JSON.stringify({ ok: true, deleted: true, id: rawId }, null, 2);
       writer.line(jsonStr);
@@ -291,7 +300,7 @@ async function handleDelete(
 }
 
 async function handleChat(
-  gatewayClient: UniversalGatewayClient,
+  gatewayClient: SurfaceAgentGatewayClient,
   runner: PersonaTaskRunner,
   args: string,
   sessionId: string,
@@ -403,7 +412,7 @@ async function handleReview(
 }
 
 async function handlePosture(
-  gatewayClient: UniversalGatewayClient,
+  gatewayClient: SurfaceAgentGatewayClient,
   livingEntities: Map<string, LivingPersonaEntity>,
   subArgs: string,
   flags: ZavorthCliFlags,
@@ -485,7 +494,7 @@ async function handlePosture(
 }
 
 async function handleMemory(
-  gatewayClient: UniversalGatewayClient,
+  gatewayClient: SurfaceAgentGatewayClient,
   livingEntities: Map<string, LivingPersonaEntity>,
   subArgs: string,
   flags: ZavorthCliFlags,
@@ -560,7 +569,7 @@ async function handleMemory(
 }
 
 async function handlePipeline(
-  gatewayClient: UniversalGatewayClient,
+  gatewayClient: SurfaceAgentGatewayClient,
   pipelineExecutor: PersonaPipelineExecutor,
   subArgs: string,
   flags: ZavorthCliFlags,

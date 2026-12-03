@@ -47,7 +47,20 @@ describe('provider authoring approval lifecycle', () => {
     fs.mkdirSync(authoringRoot, { recursive: true });
     fs.writeFileSync(
       path.join(authoringRoot, 'manifest.json'),
-      JSON.stringify({ id: 'my-api', main: 'index.cjs', baseUrl: 'https://api.example.com' }),
+      JSON.stringify({
+        id: 'my-api',
+        main: 'index.cjs',
+        baseUrl: 'https://api.example.com',
+        sandboxProfile: 'networked',
+        permissions: [
+          {
+            kind: 'network.http',
+            scope: 'external',
+            reason: 'Calls the provider API described by the draft.',
+            required: true,
+          },
+        ],
+      }),
       'utf8',
     );
     fs.writeFileSync(path.join(authoringRoot, 'index.cjs'), '// candidate\n', 'utf8');

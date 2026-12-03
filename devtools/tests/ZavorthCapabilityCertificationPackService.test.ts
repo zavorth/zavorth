@@ -73,7 +73,8 @@ describe('ZavorthCapabilityCertificationPackService', () => {
       maturity: asPartial({
         buildSnapshot: () => ({
           status: 'needs-attention',
-          distinctions: { identityScanClean: true },
+          summary: { dataLifecycleReleaseReady: true },
+          distinctions: { identityScanClean: true, hostLiveCertificationHonest: true },
         }),
       }),
       existsSync: asPartial(((target: string) => files.has(normalize(target)) || dirs.has(normalize(target)))),

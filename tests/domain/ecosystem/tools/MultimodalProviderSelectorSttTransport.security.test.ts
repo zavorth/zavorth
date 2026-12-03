@@ -43,7 +43,7 @@ describe('Gemini STT transport (secret out of the URL)', () => {
     const config = geminiConfig();
 
     expect(config.transcribeUrl).toBe(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
     );
     expect(config.transcribeUrl).not.toContain('key=');
     expect(config.transcribeUrl).not.toContain('{apiKey}');
@@ -66,13 +66,20 @@ describe('Gemini STT transport (secret out of the URL)', () => {
         );
       }) as typeof fetch;
 
-      const adapter = new HttpTranscriptionAdapter(geminiConfig(), { fetch: fakeFetch });
+      const config = geminiConfig();
+      const adapter = new HttpTranscriptionAdapter(config, { fetch: fakeFetch });
       const result = await adapter.transcribe({
         audio: Buffer.from('fake audio bytes'),
         contentType: 'audio/wav',
       });
 
       expect(result.text).toBe('transcribed audio');
+      // The model placeholder is resolved at request time; it must never
+      // survive into the URL and the key must never join it there.
+      expect(observedUrl).toBe(
+        config.transcribeUrl.replace('{model}', config.modelId ?? ''),
+      );
+      expect(observedUrl).not.toContain('{model}');
       expect(observedUrl).not.toContain('key=');
       expect(observedUrl).not.toContain(FAKE_KEY);
 

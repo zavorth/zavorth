@@ -221,7 +221,7 @@ export class ZavorthQaControlPlaneService {
       stale: checks.filter((entry) => entry.stale).length,
       releaseReady:
         releaseGates.find((entry) => entry.profile === profile)?.ready === true
-        && architecture.gate.canProceed,
+        && architecture.gate.status === 'passed',
     } as const;
     const actions = this.buildActions(checks, releaseGates, profile);
     return {

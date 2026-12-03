@@ -20,6 +20,17 @@ describe('Marco 4: Desktop UI & Channel Unification (Zavorth Spark Hangar & Shar
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparks-hangar-test-'));
     personaRegistry = new PersonaRegistryService({ storageDir: path.join(tempDir, 'bots') });
     commandPack = new SharedSurfaceBotCommandPack({
+      gatewayClient: {
+        agents: {
+          // The gateway owns the roster; mirror the seeded personas so the
+          // pack resolves @architect without a spark registry.
+          list: async () => personaRegistry.listPersonas().map((persona) => ({
+            id: persona.id,
+            name: persona.name,
+            role: persona.role,
+          })),
+        },
+      } as unknown as ConstructorParameters<typeof SharedSurfaceBotCommandPack>[0]['gatewayClient'],
       personaRegistryService: personaRegistry,
     });
     // U2 TODO (sparks lane): the sparks REST surface used to receive a

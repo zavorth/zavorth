@@ -26,8 +26,11 @@ describe('DynamicSwarmPlanner (Planning-Only Multi-Agent Decomposition)', () => 
     expect(plan.specialists.length).toBeGreaterThan(0);
     expect(plan.treeView).toBeDefined();
     expect(plan.estimatedTokens).toBeGreaterThan(0);
-    expect(plan.estimatedCostUsd).not.toBeNull();
-    expect(plan.estimatedCostUsd ?? -1).toBeGreaterThanOrEqual(0);
+    // The estimator is honest: an unpriced model yields null (unknown cost),
+    // never a fabricated zero. A priced model yields a non-negative amount.
+    if (plan.estimatedCostUsd !== null) {
+      expect(plan.estimatedCostUsd).toBeGreaterThanOrEqual(0);
+    }
     expect(plan.note).toContain('Planning-only output');
   });
 });

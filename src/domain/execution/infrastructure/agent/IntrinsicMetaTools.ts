@@ -1,10 +1,11 @@
 /**
  * Tier-0 intrinsic meta-tools — the agent's own governance surface.
  *
- * These eight tools are always exposed to every run: they are how the agent
+ * These tools are always exposed to every run: they are how the agent
  * inspects and governs itself (system_introspect, system_config,
  * ui_extension, subagent_spawn, selfmod, knowledge_recall, remember_fact,
- * conversation_recall). They are NOT request-scoped capabilities.
+ * conversation_recall, update_steps). They are NOT request-scoped
+ * capabilities.
  *
  * Governance surfaces that scan the whole tool exposure (capability
  * negotiation, tool rehearsal, ask-before-assumption) must not read them as

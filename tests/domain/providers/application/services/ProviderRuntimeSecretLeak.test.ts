@@ -10,7 +10,8 @@ jest.mock('../../../../../src/domain/providers/application/services/ProviderConf
   return {
     ProviderConfigService: {
       getInstance: jest.fn().mockReturnValue({
-        getProviders: jest.fn()
+        getProviders: jest.fn(),
+        getProvider: jest.fn(),
       })
     }
   };
@@ -51,8 +52,10 @@ describe('ProviderRuntimeSecretLeak Check', () => {
   });
 
   it('proves that the marker does not leak into audit, logs, or resolved objects', async () => {
-    const mockGetProviders = ProviderConfigService.getInstance().getProviders as jest.Mock;
-    mockGetProviders.mockResolvedValue([{
+    const configService = ProviderConfigService.getInstance();
+    const mockGetProviders = configService.getProviders as jest.Mock;
+    const mockGetProvider = configService.getProvider as jest.Mock;
+    const providerRecord = {
       providerId: 'p-leak-test',
       type: 'openai-compatible',
       displayName: 'Leak Test',
@@ -61,7 +64,9 @@ describe('ProviderRuntimeSecretLeak Check', () => {
       baseUrl: 'https://api.test/v1',
       secretRef: 'internal-ref-never-leak',
       defaultModel: 'test-model'
-    }]);
+    };
+    mockGetProviders.mockResolvedValue([providerRecord]);
+    mockGetProvider.mockResolvedValue(providerRecord);
 
     const mockGetSecret = LocalEncryptedProviderSecretStore.getInstance().getSecret as jest.Mock;
     mockGetSecret.mockResolvedValue(LEAK_MARKER); // THIS IS THE ONLY PLACE IT CAN EXIST
