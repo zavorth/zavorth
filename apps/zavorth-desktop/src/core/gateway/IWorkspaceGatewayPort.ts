@@ -195,6 +195,65 @@ export function mapGroupSummaryToBotGroup(group: GroupSummary): BotGroupSummary 
   };
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : null;
+}
+
+function parseTimestamp(value: unknown, fallback: number): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return fallback;
+}
+
+/**
+ * Normalizes the canonical session-list snapshot into the flat summary contract
+ * the renderer consumes. The Gateway control socket returns `{ entries }`,
+ * while the transport protocol types still describe `SessionSummary[]`.
+ */
+function normalizeSessionSummaries(value: unknown): readonly SessionSummary[] {
+  if (Array.isArray(value)) return value as readonly SessionSummary[];
+  const entries = asRecord(value)?.entries;
+  if (!Array.isArray(entries)) return [];
+
+  const now = Date.now();
+  return entries.flatMap((entry) => {
+    const item = asRecord(entry);
+    if (!item) return [];
+    const id =
+      typeof item.id === 'string'
+        ? item.id
+        : typeof item.sessionId === 'string'
+          ? item.sessionId
+          : typeof item.chatId === 'string'
+            ? item.chatId
+            : '';
+    if (!id) return [];
+    const updatedAt = parseTimestamp(item.updatedAt, now);
+    const createdAt = parseTimestamp(item.createdAt, updatedAt);
+    const latestStatus = typeof item.latestStatus === 'string' ? item.latestStatus : '';
+    return [{
+      id: id as SessionId,
+      title:
+        typeof item.label === 'string' && item.label
+          ? item.label
+          : typeof item.title === 'string' && item.title
+            ? item.title
+            : id,
+      kind: 'chat',
+      status: latestStatus === 'active' || latestStatus === 'running' ? 'active' : 'idle',
+      createdAt,
+      updatedAt,
+      messageCount: typeof item.taskCount === 'number' ? item.taskCount : 0,
+      modelProfile: typeof item.modelProfile === 'string' ? item.modelProfile : null,
+      workspace: typeof item.workspace === 'string' ? item.workspace : null,
+      hasPendingPermissions: item.hasPendingPermissions === true,
+    }];
+  });
+}
+
 function formatErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
@@ -241,7 +300,7 @@ export function createWorkspaceGatewayAdapter(
 
     async listSessions(): Promise<readonly SessionSummary[]> {
       const result = await requireClient().listSessions({});
-      return result.sessions ?? [];
+      return normalizeSessionSummaries(result?.sessions);
     },
 
     async createSession(params: CreateSessionRequest): Promise<string> {

@@ -1,5 +1,5 @@
 import type { QuickEntrySessionOption } from '@zavorth/ui';
-import { gatewayStatusStore } from '../shell/LayoutBus';
+import { workspaceConnectionStatusStore } from '../gateway/IWorkspaceGatewayPort';
 import { sessionsStore } from '../session/SessionBus';
 import {
   quickEntryConnectedStore,
@@ -18,11 +18,12 @@ function recentSessionOptions(): readonly QuickEntrySessionOption[] {
 }
 
 export function startQuickEntryBridge(): () => void {
-  const syncConnection = () => quickEntryConnectedStore.set(gatewayStatusStore.get().connected);
+  const syncConnection = () =>
+    quickEntryConnectedStore.set(workspaceConnectionStatusStore.get() === 'connected');
   const syncSessions = () => quickEntrySessionsStore.set(recentSessionOptions());
   syncConnection();
   syncSessions();
-  const unsubscribeConnection = gatewayStatusStore.listen(syncConnection);
+  const unsubscribeConnection = workspaceConnectionStatusStore.listen(syncConnection);
   const unsubscribeSessions = sessionsStore.listen(syncSessions);
 
   setQuickEntrySubmitHandler(async ({ text, target }) => {

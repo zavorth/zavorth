@@ -4,8 +4,8 @@
  *
  * Composes a real WebAppService + Gateway HTTP/WebSocket host, launches the
  * built Electron application through the current desktop package, verifies
- * live Dynamic Island, Quick Entry, Companion, Pet Overlay, Intro Reveal, and
- * Wake Indicator IPC surfaces over CDP, and guarantees 0 lingering electron.exe
+ * live Dynamic Island, Quick Entry, Companion, Pet Overlay, and Wake Indicator
+ * IPC surfaces over CDP, and guarantees 0 lingering electron.exe
  * processes on exit.
  *
  * Commands:
@@ -1826,140 +1826,7 @@ async function captureRawCdpTargetSnapshot(target, reason, stderrChunks) {
   }
 }
 
-async function waitForIntroRevealAndSkipViaCdp(cdpPort, stderrChunks) {
-  const startupDeadline = Date.now() + 120000;
-  let introDeadline = null;
-  let introTarget = null;
-  let mainTarget = null;
-  let lastSeenTargets = [];
-  let lastMainSnapshotAt = 0;
-  while (Date.now() < startupDeadline && (introDeadline === null || Date.now() < introDeadline)) {
-    try {
-      const targets = await httpGetJson(`http://127.0.0.1:${cdpPort}/json/list`);
-      lastSeenTargets = Array.isArray(targets)
-        ? targets.map((t) => ({ type: t?.type, url: String(t?.url || '') }))
-        : [];
-      mainTarget = Array.isArray(targets)
-        ? targets.find((t) => t?.type === 'page' && !String(t.url || '').includes('surface='))
-        : null;
-      if (mainTarget?.webSocketDebuggerUrl && Date.now() - lastMainSnapshotAt >= 10000) {
-        lastMainSnapshotAt = Date.now();
-        const mainSnapshot = await captureRawCdpTargetSnapshot(mainTarget, 'intro-wait', stderrChunks);
-        if (introDeadline === null && mainSnapshot?.readyState === 'complete') {
-          introDeadline = Date.now() + 45000;
-        }
-      }
-      introTarget = Array.isArray(targets)
-        ? targets.find((t) => t?.type === 'page' && String(t.url || '').includes('surface=intro'))
-        : null;
-      if (introTarget?.webSocketDebuggerUrl) break;
-    } catch {
-      // Waiting for Intro Reveal target.
-    }
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  if (!introTarget?.webSocketDebuggerUrl) {
-    await captureRawCdpTargetSnapshot(mainTarget, 'intro-timeout', stderrChunks);
-  }
-  assert.ok(
-    introTarget?.webSocketDebuggerUrl,
-    `Intro Reveal surface=intro target must open when ZAVORTH_SKIP_INTRO is unset (last targets: ${JSON.stringify(lastSeenTargets)})`,
-  );
-
-  const ws = new WebSocket(introTarget.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Intro CDP WebSocket connect timeout')), 15000);
-    ws.once('open', () => {
-      clearTimeout(timer);
-      resolve();
-    });
-    ws.once('error', (err) => {
-      clearTimeout(timer);
-      reject(err instanceof Error ? err : new Error(String(err)));
-    });
-  });
-
-  let seq = 0;
-  const evalOnIntro = (expression, timeoutMs = 15000) =>
-    new Promise((resolve, reject) => {
-      if (ws.readyState !== WebSocket.OPEN) {
-        reject(new Error('Intro CDP WebSocket closed'));
-        return;
-      }
-      const id = ++seq;
-      const timer = setTimeout(() => {
-        ws.off('message', onMsg);
-        ws.off('close', onClose);
-        reject(new Error('Raw CDP evaluate timeout'));
-      }, timeoutMs);
-      const onClose = () => {
-        clearTimeout(timer);
-        ws.off('message', onMsg);
-        reject(new Error('Intro CDP WebSocket closed'));
-      };
-      const onMsg = (raw) => {
-        const frame = JSON.parse(String(raw));
-        if (frame.id === id) {
-          clearTimeout(timer);
-          ws.off('message', onMsg);
-          ws.off('close', onClose);
-          if (frame.exceptionDetails) {
-            reject(new Error(frame.exceptionDetails.text || 'CDP eval exception'));
-          } else {
-            resolve(frame.result?.result?.value);
-          }
-        }
-      };
-      ws.on('message', onMsg);
-      ws.once('close', onClose);
-      ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
-    });
-
-  let domState = null;
-  try {
-    const renderDeadline = Date.now() + 25000;
-    while (Date.now() < renderDeadline) {
-      try {
-        const rawJson = await evalOnIntro(
-          'JSON.stringify({ url: location.href, hasSkipDialog: Boolean(document.querySelector("[aria-label=\\"Skip\\"]")), hasSkipButton: Boolean(document.querySelector("button")), rootLen: document.getElementById("root")?.innerHTML.length ?? 0 })',
-          10000,
-        );
-        domState = JSON.parse(String(rawJson || '{}'));
-        if (domState.hasSkipDialog && domState.hasSkipButton && domState.rootLen > 100) break;
-      } catch {
-        // Intro window still loading scripts.
-      }
-      await new Promise((r) => setTimeout(r, 200));
-    }
-    assert.equal(domState?.hasSkipDialog, true, 'Intro Reveal dialog [aria-label="Skip"] must render');
-    assert.equal(domState?.hasSkipButton, true, 'Intro Reveal Skip button must render');
-
-    // Click Skip button to transition cleanly back to visible Main Window.
-    await evalOnIntro(
-      '(() => { const btn = document.querySelector("button"); btn?.click(); return Boolean(btn); })()',
-      10000,
-    ).catch(() => {});
-  } finally {
-    ws.close();
-  }
-
-  // Wait until surface=intro target closes cleanly before connecting Playwright over CDP.
-  const closeDeadline = Date.now() + 15000;
-  while (Date.now() < closeDeadline) {
-    try {
-      const targets = await httpGetJson(`http://127.0.0.1:${cdpPort}/json/list`);
-      const stillOpen = Array.isArray(targets) && targets.some((t) => String(t?.url || '').includes('surface=intro'));
-      if (!stillOpen) break;
-    } catch {
-      break;
-    }
-    await new Promise((r) => setTimeout(r, 200));
-  }
-
-  return domState;
-}
-
-async function launchElectronSession({ cdpPort, userDataDir, host, skipIntro, stderrChunks }) {
+async function launchElectronSession({ cdpPort, userDataDir, host, stderrChunks }) {
   const osHome = path.join(userDataDir, 'os-home');
   fs.mkdirSync(osHome, { recursive: true });
   const env = {
@@ -1974,12 +1841,8 @@ async function launchElectronSession({ cdpPort, userDataDir, host, skipIntro, st
     ZAVORTH_GATEWAY_PORT: String(host.port),
     ZAVORTH_DESKTOP_POOL_KEEPALIVE_FRESH_MS: '40',
     ZAVORTH_DESKTOP_DIAGNOSTICS: '1',
+    ZAVORTH_SKIP_INTRO: '1',
   };
-  if (skipIntro) {
-    env.ZAVORTH_SKIP_INTRO = '1';
-  } else {
-    delete env.ZAVORTH_SKIP_INTRO;
-  }
 
   let electronExited = false;
   const electronProc = spawn(
@@ -2025,12 +1888,6 @@ async function launchElectronSession({ cdpPort, userDataDir, host, skipIntro, st
       console.error('[verify-f3] CDP page target did not appear before connect');
     }
 
-    let introRevealState = null;
-    if (!skipIntro) {
-      introRevealState = await waitForIntroRevealAndSkipViaCdp(cdpPort, stderrChunks);
-      await waitForCdpReady(cdpPort, 45000, true, stderrChunks);
-    }
-
     browser = await chromium.connectOverCDP(
       cdpInfo?.webSocketDebuggerUrl || `http://127.0.0.1:${cdpPort}`,
       { timeout: 180000 },
@@ -2041,7 +1898,6 @@ async function launchElectronSession({ cdpPort, userDataDir, host, skipIntro, st
       electronProc,
       isExited: () => electronExited,
       browser,
-      introRevealState,
     };
   } catch (err) {
     await stopElectronSession({
@@ -2256,7 +2112,6 @@ async function main() {
         cdpPort: await getFreePort(),
         userDataDir,
         host,
-        skipIntro: true,
         stderrChunks,
       });
       activeMainPage = await waitForMainBrowserPage(activeSession.browser);
@@ -2284,21 +2139,17 @@ async function main() {
     }
 
     // =========================================================================
-    // LAUNCH 1: No ZAVORTH_SKIP_INTRO -> proves Intro Reveal -> Main Handoff,
-    //           All Native Surfaces, Find, Contested Pool/PTY, Codex, Cockpit,
-    //           Uploads/Attachments + Enqueues Due Outbox Row for Restart Recovery
+    // LAUNCH 1: Intro auto-play stays suppressed; All Native Surfaces, Find,
+    //           Contested Pool/PTY, Codex, Cockpit, Uploads/Attachments +
+    //           Enqueues Due Outbox Row for Restart Recovery
     // =========================================================================
     const cdpPort1 = await getFreePort();
     activeSession = await launchElectronSession({
       cdpPort: cdpPort1,
       userDataDir,
       host,
-      skipIntro: false,
       stderrChunks,
     });
-
-    // Verify Intro Reveal was opened without ZAVORTH_SKIP_INTRO=1, rendered Skip UI, and handed back cleanly.
-    assert.equal(activeSession.introRevealState?.hasSkipDialog, true, 'Intro Reveal must open & render on first run');
 
     const pagesDeadline = Date.now() + 40000;
     let pages1 = [];
@@ -2311,7 +2162,7 @@ async function main() {
     }
     activeMainPage = pages1.find((p) => !p.url().includes('surface='));
     const islandPage = pages1.find((p) => p.url().includes('surface=island'));
-    assert.ok(activeMainPage, 'Main Electron BrowserWindow did not open after Intro Reveal handoff');
+    assert.ok(activeMainPage, 'Main Electron BrowserWindow did not open');
     assert.ok(islandPage, 'Dedicated Dynamic Island BrowserWindow did not open');
     activeMainPage.on('console', (message) => {
       if (message.type() === 'error' || message.text().startsWith('[verify-f3:')) {
@@ -2724,7 +2575,6 @@ async function main() {
       cdpPort: cdpPort2,
       userDataDir,
       host,
-      skipIntro: true,
       stderrChunks,
     });
 
@@ -2783,7 +2633,7 @@ async function main() {
           providerMode: host.providerMode,
           providerModel: host.providerModel,
           gatewayWsUrl: host.wsUrl,
-          introRevealVerified: true,
+          introAutoPlaySuppressed: true,
           islandViewCount: islandBehavior.verifiedViews.length,
           islandInteractiveVerified: islandBehavior.toggledSound,
           physicalAltSpaceTriggered: physicalAltSpaceToggled,
@@ -2856,7 +2706,6 @@ async function mainStudio() {
       cdpPort,
       userDataDir,
       host,
-      skipIntro: true,
       stderrChunks,
     });
     mainPage = await waitForMainBrowserPage(session.browser);

@@ -491,7 +491,16 @@ export function initializeGatewayIpcBridge(
       throw new Error('Invalid gateway RPC request');
     }
     profileBackendManager.touchProfile(activeConnection);
-    return dispatchGatewayRpc(gatewayClient, request);
+    try {
+      return await dispatchGatewayRpc(gatewayClient, request);
+    } catch (error: unknown) {
+      // ipcRenderer.invoke only transports an Error's message across the
+      // Electron boundary; a code attached to the thrown object is dropped.
+      // Keep the canonical code in the message so diagnostics and acceptance
+      // can still distinguish e.g. meeting_runtime_unavailable.
+      const { code, message } = serializeGatewayError(error);
+      throw new Error(`${code}: ${message}`);
+    }
   });
 
   // The renderer transport sends JSON-RPC calls with ipcSend and waits for the

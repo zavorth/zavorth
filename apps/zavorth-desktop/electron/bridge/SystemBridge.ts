@@ -1,12 +1,19 @@
-import { ipcMain, BrowserWindow, dialog, shell, app, Notification } from 'electron';
+import {
+  ipcMain,
+  BrowserWindow,
+  dialog,
+  shell,
+  app,
+  Notification,
+  desktopCapturer,
+  systemPreferences,
+  globalShortcut,
+} from 'electron';
 import { exec, execFile } from 'child_process';
-import crypto from 'node:crypto';
 import fs from 'fs';
-import { createRequire } from 'node:module';
 import net from 'node:net';
 import os from 'os';
 import path from 'path';
-import { pathToFileURL } from 'node:url';
 import {
   IPC_CHANNELS,
   CRON_IPC_CHANNELS,
@@ -29,11 +36,6 @@ import {
   type SetPermissionPayload,
   type TerminalExecutePayload,
   type TerminalExecuteResult,
-  type TerminalStartPayload,
-  type TerminalStartResult,
-  type TerminalWritePayload,
-  type TerminalResizePayload,
-  type TerminalClosePayload,
   type GatewayPromptDispatchPayload,
   type GatewaySessionCreatePayload,
   type GatewaySessionSummary,
@@ -73,11 +75,49 @@ import {
   type HarnessProviderSummary,
   type HarnessProviderSavePayload,
   type HarnessProviderTestResult,
+  type ComputerUseHostStatus,
+  type TerminalBackendHostInfo,
+  type TerminalBackendsHostResponse,
+  type PoolLimitsConfig,
+  type ProfileBackendPoolStatus,
+  type ScreenshotHostStatus,
+  type ScreenCaptureResult,
   type BrowserReaderResult,
+  type QuickEntryHostStatus,
+  type UninstallHostSummary,
+  type ManagedUpdateHostStatus,
+  type PluginRepoProbeResult,
+  type ExecutionIsolationMode,
+  type HostRuntimePreferences,
 } from './IpcContracts.js';
+import { registerTerminalPtyBridge } from './TerminalPtyBridge.js';
+import {
+  POOL_LIMITS_DEFAULTS,
+  clampPoolLimits,
+  createBackendPoolManager,
+  readPoolKeepaliveFreshMsFromEnv,
+  stopManagedPoolProcess,
+  waitForManagedPoolProcessExit,
+  type BackendPoolManager,
+  type ManagedPoolProcess,
+} from './BackendPoolManager.js';
+import { registerSystemFileBridge } from './SystemFileBridge.js';
+import { registerMcpOAuthCallbackHandlers } from './McpOAuthCallbackBridge.js';
+import { registerProviderRadarHandlers } from './ProviderRadarBridge.js';
+import { registerSystemNotificationBridge } from './SystemNotificationBridge.js';
+import {
+  applyQuickEntryShortcutUpdate,
+  getQuickEntryShortcutStatus,
+  type QuickEntryShortcutPort,
+} from './QuickEntryShortcut.js';
 import { fetchBrowserReaderPage } from './WebReaderExtractor.js';
 import { convertOfficeFileToPdf } from './OfficePdfConverter.js';
-import { callGatewayRpc, getGatewayClient, getGatewayConnectionMetadata } from './gateway/GatewayIpcBridge.js';
+import {
+  callGatewayRpc,
+  getGatewayClient,
+  getGatewayConnectionMetadata,
+  initializeGatewayIpcBridge,
+} from './gateway/GatewayIpcBridge.js';
 import { resolveGatewayConnectionProfile, gatewayHttpBaseUrl } from './gateway/ConnectionProfile.js';
 import { usesWindowControlsOverlay } from './WindowChrome.js';
 
@@ -118,57 +158,10 @@ const HARDENED_GIT_CONFIG_ARGS: readonly string[] = [
   'protocol.file.allow=never',
 ];
 
-const NODE_PTY_PACKAGE = 'node-pty';
-
-function resolveNodeRequire(workspaceRoot: string): NodeRequire {
-  const anchor =
-    typeof __filename === 'string'
-      ? __filename
-      : pathToFileURL(path.join(path.resolve(workspaceRoot), 'package.json')).href;
-  return createRequire(anchor);
-}
-
-export interface NodePtyDisposable {
-  dispose(): void;
-}
-
-export interface NodePtyInstance {
-  readonly pid: number;
-  onData(listener: (data: string) => void): NodePtyDisposable;
-  onExit(listener: (event: { exitCode: number; signal?: number }) => void): NodePtyDisposable;
-  write(data: string): void;
-  resize(cols: number, rows: number): void;
-  kill(signal?: string): void;
-}
-
-export interface NodePtyModule {
-  spawn(
-    file: string,
-    args: string[] | string,
-    options: {
-      name?: string;
-      cols?: number;
-      rows?: number;
-      cwd?: string;
-      env?: Record<string, string>;
-    },
-  ): NodePtyInstance;
-}
-
 export interface SystemBridgeOptions {
-  readonly loadPty?: () => NodePtyModule | null;
   readonly probePort?: (port: number, timeoutMs: number) => Promise<boolean>;
   readonly gitBin?: string;
-}
-
-interface ActiveTerminalSession {
-  readonly id: string;
-  readonly senderId: number;
-  readonly shell: string;
-  readonly cwd: string;
-  write(data: string): void;
-  resize(cols: number, rows: number): void;
-  kill(): void;
+  readonly onActivateQuickEntry?: () => void;
 }
 
 export function findZavorthProjectRoot(startPath: string = process.cwd()): string {
@@ -200,6 +193,175 @@ function ensureConfigDir(): void {
   if (!fs.existsSync(ZAVORTH_CONFIG_DIR)) {
     fs.mkdirSync(ZAVORTH_CONFIG_DIR, { recursive: true });
   }
+}
+
+const HOST_PREFS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-host-prefs.json');
+
+interface DesktopHostPreferences {
+  terminalBackend: string;
+  poolLimits: PoolLimitsConfig;
+  screenshotsEnabled: boolean;
+  quickEntryEnabled: boolean;
+  quickEntryShortcut: string;
+  repoScanEnabled: boolean;
+  fileReadMaxChars: number;
+  allowPrivateUrls: boolean;
+  useRealProfile: boolean;
+  isolationMode: ExecutionIsolationMode;
+  persistentShell: boolean;
+  redactSecrets: boolean;
+}
+
+const VALID_ISOLATION_MODES: ReadonlySet<ExecutionIsolationMode> = new Set([
+  'direct',
+  'temp-worktree',
+  'docker',
+  'wsl',
+]);
+
+const DEFAULT_HOST_PREFS: DesktopHostPreferences = {
+  terminalBackend: process.platform === 'win32' ? 'powershell' : 'bash',
+  poolLimits: POOL_LIMITS_DEFAULTS,
+  screenshotsEnabled: true,
+  quickEntryEnabled: true,
+  quickEntryShortcut: 'CommandOrControl+Shift+Space',
+  repoScanEnabled: true,
+  fileReadMaxChars: 120_000,
+  allowPrivateUrls: true,
+  useRealProfile: false,
+  isolationMode: 'direct',
+  persistentShell: true,
+  redactSecrets: true,
+};
+
+function loadHostPreferences(): DesktopHostPreferences {
+  ensureConfigDir();
+  try {
+    if (fs.existsSync(HOST_PREFS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(HOST_PREFS_FILE, 'utf-8')) as Partial<DesktopHostPreferences>;
+      return {
+        terminalBackend:
+          typeof parsed.terminalBackend === 'string' && parsed.terminalBackend.trim().length > 0
+            ? parsed.terminalBackend.trim()
+            : DEFAULT_HOST_PREFS.terminalBackend,
+        poolLimits: clampPoolLimits(parsed.poolLimits ?? {}, POOL_LIMITS_DEFAULTS),
+        screenshotsEnabled:
+          typeof parsed.screenshotsEnabled === 'boolean'
+            ? parsed.screenshotsEnabled
+            : DEFAULT_HOST_PREFS.screenshotsEnabled,
+        quickEntryEnabled:
+          typeof parsed.quickEntryEnabled === 'boolean'
+            ? parsed.quickEntryEnabled
+            : DEFAULT_HOST_PREFS.quickEntryEnabled,
+        quickEntryShortcut:
+          typeof parsed.quickEntryShortcut === 'string' && parsed.quickEntryShortcut.trim().length > 0
+            ? parsed.quickEntryShortcut.trim()
+            : DEFAULT_HOST_PREFS.quickEntryShortcut,
+        repoScanEnabled:
+          typeof parsed.repoScanEnabled === 'boolean'
+            ? parsed.repoScanEnabled
+            : DEFAULT_HOST_PREFS.repoScanEnabled,
+        fileReadMaxChars:
+          typeof parsed.fileReadMaxChars === 'number' && parsed.fileReadMaxChars >= 1_000
+            ? Math.min(2_000_000, Math.floor(parsed.fileReadMaxChars))
+            : DEFAULT_HOST_PREFS.fileReadMaxChars,
+        allowPrivateUrls:
+          typeof parsed.allowPrivateUrls === 'boolean'
+            ? parsed.allowPrivateUrls
+            : DEFAULT_HOST_PREFS.allowPrivateUrls,
+        useRealProfile:
+          typeof parsed.useRealProfile === 'boolean'
+            ? parsed.useRealProfile
+            : DEFAULT_HOST_PREFS.useRealProfile,
+        isolationMode:
+          typeof parsed.isolationMode === 'string' && VALID_ISOLATION_MODES.has(parsed.isolationMode as ExecutionIsolationMode)
+            ? (parsed.isolationMode as ExecutionIsolationMode)
+            : DEFAULT_HOST_PREFS.isolationMode,
+        persistentShell:
+          typeof parsed.persistentShell === 'boolean'
+            ? parsed.persistentShell
+            : DEFAULT_HOST_PREFS.persistentShell,
+        redactSecrets:
+          typeof parsed.redactSecrets === 'boolean'
+            ? parsed.redactSecrets
+            : DEFAULT_HOST_PREFS.redactSecrets,
+      };
+    }
+  } catch (err) {
+    console.error('Failed to read host preferences:', err);
+  }
+  return { ...DEFAULT_HOST_PREFS };
+}
+
+function saveHostPreferences(prefs: DesktopHostPreferences): void {
+  ensureConfigDir();
+  fs.writeFileSync(HOST_PREFS_FILE, JSON.stringify(prefs, null, 2), 'utf-8');
+}
+
+function probeExecutable(commandName: string): Promise<string | undefined> {
+  const finder = process.platform === 'win32' ? 'where.exe' : 'which';
+  return new Promise((resolve) => {
+    execFile(finder, [commandName], { timeout: 2500 }, (error, stdout) => {
+      if (error || !stdout) {
+        resolve(undefined);
+        return;
+      }
+      const firstLine = stdout
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .find((line) => line.length > 0);
+      resolve(firstLine);
+    });
+  });
+}
+
+async function detectTerminalBackends(activeName: string): Promise<TerminalBackendsHostResponse> {
+  const candidates: ReadonlyArray<{ name: string; label: string; description: string; bins: readonly string[] }> =
+    process.platform === 'win32'
+      ? [
+          { name: 'pwsh', label: 'PowerShell 7', description: 'pwsh.exe', bins: ['pwsh.exe', 'pwsh'] },
+          { name: 'powershell', label: 'Windows PowerShell', description: 'powershell.exe', bins: ['powershell.exe'] },
+          { name: 'cmd', label: 'Command Prompt', description: 'cmd.exe', bins: ['cmd.exe'] },
+          { name: 'wsl', label: 'WSL', description: 'wsl.exe', bins: ['wsl.exe'] },
+          { name: 'bash', label: 'Git Bash', description: 'bash.exe', bins: ['bash.exe', 'bash'] },
+        ]
+      : [
+          { name: 'zsh', label: 'Zsh', description: 'zsh', bins: ['zsh'] },
+          { name: 'bash', label: 'Bash', description: 'bash', bins: ['bash'] },
+          { name: 'sh', label: 'POSIX Shell', description: 'sh', bins: ['sh'] },
+          { name: 'tmux', label: 'tmux', description: 'tmux', bins: ['tmux'] },
+        ];
+
+  const resolved = await Promise.all(
+    candidates.map(async (item) => {
+      let executable: string | undefined;
+      for (const bin of item.bins) {
+        executable = await probeExecutable(bin);
+        if (executable) break;
+      }
+      const status: TerminalBackendHostInfo['status'] = executable ? 'ready' : 'unavailable';
+      return {
+        name: item.name,
+        label: item.label,
+        description: item.description,
+        status,
+        active: item.name === activeName,
+        ...(executable ? { executable } : {}),
+      } satisfies TerminalBackendHostInfo;
+    }),
+  );
+
+  const selected = resolved.find((b) => b.name === activeName && b.status === 'ready')
+    ?? resolved.find((b) => b.status === 'ready')
+    ?? resolved[0];
+  const normalized = resolved.map((b) => ({
+    ...b,
+    active: b.name === selected.name,
+  }));
+  return {
+    active: selected.name,
+    backends: normalized,
+  };
 }
 
 function loadSavedProjects(defaultWorkspaceRoot: string): ProjectRecord[] {
@@ -389,192 +551,6 @@ function resolveConfinedDirectory(
     throw new Error(`${purpose} failed: directory does not exist (${resolvedPath}).`);
   }
   return resolvedPath;
-}
-
-let cachedNodePty: NodePtyModule | null = null;
-let ptyLoadAttempted = false;
-let spawnHelperChecked = false;
-
-function loadDefaultNodePty(workspaceRoot: string): NodePtyModule | null {
-  if (ptyLoadAttempted) {
-    return cachedNodePty;
-  }
-  ptyLoadAttempted = true;
-  const req = resolveNodeRequire(workspaceRoot);
-
-  try {
-    cachedNodePty = req(NODE_PTY_PACKAGE) as NodePtyModule;
-    return cachedNodePty;
-  } catch (err: unknown) {
-    console.warn('[SystemBridge] Direct node-pty require missed; checking candidate roots:', err);
-  }
-
-  const projectRoot = findZavorthProjectRoot(workspaceRoot);
-  const candidates = [
-    path.resolve(workspaceRoot, 'node_modules', NODE_PTY_PACKAGE),
-    path.resolve(projectRoot, 'node_modules', NODE_PTY_PACKAGE),
-    path.resolve(process.cwd(), 'node_modules', NODE_PTY_PACKAGE),
-  ];
-
-  for (const candidate of candidates) {
-    try {
-      if (fs.existsSync(candidate)) {
-        cachedNodePty = req(candidate) as NodePtyModule;
-        return cachedNodePty;
-      }
-    } catch (err: unknown) {
-      console.warn(`[SystemBridge] Failed to load node-pty from ${candidate}:`, err);
-    }
-  }
-
-  return null;
-}
-
-function ensurePosixPtySpawnHelper(workspaceRoot: string): void {
-  if (spawnHelperChecked || process.platform === 'win32') {
-    return;
-  }
-  spawnHelperChecked = true;
-  try {
-    const req = resolveNodeRequire(workspaceRoot);
-    const pkgPath = req.resolve(`${NODE_PTY_PACKAGE}/package.json`);
-    const prebuildsDir = path.join(path.dirname(pkgPath), 'prebuilds');
-    if (!fs.existsSync(prebuildsDir)) return;
-    for (const archDir of fs.readdirSync(prebuildsDir)) {
-      const helperPath = path.join(prebuildsDir, archDir, 'spawn-helper');
-      if (fs.existsSync(helperPath)) {
-        const stat = fs.statSync(helperPath);
-        if ((stat.mode & 0o111) === 0) {
-          fs.chmodSync(helperPath, stat.mode | 0o755);
-        }
-      }
-    }
-  } catch (error: unknown) {
-    console.warn('[SystemBridge] Could not verify node-pty spawn-helper permissions:', error);
-  }
-}
-
-function isExecutableFile(filePath: string): boolean {
-  if (!filePath || !path.isAbsolute(filePath)) return false;
-  try {
-    fs.accessSync(filePath, fs.constants.X_OK);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function findCommandOnPath(command: string): string | null {
-  const rawPath = process.env.PATH || '';
-  for (const entry of rawPath.split(path.delimiter)) {
-    if (!entry) continue;
-    const candidate = path.join(entry, command);
-    if (isExecutableFile(candidate)) {
-      return candidate;
-    }
-  }
-  return null;
-}
-
-function resolveHostShell(): { readonly command: string; readonly args: string[]; readonly name: string } {
-  const override = (process.env.ZAVORTH_DESKTOP_SHELL || '').trim();
-  if (override) {
-    const resolved = isExecutableFile(override) ? override : findCommandOnPath(override);
-    if (resolved) {
-      const name = path.basename(resolved).toLowerCase();
-      if (name.startsWith('pwsh') || name.startsWith('powershell')) {
-        return { command: resolved, args: ['-NoLogo'], name };
-      }
-      if (name.startsWith('cmd')) {
-        return { command: resolved, args: [], name };
-      }
-      return { command: resolved, args: ['-il'], name: path.basename(resolved) };
-    }
-  }
-
-  if (process.platform === 'win32') {
-    const systemRoot = process.env.SystemRoot || process.env.windir || 'C:\\Windows';
-    const pwsh7 = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'PowerShell', '7', 'pwsh.exe');
-    const pwshOnPath = findCommandOnPath('pwsh.exe') || findCommandOnPath('pwsh');
-    const powershellBuiltin = path.join(
-      systemRoot,
-      'System32',
-      'WindowsPowerShell',
-      'v1.0',
-      'powershell.exe',
-    );
-
-    if (isExecutableFile(pwsh7)) {
-      return { command: pwsh7, args: ['-NoLogo'], name: 'pwsh' };
-    }
-    if (pwshOnPath) {
-      return { command: pwshOnPath, args: ['-NoLogo'], name: 'pwsh' };
-    }
-    if (fs.existsSync(powershellBuiltin)) {
-      return { command: powershellBuiltin, args: ['-NoLogo'], name: 'powershell' };
-    }
-    return { command: process.env.COMSPEC || 'cmd.exe', args: [], name: 'cmd' };
-  }
-
-  const posixOverride = (process.env.SHELL || '').trim();
-  if (posixOverride && isExecutableFile(posixOverride)) {
-    const name = path.basename(posixOverride);
-    return {
-      command: posixOverride,
-      args: name.includes('zsh') || name.includes('bash') ? ['-il'] : ['-i'],
-      name,
-    };
-  }
-
-  for (const candidate of ['/bin/zsh', '/bin/bash', '/bin/sh']) {
-    if (isExecutableFile(candidate)) {
-      const name = path.basename(candidate);
-      return {
-        command: candidate,
-        args: name === 'sh' ? ['-i'] : ['-il'],
-        name,
-      };
-    }
-  }
-
-  return { command: '/bin/sh', args: ['-i'], name: 'sh' };
-}
-
-function getSanitizedTerminalEnv(): Record<string, string> {
-  const env: Record<string, string> = {};
-  for (const [key, val] of Object.entries(process.env)) {
-    if (
-      typeof val === 'string' &&
-      !key.startsWith('npm_config_') &&
-      !key.startsWith('npm_package_') &&
-      key !== 'NO_COLOR' &&
-      key !== 'FORCE_COLOR' &&
-      key !== 'COLORFGBG'
-    ) {
-      env[key] = val;
-    }
-  }
-  env.COLORTERM = 'truecolor';
-  env.LC_CTYPE = env.LC_CTYPE || (process.platform === 'darwin' ? 'UTF-8' : env.LANG || 'C.UTF-8');
-  env.TERM = 'xterm-256color';
-  env.TERM_PROGRAM = 'Zavorth';
-  env.TERM_PROGRAM_VERSION = typeof app?.getVersion === 'function' ? app.getVersion() : '2.0.0';
-  env.ZAVORTH_DESKTOP_TERMINAL = '1';
-  return env;
-}
-
-function resolveTerminalCwd(requestedCwd: string | undefined, workspaceRoot: string): string {
-  const fallback = fs.existsSync(workspaceRoot) ? workspaceRoot : os.homedir();
-  if (!requestedCwd || !requestedCwd.trim()) {
-    return fallback;
-  }
-  const candidate = path.resolve(requestedCwd.trim());
-  try {
-    const stat = fs.statSync(candidate);
-    return stat.isDirectory() ? candidate : path.dirname(candidate);
-  } catch {
-    return fallback;
-  }
 }
 
 function probeLoopbackHost(host: string, port: number, timeoutMs: number): Promise<boolean> {
@@ -949,7 +925,6 @@ export function registerSystemBridge(
   options?: SystemBridgeOptions,
 ): () => void {
   const registeredChannels: string[] = [];
-  const terminalSessions = new Map<string, ActiveTerminalSession>();
   const gitBin = options?.gitBin || 'git';
   const portProbe = options?.probePort ?? probeLocalPort;
 
@@ -962,6 +937,59 @@ export function registerSystemBridge(
       handler as unknown as (event: Electron.IpcMainInvokeEvent, ...args: unknown[]) => unknown,
     );
     registeredChannels.push(channel);
+  };
+
+  const quickEntryRegistrationCandidates = new Set<string>();
+  const isQuickEntryRegistered = (shortcut: string): boolean => {
+    quickEntryRegistrationCandidates.add(shortcut);
+    const registered = globalShortcut.isRegistered(shortcut);
+    if (!registered) quickEntryRegistrationCandidates.delete(shortcut);
+    return registered;
+  };
+  const quickEntryPort: QuickEntryShortcutPort | null =
+    globalShortcut
+    && typeof globalShortcut.register === 'function'
+    && typeof globalShortcut.unregister === 'function'
+    && typeof globalShortcut.isRegistered === 'function'
+      ? {
+          register: (shortcut, onActivate) => globalShortcut.register(shortcut, onActivate),
+          unregister: (shortcut) => globalShortcut.unregister(shortcut),
+          isRegistered: isQuickEntryRegistered,
+        }
+      : null;
+  const activateQuickEntry = () => {
+    if (options?.onActivateQuickEntry) {
+      options.onActivateQuickEntry();
+      return;
+    }
+    if (mainWindow.isDestroyed()) return;
+    if (!mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_ACTIVATED);
+    }
+  };
+  const handleQuickEntryStatus = async (): Promise<QuickEntryHostStatus> => {
+    const prefs = loadHostPreferences();
+    return getQuickEntryShortcutStatus({
+      enabled: prefs.quickEntryEnabled,
+      shortcut: prefs.quickEntryShortcut,
+    }, quickEntryPort);
+  };
+  const handleQuickEntrySet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { enabled?: boolean; shortcut?: string },
+  ): Promise<QuickEntryHostStatus> => {
+    const prefs = loadHostPreferences();
+    return applyQuickEntryShortcutUpdate({
+      current: { enabled: prefs.quickEntryEnabled, shortcut: prefs.quickEntryShortcut },
+      update: payload,
+      port: quickEntryPort,
+      onActivate: activateQuickEntry,
+      persist: (next) => saveHostPreferences({
+        ...prefs,
+        quickEntryEnabled: next.enabled,
+        quickEntryShortcut: next.shortcut,
+      }),
+    });
   };
 
   const handleGetInfo = (): SystemInfo => ({
@@ -2150,131 +2178,6 @@ export function registerSystemBridge(
     throw new Error(`Studio rollback failed: no git history or uncommitted changes for ${relativePath}.`);
   };
 
-  const disposeTerminalSession = (sessionId: string): void => {
-    const session = terminalSessions.get(sessionId);
-    if (!session) return;
-    terminalSessions.delete(sessionId);
-    try {
-      session.kill();
-    } catch (error: unknown) {
-      console.warn(`[SystemBridge] Failed to kill terminal session ${sessionId}:`, error);
-    }
-  };
-
-  const handleTerminalStart = async (
-    event: Electron.IpcMainInvokeEvent,
-    payload: TerminalStartPayload = {},
-  ): Promise<TerminalStartResult> => {
-    ensurePosixPtySpawnHelper(workspaceRoot);
-
-    const ptyModule = options?.loadPty ? options.loadPty() : loadDefaultNodePty(workspaceRoot);
-    if (!ptyModule) {
-      throw new Error('Real PTY unavailable: node-pty native module could not be loaded.');
-    }
-
-    const sessionId = crypto.randomUUID();
-    const { command, args, name } = resolveHostShell();
-    const targetCwd = resolveTerminalCwd(payload?.cwd, workspaceRoot);
-    const cols = Math.max(2, Math.min(500, Math.floor(Number(payload?.cols ?? 80) || 80)));
-    const rows = Math.max(2, Math.min(200, Math.floor(Number(payload?.rows ?? 24) || 24)));
-    const env = getSanitizedTerminalEnv();
-
-    let ptyProcess: NodePtyInstance;
-    try {
-      ptyProcess = ptyModule.spawn(command, args, {
-        name: 'xterm-256color',
-        cols,
-        rows,
-        cwd: targetCwd,
-        env,
-      });
-    } catch (error: unknown) {
-      const detail = error instanceof Error ? error.message : String(error);
-      throw new Error(`Real PTY unavailable: failed to spawn terminal session (${detail}).`);
-    }
-
-    const sender = event.sender;
-    const dataDisposable = ptyProcess.onData((data: string) => {
-      if (!sender.isDestroyed()) {
-        sender.send(`zavorth:terminal:data:${sessionId}`, data);
-      }
-    });
-
-    const exitDisposable = ptyProcess.onExit(({ exitCode }) => {
-      if (!sender.isDestroyed()) {
-        sender.send(`zavorth:terminal:exit:${sessionId}`, exitCode);
-      }
-      dataDisposable.dispose();
-      exitDisposable.dispose();
-      terminalSessions.delete(sessionId);
-    });
-
-    const activeSession: ActiveTerminalSession = {
-      id: sessionId,
-      senderId: sender.id,
-      shell: name,
-      cwd: targetCwd,
-      write: (data: string) => ptyProcess.write(data),
-      resize: (nextCols: number, nextRows: number) => ptyProcess.resize(nextCols, nextRows),
-      kill: () => {
-        dataDisposable.dispose();
-        exitDisposable.dispose();
-        ptyProcess.kill();
-      },
-    };
-
-    terminalSessions.set(sessionId, activeSession);
-    sender.once('destroyed', () => {
-      disposeTerminalSession(sessionId);
-    });
-
-    return {
-      sessionId,
-      shell: name,
-      cwd: targetCwd,
-    };
-  };
-
-  const handleTerminalWrite = async (
-    _event: Electron.IpcMainInvokeEvent,
-    payload: TerminalWritePayload,
-  ): Promise<void> => {
-    if (!payload?.sessionId || typeof payload.data !== 'string') {
-      throw new Error('Terminal write failed: sessionId and data are required.');
-    }
-    const session = terminalSessions.get(payload.sessionId);
-    if (!session) {
-      throw new Error(`Terminal session not found: ${payload.sessionId}`);
-    }
-    session.write(payload.data);
-  };
-
-  const handleTerminalResize = async (
-    _event: Electron.IpcMainInvokeEvent,
-    payload: TerminalResizePayload,
-  ): Promise<void> => {
-    if (!payload?.sessionId) {
-      throw new Error('Terminal resize failed: sessionId is required.');
-    }
-    const session = terminalSessions.get(payload.sessionId);
-    if (!session) {
-      throw new Error(`Terminal session not found: ${payload.sessionId}`);
-    }
-    const cols = Math.max(2, Math.min(500, Math.floor(Number(payload.cols) || 80)));
-    const rows = Math.max(2, Math.min(200, Math.floor(Number(payload.rows) || 24)));
-    session.resize(cols, rows);
-  };
-
-  const handleTerminalClose = async (
-    _event: Electron.IpcMainInvokeEvent,
-    payload: TerminalClosePayload,
-  ): Promise<void> => {
-    if (!payload?.sessionId) {
-      return;
-    }
-    disposeTerminalSession(payload.sessionId);
-  };
-
   const handleTerminalExecute = async (
     _event: Electron.IpcMainInvokeEvent,
     payload: TerminalExecutePayload,
@@ -2929,7 +2832,394 @@ export function registerSystemBridge(
   const handleCronBudget = async (): Promise<CronBudgetOverview> =>
     cronFetch<CronBudgetOverview>('/api/cron/budget');
 
+  const probeScreenCaptureSources = async (): Promise<{ available: boolean; count: number }> => {
+    if (!desktopCapturer || typeof desktopCapturer.getSources !== 'function') {
+      return { available: false, count: 0 };
+    }
+    try {
+      const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } });
+      return { available: Array.isArray(sources) && sources.length > 0, count: sources.length };
+    } catch {
+      return { available: false, count: 0 };
+    }
+  };
+
+  const handleComputerUseStatus = async (): Promise<ComputerUseHostStatus> => {
+    const platform = process.platform;
+    const platformSupported = platform === 'darwin' || platform === 'win32' || platform === 'linux';
+    const capture = await probeScreenCaptureSources();
+
+    if (platform === 'darwin' && systemPreferences) {
+      const accessibilityOk =
+        typeof systemPreferences.isTrustedAccessibilityClient === 'function'
+          ? systemPreferences.isTrustedAccessibilityClient(false)
+          : false;
+      const mediaStatus =
+        typeof systemPreferences.getMediaAccessStatus === 'function'
+          ? systemPreferences.getMediaAccessStatus('screen')
+          : 'unknown';
+      const screenAccessStatus: ComputerUseHostStatus['screenAccessStatus'] =
+        mediaStatus === 'granted' || mediaStatus === 'denied' || mediaStatus === 'restricted'
+          ? mediaStatus
+          : 'unknown';
+      return {
+        platform: PLATFORM_NAMES[platform] ?? 'Other',
+        platformSupported,
+        screenCaptureAvailable: capture.available,
+        accessibilityStatus: accessibilityOk ? 'granted' : 'denied',
+        screenAccessStatus,
+        ready: accessibilityOk && screenAccessStatus === 'granted' && capture.available,
+      };
+    }
+
+    return {
+      platform: PLATFORM_NAMES[platform] ?? 'Other',
+      platformSupported,
+      screenCaptureAvailable: capture.available,
+      accessibilityStatus: 'not-required',
+      screenAccessStatus: capture.available ? 'granted' : 'denied',
+      ready: platformSupported && capture.available,
+    };
+  };
+
+  const handleComputerUseGrant = async (): Promise<ComputerUseHostStatus> => {
+    if (process.platform === 'darwin' && systemPreferences) {
+      if (typeof systemPreferences.isTrustedAccessibilityClient === 'function') {
+        systemPreferences.isTrustedAccessibilityClient(true);
+      }
+      await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture').catch((error: unknown) => {
+        console.warn('[SystemBridge] Failed to open macOS screen-capture settings:', error);
+      });
+    } else if (process.platform === 'win32') {
+      const current = await handleComputerUseStatus();
+      if (!current.ready) {
+        await shell.openExternal('ms-settings:privacy').catch((error: unknown) => {
+          console.warn('[SystemBridge] Failed to open Windows privacy settings:', error);
+        });
+      }
+    }
+    return handleComputerUseStatus();
+  };
+
+  const handleListTerminalBackends = async (): Promise<TerminalBackendsHostResponse> => {
+    const prefs = loadHostPreferences();
+    const detected = await detectTerminalBackends(prefs.terminalBackend);
+    if (detected.active !== prefs.terminalBackend) {
+      saveHostPreferences({ ...prefs, terminalBackend: detected.active });
+    }
+    return detected;
+  };
+
+  const handleSelectTerminalBackend = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { backend?: string },
+  ): Promise<TerminalBackendsHostResponse> => {
+    const requested = typeof payload?.backend === 'string' ? payload.backend.trim() : '';
+    const prefs = loadHostPreferences();
+    const detected = await detectTerminalBackends(requested || prefs.terminalBackend);
+    saveHostPreferences({ ...prefs, terminalBackend: detected.active });
+    return detected;
+  };
+
+  const toHostRuntimePreferences = (prefs: DesktopHostPreferences): HostRuntimePreferences => ({
+    repoScanEnabled: prefs.repoScanEnabled,
+    fileReadMaxChars: prefs.fileReadMaxChars,
+    allowPrivateUrls: prefs.allowPrivateUrls,
+    useRealProfile: prefs.useRealProfile,
+    isolationMode: prefs.isolationMode,
+    persistentShell: prefs.persistentShell,
+    redactSecrets: prefs.redactSecrets,
+  });
+
+  const handleHostPrefsGet = async (): Promise<HostRuntimePreferences> => {
+    return toHostRuntimePreferences(loadHostPreferences());
+  };
+
+  const handleHostPrefsSet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    patch: Partial<HostRuntimePreferences>,
+  ): Promise<HostRuntimePreferences> => {
+    const prefs = loadHostPreferences();
+    const nextIsolation =
+      typeof patch?.isolationMode === 'string' && VALID_ISOLATION_MODES.has(patch.isolationMode as ExecutionIsolationMode)
+        ? (patch.isolationMode as ExecutionIsolationMode)
+        : prefs.isolationMode;
+
+    if (nextIsolation === 'docker') {
+      const dockerBin = await probeExecutable(process.platform === 'win32' ? 'docker.exe' : 'docker');
+      if (!dockerBin) {
+        throw new Error('isolation.docker_unavailable');
+      }
+    } else if (nextIsolation === 'wsl') {
+      const wslBin = await probeExecutable(process.platform === 'win32' ? 'wsl.exe' : 'wsl');
+      if (!wslBin) {
+        throw new Error('isolation.wsl_unavailable');
+      }
+    }
+
+    const nextPrefs: DesktopHostPreferences = {
+      ...prefs,
+      repoScanEnabled: typeof patch?.repoScanEnabled === 'boolean' ? patch.repoScanEnabled : prefs.repoScanEnabled,
+      fileReadMaxChars:
+        typeof patch?.fileReadMaxChars === 'number' && Number.isFinite(patch.fileReadMaxChars)
+          ? Math.max(1_000, Math.min(2_000_000, Math.floor(patch.fileReadMaxChars)))
+          : prefs.fileReadMaxChars,
+      allowPrivateUrls: typeof patch?.allowPrivateUrls === 'boolean' ? patch.allowPrivateUrls : prefs.allowPrivateUrls,
+      useRealProfile: typeof patch?.useRealProfile === 'boolean' ? patch.useRealProfile : prefs.useRealProfile,
+      isolationMode: nextIsolation,
+      persistentShell: typeof patch?.persistentShell === 'boolean' ? patch.persistentShell : prefs.persistentShell,
+      redactSecrets: typeof patch?.redactSecrets === 'boolean' ? patch.redactSecrets : prefs.redactSecrets,
+    };
+    saveHostPreferences(nextPrefs);
+    return toHostRuntimePreferences(nextPrefs);
+  };
+
+  const backendPool: BackendPoolManager<ManagedPoolProcess> = createBackendPoolManager<ManagedPoolProcess>({
+    initialLimits: loadHostPreferences().poolLimits,
+    keepaliveFreshMs: readPoolKeepaliveFreshMsFromEnv(process.env),
+    stopChild: stopManagedPoolProcess,
+    waitForExit: waitForManagedPoolProcessExit,
+    onLimitsPersist: (limits) => {
+      const prefs = loadHostPreferences();
+      saveHostPreferences({ ...prefs, poolLimits: limits });
+    },
+    onLog: (msg) => {
+      console.info(`[BackendPoolManager] ${msg}`);
+    },
+  });
+
+  const ptyBridge = registerTerminalPtyBridge({
+    mainWindow,
+    workspaceRoot,
+    backendPool,
+    getPoolLimits: () => loadHostPreferences().poolLimits,
+    getExecutionPreferences: () => {
+      const prefs = loadHostPreferences();
+      return {
+        terminalBackend: prefs.terminalBackend,
+        isolationMode: prefs.isolationMode,
+        persistentShell: prefs.persistentShell,
+      };
+    },
+    resolveBackend: async (preferred: string) => {
+      const report = await detectTerminalBackends(preferred);
+      return report.backends.find((b) => b.active) ?? report.backends[0];
+    },
+    probeExecutable,
+  });
+
+  const handlePoolLimitsGet = async (): Promise<PoolLimitsConfig> => {
+    const prefs = loadHostPreferences();
+    return prefs.poolLimits;
+  };
+
+  const handlePoolStatus = (): ProfileBackendPoolStatus => {
+    return backendPool.getStatus();
+  };
+
+  const handlePoolLimitsSet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: Partial<PoolLimitsConfig>,
+  ): Promise<PoolLimitsConfig> => {
+    const prefs = loadHostPreferences();
+    const nextLimits: PoolLimitsConfig = clampPoolLimits(payload ?? {}, prefs.poolLimits);
+    saveHostPreferences({ ...prefs, poolLimits: nextLimits });
+    backendPool.setLimits(nextLimits);
+    ptyBridge.updatePoolLimits(nextLimits);
+    await backendPool.evictLru();
+    const client = getGatewayClient();
+    if (client) {
+      await Promise.all([
+        client.setRuntimeConfig({ key: 'poolMaxBackends', value: String(nextLimits.maxBackends) }),
+        client.setRuntimeConfig({ key: 'poolIdleMs', value: String(nextLimits.idleMs) }),
+      ]).catch((err: unknown) => {
+        console.warn('Gateway did not accept pool limits override, persisted locally:', err);
+      });
+    }
+    return nextLimits;
+  };
+
+  const handleScreenshotStatus = async (): Promise<ScreenshotHostStatus> => {
+    const prefs = loadHostPreferences();
+    const capture = await probeScreenCaptureSources();
+    const state: ScreenshotHostStatus['state'] =
+      process.platform === 'darwin' &&
+      systemPreferences &&
+      typeof systemPreferences.getMediaAccessStatus === 'function' &&
+      systemPreferences.getMediaAccessStatus('screen') !== 'granted'
+        ? 'screen-permission'
+        : capture.available
+          ? 'ready'
+          : 'unavailable';
+    return {
+      enabled: prefs.screenshotsEnabled && state === 'ready',
+      state,
+      sourcesCount: capture.count,
+    };
+  };
+
+  const handleScreenshotSet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { enabled?: boolean },
+  ): Promise<ScreenshotHostStatus> => {
+    const prefs = loadHostPreferences();
+    saveHostPreferences({
+      ...prefs,
+      screenshotsEnabled: Boolean(payload?.enabled),
+    });
+    return handleScreenshotStatus();
+  };
+
+  const handleUninstallSummary = async (): Promise<UninstallHostSummary> => {
+    const cliPath = await probeExecutable('zavorth');
+    const agentInstalled = Boolean(cliPath) || fs.existsSync(ZAVORTH_CONFIG_DIR);
+    return {
+      available: true,
+      agentInstalled,
+    };
+  };
+
+  const handleUpdatesStatus = async (): Promise<ManagedUpdateHostStatus> => {
+    return {
+      supported: Boolean(app?.isPackaged),
+      currentVersion: app?.getVersion?.() ?? '0.0.0',
+      channel: process.env.ZAVORTH_UPDATE_CHANNEL?.trim() || 'stable',
+    };
+  };
+
+  const handleProbePluginRepo = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { identifier?: string },
+  ): Promise<PluginRepoProbeResult> => {
+    const identifier = typeof payload?.identifier === 'string' ? payload.identifier.trim() : '';
+    if (!identifier) {
+      return {
+        ok: false,
+        identifier: '',
+        hasAgentManifest: false,
+        hasDesktopEntry: false,
+        errorCode: 'marketplace.invalid_identifier',
+      };
+    }
+
+    if (fs.existsSync(identifier)) {
+      const hasAgentManifest =
+        fs.existsSync(path.join(identifier, 'zavorth.plugin.json')) ||
+        fs.existsSync(path.join(identifier, 'manifest.json'));
+      const hasDesktopEntry =
+        fs.existsSync(path.join(identifier, 'package.json')) ||
+        fs.existsSync(path.join(identifier, 'index.js')) ||
+        fs.existsSync(path.join(identifier, 'index.ts'));
+      return {
+        ok: hasAgentManifest || hasDesktopEntry,
+        identifier,
+        hasAgentManifest,
+        hasDesktopEntry,
+        ...(hasAgentManifest || hasDesktopEntry ? {} : { errorCode: 'marketplace.manifest_missing' }),
+      };
+    }
+
+    const cleanRepo = identifier.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+    if (!/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(cleanRepo)) {
+      return {
+        ok: false,
+        identifier,
+        hasAgentManifest: false,
+        hasDesktopEntry: false,
+        errorCode: 'marketplace.invalid_identifier',
+      };
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    if (typeof (timer as { unref?: () => void }).unref === 'function') {
+      timer.unref();
+    }
+    try {
+      const response = await fetch(`https://api.github.com/repos/${cleanRepo}/contents`, {
+        signal: controller.signal,
+        headers: { Accept: 'application/vnd.github.v3+json', 'User-Agent': 'zavorth-desktop' },
+      });
+      if (!response.ok) {
+        return {
+          ok: false,
+          identifier: cleanRepo,
+          hasAgentManifest: false,
+          hasDesktopEntry: false,
+          errorCode: response.status === 404 ? 'marketplace.repo_not_found' : 'marketplace.probe_failed',
+        };
+      }
+      const entries = (await response.json()) as Array<{ name?: string }>;
+      const names = new Set(entries.map((entry) => entry.name ?? ''));
+      const hasAgentManifest = names.has('zavorth.plugin.json') || names.has('manifest.json');
+      const hasDesktopEntry = names.has('package.json') || names.has('index.js') || names.has('src');
+      return {
+        ok: hasAgentManifest || hasDesktopEntry,
+        identifier: cleanRepo,
+        hasAgentManifest,
+        hasDesktopEntry,
+        ...(hasAgentManifest || hasDesktopEntry ? {} : { errorCode: 'marketplace.manifest_missing' }),
+      };
+    } catch {
+      return {
+        ok: false,
+        identifier: cleanRepo,
+        hasAgentManifest: false,
+        hasDesktopEntry: false,
+        errorCode: 'marketplace.probe_failed',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const handleCaptureScreen = async (): Promise<ScreenCaptureResult> => {
+    const prefs = loadHostPreferences();
+    if (prefs.screenshotsEnabled === false) {
+      return { ok: false, errorCode: 'capture.disabled' };
+    }
+    try {
+      const sources = await desktopCapturer.getSources({
+        types: ['screen'],
+        thumbnailSize: { width: 1280, height: 720 },
+      });
+      const primary = sources[0];
+      if (!primary || primary.thumbnail.isEmpty()) {
+        return { ok: false, errorCode: 'capture.no_source' };
+      }
+      const pngBuffer = primary.thumbnail.toPNG();
+      return {
+        ok: true,
+        thumbnailDataUrl: primary.thumbnail.toDataURL(),
+        byteSize: pngBuffer.byteLength,
+      };
+    } catch {
+      return { ok: false, errorCode: 'capture.failed' };
+    }
+  };
+
+  const initialQuickEntryPrefs = loadHostPreferences();
+  const initialQuickEntryStatus = applyQuickEntryShortcutUpdate({
+    current: {
+      enabled: initialQuickEntryPrefs.quickEntryEnabled,
+      shortcut: initialQuickEntryPrefs.quickEntryShortcut,
+    },
+    update: {},
+    port: quickEntryPort,
+    onActivate: activateQuickEntry,
+    persist: (next) => saveHostPreferences({
+      ...initialQuickEntryPrefs,
+      quickEntryEnabled: next.enabled,
+      quickEntryShortcut: next.shortcut,
+    }),
+  });
+  if (initialQuickEntryStatus.errorCode) {
+    console.warn('Failed to restore quick-entry global shortcut:', initialQuickEntryStatus.errorCode);
+  }
+
   registerHandler(IPC_CHANNELS.SYSTEM_GET_INFO, handleGetInfo);
+  registerHandler(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_STATUS, handleQuickEntryStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_SET, handleQuickEntrySet);
   registerHandler(IPC_CHANNELS.WINDOW_SET_TITLE_BAR_OVERLAY, handleSetTitleBarOverlay);
   registerHandler(IPC_CHANNELS.WINDOW_SET_MATERIAL, handleSetWindowMaterial);
   registerHandler(IPC_CHANNELS.WINDOW_SET_ACTIVE_TASKS, handleSetActiveTasks);
@@ -2958,10 +3248,6 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.RUNTIME_SET_WORKSPACE, handleSetWorkspace);
   registerHandler(IPC_CHANNELS.RUNTIME_SET_PERMISSION, handleSetPermission);
   registerHandler(IPC_CHANNELS.TERMINAL_EXECUTE, handleTerminalExecute);
-  registerHandler(IPC_CHANNELS.TERMINAL_START, handleTerminalStart);
-  registerHandler(IPC_CHANNELS.TERMINAL_WRITE, handleTerminalWrite);
-  registerHandler(IPC_CHANNELS.TERMINAL_RESIZE, handleTerminalResize);
-  registerHandler(IPC_CHANNELS.TERMINAL_CLOSE, handleTerminalClose);
   registerHandler(CRON_IPC_CHANNELS.LIST, handleCronListJobs);
   registerHandler(CRON_IPC_CHANNELS.GET, handleCronGetJob);
   registerHandler(CRON_IPC_CHANNELS.CREATE, handleCronCreateJob);
@@ -2986,6 +3272,21 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.PROVIDERS_SAVE, handleProvidersSave);
   registerHandler(IPC_CHANNELS.PROVIDERS_DELETE, handleProvidersDelete);
   registerHandler(IPC_CHANNELS.PROVIDERS_TEST, handleProvidersTest);
+  registerHandler(IPC_CHANNELS.SYSTEM_COMPUTER_USE_STATUS, handleComputerUseStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_COMPUTER_USE_GRANT, handleComputerUseGrant);
+  registerHandler(IPC_CHANNELS.TERMINAL_LIST_BACKENDS, handleListTerminalBackends);
+  registerHandler(IPC_CHANNELS.TERMINAL_SELECT_BACKEND, handleSelectTerminalBackend);
+  registerHandler(IPC_CHANNELS.SYSTEM_POOL_LIMITS_GET, handlePoolLimitsGet);
+  registerHandler(IPC_CHANNELS.SYSTEM_POOL_LIMITS_SET, handlePoolLimitsSet);
+  registerHandler(IPC_CHANNELS.SYSTEM_POOL_STATUS, handlePoolStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_SCREENSHOT_STATUS, handleScreenshotStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_SCREENSHOT_SET, handleScreenshotSet);
+  registerHandler(IPC_CHANNELS.SYSTEM_CAPTURE_SCREEN, handleCaptureScreen);
+  registerHandler(IPC_CHANNELS.SYSTEM_UNINSTALL_SUMMARY, handleUninstallSummary);
+  registerHandler(IPC_CHANNELS.SYSTEM_UPDATES_STATUS, handleUpdatesStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_HOST_PREFS_GET, handleHostPrefsGet);
+  registerHandler(IPC_CHANNELS.SYSTEM_HOST_PREFS_SET, handleHostPrefsSet);
+  registerHandler(IPC_CHANNELS.MARKETPLACE_PROBE_PLUGIN, handleProbePluginRepo);
   registerHandler(IPC_CHANNELS.SHELL_OPEN_PATH, handleShellOpenPath);
   registerHandler(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, handleShellOpenExternal);
   const handleConvertOfficePdf = async (
@@ -2999,85 +3300,36 @@ export function registerSystemBridge(
     });
   };
 
-  const SESSIONS_FALLBACK_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-sessions.json');
-  const readPersistedSessions = (): Record<string, unknown>[] => {
-    try {
-      if (fs.existsSync(SESSIONS_FALLBACK_FILE)) {
-        const parsed = JSON.parse(fs.readFileSync(SESSIONS_FALLBACK_FILE, 'utf-8')) as unknown;
-        if (Array.isArray(parsed)) return parsed as Record<string, unknown>[];
-      }
-    } catch (err: unknown) {
-      console.warn('[SystemBridge] Failed to read desktop sessions:', err);
-    }
-    return [];
-  };
-  const writePersistedSessions = (sessions: readonly Record<string, unknown>[]): void => {
-    ensureConfigDir();
-    try {
-      fs.writeFileSync(SESSIONS_FALLBACK_FILE, JSON.stringify(sessions, null, 2), 'utf-8');
-    } catch (err: unknown) {
-      console.warn('[SystemBridge] Failed to write desktop sessions:', err);
-    }
-  };
-
-  registerHandler(IPC_CHANNELS.SESSION_LIST_ALL, async () => {
-    const remote = await callGatewayRpc<{ sessions?: Record<string, unknown>[] }>('session.list', {});
-    if (remote && Array.isArray(remote.sessions)) return remote.sessions;
-    return readPersistedSessions();
-  });
-
-  registerHandler(IPC_CHANNELS.SESSION_SAVE, async (_event, payload: { session?: Record<string, unknown> }) => {
-    const session = payload?.session;
-    if (!session || typeof session.id !== 'string') return false;
-    const list = readPersistedSessions();
-    const idx = list.findIndex((item) => item.id === session.id);
-    if (idx >= 0) list[idx] = session;
-    else list.unshift(session);
-    writePersistedSessions(list);
-    if (typeof session.title === 'string') {
-      await callGatewayRpc('session.patch', { sessionId: session.id, label: session.title });
-    }
-    return true;
-  });
-
-  registerHandler(IPC_CHANNELS.SESSION_DELETE, async (_event, payload: { sessionId?: string }) => {
-    const id = String(payload?.sessionId ?? '').trim();
-    if (!id) return false;
-    await callGatewayRpc('session.delete', { sessionId: id });
-    writePersistedSessions(readPersistedSessions().filter((item) => item.id !== id));
-    return true;
-  });
-
-  registerHandler(
-    IPC_CHANNELS.SESSION_UPDATE_META,
-    async (_event, payload: { sessionId?: string; patch?: Record<string, unknown> }) => {
-      const id = String(payload?.sessionId ?? '').trim();
-      if (!id || !payload?.patch) return false;
-      await callGatewayRpc('session.patch', {
-        sessionId: id,
-        ...(typeof payload.patch.title === 'string' ? { label: payload.patch.title } : {}),
-        ...(typeof payload.patch.pinned === 'boolean' ? { pinned: payload.patch.pinned } : {}),
-      });
-      const list = readPersistedSessions();
-      const idx = list.findIndex((item) => item.id === id);
-      if (idx >= 0) {
-        list[idx] = { ...list[idx], ...payload.patch };
-        writePersistedSessions(list);
-      }
-      return true;
-    },
-  );
-
   registerHandler(IPC_CHANNELS.FAVICON_RESOLVE, handleFaviconResolve);
   registerHandler(IPC_CHANNELS.BROWSER_FETCH_READER, handleBrowserFetchReader);
   registerHandler(IPC_CHANNELS.ATTACHMENT_SAVE_SESSION_FILE, handleSaveSessionAttachment);
   registerHandler(IPC_CHANNELS.STUDIO_CONVERT_OFFICE_PDF, handleConvertOfficePdf);
 
+  const cleanupGatewayIpc = initializeGatewayIpcBridge(mainWindow, { backendPool });
+  const cleanupSystemFileBridge = registerSystemFileBridge(mainWindow, {
+    isPrivateUrlsAllowed: () => loadHostPreferences().allowPrivateUrls,
+  });
+  const cleanupSystemNotificationBridge = registerSystemNotificationBridge(mainWindow);
+  const cleanupMcpOAuthCallbackHandlers = registerMcpOAuthCallbackHandlers();
+  const cleanupProviderRadarHandlers = registerProviderRadarHandlers({
+    allowPrivateUrls: () => loadHostPreferences().allowPrivateUrls,
+  });
+
   return () => {
-    windowActiveTasksMap.delete(mainWindow);
-    for (const sessionId of [...terminalSessions.keys()]) {
-      disposeTerminalSession(sessionId);
+    cleanupGatewayIpc();
+    cleanupSystemFileBridge();
+    cleanupSystemNotificationBridge();
+    cleanupMcpOAuthCallbackHandlers();
+    cleanupProviderRadarHandlers();
+    ptyBridge.cleanup();
+    void backendPool.dispose();
+    const quickEntryPrefs = loadHostPreferences();
+    const cleanupCandidates = new Set(quickEntryRegistrationCandidates);
+    cleanupCandidates.add(quickEntryPrefs.quickEntryShortcut);
+    for (const shortcut of cleanupCandidates) {
+      if (quickEntryPort?.isRegistered(shortcut)) quickEntryPort.unregister(shortcut);
     }
+    windowActiveTasksMap.delete(mainWindow);
     for (const channel of registeredChannels) {
       ipcMain.removeHandler(channel);
     }

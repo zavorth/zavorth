@@ -17,7 +17,6 @@ import {
   streamingSchedule,
   typingSchedule
 } from './timeline'
-import { drawViewport, VIEWPORT_END_MS } from './viewport-cube'
 
 const SOUND_CUES = {
   tick: (beat: string) => playTick(beat === 'send' ? 1.35 : 1),
@@ -80,7 +79,6 @@ export function useIntroClock() {
   const glowRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const brandRef = useRef<HTMLDivElement>(null)
-  const viewportRef = useRef<HTMLCanvasElement>(null)
   const [frame, setFrame] = useState<Frame>(INITIAL_FRAME)
   const [clockLeaving, setClockLeaving] = useState(false)
   const [faded, setFaded] = useState(false)
@@ -152,8 +150,6 @@ export function useIntroClock() {
       }
 
       prevT = t
-
-      drawViewportFrame(viewportRef.current, t)
 
       const next = frameAt(t, currentBeat)
       const key = `${next.beat}:${next.typed}:${next.replyWords}:${next.toolShown}:${next.toolDone}`
@@ -242,27 +238,5 @@ export function useIntroClock() {
     return () => cancelAnimationFrame(id)
   }, [])
 
-  return { frame, leaving: clockLeaving, faded, skip, glowRef, stageRef, brandRef, viewportRef }
-}
-
-function drawViewportFrame(canvas: HTMLCanvasElement | null, t: number) {
-  if (canvas && t < VIEWPORT_END_MS) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const cw = canvas.clientWidth
-    const ch = canvas.clientHeight
-
-    if (cw > 0 && ch > 0) {
-      if (canvas.width !== cw * dpr || canvas.height !== ch * dpr) {
-        canvas.width = cw * dpr
-        canvas.height = ch * dpr
-      }
-
-      const ctx2d = canvas.getContext('2d')
-
-      if (ctx2d) {
-        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
-        drawViewport(ctx2d, cw, ch, t)
-      }
-    }
-  }
+  return { frame, leaving: clockLeaving, faded, skip, glowRef, stageRef, brandRef }
 }
