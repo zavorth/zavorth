@@ -146,14 +146,22 @@ const mapToolCallsToSteps = (
   return toolCalls.map((raw, idx) => {
     const tc = raw as ToolCallExecution;
     const toolName = tc.toolName ?? `tool_${idx + 1}`;
+    const lowerTool = toolName.toLowerCase();
     let type: ThinkingStep['type'] = 'execute';
-    if (toolName.includes('search') || toolName.includes('find')) {
+    if (
+      lowerTool.includes('subagent') ||
+      lowerTool.includes('delegate') ||
+      lowerTool.includes('handoff') ||
+      lowerTool.includes('spawn_agent')
+    ) {
+      type = 'handoff';
+    } else if (lowerTool.includes('search') || lowerTool.includes('find')) {
       type = 'search';
-    } else if (toolName.includes('read') || toolName.includes('inspect')) {
+    } else if (lowerTool.includes('read') || lowerTool.includes('inspect')) {
       type = 'read';
-    } else if (toolName.includes('edit') || toolName.includes('modify')) {
+    } else if (lowerTool.includes('edit') || lowerTool.includes('modify')) {
       type = 'edit';
-    } else if (toolName.includes('create') || toolName.includes('write')) {
+    } else if (lowerTool.includes('create') || lowerTool.includes('write')) {
       type = 'create';
     }
     const pathVal =
@@ -163,12 +171,26 @@ const mapToolCallsToSteps = (
         ? tc.args.file
         : undefined;
     const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : toolName;
+    const delegateTarget =
+      type === 'handoff'
+        ? [tc.args?.role, tc.args?.agent, tc.args?.model, tc.args?.target].find(
+            (v): v is string => typeof v === 'string' && v.trim().length > 0,
+          ) ?? toolName
+        : undefined;
+    const handoffSummary =
+      type === 'handoff'
+        ? [tc.args?.prompt, tc.args?.task, tc.args?.brief].find(
+            (v): v is string => typeof v === 'string' && v.trim().length > 0,
+          )
+        : undefined;
 
     return {
       id: tc.id ?? `tc-${idx}-${toolName}`,
       type,
       label: `Used ${toolName}`,
       shortName,
+      delegateTarget,
+      summary: handoffSummary,
       path: pathVal,
       command: typeof tc.args?.command === 'string' ? tc.args.command : undefined,
       output: tc.result,
@@ -1468,7 +1490,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               }
             : undefined
         }
-        className="flex-1 overflow-y-auto px-5 py-5 scrollbar-none relative"
+        className="flex-1 overflow-y-auto px-5 py-5 scrollbar-none relative zv-scroll-fade-y"
       >
         {/* Floating Contextual Selection Toolbar */}
         <SelectionToolbar

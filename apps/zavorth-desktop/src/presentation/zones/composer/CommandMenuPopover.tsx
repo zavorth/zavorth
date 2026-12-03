@@ -20,7 +20,7 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
   return (
     <div
       data-testid="composer-attach-menu"
-      className="absolute bottom-full left-0 mb-2 w-[212px] bg-zv-surface/95 backdrop-blur-xl border border-zv-line/80 rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] text-zv-primary select-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
+      className="zv-popover-enter absolute bottom-full left-0 mb-2 w-[212px] bg-zv-surface/95 backdrop-blur-xl border border-zv-line/80 rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] text-zv-primary select-none"
     >
       <button
         type="button"

@@ -147,6 +147,16 @@ export const UnifiedWorkspace: React.FC = () => {
     isOpen: false,
   });
 
+  useEffect(() => {
+    const handleOpenTrajectory = (): void => {
+      setTrajectoryInspector((prev) => ({ ...prev, isOpen: true }));
+    };
+    window.addEventListener('zavorth:open-trajectory-inspector', handleOpenTrajectory);
+    return () => {
+      window.removeEventListener('zavorth:open-trajectory-inspector', handleOpenTrajectory);
+    };
+  }, []);
+
   const workspaceRootRef = useRef<HTMLDivElement | null>(null);
   const rightPaneContainerRef = useRef<HTMLDivElement | null>(null);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);

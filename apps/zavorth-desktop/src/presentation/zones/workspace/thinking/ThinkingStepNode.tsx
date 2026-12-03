@@ -3,6 +3,7 @@ import {
   IconFileText,
   IconFilePlus,
   IconFileDiff,
+  IconGitFork,
   IconSearch,
   IconWorld,
   IconTerminal2,
@@ -29,9 +30,10 @@ export interface MatchLine {
 
 export interface ThinkingStep {
   readonly id: string;
-  readonly type: 'search' | 'web_search' | 'read' | 'create' | 'edit' | 'execute';
+  readonly type: 'search' | 'web_search' | 'read' | 'create' | 'edit' | 'execute' | 'handoff';
   readonly label: string;
   readonly shortName?: string;
+  readonly delegateTarget?: string;
   readonly path?: string;
   readonly query?: string;
   readonly sourceDomain?: string;
@@ -107,6 +109,8 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
         return <IconFileDiff size={12} className="text-zv-muted shrink-0" />;
       case 'execute':
         return <IconTerminal2 size={12} className="text-zv-muted shrink-0" />;
+      case 'handoff':
+        return <IconGitFork size={12} className="text-zv-accent-solid shrink-0" />;
       default:
         return <IconFileText size={12} className="text-zv-muted shrink-0" />;
     }
@@ -134,22 +138,38 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
 
           {/* Step Label */}
           <div className="flex items-center gap-1.5 truncate">
-            <span>{step.label}</span>
-            {step.shortName && (
-              <span className="font-mono text-zv-secondary text-[11.5px]">
-                {step.shortName}
-              </span>
-            )}
-            {step.query && (
-              <span className="font-mono text-zv-secondary text-[11.5px]">
-                &quot;{step.query}&quot;
-              </span>
-            )}
-            {step.type === 'edit' && step.addedLines !== undefined && (
-              <span className="font-mono text-[10.5px]">
-                <span className="text-zv-success">+{step.addedLines}</span>{' '}
-                <span className="text-zv-danger">-{step.removedLines}</span>
-              </span>
+            {step.type === 'handoff' ? (
+              <>
+                <span className="text-zv-muted">{t('chat.handoff.label')}</span>
+                {step.delegateTarget && (
+                  <span className="font-medium text-zv-primary shrink-0">
+                    {step.delegateTarget}
+                  </span>
+                )}
+                {step.summary && (
+                  <span className="text-zv-secondary truncate">{step.summary}</span>
+                )}
+              </>
+            ) : (
+              <>
+                <span>{step.label}</span>
+                {step.shortName && (
+                  <span className="font-mono text-zv-secondary text-[11.5px]">
+                    {step.shortName}
+                  </span>
+                )}
+                {step.query && (
+                  <span className="font-mono text-zv-secondary text-[11.5px]">
+                    &quot;{step.query}&quot;
+                  </span>
+                )}
+                {step.type === 'edit' && step.addedLines !== undefined && (
+                  <span className="font-mono text-[10.5px] tabular-nums">
+                    <span className="text-zv-success">+{step.addedLines}</span>{' '}
+                    <span className="text-zv-danger">-{step.removedLines}</span>
+                  </span>
+                )}
+              </>
             )}
           </div>
         </button>
@@ -162,7 +182,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
               e.stopPropagation();
               onInspectToolCall(step);
             }}
-            className="opacity-0 group-hover/step:opacity-100 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-zv-muted hover:text-zv-secondary hover:bg-zv-hover border border-zv-line-subtle transition-all cursor-pointer shrink-0"
+            className="opacity-0 group-hover/step:opacity-100 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-zv-muted hover:text-zv-secondary hover:bg-zv-hover border border-zv-line-subtle transition-opacity cursor-pointer shrink-0"
             title={inspectLabel}
             aria-label={inspectLabel}
             data-testid="tool-inspect-button"

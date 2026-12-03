@@ -103,18 +103,26 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
         top: `${Math.max(16, top)}px`,
         left: `${left}px`,
       }}
-      className="w-[260px] modal-surface border modal-border-subtle rounded-xl shadow-xl p-3 z-[70] flex flex-col gap-2.5 text-[12px] select-none animate-in fade-in duration-100"
+      className="zv-popover-enter w-[260px] modal-surface border modal-border-subtle rounded-xl shadow-xl p-3 z-[70] flex flex-col gap-2.5 text-[12px] select-none"
     >
       {/* Segmented Effort Control (shown for reasoning-capable models) */}
       {model.reasoning && (
         <>
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium modal-text-muted">
                 {t('dialog.effort.title')}
               </span>
-              <span className="text-[11px] font-medium modal-text-primary">
-                {t(activeTier.labelKey)}
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium modal-text-primary">
+                <span>{t(activeTier.labelKey)}</span>
+                {activeSegment === 'max' && (
+                  <span
+                    data-testid="effort-max-usage-hint"
+                    className="text-[10px] font-mono text-zv-warning"
+                  >
+                    {t('dialog.effort.maxUsageHint')}
+                  </span>
+                )}
               </span>
             </div>
 

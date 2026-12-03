@@ -1,14 +1,18 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { useLocale, useTranslator, type MessageKey } from '@zavorth/ui';
+import type { McpServerSummary } from '@zavorth/gateway-client-core';
 import {
   IconDeviceDesktop,
   IconFolder,
   IconGitBranch,
   IconFileDiff,
+  IconFileCode,
+  IconPlug,
   IconUsers,
   IconClock,
   IconActivity,
+  IconChevronRight,
 } from '@tabler/icons-react';
 import {
   $activeReasoningTelemetry,
@@ -27,13 +31,55 @@ import {
   sessionUsageTelemetryStore,
 } from '@/core/gateway/GatewayStores';
 import { statusStackGroupsStore } from '@/core/shell/LayoutBus';
-import { systemInfoStatusStore, systemInfoStore } from '@/core/settings/SettingsBus';
+import {
+  openSettings,
+  systemInfoStatusStore,
+  systemInfoStore,
+} from '@/core/settings/SettingsBus';
+import { fetchGatewayMcpCatalog } from '@/core/settings/DomainRuntimeConsumers';
+import { openInStudio } from '@/core/studio/StudioGateway';
 import {
   activeWorkspaceStore,
   sessionsStore,
   activeSessionIdStore,
   botSessionsStore,
 } from '@/core/session/SessionBus';
+import type { WorkspaceMessage } from '@/core/session/types';
+
+interface SessionOutputItem {
+  readonly filePath: string;
+  readonly fileName: string;
+}
+
+function extractSessionOutputs(messages: readonly WorkspaceMessage[]): readonly SessionOutputItem[] {
+  const seen = new Set<string>();
+  const outputs: SessionOutputItem[] = [];
+  for (const msg of messages) {
+    if (!msg.toolCalls || msg.toolCalls.length === 0) continue;
+    for (const tc of msg.toolCalls) {
+      const name = (tc.toolName ?? '').toLowerCase();
+      if (
+        !name.includes('write') &&
+        !name.includes('create') &&
+        !name.includes('edit') &&
+        !name.includes('patch') &&
+        !name.includes('replace')
+      ) {
+        continue;
+      }
+      const args = tc.args;
+      if (!args || typeof args !== 'object') continue;
+      const rawPath = args.filePath ?? args.path ?? args.file ?? args.TargetFile;
+      if (typeof rawPath !== 'string' || !rawPath.trim()) continue;
+      const filePath = rawPath.trim();
+      if (seen.has(filePath)) continue;
+      seen.add(filePath);
+      const fileName = filePath.split(/[/\\]/).pop() || filePath;
+      outputs.push({ filePath, fileName });
+    }
+  }
+  return outputs;
+}
 
 function formatTokens(num: number): string {
   if (num >= 1_000_000) {
@@ -87,6 +133,41 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
 
   const hasGatewayUsage = Boolean(gatewayUsage);
   const hasTelemetry = Boolean(hasGatewayUsage || telemetry || (summary && summary.turnsCount > 0));
+
+  const [mcpServers, setMcpServers] = useState<readonly McpServerSummary[]>([]);
+  const [mcpLoaded, setMcpLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetchGatewayMcpCatalog()
+      .then((catalog) => {
+        if (!active) return;
+        setMcpServers(catalog?.servers ?? []);
+        setMcpLoaded(true);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        console.warn('[SessionDetailsCard] Failed to load MCP catalog:', error);
+        setMcpLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeSessionId]);
+
+  const sessionOutputs = useMemo(
+    () => extractSessionOutputs(activeSession?.messages ?? []),
+    [activeSession?.messages],
+  );
+
+  const connectedMcpCount = useMemo(
+    () => mcpServers.filter((s) => s.enabled !== false && s.status === 'connected').length,
+    [mcpServers],
+  );
+  const needsAuthMcpCount = useMemo(
+    () => mcpServers.filter((s) => s.enabled !== false && Boolean(s.oauthConfigured && !s.oauthAuthorized)).length,
+    [mcpServers],
+  );
 
   const totalTokens = gatewayUsage?.totalTokens ?? summary?.totalTokens ?? telemetry?.usage.totalTokens ?? 0;
   const turnsCount = summary?.turnsCount ?? (telemetry ? 1 : 0);
@@ -254,12 +335,19 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
                 </span>
               </div>
               {!hasGatewayUsage && (
-                <div className="flex justify-between items-baseline">
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('zavorth:open-trajectory-inspector'))}
+                  title={t('trajectory.inspectAction')}
+                  data-testid="session-context-inspect-btn"
+                  className="flex justify-between items-baseline text-left rounded hover:bg-zv-hover/70 -mx-1 px-1 py-0.5 transition-colors cursor-pointer"
+                >
                   <span className="text-zv-muted">{t('common.contextUsed')}</span>
-                  <span className="font-mono text-zv-primary tabular-nums">
+                  <span className="inline-flex items-center gap-0.5 font-mono text-zv-primary tabular-nums">
                     {contextUsedPercent > 0 ? `${contextUsedPercent}%` : '—'}
+                    <IconChevronRight size={11} className="text-zv-muted" />
                   </span>
-                </div>
+                </button>
               )}
               {summary?.totalCostUsd !== undefined && summary.totalCostUsd > 0 && (
                 <div className="flex justify-between items-baseline">
@@ -306,7 +394,77 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
           </div>
         </div>
 
-        {/* Card 5: Background tasks */}
+        {/* Card 5: Session Outputs */}
+        <div
+          data-testid="session-outputs"
+          className="border border-zv-line rounded-xl p-3 flex flex-col gap-1.5 bg-zv-raised/35"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
+              <IconFileCode size={13} stroke={1.4} className="text-zv-muted" />
+              <span>{t('session.outputs')}</span>
+            </div>
+            {sessionOutputs.length > 0 && (
+              <span className="text-[10px] font-mono tabular-nums text-zv-muted">
+                {sessionOutputs.length}
+              </span>
+            )}
+          </div>
+          {sessionOutputs.length === 0 ? (
+            <div className="text-[11px] text-zv-muted py-0.5">
+              {t('session.outputsEmpty')}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1 max-h-36 overflow-y-auto">
+              {sessionOutputs.map((item) => (
+                <button
+                  key={item.filePath}
+                  type="button"
+                  onClick={() => openInStudio({ filePath: item.filePath, action: 'read', lineNumber: 1 })}
+                  title={item.filePath}
+                  className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-zv-raised/70 hover:bg-zv-hover border border-zv-line/80 text-left text-[11px] transition-colors cursor-pointer"
+                >
+                  <span className="font-mono text-zv-primary truncate">{item.fileName}</span>
+                  <IconChevronRight size={11} className="text-zv-muted shrink-0" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Card 6: Connectors (MCP) */}
+        <div
+          data-testid="session-connectors"
+          className="border border-zv-line rounded-xl p-3 flex flex-col gap-1.5 bg-zv-raised/35"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
+              <IconPlug size={13} stroke={1.4} className="text-zv-muted" />
+              <span>{t('context.connectors')}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => openSettings()}
+              className="text-[10.5px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+            >
+              {t('composer.connectors.manage')}
+            </button>
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-zv-secondary">
+            {!mcpLoaded ? (
+              <span className="text-zv-muted font-mono">{t('session.waitingTelemetry')}</span>
+            ) : mcpServers.length === 0 ? (
+              <span className="text-zv-muted">{t('common.empty')}</span>
+            ) : (
+              <span className="font-mono tabular-nums text-zv-primary">
+                {connectedMcpCount}/{mcpServers.length}
+                {needsAuthMcpCount > 0 ? ` · ${needsAuthMcpCount}` : ''}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Card 7: Background tasks */}
         <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-1.5 bg-zv-raised/35">
           <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
             <IconClock size={13} stroke={1.4} className="text-zv-muted" />

@@ -308,14 +308,66 @@ const InlineDiffRow: React.FC<{ readonly entry: InlineDiffEntry }> = ({ entry })
 };
 
 export const InlineDiffCard: React.FC<InlineDiffCardProps> = ({ toolCalls }) => {
+  const t = useTranslator();
   const entries = useMemo(() => extractInlineDiffEntries(toolCalls), [toolCalls]);
+  const [groupExpanded, setGroupExpanded] = useState(false);
+
+  const totals = useMemo(() => {
+    let added = 0;
+    let removed = 0;
+    for (const entry of entries) {
+      added += entry.addedLines;
+      removed += entry.removedLines;
+    }
+    return { added, removed };
+  }, [entries]);
+
   if (entries.length === 0) return null;
 
+  if (entries.length === 1) {
+    return (
+      <div className="flex flex-col gap-1.5 my-1" data-testid="inline-diff-card">
+        <InlineDiffRow entry={entries[0]} />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-1.5 my-1" data-testid="inline-diff-card">
-      {entries.map((entry) => (
-        <InlineDiffRow key={entry.id} entry={entry} />
-      ))}
+    <div className="flex flex-col gap-1 my-1" data-testid="inline-diff-card">
+      <button
+        type="button"
+        onClick={() => setGroupExpanded((prev) => !prev)}
+        aria-expanded={groupExpanded}
+        data-testid="inline-diff-group-toggle"
+        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-zv-line/80 bg-zv-raised/50 hover:bg-zv-hover/60 text-left text-[12px] transition-colors cursor-pointer"
+      >
+        <span className="flex items-center gap-1.5 min-w-0">
+          <IconChevronRight
+            size={12}
+            stroke={1.7}
+            className={`text-zv-muted shrink-0 transition-transform duration-150 ${
+              groupExpanded ? 'rotate-90 text-zv-primary' : ''
+            }`}
+          />
+          <IconFileDiff size={13} stroke={1.5} className="text-zv-muted shrink-0" />
+          <span className="font-medium text-zv-primary truncate">
+            {t('chat.diff.filesChanged', { count: entries.length })}
+          </span>
+        </span>
+        {(totals.added > 0 || totals.removed > 0) && (
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums shrink-0">
+            {totals.added > 0 && <span className="text-zv-success">+{totals.added}</span>}
+            {totals.removed > 0 && <span className="text-zv-danger">-{totals.removed}</span>}
+          </span>
+        )}
+      </button>
+      {groupExpanded && (
+        <div className="flex flex-col gap-1.5 pl-3 border-l border-zv-line/60">
+          {entries.map((entry) => (
+            <InlineDiffRow key={entry.id} entry={entry} />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

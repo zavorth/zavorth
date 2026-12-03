@@ -78,7 +78,7 @@ export const TrajectoryInspectorDrawer: React.FC<TrajectoryInspectorDrawerProps>
 
   return (
     <aside
-      className={`fixed bottom-0 right-0 z-40 flex flex-col w-full max-w-xl h-96 bg-zv-canvas text-zv-primary border-t md:border-l border-zv-line shadow-zv-xl font-sans overflow-hidden transition-all duration-200 ${className}`.trim()}
+      className={`zv-popover-enter fixed bottom-0 right-0 z-40 flex flex-col w-full max-w-xl h-96 bg-zv-canvas text-zv-primary border-t md:border-l border-zv-line shadow-zv-xl font-sans overflow-hidden transition-[transform,opacity] duration-200 ${className}`.trim()}
       role="region"
       aria-label={t('trajectory.title')}
       data-testid="trajectory-inspector-drawer"

@@ -4,10 +4,9 @@ import { useTranslator, useToast } from '@zavorth/ui';
 import {
   IconX,
   IconRotateClockwise,
+  IconDownload,
   IconFileText,
   IconHistory,
-  IconCheck,
-  IconGitBranch,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
@@ -19,6 +18,15 @@ import {
   sessionCheckpointLedger,
   type SessionCheckpoint,
 } from '../../../core/session/checkpointClient';
+import {
+  packSessionBundle,
+  downloadSessionBundleFile,
+  type BundlePackInput,
+} from '../../../core/session/sessionBundleCodec';
+import {
+  $isRewindModalOpen,
+  closeRewindModal,
+} from '../../../core/workspace/previewOverlayStore';
 import { getWorkspaceGatewayPort } from '../../../core/gateway/IWorkspaceGatewayPort';
 import { rollbackFileChange } from '../../../core/studio/StudioGateway';
 import type { WorkspaceMessage, ToolCallExecution } from '../../../core/session/types';
@@ -244,7 +252,8 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
     };
   }, []);
 
-  const isOpen = propIsOpen !== undefined ? propIsOpen : internalIsOpen;
+  const storeIsOpen = useStore($isRewindModalOpen);
+  const isOpen = Boolean(propIsOpen) || internalIsOpen || storeIsOpen;
   const effectiveAnchoredIndex =
     propAnchoredIndex !== undefined ? propAnchoredIndex : internalAnchoredIndex;
 
@@ -360,8 +369,51 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
   const handleClose = useCallback(() => {
     setInternalIsOpen(false);
     setInternalAnchoredIndex(null);
+    closeRewindModal();
     onClose?.();
   }, [onClose]);
+
+  const handleExportBundle = useCallback(async () => {
+    setIsBusy(true);
+    try {
+      const checkpoints = sessionCheckpointLedger.listCheckpoints(effectiveSessionId);
+      const input: BundlePackInput = {
+        sessionId: effectiveSessionId,
+        title: currentSession?.title || `Session ${effectiveSessionId}`,
+        workspaceCwd: '',
+        model: 'zavorth-default',
+        createdAt: currentSession?.createdAt ?? checkpoints[checkpoints.length - 1]?.createdAt ?? Date.now(),
+        turnCount: candidateTurns.length,
+        messageCount: messages.length,
+        snapshotCount: checkpoints.length,
+        messages: messages.map((m) => ({
+          id: m.id,
+          role: (m.role === 'assistant' || m.role === 'system' ? m.role : 'user') as 'user' | 'assistant' | 'system',
+          content: m.content || '',
+          createdAt: m.timestamp ?? Date.now(),
+        })),
+        checkpoints: checkpoints.map((cp) => ({
+          id: cp.id,
+          sessionId: cp.sessionId,
+          turnIndex: cp.turnIndex,
+          turnId: cp.turnId,
+          createdAt: cp.createdAt,
+          summary: cp.summary || `Turn #${cp.turnIndex}`,
+          messageIds: [...cp.messageIds],
+          filesModified: cp.filesModified ? [...cp.filesModified] : undefined,
+        })),
+      };
+
+      const packed = await packSessionBundle(input);
+      downloadSessionBundleFile(packed);
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      console.error('[RewindPickerModal] Export bundle failed:', error);
+      toast.error(errorMsg);
+    } finally {
+      setIsBusy(false);
+    }
+  }, [effectiveSessionId, currentSession, candidateTurns.length, messages, toast]);
 
   // Handle Escape key to close modal
   useEffect(() => {
@@ -482,7 +534,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
       aria-labelledby="rewind-picker-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
     >
-      <div className="w-full max-w-xl bg-zv-surface border border-zv-line rounded-xl shadow-zv-xl flex flex-col overflow-hidden max-h-[85vh]">
+      <div className="zv-popover-enter w-full max-w-xl bg-zv-surface border border-zv-line rounded-xl shadow-zv-xl flex flex-col overflow-hidden max-h-[85vh]">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-zv-line bg-zv-raised shrink-0">
           <div className="flex items-center gap-3">
@@ -572,7 +624,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                 <div
                   key={turn.messageId}
                   onClick={() => setSelectedTargetIndex(turn.index)}
-                  className={`p-3 rounded-lg border transition-all cursor-pointer ${
+                  className={`p-3 rounded-lg border transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-zv-raised border-zv-accent-solid/60 shadow-xs ring-1 ring-zv-accent-solid/30'
                       : 'bg-zv-sunken/60 border-zv-line hover:border-zv-line-subtle hover:bg-zv-sunken'
@@ -583,8 +635,8 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                       <span className="text-xs font-semibold text-zv-primary truncate">
                         {turn.label}
                       </span>
-                      <span className="text-[10px] font-mono text-zv-muted shrink-0">
-                        turn #{turn.index + 1}
+                      <span className="text-[10px] font-mono tabular-nums text-zv-muted shrink-0">
+                        #{turn.index + 1}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -594,19 +646,23 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                         if (totalAdded === 0 && totalRemoved === 0) return null;
                         return (
                           <span
-                            className="inline-flex items-center gap-1 text-[10px] font-mono"
+                            className="inline-flex items-center gap-1 text-[10px] font-mono tabular-nums"
                             data-testid="rewind-turn-diff-total"
                           >
                             {totalAdded > 0 && (
-                              <span className="text-zv-success">+{totalAdded}</span>
+                              <span className="px-1 py-0.5 rounded bg-zv-success-soft/35 text-zv-success">
+                                +{totalAdded}
+                              </span>
                             )}
                             {totalRemoved > 0 && (
-                              <span className="text-zv-danger">-{totalRemoved}</span>
+                              <span className="px-1 py-0.5 rounded bg-zv-danger-soft/35 text-zv-danger">
+                                -{totalRemoved}
+                              </span>
                             )}
                           </span>
                         );
                       })()}
-                      <span className="text-[10px] font-mono text-zv-muted">
+                      <span className="text-[10px] font-mono tabular-nums text-zv-muted">
                         {new Date(turn.timestamp).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -625,7 +681,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                           <span
                             key={stat.path}
                             title={stat.path}
-                            className="inline-flex items-center gap-1 rounded bg-zv-canvas px-1.5 py-0.5 text-[10px] font-mono border border-zv-line"
+                            className="inline-flex items-center gap-1 rounded bg-zv-canvas px-1.5 py-0.5 text-[10px] font-mono tabular-nums border border-zv-line"
                           >
                             <span className="text-zv-secondary truncate max-w-[140px]">
                               {baseName}
@@ -669,23 +725,36 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-zv-line bg-zv-raised shrink-0">
+        <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-zv-line bg-zv-raised shrink-0">
           <button
             type="button"
-            onClick={handleClose}
-            className="px-3 py-1.5 rounded-lg border border-zv-line bg-transparent hover:bg-zv-hover text-zv-muted hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer"
+            onClick={handleExportBundle}
+            disabled={isBusy}
+            data-testid="rewind-export-bundle-btn"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zv-line bg-zv-sunken hover:bg-zv-hover text-zv-secondary hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
           >
-            {t('action.cancel')}
+            <IconDownload size={13} />
+            <span>{t('rewind.action.exportBundle')}</span>
           </button>
-          <button
-            type="button"
-            onClick={handleRestore}
-            disabled={isBusy || selectedTargetIndex === null || candidateTurns.length === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zv-accent-solid text-zv-accent-contrast font-medium text-xs hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 shadow-xs"
-          >
-            <IconRotateClockwise size={13} className={isBusy ? 'animate-spin' : ''} />
-            <span>{t('rewind.action.restore')}</span>
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleClose}
+              className="px-3 py-1.5 rounded-lg border border-zv-line bg-transparent hover:bg-zv-hover text-zv-muted hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer"
+            >
+              {t('action.cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={handleRestore}
+              disabled={isBusy || selectedTargetIndex === null || candidateTurns.length === 0}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zv-accent-solid text-zv-accent-contrast font-medium text-xs hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 shadow-xs"
+            >
+              <IconRotateClockwise size={13} className={isBusy ? 'animate-spin' : ''} />
+              <span>{t('rewind.action.restore')}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

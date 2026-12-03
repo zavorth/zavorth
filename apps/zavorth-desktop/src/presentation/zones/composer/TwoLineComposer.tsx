@@ -1060,9 +1060,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     () => [
       { id: '/split', description: t('commandPalette.action.toggleSplit') },
       { id: '/usage', description: t('blocoC.usage.title') },
-      { id: '/connectors', description: t('composer.commandMenu.mcpTools') },
-      { id: '/export', description: t('composer.commandMenu.exportZip') },
-      { id: '/rewind', description: t('rewind.openButton') },
+      { id: '/connectors', argsHint: '[name]', description: t('composer.commandMenu.mcpTools') },
+      { id: '/export', argsHint: '[json|md]', description: t('composer.commandMenu.exportZip') },
+      { id: '/rewind', argsHint: '[turn]', description: t('rewind.openButton') },
     ],
     [t],
   );
@@ -1995,7 +1995,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 <div
                   role="listbox"
                   data-testid="composer-slash-autocomplete"
-                  className="absolute bottom-full left-0 mb-2 z-50 w-[264px] max-w-full rounded-xl border border-zv-line/45 bg-zv-surface/95 backdrop-blur-xl p-1 shadow-zv-md flex flex-col gap-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
+                  className="zv-popover-enter absolute bottom-full left-0 mb-2 z-50 w-[296px] max-w-full rounded-xl border border-zv-line/45 bg-zv-surface/95 backdrop-blur-xl p-1 shadow-zv-md flex flex-col gap-0.5"
                 >
                   {slashMatches.map((cmd, idx) => {
                     const active = idx === slashIndex;
@@ -2016,7 +2016,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                             : 'text-zv-secondary hover:bg-zv-hover/50 hover:text-zv-primary'
                         }`}
                       >
-                        <span className="font-mono text-[11.5px] font-medium text-zv-primary shrink-0">{cmd.id}</span>
+                        <span className="flex items-center gap-1.5 font-mono text-[11.5px] shrink-0">
+                          <span className="font-medium text-zv-primary">{cmd.id}</span>
+                          {'argsHint' in cmd && cmd.argsHint && (
+                            <span className="text-[10.5px] text-zv-muted/70">{cmd.argsHint}</span>
+                          )}
+                        </span>
                         <span className="text-[11px] text-zv-muted truncate">{cmd.description}</span>
                       </button>
                     );
