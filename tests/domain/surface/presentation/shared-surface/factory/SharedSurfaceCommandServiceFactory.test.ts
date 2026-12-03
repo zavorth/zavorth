@@ -14,8 +14,8 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('buildSharedSurfaceCommandServiceComposition', () => {
-  it('builds the default shared-surface composition from minimal deps', () => {
-    const composition = buildSharedSurfaceCommandServiceComposition({
+  it('builds the default shared-surface composition from minimal deps', async () => {
+    const composition = await buildSharedSurfaceCommandServiceComposition({
       runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
     });
 
@@ -29,14 +29,14 @@ describe('buildSharedSurfaceCommandServiceComposition', () => {
     expect(composition).not.toHaveProperty('sessionCommandPack');
   });
 
-  it('preserves injected parser and channel services', () => {
+  it('preserves injected parser and channel services', async () => {
     const parser = new ChannelCommandParser();
     const channelMeshService = new ZavorthChannelMeshService();
     const channelActionService = new ZavorthChannelActionService({
       channelMeshService,
     });
 
-    const composition = buildSharedSurfaceCommandServiceComposition({
+    const composition = await buildSharedSurfaceCommandServiceComposition({
       runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
       parser,
       channelMeshService,
