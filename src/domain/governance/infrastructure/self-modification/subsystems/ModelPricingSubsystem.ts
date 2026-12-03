@@ -119,11 +119,12 @@ function parsePersistedRecord(value: unknown): ModelPricingRecord | null {
   if (!isFiniteNonNegative(rates.outputPerMillionUsd)) return null;
   if (!isOptionalFiniteNonNegative(rates.cacheReadPerMillionUsd)) return null;
   if (!isOptionalFiniteNonNegative(rates.cacheWritePerMillionUsd)) return null;
+  const contextWindowTokens = record.contextWindowTokens;
   if (
-    record.contextWindowTokens !== undefined &&
-    (typeof record.contextWindowTokens !== 'number' ||
-      !Number.isFinite(record.contextWindowTokens) ||
-      record.contextWindowTokens <= 0)
+    contextWindowTokens !== undefined &&
+    (typeof contextWindowTokens !== 'number' ||
+      !Number.isFinite(contextWindowTokens) ||
+      contextWindowTokens <= 0)
   ) {
     return null;
   }
@@ -146,9 +147,7 @@ function parsePersistedRecord(value: unknown): ModelPricingRecord | null {
         ? { cacheWritePerMillionUsd: rates.cacheWritePerMillionUsd }
         : {}),
     },
-    ...(record.contextWindowTokens !== undefined
-      ? { contextWindowTokens: record.contextWindowTokens }
-      : {}),
+    ...(typeof contextWindowTokens === 'number' ? { contextWindowTokens } : {}),
     ...(typeof record.notes === 'string' ? { notes: record.notes } : {}),
     source: record.source as ModelPricingRecord['source'],
     updatedAt: record.updatedAt,

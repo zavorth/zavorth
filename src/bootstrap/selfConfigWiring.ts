@@ -7,7 +7,7 @@ import { UiExtensionTool } from '../domain/ecosystem/tools/UiExtensionTool.js';
 import { SubAgentTool } from '../domain/ecosystem/tools/SubAgentTool.js';
 import { SelfmodTool } from '../domain/ecosystem/tools/SelfmodTool.js';
 import { createRealAgenticSubAgentExecutionHandler } from '../domain/execution/infrastructure/agent/RealAgenticSubAgentExecutor.js';
-import { createDefaultSubsystemRegistry } from '../domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
+import { registerDefaultSubsystems } from '../domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
 import { SubsystemRegistry } from '../domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import {
   getUnifiedApprovalHarness,
@@ -30,12 +30,6 @@ import { EcosystemExtensionsSubsystem } from '../domain/governance/infrastructur
 import { ZavorthMemoryConsolidator } from '../domain/memory/application/ZavorthMemoryConsolidator.js';
 import { SelfHealingMemoryBridge } from '../domain/governance/infrastructure/control-planes/SelfHealingMemoryBridge.js';
 import { BackgroundSubAgentSpawner } from '../domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
-import {
-  ModelPricingSubsystem,
-  getSharedModelPricingSubsystem,
-} from '../domain/governance/infrastructure/self-modification/subsystems/ModelPricingSubsystem.js';
-import { ModelPricingSubsystemPricingAdapter } from '../domain/governance/infrastructure/self-modification/subsystems/ModelPricingSubsystemPricingAdapter.js';
-import { bindTokenPricingPort } from '../domain/governance/pricing/TokenPricingRuntime.js';
 
 export type SelfConfigWiring = {
   readonly tool: SystemConfigTool;
@@ -80,16 +74,8 @@ export function wireSelfConfigToolRuntime(
     .getQueueService()
     .attachStateStore(new JsonFileApprovalSnapshotStore<QueueSnapshotMap>({ directory: stateDirectory }));
 
-  const subsystemRegistry =
-    options.subsystemRegistry ?? createDefaultSubsystemRegistry({ projectRoot });
-  const registeredPricing = subsystemRegistry.get('pricing');
-  if (!registeredPricing) {
-    const pricingSubsystem = getSharedModelPricingSubsystem();
-    subsystemRegistry.register(pricingSubsystem);
-    bindTokenPricingPort(new ModelPricingSubsystemPricingAdapter(pricingSubsystem));
-  } else if (registeredPricing instanceof ModelPricingSubsystem) {
-    bindTokenPricingPort(new ModelPricingSubsystemPricingAdapter(registeredPricing));
-  }
+  const subsystemRegistry = options.subsystemRegistry ?? new SubsystemRegistry();
+  registerDefaultSubsystems(subsystemRegistry, { projectRoot });
 
   const tool = new SystemConfigTool({
     registry: subsystemRegistry,
