@@ -104,6 +104,16 @@ import type {
   ConversationCreateResult,
   ConversationDmParams,
   ConversationDmResult,
+  ConversationGetParams,
+  ConversationGetResult,
+  ConversationJoinParams,
+  ConversationJoinResult,
+  ConversationLeaveParams,
+  ConversationMemberAddParams,
+  ConversationMemberRemoveParams,
+  ConversationMemberResult,
+  ConversationMemberUpdateParams,
+  ConversationRemovalResult,
   ConversationListResult,
 } from './protocol.js';
 
@@ -567,6 +577,30 @@ export class GatewayClientImpl implements GatewayClient {
 
   async createOrGetDm(params: ConversationDmParams): Promise<ConversationDmResult> {
     return this.#transport.call('conversation.dm', params);
+  }
+
+  async getConversation(params: ConversationGetParams): Promise<ConversationGetResult> {
+    return this.#transport.call('conversation.get', params);
+  }
+
+  async joinConversation(params: ConversationJoinParams): Promise<ConversationJoinResult> {
+    return this.#transport.call('conversation.join', params);
+  }
+
+  async leaveConversation(params: ConversationLeaveParams): Promise<ConversationRemovalResult> {
+    return this.#transport.call('conversation.leave', params);
+  }
+
+  async addConversationMember(params: ConversationMemberAddParams): Promise<ConversationMemberResult> {
+    return this.#transport.call('conversation.members.add', params);
+  }
+
+  async removeConversationMember(params: ConversationMemberRemoveParams): Promise<ConversationRemovalResult> {
+    return this.#transport.call('conversation.members.remove', params);
+  }
+
+  async updateConversationMember(params: ConversationMemberUpdateParams): Promise<ConversationMemberResult> {
+    return this.#transport.call('conversation.members.update', params);
   }
 
   async reconcileConversationSubmission(params: {

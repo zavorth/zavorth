@@ -14,6 +14,19 @@ function transportDouble(call: Mock): Transport {
   } as unknown as Transport;
 }
 
+async function expectWireMapping(
+  wireMethod: string,
+  invoke: (client: GatewayClientImpl) => Promise<unknown>,
+  params: Record<string, unknown>,
+): Promise<void> {
+  const call = vi.fn(async () => ({ routed: wireMethod }));
+  const client = new GatewayClientImpl(transportDouble(call));
+
+  await invoke(client);
+
+  expect(call).toHaveBeenCalledExactlyOnceWith(wireMethod, params);
+}
+
 describe('Gateway client conversation wire contract', () => {
   it('maps listConversations to conversation.list without fabricating parameters', async () => {
     const call = vi.fn(async () => ({ conversations: [] }));
@@ -30,6 +43,7 @@ describe('Gateway client conversation wire contract', () => {
       visibility: 'public',
       topic: 'Team updates',
       audienceRoleIds: ['role-engineering'],
+      members: [{ memberType: 'agent', memberId: 'agent-ops', autoReply: true }],
     };
     const call = vi.fn(async () => ({ conversation: { id: params.id } }));
     const client = new GatewayClientImpl(transportDouble(call));
@@ -55,5 +69,43 @@ describe('Gateway client conversation wire contract', () => {
       conversation: { id: 'dm-ops' },
     });
     expect(call).toHaveBeenCalledExactlyOnceWith('conversation.dm', params);
+  });
+
+  it('maps conversation reads and membership operations to their wire names', async () => {
+    const conversationId = 'channel-general';
+    const agentMember = { conversationId, memberType: 'agent', memberId: 'agent-ops' } as const;
+    const addParams = { ...agentMember, autoReply: true } as const;
+    const updateParams = { ...agentMember, autoReply: false } as const;
+
+    await expectWireMapping(
+      'conversation.get',
+      (client) => client.getConversation({ conversationId }),
+      { conversationId },
+    );
+    await expectWireMapping(
+      'conversation.join',
+      (client) => client.joinConversation({ conversationId }),
+      { conversationId },
+    );
+    await expectWireMapping(
+      'conversation.leave',
+      (client) => client.leaveConversation({ conversationId }),
+      { conversationId },
+    );
+    await expectWireMapping(
+      'conversation.members.add',
+      (client) => client.addConversationMember(addParams),
+      addParams,
+    );
+    await expectWireMapping(
+      'conversation.members.remove',
+      (client) => client.removeConversationMember(agentMember),
+      agentMember,
+    );
+    await expectWireMapping(
+      'conversation.members.update',
+      (client) => client.updateConversationMember(updateParams),
+      updateParams,
+    );
   });
 });

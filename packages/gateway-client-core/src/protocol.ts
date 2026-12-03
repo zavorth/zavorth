@@ -190,12 +190,20 @@ export interface ConversationListResult {
   readonly conversations: readonly Channel[];
 }
 
+export interface ConversationCreateMember {
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+  readonly role?: ConversationMemberRole;
+  readonly autoReply?: boolean;
+}
+
 export interface ConversationCreateParams {
   readonly id?: string;
   readonly name: string;
   readonly visibility: ChannelVisibility;
   readonly topic?: string;
   readonly audienceRoleIds?: readonly string[];
+  readonly members?: readonly ConversationCreateMember[];
 }
 
 export interface ConversationCreateResult {
@@ -214,6 +222,57 @@ export interface ConversationDmParams {
 
 export interface ConversationDmResult {
   readonly conversation: Channel;
+}
+
+export interface ConversationGetParams {
+  readonly conversationId: string;
+}
+
+export interface ConversationGetResult {
+  readonly conversation: Channel;
+  readonly members: readonly ConversationMember[];
+}
+
+export interface ConversationJoinParams {
+  readonly conversationId: string;
+}
+
+export interface ConversationJoinResult {
+  readonly member: ConversationMember;
+}
+
+export interface ConversationLeaveParams {
+  readonly conversationId: string;
+}
+
+export interface ConversationRemovalResult {
+  readonly ok: true;
+  readonly conversationId: ConversationId;
+}
+
+export interface ConversationMemberAddParams {
+  readonly conversationId: string;
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+  readonly role?: ConversationMemberRole;
+  readonly autoReply?: boolean;
+}
+
+export interface ConversationMemberRemoveParams {
+  readonly conversationId: string;
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+}
+
+export interface ConversationMemberUpdateParams {
+  readonly conversationId: string;
+  readonly memberType: 'agent';
+  readonly memberId: string;
+  readonly autoReply: boolean;
+}
+
+export interface ConversationMemberResult {
+  readonly member: ConversationMember;
 }
 
 export interface ConversationSelectParams {

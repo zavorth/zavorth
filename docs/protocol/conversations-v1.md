@@ -46,6 +46,9 @@ listConversations(): Promise<{ conversations: readonly Channel[] }>
 ### `conversation.create`
 
 Creates a channel. `id` is optional; omitting it lets the host generate one.
+A `role_restricted` channel requires at least one `audienceRoleIds` entry.
+Members may be people or agents; `autoReply` only applies to agents, and sending it for a
+person is rejected as `invalid_params`.
 
 ```ts
 createConversation(params: {
@@ -54,19 +57,74 @@ createConversation(params: {
   visibility: 'public' | 'private' | 'role_restricted' | 'user_only';
   topic?: string;
   audienceRoleIds?: readonly string[];
+  members?: readonly {
+    memberType: 'person' | 'agent';
+    memberId: string;
+    role?: 'owner' | 'admin' | 'member';
+    autoReply?: boolean;
+  }[];
 }): Promise<{ conversation: Channel }>
 ```
 
 ### `conversation.dm`
 
 Creates or returns the canonical DM for the participant set. Repeating the same set returns
-the same `conversation.id`.
+the same `conversation.id`. The caller must be one of the participants.
 
 ```ts
 createOrGetDm(params: {
   participants: readonly { type: 'person' | 'agent'; id: string }[];
   name?: string;
 }): Promise<{ conversation: Channel }>
+```
+
+### `conversation.get`
+
+Returns one authorized conversation and its active members.
+
+```ts
+getConversation(params: { conversationId: string }): Promise<{
+  conversation: Channel;
+  members: readonly ConversationMember[];
+}>
+```
+
+### `conversation.join` and `conversation.leave`
+
+Self-service membership for public and role-restricted channels. Private, user-only,
+and direct conversations cannot be joined.
+
+```ts
+joinConversation(params: { conversationId: string }): Promise<{ member: ConversationMember }>
+leaveConversation(params: { conversationId: string }): Promise<{ ok: true; conversationId: string }>
+```
+
+### `conversation.members.add`, `remove` and `update`
+
+Membership management requires an owner/admin at the organization or channel level.
+Direct messages and user-only channels cannot be modified.
+
+```ts
+addConversationMember(params: {
+  conversationId: string;
+  memberType: 'person' | 'agent';
+  memberId: string;
+  role?: 'owner' | 'admin' | 'member';
+  autoReply?: boolean;
+}): Promise<{ member: ConversationMember }>
+
+removeConversationMember(params: {
+  conversationId: string;
+  memberType: 'person' | 'agent';
+  memberId: string;
+}): Promise<{ ok: true; conversationId: string }>
+
+updateConversationMember(params: {
+  conversationId: string;
+  memberType: 'agent';
+  memberId: string;
+  autoReply: boolean;
+}): Promise<{ member: ConversationMember }>
 ```
 
 ### `conversation.send`
@@ -269,7 +327,8 @@ They are shaped exactly like the real RPC results and can be used as UI mocks.
 
 ## Acceptance evidence
 
-- `tests/domain/gateway/application/ConversationRpcAcceptance.test.ts` — list, create, DM,
+- `tests/domain/gateway/application/ConversationRpcAcceptance.test.ts` — organization isolation,
+  visibility rules, role access, DM privacy, polymorphic members, autoReply, list, create, DM,
   send/replay and restart through the control socket.
 - `apps/zavorth-desktop/tests/gateway-rpc-router.test.ts` — IPC method mapping.
 - `apps/zavorth-desktop/tests/gateway-client-conversation-contract.test.ts` — wire method names.

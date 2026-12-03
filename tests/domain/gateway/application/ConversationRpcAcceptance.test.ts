@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type {
   Channel,
   ClientId,
+  ConversationMember,
   OrgId,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
@@ -30,12 +31,25 @@ function tempDbPath(): string {
   return path.join(dir, 'conversations.sqlite');
 }
 
-const alice: ConversationAuthContext = {
-  userId: 'alice' as UserId,
-  orgId: 'org-rpc' as OrgId,
-  orgRole: 'owner',
-  roles: [],
-};
+function actor(
+  userId: string,
+  orgId: string,
+  orgRole: 'owner' | 'admin' | 'member' = 'member',
+  roles: readonly string[] = [],
+): ConversationAuthContext {
+  return {
+    userId: userId as UserId,
+    orgId: orgId as OrgId,
+    orgRole,
+    roles,
+  };
+}
+
+const alice = actor('alice', 'org-rpc', 'owner');
+const bob = actor('bob', 'org-rpc');
+const orgAdmin = actor('admin-rpc', 'org-rpc', 'admin');
+const outsideAdmin = actor('mallory', 'org-rpc-b', 'admin');
+const engineer = actor('eng-rpc', 'org-rpc', 'member', ['eng']);
 
 type ProcessChatSend = (
   body: Record<string, unknown>,
@@ -48,12 +62,13 @@ const defaultProcessChatSend: ProcessChatSend = async (body) => ({
 
 function createDeps(
   service: GatewayConversationService,
+  auth: ConversationAuthContext = alice,
   processChatSend: ProcessChatSend = defaultProcessChatSend,
 ): GatewayControlSocketDeps {
   return {
     conversationService: service,
-    getAuthContext: () => alice,
-    getUserId: () => alice.userId,
+    getAuthContext: () => auth,
+    getUserId: () => auth.userId,
     processChatSend,
     opsControl: {
       resolveChatAttachments: (attachments: readonly unknown[]) => attachments,
@@ -89,65 +104,257 @@ async function rpc(
   return { response, error };
 }
 
-describe('Conversation RPC acceptance — phases 0 and 1', () => {
+function createdChannel(result: RpcResult): Channel {
+  expect(result.error).toBeUndefined();
+  return (result.response as { conversation: Channel }).conversation;
+}
+
+function listedIds(result: RpcResult): readonly string[] {
+  expect(result.error).toBeUndefined();
+  return (result.response as { conversations: readonly Channel[] }).conversations.map(
+    (conversation) => conversation.id,
+  );
+}
+
+function membersOf(result: RpcResult): readonly ConversationMember[] {
+  expect(result.error).toBeUndefined();
+  return (result.response as { members: readonly ConversationMember[] }).members;
+}
+
+describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
   it('creates and lists a channel through the control socket contract', async () => {
     const store = new SqliteGatewayConversationStore(tempDbPath());
     stores.push(store);
     const deps = createDeps(new GatewayConversationService({ store }));
 
-    const created = await rpc(deps, 'conversation.create', {
+    const channel = createdChannel(await rpc(deps, 'conversation.create', {
       name: 'general',
       visibility: 'public',
-    });
+    }));
 
-    expect(created.error).toBeUndefined();
-    const channel = (created.response as { conversation: Channel }).conversation;
     expect(channel).toMatchObject({
       name: 'general',
       orgId: alice.orgId,
       kind: 'channel',
       visibility: 'public',
     });
-
-    const listed = await rpc(deps, 'conversation.list');
-    expect(listed.error).toBeUndefined();
-    const conversations = (listed.response as { conversations: readonly Channel[] }).conversations;
-    expect(conversations.map((conversation) => conversation.id)).toContain(channel.id);
+    expect(listedIds(await rpc(deps, 'conversation.list'))).toContain(channel.id);
   });
 
-  it('returns the same DM for repeated participants through the control socket', async () => {
+  it('returns the same DM for repeated person-person and person-agent participants', async () => {
     const store = new SqliteGatewayConversationStore(tempDbPath());
     stores.push(store);
     const deps = createDeps(new GatewayConversationService({ store }));
-    const params = {
+    const personParams = {
       participants: [
         { type: 'person', id: 'alice' },
         { type: 'person', id: 'bob' },
       ],
       name: 'Alice and Bob',
     };
+    const agentParams = {
+      participants: [
+        { type: 'person', id: 'alice' },
+        { type: 'agent', id: 'agent-ops' },
+      ],
+      name: 'Alice and Ops',
+    };
 
-    const first = await rpc(deps, 'conversation.dm', params);
-    const second = await rpc(deps, 'conversation.dm', params);
+    const firstDm = createdChannel(await rpc(deps, 'conversation.dm', personParams));
+    const secondDm = createdChannel(await rpc(deps, 'conversation.dm', personParams));
+    const firstAgentDm = createdChannel(await rpc(deps, 'conversation.dm', agentParams));
+    const secondAgentDm = createdChannel(await rpc(deps, 'conversation.dm', agentParams));
 
-    expect(first.error).toBeUndefined();
-    expect(second.error).toBeUndefined();
-    const firstDm = (first.response as { conversation: Channel }).conversation;
-    const secondDm = (second.response as { conversation: Channel }).conversation;
     expect(secondDm.id).toBe(firstDm.id);
     expect(firstDm.kind).toBe('dm');
+    expect(secondAgentDm.id).toBe(firstAgentDm.id);
+    expect(firstAgentDm.dmKey).toBe('a:agent-ops|u:alice');
+  });
+
+  it('isolates organizations and protects DMs and user-only channels from admins', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const aliceDeps = createDeps(service, alice);
+
+    const privateChannel = createdChannel(await rpc(aliceDeps, 'conversation.create', {
+      name: 'private-proj',
+      visibility: 'private',
+    }));
+    const dm = createdChannel(await rpc(aliceDeps, 'conversation.dm', {
+      participants: [
+        { type: 'person', id: 'alice' },
+        { type: 'person', id: 'bob' },
+      ],
+    }));
+    const userOnly = createdChannel(await rpc(aliceDeps, 'conversation.create', {
+      name: 'alice-notes',
+      visibility: 'user_only',
+    }));
+
+    expect(listedIds(await rpc(createDeps(service, outsideAdmin), 'conversation.list'))).toEqual([]);
+    expect((await rpc(createDeps(service, outsideAdmin), 'conversation.get', {
+      conversationId: privateChannel.id,
+    })).error?.code).toBe('not_found');
+
+    const adminIds = listedIds(await rpc(createDeps(service, orgAdmin), 'conversation.list'));
+    expect(adminIds).toContain(privateChannel.id);
+    expect(adminIds).not.toContain(dm.id);
+    expect(adminIds).not.toContain(userOnly.id);
+    expect((await rpc(createDeps(service, orgAdmin), 'conversation.get', {
+      conversationId: dm.id,
+    })).error?.code).toBe('forbidden');
+    expect((await rpc(createDeps(service, orgAdmin), 'conversation.get', {
+      conversationId: userOnly.id,
+    })).error?.code).toBe('forbidden');
+
+    expect(listedIds(await rpc(createDeps(service, bob), 'conversation.list'))).toContain(dm.id);
+  });
+
+  it('grants and revokes role-restricted access through the control socket', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+
+    const channel = createdChannel(await rpc(createDeps(service, alice), 'conversation.create', {
+      name: 'eng-only',
+      visibility: 'role_restricted',
+      audienceRoleIds: ['eng'],
+    }));
+
+    const engineerView = await rpc(createDeps(service, engineer), 'conversation.get', {
+      conversationId: channel.id,
+    });
+    expect(engineerView.error).toBeUndefined();
+    expect((engineerView.response as { conversation: Channel }).conversation.id).toBe(channel.id);
+    expect((await rpc(createDeps(service, bob), 'conversation.get', {
+      conversationId: channel.id,
+    })).error?.code).toBe('forbidden');
+    expect((await rpc(createDeps(service, bob), 'conversation.join', {
+      conversationId: channel.id,
+    })).error?.code).toBe('forbidden');
+  });
+
+  it('creates polymorphic members, toggles agent autoReply, and manages membership', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const aliceDeps = createDeps(service, alice);
+
+    const channel = createdChannel(await rpc(aliceDeps, 'conversation.create', {
+      name: 'ops',
+      visibility: 'public',
+      members: [{ memberType: 'agent', memberId: 'agent-ops', autoReply: true }],
+    }));
+    expect(channel.memberSessionIds).toEqual(['agent-ops']);
+
+    const initialMembers = membersOf(await rpc(aliceDeps, 'conversation.get', {
+      conversationId: channel.id,
+    }));
+    expect(initialMembers).toEqual(expect.arrayContaining([
+      expect.objectContaining({ memberType: 'person', memberId: 'alice', role: 'owner' }),
+      expect.objectContaining({ memberType: 'agent', memberId: 'agent-ops', autoReply: true }),
+    ]));
+
+    const toggled = await rpc(aliceDeps, 'conversation.members.update', {
+      conversationId: channel.id,
+      memberType: 'agent',
+      memberId: 'agent-ops',
+      autoReply: false,
+    });
+    expect(toggled.error).toBeUndefined();
+    expect((toggled.response as { member: ConversationMember }).member.autoReply).toBe(false);
+
+    const added = await rpc(aliceDeps, 'conversation.members.add', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'bob',
+      role: 'admin',
+    });
+    expect(added.error).toBeUndefined();
+    expect((added.response as { member: ConversationMember }).member).toMatchObject({
+      memberType: 'person',
+      memberId: 'bob',
+      role: 'admin',
+    });
+
+    expect((await rpc(aliceDeps, 'conversation.members.remove', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'bob',
+    })).error).toBeUndefined();
+
+    const bobDeps = createDeps(service, bob);
+    expect((await rpc(bobDeps, 'conversation.join', { conversationId: channel.id })).error)
+      .toBeUndefined();
+    expect((await rpc(bobDeps, 'conversation.leave', { conversationId: channel.id })).error)
+      .toBeUndefined();
+
+    const finalMembers = membersOf(await rpc(aliceDeps, 'conversation.get', {
+      conversationId: channel.id,
+    }));
+    expect(finalMembers.some(
+      (member) => member.memberType === 'person' && member.memberId === 'bob',
+    )).toBe(false);
+  });
+
+  it('rejects malformed visibility and member inputs instead of coercing them', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const deps = createDeps(new GatewayConversationService({ store }));
+
+    expect((await rpc(deps, 'conversation.create', {
+      name: 'bad-visibility',
+      visibility: 'secret',
+    })).error?.code).toBe('invalid_params');
+    expect((await rpc(deps, 'conversation.create', {
+      name: 'no-audience',
+      visibility: 'role_restricted',
+    })).error?.code).toBe('invalid_params');
+    expect((await rpc(deps, 'conversation.create', {
+      name: 'bad-member',
+      visibility: 'public',
+      members: [{ memberType: 'robot', memberId: 'r2d2' }],
+    })).error?.code).toBe('invalid_params');
+    expect((await rpc(deps, 'conversation.dm', {
+      participants: [
+        { type: 'person', id: 'alice' },
+        { type: 'robot', id: 'r2d2' },
+      ],
+    })).error?.code).toBe('invalid_params');
+
+    const channel = createdChannel(await rpc(deps, 'conversation.create', {
+      name: 'valid',
+      visibility: 'public',
+    }));
+    expect((await rpc(deps, 'conversation.members.update', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'alice',
+      autoReply: false,
+    })).error?.code).toBe('invalid_params');
+    expect((await rpc(deps, 'conversation.members.add', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'bob',
+      autoReply: true,
+    })).error?.code).toBe('invalid_params');
+    expect((await rpc(deps, 'conversation.create', {
+      name: 'bad-auto-reply',
+      visibility: 'public',
+      members: [{ memberType: 'person', memberId: 'bob', autoReply: true }],
+    })).error?.code).toBe('invalid_params');
   });
 
   it('replays a submitted clientId without duplicating the persisted message', async () => {
     const store = new SqliteGatewayConversationStore(tempDbPath());
     stores.push(store);
     const processChatSend = jest.fn(defaultProcessChatSend);
-    const deps = createDeps(new GatewayConversationService({ store }), processChatSend);
-    const created = await rpc(deps, 'conversation.create', {
+    const deps = createDeps(new GatewayConversationService({ store }), alice, processChatSend);
+    const channel = createdChannel(await rpc(deps, 'conversation.create', {
       name: 'replay',
       visibility: 'public',
-    });
-    const channel = (created.response as { conversation: Channel }).conversation;
+    }));
     const clientId = 'client-rpc-replay' as ClientId;
     const params = {
       conversationId: channel.id,
@@ -186,11 +393,10 @@ describe('Conversation RPC acceptance — phases 0 and 1', () => {
     const store = new SqliteGatewayConversationStore(dbPath);
     stores.push(store);
     const deps = createDeps(new GatewayConversationService({ store }));
-    const created = await rpc(deps, 'conversation.create', {
+    const channel = createdChannel(await rpc(deps, 'conversation.create', {
       name: 'restart',
       visibility: 'public',
-    });
-    const channel = (created.response as { conversation: Channel }).conversation;
+    }));
     const clientId = 'client-rpc-restart' as ClientId;
 
     const sent = await rpc(deps, 'conversation.send', {
@@ -205,10 +411,7 @@ describe('Conversation RPC acceptance — phases 0 and 1', () => {
     stores.push(reopened);
     const restartedDeps = createDeps(new GatewayConversationService({ store: reopened }));
 
-    const listed = await rpc(restartedDeps, 'conversation.list');
-    expect(listed.error).toBeUndefined();
-    const conversations = (listed.response as { conversations: readonly Channel[] }).conversations;
-    expect(conversations.map((conversation) => conversation.id)).toContain(channel.id);
+    expect(listedIds(await rpc(restartedDeps, 'conversation.list'))).toContain(channel.id);
 
     const reconciled = await rpc(restartedDeps, 'conversation.reconcile', { clientId });
     expect(reconciled.error).toBeUndefined();

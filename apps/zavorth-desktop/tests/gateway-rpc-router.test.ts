@@ -28,6 +28,12 @@ type RoutedMethod =
   | 'listConversations'
   | 'createConversation'
   | 'createOrGetDm'
+  | 'getConversation'
+  | 'joinConversation'
+  | 'leaveConversation'
+  | 'addConversationMember'
+  | 'removeConversationMember'
+  | 'updateConversationMember'
   | 'listConversationApprovals'
   | 'resolveApproval'
   | 'requestSpendApproval'
@@ -68,6 +74,12 @@ const routedMethods: readonly RoutedMethod[] = [
   'listConversations',
   'createConversation',
   'createOrGetDm',
+  'getConversation',
+  'joinConversation',
+  'leaveConversation',
+  'addConversationMember',
+  'removeConversationMember',
+  'updateConversationMember',
   'listConversationApprovals',
   'resolveApproval',
   'requestSpendApproval',
@@ -111,6 +123,12 @@ const directRoutes = [
   ['approval.list', 'listApprovals'],
   ['conversation.create', 'createConversation'],
   ['conversation.dm', 'createOrGetDm'],
+  ['conversation.get', 'getConversation'],
+  ['conversation.join', 'joinConversation'],
+  ['conversation.leave', 'leaveConversation'],
+  ['conversation.members.add', 'addConversationMember'],
+  ['conversation.members.remove', 'removeConversationMember'],
+  ['conversation.members.update', 'updateConversationMember'],
   ['conversation.approval.list', 'listConversationApprovals'],
   ['approval.resolve', 'resolveApproval'],
   ['mcp.spend.approve', 'requestSpendApproval'],
@@ -134,7 +152,7 @@ describe('Gateway RPC router', () => {
       expect(spies[clientMethod]).toHaveBeenCalledExactlyOnceWith(params);
     }
 
-    expect(directRoutes).toHaveLength(30);
+    expect(directRoutes).toHaveLength(36);
   });
 
   it('invokes parameterless reads without fabricating arguments', async () => {

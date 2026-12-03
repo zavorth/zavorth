@@ -19,10 +19,22 @@ import type {
   DirectConversationTarget,
   ChannelConversationTarget,
   ConversationTarget,
+  ConversationCreateMember,
   ConversationCreateParams,
   ConversationCreateResult,
   ConversationDmParams,
+  ConversationDmParticipant,
   ConversationDmResult,
+  ConversationGetParams,
+  ConversationGetResult,
+  ConversationJoinParams,
+  ConversationJoinResult,
+  ConversationLeaveParams,
+  ConversationMemberAddParams,
+  ConversationMemberRemoveParams,
+  ConversationMemberResult,
+  ConversationMemberUpdateParams,
+  ConversationRemovalResult,
   ConversationListResult,
   ConversationSelectParams,
   ConversationSelectResult,
@@ -218,10 +230,22 @@ export type {
   DirectConversationTarget,
   ChannelConversationTarget,
   ConversationTarget,
+  ConversationCreateMember,
   ConversationCreateParams,
   ConversationCreateResult,
   ConversationDmParams,
+  ConversationDmParticipant,
   ConversationDmResult,
+  ConversationGetParams,
+  ConversationGetResult,
+  ConversationJoinParams,
+  ConversationJoinResult,
+  ConversationLeaveParams,
+  ConversationMemberAddParams,
+  ConversationMemberRemoveParams,
+  ConversationMemberResult,
+  ConversationMemberUpdateParams,
+  ConversationRemovalResult,
   ConversationListResult,
   ConversationSelectParams,
   ConversationSelectResult,
@@ -580,6 +604,12 @@ export interface GatewayClient {
   listConversations(): Promise<ConversationListResult>;
   createConversation(params: ConversationCreateParams): Promise<ConversationCreateResult>;
   createOrGetDm(params: ConversationDmParams): Promise<ConversationDmResult>;
+  getConversation(params: ConversationGetParams): Promise<ConversationGetResult>;
+  joinConversation(params: ConversationJoinParams): Promise<ConversationJoinResult>;
+  leaveConversation(params: ConversationLeaveParams): Promise<ConversationRemovalResult>;
+  addConversationMember(params: ConversationMemberAddParams): Promise<ConversationMemberResult>;
+  removeConversationMember(params: ConversationMemberRemoveParams): Promise<ConversationRemovalResult>;
+  updateConversationMember(params: ConversationMemberUpdateParams): Promise<ConversationMemberResult>;
   reconcileConversationSubmission(params: { readonly clientId: string }): Promise<import('./protocol.js').HostSubmissionReconciliationResult>;
   listThreadMessages(params: { readonly conversationId: string; readonly rootMessageId: string }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
   replyInThread(params: { readonly conversationId: string; readonly rootMessageId: string; readonly body: string }): Promise<{ readonly message: Record<string, unknown> }>;

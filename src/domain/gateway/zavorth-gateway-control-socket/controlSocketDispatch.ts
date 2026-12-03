@@ -42,6 +42,9 @@ import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
 import {
   GatewayConversationError,
   GatewayConversationService,
+  requireChannelVisibility,
+  requireConversationMemberRole,
+  requireConversationMemberType,
   type ConversationAuthContext,
 } from '../application/GatewayConversationService.js';
 import { GatewayConversationRealtimeService } from '../application/GatewayConversationRealtimeService.js';
@@ -55,7 +58,6 @@ import {
 } from '../application/GatewayConversationApprovalService.js';
 import { SqliteGatewayConversationStore } from '../infrastructure/SqliteGatewayConversationStore.js';
 import type {
-  ChannelVisibility,
   ClientId,
   ConversationId,
   ConversationMemberRole,
@@ -2326,6 +2328,50 @@ function resolveConversationAuthContext(deps: GatewayControlSocketDeps): Convers
   };
 }
 
+interface ConversationMemberInput {
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+  readonly role?: ConversationMemberRole;
+  readonly autoReply?: boolean;
+}
+
+function requireBoolean(value: unknown, field: string): boolean {
+  if (typeof value !== 'boolean') {
+    throw new GatewayConversationError('invalid_params', `${field} must be a boolean.`);
+  }
+  return value;
+}
+
+function parseConversationMember(value: unknown): ConversationMemberInput {
+  const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const memberId = String(record.memberId ?? '').trim();
+  if (!memberId) {
+    throw new GatewayConversationError('invalid_params', 'memberId must not be empty.');
+  }
+  const memberType = requireConversationMemberType(record.memberType);
+  const role = record.role === undefined ? undefined : requireConversationMemberRole(record.role);
+  const autoReply = record.autoReply === undefined
+    ? undefined
+    : requireBoolean(record.autoReply, 'autoReply');
+  if (memberType !== 'agent' && autoReply !== undefined) {
+    throw new GatewayConversationError('invalid_params', 'autoReply is only valid for agent members.');
+  }
+  return {
+    memberType,
+    memberId,
+    ...(role !== undefined ? { role } : {}),
+    ...(autoReply !== undefined ? { autoReply } : {}),
+  };
+}
+
+function parseConversationMembers(value: unknown): readonly ConversationMemberInput[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) {
+    throw new GatewayConversationError('invalid_params', 'members must be an array.');
+  }
+  return value.map(parseConversationMember);
+}
+
 async function handleConversationRpc(input: {
   method: string;
   params: Record<string, unknown>;
@@ -2353,7 +2399,8 @@ async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.create') {
-      const visibility = String(params.visibility ?? 'public') as ChannelVisibility;
+      const visibility = requireChannelVisibility(params.visibility ?? 'public');
+      const members = parseConversationMembers(params.members);
       const channel = service.createChannel(ctx, {
         ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() as ConversationId } : {}),
         name: String(params.name ?? ''),
@@ -2362,6 +2409,7 @@ async function handleConversationRpc(input: {
         ...(Array.isArray(params.audienceRoleIds)
           ? { audienceRoleIds: params.audienceRoleIds.map((r) => String(r)) }
           : {}),
+        ...(members ? { members } : {}),
       });
       input.sendResponse(requestId, { conversation: channel });
       return true;
@@ -2371,7 +2419,7 @@ async function handleConversationRpc(input: {
       const participants = rawParticipants.map((p) => {
         const rec = p && typeof p === 'object' ? (p as Record<string, unknown>) : {};
         return {
-          type: (rec.type === 'agent' ? 'agent' : 'person') as ConversationMemberType,
+          type: requireConversationMemberType(rec.type),
           id: String(rec.id ?? ''),
         };
       });
@@ -2395,12 +2443,7 @@ async function handleConversationRpc(input: {
     }
     if (method === 'conversation.members.add') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const member = service.addMember(ctx, id, {
-        memberType: (params.memberType === 'agent' ? 'agent' : 'person') as ConversationMemberType,
-        memberId: String(params.memberId ?? ''),
-        ...(typeof params.role === 'string' ? { role: params.role as ConversationMemberRole } : {}),
-        ...(typeof params.autoReply === 'boolean' ? { autoReply: params.autoReply } : {}),
-      });
+      const member = service.addMember(ctx, id, parseConversationMember(params));
       input.sendResponse(requestId, { member });
       return true;
     }
@@ -2409,10 +2452,28 @@ async function handleConversationRpc(input: {
       service.removeMember(
         ctx,
         id,
-        (params.memberType === 'agent' ? 'agent' : 'person') as ConversationMemberType,
+        requireConversationMemberType(params.memberType),
         String(params.memberId ?? ''),
       );
       input.sendResponse(requestId, { ok: true, conversationId: id });
+      return true;
+    }
+    if (method === 'conversation.members.update') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const memberType = requireConversationMemberType(params.memberType);
+      if (memberType !== 'agent') {
+        throw new GatewayConversationError(
+          'invalid_params',
+          'Only agent members support autoReply updates.',
+        );
+      }
+      const member = service.updateAgentAutoReply(
+        ctx,
+        id,
+        String(params.memberId ?? ''),
+        requireBoolean(params.autoReply, 'autoReply'),
+      );
+      input.sendResponse(requestId, { member });
       return true;
     }
     if (method === 'conversation.send') {

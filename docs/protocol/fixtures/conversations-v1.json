@@ -56,6 +56,46 @@
       "updatedAt": 1796256002000
     }
   ],
+  "members": [
+    {
+      "conversationId": "channel-general",
+      "orgId": "org-personal",
+      "memberType": "person",
+      "memberId": "user-local",
+      "role": "owner",
+      "joinedAt": 1796256000000,
+      "leftAt": null
+    },
+    {
+      "conversationId": "channel-general",
+      "orgId": "org-personal",
+      "memberType": "agent",
+      "memberId": "session-alice",
+      "role": "member",
+      "autoReply": true,
+      "joinedAt": 1796256000000,
+      "leftAt": null
+    },
+    {
+      "conversationId": "dm-agent-ops",
+      "orgId": "org-personal",
+      "memberType": "person",
+      "memberId": "user-local",
+      "role": "member",
+      "joinedAt": 1796256000000,
+      "leftAt": null
+    },
+    {
+      "conversationId": "dm-agent-ops",
+      "orgId": "org-personal",
+      "memberType": "agent",
+      "memberId": "agent-ops",
+      "role": "member",
+      "autoReply": true,
+      "joinedAt": 1796256000000,
+      "leftAt": null
+    }
+  ],
   "channelReads": [
     {
       "orgId": "org-personal",
@@ -160,6 +200,43 @@
         "sessionId": "session-agent-ops",
         "dmKey": "a:agent-ops|u:user-local"
       }
+    },
+    "conversation.get": {
+      "conversation": {
+        "id": "channel-general",
+        "orgId": "org-personal",
+        "backend": "gateway",
+        "kind": "channel",
+        "name": "general",
+        "visibility": "public",
+        "audienceRoleIds": [],
+        "memberSessionIds": ["session-alice"],
+        "createdByUserId": "user-local",
+        "createdAt": 1796256000000,
+        "updatedAt": 1796256000000,
+        "topic": "Team updates"
+      },
+      "members": [
+        {
+          "conversationId": "channel-general",
+          "orgId": "org-personal",
+          "memberType": "person",
+          "memberId": "user-local",
+          "role": "owner",
+          "joinedAt": 1796256000000,
+          "leftAt": null
+        },
+        {
+          "conversationId": "channel-general",
+          "orgId": "org-personal",
+          "memberType": "agent",
+          "memberId": "session-alice",
+          "role": "member",
+          "autoReply": true,
+          "joinedAt": 1796256000000,
+          "leftAt": null
+        }
+      ]
     },
     "conversation.send": {
       "conversationId": "channel-general",
