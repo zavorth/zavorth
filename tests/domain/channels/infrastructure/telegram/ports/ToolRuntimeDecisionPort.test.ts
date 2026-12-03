@@ -14,19 +14,19 @@ import * as pendingSurfaceApprovalIndex from '../../../../../../src/domain/surfa
  * to the plugin package. Types come from the modules' own shapes.
  */
 type TelegramToolRuntimeApprovalControllerModule = typeof import(
-  '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramToolRuntimeApprovalController.js'
+  '../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramToolRuntimeApprovalController.js'
 );
 type TelegramEchoApprovalController =
   TelegramToolRuntimeApprovalControllerModule['TelegramEchoApprovalController'];
 type TelegramEchoSurfaceClientModule = typeof import(
-  '../../../src/domain/channels/infrastructure/plugins/telegram/TelegramToolRuntimeSurfaceClient.js'
+  '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramToolRuntimeSurfaceClient.js'
 );
 type TelegramEchoPermission = TelegramEchoSurfaceClientModule['TelegramEchoPermission'];
 let TelegramEchoApprovalControllerClass: TelegramEchoApprovalController;
 
 beforeAll(async () => {
   ({ TelegramEchoApprovalController: TelegramEchoApprovalControllerClass } = await import(
-    '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramToolRuntimeApprovalController.js'
+    '../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramToolRuntimeApprovalController.js'
   ));
 });
 

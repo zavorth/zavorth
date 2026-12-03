@@ -82,14 +82,10 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
         source = `vision_adapter:${this.visionAdapter.id}`;
       } catch (adapterError: unknown) {
         logger.warn('[VisionDistiller] Vision adapter call failed, falling back to local native vision', adapterError);
-        const localPerception = await LocalNativeVisionService.getInstance().perceiveImage(request);
-        description = localPerception.structuredNarrative;
-        source = `local_native_vision:${localPerception.engine}`;
+        ({ description, source } = await this.perceiveLocally(request, estimatedKb, fullPayloadHash));
       }
     } else {
-      const localPerception = await LocalNativeVisionService.getInstance().perceiveImage(request);
-      description = localPerception.structuredNarrative;
-      source = `local_native_vision:${localPerception.engine}`;
+      ({ description, source } = await this.perceiveLocally(request, estimatedKb, fullPayloadHash));
     }
 
     const result: MediaDistillationResult = {
@@ -294,6 +290,28 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
           // Suppressed
         }
       }
+    }
+  }
+
+  private async perceiveLocally(
+    request: ImageDistillationRequest,
+    estimatedKb: number,
+    fullPayloadHash: string,
+  ): Promise<{ description: string; source: string }> {
+    try {
+      const localPerception = await LocalNativeVisionService.getInstance().perceiveImage(request);
+      return {
+        description: localPerception.structuredNarrative,
+        source: `local_native_vision:${localPerception.engine}`,
+      };
+    } catch (localError: unknown) {
+      // Last resort: a deterministic structural descriptor keeps the turn
+      // usable instead of failing the whole media ingestion.
+      logger.warn('[VisionDistiller] Local native vision failed, using structural descriptor', localError);
+      return {
+        description: this.buildFallbackImageDescription(request.mimeType, estimatedKb, fullPayloadHash),
+        source: 'structural_descriptor',
+      };
     }
   }
 

@@ -80,7 +80,6 @@ describe('Command Consolidation (Phase B)', () => {
     ['secrets', 'security'],
     ['nodes', 'network'],
     ['reset', 'backup'],
-    ['completions', 'help'],
     ['deploy', 'daemon'],
   ])('alias %s resolves to %s', (alias, canonical) => {
     expect(resolveCanonical(alias)).toBe(canonical);
@@ -107,6 +106,7 @@ describe('Command Consolidation (Phase B)', () => {
     const subcommands = items.filter((i) => i.id.includes(' ') && !i.isAlias);
     expect(subcommands.length).toBeGreaterThan(15);
     expect(items.some((i) => i.id === 'channels pair')).toBe(true);
+    expect(items.some((i) => i.id === 'help completions')).toBe(true);
     expect(items.some((i) => i.id === 'daemon start')).toBe(true);
     expect(items.some((i) => i.id === 'doctor explain')).toBe(true);
   });

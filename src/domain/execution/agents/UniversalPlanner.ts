@@ -1,7 +1,7 @@
 import { logger } from '../../../logger.js';
 import { Plan } from '../../../contracts/core/PlanContract.js';
 import { Task } from '../../../contracts/core/TaskContract.js';
-import { config, getModelForProvider } from '../../../shared/config/index.js';
+import { config, findModelForProvider } from '../../../shared/config/index.js';
 import { StructuredPlanner } from './StructuredPlanner.js';
 import { ProviderResolutionLadderService } from '../../providers/application/services/ProviderResolutionLadderService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
@@ -27,7 +27,7 @@ export class UniversalPlanner {
     const providerName = resolvedTarget?.providerId || String(config.llmProvider || '').trim() || 'not-configured';
     const modelName = providerName === 'not-configured'
       ? 'none'
-      : (resolvedTarget?.modelId || getModelForProvider(providerName) || 'provider-default');
+      : (resolvedTarget?.modelId || findModelForProvider(providerName) || 'provider-default');
     const prompt = this.buildPrompt(task);
 
     try {

@@ -236,12 +236,9 @@ describe('ExternalExecutor', () => {
 
     expect(result.success).toBe(false);
     expect(result.error_code).toBe('EXTERNAL_EXECUTOR_PATH_ACCESS_REQUIRED');
-    // On Linux CI, the Windows-mapped path field may stay null; accept raw/posix path metadata.
-    const accessPath =
-      result.metadata.requested_access_path_windows
-      || result.metadata.requested_access_path_raw
-      || result.metadata.requested_access_path;
-    expect(String(accessPath || result.error_message || '')).toMatch(/TESTES|workspace|path|access/i);
+    // The raw path is exactly what the runner emitted; Windows/WSL projections
+    // are optional and depend on the evaluating host.
+    expect(result.metadata.requested_access_path_raw).toBe(workspaceRootWsl);
     expect(String(result.metadata.requested_access_reason || result.error_message || '')).toMatch(/Preciso validar|need to validate|path access|additional access/i);
   });
 

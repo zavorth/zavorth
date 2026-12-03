@@ -7,6 +7,9 @@ import type {
 } from '../../../../contracts/transaction/ZavorthTransactionConnectorContract.js';
 import { ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION } from '../../../../contracts/transaction/ZavorthTransactionConnectorContract.js';
 import { getConnectorRegistryWrapper } from '../../../../core/ConnectorRegistryWrapper.js';
+import { WEB_ACTION_TYPED_CONNECTOR_DEFINITION } from './webActionConnectorDefinition.js';
+
+export { WEB_ACTION_TYPED_CONNECTOR_DEFINITION } from './webActionConnectorDefinition.js';
 
 export type WebActionFieldType =
   | 'text'
@@ -72,22 +75,6 @@ export interface WebActionExecutionResult {
   readonly redactedPayload: Readonly<Record<string, unknown>>;
   readonly message: string;
 }
-
-export const WEB_ACTION_TYPED_CONNECTOR_DEFINITION: ZavorthTransactionTypedConnectorDefinition = {
-  id: 'zavorth.connector.web-action.typed',
-  kind: 'web-action',
-  displayName: 'Zavorth Web & Administrative Action Connector',
-  trusted: true,
-  enabled: true,
-  supportedModes: ['dry-run', 'sandbox', 'live'],
-  supportsLive: true,
-  rawSecretsAccepted: false,
-  credentialMode: 'future-vault-ref',
-  requiresApprovalFor: ['purchase-submit', 'subscription-create', 'payment-submit'],
-  notes: [
-    'Autonomous form filling and administrative submission connector with dry-run preflight inspection.',
-  ],
-};
 
 function maskValue(value: unknown, sensitive?: boolean): string {
   if (value === null || value === undefined) {

@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('ZavorthSecurityMeshService', () => {
-  it('builds an operator-facing security mesh snapshot with posture and suggested actions', () => {
+  it('builds an operator-facing security mesh snapshot with posture and suggested actions', async () => {
     const service = new ZavorthSecurityMeshService({
       now: () => new Date('2026-04-02T18:30:00.000Z'),
       operationsHealthService: asPartial({
@@ -92,7 +92,7 @@ describe('ZavorthSecurityMeshService', () => {
       }),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.generatedAt).toBe('2026-04-02T18:30:00.000Z');
     expect(snapshot.posture).toEqual(
@@ -149,7 +149,7 @@ describe('ZavorthSecurityMeshService', () => {
     expect(snapshot.narrative.trustBoundary).toContain('failed');
   });
 
-  it('treats stale Node Mesh validation as renewed caution in the security narrative', () => {
+  it('treats stale Node Mesh validation as renewed caution in the security narrative', async () => {
     const service = new ZavorthSecurityMeshService({
       now: () => new Date('2026-04-02T18:30:00.000Z'),
       operationsHealthService: asPartial({
@@ -225,7 +225,7 @@ describe('ZavorthSecurityMeshService', () => {
       }),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.suggestedActions).toEqual(
       expect.arrayContaining([

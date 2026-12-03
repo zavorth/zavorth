@@ -341,37 +341,37 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
 
     let executedVia = 'cloud-provider';
     if (personaModelPref || input.providerName || input.modelName) {
-      // An explicit provider+model pair is already a complete target: the
-      // ladder would only re-validate credentials that the LLM runtime checks
-      // at dispatch time. Resolve only when one side of the pair is missing.
-      if (providerName && modelName) {
-        notifyStep(`llm target explicitly pinned (${providerName}/${modelName})`);
-      } else {
-        try {
-          const ladder = new ProviderResolutionLadderService();
-          const resolved = ladder.resolveProvider({
-            cliProvider: providerName,
-            cliModel: modelName,
-            agentProfileModel: personaModelPref || undefined,
-            agentProfileProvider: providerName,
-            skipCredentialCheck: false,
-          });
-          providerName = providerName || resolved.providerId;
-          modelName = modelName || resolved.modelId;
-        } catch (err: unknown) {
-          const localProbe = await this.probeLocalIntelligence();
-          if (localProbe) {
-            providerName = localProbe.providerName;
-            modelName = localProbe.modelName;
-            executedVia = localProbe.executedVia;
-          } else {
-            const message = err instanceof Error ? err.message : String(err);
-            return {
-              ok: false,
-              output: '',
-              error: `no-intelligence-available: Persona @${input.persona.id} provider resolution failed and no local runtime reachable (${message})`,
-            };
-          }
+      // An explicit provider+model pair is a complete target: credentials are
+      // validated by the LLM runtime at dispatch time. The ladder still runs so
+      // an unregistered provider fails closed instead of reaching dispatch.
+      const explicitPair = Boolean(providerName && modelName);
+      try {
+        const ladder = new ProviderResolutionLadderService();
+        const resolved = ladder.resolveProvider({
+          cliProvider: providerName,
+          cliModel: modelName,
+          agentProfileModel: personaModelPref || undefined,
+          agentProfileProvider: providerName,
+          skipCredentialCheck: explicitPair,
+        });
+        providerName = providerName || resolved.providerId;
+        modelName = modelName || resolved.modelId;
+        if (explicitPair) {
+          notifyStep(`llm target explicitly pinned (${providerName}/${modelName})`);
+        }
+      } catch (err: unknown) {
+        const localProbe = await this.probeLocalIntelligence();
+        if (localProbe) {
+          providerName = localProbe.providerName;
+          modelName = localProbe.modelName;
+          executedVia = localProbe.executedVia;
+        } else {
+          const message = err instanceof Error ? err.message : String(err);
+          return {
+            ok: false,
+            output: '',
+            error: `no-intelligence-available: Persona @${input.persona.id} provider resolution failed and no local runtime reachable (${message})`,
+          };
         }
       }
     } else {

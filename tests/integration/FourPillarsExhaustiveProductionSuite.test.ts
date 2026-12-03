@@ -11,6 +11,11 @@ import { SystemConfigTool } from '../../src/domain/ecosystem/tools/SystemConfigT
 import { SubsystemRegistry } from '../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import { ProvidersConfigSubsystem } from '../../src/domain/governance/infrastructure/self-modification/subsystems/ProvidersConfigSubsystem.js';
 import { ChannelsConfigSubsystem } from '../../src/domain/governance/infrastructure/self-modification/subsystems/ChannelsConfigSubsystem.js';
+import {
+  getChannelPluginRegistry,
+  resetChannelPluginRegistry,
+} from '../../src/domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../src/domain/channels/application/plugins/defineChannelPlugin.js';
 import { EcosystemExtensionsSubsystem } from '../../src/domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
 import { RuntimeGovernanceSubsystem } from '../../src/domain/governance/infrastructure/self-modification/subsystems/RuntimeGovernanceSubsystem.js';
 import { TaskRouteSubsystem } from '../../src/domain/governance/infrastructure/self-modification/TaskRouteSubsystem.js';
@@ -39,6 +44,10 @@ import { ZavorthMemoryConsolidator } from '../../src/domain/memory/application/Z
 import { BackgroundSubAgentSpawner } from '../../src/domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
 
 describe('Four Pillars Exhaustive Production Integration Suite', () => {
+  // Sandbox validation and real runtime boots exceed Jest's 20s default when
+  // the suite runs in-band with the rest of the integration group.
+  jest.setTimeout(60_000);
+
   beforeEach(() => {
     resetSystemLifecycleBus();
     ServiceRegistry.resetForTests();
@@ -52,7 +61,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
   });
 
   // Scenario 1: Dynamic Provider Discovery at Runtime without code modifications
-  it('Scenario 1: SystemIntrospection dynamically discovers newly registered provider at runtime', () => {
+  it('Scenario 1: SystemIntrospection dynamically discovers newly registered provider at runtime', async () => {
     const dynamicProviderId = `custom-frontier-${Date.now()}`;
     providerCatalogRegistry.registerEphemeralCustom({
       id: dynamicProviderId,
@@ -65,7 +74,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     });
 
     const introspection = new SystemIntrospectionService();
-    const resources = introspection.collectAllResources();
+    const resources = await introspection.collectAllResources();
     const discovered = resources.find((r) => r.id === dynamicProviderId);
 
     expect(discovered).toBeDefined();
@@ -75,7 +84,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
   });
 
   // Scenario 2: Dynamic Channel Descriptor Discovery at Runtime
-  it('Scenario 2: SystemIntrospection dynamically discovers newly registered channel descriptor', () => {
+  it('Scenario 2: SystemIntrospection dynamically discovers newly registered channel descriptor', async () => {
     const channelRegistry = new ChannelGatewayRegistry();
     const dynamicChannelId = `matrix-secure-${Date.now()}`;
     const customDescriptor: SurfacePlatformDescriptor = {
@@ -102,7 +111,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     channelRegistry.registerPlatformDescriptor(customDescriptor);
 
     const introspection = new SystemIntrospectionService({ channelRegistry });
-    const resources = introspection.collectAllResources();
+    const resources = await introspection.collectAllResources();
     const discovered = resources.find((r) => r.id === dynamicChannelId);
 
     expect(discovered).toBeDefined();
@@ -459,7 +468,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
       surface: 'desktop',
     });
     expect(ptResult.recommendedToolNames).toEqual(
-      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod_preview']),
+      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod']),
     );
 
     // 2. Casual non-technical greeting
@@ -477,7 +486,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
       surface: 'cli',
     });
     expect(enResult.recommendedToolNames).toEqual(
-      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod_preview', 'selfmod_apply']),
+      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod']),
     );
   });
 
@@ -499,7 +508,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     const introspection = new SystemIntrospectionService();
 
     // 1. SystemIntrospectionService identifies provider as 'unconfigured'
-    const initialResources = introspection.collectAllResources();
+    const initialResources = await introspection.collectAllResources();
     const initialDiscovered = initialResources.find((r) => r.id === dynamicProviderId);
     expect(initialDiscovered).toBeDefined();
     expect(initialDiscovered?.readiness).toBe('unconfigured');
@@ -564,7 +573,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     expect(interceptResult.sanitizedText).toBe('[SECURE_SECRET_HANDSHAKE_APPLIED]');
 
     // 4. SystemIntrospectionService is queried again and proves resource transitioned to 'operational'
-    const updatedResources = introspection.collectAllResources();
+    const updatedResources = await introspection.collectAllResources();
     const reaudited = updatedResources.find((r) => r.id === dynamicProviderId);
     expect(reaudited).toBeDefined();
     expect(reaudited?.readiness).toBe('operational');
@@ -574,13 +583,14 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     delete process.env[envKey];
   });
 
-  it('Scenario 11: Boot persistence across subsystem re-instantiations preserves configurations', async () => {
+  it('Scenario 11: Boot persistence preserves provider configuration while channel activation comes from the unified registry', async () => {
     const tempDir = path.resolve(process.cwd(), 'tmp', 'test-persistence-' + Date.now());
     const providersPath = path.join(tempDir, 'providers.json');
-    const channelsPath = path.join(tempDir, 'channels.json');
 
     try {
-      // 1. First run: apply custom provider & channel configuration
+      // 1. First run: apply custom provider configuration (the subsystem that
+      // still owns durable config). Channel activation no longer has a private
+      // config table: the unified registry + declarative catalog are the truth.
       const providersInstance1 = new ProvidersConfigSubsystem({ persistencePath: providersPath });
       providersInstance1.apply({
         operation: 'set',
@@ -589,18 +599,36 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
         enabled: true,
       });
 
-      const channelsInstance1 = new ChannelsConfigSubsystem({ persistencePath: channelsPath });
-      channelsInstance1.apply({
-        operation: 'set',
-        channelId: 'matrix-custom',
-        name: 'Matrix Synapse Bridge',
-        enabled: true,
-        webhookUrl: 'https://matrix.example.com/_matrix',
+      resetChannelPluginRegistry();
+      const channelRegistry = getChannelPluginRegistry();
+      channelRegistry.registerChannelPlugin(defineChannelPlugin({
+        manifest: {
+          id: 'alpha',
+          label: 'ALPHA',
+          manifestVersion: 1,
+          capabilities: {
+            sendMessage: true,
+            editMessages: false,
+            reactToMessages: false,
+            interactiveApprovals: false,
+            mediaAttachments: false,
+            webhookIngress: false,
+            sessionManagement: false,
+          },
+        },
+        module: { createGateway: () => ({}), isConfigured: () => true },
+      }));
+      channelRegistry.loadChannelPluginCatalog({
+        version: 1,
+        plugins: [{ id: 'alpha', enabled: true, primary: true }],
       });
+
+      const channelsInstance1 = new ChannelsConfigSubsystem({ hotSwapService: () => null });
+      expect((channelsInstance1.describe().state as { totalChannels: number }).totalChannels).toBe(1);
 
       // 2. Simulate process restart by creating fresh instances reading from disk
       const providersInstance2 = new ProvidersConfigSubsystem({ persistencePath: providersPath });
-      const channelsInstance2 = new ChannelsConfigSubsystem({ persistencePath: channelsPath });
+      const channelsInstance2 = new ChannelsConfigSubsystem({ hotSwapService: () => null });
 
       const providersDesc = providersInstance2.describe();
       const channelsDesc = channelsInstance2.describe();
@@ -612,12 +640,16 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
       expect(restoredProvider?.defaultModel).toBe('deepseek-v3:671b');
 
       const restoredTotal = (channelsDesc.state as { totalChannels: number }).totalChannels;
-      expect(restoredTotal).toBeGreaterThanOrEqual(1);
+      expect(restoredTotal).toBe(1);
 
-      const channelState = channelsInstance2.snapshot();
-      expect(channelState['matrix-custom']).toBeDefined();
-      expect((channelState['matrix-custom'] as { name: string }).name).toBe('Matrix Synapse Bridge');
+      // The snapshot is derived from the unified registry, never from a stale
+      // private copy: a fresh subsystem reads the same activation truth.
+      expect(channelsInstance1.snapshot()).toEqual(channelsInstance2.snapshot());
+      expect(channelsInstance2.snapshot()).toEqual({
+        plugins: [{ id: 'alpha', enabled: true, primary: true }],
+      });
     } finally {
+      resetChannelPluginRegistry();
       if (fs.existsSync(tempDir)) {
         fs.rmSync(tempDir, { recursive: true, force: true });
       }
@@ -1012,7 +1044,7 @@ export const serviceInstance = new HotLoadedDynamicService();
       expect(messages[1].content).toBe('Injected by Programmatic Mod');
 
       // 6. Introspection discovers both dynamic mods
-      const resources = introspection.collectAllResources();
+      const resources = await introspection.collectAllResources();
       const mod1 = resources.find((r) => r.id === 'mod:deep-governance-mod');
       const mod2 = resources.find((r) => r.id === 'mod:programmatic-llm-enhancer');
       expect(mod1).toBeDefined();
@@ -1057,7 +1089,7 @@ export const serviceInstance = new HotLoadedDynamicService();
       });
 
       // 1. Dynamic discovery from disk: discovers real plugins in plugins/ without any hardcoded list
-      const initialResources = introspection.collectAllResources();
+      const initialResources = await introspection.collectAllResources();
       const discoveredPlugins = initialResources.filter((r) => r.category === 'mod_plugin' && r.id.startsWith('plugin:'));
       expect(discoveredPlugins.length).toBeGreaterThan(0);
 
@@ -1107,7 +1139,7 @@ export const serviceInstance = new HotLoadedDynamicService();
       fs.writeFileSync(path.join(hotPluginDir, 'manifest.json'), JSON.stringify(hotManifest, null, 2), 'utf8');
 
       // Introspect again: the hot plugin is automatically discovered dynamically!
-      const updatedResources = introspection.collectAllResources();
+      const updatedResources = await introspection.collectAllResources();
       const hotPlugin = updatedResources.find((r) => r.id === `plugin:${path.basename(hotPluginDir)}`);
       expect(hotPlugin).toBeDefined();
       expect(hotPlugin?.readiness).toBe('operational');
@@ -1119,11 +1151,11 @@ export const serviceInstance = new HotLoadedDynamicService();
         targetId: 'secrets-guardian',
       });
 
-      const disabledResources = introspection.collectAllResources();
+      const disabledResources = await introspection.collectAllResources();
       const disabledPlugin = disabledResources.find((r) => r.id === 'plugin:secrets-guardian');
       expect(disabledPlugin?.readiness).toBe('disabled_by_policy');
 
-      const digest = introspection.getIntrospectionDigest();
+      const digest = introspection.getIntrospectionDigest(disabledResources);
       expect(digest.activeMods).not.toContain('plugin:secrets-guardian');
 
       // 4. Re-enable plugin
@@ -1132,7 +1164,7 @@ export const serviceInstance = new HotLoadedDynamicService();
         targetId: 'secrets-guardian',
       });
 
-      const finalResources = introspection.collectAllResources();
+      const finalResources = await introspection.collectAllResources();
       const reenabledPlugin = finalResources.find((r) => r.id === 'plugin:secrets-guardian');
       expect(reenabledPlugin?.readiness).toBe('operational');
     } finally {

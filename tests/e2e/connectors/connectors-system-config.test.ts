@@ -5,7 +5,7 @@
  * Uses action=configure with subsystemId=connectors and change payload
  */
 
-import { describe, it, beforeAll, afterAll, expect } from 'vitest';
+import { describe, it, beforeAll, afterAll, expect } from '@jest/globals';
 import { SystemConfigTool } from '../../../src/domain/ecosystem/tools/SystemConfigTool.js';
 import { SubsystemRegistry } from '../../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import { getUnifiedApprovalHarness } from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
@@ -15,12 +15,10 @@ import { getGlobalUserCredentialVault } from '../../../src/domain/security/vault
 import { getConnectorRegistry } from '../../../src/core/ConnectorRegistry.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { initializeConnectorRegistry } from '../../../src/core/ConnectorRegistryWrapper.js';
-// createDefaultSubsystemRegistry imported dynamically in beforeAll
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { createDefaultSubsystemRegistry } from '../../../src/domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
+// createDefaultSubsystemRegistry imported statically so Jest maps `.js` -> `.ts`.
+import { join } from 'node:path';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 const PROJECT_ROOT = join(__dirname, '..', '..', '..');
 
 describe('system_config connector subsystem', () => {
@@ -39,7 +37,6 @@ describe('system_config connector subsystem', () => {
     await pluginManagerInstance.initialize();
     pluginManager = pluginManagerInstance;
     
-    const { createDefaultSubsystemRegistry } = await import(join(PROJECT_ROOT, 'src', 'domain', 'governance', 'infrastructure', 'self-modification', 'createDefaultSubsystemRegistry.js'));
     const defaultRegistry = createDefaultSubsystemRegistry();
     
     const harness = getUnifiedApprovalHarness();

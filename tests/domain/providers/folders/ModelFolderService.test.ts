@@ -86,19 +86,27 @@ describe('ModelFoldersSubsystem', () => {
     subsystem = new ModelFoldersSubsystem({ persistencePath: tempPath });
   });
 
-  it('describes subsystem with current folders count and operations', async () => {
-    const desc = await subsystem.describe();
-    expect(desc.subsystem).toBe('model_folders');
-    expect(desc.sensitivity).toBe('standard');
-    expect(desc.allowedOperations.length).toBeGreaterThanOrEqual(5);
+  it('describes subsystem with current folders count and operations', () => {
+    const desc = subsystem.describe();
+    expect(subsystem.id).toBe('model_folders');
+    expect(subsystem.sensitivity).toBe('normal');
+    const schema = desc.changeSchema as {
+      properties?: { action?: { enum?: readonly string[] } };
+    };
+    expect(schema.properties?.action?.enum?.length ?? 0).toBeGreaterThanOrEqual(5);
+    expect(desc.state).toEqual(expect.objectContaining({
+      totalFolders: expect.any(Number),
+      folders: expect.any(Array),
+    }));
   });
 
-  it('validates operations strictly', async () => {
-    const bad = await subsystem.validate({ action: 'create' }); // missing name
-    expect(bad.valid).toBe(false);
+  it('validates operations strictly', () => {
+    const bad = subsystem.validate({ action: 'create' }); // missing name
+    expect(bad.ok).toBe(false);
+    expect(bad.errors?.join(' ')).toMatch(/name/);
 
-    const good = await subsystem.validate({ action: 'create', name: 'My Folder' });
-    expect(good.valid).toBe(true);
+    const good = subsystem.validate({ action: 'create', name: 'My Folder' });
+    expect(good.ok).toBe(true);
   });
 
   it('applies create and assign operations via selfconfig', async () => {

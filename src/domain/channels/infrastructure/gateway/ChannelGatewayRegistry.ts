@@ -224,8 +224,7 @@ export class ChannelGatewayRegistry {
   hasPlatformDescriptor(channelId: string): boolean {
     const normalized = this.normalizeId(channelId);
     return this.platformDescriptors.has(normalized)
-      || this.platformDescriptors.has(this.resolveAlias(normalized))
-      || true;
+      || this.platformDescriptors.has(this.resolveAlias(normalized));
   }
 
   isPublicSurface(surfaceId: string): boolean {

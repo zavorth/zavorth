@@ -127,7 +127,8 @@ describe('ZavorthSubagentRuntimeService capability acquisition', () => {
       });
 
       expect(created.workboard.tasks.map((task) => task.status)).toEqual(['queued', 'queued']);
-      expect(claimed.workboard.selectedTask?.status).toBe('running');
+      expect(claimed.workboard.selectedTask?.status).toBe('claimed');
+      expect(heartbeat.workboard.selectedTask?.status).toBe('running');
       expect(heartbeat.observability.events.at(-1)?.name).toBe('subagent.heartbeat');
       expect(completed.workboard.selectedTask?.status).toBe('completed');
       expect(completed.workboard.receipts.some((receipt) => receipt.action === 'task.completed')).toBe(true);

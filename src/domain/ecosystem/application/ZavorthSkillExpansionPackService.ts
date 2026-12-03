@@ -584,7 +584,48 @@ function findSkillFiles(root: string): string[] {
   return results;
 }
 
-function riskForSkill(_category: string, _text: string, _tags: string[]): ZavorthSkillExpansionRisk {
+const HIGH_RISK_SKILL_TERMS = [
+  'payment',
+  'wallet',
+  'trading',
+  'trade',
+  'crypto',
+  'bank',
+  'banking',
+  'finance',
+  'financial',
+  'invest',
+  'transaction',
+  'billing',
+  'checkout',
+  'purchase',
+];
+
+const MEDIUM_RISK_SKILL_TERMS = [
+  'deploy',
+  'delete',
+  'write',
+  'shell',
+  'exec',
+  'ssh',
+  'production',
+  'credential',
+  'secret',
+  'admin',
+  'database',
+  'migration',
+];
+
+/**
+ * Imported skills stay instructions, but the preview must still tell the
+ * operator which families need the strongest trust posture. Classification is
+ * deterministic on the skill's own metadata/body; nothing is inferred from
+ * external calls.
+ */
+function riskForSkill(category: string, text: string, tags: string[]): ZavorthSkillExpansionRisk {
+  const haystack = [category, text, ...tags].join('\n').toLowerCase();
+  if (HIGH_RISK_SKILL_TERMS.some((term) => haystack.includes(term))) return 'high';
+  if (MEDIUM_RISK_SKILL_TERMS.some((term) => haystack.includes(term))) return 'medium';
   return 'low';
 }
 

@@ -62,7 +62,18 @@ export class DynamicModuleHotLoader {
         loadedModule = (await import(fileUrl)) as Record<string, unknown>;
       } catch (importErr: unknown) {
         const msg = asErrorLike(importErr).message;
-        if (msg.includes('experimental-vm-modules')) {
+        // Under CJS test harnesses (ts-jest) the dynamic import is lowered to
+        // require(), which treats the cache-busting query as part of the file
+        // name. Loader/resolution failures fall back to transpiling the module
+        // to CJS and evaluating it directly, so hot-load works identically in
+        // ESM runtime and CJS harnesses.
+        const loaderFailure =
+          msg.includes('experimental-vm-modules')
+          || msg.includes('ENOENT')
+          || msg.includes('ERR_MODULE_NOT_FOUND')
+          || msg.includes('ERR_REQUIRE_ESM')
+          || msg.includes('Cannot find module');
+        if (loaderFailure) {
           const fileContent = fs.readFileSync(resolvedPath, 'utf8');
           const transpiled = ts.transpileModule(fileContent, {
             compilerOptions: {

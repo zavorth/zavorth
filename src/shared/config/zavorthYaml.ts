@@ -95,6 +95,21 @@ export const ZavorthYamlSchema = z
       .object({
         provider: z.string().optional(),
         model: z.string().optional(),
+        // Operation-scoped selections (`agent.providers.text: gemini/model`).
+        // Declared here so the strict YAML object keeps them instead of
+        // silently stripping operator intent.
+        providers: z
+          .record(
+            z.string(),
+            z.union([
+              z.string(),
+              z.object({
+                provider: z.string(),
+                model: z.string().optional(),
+              }),
+            ]),
+          )
+          .optional(),
         profile: z.string().default('power-user'),
         uiMode: z.string().default('operational'),
         capabilityPolicy: z.string().default('owner_trusted'),

@@ -471,14 +471,36 @@ export class ZavorthSandboxControlPlaneService {
     if (status.canRun) {
       return { status: 'ready', recommendedAction: null };
     }
-    if (status.detail.includes('Plataforma current') || status.detail.includes('KVM unavailable')) {
+
+    // Firecracker needs Linux + KVM. A direct-transport host on another
+    // platform can never run it, no matter which binaries are present.
+    const detail = String(status.detail || '').toLowerCase();
+    const platformUnsupported = status.transport !== 'wsl' && this.platform !== 'linux';
+    const explicitlyUnsupported = [
+      'plataforma atual',
+      'plataforma current',
+      'nao suporta',
+      'não suporta',
+      'not supported',
+      'unsupported',
+      'requires linux',
+      'kvm unavailable',
+      'kvm is unavailable',
+    ].some((needle) => detail.includes(needle));
+    if (platformUnsupported || explicitlyUnsupported) {
       return { status: 'unsupported', recommendedAction: 'Usar WSL/Linux com KVM ou cair para container/gVisor.' };
     }
+
+    // A WSL bridge that is explicitly not ready is an installation gap, not a
+    // transient failure: the host still has to provision the bridge.
+    if (status.transport === 'wsl' && status.bridgeReady === false) {
+      return { status: 'not_installed', recommendedAction: 'Ativar o bridge WSL do Firecracker (wsl --install / distro com KVM).' };
+    }
+
     if (
-      status.detail.includes('not found')
-      || status.detail.includes('Rootfs')
-      || status.detail.includes('Kernel')
-      || status.detail.includes('firecracker')
+      !status.firecrackerReachable
+      || !status.kernelPresent
+      || !status.rootfsPresent
     ) {
       return { status: 'not_installed', recommendedAction: 'Seguir docs/product-direction.md.' };
     }

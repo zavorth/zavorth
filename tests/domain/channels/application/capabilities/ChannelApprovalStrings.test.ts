@@ -84,7 +84,7 @@ describe('ChannelApprovalStrings (facade-backed rendering)', () => {
           },
           'pt-BR',
         ),
-      ).toBe('[danger] Comando de shell — ref approval-9');
+      ).toBe('[danger] Comando de shell — ref. approval-9');
       expect(formatChannelApprovalString('receipt.approved', { ref: 'a1', choice: 'once' }, 'pt-BR')).toBe(
         'Aprovado a1 (once).',
       );
@@ -122,7 +122,7 @@ describe('ChannelApprovalStrings (facade-backed rendering)', () => {
 
       const ptPrompt = renderApprovalPromptForSurface(presentation, entries, 'pt-BR');
       expect(String(ptPrompt)).toContain('Use os botões interativos');
-      expect(String(ptPrompt)).toContain('[danger] Run shell command — ref approval-1');
+      expect(String(ptPrompt)).toContain('[danger] Run shell command — ref. approval-1');
 
 
       expect(

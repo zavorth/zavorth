@@ -195,7 +195,7 @@ describe('ControlTrustLoopModel', () => {
     it('returns null for empty state-like input', () => {
       expect(buildRiskBudgetView(null)).toBeNull();
       expect(buildRiskBudgetView({})).toBeNull();
-      expect(formatRiskBudgetLine(null)).toBe('Risk budget Â· unavailable');
+      expect(formatRiskBudgetLine(null)).toBe('Risk budget · unavailable');
     });
 
     it('readHonestBoolean treats common string forms', () => {

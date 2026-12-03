@@ -178,30 +178,42 @@ describe('ConversationalAgent', () => {
   });
 
   it('uses task profile to choose a stronger provider/model for research comparison', async () => {
-    const llmRuntime = asPartial<LlmRuntimeDouble>({
-      isProviderAvailable: jest.fn((name: string) => ['openrouter', 'aigateway', 'gemini', 'openai'].includes(name)),
-      chatDetailed: jest.fn().mockResolvedValue({
-        providerName: 'openrouter',
-        response: { content: 'Comparacao pronta.' },
-      }),
-    });
-    const agent = new ConversationalAgent(asPartial(llmRuntime));
+    // Hermetic: the model strategy only has a model to choose when one is
+    // configured; pin the graph research model instead of inheriting the
+    // operator's environment or dynamic catalog.
+    const originalDeepModel = config.graphResearchDeepModel;
+    const originalGeminiModel = config.geminiModel;
+    config.graphResearchDeepModel = '';
+    config.geminiModel = 'gemini-2.5-pro';
+    try {
+      const llmRuntime = asPartial<LlmRuntimeDouble>({
+        isProviderAvailable: jest.fn((name: string) => ['openrouter', 'aigateway', 'gemini', 'openai'].includes(name)),
+        chatDetailed: jest.fn().mockResolvedValue({
+          providerName: 'openrouter',
+          response: { content: 'Comparacao pronta.' },
+        }),
+      });
+      const agent = new ConversationalAgent(asPartial(llmRuntime));
 
-    await agent.chat('compare providers for code review', undefined, {
-      taskKind: 'research',
-      taskSubtype: 'comparison',
-    });
+      await agent.chat('compare providers for code review', undefined, {
+        taskKind: 'research',
+        taskSubtype: 'comparison',
+      });
 
-    expect(llmRuntime.chatDetailed).toHaveBeenCalledWith(
-      expect.any(Array),
-      undefined,
-      expect.objectContaining({
-        // Workspace strategy stays on the user-configured provider; task kind only picks model.
-        providerName: 'gemini',
-        modelName: expect.any(String),
-        allowFallback: false,
-        fallbackOrder: [],
-      }),);
+      expect(llmRuntime.chatDetailed).toHaveBeenCalledWith(
+        expect.any(Array),
+        undefined,
+        expect.objectContaining({
+          // Workspace strategy stays on the user-configured provider; task kind only picks model.
+          providerName: 'gemini',
+          modelName: 'gemini-2.5-pro',
+          allowFallback: false,
+          fallbackOrder: [],
+        }),);
+    } finally {
+      config.graphResearchDeepModel = originalDeepModel;
+      config.geminiModel = originalGeminiModel;
+    }
   });
 
   it('uses task profile to choose summarization model and keeps direct style hints in direct mode', async () => {

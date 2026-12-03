@@ -34,7 +34,7 @@ describe('ZavorthNativeCompanionDevicePackService Runtime gateway', () => {
       'device.confirm',
       'haptics.vibrate',
     ]));
-    expect(proof.cameraArtifactPath).toEqual(expect.stringContaining('.camera.png'));
+    expect(proof.cameraArtifactPath).toEqual(expect.stringContaining('camera-capture-artifact.json'));
     expect(proof.sensitiveApprovalBlocked).toBe(true);
     expect(proof.offlineQueueDelivered).toBe(true);
     expect(proof.receipt).toEqual(expect.objectContaining({
@@ -123,7 +123,7 @@ describe('ZavorthNativeCompanionDevicePackService Runtime gateway', () => {
     const text = service.formatSnapshotText(snapshot);
 
     expect(snapshot.status).toBe('passed');
-    expect(snapshot.phase).toBe(6);
+    expect(snapshot.contractVersion).toContain('gate-6');
     expect(snapshot.summary).toEqual(expect.objectContaining({
       targets: 7,
       targetsCovered: 4,
@@ -160,7 +160,7 @@ describe('ZavorthNativeCompanionDevicePackService Runtime gateway', () => {
       mlxTtsNeverEnabledByDefault: true,
       unsupportedNativeApisExplicit: true,
     }));
-    expect(snapshot.commands.nextStage).toBe('Surface controls - QA, Security And Release Certification Pack');
+    expect(snapshot.commands.nextAction).toBe('Surface controls - QA, Security And Release Certification Pack');
     expect(text).toContain('Zavorth Native Companion Device Pack - Runtime gateway');
     expect(text).toContain('Next: Surface controls - QA, Security And Release Certification Pack');
   });

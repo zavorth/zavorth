@@ -6,7 +6,6 @@ on:
       - "packages/code/**"
       - "bin/zavorth.js"
       - "bin/lib/**"
-      - "scripts/sync-zavorth-code-from-sibling.mjs"
       - "scripts/smoke-code-*.mjs"
       - "scripts/smoke-entry-tui.mjs"
       - "scripts/smoke-single-bin.mjs"
@@ -21,7 +20,6 @@ on:
       - "packages/code/**"
       - "bin/zavorth.js"
       - "bin/lib/**"
-      - "scripts/sync-zavorth-code-from-sibling.mjs"
       - "scripts/smoke-code-*.mjs"
       - "scripts/smoke-entry-tui.mjs"
       - "scripts/smoke-single-bin.mjs"
@@ -45,7 +43,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2

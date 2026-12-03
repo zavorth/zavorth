@@ -448,7 +448,10 @@ export class ZavorthRuntimeStateBusService {
     }
 
     if (input.type === 'register-capability-connection' || (input.type as string) === 'register-personal-connector') {
-      const connector = this.readCapabilityConnection(payload.capabilityConnection, now);
+      const connector = this.readCapabilityConnection(
+        payload.capabilityConnection ?? runtimeStateHelpers.record(payload)?.personalConnector,
+        now,
+      );
       if (!connector) {
         return { ok: false, pathValidated: false, error: 'capability_connection_payload_required' };
       }
@@ -817,6 +820,9 @@ export class ZavorthRuntimeStateBusService {
         },
         workspaceKnowledge: store.state.workspaceKnowledge,
         capabilityPlane: store.state.capabilityPlane,
+        personalOps: {
+          connectors: store.state.capabilityPlane.connections,
+        },
         mcpTrust: store.state.mcpTrust,
         skillHistory: store.state.skillHistory,
         streamSession: store.state.streamSession,

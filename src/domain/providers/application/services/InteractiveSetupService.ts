@@ -79,6 +79,20 @@ export class InteractiveSetupService {
     };
   }
 
+  /**
+   * Describe the user-local env without ever exposing values.
+   * The CLI uses this to show which keys `setup apply` can load.
+   */
+  public describeLocalEnv(): { path: string; exists: boolean; keyNames: readonly string[] } {
+    const filePath = this.store.resolveSetupLocalEnvPath();
+    const snapshot = this.store.readEnvFile(filePath);
+    return {
+      path: filePath,
+      exists: snapshot.exists,
+      keyNames: snapshot.keys,
+    };
+  }
+
   public applyConfiguration(entries: Record<string, string>): SetupApplyResult {
     const targetPath = this.store.resolveSetupLocalEnvPath();
     const keysToWrite = Object.keys(entries).filter((k) => entries[k] && entries[k].trim().length > 0);

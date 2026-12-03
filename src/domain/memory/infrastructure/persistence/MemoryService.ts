@@ -168,11 +168,15 @@ export class MemoryService {
   public async init(): Promise<void> {
     if (this.initialized) return;
     this.db = this.injectedDb ?? (await Database.getInstance());
-    // Scope columns are part of the identity contract, so the table is recreated
-    // instead of migrated: a row without a scope must not be able to exist, and
-    // the previous (user_id, key) uniqueness silently collapsed different scopes
-    // onto the same key. See docs/adr/0002-session-context-and-memory-scope.md.
-    this.db.run('DROP TABLE IF EXISTS user_memory');
+    // Scope columns are part of the identity contract: a legacy row without a
+    // scope must not survive. Drop the table only when it actually predates the
+    // scope columns; recreating it on every init would erase live memory.
+    const existingColumns = this.db.all<{ name?: unknown }>('PRAGMA table_info(user_memory)');
+    const hasLegacySchema = existingColumns.length > 0
+      && !existingColumns.some((column) => String(column?.name || '').trim() === 'scope_id');
+    if (hasLegacySchema) {
+      this.db.run('DROP TABLE IF EXISTS user_memory');
+    }
     this.db.run(`
       CREATE TABLE IF NOT EXISTS user_memory (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1132,7 +1136,9 @@ export class MemoryService {
 
     const updatedAt = Date.parse(entry.updated_at || entry.created_at || '');
     if (!Number.isNaN(updatedAt)) {
-      const ageDays = Math.max(0, (Date.now() - updatedAt) / (1000 * 60 * 60 * 24));
+      // Freshness follows the service clock, never the wall clock: a memory
+      // plane with an injected clock must rank deterministically.
+      const ageDays = Math.max(0, (this.now().getTime() - updatedAt) / (1000 * 60 * 60 * 24));
       score += ageDays < 7 ? 0.5 : ageDays < 30 ? 0.2 : 0;
     }
 

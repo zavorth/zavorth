@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config, getModelForProvider } from '../../../../../../shared/config/index.js';
+import { config, findModelForProvider } from '../../../../../../shared/config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { PermissionRequest, PermissionStatus } from '../../../../../../contracts/core/PermissionRequest.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
@@ -49,7 +49,7 @@ export class TelegramHubActionService {
         return;
       }
       case 'models': {
-        const currentModel = getModelForProvider(config.llmProvider || 'runtime');
+        const currentModel = findModelForProvider(config.llmProvider || 'runtime') || 'provider-default';
         const preferredZavorthBridgeModel = await this.deps.zavorthBridgePreferenceStore.getPreferredModel();
         await ctx.reply(this.deps.formatModelsReply(currentModel, preferredZavorthBridgeModel));
         return;

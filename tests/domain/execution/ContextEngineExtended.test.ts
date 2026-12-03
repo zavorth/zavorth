@@ -2,11 +2,11 @@ import fs from 'fs';
 import path from 'path';
 
 
-const PROJECT_ROOT = path.resolve(__dirname, '../..');
+const PROJECT_ROOT = path.resolve(__dirname, '../../..');
 
 describe('Context Engine — Extended Tests', () => {
   describe('InfiniteMemoryCompressor config protection', () => {
-    const compressorPath = path.join(PROJECT_ROOT, 'src/runtime/sessions/v2/InfiniteMemoryCompressor.ts');
+    const compressorPath = path.join(PROJECT_ROOT, 'src/domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.ts');
     const content = fs.readFileSync(compressorPath, 'utf-8');
 
     it('should have pushConfigMessage method', () => {

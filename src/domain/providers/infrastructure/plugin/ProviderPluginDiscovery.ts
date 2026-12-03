@@ -9,8 +9,19 @@ import {
   ProviderPluginSeam,
   type ProviderPlugin,
   type ProviderPluginContext,
+  type ProviderPluginMetadata,
 } from './ProviderPluginSeam.js';
 import { toProviderProtocol } from '../../../../contracts/runtime/model/index.js';
+import {
+  ZAVORTH_PACKAGE_PERMISSION_KINDS,
+  ZAVORTH_PACKAGE_PERMISSION_SCOPES,
+  ZAVORTH_PACKAGE_SANDBOX_PROFILES,
+  type ZavorthPackagePermission,
+} from '../../../ecosystem/application/contracts/ZavorthPackageManifest.js';
+import { planProviderSandbox } from '../sandbox/ProviderSandboxRuntimePolicy.js';
+import { createSupervisedProviderRegistration } from '../sandbox/ProviderSandboxRegistration.js';
+import { ProviderSandboxExecutorRegistry } from '../sandbox/ProviderSandboxExecutorRegistry.js';
+import { SupervisedProcessProviderExecutor } from '../sandbox/SupervisedProcessProviderExecutor.js';
 
 const manifestSchema = z.object({
   id: z.string().trim().min(1).optional(),
@@ -23,6 +34,19 @@ const manifestSchema = z.object({
   main: z.string().trim().min(1).optional(),
   aliases: z.array(z.string()).optional(),
   description: z.string().optional(),
+  envVars: z.array(z.string().trim().min(1)).optional(),
+  secretRef: z.string().trim().min(1).nullable().optional(),
+  sandboxProfile: z.enum(ZAVORTH_PACKAGE_SANDBOX_PROFILES).nullable().optional(),
+  permissions: z
+    .array(
+      z.object({
+        kind: z.enum(ZAVORTH_PACKAGE_PERMISSION_KINDS),
+        scope: z.enum(ZAVORTH_PACKAGE_PERMISSION_SCOPES),
+        reason: z.string(),
+        required: z.boolean(),
+      }),
+    )
+    .optional(),
   capabilities: z
     .object({
       chat: z.boolean().optional(),
@@ -135,10 +159,59 @@ function toSeamPlugin(
       capabilities: manifest.capabilities,
       toolCalling: manifest.toolCalling,
       streamingMode: manifest.streamingMode,
+      aliases: manifest.aliases,
+      sandboxProfile: manifest.sandboxProfile ?? null,
+      permissions: manifest.permissions,
+      secretRef: manifest.secretRef ?? null,
     },
     createProvider,
     ...(isAvailable ? { isAvailable } : {}),
   };
+}
+
+/**
+ * Registers a plugin that declares a sandbox profile without importing it.
+ *
+ * The manifest is the whole trust boundary here: the discovery reads it, plans
+ * the sandbox, and hands the seam a factory backed by the supervised process
+ * adapter. The plugin's code runs only when a call opens the session, in its
+ * own process. Discovery itself never starts a heavy runtime: the process
+ * boundary is the one runtime guaranteed to exist, and stronger runtimes stay
+ * an explicit composition-root choice.
+ */
+function registerSupervisedPlugin(
+  id: string,
+  pluginDir: string,
+  entrypoint: string,
+  manifest: ManifestShape,
+): void {
+  const plan = planProviderSandbox({
+    sandboxProfile: manifest.sandboxProfile ?? null,
+    permissions: manifest.permissions as ZavorthPackagePermission[] | undefined,
+  });
+  const metadata: ProviderPluginMetadata = {
+    id,
+    label: manifest.label ?? id,
+    protocol: toProviderProtocol(manifest.protocol ?? 'openai_compatible') ?? 'openai_compatible',
+    baseUrl: manifest.baseUrl ?? null,
+    credentialEnv: manifest.credentialEnv ?? null,
+    defaultModel: manifest.defaultModel ?? 'default',
+    capabilities: manifest.capabilities,
+    toolCalling: manifest.toolCalling,
+    streamingMode: manifest.streamingMode,
+    aliases: manifest.aliases,
+    secretRef: manifest.secretRef ?? null,
+  };
+  const registration = createSupervisedProviderRegistration({
+    providerId: id,
+    pluginDir,
+    pluginPath: entrypoint,
+    metadata,
+    plan,
+    manifestEnvVars: manifest.envVars,
+    executors: new ProviderSandboxExecutorRegistry([new SupervisedProcessProviderExecutor()]),
+  });
+  ProviderPluginSeam.register(registration);
 }
 
 function normalizeModuleShape(
@@ -302,6 +375,18 @@ async function loadDiskRoot(
         continue;
       }
       const entrypoint = resolveEntrypoint(pluginDir, parsed.data.main as string | undefined);
+      // A plugin that declares an execution sandbox profile is never
+      // imported by the runtime. The manifest is enough to register the
+      // supervised adapter; the code waits for its own process.
+      if (parsed.data.sandboxProfile && parsed.data.sandboxProfile !== 'metadata-only') {
+        registerSupervisedPlugin(dirId, pluginDir, entrypoint, parsed.data);
+        result.loaded.push(dirId);
+        logger.info(
+          `[ProviderDiscovery] Registered supervised provider plugin "${dirId}" from "${pluginDir}" `
+          + `(profile ${parsed.data.sandboxProfile}); its code was not imported.`,
+        );
+        continue;
+      }
       const exported = await importModule(pathToFileURL(entrypoint).href);
       const registration = normalizeModuleShape(exported, parsed.data, fallbackId);
       if (!isAllowed(registration.id, gates.enabled, gates.disabled)) {

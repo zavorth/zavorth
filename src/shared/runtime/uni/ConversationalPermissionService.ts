@@ -1,4 +1,3 @@
-import path from 'node:path';
 import type {
   ConversationalPermissionGrant,
   ConversationalPermissionRequest,
@@ -10,6 +9,7 @@ import type {
   UniversalIntentSideEffect,
 } from './UniversalIntentContracts.js';
 import { PermissionNarrativeService } from './PermissionNarrativeService.js';
+import { isPathWithinWorkspace } from './WorkspacePathContainment.js';
 
 type ConversationalPermissionServiceRuntime = {
   now?: () => Date;
@@ -152,7 +152,7 @@ export class ConversationalPermissionService {
         reason: 'Session permission does not apply to another session.',
       };
     }
-    if (grant.scope === 'workspace' && !this.isWithinWorkspace(usage.targetPath || usage.workspacePath || '', grant.workspaceRoot)) {
+    if (grant.scope === 'workspace' && !isPathWithinWorkspace(usage.targetPath || usage.workspacePath || '', grant.workspaceRoot)) {
       return {
         allowed: false,
         consumed: grant.consumed,
@@ -303,14 +303,4 @@ export class ConversationalPermissionService {
     return String(sessionId || '').trim();
   }
 
-  private isWithinWorkspace(targetPath: string, workspaceRoot: string | null): boolean {
-    const root = String(workspaceRoot || '').trim();
-    const target = String(targetPath || '').trim();
-    if (!root || !target) {
-      return false;
-    }
-    const normalizedRoot = path.resolve(root).toLowerCase();
-    const normalizedTarget = path.resolve(target).toLowerCase();
-    return normalizedTarget === normalizedRoot || normalizedTarget.startsWith(`${normalizedRoot}${path.sep}`);
-  }
 }

@@ -42,13 +42,13 @@ const FORBIDDEN_HOTPATH_MARKERS: Array<{ label: string; re: RegExp; files: strin
   {
     label: 'UX router free-text feature phrase maps',
     re: /resuma o estado|link do PR|\\b(resuma|mostre|me diga)\\b.*kind\s*=/,
-    files: ['src/services/UserExperienceIntentRouter.ts'],
+    files: ['src/domain/gateway/application/UserExperienceIntentRouter.ts'],
   },
 ];
 
 const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string; re: RegExp }> }> = [
   {
-    file: 'src/services/UserExperienceIntentRouter.ts',
+    file: 'src/domain/gateway/application/UserExperienceIntentRouter.ts',
     markers: [
       { label: 'model-owned free text', re: /free-text-model-owned|model-owned/i },
       { label: 'no keyword scan comment or reason', re: /keyword/i },
@@ -122,7 +122,7 @@ const EN_CRITICAL_FILES: Array<{ file: string; forbidden: RegExp; allowlist?: Re
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]|\b(Lancar|intencao|pedido da run|Acoes de equipe|Sem intencao)\b/,
   },
   {
-    file: 'src/services/UserExperienceIntentRouter.ts',
+    file: 'src/domain/gateway/application/UserExperienceIntentRouter.ts',
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/,
   },
   {

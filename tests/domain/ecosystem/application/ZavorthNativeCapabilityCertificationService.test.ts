@@ -19,7 +19,7 @@ describe('ZavorthNativeCapabilityCertificationService', () => {
   });
 
   it('certifies the Zavorth-native daily power stack against a local evidence tree', async () => {
-    const projectRoot = path.resolve(__dirname, '..', '..');
+    const projectRoot = path.resolve(__dirname, '..', '..', '..', '..');
     const service = new ZavorthNativeCapabilityCertificationService({
       projectRoot,
       evidenceRoot,
@@ -84,7 +84,7 @@ describe('ZavorthNativeCapabilityCertificationService', () => {
   });
 
   it('renders a concise actionable report', async () => {
-    const projectRoot = path.resolve(__dirname, '..', '..');
+    const projectRoot = path.resolve(__dirname, '..', '..', '..', '..');
     const service = new ZavorthNativeCapabilityCertificationService({
       projectRoot,
       evidenceRoot,

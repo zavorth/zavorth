@@ -11,6 +11,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 describe('ZavorthAutomationControlPlaneService', () => {
   it('summarizes scheduled runs, maintenance and recent deliveries', async () => {
     const service = new ZavorthAutomationControlPlaneService({
+      now: () => new Date('2026-04-12T10:00:00.000Z'),
       runtimeProfileService: asPartial({
         getProfile: () => 'ops',
         supportsRecurringAutomation: () => true,

@@ -4,7 +4,7 @@ import { config } from '../../src/shared/config/index.js';
 import {
   AutoRepairIncidentMemoryService,
   type AutoRepairIncidentMemoryEntry,
-} from '../../src/services/AutoRepairIncidentMemoryService.js';
+} from '../../src/domain/memory/application/AutoRepairIncidentMemoryService.js';
 
 export type ReliabilityCompatCheckStatus = 'passed' | 'warning' | 'failed' | 'skipped';
 

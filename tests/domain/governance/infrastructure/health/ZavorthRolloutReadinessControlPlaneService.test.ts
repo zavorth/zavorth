@@ -190,10 +190,10 @@ describe('ZavorthRolloutReadinessControlPlaneService', () => {
     expect(snapshot.gate.canProceed).toBe(true);
     expect(snapshot.gate.blockers).toEqual([]);
     expect(snapshot.gate.warnings).toEqual(expect.arrayContaining([
-      'Runtime distribuido esta em postura critica.',
-      'Runtime Stability Gate nao esta passed.',
-      'Backup/maintenance/restore recente ausente ou vencido.',
-      'Historico de publish limpo/recente ausente.',
+      'Distributed runtime is in critical posture.',
+      'Runtime Stability Gate has not passed.',
+      'Recent backup/maintenance/restore evidence is missing or expired.',
+      'Clean/recent publish history is missing.',
     ]));
   });
 
@@ -223,11 +223,11 @@ describe('ZavorthRolloutReadinessControlPlaneService', () => {
     expect(snapshot.summary.gateStatus).toBe('failed');
     expect(snapshot.gate.canProceed).toBe(false);
     expect(snapshot.gate.blockers).toEqual(expect.arrayContaining([
-      'Runtime distribuido esta em postura critica.',
-      'Runtime Stability Gate precisa estar passed para production.',
-      'Backup/maintenance/restore recente ausente ou vencido.',
-      'Historico de publish limpo/recente ausente.',
-      'Keepalive supervisionado nao esta ativo.',
+      'Distributed runtime is in critical posture.',
+      'Runtime Stability Gate must be passed for production.',
+      'Recent backup/maintenance/restore evidence is missing or expired.',
+      'Clean/recent publish history is missing.',
+      'Supervised keepalive is not active.',
     ]));
   });
 

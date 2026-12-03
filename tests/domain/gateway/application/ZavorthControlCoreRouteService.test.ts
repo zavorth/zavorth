@@ -11,10 +11,10 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/domain/providers/application/services/ProviderConfigService');
-jest.mock('../../src/domain/providers/application/services/ProviderSecretStore');
-jest.mock('../../src/domain/security/WorkspaceResolver');
-jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
+jest.mock('../../../../src/domain/providers/application/services/ProviderConfigService');
+jest.mock('../../../../src/domain/providers/application/services/ProviderSecretStore');
+jest.mock('../../../../src/domain/security/WorkspaceResolver');
+jest.mock('../../../../src/domain/security/application/services/SecurityAuditLogger');
 
 describe('ZavorthControlCoreRouteService Security Tests (provider secrets)', () => {
   let service: ZavorthControlCoreRouteService;

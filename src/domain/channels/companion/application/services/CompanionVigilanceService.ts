@@ -26,6 +26,8 @@ export interface CompanionVigilanceServiceOptions {
   readonly maxInsightsPerCycle?: number;
   readonly idFactory?: () => string;
   readonly now?: () => Date;
+  /** Diagnostic sink. The shared logger is the default; tests may capture. */
+  readonly warn?: (message: string, context?: unknown) => void;
 }
 
 export interface CompanionVigilanceCycleSummary {
@@ -106,6 +108,7 @@ export class CompanionVigilanceService {
   private readonly maxInsightsPerCycle: number;
   private readonly idFactory: () => string;
   private readonly now: () => Date;
+  private readonly warn: (message: string, context?: unknown) => void;
 
   private lastCycleAtMs: number | null = null;
   private cyclesRun = 0;
@@ -123,6 +126,13 @@ export class CompanionVigilanceService {
     this.maxInsightsPerCycle = options.maxInsightsPerCycle ?? DEFAULT_MAX_INSIGHTS;
     this.idFactory = options.idFactory ?? (() => `vigilance-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     this.now = options.now ?? (() => new Date());
+    this.warn = options.warn ?? ((message, context) => {
+      if (context === undefined) {
+        logger.warn(message);
+        return;
+      }
+      logger.warn(message, context as Record<string, unknown>);
+    });
   }
 
   public registerSource(source: IVigilanceSource): void {
@@ -246,12 +256,12 @@ export class CompanionVigilanceService {
       .join('; ');
     const message = `[CompanionVigilance] LLM returned an invalid decision payload (cycleId=${cycleId}): ${details} | raw="${toLogSample(rawContent, RAW_LOG_SAMPLE_CHARS)}"`;
     if (firstInvalidPayloadLogged) {
-      logger.warn(message);
+      this.warn(message);
       return;
     }
     // One-time per process: the first failure also carries a longer raw sample for diagnosis.
     firstInvalidPayloadLogged = true;
-    logger.warn(`${message} | firstFailureRaw="${toLogSample(rawContent, FIRST_FAILURE_RAW_LOG_SAMPLE_CHARS)}"`);
+    this.warn(`${message} | firstFailureRaw="${toLogSample(rawContent, FIRST_FAILURE_RAW_LOG_SAMPLE_CHARS)}"`);
   }
 
   private async collectSignals(): Promise<{ signals: VigilanceSignal[]; warnings: string[] }> {
@@ -268,7 +278,7 @@ export class CompanionVigilanceService {
       if (entry.status === 'rejected') {
         const message = entry.reason instanceof Error ? entry.reason.message : String(entry.reason);
         warnings.push(`source_failed: ${message}`);
-        logger.warn('[CompanionVigilance] Vigilance source failed to collect', { error: message });
+        this.warn('[CompanionVigilance] Vigilance source failed to collect', { error: message });
         continue;
       }
       for (const signal of entry.value.signals) {
@@ -276,7 +286,7 @@ export class CompanionVigilanceService {
         if (!parsed.success) {
           const issue = parsed.error.issues[0]?.message ?? 'invalid signal';
           warnings.push(`invalid_signal_from_${entry.value.source.sourceId}: ${issue}`);
-          logger.warn('[CompanionVigilance] Dropped invalid vigilance signal', {
+          this.warn('[CompanionVigilance] Dropped invalid vigilance signal', {
             sourceId: entry.value.source.sourceId,
             issue,
           });
@@ -318,7 +328,7 @@ export class CompanionVigilanceService {
       if (candidate.decision === 'ask') {
         if (!this.approval) {
           warnings.push(`ask_downgraded_to_tell: no approval port configured for "${candidate.title}"`);
-          logger.warn('[CompanionVigilance] "ask" insight downgraded to "tell": no approval port configured.', {
+          this.warn('[CompanionVigilance] "ask" insight downgraded to "tell": no approval port configured.', {
             cycleId,
             title: candidate.title,
           });
@@ -407,7 +417,7 @@ export class CompanionVigilanceService {
         permissionId,
       });
     } catch (err: unknown) {
-      logger.warn('[CompanionVigilance] Failed to emit insight event', {
+      this.warn('[CompanionVigilance] Failed to emit insight event', {
         cycleId,
         kind,
         error: err instanceof Error ? err.message : String(err),
@@ -429,7 +439,7 @@ export class CompanionVigilanceService {
         durationMs: result.durationMs,
       });
     } catch (err: unknown) {
-      logger.warn('[CompanionVigilance] Failed to publish cycle event', {
+      this.warn('[CompanionVigilance] Failed to publish cycle event', {
         cycleId: result.cycleId,
         error: err instanceof Error ? err.message : String(err),
       });

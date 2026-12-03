@@ -13,10 +13,6 @@
  * Kill-switch env vars remain only as no-op compatibility flags (always agent-first for free text).
  */
 
-import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
-
-
-
 export type SurfaceAgentFirstMetricsSnapshot = {
   naturalSkippedForAgent: number;
   slashDeterministic: number;
@@ -58,30 +54,25 @@ export function readDefaultOnFlag(
 }
 
 /**
- * Free text is always agent-owned (agent-first).
- * Env kill switches are accepted for metrics/compat but do not re-enable free-text NLU packs.
+ * Free text is always agent-owned (agent-first): there is no free-text NLU
+ * pack to switch on, so the old kill switches are inert. They stay accepted
+ * only so existing deployments that still set them keep booting unchanged.
  */
 export function isTelegramAgentFirstFreeTextEnabled(
-  env: NodeJS.ProcessEnv = process.env,
+  _env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (!readDefaultOnFlag(env, 'ZAVORTH_SURFACE_AGENT_FIRST', true)) {
-    return false;
-  }
-  return readDefaultOnFlag(env, 'ZAVORTH_TELEGRAM_AGENT_FIRST', true);
+  return true;
 }
 
 /**
- * Free text goes to agent on every surface unless explicitly disabled via env flag.
+ * Free text goes to the agent on every surface. Surfaces are adapters; none
+ * of them owns a natural-language interceptor.
  */
 export function isSurfaceAgentFirstEnabled(
-  platform?: string | null,
-  env: NodeJS.ProcessEnv = process.env,
+  _platform?: string | null,
+  _env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  const normalized = String(platform || '').trim().toLowerCase();
-  if (normalized === CHANNEL_IDS.telegram) {
-    return isTelegramAgentFirstFreeTextEnabled(env);
-  }
-  return readDefaultOnFlag(env, 'ZAVORTH_SURFACE_AGENT_FIRST', true);
+  return true;
 }
 
 export function shouldPassNaturalTextToAgent(

@@ -15,6 +15,13 @@ import {
   getImageDescriber,
   isVisionDescriptionActive,
 } from '../vision/ImageDescriberService.js';
+import {
+  getMediaContentNegotiator,
+  isMultimodalFallbackRequired,
+  isMultimodalRejectionError,
+  markMultimodalFallbackRequired,
+  type MediaNegotiationTarget,
+} from '../negotiation/MediaContentNegotiator.js';
 import { logger } from '../../../../logger.js';
 import type {
   ChatMessage,
@@ -94,6 +101,34 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
       );
     }
     return messages;
+  }
+
+  private getNegotiationTarget(options?: ProviderChatOptions): MediaNegotiationTarget {
+    return {
+      providerId: this.config.providerId,
+      modelId: this.config.defaultModel,
+      protocol: this.config.protocol,
+      sessionId: options?.sessionId,
+      modelSupportsVision: Boolean(this.config.modelCapabilities?.vision || this.liveVisionSupported),
+    };
+  }
+
+  /**
+   * Forced text fallback used by the optimistic rollback: the remote endpoint
+   * rejected the inline media, so the same turn retries with documents and
+   * images converted to text envelopes.
+   */
+  private async negotiateForcedTextFallback(
+    messages: ChatMessage[],
+    options?: ProviderChatOptions,
+  ): Promise<ChatMessage[]> {
+    const result = await getMediaContentNegotiator().negotiate(
+      messages,
+      this.getNegotiationTarget(options),
+      options,
+      true,
+    );
+    return result.messages;
   }
 
   private async routeImageContent(messages: ChatMessage[]): Promise<ChatMessage[]> {
@@ -288,7 +323,22 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
       try {
         response = await adapter.chat(callConfig, finalMessages, tools, finalOptions);
       } catch (error) {
-        if (hooks?.handleError && error instanceof Error) {
+        const hasMedia = messages.some((message) => (message.inlineData?.length ?? 0) > 0);
+        if (
+          isMultimodalRejectionError(error)
+          && hasMedia
+          && !isMultimodalFallbackRequired(this.getNegotiationTarget(options))
+        ) {
+          logger.warn(
+            '[ContentNegotiation] Remote endpoint returned a multimodal rejection. Activating optimistic rollback in the same turn.',
+            { provider: this.config.providerId, model: this.config.defaultModel },
+          );
+          markMultimodalFallbackRequired(this.getNegotiationTarget(options));
+          const rollbackMessages = this.applyCapabilitiesToMessages(
+            await this.negotiateForcedTextFallback(hookedMessages, options),
+          );
+          response = await adapter.chat(callConfig, rollbackMessages, tools, finalOptions);
+        } else if (hooks?.handleError && error instanceof Error) {
           response = await hooks.handleError(error, this.config.providerId, () =>
             adapter.chat(callConfig, finalMessages, tools, finalOptions)
           );
@@ -331,7 +381,28 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
     const callConfig = auth.callConfig;
     const adapter = this.resolveAdapter();
     try {
-      yield* adapter.streamChat(callConfig, finalMessages, tools, finalOptions);
+      try {
+        yield* adapter.streamChat(callConfig, finalMessages, tools, finalOptions);
+      } catch (error) {
+        const hasMedia = messages.some((message) => (message.inlineData?.length ?? 0) > 0);
+        if (
+          isMultimodalRejectionError(error)
+          && hasMedia
+          && !isMultimodalFallbackRequired(this.getNegotiationTarget(options))
+        ) {
+          logger.warn(
+            '[ContentNegotiation] Remote stream returned a multimodal rejection. Activating optimistic rollback in the same turn.',
+            { provider: this.config.providerId, model: this.config.defaultModel },
+          );
+          markMultimodalFallbackRequired(this.getNegotiationTarget(options));
+          const rollbackMessages = this.applyCapabilitiesToMessages(
+            await this.negotiateForcedTextFallback(hookedMessages, options),
+          );
+          yield* adapter.streamChat(callConfig, rollbackMessages, tools, finalOptions);
+        } else {
+          throw error;
+        }
+      }
       await this.reportPoolSuccess(poolEntryId);
       this.emitMetrics('streamChat', startTimeMs, true);
     } catch (error) {

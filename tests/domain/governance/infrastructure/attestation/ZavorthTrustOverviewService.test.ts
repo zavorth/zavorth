@@ -1,7 +1,7 @@
 import { ZavorthTrustOverviewService } from '../../../../../src/domain/governance/infrastructure/attestation/ZavorthTrustOverviewService';
 
 describe('ZavorthTrustOverviewService', () => {
-  it('aggregates governance, trust and tenants into a trust overview', () => {
+  it('aggregates governance, trust and tenants into a trust overview', async () => {
     const service = new ZavorthTrustOverviewService({
       now: () => new Date('2026-04-16T19:00:00.000Z'),
       workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
@@ -78,7 +78,7 @@ describe('ZavorthTrustOverviewService', () => {
       },
     });
 
-    const snapshot = service.buildSnapshot({ limit: 6 });
+    const snapshot = await service.buildSnapshot({ limit: 6 });
 
     expect(snapshot.generatedAt).toBe('2026-04-16T19:00:00.000Z');
     expect(snapshot.summary.posture).toBe('critical');
@@ -90,6 +90,6 @@ describe('ZavorthTrustOverviewService', () => {
       'governance',
       'tenants',
     ]));
-    expect(service.renderReport()).toContain('Trust Overview');
+    expect(await service.renderReport()).toContain('Trust Overview');
   });
 });

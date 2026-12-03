@@ -30,7 +30,7 @@ describe('EpisodicMemoryBridge background write pipeline', () => {
     bridge.attachBackgroundWriter(worker);
 
     const startedAt = Date.now();
-    await bridge.persistEpisode(buildEvents(), 'user-1');
+    await bridge.persistEpisode(buildEvents(), 'user-1', 'scope-1');
     const elapsedMs = Date.now() - startedAt;
 
     expect(elapsedMs).toBeLessThan(5_000);
@@ -41,7 +41,7 @@ describe('EpisodicMemoryBridge background write pipeline', () => {
     const bridge = new EpisodicMemoryBridge();
     const worker = new MemoryWriteWorker(stalledBackend(), { writeTimeoutMs: 5_000 });
     bridge.attachBackgroundWriter(worker);
-    void bridge.persistEpisode(buildEvents(), 'user-1');
+    void bridge.persistEpisode(buildEvents(), 'user-1', 'scope-1');
     await new Promise<void>((resolve) => setTimeout(resolve, 5));
 
     const report = await bridge.drainBackgroundWrites(20);

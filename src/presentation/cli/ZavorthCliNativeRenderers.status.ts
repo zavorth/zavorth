@@ -5,7 +5,7 @@ import type { CliDomainsSnapshot, CliStatusSnapshot } from './ZavorthCliSurfaceH
 import { readCliBriefSnapshot, readCliCockpitSnapshot } from './ZavorthCliNativeRenderers.runtime.js';
 import { formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 import { renderCliScreen } from './ZavorthCliVisualSystem.js';
-import { config, getModelForProvider } from '../../shared/config/index.js';
+import { config, findModelForProvider } from '../../shared/config/index.js';
 import { getDefaultModelForProvider } from './quickstart/ProviderAutoDetector.js';
 import { getI18nService } from '../../i18n/ZavorthI18nService.js';
 import { replaceAllCaseInsensitive } from '../../i18n/caseInsensitiveReplace.js';
@@ -329,7 +329,7 @@ async function buildCliStatusSnapshot(
   let llmModel = 'not configured';
   if (llmProvider !== 'not configured') {
     const p = llmProvider.toLowerCase();
-    llmModel = getDefaultModelForProvider(p) || getModelForProvider(p) || 'provider-default';
+    llmModel = getDefaultModelForProvider(p) || findModelForProvider(p) || 'provider-default';
   }
 
   const memoryMetricsRaw = runtime.layeredMemoryService

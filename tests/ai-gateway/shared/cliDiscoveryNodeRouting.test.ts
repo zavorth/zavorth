@@ -73,8 +73,17 @@ describe('P6 node-host routing for cli.discover and cli.execute', () => {
 
   it('routes cli.execute through pin verification before spawning', async () => {
     const dir = trackDir('zavorth-node-exec-');
-    const binary = path.join(dir, 'nodeexec.cmd');
-    fs.writeFileSync(binary, '@echo off\r\necho NODE_EXEC_OK\r\n', 'utf8');
+    const binary = process.platform === 'win32'
+      ? path.join(dir, 'nodeexec.cmd')
+      : path.join(dir, 'nodeexec');
+    fs.writeFileSync(
+      binary,
+      process.platform === 'win32' ? '@echo off\r\necho NODE_EXEC_OK\r\n' : '#!/bin/sh\necho NODE_EXEC_OK\n',
+      'utf8',
+    );
+    if (process.platform !== 'win32') {
+      fs.chmodSync(binary, 0o755);
+    }
     const pin = recordIntegrityPin('p6-node-exec', binary);
     expect(pin?.sha256).toBeTruthy();
 

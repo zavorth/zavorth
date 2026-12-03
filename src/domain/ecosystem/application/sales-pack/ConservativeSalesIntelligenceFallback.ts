@@ -18,27 +18,41 @@ import type {
  * Handles standard English commercial intents when offline and defaults
  * to human supervisor handoff whenever there is commercial ambiguity.
  */
+/**
+ * Deterministic commercial-intent heuristic shared by the synchronous inbound
+ * path and the async engine fallback. The pack ships with Portuguese-first
+ * operator copy, so both languages are recognized; anything else stays
+ * `unknown` and is routed to conservative human review.
+ */
+export function classifySalesIntentText(text: string): SalesIntent {
+  const trimmed = text.trim();
+  if (/\b(expensive|price|pricing|cost|budget|caro|caros|preco|preço|preços|custo|orçamento)\b/i.test(trimmed)) {
+    return 'price_objection';
+  }
+  if (/\b(availability|available|slot|slots|vaga|vagas|disponivel|disponível|disponibilidade|horario|horário|agenda)\b/i.test(trimmed)) {
+    return 'availability';
+  }
+  if (/\b(order|status|delivery|shipping|tracking|pedido|pedidos|entrega|entregue|rastreio|rastreamento|encomenda)\b/i.test(trimmed)) {
+    return 'order_status';
+  }
+  if (/\b(cancel|refund|return|cancelar|cancelamento|reembolso|devolver|devolucao|devolução)\b/i.test(trimmed)) {
+    return 'cancellation';
+  }
+  if (/\b(payment|pay|checkout|pagamento|pagar|pix|boleto)\b/i.test(trimmed)) {
+    return 'payment';
+  }
+  if (/^(hi|hello|hey|good\s+(morning|afternoon|evening)|oi|ola|olá|bom\s+dia|boa\s+tarde|boa\s+noite)\b/i.test(trimmed)) {
+    return 'greeting';
+  }
+  return 'unknown';
+}
+
 export class ConservativeSalesIntelligenceFallback implements ISalesIntelligenceEngine {
   public async classifyIntent(
     text: string,
     _context?: SalesClassificationContext,
   ): Promise<SalesIntentClassificationResult> {
-    const trimmed = text.trim().toLowerCase();
-    let intent: SalesIntent = 'unknown';
-
-    if (/\b(expensive|price|cost|budget)\b/i.test(trimmed)) {
-      intent = 'price_objection';
-    } else if (/\b(availability|available|slot)\b/i.test(trimmed)) {
-      intent = 'availability';
-    } else if (/\b(order|status|delivery|shipping)\b/i.test(trimmed)) {
-      intent = 'order_status';
-    } else if (/\b(cancel|refund|return)\b/i.test(trimmed)) {
-      intent = 'cancellation';
-    } else if (/\b(payment|pay|checkout)\b/i.test(trimmed)) {
-      intent = 'payment';
-    } else if (/^(hi|hello|hey|good\s+(morning|afternoon|evening))\b/i.test(trimmed)) {
-      intent = 'greeting';
-    }
+    const intent = classifySalesIntentText(text);
 
     return {
       intent,

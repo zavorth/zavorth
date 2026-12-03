@@ -22,6 +22,7 @@ type SecurityControl = {
   evidenceKind: ZavorthQaSecurityReleaseEvidenceKind;
   scriptName?: string;
   relativePath?: string;
+  relativePaths?: string[];
   target: string;
   notes: string[];
 };
@@ -68,7 +69,9 @@ const SECURITY_CONTROLS: SecurityControl[] = [
     label: 'Dependency lockfile is present',
     severity: 'required',
     evidenceKind: 'local-file',
-    relativePath: 'bun.lock',
+    // The workspace supports npm, pnpm, Yarn and Bun consumers; any pinned
+    // lockfile is valid SBOM-adjacent evidence. No lockfile stays a warning.
+    relativePaths: ['bun.lock', 'pnpm-lock.yaml', 'package-lock.json', 'yarn.lock'],
     target: 'Runtime dependency drift is pinned by a lockfile.',
     notes: ['The lockfile is treated as SBOM-adjacent local evidence.'],
   },
@@ -107,11 +110,16 @@ export class ZavorthSecurityCertificationCheckService {
   }
 
   private buildReceipt(control: SecurityControl): ZavorthSecurityCertificationReceipt {
+    const evidencePath = control.relativePaths?.find((candidate) => (
+      fs.existsSync(path.join(this.rootDir, candidate))
+    )) ?? null;
     const hasEvidence = control.scriptName
       ? Boolean(this.packageScripts[control.scriptName])
-      : control.relativePath
-        ? fs.existsSync(path.join(this.rootDir, control.relativePath))
-        : false;
+      : control.relativePaths
+        ? evidencePath !== null
+        : control.relativePath
+          ? fs.existsSync(path.join(this.rootDir, control.relativePath))
+          : false;
     const status = hasEvidence ? 'pass'
       : control.severity === 'blocking'
         ? 'fail'
@@ -127,7 +135,7 @@ export class ZavorthSecurityCertificationCheckService {
       severity: control.severity,
       evidenceKind: control.evidenceKind,
       target: control.target,
-      observed: hasEvidence ? observedPresent(control) : observedMissing(control),
+      observed: hasEvidence ? observedPresent(control, evidencePath) : observedMissing(control),
       command: control.scriptName ? `npm run ${control.scriptName} --silent` : null,
       artifactFirst: true,
       localCheckPerformed: control.evidenceKind !== 'local-command',
@@ -140,14 +148,15 @@ export class ZavorthSecurityCertificationCheckService {
   }
 }
 
-function observedPresent(control: SecurityControl): string {
+function observedPresent(control: SecurityControl, evidencePath: string | null): string {
   if (control.scriptName) return `script ${control.scriptName} is registered`;
-  return `${control.relativePath} exists`;
+  return `${evidencePath ?? control.relativePath} exists`;
 }
 
 function observedMissing(control: SecurityControl): string {
   if (control.scriptName) return `script ${control.scriptName} is missing`;
-  return `${control.relativePath} is missing`;
+  const candidates = control.relativePaths ?? [control.relativePath];
+  return `${candidates.filter(Boolean).join(' or ')} is missing`;
 }
 
 function combineStatuses(statuses: ZavorthQaSecurityReleaseCheckStatus[]): ZavorthQaSecurityReleaseCheckStatus {

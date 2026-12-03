@@ -269,6 +269,7 @@ export class UiExtensionRegistry {
         return rest;
       });
       fs.writeFileSync(this.persistencePath, JSON.stringify(serializable, null, 2), 'utf8');
+      this.lastLoadedMtimeMs = fs.statSync(this.persistencePath).mtimeMs;
     } catch (err: unknown) {
       logger.warn('[UiExtensionRegistry] Failed to save persisted extensions to disk', {
         path: this.persistencePath,

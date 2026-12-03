@@ -152,7 +152,7 @@ describe('ZavorthTaskOperatingSystemService', () => {
 
     const snapshot = await service.buildSnapshot({ userId: 'alice' });
 
-    expect(snapshot.phase).toBe('task-operating-system');
+    expect(snapshot.gate).toBe('task-operating-system');
     expect(snapshot.surface).toBe('task-os');
     expect(snapshot.taskLedger.summary.byState.awaiting_permission).toBe(1);
     expect(snapshot.summary.artifacts).toBe(1);
@@ -169,7 +169,7 @@ describe('ZavorthTaskOperatingSystemService', () => {
 
     const snapshot = await service.listArtifactsForTask('task-completed');
 
-    expect(snapshot.phase).toBe('task-operating-system');
+    expect(snapshot.gate).toBe('task-operating-system');
     expect(snapshot.surface).toBe('task-artifacts');
     expect(snapshot.task?.taskId).toBe('task-completed');
     expect(snapshot.artifacts).toHaveLength(1);

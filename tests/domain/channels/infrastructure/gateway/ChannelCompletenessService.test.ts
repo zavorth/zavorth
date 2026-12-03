@@ -1,8 +1,13 @@
 import { ChannelCompletenessService } from '../../../../../src/domain/channels/application/services/ChannelCompletenessService.js';
 import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
+import { loadChannelGatewayModules } from '../../../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 
 describe('ChannelCompletenessService — all factory channels first-class', () => {
   const now = () => new Date('2026-07-10T18:00:00.000Z');
+
+  beforeAll(async () => {
+    await loadChannelGatewayModules({ force: true });
+  });
 
   it('inventories every factory channel as first-class with full completeness bar', () => {
     const factoryIds = ChannelGatewayFactory.listSupportedChannelIds();

@@ -236,7 +236,7 @@ function loadIntraTurnCompactorModule(): IntraTurnCompactorModule {
     return cachedIntraTurnCompactorModule;
   }
   cachedIntraTurnCompactorModule = lazyRequire(
-    '../../runtime/agent/IntraTurnCompactor.js',
+    '../../domain/execution/infrastructure/agent/flows/IntraTurnCompactor.js',
     'IntraTurnCompactor',
   ) as IntraTurnCompactorModule;
   return cachedIntraTurnCompactorModule;

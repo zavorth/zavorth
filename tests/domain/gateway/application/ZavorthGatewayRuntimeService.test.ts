@@ -106,8 +106,8 @@ describe('ZavorthGatewayRuntimeService', () => {
     expect(snapshot.controlPlane).toEqual(
       expect.objectContaining({
         preferredTransport: 'ws',
-        websocketPath: '/api/web/gateway/ws',
-        ssePath: '/api/web/events',
+        websocketPath: '/api/domain/surface/web/gateway/ws',
+        ssePath: '/api/domain/surface/web/events',
       }),
     );
     expect(snapshot.gateway).toEqual(

@@ -272,7 +272,7 @@ describe('ModelPickerContractService', () => {
 
     expect(catalog.families.find((entry) => entry.id === 'openrouter')).toEqual(expect.objectContaining({
       vendorId: 'openrouter',
-      capabilities: expect.arrayContaining(['research']),
+      capabilities: expect.arrayContaining(['chat', 'streaming']),
     }));
     expect(selected).toEqual(expect.objectContaining({
       providerName: 'openrouter',

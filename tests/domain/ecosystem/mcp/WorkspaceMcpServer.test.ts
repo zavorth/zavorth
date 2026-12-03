@@ -286,7 +286,7 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
     try {
       fs.symlinkSync(outsideFile, linkToOutside);
       const readLinkOut = await readTool.execute({ file: 'out-link.txt' });
-      expect(readLinkOut).toContain('Path traversal detected');
+      expect(readLinkOut).toContain('Dangerous symlink outside workspace detected');
     } catch (error: unknown) { const err = asErrorLike(error);
 if (err.code !== 'EPERM') throw err;
     } finally {
@@ -440,7 +440,7 @@ if (err.code !== 'EPERM') throw err;
     try {
       fs.symlinkSync(outsideFile, linkPath);
       const resLink = await writeTool!.execute({ file: 'out-link-write.txt', content: 'hijack' });
-      expect(resLink).toContain('Path traversal detected');
+      expect(resLink).toContain('Dangerous symlink outside workspace detected');
     } catch (error: unknown) { const err = asErrorLike(error);
 if (err.code !== 'EPERM') throw err;
     } finally {

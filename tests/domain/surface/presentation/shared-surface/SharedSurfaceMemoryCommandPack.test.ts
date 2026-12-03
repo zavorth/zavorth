@@ -223,7 +223,6 @@ describe('SharedSurfaceMemoryCommandPack', () => {
         platform: 'telegram',
         chatId: 'telegram:chat-1',
         sessionId: 'telegram:chat-1',
-        workspaceHint: null,
       }),
     );
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Layered memory indexada.'));
@@ -298,9 +297,7 @@ describe('SharedSurfaceMemoryCommandPack', () => {
     const handled = await pack.maybeHandle(asPartial(ctx), '/memory', 'procedures');
 
     expect(handled).toBe(true);
-    expect(readProcedures).toHaveBeenCalledWith({
-      workspaceHint: null,
-    });
+    expect(readProcedures).toHaveBeenCalledWith();
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Zavorth procedural memory'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('-> Rodar build'));
   });

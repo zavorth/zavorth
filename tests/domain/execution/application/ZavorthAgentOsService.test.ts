@@ -54,11 +54,11 @@ describe('ZavorthAgentOsService', () => {
       expect(JSON.stringify(snapshot)).not.toContain('fixture_agent_os_test_secret_value');
       expect(snapshot.transaction.liveActionApplied).toBe(false);
       expect(snapshot.transaction.commitRequiresRiskGate).toBe(true);
-      expect(snapshot.transaction.simulation.sideEffectsApplied).toBe(false);
+      expect(snapshot.transaction.dryRun.sideEffectsApplied).toBe(false);
       expect(snapshot.safety.thinkingBlocked).toBe(false);
       expect(snapshot.reputation.liveActivationAllowed).toBe(false);
       expect(snapshot.architectureDecision.filesWritten).toBe(false);
-      expect(snapshot.dashboard.cards.map((card) => card.id)).toContain('project-twin');
+      expect(snapshot.zavorthControl.cards.map((card) => card.id)).toContain('project-twin');
       expect(snapshot.zavorthControl).toEqual(expect.objectContaining({
         source: 'AgentOsZavorthControlProjection',
         detailsHiddenByDefault: true,

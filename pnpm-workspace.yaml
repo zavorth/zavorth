@@ -5,6 +5,8 @@ packages:
   - packages/gateway-protocol
   - apps/zavorth-cockpit/packages/normalization-core
   - apps/zavorth-desktop
+overrides:
+  cross-spawn: ^7.0.7
 allowBuilds:
   '@google/genai': set this to true or false
   '@parcel/watcher': set this to true or false

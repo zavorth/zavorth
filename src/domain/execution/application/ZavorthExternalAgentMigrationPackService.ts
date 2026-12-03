@@ -575,6 +575,7 @@ function classifyFile(file: CandidateFile): ZavorthExternalAgentMigrationAssetKi
     agents: 'workspace-instruction', agent: 'workspace-instruction', instructions: 'workspace-instruction', workspace: 'workspace-instruction', readme: 'workspace-instruction',
   };
   if (namedKind[stem]) return namedKind[stem];
+  if (/^(providers?|models?|llms?)(?:[-_.]|$)/.test(stem)) return 'provider';
   const segmentKinds: Record<string, ZavorthExternalAgentMigrationAssetKind> = {
     memory: 'memory', memories: 'memory', skills: 'skill', 'skill-library': 'skill', extensions: 'skill',
     allow: 'command-policy', permission: 'command-policy', policy: 'command-policy', command: 'command-policy',

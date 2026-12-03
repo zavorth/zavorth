@@ -104,14 +104,14 @@ describe('buildVerifiedActionHarnessTools', () => {
       'sandbox_run_tests',
       'mcp_list',
     ]));
-    expect(names).toHaveLength(107);
+    expect(names).toHaveLength(109);
     expect(new Set(names).size).toBe(names.length);
   });
 
   it('serializes all verified Action Harness tools with provider-compatible function names', () => {
     const definitions = ToolSchemaHelper.toToolDefinitions(buildVerifiedActionHarnessTools());
 
-    expect(definitions.length).toBe(107);
+    expect(definitions.length).toBe(109);
     for (const definition of definitions) {
       expect(definition.name).toMatch(/^[a-zA-Z0-9_-]+$/);
     }

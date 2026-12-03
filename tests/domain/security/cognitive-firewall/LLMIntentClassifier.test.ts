@@ -1,4 +1,4 @@
-import { LLMIntentClassifier } from '../../../../src/domain/ecosystem/search/search/LLMIntentClassifier';
+import { LLMIntentClassifier } from '../../../../src/domain/security/cognitive-firewall/LLMIntentClassifier';
 import type { ILlmProvider, LlmResponse } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ProviderFactory } from '../../../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 

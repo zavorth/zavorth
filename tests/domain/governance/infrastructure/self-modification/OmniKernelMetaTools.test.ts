@@ -113,7 +113,7 @@ describe('Omni-Kernel Core: DynamicDomainScanner & UniversalDomainAdapter', () =
     expect(JSON.parse(fs.readFileSync(sparkConfigPath, 'utf8')).timeoutMs).toBe(15000);
   });
 
-  it('integrates seamlessly into SubsystemRegistry as a dynamic fallback', () => {
+  it('keeps dynamic discovery out of the explicit SubsystemRegistry execution path', () => {
     const envPath = path.join(tempDir, '.env.channels');
     fs.writeFileSync(envPath, 'TELEGRAM_BOT_TOKEN=token_xyz\nENABLE_VOICE=false\n', 'utf8');
 
@@ -123,23 +123,18 @@ describe('Omni-Kernel Core: DynamicDomainScanner & UniversalDomainAdapter', () =
       maxDepth: 1,
     });
 
-    const registry = new SubsystemRegistry({ scanner });
+    const registry = new SubsystemRegistry();
+    const discovered = scanner.scan(true);
+    expect(discovered.length).toBeGreaterThan(0);
 
-    // The domain was never explicitly registered via registry.register()
-    const autoDiscovered = registry.get(scanner.scan(true)[0].id);
-    expect(autoDiscovered).toBeDefined();
-    expect(autoDiscovered?.sensitivity).toBe('normal');
+    // Dynamic files stay inspectable through the adapter, but the registry
+    // never serves an unregistered domain: discovery must not become an
+    // implicit execution path.
+    expect(registry.get(discovered[0].id)).toBeUndefined();
+    expect(registry.list()).toEqual([]);
 
-    const desc = autoDiscovered?.describe();
-    expect(desc?.state.format).toBe('env');
-
-    autoDiscovered?.apply({
-      operation: 'set',
-      key: 'ENABLE_VOICE',
-      value: 'true',
-    });
-
-    const updatedEnv = fs.readFileSync(envPath, 'utf8');
-    expect(updatedEnv).toContain('ENABLE_VOICE=true');
+    const adapter = new UniversalDomainAdapter(discovered[0], scanner);
+    const desc = adapter.describe();
+    expect(desc.state.format).toBe('env');
   });
 });

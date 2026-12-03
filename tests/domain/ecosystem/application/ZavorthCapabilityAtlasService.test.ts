@@ -5,7 +5,7 @@ import path from 'node:path';
 
 describe('ZavorthCapabilityAtlasService', () => {
   const now = () => new Date('2026-06-02T12:00:00.000Z');
-  const projectRoot = path.resolve(__dirname, '../../');
+  const projectRoot = path.resolve(__dirname, '../../../..');
 
   it('maps core Zavorth capabilities that are easy to miss by repo search', () => {
     const snapshot = new ZavorthCapabilityAtlasService({ projectRoot, now }).buildSnapshot();
@@ -32,7 +32,7 @@ describe('ZavorthCapabilityAtlasService', () => {
       status: 'ready',
       keyFiles: expect.arrayContaining([
         'src/domain/execution/infrastructure/SwarmScalePlaneService.ts',
-        'src/services/SwarmScalePlaneRuntimeService.ts',
+        'src/domain/execution/application/SwarmScalePlaneRuntimeService.ts',
       ]),
     }));
   });

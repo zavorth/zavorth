@@ -21,23 +21,23 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/domain/providers/application/services/ProviderConfigService');
-jest.mock('../../src/domain/providers/application/services/ProviderSecretStore');
-jest.mock('../../src/domain/security/WorkspaceResolver');
-jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
-jest.mock('../../src/domain/execution/application/WorkspaceTaskMandateService.js');
-jest.mock('../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService');
-jest.mock('../../src/domain/surface/infrastructure/terminal/PtySessionApprovalService');
-jest.mock('../../src/domain/surface/infrastructure/terminal/PtyInputApprovalService');
-jest.mock('../../src/domain/surface/infrastructure/terminal/PtySessionService');
-jest.mock('../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService');
-jest.mock('../../src/domain/sessions/application/WorkspaceSessionGrantCache.js');
-jest.mock('../../src/domain/security/application/TrustedWorkspaceService.js');
-jest.mock('../../src/shared/infrastructure/storage/Database');
-jest.mock('../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService');
-jest.mock('../../src/application/services/HostPowerModeService.js');
-jest.mock('../../src/application/services/HostCommandPayloadCache.js');
-jest.mock('../../src/application/services/HostCommandRunnerService.js');
+jest.mock('../../../../src/domain/providers/application/services/ProviderConfigService');
+jest.mock('../../../../src/domain/providers/application/services/ProviderSecretStore');
+jest.mock('../../../../src/domain/security/WorkspaceResolver');
+jest.mock('../../../../src/domain/security/application/services/SecurityAuditLogger');
+jest.mock('../../../../src/domain/execution/application/WorkspaceTaskMandateService.js');
+jest.mock('../../../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService');
+jest.mock('../../../../src/domain/surface/infrastructure/terminal/PtySessionApprovalService');
+jest.mock('../../../../src/domain/surface/infrastructure/terminal/PtyInputApprovalService');
+jest.mock('../../../../src/domain/surface/infrastructure/terminal/PtySessionService');
+jest.mock('../../../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService');
+jest.mock('../../../../src/domain/sessions/application/WorkspaceSessionGrantCache.js');
+jest.mock('../../../../src/domain/security/application/TrustedWorkspaceService.js');
+jest.mock('../../../../src/shared/infrastructure/storage/Database');
+jest.mock('../../../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService');
+jest.mock('../../../../src/application/services/HostPowerModeService.js');
+jest.mock('../../../../src/application/services/HostCommandPayloadCache.js');
+jest.mock('../../../../src/application/services/HostCommandRunnerService.js');
 
 describe('ZavorthControlCoreRouteService Schema Validation Tests', () => {
   let service: ZavorthControlCoreRouteService;

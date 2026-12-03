@@ -6,7 +6,7 @@ import { ProviderInvocationService } from '../../../../../src/domain/providers/a
 import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger';;
 
 // Mock Config & Store
-jest.mock('../../src/domain/providers/application/services/ProviderConfigService.js', () => {
+jest.mock('../../../../../src/domain/providers/application/services/ProviderConfigService.js', () => {
   return {
     ProviderConfigService: {
       getInstance: jest.fn().mockReturnValue({
@@ -16,7 +16,7 @@ jest.mock('../../src/domain/providers/application/services/ProviderConfigService
   };
 });
 
-jest.mock('../../src/domain/providers/application/services/ProviderSecretStore.js', () => {
+jest.mock('../../../../../src/domain/providers/application/services/ProviderSecretStore.js', () => {
   return {
     LocalEncryptedProviderSecretStore: {
       getInstance: jest.fn().mockReturnValue({

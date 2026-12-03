@@ -124,9 +124,9 @@ describe('ZavorthTenantGovernanceService', () => {
           tenantId: 'discord-public',
           governanceStatus: 'pending_onboarding',
           scopeLabel: 'guild:1489',
-          nextAction: expect.stringContaining('canais permitidos'),
+          nextAction: expect.stringContaining('allowed channels'),
           recipe: expect.objectContaining({
-            label: 'Fechar onboarding do tenant publico',
+            label: 'Close public tenant onboarding',
             actions: expect.arrayContaining([
               expect.objectContaining({
                 command: '/channels',
@@ -161,7 +161,7 @@ describe('ZavorthTenantGovernanceService', () => {
           sessionId: 'session-a',
           runtimeUserId: '1',
           sourceUserId: 'session-a',
-          operatorSummary: expect.stringContaining('Tenant pessoal'),
+          operatorSummary: expect.stringContaining('Personal tenant'),
           actions: expect.arrayContaining([
             expect.objectContaining({
               command: '/memoryplane',
@@ -169,7 +169,7 @@ describe('ZavorthTenantGovernanceService', () => {
             }),
           ]),
           recipe: expect.objectContaining({
-            label: 'Retomar tenant pessoal',
+            label: 'resume tenant pessoal',
           }),
         }),
       ]),
@@ -183,11 +183,11 @@ describe('ZavorthTenantGovernanceService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           tenantId: 'discord-public',
-          label: 'Fechar onboarding do tenant publico',
+          label: 'Close public tenant onboarding',
         }),
       ]),
     );
     expect(snapshot.narrative.headline).toContain('3 tenant(s)');
-    expect(snapshot.narrative.operatorSummary).toContain('1 pendente(s) de onboarding');
+    expect(snapshot.narrative.operatorSummary).toContain('1 pending(s) de onboarding');
   });
 });

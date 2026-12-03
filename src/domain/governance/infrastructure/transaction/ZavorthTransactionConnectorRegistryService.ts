@@ -49,6 +49,8 @@ import {
 } from './dynamic/DynamicBankCatalogRegistry.js';
 import {
   WEB_ACTION_TYPED_CONNECTOR_DEFINITION,
+} from './webActionConnectorDefinition.js';
+import {
   ZavorthWebActionConnector,
   getGlobalWebActionConnector,
 } from './ZavorthWebActionConnector.js';

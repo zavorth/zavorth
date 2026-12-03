@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 
-const PROJECT_ROOT = path.resolve(__dirname, '../..');
+const PROJECT_ROOT = path.resolve(__dirname, '../../..');
 
 const CANONICAL_AGENTS_MD = `# AGENTS.md
 
@@ -110,19 +110,19 @@ describe('Context Engine — Lazy Loading Integration', () => {
 
   describe('InfiniteMemoryCompressor config protection', () => {
     it('should have pushConfigMessage method', () => {
-      const compressorPath = path.join(PROJECT_ROOT, 'src/runtime/sessions/v2/InfiniteMemoryCompressor.ts');
+      const compressorPath = path.join(PROJECT_ROOT, 'src/domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.ts');
       const content = fs.readFileSync(compressorPath, 'utf-8');
       expect(content).toContain('pushConfigMessage');
     });
 
     it('should have isCriticalMessage method', () => {
-      const compressorPath = path.join(PROJECT_ROOT, 'src/runtime/sessions/v2/InfiniteMemoryCompressor.ts');
+      const compressorPath = path.join(PROJECT_ROOT, 'src/domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.ts');
       const content = fs.readFileSync(compressorPath, 'utf-8');
       expect(content).toContain('isCriticalMessage');
     });
 
     it('should protect [CONFIG:] messages from compression', () => {
-      const compressorPath = path.join(PROJECT_ROOT, 'src/runtime/sessions/v2/InfiniteMemoryCompressor.ts');
+      const compressorPath = path.join(PROJECT_ROOT, 'src/domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.ts');
       const content = fs.readFileSync(compressorPath, 'utf-8');
       expect(content).toContain('isCriticalMessage(msg)');
     });

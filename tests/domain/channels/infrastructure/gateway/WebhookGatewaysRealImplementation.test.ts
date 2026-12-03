@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
+import { loadChannelGatewayModules } from '../../../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { config } from '../../../../../src/shared/config/index.js';
 
 type AnyAsPartial = {
@@ -13,6 +14,10 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('WebhookGatewaysRealImplementation', () => {
   let tmpDirs: string[] = [];
+
+  beforeAll(async () => {
+    await loadChannelGatewayModules({ force: true });
+  });
 
   const createTestGateway = (channelId: string, fetchMock: unknown) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-test-${channelId}-`));

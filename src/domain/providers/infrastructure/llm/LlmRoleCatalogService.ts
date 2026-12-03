@@ -1,4 +1,4 @@
-import { config, getModelForProvider } from '../../../../shared/config/index.js';
+import { config, findModelForProvider } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 import { ProviderFactory } from '../adapters/ProviderFactory.js';
 import { defaultModelDiscoveryRegistry } from '../adapters/ProviderModelDiscoveryAdapters.js';
@@ -254,14 +254,17 @@ export class LlmRoleCatalogService {
   }
 
   private configBackedModels(): CatalogModel[] {
-    const rows: Array<[string, string, string, CatalogModel['tier']]> = [
-      ['gemini', config.geminiModel || getModelForProvider('gemini'), 'gemini', 'fast'],
-      ['gemini', config.graphResearchDeepModel || getModelForProvider('gemini', 'default'), 'gemini', 'strong'],
-      ['openai', config.openaiModel || getModelForProvider('openai'), 'gpt', 'strong'],
-      ['deepseek', config.deepseekModel || getModelForProvider('deepseek'), 'deepseek', 'balanced'],
-      ['openrouter', config.openRouterModel || getModelForProvider('openrouter'), 'openrouter', 'balanced'],
-      ['xai', config.xaiModel || getModelForProvider('xai'), 'xai', 'strong'],
-      ['aigateway', config.AIGatewayModel || getModelForProvider('aigateway'), 'aigateway', 'balanced'],
+    // Lookup-safe: providers without a configured conversational model are
+    // skipped, not fatal. `getModelForProvider` throws for them, which would
+    // make catalog construction fail for every unrelated provider.
+    const rows: Array<[string, string | null, string, CatalogModel['tier']]> = [
+      ['gemini', config.geminiModel || findModelForProvider('gemini'), 'gemini', 'fast'],
+      ['gemini', config.graphResearchDeepModel || findModelForProvider('gemini', 'default'), 'gemini', 'strong'],
+      ['openai', config.openaiModel || findModelForProvider('openai'), 'gpt', 'strong'],
+      ['deepseek', config.deepseekModel || findModelForProvider('deepseek'), 'deepseek', 'balanced'],
+      ['openrouter', config.openRouterModel || findModelForProvider('openrouter'), 'openrouter', 'balanced'],
+      ['xai', config.xaiModel || findModelForProvider('xai'), 'xai', 'strong'],
+      ['aigateway', config.AIGatewayModel || findModelForProvider('aigateway'), 'aigateway', 'balanced'],
     ];
     return rows
       .map(([provider, model, family, tier]) => [provider, String(model || '').trim(), family, tier] as const)

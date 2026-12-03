@@ -90,9 +90,8 @@ describe('extractVisionPayload (Dashboard controls - Vision In The Loop)', () =>
   });
 
   it('nao le imagens fora das raizes locais permitidas para payload visual', () => {
-    const outsideDir = path.join(path.dirname(path.dirname(path.dirname(__dirname))), 'vision-outside-test');
+    const outsideDir = fs.mkdtempSync(path.join(path.dirname(process.cwd()), '.zavorth-vision-outside-'));
     const outsidePng = path.join(outsideDir, 'capture.png');
-    fs.mkdirSync(outsideDir, { recursive: true });
     fs.writeFileSync(outsidePng, fs.readFileSync(testPng));
     try {
       expect(extractVisionPayload(`Screenshot: ${outsidePng}`)).toBeNull();

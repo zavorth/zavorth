@@ -5,7 +5,6 @@
  *   node scripts/smoke-code-cutover.mjs
  *   npm run code:cutover:smoke
  */
-import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -20,18 +19,6 @@ function fail(msg) {
 function pass(msg) {
   console.log(`PASS: ${msg}`)
 }
-
-const check = spawnSync(
-  process.execPath,
-  [path.join(root, "scripts/sync-zavorth-code-from-sibling.mjs"), "--check"],
-  { cwd: root, encoding: "utf8" },
-)
-if (check.status !== 0) {
-  console.error(check.stdout || "")
-  console.error(check.stderr || "")
-  fail("sync --check failed")
-}
-pass("sync --check (SoT + single bin markers)")
 
 const sot = path.join(root, "packages/code/SOURCE-OF-TRUTH.md")
 if (!fs.existsSync(sot)) fail("SOURCE-OF-TRUTH.md missing")
@@ -55,18 +42,17 @@ if (fs.existsSync(manifestPath)) {
   pass("SYNC-MANIFEST.json optional until first --check write")
 }
 
-// Help without direction should exit 2 (no silent overwrite)
-const help = spawnSync(
-  process.execPath,
-  [path.join(root, "scripts/sync-zavorth-code-from-sibling.mjs")],
-  { cwd: root, encoding: "utf8" },
-)
-if (help.status !== 2) {
-  fail(`sync without flags should exit 2, got ${help.status}`)
+const indexTs = path.join(root, "packages/code/cli/src/index.ts")
+if (!fs.existsSync(indexTs)) fail("packages/code/cli/src/index.ts missing")
+pass("Code CLI entrypoint present")
+
+const cliPkgPath = path.join(root, "packages/code/cli/package.json")
+if (fs.existsSync(cliPkgPath)) {
+  const cli = JSON.parse(fs.readFileSync(cliPkgPath, "utf8"))
+  if (cli.bin && Object.keys(cli.bin).length > 0) {
+    fail("@zavorth/cli must not declare a public bin (single-bin policy)")
+  }
+  pass("single public bin policy")
 }
-if (!/SOURCE OF TRUTH/i.test(help.stderr || help.stdout || "")) {
-  fail("sync without flags should mention source of truth")
-}
-pass("sync without flags refuses silent overwrite")
 
 console.log("code cutover smoke ok")

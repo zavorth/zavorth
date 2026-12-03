@@ -101,7 +101,7 @@ describe('Email Platform Plugin (Nodemailer & Imapflow)', () => {
   }
 
   it('reports configured status when credentials are present', async () => {
-    const { register } = require('../../../../src/adapters/codex/index.js');
+    const { register } = require('../../../../plugins/platform-email/index.js');
     const ctx = createMockContext();
 
     register(ctx);
@@ -115,7 +115,7 @@ describe('Email Platform Plugin (Nodemailer & Imapflow)', () => {
   });
 
   it('sends email with text, html and attachments via nodemailer', async () => {
-    const { register } = require('../../../../src/adapters/codex/index.js');
+    const { register } = require('../../../../plugins/platform-email/index.js');
     const ctx = createMockContext();
 
     register(ctx);
@@ -160,7 +160,7 @@ describe('Email Platform Plugin (Nodemailer & Imapflow)', () => {
   });
 
   it('fetches unread emails, parses attachments, and marks as seen via imapflow', async () => {
-    const { register } = require('../../../../src/adapters/codex/index.js');
+    const { register } = require('../../../../plugins/platform-email/index.js');
     const ctx = createMockContext();
 
     const mockLockRelease = jest.fn();

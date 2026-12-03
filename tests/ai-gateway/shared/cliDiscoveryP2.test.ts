@@ -14,6 +14,21 @@ import {
 } from '../../../src/ai-gateway/shared/services/cli-runtime/cliDiscoveryOrchestrator.js';
 import type { DiscoveryEvidence } from '../../../src/ai-gateway/shared/services/cli-runtime/cliDiscoverySources.js';
 
+const isWindows = process.platform === 'win32';
+
+function writePlatformScript(fileBase: string, windowsLines: string[], posixLines: string[]): void {
+  if (isWindows) {
+    fs.writeFileSync(`${fileBase}.cmd`, `@echo off\r\n${windowsLines.join('\r\n')}\r\n`, 'utf8');
+    return;
+  }
+  fs.writeFileSync(fileBase, `#!/bin/sh\n${posixLines.join('\n')}\n`, 'utf8');
+  fs.chmodSync(fileBase, 0o755);
+}
+
+function writePlatformBinary(dir: string, name: string): void {
+  writePlatformScript(path.join(dir, name), [`echo ${name}`], [`echo ${name}`]);
+}
+
 describe('P2 deterministic name-variant expansion', () => {
   it('expands a base name with generic suffixes', () => {
     const variants = expandNameVariants('aider');
@@ -175,19 +190,29 @@ describe('P2 hermetic manager fixtures (no real managers required)', () => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-p2-pkg-'));
     binDir = path.join(root, 'shims');
     fs.mkdirSync(binDir, { recursive: true });
-    // Fake package managers first on PATH so `where` resolves them hermetically.
-    fs.writeFileSync(path.join(binDir, 'npm.cmd'), '@echo off\r\necho {"dependencies":{"p2-npm-tool":{"version":"1.2.3"}}}\r\n', 'utf8');
-    fs.writeFileSync(path.join(binDir, 'cargo.cmd'), '@echo off\r\necho p2-cargo-tool v0.4.0:\r\necho     p2-cargo-tool\r\n', 'utf8');
+    // Fake package managers first on PATH so the host resolves them hermetically.
+    writePlatformScript(
+      path.join(binDir, 'npm'),
+      ['echo {"dependencies":{"p2-npm-tool":{"version":"1.2.3"}}}'],
+      ['echo \'{"dependencies":{"p2-npm-tool":{"version":"1.2.3"}}}\''],
+    );
+    writePlatformScript(
+      path.join(binDir, 'cargo'),
+      ['echo p2-cargo-tool v0.4.0:', 'echo     p2-cargo-tool'],
+      ['echo \'p2-cargo-tool v0.4.0:\'', 'echo \'    p2-cargo-tool\''],
+    );
     const npmRoot = path.join(root, 'npmroot');
     fs.mkdirSync(path.join(npmRoot, 'node_modules', 'p2-npm-tool'), { recursive: true });
     fs.writeFileSync(path.join(npmRoot, 'node_modules', 'p2-npm-tool', 'package.json'), '{"name":"p2-npm-tool"}', 'utf8');
-    fs.writeFileSync(path.join(npmRoot, 'p2-npm-tool.cmd'), '@echo off\r\necho p2-npm-tool\r\n', 'utf8');
+    const npmBinDir = isWindows ? npmRoot : path.join(npmRoot, 'bin');
+    fs.mkdirSync(npmBinDir, { recursive: true });
+    writePlatformBinary(npmBinDir, 'p2-npm-tool');
     const cargoHome = path.join(root, 'cargo');
     fs.mkdirSync(path.join(cargoHome, 'bin'), { recursive: true });
-    fs.writeFileSync(path.join(cargoHome, 'bin', 'p2-cargo-tool.cmd'), '@echo off\r\necho p2-cargo-tool\r\n', 'utf8');
+    writePlatformBinary(path.join(cargoHome, 'bin'), 'p2-cargo-tool');
     const gopath = path.join(root, 'gopath');
     fs.mkdirSync(path.join(gopath, 'bin'), { recursive: true });
-    fs.writeFileSync(path.join(gopath, 'bin', 'p2gotool.cmd'), '@echo off\r\necho p2gotool\r\n', 'utf8');
+    writePlatformBinary(path.join(gopath, 'bin'), 'p2gotool');
     fixtureEnv = {
       ...(process.env as Record<string, string | undefined>),
       PATH: `${binDir}${path.delimiter}${process.env.PATH || ''}`,

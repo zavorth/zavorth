@@ -74,7 +74,6 @@ describe('WebAppGatewayControlService', () => {
       chatId: 'web:session-web-1',
       userId: 'telegram-admin',
       platform: 'web',
-      workspaceHint: null,
     }));
     expect(result).toEqual(expect.objectContaining({
       ok: true,

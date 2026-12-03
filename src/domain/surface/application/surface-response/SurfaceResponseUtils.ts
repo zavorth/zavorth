@@ -162,7 +162,12 @@ export function renderSurfaceBlock(block: SurfaceBlock): string[] {
     }
     case 'image': {
       const alt = compactSurfaceLine(block.alt || block.title || 'Image');
-      return [`[image] ${alt}: ${block.url}`];
+      // Inline data URIs would blow up every plain-text projection and
+      // truncate the share URL/actions that follow. The image itself travels
+      // as an attachment, so the text form only marks its presence.
+      const isInlinePayload = /^data:/i.test(String(block.url ?? '').trim());
+      const target = isInlinePayload ? '[embedded image]' : block.url;
+      return [`[image] ${alt}: ${target}`];
     }
     case 'form': {
       const header = `[form] ${compactSurfaceLine(block.title || 'Interactive Form')}`;

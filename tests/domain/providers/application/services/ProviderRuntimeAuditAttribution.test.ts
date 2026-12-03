@@ -4,9 +4,9 @@ import { ProviderRuntimeRouter } from '../../../../../src/domain/providers/appli
 import { ProviderRuntimeClientFactory } from '../../../../../src/domain/providers/application/services/ProviderRuntimeClientFactory';
 import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger';;
 
-jest.mock('../../src/domain/providers/application/services/ProviderRuntimeRouter');
-jest.mock('../../src/domain/providers/application/services/ProviderRuntimeClientFactory');
-jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
+jest.mock('../../../../../src/domain/providers/application/services/ProviderRuntimeRouter');
+jest.mock('../../../../../src/domain/providers/application/services/ProviderRuntimeClientFactory');
+jest.mock('../../../../../src/domain/security/application/services/SecurityAuditLogger');
 
 describe('ProviderRuntimeAuditAttribution', () => {
   let service: ProviderInvocationService;

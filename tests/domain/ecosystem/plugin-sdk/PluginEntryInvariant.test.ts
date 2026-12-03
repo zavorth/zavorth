@@ -22,7 +22,10 @@ function walkTsFiles(dir: string, out: string[] = []): string[] {
 
 describe('Plugin-OS single entry point invariant (F4-3a)', () => {
   it('declares exactly one canonical manifest contract and one validator class', () => {
-    const srcRoot = path.resolve('src');
+    // Anchor at the repository root from this file instead of process.cwd():
+    // other suites may chdir without restoring the working directory.
+    const repoRoot = path.resolve(__dirname, '../../../..');
+    const srcRoot = path.join(repoRoot, 'src');
     const files = walkTsFiles(srcRoot);
 
     const validatorDeclarations: string[] = [];
@@ -38,8 +41,9 @@ describe('Plugin-OS single entry point invariant (F4-3a)', () => {
   });
 
   it('validates dynamic package loads through the canonical contract (installer wiring)', () => {
+    const repoRoot = path.resolve(__dirname, '../../../..');
     const installer = fs.readFileSync(
-      path.resolve('src', 'services', 'plugins', 'PluginInstallService.ts'),
+      path.join(repoRoot, 'src', 'domain', 'ecosystem', 'plugins', 'PluginInstallService.ts'),
       'utf8',
     );
     expect(installer).toContain('PluginManifestValidator');
@@ -47,7 +51,14 @@ describe('Plugin-OS single entry point invariant (F4-3a)', () => {
   });
 
   it('keeps the canonical contract re-exported through the plugin-sdk facade', () => {
-    const facade = fs.readFileSync(path.resolve('src', 'plugin-sdk', 'manifest.ts'), 'utf8');
-    expect(facade).toContain("export * from '../../../../src/domain/ecosystem/plugin-sdk/manifest.js'");
+    // The top-level `src/plugin-sdk` facade was retired; the SDK barrel under
+    // the ecosystem domain is now the single surface that re-exports it.
+    const repoRoot = path.resolve(__dirname, '../../../..');
+    const facade = fs.readFileSync(
+      path.join(repoRoot, 'src', 'domain', 'ecosystem', 'plugin-sdk', 'index.ts'),
+      'utf8',
+    );
+    expect(facade).toContain('PluginManifestValidator');
+    expect(facade).toContain("from './manifest.js'");
   });
 });

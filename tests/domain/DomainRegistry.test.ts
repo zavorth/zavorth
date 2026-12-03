@@ -267,7 +267,7 @@ describe('DomainRegistry', () => {
 
     await registry.initializeAll();
 
-    const after = registry.buildSnapshot();
+    const after = await registry.buildSnapshot();
     expect(after.summary).toEqual(
       expect.objectContaining({
         total: 12,

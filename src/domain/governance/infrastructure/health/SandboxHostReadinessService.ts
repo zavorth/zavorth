@@ -129,6 +129,7 @@ export class SandboxHostReadinessService {
     const tiers = [
       this.inspectLocalJail(),
       this.inspectContainerEngine(),
+      this.inspectGvisor(),
       this.inspectFirecracker(),
     ];
 
@@ -319,21 +320,71 @@ export class SandboxHostReadinessService {
     };
   }
 
+  /**
+   * gVisor is a Docker runtime (runsc), not a separate CRM engine. The tier is
+   * ready only when the Docker engine can execute AND the configured runtime is
+   * runsc; the read never starts a container to prove it.
+   */
+  private inspectGvisor(): SandboxHostTierReadiness {
+    const dockerEngine = this.crm?.listEnginesSync().find((engine) => engine.name === 'docker');
+    const dockerReady = dockerEngine?.capabilities.exec === true;
+    const configuredRuntime = String(this.config.dockerSandboxRuntime || '').trim().toLowerCase();
+    const runtimeConfigured = configuredRuntime === 'runsc';
+    const ready = runtimeConfigured && dockerReady;
+    const status: SandboxHostTierStatus = ready ? 'ready' : runtimeConfigured ? 'degraded' : 'disabled';
+
+    return {
+      id: 'gvisor',
+      label: 'gVisor (runsc) sandbox',
+      status,
+      canRun: ready,
+      strongBoundary: true,
+      startsOnRead: false,
+      platform: this.platform,
+      reasons: [
+        runtimeConfigured
+          ? 'Docker is configured with the runsc (gVisor) runtime.'
+          : 'Docker sandbox runtime is not configured as runsc.',
+        dockerReady
+          ? 'Docker engine is available via CRM.'
+          : 'Docker engine is not available via CRM.',
+      ],
+      checks: [
+        this.check(
+          'gvisor:runtime-config',
+          'Docker runtime',
+          runtimeConfigured ? 'pass' : 'skip',
+          runtimeConfigured
+            ? 'Docker is configured with the runsc runtime.'
+            : 'Docker sandbox runtime is not configured as runsc.',
+        ),
+        this.check(
+          'gvisor:engine',
+          'Docker engine',
+          dockerReady ? 'pass' : 'fail',
+          dockerReady ? 'Docker engine available via CRM.' : 'Docker engine not available via CRM.',
+        ),
+      ],
+    };
+  }
+
   private inspectFirecracker(): SandboxHostTierReadiness {
     const firecrackerEngine = this.crm?.listEnginesSync().find((e) => e.name === 'firecracker');
     const available = firecrackerEngine?.capabilities.exec === true;
     const status = firecrackerEngine ? {
       canRun: available,
+      registered: true,
       detail: available ? 'Firecracker engine available via CRM.' : 'Firecracker engine not available.',
       firecrackerReachable: available,
     } : {
       canRun: false,
+      registered: false,
       detail: 'Firecracker engine not registered in CRM.',
       firecrackerReachable: false,
     };
 
     const checks = this.buildFirecrackerChecks(status);
-    const tierStatus = status.canRun ? 'ready' : 'degraded';
+    const tierStatus = this.mapFirecrackerTierStatus(status, checks);
     const canRun = status.canRun && tierStatus === 'ready';
     const reasons = [status.detail];
 
@@ -357,7 +408,7 @@ export class SandboxHostReadinessService {
     };
   }
 
-  private buildFirecrackerChecks(status: { canRun: boolean; detail: string; firecrackerReachable?: boolean }): SandboxHostCheck[] {
+  private buildFirecrackerChecks(status: { canRun: boolean; detail: string; registered?: boolean; firecrackerReachable?: boolean }): SandboxHostCheck[] {
     if (this.platform === 'win32') {
       return [
         this.check(
@@ -396,8 +447,8 @@ export class SandboxHostReadinessService {
       this.check(
         'firecracker:enabled',
         'Firecracker config',
-        'pass',
-        'Firecracker engine registered in CRM.',
+        status.registered ? 'pass' : 'fail',
+        status.registered ? 'Firecracker engine registered in CRM.' : 'Firecracker engine not registered in CRM.',
       ),
       this.check(
         'firecracker:kvm-node',

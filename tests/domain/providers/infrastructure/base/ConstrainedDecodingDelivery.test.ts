@@ -7,7 +7,7 @@ import { OpenAICompatibleAdapter } from '../../../../../src/domain/providers/inf
 import type { AdapterConfig } from '../../../../../src/domain/providers/infrastructure/protocols/ProtocolAdapter.js';
 import type { ToolDefinition } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
-jest.mock('../../../../src/domain/security/SanitizedProviderFetch.js', () => ({
+jest.mock('../../../../../src/domain/security/SanitizedProviderFetch.js', () => ({
   sanitizedProviderFetch: jest.fn(),
 }));
 

@@ -22,8 +22,15 @@ export class ChannelGatewayFactory {
   /** Construct one gateway by channel id through the unified plugin registry. */
   static createGateway(channelId: string, options?: Partial<WebhookGatewayOptions>): WebhookGateway | null {
     const normalized = normalizeChannelId(channelId);
-    const registration = getChannelPluginRegistry().resolveChannelPlugin(normalized);
+    const registry = getChannelPluginRegistry();
+    const registration = registry.resolveChannelPlugin(normalized);
     if (!registration) {
+      return null;
+    }
+    // Fail-closed: when the declarative catalog explicitly disables a plugin,
+    // it must not serve a gateway. Absence of a catalog entry is the
+    // pre-catalog/auto-discovery state and keeps the legacy behavior.
+    if (registry.hasChannelPluginCatalogEntry(normalized) && !registration.enabled) {
       return null;
     }
     const baseOptions = ChannelGatewayFactory.buildBaseOptions(options);

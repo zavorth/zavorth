@@ -46,39 +46,47 @@ describe('ZavorthChannelPairingService', () => {
     expect(service.isUserPaired('telegram', 'user123')).toBe(true);
   });
 
-  it('middleware intercepts unpaired remote channels', async () => {
+  it('exposes pairing state for unpaired remote channels without handling free text', async () => {
     const middleware = new ZavorthChannelMessageMiddleware();
-    
-    // First: Unpaired user message blocked
+
+    // First: an unpaired remote user is never treated as the operator. Free
+    // text is still delegated to the agent, which owns the turn and policy.
     const blockResult = await middleware.processIncoming({
       text: 'hello',
       channelId: 'telegram',
       userId: 'unpaired_user',
     });
-    expect(blockResult.handled).toBe(true);
-    expect(blockResult.action).toBe('pairing_required');
-    expect(blockResult.response?.text).toContain('Access Denied');
+    expect(blockResult.handled).toBe(false);
+    expect(blockResult.action).toBe('agent_first');
+    expect(blockResult.securityContext).toEqual({
+      isPaired: false,
+      isOperator: false,
+    });
 
-    // Second: Active code generated
+    // Second: Active code generated.
     const activeCode = service.generateCode();
 
-    // Third: Send active code to pair
+    // Third: Sending the active code pairs the user; the middleware still
+    // delegates the turn, but the pairing state flips on the next message.
     const pairResult = await middleware.processIncoming({
       text: activeCode,
       channelId: 'telegram',
       userId: 'unpaired_user',
     });
-    expect(pairResult.handled).toBe(true);
-    expect(pairResult.action).toBe('pairing_success');
-    expect(pairResult.response?.text).toContain('paired successfully');
+    expect(pairResult.handled).toBe(false);
+    expect(pairResult.action).toBe('agent_first');
+    expect(service.isUserPaired('telegram', 'unpaired_user')).toBe(true);
 
-    // Fourth: Subsequent messages are not handled by pairing (delegated to commandless router)
+    // Fourth: Subsequent messages carry the paired/operator security context.
     const normalResult = await middleware.processIncoming({
       text: 'hello',
       channelId: 'telegram',
       userId: 'unpaired_user',
     });
-    expect(normalResult.action).not.toBe('pairing_required');
-    expect(normalResult.action).not.toBe('pairing_success');
+    expect(normalResult.action).toBe('agent_first');
+    expect(normalResult.securityContext).toEqual({
+      isPaired: true,
+      isOperator: true,
+    });
   });
 });

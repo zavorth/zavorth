@@ -62,7 +62,7 @@ describe('UiExtensionPersistenceCompiler', () => {
     expect(retrieved?.componentCode).toContain('Live Dynamic UI');
   });
 
-  it('is discovered by SystemIntrospectionService under category ui_extension', () => {
+  it('is discovered by SystemIntrospectionService under category ui_extension', async () => {
     const descriptor: UiExtensionDescriptor = {
       id: 'dashboard-widget-audit',
       slot: 'dashboard.widget',
@@ -74,7 +74,7 @@ describe('UiExtensionPersistenceCompiler', () => {
     registry.register(descriptor);
 
     const introspection = new SystemIntrospectionService();
-    const resources = introspection.collectAllResources();
+    const resources = await introspection.collectAllResources();
     const found = resources.find((r) => r.id === 'ui_ext:dashboard-widget-audit');
 
     expect(found).toBeDefined();

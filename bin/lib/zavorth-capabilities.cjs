@@ -2703,13 +2703,40 @@ async function runNativeSetupInteractive(kind, opts) {
  * @param {string[]} rest
  * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv }} [opts]
  */
+/**
+ * Best-effort non-secret repo template for interactive setup delegation.
+ * The delegated TS command writes the user-local template only; the
+ * documented data/setup.env.example artifact is still produced here.
+ * @param {string} projectRoot
+ * @param {NodeJS.ProcessEnv} env
+ */
+async function writeSetupRepoEnvTemplate(projectRoot, env) {
+  try {
+    const providers = await collectProvidersSnapshot({ projectRoot, env });
+    const missing = (providers.providers || []).filter((p) => !p.configured && p.id !== 'local');
+    writeSetupEnvTemplate(
+      projectRoot,
+      missing.length ? missing : PROVIDER_CATALOG.filter((p) => p.id !== 'local'),
+    );
+  } catch {
+    // Non-secret template is documentation; setup itself already succeeded.
+  }
+}
+
 async function runNativeSetup(kind, rest, opts) {
+  const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
+  const env = (opts && opts.env) || process.env;
+  const args = Array.isArray(rest) ? rest : [];
+  const pos = args.filter((a) => a && !String(a).startsWith('-')).map((a) => String(a).toLowerCase());
+  const sub = pos[0] || 'status';
+  const shouldWriteTemplate = sub === 'interactive' || sub === 'wizard' || sub === 'guide';
+
   try {
     const { runZavorthSetupCommand } = require('../../dist/src/presentation/cli/setup/ZavorthSetupCommand.js');
-    return await runZavorthSetupCommand(rest);
+    const code = await runZavorthSetupCommand(rest);
+    if (code === 0 && shouldWriteTemplate) await writeSetupRepoEnvTemplate(projectRoot, env);
+    return code;
   } catch {
-    const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
-    const env = (opts && opts.env) || process.env;
     const tsxCli = path.join(projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
     const tsEntry = path.join(projectRoot, 'src', 'presentation', 'cli', 'setup', 'ZavorthSetupCommand.ts');
     if (fs.existsSync(tsxCli) && fs.existsSync(tsEntry)) {
@@ -2719,16 +2746,13 @@ async function runNativeSetup(kind, rest, opts) {
         env,
         stdio: 'inherit',
       });
-      return result.status === null ? 1 : result.status;
+      const code = result.status === null ? 1 : result.status;
+      if (code === 0 && shouldWriteTemplate) await writeSetupRepoEnvTemplate(projectRoot, env);
+      return code;
     }
   }
-  const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
-  const env = (opts && opts.env) || process.env;
   const health = await collectHealthSnapshot({ projectRoot, env });
   const providers = await collectProvidersSnapshot({ projectRoot, env });
-  const args = Array.isArray(rest) ? rest : [];
-  const pos = args.filter((a) => a && !String(a).startsWith('-')).map((a) => String(a).toLowerCase());
-  const sub = pos[0] || 'status';
 
   if (sub === 'help') {
     process.stdout.write(

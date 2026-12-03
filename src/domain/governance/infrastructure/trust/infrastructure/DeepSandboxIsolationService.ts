@@ -108,7 +108,7 @@ export class DeepSandboxIsolationService {
       return {
         requestedTier: 'microvm',
         posture: snapshot.posture,
-        reason: 'Aggressive opt-in active and microVM engine operational; promoting execution to kernel isolation.',
+        reason: 'Aggressive opt-in active and Firecracker microVM engine operational; promoting execution to kernel isolation.',
         policyTier,
       };
     }
@@ -202,9 +202,11 @@ export class DeepSandboxIsolationService {
       return 'Firecracker operational; the host supports deep isolation in microVM for aggressive tracks.';
     }
     if (posture === 'container-runc') {
+      const dockerEngine = engines.find((e) => e.name === 'docker');
+      const engineLabel = dockerEngine ? 'Docker' : 'A container engine';
       return aggressiveOptIn
-        ? 'Aggressive opt-in active with container isolated.'
-        : 'Container engine reachable for supervised container executions.';
+        ? `Aggressive opt-in active; ${engineLabel} isolates execution.`
+        : `${engineLabel} is reachable for supervised container executions.`;
     }
     if (posture === 'wasm-only') {
       return 'Wasm engine available for controlled modules.';

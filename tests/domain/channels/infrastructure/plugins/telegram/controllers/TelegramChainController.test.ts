@@ -4,6 +4,7 @@ import path from 'path';
 import { config } from '../../../../../../../src/shared/config/index';
 import { Database } from '../../../../../../../src/shared/infrastructure/storage/Database';
 import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService';
+import { memoryScopeProvider } from '../../../../../../../src/domain/memory/application/scope/MemoryScopeProvider.js';
 import { SnippetService } from '../../../../../../../src/application/services/SnippetService.js';
 import { ChannelCommandParser } from '../../../../../../../src/domain/channels/application/commands/ChannelCommandParser';
 import { TelegramChainController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramChainController';
@@ -48,7 +49,10 @@ describe('TelegramChainController', () => {
   it('supports aliases, memory and snippet placeholders across chain steps', async () => {
     const memory = new MemoryService();
     const snippets = new SnippetService();
-    await memory.remember('42', 'workspace_preferido', 'C:/workspace/zavorth', 'workspace');
+    // Writes are scoped by contract; the chain reads through the same runtime
+    // scope provider, so the fixture stores the fact in that scope.
+    const [scopeId] = await memoryScopeProvider().recallScopeIds();
+    await memory.remember('42', 'workspace_preferido', 'C:/workspace/zavorth', 'workspace', { scopeId });
     await snippets.save('42', 'saudacao', 'ola mundo');
 
     const controller = createController();

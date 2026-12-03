@@ -15,6 +15,7 @@ export type MemoryArtifactSourceFileKey =
   | 'memoryService'
   | 'memoryVectorStore'
   | 'memoryWikiService'
+  | 'gitMarkdownWikiService'
   | 'memoryPlane'
   | 'workspaceMemory'
   | 'sessionReplay'
@@ -41,20 +42,21 @@ export type MemoryArtifactSpec = {
 };
 
 export const SOURCE_FILE_NAMES: Record<MemoryArtifactSourceFileKey, string> = {
-  artifactContract: 'src/contracts/ArtifactContract.ts',
-  artifactPipeline: 'src/services/ArtifactPipelineService.ts',
-  artifactMemory: 'src/runtime/agent/ArtifactMemoryService.ts',
-  memoryWithReceipts: 'src/runtime/agent/MemoryWithReceiptsService.ts',
-  runArtifactReplay: 'src/runtime/agent/RunArtifactReceiptReplayService.ts',
-  hybridMemoryContract: 'src/contracts/HybridMemoryContract.ts',
-  hybridMemoryService: 'src/services/HybridMemoryService.ts',
-  memoryService: 'src/services/MemoryService.ts',
-  memoryVectorStore: 'src/storage/MemoryVectorStore.ts',
-  memoryWikiService: 'src/services/MemoryWikiService.ts',
-  memoryPlane: 'src/services/ZavorthMemoryPlaneService.ts',
-  workspaceMemory: 'src/runtime/context/WorkspaceOperationalMemoryService.ts',
-  sessionReplay: 'src/services/SessionReplayService.ts',
-  gatewaySession: 'src/services/GatewaySessionService.ts',
+  artifactContract: 'src/contracts/core/ArtifactContract.ts',
+  artifactPipeline: 'src/domain/workspace/application/ArtifactPipelineService.ts',
+  artifactMemory: 'src/domain/execution/infrastructure/agent/ArtifactMemoryService.ts',
+  memoryWithReceipts: 'src/domain/execution/infrastructure/agent/MemoryWithReceiptsService.ts',
+  runArtifactReplay: 'src/domain/execution/infrastructure/agent/RunArtifactReceiptReplayService.ts',
+  hybridMemoryContract: 'src/contracts/memory/HybridMemoryContract.ts',
+  hybridMemoryService: 'src/domain/memory/application/HybridMemoryService.ts',
+  memoryService: 'src/domain/memory/infrastructure/persistence/MemoryService.ts',
+  memoryVectorStore: 'src/shared/infrastructure/storage/MemoryVectorStore.ts',
+  memoryWikiService: 'src/domain/memory/application/MemoryWikiService.ts',
+  gitMarkdownWikiService: 'src/domain/memory/application/GitMarkdownWikiService.ts',
+  memoryPlane: 'src/domain/memory/application/ZavorthMemoryPlaneService.ts',
+  workspaceMemory: 'src/domain/memory/application/services/WorkspaceOperationalMemoryService.ts',
+  sessionReplay: 'src/domain/surface/application/services/session/SessionReplayService.ts',
+  gatewaySession: 'src/domain/surface/infrastructure/session/GatewaySessionService.ts',
   settingsExport: 'src/ai-gateway/app/api/settings/export-json/route.ts',
   settingsImport: 'src/ai-gateway/app/api/settings/import-json/route.ts',
 };
@@ -305,10 +307,10 @@ export const SPECS: MemoryArtifactSpec[] = [
     primitiveId: 'memory.wiki',
     summary: 'Wiki/knowledge memory is a Zavorth-native page/search runtime with receipts and artifact-linked source references.',
     targetFiles: {
-      contract: 'src/contracts/HybridMemoryContract.ts',
-      service: 'src/services/MemoryWikiService.ts',
+      contract: 'src/contracts/memory/HybridMemoryContract.ts',
+      service: 'src/domain/memory/application/MemoryWikiService.ts',
       storage: 'memory wiki page store',
-      surface: 'memory wiki service',
+      surface: 'src/domain/memory/application/GitMarkdownWikiService.ts',
       policy: 'src/domain/security',
     },
     markers: [
@@ -318,7 +320,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       { file: 'memoryWikiService', marker: 'MemoryWikiService' },
       { file: 'memoryWikiService', marker: 'upsertPage' },
       { file: 'memoryWikiService', marker: 'searchPages' },
-      { file: 'memoryWikiService', marker: 'receiptId' },
+      { file: 'gitMarkdownWikiService', marker: 'receiptId' },
     ],
     backendReadyWhenAllPresent: true,
   },

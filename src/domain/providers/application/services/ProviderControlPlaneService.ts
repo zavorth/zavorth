@@ -9,6 +9,7 @@ import {
   readProviderRuntimeModel,
   type ProviderRuntimeConfigPort,
 } from '../../domain/ports/ProviderRuntimeConfigPort.js';
+import { providerCatalogRegistry } from '../../catalog/ProviderCatalogRegistry.js';
 import { ProviderModelRequiredError } from '../../../../shared/config/sections/modelsConfig.js';
 import {
   readProviderControlPlaneOps,
@@ -308,8 +309,24 @@ export class ProviderControlPlaneService {
     };
     const fromConfig = String(configModels[provider] || '').trim();
     if (fromConfig) return fromConfig;
-    const fromEngine = readProviderRuntimeModel(provider).trim();
-    return fromEngine || null;
+    // Registered providers (including ephemeral custom ones declared in
+    // config) carry their default model in the catalog. This keeps the
+    // provider ladder universal instead of special-casing known vendors.
+    const registered = providerCatalogRegistry.get(provider);
+    const fromCatalog = String(registered?.defaultModel || '').trim();
+    if (fromCatalog) return fromCatalog;
+    // The method contract is `string | null`: an undeclared model is a
+    // reported absence, not a thrown error. Callers that require a model
+    // (dispatch paths) validate it themselves and fail closed there.
+    try {
+      const fromEngine = readProviderRuntimeModel(provider).trim();
+      return fromEngine || null;
+    } catch (error: unknown) {
+      if (error instanceof ProviderModelRequiredError) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   public resolveSelection(rawTarget: string): ProviderControlPlaneSelection | null {

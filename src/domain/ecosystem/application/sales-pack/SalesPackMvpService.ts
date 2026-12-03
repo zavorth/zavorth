@@ -23,7 +23,10 @@ import {
 } from './SalesPackProfilePolicyService.js';
 import { SalesPackScopedMemoryService } from './SalesPackScopedMemoryService.js';
 import type { ISalesIntelligenceEngine } from '../../../../contracts/core/ISalesIntelligenceEngine.js';
-import { ConservativeSalesIntelligenceFallback } from './ConservativeSalesIntelligenceFallback.js';
+import {
+  classifySalesIntentText,
+  ConservativeSalesIntelligenceFallback,
+} from './ConservativeSalesIntelligenceFallback.js';
 
 type SalesPackMvpRuntime = {
   mode?: SalesPackMode;
@@ -769,11 +772,7 @@ function buildDefaultChannelAccount(mode: SalesPackMode, platform: SalesChannelP
 }
 
 function classifyIntent(text: string): SalesIntent {
-  const trimmed = text.trim().toLowerCase();
-  if (/^(hi|hello|hey|good\s+(morning|afternoon|evening))\b/i.test(trimmed)) {
-    return 'greeting';
-  }
-  return 'unknown';
+  return classifySalesIntentText(text);
 }
 
 function resolveObjection(intent: SalesIntent, _text: string): SalesObjection {

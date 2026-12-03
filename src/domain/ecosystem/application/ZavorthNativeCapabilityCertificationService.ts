@@ -106,13 +106,13 @@ const FEATURES: FeatureSpec[] = [
     title: 'Goal loop with background continuation worker',
     baselineFiles: ['baseline_cli/goals.py', 'cli.py', 'tests/baseline_cli/test_goals.py'],
     zavorthFiles: [
-      'src/services/GoalPlaneService.ts',
-      'src/services/GoalLoopService.ts',
-      'src/services/GoalLoopWorkerService.ts',
-      'src/services/GoalLoopDaemonService.ts',
-      'src/services/GoalLoopStatusProjectionService.ts',
-      'tests/services/GoalLoopDaemonService.test.ts',
-      'tests/services/GoalLoopWorkerService.test.ts',
+      'src/domain/execution/application/services/GoalPlaneService.ts',
+      'src/domain/execution/application/services/GoalLoopService.ts',
+      'src/domain/execution/application/services/GoalLoopWorkerService.ts',
+      'src/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.ts',
+      'src/domain/execution/application/GoalLoopStatusProjectionService.ts',
+      'tests/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.test.ts',
+      'tests/domain/execution/application/services/GoalLoopWorkerService.test.ts',
     ],
     notes: [
       'Persistent goals can queue continuation work without silent execution.',
@@ -124,10 +124,10 @@ const FEATURES: FeatureSpec[] = [
     title: 'Operational StateDB and session recall',
     baselineFiles: ['baseline_state.py', 'tools/session_search_tool.py', 'tests/tools/test_session_search.py'],
     zavorthFiles: [
-      'src/services/ZavorthOperationalStateDbService.ts',
-      'src/services/ZavorthSessionRecallService.ts',
-      'src/services/SessionContinuumService.ts',
-      'tests/services/ZavorthOperationalStateDbService.test.ts',
+      'src/domain/execution/application/services/ZavorthOperationalStateDbService.ts',
+      'src/domain/sessions/application/ZavorthSessionRecallService.ts',
+      'src/domain/sessions/application/SessionContinuumService.ts',
+      'tests/domain/execution/application/services/ZavorthOperationalStateDbService.test.ts',
       'tests/runtime/sessions/SessionContinuumService.test.ts',
     ],
     notes: [
@@ -141,9 +141,9 @@ const FEATURES: FeatureSpec[] = [
     title: 'TaskBoard/Kanban over Task Plane',
     baselineFiles: ['baseline_cli/kanban_db.py', 'baseline_cli/kanban.py', 'tools/kanban_tools.py'],
     zavorthFiles: [
-      'src/services/TaskPlaneService.ts',
-      'src/services/TaskBoardPlaneService.ts',
-      'tests/services/ZavorthDailyOpsPlane.test.ts',
+      'src/domain/execution/application/services/TaskPlaneService.ts',
+      'src/domain/execution/application/TaskBoardPlaneService.ts',
+      'tests/domain/execution/application/services/ZavorthDailyOpsPlane.test.ts',
     ],
     notes: [
       'Boards are backed by the Task Plane and can decompose/triage work without bypassing approvals.',
@@ -154,13 +154,13 @@ const FEATURES: FeatureSpec[] = [
     title: 'MCP and installable skills catalog',
     baselineFiles: ['tools/mcp_tool.py', 'baseline_cli/mcp_catalog.py', 'tools/skills_hub.py', 'optional-skills'],
     zavorthFiles: [
-      'src/services/McpCapabilityControlPlaneService.ts',
-      'src/services/SkillLibraryPresentationService.ts',
-      'src/services/SkillInstallPlanPresentationService.ts',
+      'src/domain/ecosystem/application/McpCapabilityControlPlaneService.ts',
+      'src/domain/surface/application/SkillLibraryPresentationService.ts',
+      'src/domain/surface/application/SkillInstallPlanPresentationService.ts',
       'src/domain/ecosystem/skills/UniversalSkillIntakeService.ts',
-      'src/services/ZavorthHubControlPlaneService.ts',
-      'tests/services/McpCapabilityControlPlaneService.test.ts',
-      'tests/skills/UniversalSkillIntakeService.test.ts',
+      'src/application/services/ZavorthHubControlPlaneService.ts',
+      'tests/domain/ecosystem/application/McpCapabilityControlPlaneService.test.ts',
+      'tests/domain/ecosystem/skills/UniversalSkillIntakeService.test.ts',
     ],
     notes: [
       'MCP and skills are exposed through governed control planes and install plans.',
@@ -172,9 +172,9 @@ const FEATURES: FeatureSpec[] = [
     title: 'xAI resolver, doctor and native search',
     baselineFiles: ['tools/x_search_tool.py', 'tools/xai_http.py', 'baseline_cli/proxy/adapters/xai.py', 'agent/google_oauth.py'],
     zavorthFiles: [
-      'src/services/ZavorthXaiRuntimeService.ts',
+      'src/domain/infrastructure/application/ZavorthXaiRuntimeService.ts',
       'tests/cli/ZavorthDailyOpsCommand.test.ts',
-      'src/presentation/cli//ZavorthCliLiveNamespaces.ts',
+      'src/presentation/cli/ZavorthCliLiveNamespaces.ts',
     ],
     credentialGated: true,
     notes: [
@@ -188,9 +188,9 @@ const FEATURES: FeatureSpec[] = [
     baselineFiles: ['agent/skill_commands.py', 'tools/skills_guard.py', 'tests/baseline_cli/test_goals.py'],
     zavorthFiles: [
       'src/domain/ecosystem/skills/SkillCuratorPlaneService.ts',
-      'src/services/ZavorthSkillCuratorLiveLoopService.ts',
-      'tests/services/SkillCuratorPlaneService.test.ts',
-      'tests/services/ZavorthSkillCuratorLiveLoopService.test.ts',
+      'src/domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.ts',
+      'tests/domain/ecosystem/skills/SkillCuratorPlaneService.test.ts',
+      'tests/domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.test.ts',
     ],
     notes: [
       'Curator can dry-run, pause/resume, review proposals and keep apply behind approval/receipt.',
@@ -201,8 +201,8 @@ const FEATURES: FeatureSpec[] = [
     title: 'Daily ops commands with one governed action surface',
     baselineFiles: ['cli.py', 'tui_gateway', 'ui-tui'],
     zavorthFiles: [
-      'src/presentation/cli//ZavorthCliLiveNamespaces.ts',
-      'src/runtime/actions/ZavorthActionCatalog.ts',
+      'src/presentation/cli/ZavorthCliLiveNamespaces.ts',
+      'src/domain/execution/infrastructure/actions/ZavorthActionCatalog.ts',
       'src/domain/ecosystem/tools/ZavorthActionTool.ts',
       'tests/runtime/actions/ZavorthActionHarness.test.ts',
       'tests/cli/ZavorthDailyOpsCommand.test.ts',
@@ -373,7 +373,33 @@ export class ZavorthNativeCapabilityCertificationService {
         stateDb,
         now: this.now,
       });
-      const loop = new GoalLoopService({ goalPlane, taskPlane, stateDb, now: this.now });
+      const loop = new GoalLoopService({
+        goalPlane,
+        taskPlane,
+        stateDb,
+        now: this.now,
+        llmRuntime: {
+          chatDetailed: async (messages) => {
+            const prompt = JSON.stringify(messages).toLowerCase();
+            const done = prompt.includes('completed all validation');
+            return {
+              response: {
+                content: JSON.stringify({
+                  status: done ? 'done' : 'continue',
+                  confidence: done ? 0.95 : 0.72,
+                  reason: done
+                    ? 'Deterministic certification judge observed the completion slice.'
+                    : 'Deterministic certification judge queued another continuation slice.',
+                  nextPrompt: done ? null : 'Continue the certification smoke with another small slice.',
+                  evidence: done ? ['completion-language-observed'] : ['continuation-required'],
+                }),
+              },
+              providerName: 'zavorth-local-certification',
+              modelName: 'deterministic-goal-loop-judge',
+            };
+          },
+        },
+      });
       const worker = new GoalLoopWorkerService({
         goalPlane,
         taskPlane,
@@ -419,7 +445,7 @@ export class ZavorthNativeCapabilityCertificationService {
         events: dbSnapshot.counts.events,
         stateDbBacked: true,
         notes: [
-          'Created a real Goal Plane item, queued continuation, drained through daemon and worker, then re-judged to done.',
+          'Created a real Goal Plane item, injected a deterministic certification judge, queued continuation, drained through daemon and worker, then re-judged to done.',
           `Daemon heartbeat recorded: ${result.safety.heartbeatRecorded ? 'yes' : 'no'}.`,
         ],
       };

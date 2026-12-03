@@ -554,18 +554,77 @@ export class ZavorthReplayLearningService {
 
   private classifyReplay(redactedText: string, limit: number): ReplayProposal[] {
     const lines = this.extractReplayLines(redactedText);
-    const evidence = lines.find(Boolean);
-    if (!evidence) {
-      return [];
+    const proposals: ReplayProposal[] = [];
+    const maxProposals = Math.max(1, Math.min(limit, 12));
+
+    for (const line of lines) {
+      if (proposals.length >= maxProposals) {
+        break;
+      }
+      const kind = this.classifyReplayLine(line);
+      proposals.push({
+        kind,
+        summary: this.buildProposalSummary(kind, line),
+        redactedEvidence: line.slice(0, 500),
+        confidence: kind === 'procedure' ? 0.55 : 0.72,
+        uses: kind === 'skill-candidate' ? ['suggestion', 'skill-draft'] : ['suggestion'],
+      });
     }
-    const proposal: ReplayProposal = {
-      kind: 'procedure',
-      summary: 'Replay is available for semantic review by the learning layer.',
-      redactedEvidence: evidence.slice(0, 500),
-      confidence: 0.55,
-      uses: ['suggestion'],
-    };
-    return [proposal].slice(0, Math.max(1, Math.min(limit, 12)));
+
+    return proposals;
+  }
+
+  private classifyReplayLine(line: string): ReplayLearningKind {
+    const text = line.toLowerCase();
+    const hasAny = (...tokens: string[]): boolean => tokens.some((token) => text.includes(token));
+
+    // Order matters: a line may mention more than one theme; the most specific
+    // forward-looking intent (skill candidate) wins over a style or preference.
+    if (
+      hasAny('skill', 'habilidade')
+      && hasAny('virar', 'criar', 'crie', 'create', 'repetir', 'repeat', 'checklist', 'workflow', 'automat')
+    ) {
+      return 'skill-candidate';
+    }
+    if (hasAny('debug', 'erro', 'error', 'bug', 'stack trace', 'reproduz', 'reproduce', 'log')) {
+      return 'debug-pattern';
+    }
+    if (
+      hasAny(
+        'estilo',
+        'style',
+        'naming',
+        'nomes',
+        'structure',
+        'estrutura',
+        'typescript',
+        'lint',
+        'convention',
+        'convenç',
+      )
+    ) {
+      return 'coding-style';
+    }
+    if (hasAny('prefiro', 'prefere', 'prefer', 'sempre', 'always', 'gosto', 'like to')) {
+      return 'preference';
+    }
+    return 'procedure';
+  }
+
+  private buildProposalSummary(kind: ReplayLearningKind, line: string): string {
+    const evidence = line.length > 160 ? `${line.slice(0, 157)}...` : line;
+    switch (kind) {
+      case 'preference':
+        return `Preference captured from the replay: ${evidence}`;
+      case 'debug-pattern':
+        return `Debug pattern captured from the replay: ${evidence}`;
+      case 'coding-style':
+        return `Coding style captured from the replay: ${evidence}`;
+      case 'skill-candidate':
+        return `Skill candidate captured from the replay: ${evidence}`;
+      default:
+        return 'Replay is available for semantic review by the learning layer.';
+    }
   }
 
   private extractReplayLines(text: string): string[] {

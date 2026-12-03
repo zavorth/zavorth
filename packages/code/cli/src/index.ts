@@ -25,11 +25,11 @@ import { ImportCommand } from "./cli/cmd/import"
 import { AttachCommand } from "./cli/cmd/tui/attach"
 import { TuiThreadCommand } from "./cli/cmd/tui/thread"
 import { AcpCommand } from "./cli/cmd/acp"
-import { ReadyCommand } from "./cli/cmd/ready"
 import { EOL } from "os"
 import { PrCommand } from "./cli/cmd/pr"
 import { SessionCommand } from "./cli/cmd/session"
 import { DbCommand } from "./cli/cmd/db"
+import { ReadyCommand } from "./cli/cmd/ready"
 import path from "path"
 import { Global } from "./global"
 import { JsonMigration } from "./storage"
@@ -38,95 +38,6 @@ import { ClaudeImport } from "./session/claude-import"
 import { errorMessage } from "./util/error"
 import { PluginCommand } from "./cli/cmd/plug"
 import { Heap } from "./cli/heap"
-import { ChatCommand } from "./cli/cmd/chat"
-import { TaskCommand } from "./cli/cmd/task"
-import { ProviderCommand } from "./cli/cmd/provider"
-import { ModelsCommand } from "./cli/cmd/models"
-import { ChannelsCommand } from "./cli/cmd/channels"
-import { ApproveCommand } from "./cli/cmd/approve"
-import { TrustCommand } from "./cli/cmd/trust"
-import { InspectCommand } from "./cli/cmd/inspect"
-import { MemoryCommand } from "./cli/cmd/memory"
-import { MnemosCommand } from "./cli/cmd/mnemos"
-import { ProofCommand } from "./cli/cmd/proof"
-import { MemoryPrivacyCommand } from "./cli/cmd/memory-privacy"
-import { AbsorbCommand } from "./cli/cmd/absorb"
-import { ImportWorkspaceCommand } from "./cli/cmd/import-workspace"
-import { RiskBudgetCommand } from "./cli/cmd/risk-budget"
-import { ChangePreviewCommand } from "./cli/cmd/change-preview"
-import { ApprovalCommand } from "./cli/cmd/approval"
-import { AskCommand } from "./cli/cmd/ask"
-import { StartCommand } from "./cli/cmd/start"
-import { ActionsCommand } from "./cli/cmd/actions"
-import { SwarmCommand } from "./cli/cmd/swarm"
-import { WorkflowsCommand } from "./cli/cmd/workflows"
-import { EffortCommand } from "./cli/cmd/effort"
-import { SandboxCommand } from "./cli/cmd/sandbox"
-import { SatelliteCommand } from "./cli/cmd/satellite"
-import { HUDCommand } from "./cli/cmd/hud"
-import { NativeCommand } from "./cli/cmd/native"
-import { DiffCommand } from "./cli/cmd/diff"
-import { LearnCommand } from "./cli/cmd/learn"
-import { ConstitutionCommand } from "./cli/cmd/constitution"
-import { DiskCommand } from "./cli/cmd/disk"
-import { BranchCommand } from "./cli/cmd/branch"
-import { CommitCommand } from "./cli/cmd/commit"
-import { ReviewCommand } from "./cli/cmd/review"
-import { TasksCommand } from "./cli/cmd/tasks"
-import { CuratorCommand } from "./cli/cmd/curator"
-import { InstanceCommand } from "./cli/cmd/instance"
-import { TodoCommand } from "./cli/cmd/todo"
-import { LaterCommand } from "./cli/cmd/later"
-import { WorkCommand } from "./cli/cmd/work"
-import { DoneCommand } from "./cli/cmd/done"
-import { RetryCommand } from "./cli/cmd/retry"
-import { CancelCommand } from "./cli/cmd/cancel"
-import { LocalGatewayCommand } from "./cli/cmd/local-gateway"
-import { PackageCommand } from "./cli/cmd/package"
-import { ConnectCommand } from "./cli/cmd/connect"
-import { MessageCommand } from "./cli/cmd/message"
-import { GatewayCommand } from "./cli/cmd/gateway"
-import { WebhooksCommand } from "./cli/cmd/webhooks"
-import { LocaleCommand } from "./cli/cmd/locale"
-import { CompletionsCommand } from "./cli/cmd/completions"
-import { SkinCommand } from "./cli/cmd/skin"
-import { AtlasCommand } from "./cli/cmd/atlas"
-import { AutonomyCommand } from "./cli/cmd/autonomy"
-import { BackgroundCommand } from "./cli/cmd/background"
-import { BackupCommand } from "./cli/cmd/backup"
-import { BoardCommand } from "./cli/cmd/board"
-import { CertifyCommand } from "./cli/cmd/certify"
-import { CommitmentsCommand } from "./cli/cmd/commitments"
-import { ConfigCommand } from "./cli/cmd/config"
-import { CronCommand } from "./cli/cmd/cron"
-import { DailyCommand } from "./cli/cmd/daily"
-import { DaemonCommand } from "./cli/cmd/daemon"
-import { DeployCommand } from "./cli/cmd/deploy"
-import { DevicesCommand } from "./cli/cmd/devices"
-import { DNSCommand } from "./cli/cmd/dns"
-import { DirectoryCommand } from "./cli/cmd/directory"
-import { DocsCommand } from "./cli/cmd/docs"
-import { ExecPolicyCommand } from "./cli/cmd/exec-policy"
-import { GoalsCommand } from "./cli/cmd/goals"
-import { HooksCommand } from "./cli/cmd/hooks"
-import { InferCommand } from "./cli/cmd/infer"
-import { MessageCommand } from "./cli/cmd/message"
-import { ToolsCommand } from "./cli/cmd/tools"
-import { NodeCommand } from "./cli/cmd/node"
-import { NodesCommand } from "./cli/cmd/nodes"
-import { PairingCommand } from "./cli/cmd/pairing"
-import { PluginsCommand } from "./cli/cmd/plugins"
-import { ProxyCommand } from "./cli/cmd/proxy"
-import { QRCommand } from "./cli/cmd/qr"
-import { ResetCommand } from "./cli/cmd/reset"
-import { StateCommand } from "./cli/cmd/state"
-import { SecretsCommand } from "./cli/cmd/secrets"
-import { SessionsCommand } from "./cli/cmd/sessions"
-import { SkillsCommand } from "./cli/cmd/skills"
-import { SystemCommand } from "./cli/cmd/system"
-import { WebhooksCommand } from "./cli/cmd/webhooks"
-import { XAICommand } from "./cli/cmd/xai"
-import { getCLICommands } from "@zavorth/shared/command-registry"
 import { drizzle } from "drizzle-orm/bun-sqlite"
 import { ensureProcessMetadata } from "./util/zavorth-process"
 
@@ -266,7 +177,6 @@ const cli = yargs(args)
   .command(UpgradeCommand)
   .command(UninstallCommand)
   .command(ServeCommand)
-  .command(ModelsCommand)
   .command(StatsCommand)
   .command(ExportCommand)
   .command(ImportCommand)
@@ -275,95 +185,8 @@ const cli = yargs(args)
   .command(SessionCommand)
   .command(PluginCommand)
   .command(DbCommand)
-  .command(ReadyCommand)
-  .command(ChatCommand)
-  .command(TaskCommand)
-  .command(ProviderCommand)
   .command(ModelsCommand)
-  .command(ChannelsCommand)
-  .command(ApproveCommand)
-  .command(TrustCommand)
-  .command(InspectCommand)
-  .command(MemoryCommand)
-  .command(MnemosCommand)
-  .command(ProofCommand)
-  .command(MemoryPrivacyCommand)
-  .command(AbsorbCommand)
-  .command(ImportWorkspaceCommand)
-  .command(RiskBudgetCommand)
-  .command(ChangePreviewCommand)
-  .command(ApprovalCommand)
-  .command(AskCommand)
-  .command(StartCommand)
-  .command(ActionsCommand)
-  .command(SwarmCommand)
-  .command(WorkflowsCommand)
-  .command(EffortCommand)
-  .command(SandboxCommand)
-  .command(SatelliteCommand)
-  .command(HUDCommand)
-  .command(NativeCommand)
-  .command(DiffCommand)
-  .command(LearnCommand)
-  .command(ConstitutionCommand)
-  .command(DiskCommand)
-  .command(BranchCommand)
-  .command(CommitCommand)
-  .command(ReviewCommand)
-  .command(TasksCommand)
-  .command(CuratorCommand)
-  .command(InstanceCommand)
-  .command(TodoCommand)
-  .command(LaterCommand)
-  .command(WorkCommand)
-  .command(DoneCommand)
-  .command(RetryCommand)
-  .command(CancelCommand)
-  .command(LocalGatewayCommand)
-  .command(PackageCommand)
-  .command(ConnectCommand)
-  .command(MessageCommand)
-  .command(GatewayCommand)
-  .command(WebhooksCommand)
-  .command(LocaleCommand)
-  .command(CompletionsCommand)
-  .command(SkinCommand)
-  .command(AtlasCommand)
-  .command(AutonomyCommand)
-  .command(BackgroundCommand)
-  .command(BackupCommand)
-  .command(BoardCommand)
-  .command(CertifyCommand)
-  .command(CommitmentsCommand)
-  .command(ConfigCommand)
-  .command(CronCommand)
-  .command(DailyCommand)
-  .command(DaemonCommand)
-  .command(DeployCommand)
-  .command(DevicesCommand)
-  .command(DNSCommand)
-  .command(DirectoryCommand)
-  .command(DocsCommand)
-  .command(ExecPolicyCommand)
-  .command(GoalsCommand)
-  .command(HooksCommand)
-  .command(InferCommand)
-  .command(MessageCommand)
-  .command(ToolsCommand)
-  .command(NodeCommand)
-  .command(NodesCommand)
-  .command(PairingCommand)
-  .command(PluginsCommand)
-  .command(ProxyCommand)
-  .command(QRCommand)
-  .command(ResetCommand)
-  .command(StateCommand)
-  .command(SecretsCommand)
-  .command(SessionsCommand)
-  .command(SkillsCommand)
-  .command(SystemCommand)
-  .command(WebhooksCommand)
-  .command(XAICommand)
+  .command(ReadyCommand)
   .fail((msg, err) => {
     if (
       msg?.startsWith("Unknown argument") ||

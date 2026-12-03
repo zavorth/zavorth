@@ -1,5 +1,6 @@
 import path from 'path';
 import { InterjectionQueue } from '../../domain/execution/infrastructure/agent/InterjectionQueue.js';
+import { isPathWithinWorkspace } from '../../shared/runtime/uni/WorkspacePathContainment.js';
 import type {
   ExternalAgentHarnessAdapter,
   HarnessSessionEvent,
@@ -88,16 +89,15 @@ export class ExternalAgentSupervisorService {
    * Verifies if a given file path or operation stays within declared workspace boundaries.
    */
   public validateWorkspaceBoundary(targetPath: string): { allowed: boolean; reason?: string } {
-    const resolvedTarget = path.resolve(targetPath);
-    const isWithin = this.allowedWorkspaces.some((ws) => {
-      const rel = path.relative(ws, resolvedTarget);
-      return !rel.startsWith('..') && !path.isAbsolute(rel);
-    });
+    // The target may be expressed in another host's path style (for example a
+    // Windows path reaching a Linux gateway), so containment cannot depend on
+    // the evaluating host OS.
+    const isWithin = this.allowedWorkspaces.some((ws) => isPathWithinWorkspace(targetPath, ws));
 
     if (!isWithin) {
       return {
         allowed: false,
-        reason: `Target path "${resolvedTarget}" violates workspace boundary (outside ${this.workspaceRoot}).`,
+        reason: `Target path "${targetPath}" violates workspace boundary (outside ${this.workspaceRoot}).`,
       };
     }
 

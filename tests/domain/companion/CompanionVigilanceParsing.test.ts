@@ -45,20 +45,23 @@ function fixedNow(): () => Date {
   };
 }
 
-function makeService(content: string): CompanionVigilanceService {
+function makeService(content: string, warn?: (message: string, context?: unknown) => void): CompanionVigilanceService {
   return new CompanionVigilanceService({
     sources: [makeSource([makeSignal()])],
     llm: makeLlm(content),
     now: fixedNow(),
+    warn,
   });
 }
 
-function spyWarn(): string[] {
+function captureWarn(): { messages: string[]; warn: (message: string) => void } {
   const messages: string[] = [];
-  jest.spyOn(logger, 'warn').mockImplementation((message: string) => {
-    messages.push(message);
-  });
-  return messages;
+  return {
+    messages,
+    warn: (message: string) => {
+      messages.push(message);
+    },
+  };
 }
 
 function invalidPayloadWarn(messages: readonly string[]): string {
@@ -123,10 +126,10 @@ describe('CompanionVigilanceService — decision payload parsing', () => {
   });
 
   test('missing title: fails loudly — warn message carries the offending path and a raw sample', async () => {
-    const messages = spyWarn();
+    const { messages, warn: capture } = captureWarn();
     const payload = JSON.stringify({ insights: [{ decision: 'tell', reason: 'No title given' }] });
 
-    const result = await makeService(payload).runVigilanceCycle();
+    const result = await makeService(payload, capture).runVigilanceCycle();
 
     expect(result.ok).toBe(false);
     expect(result.skipped).toBe('invalid_payload');
@@ -138,9 +141,9 @@ describe('CompanionVigilanceService — decision payload parsing', () => {
   });
 
   test('non-JSON prose with no braces: fails with "no JSON object found"', async () => {
-    const messages = spyWarn();
+    const { messages, warn: capture } = captureWarn();
 
-    const result = await makeService('Sorry, I cannot summarize these signals.').runVigilanceCycle();
+    const result = await makeService('Sorry, I cannot summarize these signals.', capture).runVigilanceCycle();
 
     expect(result.ok).toBe(false);
     expect(result.skipped).toBe('invalid_payload');
@@ -149,10 +152,10 @@ describe('CompanionVigilanceService — decision payload parsing', () => {
   });
 
   test('a 60-item insights array fails the schema cap (max 50) instead of being silently truncated', async () => {
-    const messages = spyWarn();
+    const { messages, warn: capture } = captureWarn();
     const many = JSON.stringify({ insights: Array.from({ length: 60 }, (_, index) => ({ decision: 'tell', title: `insight ${index}`, reason: 'r' })) });
 
-    const result = await makeService(many).runVigilanceCycle();
+    const result = await makeService(many, capture).runVigilanceCycle();
 
     expect(result.ok).toBe(false);
     expect(result.skipped).toBe('invalid_payload');

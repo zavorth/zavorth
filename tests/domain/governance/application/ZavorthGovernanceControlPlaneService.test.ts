@@ -130,10 +130,10 @@ describe('ZavorthGovernanceControlPlaneService', () => {
       ...overrides,
     });
 
-  it('builds a healthy governance snapshot across all Governance surfaces', () => {
+  it('builds a healthy governance snapshot across all Governance surfaces', async () => {
     const service = createService();
 
-    const snapshot = service.buildSnapshot({ limit: 12 });
+    const snapshot = await service.buildSnapshot({ limit: 12 });
 
     expect(snapshot.generatedAt).toBe('2026-04-12T17:00:00.000Z');
     expect(snapshot.summary.posture).toBe('healthy');
@@ -152,10 +152,10 @@ describe('ZavorthGovernanceControlPlaneService', () => {
       'workspace',
     ]);
     expect(snapshot.actions.length).toBeGreaterThan(0);
-    expect(service.renderReport()).toContain('Governance: Tenancy, governance e policy');
+    expect(await service.renderReport()).toContain('Governance: Tenancy, governance e policy');
   });
 
-  it('promotes critical governance decisions when trust and tenant boundaries are unsafe', () => {
+  it('promotes critical governance decisions when trust and tenant boundaries are unsafe', async () => {
     const service = createService({
       tenantGovernanceService: {
         buildSnapshot: jest.fn(() => ({
@@ -281,7 +281,7 @@ describe('ZavorthGovernanceControlPlaneService', () => {
       },
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
     const decisionIds = snapshot.decisions.map((entry) => entry.id);
 
     expect(snapshot.summary.posture).toBe('critical');

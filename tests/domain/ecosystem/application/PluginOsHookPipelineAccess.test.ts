@@ -37,14 +37,20 @@ describe('PluginOsHookPipelineAccess', () => {
 
   it('does not throw when pipeline is unset or listener fails', async () => {
     setPluginOsHookPipeline(null);
-    await expect(runPluginOsHook({ event: 'llm.after_request' })).resolves.toBeUndefined();
+    await expect(runPluginOsHook({ event: 'llm.after_request' })).resolves.toEqual({
+      ok: true,
+      context: expect.any(Object),
+    });
 
     const pipeline = new ToolHookPipelineService();
     pipeline.registerListener('llm.after_request', async () => {
       throw new Error('listener boom');
     });
     setPluginOsHookPipeline(pipeline);
-    await expect(runPluginOsHook({ event: 'llm.after_request' })).resolves.toBeUndefined();
+    await expect(runPluginOsHook({ event: 'llm.after_request' })).resolves.toEqual({
+      ok: true,
+      context: expect.any(Object),
+    });
   });
 
   it('lists extended plugin OS events in pipeline snapshot', () => {

@@ -1,4 +1,4 @@
-import { injectThemePrelude } from '../../../../apps/zavorth-desktop/src/components/chat/preview-artifact.js';
+import { injectThemePrelude } from '../../../../apps/zavorth-desktop-legacy/src/components/chat/preview-artifact.js';
 
 describe('PreviewArtifact Component & Theme Prelude (Unit Tests)', () => {
   test('injectThemePrelude injects CSS variables into head correctly', () => {

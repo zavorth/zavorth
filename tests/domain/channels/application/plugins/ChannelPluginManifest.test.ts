@@ -7,6 +7,9 @@ const validManifest = {
   id: 'telegram',
   label: 'Telegram',
   manifestVersion: 1,
+  // Fail-closed default: a plugin is never advertised as fully live unless it
+  // says so explicitly.
+  readinessLevel: 'partial-live',
   capabilities: {
     sendMessage: true,
     editMessages: true,
@@ -31,6 +34,12 @@ describe('ChannelPluginManifest (P8/S0 fail-closed contract)', () => {
   it('round-trips a fully populated manifest', () => {
     const parsed = parseChannelPluginManifest(validManifest);
     expect(parsed).toEqual(validManifest);
+  });
+
+  it('defaults readinessLevel to partial-live when omitted', () => {
+    const { readinessLevel, ...withoutReadiness } = validManifest;
+    expect(readinessLevel).toBe('partial-live');
+    expect(parseChannelPluginManifest(withoutReadiness).readinessLevel).toBe('partial-live');
   });
 
   it('rejects an unknown root key (strict object)', () => {

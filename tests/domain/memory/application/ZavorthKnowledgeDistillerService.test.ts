@@ -5,6 +5,11 @@ import { ZavorthKnowledgeDistillerService } from '../../../../src/domain/memory/
 import { ExternalAiRelayService } from '../../../../src/application/services/ExternalAiRelayService.js';
 
 jest.mock('../../../../src/application/services/ExternalAiRelayService.js');
+jest.mock('../../../../src/domain/providers/application/services/ProviderResolutionLadderService.js', () => ({
+  ProviderResolutionLadderService: jest.fn().mockImplementation(() => ({
+    resolveProvider: jest.fn(() => ({ providerId: 'gemini' })),
+  })),
+}));
 
 describe('ZavorthKnowledgeDistillerService', () => {
   let tempDir = '';

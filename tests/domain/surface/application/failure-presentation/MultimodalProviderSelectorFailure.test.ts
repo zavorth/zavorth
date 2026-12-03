@@ -2,36 +2,34 @@ import { describe, it, expect } from '@jest/globals';
 
 import { FailurePresentationError } from '../../../../../src/domain/surface/application/failure-presentation/FailurePresentationError.js';
 import { classifyFailurePresentation } from '../../../../../src/domain/surface/application/failure-presentation/classifyFailurePresentation.js';
-import { callVisionProvider } from '../../../../../src/domain/providers/infrastructure/adapters/MultimodalProviderSelector.js';
+import {
+  resolveConfiguredVisionProvider,
+  resolveConfiguredVisionTarget,
+} from '../../../../../src/domain/providers/infrastructure/vision/VisionProviderResolution.js';
+
+// The image operation has no configured selection in this hermetic scenario,
+// so the seam must fail closed instead of surfacing a raw selection error.
+jest.mock('../../../../../src/domain/providers/application/services/ProviderOperationSelection.js', () => {
+  const actual = jest.requireActual(
+    '../../../../../src/domain/providers/application/services/ProviderOperationSelection.js',
+  );
+  return {
+    ...actual,
+    resolveOperationSelection: jest.fn(() => {
+      throw new Error('Provider selection is required for operation "image".');
+    }),
+  };
+});
 
 /**
- * Phase U5: the multimodal selector raises a typed failure carrying the
- * unified descriptor instead of a raw English error, so the situation is
- * never re-derived from the message text downstream.
+ * Phase U5: the vision resolution seam fails closed (returns null instead of
+ * a raw error), and the unified failure presentation carries the descriptor
+ * so the situation is never re-derived from the message text downstream.
  */
 describe('MultimodalProviderSelector — unified failure (phase U5)', () => {
-  it('raises a failure carrying the descriptor when no model is available', async () => {
-    let raised: unknown = null;
-    try {
-      // Resolves the model before any transport work, so this fails fast.
-      await callVisionProvider(
-        { id: 'openai', name: 'OpenAI', capabilities: ['vision'], apiKeyEnv: 'OPENAI_API_KEY', baseUrl: 'https://api.openai.com/v1', maxFileSizeMB: 25 },
-        'AAAA',
-        'image/png',
-        'describe',
-        'test-key',
-      );
-    } catch (error: unknown) {
-      raised = error;
-    }
-
-    expect(raised).toBeInstanceOf(FailurePresentationError);
-    const failure = raised as FailurePresentationError;
-    expect(failure.presentation.taxon).toEqual({
-      class: 'operational',
-      code: 'provider_not_configured',
-    });
-    expect(failure.presentation.providerLabel).toBe('openai');
+  it('fails closed when no image operation is configured, never throwing raw', async () => {
+    expect(resolveConfiguredVisionTarget()).toBeNull();
+    await expect(resolveConfiguredVisionProvider()).resolves.toBeNull();
   });
 
   it('explains the failure in the operator language', () => {
@@ -42,6 +40,10 @@ describe('MultimodalProviderSelector — unified failure (phase U5)', () => {
     });
     const lines = new FailurePresentationError(presentation).toUserFacingLines();
 
+    expect(presentation.taxon).toEqual({
+      class: 'operational',
+      code: 'provider_not_configured',
+    });
     expect(lines.join('\n')).toContain('Next step:');
     expect(lines.join('\n')).toContain('zavorth setup');
     expect(presentation.rawCapped).toContain('openai');

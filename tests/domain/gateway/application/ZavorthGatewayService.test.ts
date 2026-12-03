@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('ZavorthGatewayService', () => {
-  it('aggregates gateway slices and forwards the effective workspace to team snapshots', () => {
+  it('aggregates gateway slices and forwards the effective workspace to team snapshots', async () => {
     const buildTeamSnapshot = jest.fn(() => ({
       generatedAt: '2026-04-02T12:00:00.000Z',
       summary: {
@@ -154,7 +154,7 @@ describe('ZavorthGatewayService', () => {
       }),
     });
 
-    const snapshot = service.buildSnapshot({
+    const snapshot = await service.buildSnapshot({
       sessionId: 'session-web-1',
       chatId: 'web:session-web-1',
       userId: 'telegram-admin',
@@ -196,7 +196,7 @@ describe('ZavorthGatewayService', () => {
     expect(buildTeamSnapshot).toHaveBeenCalledWith({ workspace: 'workspace-alpha' });
   });
 
-  it('accepts an explicit workspace hint even without session context', () => {
+  it('accepts an explicit workspace hint even without session context', async () => {
     const buildTeamSnapshot = jest.fn(() => ({
       generatedAt: '2026-04-02T12:00:00.000Z',
       summary: {
@@ -278,7 +278,7 @@ describe('ZavorthGatewayService', () => {
       }),
     });
 
-    service.buildSnapshot({ workspaceHint: 'workspace-explicit' });
+    await service.buildSnapshot({ workspaceHint: 'workspace-explicit' });
 
     expect(buildTeamSnapshot).toHaveBeenCalledWith({ workspace: 'workspace-explicit' });
   });
@@ -398,7 +398,7 @@ describe('ZavorthGatewayService', () => {
     expect(snapshot.summary.memoryArtifacts).toBe(3);
   });
 
-  it('prioritizes node mesh maintenance state for node host repair actions in the control plane', () => {
+  it('prioritizes node mesh maintenance state for node host repair actions in the control plane', async () => {
     const service = new ZavorthGatewayService({
       capabilityCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
@@ -571,7 +571,7 @@ describe('ZavorthGatewayService', () => {
       }),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.controlPlane.suggestedActions).toEqual(
       expect.arrayContaining([
@@ -588,7 +588,7 @@ describe('ZavorthGatewayService', () => {
     expect(snapshot.narrative.operatorSummary).toContain('repair');
   });
 
-  it('builds a domain snapshot from injected gateway-adjacent services', () => {
+  it('builds a domain snapshot from injected gateway-adjacent services', async () => {
     const service = new ZavorthGatewayService({
       channelRegistryService: asPartial({
         listChannels: jest.fn(() => [
@@ -758,7 +758,7 @@ describe('ZavorthGatewayService', () => {
       }),
     });
 
-    const snapshot = service.buildDomainSnapshot();
+    const snapshot = await service.buildDomainSnapshot();
 
     expect(snapshot.summary).toEqual({
       total: 12,

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T02:45:50.064Z",
+  "updatedAt": "2026-12-02T14:51:13.882Z",
   "snapshot": {
     "controls": [
       {
@@ -204,7 +204,7 @@
       {
         "id": "scripts/security-ci-check.mjs",
         "relativePath": "scripts/security-ci-check.mjs",
-        "sha256": "cee2aa5aba91b6efd0377a63e3dec8140bb5da3880802aec20e06fdb924554d9",
+        "sha256": "36a1c90744965131dcd9652993c69af42ae404475ccbb85d1c9b17466ca43e6b",
         "present": true
       },
       {

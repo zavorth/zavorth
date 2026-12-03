@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config, getModelForProvider } from '../../../../../../shared/config/index.js';
+import { config, findModelForProvider } from '../../../../../../shared/config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { IntegrationHubService } from '../../../../../ecosystem/application/IntegrationHubService.js';
 import { OperatorModeService } from '../../../../../../application/services/OperatorModeService.js';
@@ -168,13 +168,13 @@ export class TelegramOpsInsightService {
   }
 
   public async buildModelsReply(): Promise<string> {
-    const currentModel = getModelForProvider(config.llmProvider || 'runtime');
+    const currentModel = findModelForProvider(config.llmProvider || 'runtime') || 'provider-default';
     const preferredZavorthBridgeModel = await this.deps.zavorthBridgePreferenceStore.getPreferredModel();
     return this.formatModelsReply(currentModel, preferredZavorthBridgeModel);
   }
 
   public async handleModels(ctx: Context): Promise<void> {
-    const currentModel = getModelForProvider(config.llmProvider || 'runtime');
+    const currentModel = findModelForProvider(config.llmProvider || 'runtime') || 'provider-default';
     const preferredZavorthBridgeModel = await this.deps.zavorthBridgePreferenceStore.getPreferredModel();
     await replyWithTelegramSurfaceResponse(
       ctx,

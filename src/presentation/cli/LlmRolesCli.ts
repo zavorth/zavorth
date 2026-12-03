@@ -7,7 +7,7 @@ import { LlmRoleSurfaceCommands } from '../../../src/domain/providers/infrastruc
 import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ProviderControlPlaneService } from '../../domain/providers/application/services/ProviderControlPlaneService.js';
 import { getDefaultModelForProvider } from './quickstart/ProviderAutoDetector.js';
-import { getModelForProvider } from '../../shared/config/index.js';
+import { findModelForProvider } from '../../shared/config/index.js';
 import { envString } from '@zavorth/config/runtimeEnv';
 
 function hasFlag(args: string[], name: string): boolean {
@@ -50,7 +50,7 @@ function buildCtx(args: string[]) {
     isProviderUsable: (name: string) => runtime.isProviderAvailable(name),
     defaultModelForProvider: (provider: string) => {
       const p = String(provider || '').toLowerCase();
-      return getDefaultModelForProvider(p) || getModelForProvider(p) || '';
+      return getDefaultModelForProvider(p) || findModelForProvider(p) || '';
     },
     resolveSelection: (target: string) => plane.resolveSelection(target),
     usageTargets: () => plane.getUsageTargets(),

@@ -6,14 +6,15 @@ import {
 } from '../../../src/domain/ecosystem/domain/external-agents/TransportKind.js';
 
 describe('TransportKind', () => {
-  it('declares exactly the four known transport kinds', () => {
-    expect([...TRANSPORT_KINDS].sort()).toEqual(['acp', 'cli', 'http', 'mcp']);
+  it('declares exactly the five known transport kinds', () => {
+    expect([...TRANSPORT_KINDS].sort()).toEqual(['acp', 'cli', 'http', 'mcp', 'pty']);
   });
 
-  it('richness is strictly ordered acp > mcp > http > cli', () => {
+  it('richness is strictly ordered acp > mcp > http > cli > pty', () => {
     expect(TRANSPORT_RICHNESS.acp).toBeGreaterThan(TRANSPORT_RICHNESS.mcp);
     expect(TRANSPORT_RICHNESS.mcp).toBeGreaterThan(TRANSPORT_RICHNESS.http);
     expect(TRANSPORT_RICHNESS.http).toBeGreaterThan(TRANSPORT_RICHNESS.cli);
+    expect(TRANSPORT_RICHNESS.cli).toBeGreaterThan(TRANSPORT_RICHNESS.pty);
   });
 
   describe('isTransportKind', () => {

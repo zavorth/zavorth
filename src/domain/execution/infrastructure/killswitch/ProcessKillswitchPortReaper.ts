@@ -21,6 +21,31 @@ const killswitchLogger = createLogger('killswitch');
 export const DEFAULT_SCRATCH_ROOT_DIRNAME = 'zavorth-scratch';
 export const SCRATCH_ROOT_ENV_VAR = 'ZAVORTH_SCRATCH_ROOT';
 
+/**
+ * A scratch root must never be a filesystem root. Windows-style roots are
+ * recognized on every host because `path.resolve` treats them as relative
+ * names on POSIX and would otherwise register something like `<cwd>/C:\`.
+ */
+function isFilesystemRootPath(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return false;
+  }
+  if (/^[a-zA-Z]:[\\/]*$/.test(trimmed)) {
+    return true;
+  }
+  if (/^\\\\[^\\/]+[\\/][^\\/]+[\\/]*$/.test(trimmed)) {
+    return true;
+  }
+  try {
+    const resolved = path.resolve(trimmed);
+    const root = path.parse(resolved).root;
+    return Boolean(root) && resolved === root;
+  } catch {
+    return false;
+  }
+}
+
 export interface PortReaperContext {
   associatedPorts: Map<number, Set<number>>;
   associatedResources: Map<number, Set<string>>;
@@ -50,6 +75,9 @@ export class ProcessKillswitchPortReaper {
     if (!dir || typeof dir !== 'string') {
       return null;
     }
+    if (isFilesystemRootPath(dir)) {
+      return null;
+    }
     let resolved: string;
     try {
       resolved = path.resolve(dir);
@@ -73,17 +101,16 @@ export class ProcessKillswitchPortReaper {
 
     const envRoot = process.env[SCRATCH_ROOT_ENV_VAR];
     if (envRoot) {
-      try {
-        const resolved = path.resolve(envRoot);
-        if (resolved !== path.parse(resolved).root) {
-          roots.add(resolved);
-        } else {
-          killswitchLogger.warn(
-            `[Killswitch] Ignoring ${SCRATCH_ROOT_ENV_VAR}=${envRoot}: drive/UNC roots cannot be scratch roots.`,
-          );
+      if (isFilesystemRootPath(envRoot)) {
+        killswitchLogger.warn(
+          `[Killswitch] Ignoring ${SCRATCH_ROOT_ENV_VAR}=${envRoot}: drive/UNC roots cannot be scratch roots.`,
+        );
+      } else {
+        try {
+          roots.add(path.resolve(envRoot));
+        } catch {
+          killswitchLogger.warn(`[Killswitch] Ignoring invalid ${SCRATCH_ROOT_ENV_VAR} value.`);
         }
-      } catch {
-        killswitchLogger.warn(`[Killswitch] Ignoring invalid ${SCRATCH_ROOT_ENV_VAR} value.`);
       }
     }
 

@@ -70,6 +70,15 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = [
     description: 'Self-modification plane: preview, goal preview and rollback of Zavorth changes.',
   },
   {
+    commandType: '/provider-author',
+    surfaceCommand: '/provider-author',
+    handler: 'dispatcher',
+    fallbackVisible: true,
+    discordSlashName: 'provider-author',
+    discordSlashVisibility: 'operator',
+    description: 'Author, verify and submit a provider plugin for operator approval.',
+  },
+  {
     commandType: '/status',
     surfaceCommand: '/status',
     handler: 'shared-service',

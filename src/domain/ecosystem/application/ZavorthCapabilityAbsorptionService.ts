@@ -23,6 +23,7 @@ export class ZavorthCapabilityAbsorptionService {
   private readonly now: () => Date;
   private readonly root: string;
   private readonly packageJson: PackageJsonLike;
+  private serviceIndex: Set<string> | null = null;
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -94,7 +95,7 @@ export class ZavorthCapabilityAbsorptionService {
   private buildItems(): ZavorthCapabilityAbsorptionItem[] {
     const script = (name: string) => this.hasScript(name);
     const exists = (file: string) => fs.existsSync(path.join(this.root, file));
-    const hasService = (name: string) => exists('src/services/' + name + '.ts');
+    const hasService = (name: string) => this.serviceFileExists(name);
     const dep = (name: string) => Boolean(this.packageJson.dependencies?.[name] || this.packageJson.devDependencies?.[name]);
 
     return [
@@ -324,6 +325,44 @@ export class ZavorthCapabilityAbsorptionService {
 
   private hasScript(name: string): boolean {
     return Boolean(this.packageJson.scripts?.[name]);
+  }
+
+  /**
+   * Service files are no longer confined to `src/services`: the domain layout
+   * moved them under `src/domain/<context>/...`. Index every service file
+   * under `src` once per instance so the absorption map keeps telling the
+   * truth without hardcoding a stale directory.
+   */
+  private serviceFileExists(name: string): boolean {
+    const index = this.getServiceIndex();
+    return index.has(`${name}.ts`.toLowerCase());
+  }
+
+  private getServiceIndex(): Set<string> {
+    if (this.serviceIndex) {
+      return this.serviceIndex;
+    }
+    const index = new Set<string>();
+    const walk = (directory: string): void => {
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(directory, { withFileTypes: true });
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Capability Absorption] service index directory read failed', error);
+        return;
+      }
+      for (const entry of entries) {
+        if (entry.isDirectory()) {
+          if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+          walk(path.join(directory, entry.name));
+        } else if (entry.isFile()) {
+          index.add(entry.name.toLowerCase());
+        }
+      }
+    };
+    walk(path.join(this.root, 'src'));
+    this.serviceIndex = index;
+    return index;
   }
 
   private hasAny(markers: string[]): boolean {

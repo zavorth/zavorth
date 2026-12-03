@@ -96,16 +96,16 @@ describe('Tier 1: Evolution 1 - Channel as a Folder Plugin System', () => {
     expect(profile.transport).toBe('webhook');
   });
 
-  it('E1-T1-04: should maintain 100% backward compatibility with all 33 existing channels', () => {
+  it('E1-T1-04: should maintain 100% backward compatibility with all 34 existing channels', () => {
     const expectedLegacyChannels = [
       'telegram', 'discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage',
       'teams', 'email', 'matrix', 'feishu', 'google-chat', 'irc', 'zalo', 'wecom',
       'weixin', 'yuanbao', 'sms', 'home-assistant', 'voice-call', 'google-meet',
       'line', 'twitch', 'qq', 'nextcloud-talk', 'mattermost', 'synology-chat',
-      'clickclack', 'nostr', 'a2a', 'ntfy', 'x', 'twilio',
+      'clickclack', 'nostr', 'a2a', 'ntfy', 'x', 'twilio', 'zulip',
     ];
 
-    expect(PLATFORM_KEYS).toHaveLength(33);
+    expect(PLATFORM_KEYS).toHaveLength(34);
     for (const channelId of expectedLegacyChannels) {
       expect(PLATFORM_KEYS).toContain(channelId);
       expect(isPlatformKeyOpenUnion(channelId)).toBe(true);

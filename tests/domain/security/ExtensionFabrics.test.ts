@@ -1,2 +1,2 @@
-import './ZavorthExtensionRegistryService.test.js';
-import './ZavorthRoleRegistryService.test.js';
+import '../../application/services/ZavorthExtensionRegistryService.test.js';
+import '../../application/services/ZavorthRoleRegistryService.test.js';

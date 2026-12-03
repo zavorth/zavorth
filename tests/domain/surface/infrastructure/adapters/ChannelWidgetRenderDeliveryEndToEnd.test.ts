@@ -58,7 +58,7 @@ describe('Channel delivery of generated surfaces (end to end)', () => {
     const receipt = responses[0]?.blocks.find((block) => block.kind === 'receipt');
     expect(receipt).toBeDefined();
     if (receipt?.kind === 'receipt') {
-      expect(receipt.reason).toContain('este canal nao renderiza superficies interativas');
+      expect(receipt.receipt.reason).toContain('este canal nao renderiza superficies interativas');
     }
   });
 

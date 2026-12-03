@@ -16,6 +16,11 @@ import { GrantVaultSqliteStore } from '../../governance/infrastructure/approvals
 import { TrustLedgerService } from '../../governance/infrastructure/trust/TrustLedgerService.js';
 import { SelfModificationPathPolicyService } from '../../governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { EcosystemExtensionsSubsystem } from '../../governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
+import {
+  ModelPricingSubsystem,
+  type ModelPricingRecord,
+} from '../../governance/infrastructure/self-modification/subsystems/ModelPricingSubsystem.js';
+import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModelCatalogService.js';
 import { getConnectorRegistryWrapper } from '../../../core/ConnectorRegistryWrapper.js';
 import { loadYamlFile } from '../../../shared/config/index.js';
 
@@ -49,7 +54,24 @@ export interface SystemIntrospectionServiceOptions {
   readonly pathPolicy?: SelfModificationPathPolicyService;
   readonly pluginDiscovery?: PluginDiscoveryService;
   readonly projectRoot?: string;
+  /**
+   * Live rows of the unified channel plugin registry. The reader is the
+   * activation truth: descriptors describe transport, plugin state says
+   * whether the channel is declared, enabled, configured and running. A
+   * reader that throws degrades to descriptor-only introspection.
+   */
+  readonly channelPluginStateReader?: () => readonly ChannelPluginRuntimeState[];
 }
+
+/** One row of the unified channel plugin registry, as introspection sees it. */
+export type ChannelPluginRuntimeState = {
+  readonly id: string;
+  readonly label?: string;
+  readonly enabled: boolean;
+  readonly primary?: boolean;
+  readonly configured: boolean;
+  readonly running: boolean;
+};
 
 export class SystemIntrospectionService {
   private static instance: SystemIntrospectionService | null = null;
@@ -60,6 +82,7 @@ export class SystemIntrospectionService {
   private readonly pathPolicy: SelfModificationPathPolicyService;
   private readonly pluginDiscovery: PluginDiscoveryService;
   private readonly projectRoot: string;
+  private readonly channelPluginStateReader: (() => readonly ChannelPluginRuntimeState[]) | null;
 
   constructor(options: SystemIntrospectionServiceOptions = {}) {
     this.projectRoot = options.projectRoot || process.cwd();
@@ -67,6 +90,7 @@ export class SystemIntrospectionService {
     this.channelRegistry = options.channelRegistry || new ChannelGatewayRegistry();
     this.taskRouteStore = options.taskRouteStore || new TaskRouteStoreService();
     this.pathPolicy = options.pathPolicy || new SelfModificationPathPolicyService();
+    this.channelPluginStateReader = options.channelPluginStateReader ?? null;
     this.pluginDiscovery =
       options.pluginDiscovery ||
       new PluginDiscoveryService({
@@ -110,45 +134,63 @@ export class SystemIntrospectionService {
       });
     }
 
-    // 2. Inspect Channels dynamically
+    // 2. Inspect Channels dynamically. The builtin descriptors describe the
+    // transport catalog; the unified plugin registry is the activation truth.
+    // When a plugin-state reader is wired, its rows win over the descriptor
+    // probe: they say whether the channel is declared, enabled, configured
+    // and running, and plugin-only channels are listed too.
     try {
+      const pluginStates = this.readChannelPluginStates();
+      const pluginStateById = new Map(
+        pluginStates.map((state) => [state.id.trim().toLowerCase(), state]),
+      );
+      const mergedPluginIds = new Set<string>();
+
       for (const desc of this.channelRegistry.listPlatformDescriptors()) {
         let readiness: CapabilityReadinessState = 'operational';
-        const missingRequirements: string[] = [];
+        let missingRequirements: string[] = [];
 
-        let probeResult: SurfaceReadinessResult | null = null;
-        try {
-          const probe = desc.probeReadiness(process.env);
-          if (probe && typeof (probe as Promise<SurfaceReadinessResult>).then !== 'function') {
-            probeResult = probe as SurfaceReadinessResult;
-          }
-        } catch {
-          probeResult = null;
-        }
-
-        const isOutboxOnly =
-          desc.transportType === 'local-outbox' ||
-          probeResult?.mode === 'outbox-ready';
-
-        if (isOutboxOnly) {
-          readiness = 'partial_stub';
-          if (probeResult?.reason) {
-            missingRequirements.push(probeResult.reason);
-          } else {
-            missingRequirements.push('Live bi-directional network transport not implemented (outbox-file stub only)');
-          }
-        } else if (probeResult) {
-          if (!probeResult.ready || probeResult.status === 'fail' || probeResult.mode === 'unavailable') {
-            readiness = 'unconfigured';
-            if (probeResult.evidence && probeResult.evidence.length > 0) {
-              missingRequirements.push(...probeResult.evidence);
-            } else if (probeResult.reason) {
-              missingRequirements.push(probeResult.reason);
+        const pluginState = pluginStateById.get(desc.id.trim().toLowerCase());
+        if (pluginState) {
+          mergedPluginIds.add(pluginState.id.trim().toLowerCase());
+          const resolved = this.resolvePluginChannelReadiness(pluginState);
+          readiness = resolved.readiness;
+          missingRequirements = resolved.missingRequirements;
+        } else {
+          let probeResult: SurfaceReadinessResult | null = null;
+          try {
+            const probe = desc.probeReadiness(process.env);
+            if (probe && typeof (probe as Promise<SurfaceReadinessResult>).then !== 'function') {
+              probeResult = probe as SurfaceReadinessResult;
             }
-          } else if (probeResult.status === 'warn' || probeResult.mode === 'degraded') {
-            readiness = 'degraded';
-            if (probeResult.reason) {
+          } catch {
+            probeResult = null;
+          }
+
+          const isOutboxOnly =
+            desc.transportType === 'local-outbox' ||
+            probeResult?.mode === 'outbox-ready';
+
+          if (isOutboxOnly) {
+            readiness = 'partial_stub';
+            if (probeResult?.reason) {
               missingRequirements.push(probeResult.reason);
+            } else {
+              missingRequirements.push('Live bi-directional network transport not implemented (outbox-file stub only)');
+            }
+          } else if (probeResult) {
+            if (!probeResult.ready || probeResult.status === 'fail' || probeResult.mode === 'unavailable') {
+              readiness = 'unconfigured';
+              if (probeResult.evidence && probeResult.evidence.length > 0) {
+                missingRequirements.push(...probeResult.evidence);
+              } else if (probeResult.reason) {
+                missingRequirements.push(probeResult.reason);
+              }
+            } else if (probeResult.status === 'warn' || probeResult.mode === 'degraded') {
+              readiness = 'degraded';
+              if (probeResult.reason) {
+                missingRequirements.push(probeResult.reason);
+              }
             }
           }
         }
@@ -173,7 +215,29 @@ export class SystemIntrospectionService {
             supportsMedia: desc.supportsMedia,
             supportsInteractiveApprovals: desc.supportsInteractiveApprovals,
             modalities: desc.sensory?.modalities ?? [],
+            ...(pluginState ? this.buildChannelPluginMetadata(pluginState) : {}),
           },
+        });
+      }
+
+      // Plugin-only channels (no builtin descriptor) are activation truth too:
+      // they appear with the registry's label and readiness, never silently
+      // disappearing because the descriptor catalog does not know them.
+      for (const state of pluginStates) {
+        const id = state.id.trim();
+        if (!id || mergedPluginIds.has(id.toLowerCase())) {
+          continue;
+        }
+        const resolved = this.resolvePluginChannelReadiness(state);
+        resources.push({
+          id,
+          category: 'channel',
+          readiness: resolved.readiness,
+          summary: state.label?.trim() || id,
+          missingRequirements: resolved.missingRequirements.length > 0
+            ? resolved.missingRequirements
+            : undefined,
+          metadata: this.buildChannelPluginMetadata(state),
         });
       }
     } catch (err: unknown) {
@@ -415,7 +479,19 @@ export class SystemIntrospectionService {
       });
     }
 
-    // 9. Inspect the scoreboard routing policy so the operator (and the agent
+    // 9. Inspect the model catalog as first-class resources. Models come from
+    // the dynamic catalog cache; an absent cache is normal (fresh install/CI),
+    // so it contributes zero resources instead of failing introspection.
+    // Pricing overrides from the pricing subsystem are merged live.
+    try {
+      resources.push(...this.collectModelResources());
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect model catalog', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    // 10. Inspect the scoreboard routing policy so the operator (and the agent
     // itself) can see that it exists, which switches are live, and how to
     // enable them — the switches never enable themselves.
     try {
@@ -423,7 +499,7 @@ export class SystemIntrospectionService {
       const inert = intelligenceRoutingPolicyIsInert(settings);
       resources.push({
         id: 'intelligence.routing-policy',
-        category: 'model',
+        category: 'subsystem',
         readiness: inert ? 'disabled_by_policy' : 'operational',
         summary: summarizeIntelligenceRoutingPolicy(settings),
         missingRequirements: inert
@@ -508,7 +584,7 @@ export class SystemIntrospectionService {
       });
     }
 
-    // 10.5. Inspect Connectors (Native + Plugin)
+    // 10.5. Inspect Connectors (configured + loaded)
     try {
       const projectRoot = this.projectRoot || (zavorthConfig as { projectRoot?: string }).projectRoot || process.cwd();
       const connectorConfig = await loadYamlFile<{ connectors: Record<string, any> }>('config/connectors.yaml', { rootDir: projectRoot }) ?? { connectors: {} };
@@ -517,33 +593,72 @@ export class SystemIntrospectionService {
       const wrapper = getConnectorRegistryWrapper();
       await wrapper.initializePluginSystem(projectRoot);
       const pluginManager = wrapper.getPluginManager();
+      const loaded = pluginManager?.listConnectors() ?? [];
+      const loadedById = new Map(loaded.map((connector) => [connector.id, connector]));
+      const loadedByNativeId = new Map(
+        loaded
+          .filter((connector) => connector.nativeConnectorId)
+          .map((connector) => [String(connector.nativeConnectorId), connector]),
+      );
 
-      for (const connector of pluginManager?.listConnectors() ?? []) {
-        const config = connectorConfig.connectors[connector.id] ?? {};
+      // Introspection is configuration-first: an operator sees every configured
+      // connector, and a configured connector whose runtime did not load is
+      // reported as degraded/disabled instead of silently disappearing.
+      const configuredIds = Object.keys(connectorConfig.connectors);
+      const resourceIds = new Set<string>();
+      const pushConnectorResource = (id: string, config: Record<string, any>) => {
+        const key = `connector:${id}`;
+        if (resourceIds.has(key)) {
+          return;
+        }
+        resourceIds.add(key);
+        const connector = loadedById.get(id) ?? loadedByNativeId.get(id) ?? null;
+        const enabled = config.enabled === true || config.enabled === 'true';
+        let readiness: CapabilityReadinessState = 'operational';
+        let missingRequirements: string[] | undefined;
+        if (!connector) {
+          readiness = enabled ? 'degraded' : 'disabled_by_policy';
+          missingRequirements = [enabled ? 'Connector runtime is not loaded' : 'Connector is disabled in config'];
+        } else if (!connector.healthy) {
+          readiness = 'degraded';
+          missingRequirements = ['Health check failed'];
+        }
+        const capabilities = connector?.capabilities ?? (Array.isArray(config.allowedActions) ? config.allowedActions : []);
         resources.push({
-          id: `connector:${connector.id}`,
+          id: key,
           category: 'connector',
-          readiness: connector.healthy ? 'operational' : 'degraded',
-          summary: `${connector.isNative ? 'Native' : 'Plugin'} connector: ${connector.id} (${connector.capabilities.join(', ')})`,
-          missingRequirements: connector.healthy ? undefined : ['Health check failed'],
+          readiness,
+          summary: connector
+            ? `${connector.isNative ? 'Native' : 'Plugin'} connector: ${id} (${connector.capabilities.join(', ')})`
+            : `Configured connector: ${id} (not loaded)`,
+          missingRequirements,
           configSchema: {
             type: 'object',
             properties: {
-              enabled: { type: 'boolean', description: `Enable or disable connector ${connector.id}` },
+              enabled: { type: 'boolean', description: `Enable or disable connector ${id}` },
               priority: { type: 'number', description: 'Priority for routing (lower = higher preference)' },
               allowedActions: { type: 'array', items: { type: 'string' }, description: 'Allowed action kinds' },
               allowedContexts: { type: 'array', items: { type: 'string' }, description: 'Allowed contexts (e.g., BR, US)' },
             },
           },
           metadata: {
-            isNative: connector.isNative,
-            nativeConnectorId: connector.nativeConnectorId,
-            capabilities: connector.capabilities,
+            isNative: connector?.isNative ?? false,
+            nativeConnectorId: connector?.nativeConnectorId,
+            capabilities,
             priority: typeof config.priority === 'string' ? parseInt(config.priority, 10) : config.priority,
             allowedContexts: config.allowedContexts,
-            railType: connector.isNative ? connector.nativeConnectorId : undefined,
+            railType: connector?.isNative ? connector.nativeConnectorId : undefined,
           },
         });
+      };
+
+      for (const [id, config] of Object.entries(connectorConfig.connectors)) {
+        pushConnectorResource(id, config ?? {});
+      }
+      // Loaded connectors that are not in the file stay visible (additive).
+      for (const connector of loaded) {
+        const id = connector.nativeConnectorId ?? connector.id;
+        pushConnectorResource(id, connectorConfig.connectors[id] ?? {});
       }
     } catch (err: unknown) {
       logger.warn('[SystemIntrospectionService] Failed to introspect connectors', {
@@ -742,6 +857,139 @@ export class SystemIntrospectionService {
     };
   }
 
+  private collectModelResources(): IIntrospectableResource[] {
+    const catalog = DynamicModelCatalogService.tryLoadCatalog();
+    if (!catalog) {
+      return [];
+    }
+
+    const overrides = this.loadPricingOverrides();
+    const resources: IIntrospectableResource[] = [];
+
+    for (const provider of catalog.values()) {
+      for (const model of Object.values(provider.models)) {
+        const override = overrides.get(this.pricingKey(provider.id, model.id));
+        const input = override?.rates.inputPerMillionUsd ?? model.cost?.input ?? 0;
+        const output = override?.rates.outputPerMillionUsd ?? model.cost?.output ?? 0;
+        const cacheRead = override?.rates.cacheReadPerMillionUsd ?? model.cost?.cache_read;
+        const cacheWrite = override?.rates.cacheWritePerMillionUsd ?? model.cost?.cache_write;
+        const context = override?.contextWindowTokens ?? model.limit?.context;
+        const isUnmetered = model.open_weights !== true && input <= 0 && output <= 0;
+        const cost: Record<string, number> = { input, output };
+        if (typeof cacheRead === 'number') cost.cache_read = cacheRead;
+        if (typeof cacheWrite === 'number') cost.cache_write = cacheWrite;
+
+        resources.push({
+          id: `model:${provider.id}/${model.id}`,
+          category: 'model',
+          readiness: isUnmetered ? 'unconfigured' : 'operational',
+          summary: [
+            `LLM Model: ${model.name || model.id} (${provider.id})`,
+            typeof context === 'number' ? `Context: ${context}` : null,
+            `In: $${input}/1M`,
+            `Out: $${output}/1M`,
+            override ? '[User Override]' : null,
+          ].filter((part): part is string => Boolean(part)).join(' | '),
+          ...(isUnmetered
+            ? {
+              missingRequirements: [
+                'Pricing rates unmetered: set input/output rates for this model in the pricing subsystem.',
+              ],
+            }
+            : {}),
+          metadata: {
+            modelId: model.id,
+            providerId: provider.id,
+            providerName: provider.name,
+            family: model.family ?? null,
+            contextWindow: typeof context === 'number' ? context : null,
+            maxOutputTokens: model.limit?.output ?? null,
+            cost,
+            isUnmetered,
+            hasOverride: Boolean(override),
+            openWeights: model.open_weights === true,
+            pricingSource: override?.source ?? 'catalog',
+          },
+        });
+      }
+    }
+
+    return resources;
+  }
+
+  private loadPricingOverrides(): Map<string, ModelPricingRecord> {
+    const overrides = new Map<string, ModelPricingRecord>();
+    const pricing = this.subsystemRegistry.get('pricing');
+    if (!(pricing instanceof ModelPricingSubsystem)) {
+      return overrides;
+    }
+    for (const record of pricing.listOverrides()) {
+      overrides.set(this.pricingKey(record.providerId, record.modelId), record);
+    }
+    return overrides;
+  }
+
+  private pricingKey(providerId: string, modelId: string): string {
+    return `${providerId.trim().toLowerCase()}::${modelId.trim().toLowerCase()}`;
+  }
+
+  private readChannelPluginStates(): readonly ChannelPluginRuntimeState[] {
+    if (!this.channelPluginStateReader) {
+      return [];
+    }
+    try {
+      const states = this.channelPluginStateReader();
+      return Array.isArray(states) ? states : [];
+    } catch (err: unknown) {
+      // The descriptor catalog stays usable when the unified registry is
+      // absent; introspection degrades to transport truth only.
+      logger.warn('[SystemIntrospectionService] Failed to read channel plugin state', {
+        error: asErrorLike(err).message,
+      });
+      return [];
+    }
+  }
+
+  private resolvePluginChannelReadiness(state: ChannelPluginRuntimeState): {
+    readiness: CapabilityReadinessState;
+    missingRequirements: string[];
+  } {
+    if (state.enabled === false) {
+      return {
+        readiness: 'disabled_by_policy',
+        missingRequirements: [
+          'Channel plugin disabled by the declarative channel catalog (unified plugin registry).',
+        ],
+      };
+    }
+    if (state.configured === false) {
+      return {
+        readiness: 'unconfigured',
+        missingRequirements: [
+          'Channel plugin is enabled but not configured: add its credentials/endpoint and reload.',
+        ],
+      };
+    }
+    if (state.running === false) {
+      return {
+        readiness: 'degraded',
+        missingRequirements: [
+          'Channel plugin is enabled and configured but not running: start or reload the plugin.',
+        ],
+      };
+    }
+    return { readiness: 'operational', missingRequirements: [] };
+  }
+
+  private buildChannelPluginMetadata(state: ChannelPluginRuntimeState): Record<string, unknown> {
+    return {
+      pluginEnabled: state.enabled === true,
+      pluginPrimary: state.primary === true,
+      pluginConfigured: state.configured === true,
+      pluginRunning: state.running === true,
+    };
+  }
+
   public async introspect(filter?: SystemIntrospectionFilter): Promise<SystemIntrospectionView> {
     let resources = await this.collectAllResources();
 
@@ -753,7 +1001,12 @@ export class SystemIntrospectionService {
       }
     }
     if (filter?.targetId) {
-      resources = resources.filter((r) => r.id === filter.targetId);
+      const target = filter.targetId.trim();
+      resources = resources.filter((r) => {
+        if (r.id === target) return true;
+        const modelId = typeof r.metadata?.modelId === 'string' ? r.metadata.modelId : null;
+        return modelId === target || r.id.endsWith(`:${target}`) || r.id.endsWith(`/${target}`);
+      });
     }
     if (filter?.state) {
       resources = resources.filter((r) => r.readiness === filter.state);

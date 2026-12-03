@@ -70,7 +70,7 @@ describe('NativeCapabilityClosureService Intent model2', () => {
           sourceName: 'memory-wiki',
           primitiveId: 'memory.wiki',
           closureStrategy: 'native-memory-wiki-contract',
-          contractTarget: 'src/contracts/HybridMemoryContract.ts',
+          contractTarget: 'src/contracts/MemoryArtifactsRuntimeLiveClosureContract.ts',
         }),
       ]),
     );

@@ -21,6 +21,8 @@ import { ChannelMeshConsistencyService } from '../../../../domain/channels/appli
 import { MemoryArtifactConsistencyService } from '../../../memory/application/MemoryArtifactConsistencyService.js';
 import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';
 import { SatelliteAppConsistencyService } from '../../../surface/application/WebRemoteAppConsistencyService.js';
+import { HostPreflightSanityCheckService } from './HostPreflightSanityCheckService.js';
+import type { HostPreflightSanitySnapshot } from '../../contracts/HostPreflightSanityCheckContract.js';
 
 type OperationalReadinessToolingRuntime = {
   now?: () => Date;
@@ -29,6 +31,7 @@ type OperationalReadinessToolingRuntime = {
   channelMeshConsistencyService?: ChannelMeshConsistencyService;
   satelliteAppConsistencyService?: SatelliteAppConsistencyService;
   memoryArtifactConsistencyService?: MemoryArtifactConsistencyService;
+  hostPreflightService?: Pick<HostPreflightSanityCheckService, 'checkSanitySync'>;
 };
 
 type PhaseInputs = {
@@ -47,6 +50,7 @@ export class OperationalReadinessToolingService {
   private readonly channelMesh: ChannelMeshConsistencyService;
   private readonly satelliteApp: SatelliteAppConsistencyService;
   private readonly memoryArtifact: MemoryArtifactConsistencyService;
+  private readonly hostPreflight: Pick<HostPreflightSanityCheckService, 'checkSanitySync'>;
 
   constructor(runtime: OperationalReadinessToolingRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -65,6 +69,9 @@ export class OperationalReadinessToolingService {
       now: this.now,
     });
     this.memoryArtifact = runtime.memoryArtifactConsistencyService || new MemoryArtifactConsistencyService({
+      now: this.now,
+    });
+    this.hostPreflight = runtime.hostPreflightService || new HostPreflightSanityCheckService({
       now: this.now,
     });
   }
@@ -166,13 +173,22 @@ export class OperationalReadinessToolingService {
     };
   }
 
+  public checkHostPreflight(): HostPreflightSanitySnapshot {
+    return this.hostPreflight.checkSanitySync();
+  }
+
   public formatDoctorText(snapshot: OperationalReadinessSnapshot = this.buildSnapshot()): string {
+    const host = this.checkHostPreflight();
     const lines = [
       'Zavorth Operational Consistency Doctor',
       `Status: ${snapshot.status}`,
       `Phases: ${snapshot.summary.phases} (passed ${snapshot.summary.passed}, attention ${snapshot.summary.attention}, blocked ${snapshot.summary.blocked})`,
       `Plugin OS manifests: ${snapshot.summary.generatedPluginManifests} / capabilities ${snapshot.summary.pluginCapabilities}`,
       `Open gaps: ${snapshot.summary.openGaps} (P0 ${snapshot.summary.p0Gaps}, P1 ${snapshot.summary.p1Gaps}, P2 ${snapshot.summary.p2Gaps})`,
+      `Host Preflight Sanity Check: ${host.status}`,
+      `Storage: ${(host.disk.availableBytes / (1024 * 1024 * 1024)).toFixed(2)} GB available (${host.disk.percentFree}% free) on ${host.disk.path}`,
+      `Runtime: ${host.runtime.engine} v${host.runtime.nodeVersion} on ${host.runtime.platform} (${host.runtime.heapUsedMb}MB heap)`,
+      `Ports: ${host.ports.map((port) => `${port.port}:${port.available ? 'free' : 'busy'}`).join(', ') || 'none'}`,
       '',
       'Phases:',
       ...snapshot.phases.map((phase) =>
