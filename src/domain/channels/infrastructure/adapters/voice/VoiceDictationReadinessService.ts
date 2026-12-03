@@ -85,7 +85,7 @@ export class VoiceDictationReadinessService {
         providers: resolved.ok ? [...resolved.providers] : [],
         model: resolved.ok ? resolved.model : null,
         language: resolved.ok ? resolved.language : 'auto',
-        reason: resolved.ok ? null : resolved.message,
+        reason: resolved.ok === false ? resolved.message : null,
         local,
       },
       receipts: {

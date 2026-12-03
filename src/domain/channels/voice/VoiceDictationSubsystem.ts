@@ -215,7 +215,7 @@ export class VoiceDictationSubsystem implements SelfConfigSubsystem {
   private applyHotkey(hotkeyAction: string, combo: string): Record<string, unknown> {
     const result = this.options.hotkeys.set(hotkeyAction, combo);
 
-    if (!result.ok) {
+    if (result.ok === false) {
       return {
         status: 'rejected',
         subsystemId: this.id,

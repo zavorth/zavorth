@@ -94,7 +94,7 @@ export class VoiceHotkeyService {
    */
   public check(action: string, combo: string): VoiceHotkeySetError | null {
     const resolution = this.resolve(action, combo);
-    return resolution.ok ? null : resolution.error;
+    return resolution.ok === false ? resolution.error : null;
   }
 
   /**
@@ -107,7 +107,7 @@ export class VoiceHotkeyService {
   public set(action: string, combo: string): VoiceHotkeySetResult {
     const resolution = this.resolve(action, combo);
 
-    if (!resolution.ok) {
+    if (resolution.ok === false) {
       return {
         ok: false,
         action: resolution.action,
