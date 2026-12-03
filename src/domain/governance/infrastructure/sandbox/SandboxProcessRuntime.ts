@@ -1,6 +1,12 @@
 import http from 'node:http';
+import net from 'node:net';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { spawn, execSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { spawnCommand, type CommandSpawnImpl } from '../../../../shared/runtime/core/CommandSpawn.js';
+import { isPathWithinWorkspace } from '../../../../shared/runtime/uni/WorkspacePathContainment.js';
 import { logger } from '../../../../logger.js';
 import { config } from '../../../../shared/config/index.js';
 import { CanvasEgressGuardService } from '../../../surface/application/CanvasEgressGuardService.js';
@@ -74,9 +80,18 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
   private readonly traceService: GlassBoxTraceService;
   private readonly portHuntingService: SandboxPortHuntingService;
   private readonly spawnRunner: typeof spawn;
+  /**
+   * Dev-server commands are assembled by package managers ("npm run dev"),
+   * which are .cmd shims on Windows. They go through the platform-safe
+   * CommandSpawn helper; code execution keeps the plain argv runner because
+   * passing arbitrary code through cmd.exe would change its quoting.
+   */
+  private readonly serveSpawnRunner: CommandSpawnImpl;
   private readonly now: () => number;
   private readonly isCustomSpawnRunner: boolean;
   private readonly activeServers = new Map<string, ActiveServerEntry>();
+  /** Session id -> temporary preview workspace materialized from canvas files. */
+  private readonly previewWorkspaces = new Map<string, string>();
 
   public constructor(options: SandboxProcessRuntimeOptions = {}) {
     this.policyService = options.policyService || new SandboxPolicyService();
@@ -84,6 +99,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     this.traceService = options.traceService || new GlassBoxTraceService();
     this.portHuntingService = options.portHuntingService || new SandboxPortHuntingService(this.policyService);
     this.spawnRunner = options.spawnRunner || spawn;
+    this.serveSpawnRunner = options.spawnRunner || spawnCommand;
     this.isCustomSpawnRunner = Boolean(options.spawnRunner);
     this.now = options.now || (() => Date.now());
   }
@@ -265,7 +281,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
       const binary = parts[0] || 'node';
       const initialArgs = [...parts.slice(1), ...(request.args || [])];
 
-      childProcess = this.spawnRunner(binary, initialArgs, {
+      childProcess = this.serveSpawnRunner(binary, initialArgs, {
         cwd: request.workspaceDir || process.cwd(),
         env: {
           ...process.env,
@@ -280,27 +296,14 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
         logger.warn(`[SandboxProcessRuntime] Process error for session ${request.sessionId}:`, err);
       });
 
-      // Wait for process readiness or early exit (spawn failure)
-      await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          // Process didn't exit quickly - assume it's ready
-          resolve();
-        }, 2000);
+      // Long-lived dev servers are chatty; leaving the pipes unread can block
+      // the child once the OS buffer fills.
+      childProcess.stdout?.resume();
+      childProcess.stderr?.resume();
 
-        childProcess?.once('exit', (code) => {
-          clearTimeout(timeout);
-          if (code !== 0) {
-            reject(new SandboxProcessRuntimeError('spawn-failed', `Process exited with code ${code}`));
-          } else {
-            resolve();
-          }
-        });
-
-        childProcess?.once('error', (err) => {
-          clearTimeout(timeout);
-          reject(new SandboxProcessRuntimeError('spawn-failed', `Process failed to spawn: ${err.message}`));
-        });
-      });
+      // Readiness is a real port probe, not a fixed sleep: package-manager
+      // startup differs by platform and a dead process must fail closed.
+      await this.waitForServerReady(targetPort, host, childProcess);
     } catch (error: unknown) {
       logger.warn(`[SandboxProcessRuntime] Spawn failed for session ${request.sessionId}:`, error);
       if (error instanceof SandboxProcessRuntimeError) {
@@ -413,29 +416,38 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     }
 
     const sessionId = input.session.sessionId;
-    const port = await this.portHuntingService.findAvailableProxyPort(3000, '127.0.0.1');
-    const proc = await this.serve({
-      sessionId,
-      command: devCommand.command,
-      args: [],
-      port,
-      host: '127.0.0.1',
-      workspaceDir: process.cwd(),
-      ttlMs: 60000,
-      userApproved: true,
-    });
+    const workspaceDir = this.materializePreviewWorkspace(sessionId, input.session.files);
+    this.previewWorkspaces.set(sessionId, workspaceDir);
 
-    // Ensure URL ends with / for test compatibility
-    const normalizedUrl = proc.url.endsWith('/') ? proc.url : proc.url + '/';
+    try {
+      const port = await this.portHuntingService.findAvailableProxyPort(3000, '127.0.0.1');
+      const proc = await this.serve({
+        sessionId,
+        command: devCommand.command,
+        args: [],
+        port,
+        host: '127.0.0.1',
+        workspaceDir,
+        ttlMs: 60000,
+        userApproved: true,
+      });
 
-    return {
-      kind: 'sandbox-process',
-      url: normalizedUrl,
-      eventsUrl: null,
-      stop: async () => {
-        await this.stopServe(sessionId);
-      },
-    };
+      // Ensure URL ends with / for test compatibility
+      const normalizedUrl = proc.url.endsWith('/') ? proc.url : proc.url + '/';
+
+      return {
+        kind: 'sandbox-process',
+        url: normalizedUrl,
+        eventsUrl: null,
+        stop: async () => {
+          await this.stopServe(sessionId);
+          this.cleanupPreviewWorkspace(sessionId);
+        },
+      };
+    } catch (error) {
+      this.cleanupPreviewWorkspace(sessionId);
+      throw error;
+    }
   }
 
   public async stop(sessionId: string): Promise<void> {
@@ -444,6 +456,125 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
 
   public async stopAll(): Promise<void> {
     await this.teardownAll();
+  }
+
+  /**
+   * Materializes the canvas session files into a throwaway directory so the
+   * dev server runs the user's project, never the Zavorth checkout. Every file
+   * is contained to the temp root; a traversal attempt fails the start.
+   */
+  private materializePreviewWorkspace(
+    sessionId: string,
+    files: readonly { path: string; content: string }[],
+  ): string {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-preview-'));
+    try {
+      for (const entry of files) {
+        const relative = String(entry.path || '')
+          .replace(/\\/g, '/')
+          .replace(/^\/+/, '');
+        if (!relative) {
+          throw new SandboxProcessRuntimeError(
+            'invalid-workspace-path',
+            `Session ${sessionId} contains a file without a path.`,
+          );
+        }
+        const targetPath = path.resolve(root, relative);
+        if (!isPathWithinWorkspace(targetPath, root)) {
+          throw new SandboxProcessRuntimeError(
+            'invalid-workspace-path',
+            `Session ${sessionId} file escapes the preview workspace: ${entry.path}`,
+          );
+        }
+        fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+        fs.writeFileSync(targetPath, String(entry.content ?? ''), 'utf8');
+      }
+      return root;
+    } catch (error) {
+      fs.rmSync(root, { recursive: true, force: true });
+      throw error;
+    }
+  }
+
+  private cleanupPreviewWorkspace(sessionId: string): void {
+    const root = this.previewWorkspaces.get(sessionId);
+    if (!root) return;
+    this.previewWorkspaces.delete(sessionId);
+    try {
+      fs.rmSync(root, { recursive: true, force: true });
+    } catch (err: unknown) {
+      logger.warn('[SandboxProcessRuntime] Preview workspace cleanup failed', {
+        sessionId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  /**
+   * Probes the real listening port instead of guessing with a fixed sleep:
+   * package-manager startup differs per platform, and a process that dies (or
+   * never listens) must fail closed instead of returning a dead handle.
+   */
+  private waitForServerReady(
+    port: number,
+    host: string,
+    child: ChildProcess,
+    timeoutMs = 30_000,
+  ): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      let settled = false;
+      let retryTimer: NodeJS.Timeout | null = null;
+      let deadline: NodeJS.Timeout | null = null;
+
+      const settle = (error?: Error): void => {
+        if (settled) return;
+        settled = true;
+        if (retryTimer) clearTimeout(retryTimer);
+        if (deadline) clearTimeout(deadline);
+        child.removeListener('exit', onExit);
+        child.removeListener('error', onError);
+        if (error) reject(error);
+        else resolve();
+      };
+
+      const onExit = (code: number | null): void => {
+        settle(new SandboxProcessRuntimeError(
+          'spawn-failed',
+          `Process exited with code ${code} before becoming ready.`,
+        ));
+      };
+      const onError = (err: Error): void => {
+        settle(new SandboxProcessRuntimeError('spawn-failed', `Process failed to spawn: ${err.message}`));
+      };
+
+      deadline = setTimeout(() => {
+        settle(new SandboxProcessRuntimeError(
+          'spawn-failed',
+          `Process did not accept connections on ${host}:${port} within ${timeoutMs}ms.`,
+        ));
+      }, timeoutMs);
+      deadline.unref();
+
+      child.once('exit', onExit);
+      child.once('error', onError);
+
+      const attempt = (): void => {
+        if (settled) return;
+        const socket = net.connect({ port, host });
+        socket.once('connect', () => {
+          socket.destroy();
+          settle();
+        });
+        socket.once('error', () => {
+          socket.destroy();
+          if (!settled) {
+            retryTimer = setTimeout(attempt, 100);
+          }
+        });
+      };
+
+      attempt();
+    });
   }
 
   private async teardownSession(
@@ -469,6 +600,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
 
     entry.process.status = reason;
     this.activeServers.delete(sessionId);
+    this.cleanupPreviewWorkspace(sessionId);
 
     this.traceService.append({
       kind: 'sandbox',

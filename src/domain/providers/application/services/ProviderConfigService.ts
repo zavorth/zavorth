@@ -1,4 +1,5 @@
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
+import { providerCatalogRegistry, type RegisteredProvider } from '../../catalog/ProviderCatalogRegistry.js';
 import * as crypto from 'crypto';
 
 export interface ProviderConfig {
@@ -105,18 +106,38 @@ export class ProviderConfigService {
     return normalized;
   }
 
+  /**
+   * Catalog and database are two halves of one provider: the catalog owns the
+   * connection (endpoint, protocol, credential pointer), the database owns the
+   * operational state (enabled, display name overrides). Listings and reads
+   * join them, so an operator-registered provider is visible even before a
+   * row exists, and a persisted row that lost its reference recovers it.
+   */
   public async getProviders(): Promise<ProviderConfig[]> {
     const db = await Database.getInstance();
     const rows = db.all<ProviderConfigRow>(`SELECT * FROM provider_config ORDER BY display_name ASC`);
-    return rows.map(mapProviderRow);
+    const merged = new Map<string, ProviderConfig>();
+    for (const row of rows) {
+      const config = this.joinWithCatalog(mapProviderRow(row));
+      merged.set(config.providerId, config);
+    }
+    for (const entry of providerCatalogRegistry.getCustomProviders()) {
+      if (!merged.has(entry.id)) {
+        merged.set(entry.id, this.fromCatalogEntry(entry));
+      }
+    }
+    return Array.from(merged.values()).sort((a, b) => a.displayName.localeCompare(b.displayName));
   }
 
   public async getProvider(providerId: string): Promise<ProviderConfig | null> {
     const db = await Database.getInstance();
     const r = db.get<ProviderConfigRow>(`SELECT * FROM provider_config WHERE provider_id = ?`, [providerId]);
-    if (!r) return null;
+    if (!r) {
+      const entry = providerCatalogRegistry.get(providerId);
+      return entry ? this.fromCatalogEntry(entry) : null;
+    }
 
-    return mapProviderRow(r);
+    return this.joinWithCatalog(mapProviderRow(r));
   }
 
   public async createProvider(config: Partial<ProviderConfig>): Promise<ProviderConfig> {
@@ -199,5 +220,57 @@ export class ProviderConfigService {
     // Assuming secret refs have ON DELETE CASCADE or are cleaned up manually before this
     db.run(`DELETE FROM provider_config WHERE provider_id = ?`, [providerId]);
 
+  }
+
+  private fromCatalogEntry(entry: RegisteredProvider): ProviderConfig {
+    const timestamp = new Date().toISOString();
+    return {
+      providerId: entry.id,
+      type: this.catalogTypeFor(entry),
+      displayName: entry.name,
+      baseUrl: entry.baseUrl || undefined,
+      defaultModel: entry.defaultModel || undefined,
+      enabled: true,
+      requiresApiKey: Boolean(entry.apiKeyEnv),
+      secretRef: entry.secretRef || undefined,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+  }
+
+  private joinWithCatalog(config: ProviderConfig): ProviderConfig {
+    const entry = providerCatalogRegistry.get(config.providerId);
+    if (!entry) {
+      return config;
+    }
+    return {
+      ...config,
+      baseUrl: config.baseUrl || entry.baseUrl || undefined,
+      defaultModel: config.defaultModel || entry.defaultModel || undefined,
+      secretRef: config.secretRef || entry.secretRef || undefined,
+    };
+  }
+
+  private catalogTypeFor(entry: RegisteredProvider): ProviderConfig['type'] {
+    if (entry.id === 'openrouter') {
+      return 'openrouter';
+    }
+    if (
+      entry.protocol === 'claude_native'
+      || entry.protocol === 'anthropic'
+      || entry.protocol === 'anthropic_compatible'
+    ) {
+      return 'anthropic';
+    }
+    if (entry.protocol === 'gemini_native') {
+      return 'google';
+    }
+    if (entry.protocol === 'ollama_native') {
+      return 'ollama';
+    }
+    if (entry.id === 'openai') {
+      return 'openai';
+    }
+    return 'openai-compatible';
   }
 }

@@ -15,6 +15,10 @@
  */
 
 import { z } from 'zod';
+import {
+  GenerativeUIReliabilityService,
+  type GenerativeUIErrorType,
+} from '../../../application/services/GenerativeUIReliabilityService.js';
 
 /** Canonical telemetry channel for all Z-Canvas preview runtime messages. */
 export const CANVAS_TELEMETRY_CHANNEL = 'zavorth.canvas.telemetry';
@@ -100,6 +104,21 @@ export class CanvasRuntimeTelemetryBridge {
   };
 
   /**
+   * The reliability service is the canonical sink for preview failures. It is
+   * injected so a host can share one instance across every preview, while a
+   * standalone bridge still degrades to the process singleton.
+   */
+  constructor(
+    private readonly reliabilityService: GenerativeUIReliabilityService =
+      GenerativeUIReliabilityService.getInstance(),
+  ) {}
+
+  /** The reliability service every failure of this bridge is recorded into. */
+  getReliabilityService(): GenerativeUIReliabilityService {
+    return this.reliabilityService;
+  }
+
+  /**
    * Validates and ingests a raw postMessage payload. Returns true when the
    * message was recognized (canonical envelope or legacy egress-blocked
    * notification) and dispatched; returns false — never throws — otherwise.
@@ -161,6 +180,24 @@ export class CanvasRuntimeTelemetryBridge {
     this.activeError = null;
   }
 
+  /**
+   * Records a Prism/host-side preview failure. The entry reaches telemetry
+   * subscribers like any other runtime error and the reliability service
+   * classifies it under the caller's error type.
+   */
+  recordPrismError(widgetId: string, errorType: GenerativeUIErrorType, message: string): void {
+    this.dispatch({
+      kind: 'runtime',
+      message,
+      timestamp: Date.now(),
+    }, false);
+    this.reliabilityService.recordError(errorType, {
+      widgetId,
+      template: 'custom',
+      message,
+    });
+  }
+
   /** Starts listening for 'message' events on a window-like target. */
   attach(windowLike: CanvasTelemetryEventTargetLike): void {
     this.detach();
@@ -182,13 +219,16 @@ export class CanvasRuntimeTelemetryBridge {
   }
 
   /** Buffers the entry, tracks runtime errors and notifies subscribers. */
-  private dispatch(entry: CanvasRuntimeTelemetryEntry): void {
+  private dispatch(entry: CanvasRuntimeTelemetryEntry, recordFailure = true): void {
     this.entries.push(entry);
     while (this.entries.length > CANVAS_TELEMETRY_BUFFER_CAP) {
       this.entries.shift();
     }
     if (isRuntimeErrorEntry(entry)) {
       this.activeError = entry;
+      if (recordFailure) {
+        this.recordReliabilityFailure(entry);
+      }
     }
     for (const listener of [...this.listeners]) {
       try {
@@ -197,6 +237,28 @@ export class CanvasRuntimeTelemetryBridge {
         // A failing subscriber must never break telemetry ingestion.
       }
     }
+  }
+
+  /**
+   * Canonical failure classification: compile failures are AST syntax errors,
+   * egress blocks are CSP violations and every other runtime failure is a
+   * render error. The reliability summary is what doctor and auto-heal read.
+   */
+  private recordReliabilityFailure(entry: CanvasRuntimeError): void {
+    const widgetId = 'canvas-preview';
+    if (entry.kind === 'compile') {
+      this.reliabilityService.recordAstSyntaxError({ widgetId, message: entry.message });
+      return;
+    }
+    if (entry.kind === 'egress') {
+      this.reliabilityService.recordCspViolation({
+        widgetId,
+        blockedUri: entry.targetUrl,
+        message: entry.message,
+      });
+      return;
+    }
+    this.reliabilityService.recordError('render_error', { widgetId, message: entry.message });
   }
 }
 

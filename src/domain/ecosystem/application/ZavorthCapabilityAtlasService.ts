@@ -444,7 +444,7 @@ function definitions(): AtlasDefinition[] {
       ['swarm', 'subagents', 'scale plane', 'massive work'],
       [],
       ['zavorth swarm plan', 'npm run zavorth:swarm-scale-plane:json --silent'],
-      ['src/domain/execution/infrastructure/SwarmScalePlaneService.ts', 'src/services/SwarmScalePlaneRuntimeService.ts', 'src/runtime/agent/SwarmWorkloadAssessmentService.ts'],
+      ['src/domain/execution/infrastructure/SwarmScalePlaneService.ts', 'src/domain/execution/application/SwarmScalePlaneRuntimeService.ts', 'src/domain/execution/infrastructure/agent/SwarmWorkloadAssessmentService.ts'],
       ['docs/operations.md'],
       surfaces({ llm: true, cli: true, zavorthControl: true, tui: true, docs: true }),
       'approval-gated'),

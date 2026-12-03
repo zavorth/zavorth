@@ -8,7 +8,9 @@ import {
 } from '../../../../api/public/NativeHttpSecurityAuthority.js';
 import { CliChannelAdapter } from '../../../../domain/channels/infrastructure/adapters/CliChannelAdapter.js';
 import { WebChannelAdapter } from '../../../../domain/channels/infrastructure/adapters/WebChannelAdapter.js';
-import { TelegramGateway } from '../../../../domain/channels/infrastructure/plugins/telegram/TelegramGateway.js';
+import { ChannelGatewayFactory } from '../../../../domain/channels/infrastructure/gateway/ChannelGatewayFactory.js';
+import { loadChannelGatewayModuleUntilRegistered } from '../../../../domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
+import { resolvePrimaryChannelPluginId } from '../../../../domain/channels/infrastructure/gateway/channelPluginCatalogFile.js';
 import { GatewayHostService, type GatewayHostOptions } from './core/GatewayHostService.js';
 import { GatewayRuntime } from './core/GatewayRuntime.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
@@ -46,11 +48,21 @@ export async function buildGatewayCore(env: NodeJS.ProcessEnv): Promise<GatewayC
   );
   registerNativeHttpSessionRoutes(apiRouter, securityAuthority);
   const webAdapter = new WebChannelAdapter(runtime.events, apiRouter);
-  const telegramAdapter = new TelegramGateway({ eventBus: runtime.events });
+  // The declarative catalog owns activation: resolve the primary channel id
+  // from data, load exactly that plugin, and construct its gateway through the
+  // unified factory. This boot layer names zero channels.
+  const primaryChannelId = resolvePrimaryChannelPluginId();
+  await loadChannelGatewayModuleUntilRegistered(primaryChannelId);
+  const primaryAdapter = ChannelGatewayFactory.createGateway(primaryChannelId, { eventBus: runtime.events });
+  if (!primaryAdapter) {
+    throw new Error(
+      `Primary channel plugin "${primaryChannelId}" is not registered or is disabled in the catalog; the gateway core cannot boot without it.`,
+    );
+  }
 
   await runtime.registerChannel(new CliChannelAdapter(runtime.events));
   await runtime.registerChannel(webAdapter);
-  await runtime.registerChannel(telegramAdapter);
+  await runtime.registerChannel(primaryAdapter);
 
   return {
     runtime,

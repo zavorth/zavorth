@@ -11,11 +11,9 @@ import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/
 import { ConnectorPluginManager } from '../../../src/core/ConnectorPluginManager.js';
 import { loadYamlFile } from '../../../src/shared/config/index.js';
 import { getGlobalUserCredentialVault } from '../../../src/domain/security/vault/UserCredentialVaultService.js';
-import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+// ts-jest runs this suite as CJS: Jest provides __dirname natively.
 const PROJECT_ROOT = join(__dirname, '..', '..', '..');
 
 describe('Connector E2E Flow (Intent → Rehearse → Execute → Reconcile)', () => {

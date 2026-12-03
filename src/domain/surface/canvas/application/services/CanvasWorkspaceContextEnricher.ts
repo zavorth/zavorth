@@ -17,7 +17,7 @@ export interface CanvasWorkspaceContextInput {
   currentCanvas?: CanvasDocument | CanvasNode[];
   /** Project-level facts injected by the Studio. */
   projectContext?: Record<string, unknown>;
-  /** Output language for human-readable node text (default 'pt'). */
+  /** Output language for human-readable node text (default 'pt-BR'). */
   outputLanguage?: string;
 }
 
@@ -40,7 +40,7 @@ export type EnrichedCanvasContext = {
   canvasTitle: string | null;
   /** Deterministic incremental-editing instructions for the generator. */
   incrementalHints: string[];
-  /** Output language for human-readable node text (G4; default 'pt'). */
+  /** Output language for human-readable node text (G4; default 'pt-BR'). */
   outputLanguage: string;
   /** G9.2: diagnostic nodes from the current tree (previous generation failures). */
   failedNodes: { id: string; reason: string; originalType: string }[];
@@ -58,7 +58,7 @@ export class CanvasWorkspaceContextEnricher {
     const outputLanguage =
       typeof input.outputLanguage === 'string' && input.outputLanguage.trim().length > 0
         ? input.outputLanguage.trim()
-        : 'pt';
+        : 'pt-BR';
     const currentCanvas = input.currentCanvas;
     if (!currentCanvas) {
       return {

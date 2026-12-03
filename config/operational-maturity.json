@@ -19,9 +19,9 @@
       "isPrimaryBrain": false,
       "isParallelRuntime": false,
       "evidence": [
-        "src/services/EchoExecutionLoop.ts",
-        "src/services/ZavorthControlOperationsRouteService.ts",
-        "tests/services/ZavorthControlNexusAgentGatewayRoute.test.ts"
+        "src/domain/execution/application/EchoExecutionLoop.ts",
+        "src/domain/gateway/application/ZavorthControlOperationsRouteService.ts",
+        "tests/application/services/ZavorthControlNexusAgentGatewayRoute.test.ts"
       ],
       "commands": [
         { "kind": "cli", "value": "zavorth echo" },
@@ -43,8 +43,8 @@
       "isPrimaryBrain": false,
       "isParallelRuntime": false,
       "evidence": [
-        "src/services/ZavorthControlOperationsRouteService.ts",
-        "tests/services/ZavorthControlNexusAgentGatewayRoute.test.ts",
+        "src/domain/gateway/application/ZavorthControlOperationsRouteService.ts",
+        "tests/application/services/ZavorthControlNexusAgentGatewayRoute.test.ts",
         "docs/architecture.md"
       ],
       "commands": [
@@ -67,9 +67,9 @@
       "isPrimaryBrain": false,
       "isParallelRuntime": false,
       "evidence": [
-        "src/mcp/tools/AutomaticBrowserTool.ts",
+        "src/domain/ecosystem/mcp/tools/AutomaticBrowserTool.ts",
         "scripts/mcp-browser-doctor.ts",
-        "tests/mcp/AutomaticBrowserTool.test.ts"
+        "tests/domain/ecosystem/mcp/AutomaticBrowserTool.test.ts"
       ],
       "commands": [
         { "kind": "npm-script", "value": "mcp:browser:doctor" }
@@ -91,9 +91,9 @@
       "isPrimaryBrain": false,
       "isParallelRuntime": false,
       "evidence": [
-        "src/voice/LocalVoiceDictation.ts",
-        "tests/voice/LocalVoiceDictation.test.ts",
-        "src/services/VoiceSessionService.ts"
+        "src/domain/channels/voice/LocalVoiceDictation.ts",
+        "tests/domain/channels/voice/LocalVoiceDictation.test.ts",
+        "src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.ts"
       ],
       "commands": [
         { "kind": "cli", "value": "zavorth voice" }
@@ -115,11 +115,11 @@
       "isPrimaryBrain": false,
       "isParallelRuntime": false,
       "evidence": [
-        "src/execution/SwarmExecutor.ts",
-        "src/agents/ZavorthEnsembleService.ts",
-        "src/runtime/sessions/v2/SwarmOrchestrator.ts",
+        "src/domain/execution/infrastructure/executors/SwarmExecutor.ts",
+        "src/domain/execution/agents/ZavorthEnsembleService.ts",
+        "src/domain/execution/infrastructure/sessions/v2/SwarmOrchestrator.ts",
         "src/domain/surface/presentation/web-app/web-app-supervision-route/zavorthEnsembleRoutes.ts",
-        "src/web/components/SwarmMonitor.tsx",
+        "src/presentation/web/components/SwarmMonitor.tsx",
         "tests/runtime/sessions/v2/SwarmOrchestrator.test.ts"
       ],
       "commands": [
@@ -141,8 +141,8 @@
       "isPrimaryBrain": false,
       "isParallelRuntime": false,
       "evidence": [
-        "src/runtime/sessions/v2/SessionManager.ts",
-        "src/runtime/sessions/v2/PtyWebSocketServer.ts",
+        "src/domain/execution/infrastructure/sessions/v2/SessionManager.ts",
+        "src/domain/execution/infrastructure/sessions/v2/PtyWebSocketServer.ts",
         "tests/runtime/sessions/v2/PtyWebSocketServer.test.ts"
       ],
       "commands": [],
@@ -162,7 +162,7 @@
       "isPrimaryBrain": false,
       "isParallelRuntime": false,
       "evidence": [
-        "src/runtime/sessions/v2/SessionRecorder.ts",
+        "src/domain/execution/infrastructure/sessions/v2/SessionRecorder.ts",
         "tests/runtime/sessions/v2/SessionRecorder.test.ts"
       ],
       "commands": [],

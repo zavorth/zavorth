@@ -99,8 +99,8 @@ describe('UniversalSkillRealSourceOnboardingService Dashboard controls', () => {
     );
 
     writeSkill(skillLibrary, {
-      dirName: 'research-pack',
-      name: 'research-pack',
+      dirName: 'library-research-pack',
+      name: 'library-research-pack',
       description: 'Research local documents and produce evidence notes.',
     });
     writeSkill(cleanSource, {

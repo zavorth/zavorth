@@ -1,4 +1,4 @@
-﻿name: Maturity production readiness
+name: Maturity production readiness
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - uses: oven-sh/setup-bun@v2
         with:

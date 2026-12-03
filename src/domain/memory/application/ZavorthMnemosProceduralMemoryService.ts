@@ -304,8 +304,8 @@ export class ZavorthMnemosProceduralMemoryService {
     approvalId: string | null,
   ): ZavorthMnemosProceduralRule {
     const sourceText = compact(input.text);
-    const kind = input.kind || 'general-procedure';
-    const risk = input.risk || 'low';
+    const kind = input.kind || this.classifyKind(sourceText);
+    const risk = input.risk || this.classifyRisk(sourceText, kind);
     const scope = this.normalizeScope(input.scope?.length ? input.scope : this.fallbackScope(kind));
     const statement = this.toStatement(sourceText, kind);
     return {
@@ -325,6 +325,104 @@ export class ZavorthMnemosProceduralMemoryService {
       revocationReason: null,
       secretFree: !this.hasRawSecret(input.text),
     };
+  }
+
+  /**
+   * Deterministic rule classification.
+   *
+   * Procedural memory is written by the operator, but the kind/risk decide how
+   * the rule is surfaced and how much authority it can ever carry. A rule
+   * that changes approval behavior is an approval policy by definition; a
+   * stated way of working around code is a workflow preference. The fallback
+   * stays a generic procedure so unknown text is never over-classified.
+   */
+  private classifyKind(text: string): ZavorthMnemosProceduralRuleKind {
+    const lower = text.toLowerCase();
+    const has = (...terms: string[]): boolean => terms.some((term) => lower.includes(term));
+
+    if (has(
+      'aprovar tudo',
+      'aprovação total',
+      'aprovacao total',
+      'sem approval',
+      'sem aprovação',
+      'sem aprovacao',
+      'dispensar aprovação',
+      'dispensar aprovacao',
+      'approve all',
+      'approve everything',
+      'without approval',
+      'auto-approve',
+      'auto approve',
+      'always approve',
+      'autorizo sempre',
+    )) {
+      return 'approval-policy';
+    }
+
+    const statesPreference = has(
+      'prefiro',
+      'preferir',
+      'preference',
+      'prefer ',
+      'gosto de',
+      'sempre',
+      'always',
+      'nunca',
+      'never',
+      'quero que',
+    );
+    const describesWorkflow = has(
+      'teste',
+      'test',
+      'patch',
+      'push',
+      'pull request',
+      'preview',
+      'workflow',
+      'código',
+      'codigo',
+      'code',
+      'commit',
+      'review',
+      'build',
+      'deploy',
+      'refactor',
+    );
+    if (statesPreference && describesWorkflow) {
+      return 'workflow-preference';
+    }
+
+    return 'general-procedure';
+  }
+
+  private classifyRisk(text: string, kind: ZavorthMnemosProceduralRuleKind): ZavorthMnemosProceduralRisk {
+    if (kind === 'approval-policy') {
+      return 'high';
+    }
+    const lower = text.toLowerCase();
+    const touchesConsequentialAction = [
+      'transação',
+      'transacao',
+      'pagamento',
+      'payment',
+      'deletar',
+      'apagar',
+      'delete',
+      'rm -rf',
+      'force push',
+      'rewrite history',
+      'produção',
+      'producao',
+      'production',
+    ].some((term) => lower.includes(term));
+    if (touchesConsequentialAction) {
+      return 'high';
+    }
+    if (kind === 'workflow-preference') {
+      return 'medium';
+    }
+    return 'low';
   }
 
   private estimateConfidence(text: string, kind: ZavorthMnemosProceduralRuleKind): number {

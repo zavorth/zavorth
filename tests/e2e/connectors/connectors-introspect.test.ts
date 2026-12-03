@@ -13,11 +13,8 @@ import { getGlobalUserCredentialVault } from '../../../src/domain/security/vault
 import { getConnectorRegistry } from '../../../src/core/ConnectorRegistry.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { initializeConnectorRegistry } from '../../../src/core/ConnectorRegistryWrapper.js';
-import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 const PROJECT_ROOT = join(__dirname, '..', '..', '..');
 
 describe('system_introspect connector category', () => {

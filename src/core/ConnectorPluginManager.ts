@@ -88,6 +88,55 @@ import {
   createValueRailAdapterFromPaymentConnector,
   CONNECTOR_RAIL_TYPES 
 } from './ConnectorBridge.js';
+import type { PluginContext } from '../domain/ecosystem/infrastructure/connectors/types.js';
+import { register as registerSendgridEmail } from '../domain/ecosystem/infrastructure/connectors/sendgrid-email/sendgrid-client.js';
+import { register as registerAwsSesEmail } from '../domain/ecosystem/infrastructure/connectors/aws-ses-email/aws-ses-client.js';
+import { register as registerAuth0User } from '../domain/ecosystem/infrastructure/connectors/auth0-user/auth0-client.js';
+import { register as registerKeycloakUser } from '../domain/ecosystem/infrastructure/connectors/keycloak-user/keycloak-client.js';
+import { register as registerMercadopagoPayment } from '../domain/ecosystem/infrastructure/connectors/mercadopago-payment/mercadopago-client.js';
+
+/**
+ * Configuration uses short connector ids (`sendgrid`), while the built-in
+ * plugin packages use their full ids (`sendgrid-email`). One explicit map
+ * keeps both vocabularies converging instead of relying on suffix guessing.
+ */
+const BUILTIN_CONNECTOR_ALIASES: Record<string, BuiltinConnectorId> = {
+  'stripe-payment': 'stripe-payment',
+  stripe: 'stripe-payment',
+  'pix-payment': 'pix-payment',
+  pix: 'pix-payment',
+  'openbanking-payment': 'openbanking-payment',
+  openbanking: 'openbanking-payment',
+  'sendgrid-email': 'sendgrid-email',
+  sendgrid: 'sendgrid-email',
+  'aws-ses-email': 'aws-ses-email',
+  'aws-ses': 'aws-ses-email',
+  'auth0-user': 'auth0-user',
+  auth0: 'auth0-user',
+  'keycloak-user': 'keycloak-user',
+  keycloak: 'keycloak-user',
+  'mercadopago-payment': 'mercadopago-payment',
+  mercadopago: 'mercadopago-payment',
+  'upi-payment': 'upi-payment',
+  upi: 'upi-payment',
+  'fednow-payment': 'fednow-payment',
+  fednow: 'fednow-payment',
+  'sepa-instant-payment': 'sepa-instant-payment',
+  'sepa-instant': 'sepa-instant-payment',
+  'codi-payment': 'codi-payment',
+  codi: 'codi-payment',
+};
+
+/** Registrars for built-in connectors that run through the plugin path. */
+const BUILTIN_CONNECTOR_REGISTRARS: Partial<
+  Record<BuiltinConnectorId, (ctx: PluginContext) => Promise<void>>
+> = {
+  'sendgrid-email': registerSendgridEmail,
+  'aws-ses-email': registerAwsSesEmail,
+  'auth0-user': registerAuth0User,
+  'keycloak-user': registerKeycloakUser,
+  'mercadopago-payment': registerMercadopagoPayment,
+};
 
 export interface ConnectorPluginConfig {
   enabled: boolean;
@@ -287,25 +336,41 @@ export class ConnectorPluginManager {
   }
 
   private async loadPluginConnector(id: string, config: ConnectorPluginConfig): Promise<void> {
-    const builtin = BUILTIN_CONNECTORS[id as BuiltinConnectorId];
-    let plugin = builtin;
-    
-    if (!plugin) {
-      plugin = await this.pluginManager.getPlugin(id);
-      if (!plugin) {
-        throw new Error(`Connector ${id} not found`);
-      }
+    const builtinId = BUILTIN_CONNECTOR_ALIASES[id];
+    const manifest = builtinId
+      ? (BUILTIN_CONNECTORS[builtinId] as unknown as PluginManifest)
+      : null;
+    if (!builtinId || !manifest) {
+      throw new Error(`Connector ${id} not found`);
     }
 
-    const validatedConfig = this.validateConfig(plugin, config.config);
-    // TODO: Properly resolve secret references in config based on manifest schema
-    // For now, assume config values that are secret ref IDs (strings) are already resolved
-    // or are not secret references. The vault.resolveSecret expects a string secretRefId.
-    const resolvedConfig = validatedConfig as Record<string, unknown>;
-    
-    await this.pluginManager.loadPlugin(id, { 
-      config: resolvedConfig,
-      priority: config.priority,
+    const validatedConfig = this.validateConfig(manifest, config.config);
+    let healthy = true;
+    try {
+      const register = BUILTIN_CONNECTOR_REGISTRARS[builtinId];
+      if (!register) {
+        throw new Error(`No runtime registrar for connector ${id}`);
+      }
+      await register({
+        config: validatedConfig,
+        bindCapability: () => undefined,
+      });
+    } catch (error: unknown) {
+      // Activation is fail-closed: a configured connector without credentials
+      // or runtime support stays visible and unhealthy instead of pretending
+      // to be ready. The CLI, doctor and introspection read this state.
+      healthy = false;
+      console.error(`Failed to activate plugin connector ${id}:`, error);
+    }
+
+    this.loadedConnectors.set(id, {
+      id,
+      manifest,
+      capabilities: manifest.capabilities.map((capability) => capability.id),
+      healthy,
+      lastHealthCheck: new Date(),
+      config: validatedConfig,
+      isNative: false,
     });
   }
 

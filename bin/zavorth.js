@@ -13,26 +13,10 @@
  */
 
 const path = require('node:path');
+const { resolveEntryMode } = require('./lib/resolve-zavorth-entry.cjs');
 
 const projectRoot = path.resolve(__dirname, '..');
 const userArgs = process.argv.slice(2);
-
-/**
- * Check for agent runtime hatch (maintainer only)
- * @returns {boolean}
- */
-function isAgentHatch() {
-  const env = process.env;
-  const first = String(userArgs[0] || '').toLowerCase();
-  // Maintainer-only internal agent-runtime entry (not advertised).
-  if (first === '__agent') return true;
-  // Env-based hatch (maintainer only).
-  const legacyCli = String(env.ZAVORTH_LEGACY_CLI || '').trim().toLowerCase();
-  const agentRuntime = String(env.ZAVORTH_AGENT_RUNTIME || '').trim().toLowerCase();
-  if (legacyCli === '1' || legacyCli === 'true' || legacyCli === 'yes') return true;
-  if (agentRuntime === '1' || agentRuntime === 'true' || agentRuntime === 'yes') return true;
-  return false;
-}
 
 const {
   resolveCapability,
@@ -102,7 +86,7 @@ if (firstContact === 'version') {
     });
 } else {
   // Agent runtime hatch (maintainer only) - takes priority over capabilities and TUI
-  if (isAgentHatch()) {
+  if (resolveEntryMode(userArgs, process.env).mode === 'agent') {
     const { launchAgentRuntime } = require('./lib/launch-agent-runtime.cjs');
     // Remove __agent prefix if present
     const agentArgs = userArgs[0] === '__agent' ? userArgs.slice(1) : userArgs;

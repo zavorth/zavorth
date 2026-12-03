@@ -23,6 +23,8 @@ const DISCORD_OPERATIONAL_COMMANDS = new Set([
   '/model',
   '/runtime',
   '/tools',
+  '/provider-author',
+  '/provider_author',
 ]);
 
 type DiscordSurfacePolicyOptions = {

@@ -9,7 +9,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('ZavorthTrustPlaneService', () => {
-  it('builds a unified trust-plane snapshot from host, MCP, skills, plugins and nodes', () => {
+  it('builds a unified trust-plane snapshot from host, MCP, skills, plugins and nodes', async () => {
     const service = new ZavorthTrustPlaneService({
       now: () => new Date('2026-04-11T14:00:00.000Z'),
       securityMeshService: asPartial({
@@ -162,7 +162,7 @@ describe('ZavorthTrustPlaneService', () => {
       }),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.generatedAt).toBe('2026-04-11T14:00:00.000Z');
     expect(snapshot.summary).toEqual(expect.objectContaining({
@@ -222,7 +222,7 @@ describe('ZavorthTrustPlaneService', () => {
     ]));
     expect(snapshot.policyOS.ledger.total).toBe(3);
     expect(snapshot.policyOS.dangerousPolicy).toContain('once');
-    expect(service.renderReport()).toContain('/trust mcp trusted');
-    expect(service.renderReport()).toContain('Policy OS');
+    expect(await service.renderReport()).toContain('/trust mcp trusted');
+    expect(await service.renderReport()).toContain('Policy OS');
   });
 });

@@ -20,14 +20,25 @@ import {
   registerCodexTools,
 } from '../../../../src/domain/memory/codex/tools/index.js';
 import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry.js';
-import type { IPodcastAudioEngine } from '../../../../src/domain/memory/codex/domain/PodcastAudioSynthesizer.js';
+import {
+  encodeWavPcm16Mono,
+  type IPodcastAudioEngine,
+} from '../../../../src/domain/memory/codex/domain/PodcastAudioSynthesizer.js';
 import type { PodcastVoiceProfile } from '../../../../src/contracts/codex/CodexStudioContracts.js';
 
 class MockPodcastAudioEngine implements IPodcastAudioEngine {
   public readonly providerId = 'mock_piper_tts';
 
   public async synthesizeSpeakerLine(text: string, speaker: PodcastVoiceProfile): Promise<Buffer> {
-    return Buffer.from(`MOCK_AUDIO[speaker=${speaker.name},voice=${speaker.voiceId}]: ${text}`);
+    // The synthesizer validates real container headers and mixes decoded PCM,
+    // so the mock satisfies the same contract as a production TTS engine.
+    const seed = `${speaker.voiceId}:${text}`;
+    const samples = new Int16Array(2205); // 100 ms at 22.05 kHz
+    for (let i = 0; i < samples.length; i += 1) {
+      const code = seed.charCodeAt(i % seed.length) || 1;
+      samples[i] = Math.round(Math.sin((i + code) * 0.05) * 8000);
+    }
+    return encodeWavPcm16Mono(samples, 22050);
   }
 }
 

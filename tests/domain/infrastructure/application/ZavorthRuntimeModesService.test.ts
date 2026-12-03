@@ -9,7 +9,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('ZavorthRuntimeModesService', () => {
-  it('builds an operator-facing runtime mode catalog from health and integration state', () => {
+  it('builds an operator-facing runtime mode catalog from health and integration state', async () => {
     const service = new ZavorthRuntimeModesService({
       now: () => new Date('2026-04-02T18:00:00.000Z'),
       operationsHealthService: asPartial({
@@ -151,7 +151,7 @@ describe('ZavorthRuntimeModesService', () => {
       }),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot).toEqual(
       expect.objectContaining({

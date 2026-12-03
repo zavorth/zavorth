@@ -25,7 +25,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import {
-  CANVAS_LOCALE_CATALOG,
+  hasCanvasLocaleInCatalog,
   resolveCanvasLocaleFromCatalog,
 } from '../../presentation/canvasLocaleCatalog.js';
 import type { CanvasLocaleStrings } from '../../presentation/localeStrings.js';
@@ -159,7 +159,7 @@ export class CanvasDynamicLocaleService {
       if (normalized.length === 0) {
         return { strings: EN_CANONICAL, source: 'fallback' };
       }
-      if (Object.hasOwn(CANVAS_LOCALE_CATALOG, normalized)) {
+      if (hasCanvasLocaleInCatalog(normalized)) {
         return { strings: resolveCanvasLocaleFromCatalog(normalized), source: 'catalog' };
       }
       const fromMemory = this.readFromMemory(normalized);

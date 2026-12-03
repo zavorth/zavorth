@@ -1136,7 +1136,9 @@ export class MemoryService {
 
     const updatedAt = Date.parse(entry.updated_at || entry.created_at || '');
     if (!Number.isNaN(updatedAt)) {
-      const ageDays = Math.max(0, (Date.now() - updatedAt) / (1000 * 60 * 60 * 24));
+      // Freshness follows the service clock, never the wall clock: a memory
+      // plane with an injected clock must rank deterministically.
+      const ageDays = Math.max(0, (this.now().getTime() - updatedAt) / (1000 * 60 * 60 * 24));
       score += ageDays < 7 ? 0.5 : ageDays < 30 ? 0.2 : 0;
     }
 

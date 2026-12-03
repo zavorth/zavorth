@@ -18,7 +18,9 @@ describe('Mem0MemoryBackend', () => {
 
   it('loads the client dynamically when the SDK is available', async () => {
     const add = jest.fn().mockResolvedValue({ id: 'mem-1' });
-    const search = jest.fn().mockResolvedValue([{ memory: 'usuario prefere respostas curtas' }]);
+    const search = jest.fn().mockResolvedValue([
+      { memory: 'usuario prefere respostas curtas', metadata: { scope_id: 'scope-1' } },
+    ]);
     const importer = jest.fn().mockResolvedValue({
       MemoryClient: class {
         public add = add;
@@ -28,13 +30,16 @@ describe('Mem0MemoryBackend', () => {
     const backend = new Mem0MemoryBackend('mem0-test-key', asPartial(importer));
 
     await expect(backend.isAvailable()).resolves.toBe(true);
-    await backend.addMemory('u1', 'fato importante');
-    await expect(backend.searchMemory('u1', 'respostas')).resolves.toEqual([
+    await backend.addMemory('u1', 'fato importante', { scopeId: 'scope-1' });
+    await expect(backend.searchMemory('u1', 'respostas', { scopeIds: ['scope-1'] })).resolves.toEqual([
       'usuario prefere respostas curtas',
     ]);
     expect(add).toHaveBeenCalledWith(
       'fato importante',
-      expect.objectContaining({ user_id: 'u1' }),
+      expect.objectContaining({
+        user_id: 'u1',
+        metadata: expect.objectContaining({ scope_id: 'scope-1' }),
+      }),
     );
     expect(search).toHaveBeenCalledWith(
       'respostas',

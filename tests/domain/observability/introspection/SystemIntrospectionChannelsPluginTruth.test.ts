@@ -22,8 +22,8 @@ describe('SystemIntrospection channels (P8/S5 — plugin registry ground truth)'
       channelPluginStateReader: pluginStates,
     });
 
-  it('lists every registered plugin as a channel resource with live metadata', () => {
-    const view = service().introspect({ category: 'channel' }) as SystemIntrospectionView;
+  it('lists every registered plugin as a channel resource with live metadata', async () => {
+    const view = await service().introspect({ category: 'channel' });
     const ids = view.resources.map((r) => r.id);
     // The plugin-only channels (absent from the builtin descriptor registry)
     // appear with the unified-registry truth.
@@ -46,15 +46,15 @@ describe('SystemIntrospection channels (P8/S5 — plugin registry ground truth)'
     expect(telegram?.metadata).toMatchObject({ pluginEnabled: true, pluginRunning: true });
   });
 
-  it('reports an enabled-but-unconfigured plugin as unconfigured with the precise gap', () => {
-    const view = service().introspect({ category: 'channel' }) as SystemIntrospectionView;
+  it('reports an enabled-but-unconfigured plugin as unconfigured with the precise gap', async () => {
+    const view = await service().introspect({ category: 'channel' });
     const beta = view.resources.find((r) => r.id === 'beta');
     expect(beta?.readiness).toBe('unconfigured');
     expect(beta?.missingRequirements?.join(' ')).toMatch(/not configured/);
   });
 
-  it('reports a catalog-disabled plugin as disabled_by_policy (the catalog is the activation authority)', () => {
-    const view = service().introspect({ category: 'channel' }) as SystemIntrospectionView;
+  it('reports a catalog-disabled plugin as disabled_by_policy (the catalog is the activation authority)', async () => {
+    const view = await service().introspect({ category: 'channel' });
     const gamma = view.resources.find((r) => r.id === 'gamma');
     expect(gamma?.readiness).toBe('disabled_by_policy');
     expect(gamma?.missingRequirements?.join(' ')).toMatch(/declarative channel catalog/);
@@ -74,14 +74,14 @@ describe('SystemIntrospection channels (P8/S5 — plugin registry ground truth)'
     expect(byId.get('gamma')).toBe('disabled_by_policy');
   });
 
-  it('degrades softly when the plugin-state reader is absent (descriptors intact, no crash)', () => {
+  it('degrades softly when the plugin-state reader is absent (descriptors intact, no crash)', async () => {
     const bare = new SystemIntrospectionService({
       projectRoot: process.cwd(),
       channelPluginStateReader: () => {
         throw new Error('registry absent');
       },
     });
-    const view = bare.introspect({ category: 'channel' }) as SystemIntrospectionView;
+    const view = await bare.introspect({ category: 'channel' });
     const channels = view.resources.filter((r) => r.category === 'channel');
     expect(channels.length).toBeGreaterThan(0);
     // No plugin state reached them — they carry no plugin metadata.

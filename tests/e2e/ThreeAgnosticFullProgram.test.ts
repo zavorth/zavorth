@@ -169,7 +169,7 @@ describe('Three-Agnostic Full Program End-to-End Suite (§11.4)', () => {
     expect(discordDispatched).toHaveLength(1);
   });
 
-  it('(d): channel without live bridge (outbox-only) reports honest pending state in ledger', async () => {
+  it('(d): channel without configuration reports honest failed state in ledger', async () => {
     const runtime = new CentralChannelRuntimeService();
 
     const deliveryResult = await runtime.deliverOutbound({
@@ -178,19 +178,21 @@ describe('Three-Agnostic Full Program End-to-End Suite (§11.4)', () => {
       message: 'Critical notification',
     });
 
-    // Honest reporting: delivered is false because no live transport carried it
+    // Honest reporting: nothing was delivered and the channel is unconfigured,
+    // so the receipt is failed with an actionable reason - never a fake pending.
     expect(deliveryResult.ok).toBe(false);
-    expect(deliveryResult.status).toBe('pending');
+    expect(deliveryResult.status).toBe('failed');
     expect(deliveryResult.confirmedDelivery).toBe(false);
     expect(deliveryResult.transport).toBe('local-outbox');
-    expect(deliveryResult.error).toContain('DEGRADED: file-outbox only');
+    expect(deliveryResult.reason).toContain('WhatsApp is not configured');
+    expect(deliveryResult.error).toContain('WhatsApp is not configured');
 
     // Canonical ledger verification
     const recent = defaultChannelDeliveryLedgerService.getRecentDeliveries(5);
     expect(recent.length).toBeGreaterThanOrEqual(1);
     const waEntry = recent.find((e) => e.channel === 'whatsapp');
     expect(waEntry).toBeDefined();
-    expect(waEntry?.status).toBe('pending');
+    expect(waEntry?.status).toBe('failed');
     expect(waEntry?.confirmedDelivery).toBe(false);
   });
 

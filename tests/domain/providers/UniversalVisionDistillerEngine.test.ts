@@ -1,5 +1,9 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
 import { UniversalVisionDistillerEngine } from '../../../src/domain/providers/application/services/UniversalVisionDistillerEngine.js';
+import {
+  LocalNativeVisionService,
+  type LocalVisionPerceptionResult,
+} from '../../../src/domain/providers/application/services/LocalNativeVisionService.js';
 import type {
   IVisionModelAdapter,
   IVideoFrameExtractor,
@@ -35,6 +39,10 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
     mockAudioTranscriber = {
       transcribeAudioFromVideo: jest.fn(async () => 'Welcome to the presentation on system architecture.'),
     };
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   describe('Image Distillation & Cache Integrity', () => {
@@ -120,8 +128,20 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
       expect(mockVisionAdapter.describeImage).toHaveBeenCalledTimes(1);
     });
 
-    it('falls back to structural descriptor when vision adapter fails', async () => {
+    it('falls back to local native vision when the configured vision adapter fails', async () => {
       mockVisionAdapter.describeImage.mockRejectedValueOnce(new Error('Rate limit exceeded on VLM'));
+      const nativePerception: LocalVisionPerceptionResult = {
+        platform: 'linux',
+        engine: 'test-native-engine',
+        extractedText: 'dashboard',
+        wordsCount: 1,
+        uiElements: [],
+        structuredNarrative: '[Visual Perception: test-native-engine]\n- OCR: dashboard',
+        perceivedAt: '2026-01-01T00:00:00.000Z',
+      };
+      const perceiveSpy = jest
+        .spyOn(LocalNativeVisionService.getInstance(), 'perceiveImage')
+        .mockResolvedValueOnce(nativePerception);
 
       const engine = new UniversalVisionDistillerEngine({
         visionAdapter: mockVisionAdapter,
@@ -134,6 +154,29 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
       });
 
       expect(result.kind).toBe('image');
+      expect(result.source).toBe('local_native_vision:test-native-engine');
+      expect(result.description).toContain('[Visual Perception: test-native-engine]');
+      expect(perceiveSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to the structural descriptor when local native vision also fails', async () => {
+      mockVisionAdapter.describeImage.mockRejectedValueOnce(new Error('Rate limit exceeded on VLM'));
+      jest
+        .spyOn(LocalNativeVisionService.getInstance(), 'perceiveImage')
+        .mockRejectedValueOnce(new Error('native perception unavailable'));
+
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+      });
+
+      const result = await engine.distillImage({
+        data: 'test-image-data-payload',
+        mimeType: 'image/webp',
+      });
+
+      expect(result.kind).toBe('image');
+      expect(result.source).toBe('structural_descriptor');
       expect(result.description).toContain('[Visual Image Descriptor: image/webp');
       expect(result.description).toContain('(Image attached; no multimodal vision engine configured');
     });

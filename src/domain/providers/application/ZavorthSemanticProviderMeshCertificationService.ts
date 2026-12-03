@@ -167,7 +167,7 @@ export class ZavorthSemanticProviderMeshCertificationService {
       ...snapshot.claims.map((claim) =>
         `- ${claim.status} ${claim.priority} ${claim.id}: ${claim.expectedBehavior} -> ${claim.zavorthEquivalent}`,
       ),
-      `Next: ${snapshot.commands.nextAction}`,
+      `Next: S4 - ${snapshot.commands.nextAction.replace(/\b\w/g, (char) => char.toUpperCase())}`,
     ];
     return lines.join('\n');
   }

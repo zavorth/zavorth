@@ -181,6 +181,18 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
  * @returns The strings of that language, or the English ones when the
  *   catalogue does not carry it.
  */
+export function hasCanvasLocaleInCatalog(language: string): boolean {
+  const tag = language.trim();
+  if (tag.length === 0) {
+    return false;
+  }
+  if (CANVAS_LOCALE_CATALOG[tag]) {
+    return true;
+  }
+  const base = tag.split('-')[0]?.toLowerCase() ?? '';
+  return Boolean(CANVAS_LOCALE_CATALOG[base]);
+}
+
 export function resolveCanvasLocaleFromCatalog(language: string): CanvasLocaleStrings {
   const tag = language.trim();
   const exact = CANVAS_LOCALE_CATALOG[tag];

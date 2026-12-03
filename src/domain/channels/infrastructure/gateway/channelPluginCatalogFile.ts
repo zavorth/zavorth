@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { parseChannelPluginCatalog } from '../../application/plugins/ChannelPluginCatalogContract.js';
 
 /**
  * channelPluginCatalogFile (Phase P8/S0) — the on-disk loader for the
@@ -50,6 +51,26 @@ export function readChannelPluginCatalogRaw(options: ReadChannelPluginCatalogOpt
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`Channel plugin catalog at "${filePath}" is not valid JSON: ${reason}`);
   }
+}
+
+/**
+ * Resolve the primary control-surface channel id from the declarative catalog.
+ *
+ * The boot layer must never name a channel: the catalog declares which enabled
+ * plugin owns the primary surface, and this helper returns that id. Fail-closed
+ * when the catalog is invalid or does not declare exactly one enabled primary.
+ */
+export function resolvePrimaryChannelPluginId(options: ReadChannelPluginCatalogOptions = {}): string {
+  const catalogPath = resolveChannelPluginCatalogPath(options);
+  const catalog = parseChannelPluginCatalog(readChannelPluginCatalogRaw({ ...options, catalogPath }));
+  const primaries = catalog.plugins.filter((entry) => entry.enabled && entry.primary);
+  const primary = primaries[0];
+  if (primaries.length !== 1 || !primary) {
+    throw new Error(
+      `Channel plugin catalog at "${catalogPath}" must declare exactly one enabled primary plugin (found ${primaries.length}).`,
+    );
+  }
+  return primary.id;
 }
 
 export interface UpdateChannelPluginCatalogOptions extends ReadChannelPluginCatalogOptions {

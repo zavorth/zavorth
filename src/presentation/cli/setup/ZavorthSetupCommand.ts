@@ -234,17 +234,41 @@ Options:
 
   if (subCommand === 'apply') {
     const plan = service.createSetupPlan();
-    const displayPath = formatDisplayPath(plan.targetEnvPath);
-    const lines: string[] = [
-      `Secrets File: ${displayPath}`,
-      '',
-      'Instructions:',
-      `1. Populate API keys in ${displayPath}`,
-      '2. Zavorth loads your secrets automatically on launch',
-    ];
+    const envInfo = typeof service.describeLocalEnv === 'function' ? service.describeLocalEnv() : null;
+    const displayPath = formatDisplayPath(envInfo?.path ?? plan.targetEnvPath);
+    const lines: string[] = [`Secrets File: ${displayPath}`, ''];
+
+    if (envInfo) {
+      if (envInfo.exists) {
+        lines.push('Keys (names only, values are never printed):');
+        if (envInfo.keyNames.length > 0) {
+          for (const key of envInfo.keyNames) {
+            lines.push(`  ${key}`);
+          }
+        } else {
+          lines.push('  (no keys yet)');
+        }
+        lines.push('', 'Load into your shell:', `  set -a; . "${displayPath}"; set +a`);
+      } else {
+        lines.push(
+          'No user-local env file yet.',
+          '',
+          'Create keys with TTY guided setup:',
+          '  zavorth setup interactive',
+          '',
+          'Or copy data/setup.env.example and set keys in your shell profile.',
+        );
+      }
+    } else {
+      lines.push(
+        'Instructions:',
+        `1. Populate API keys in ${displayPath}`,
+        '2. Zavorth loads your secrets automatically on launch',
+      );
+    }
 
     process.stdout.write(renderModernCard('Zavorth Setup Apply', lines));
-    return 0;
+    return envInfo ? (envInfo.exists && envInfo.keyNames.length > 0 ? 0 : 1) : 0;
   }
 
   if (subCommand === 'interactive') {

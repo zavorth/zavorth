@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { SelfModificationValidationSandbox } from '../../../../../src/domain/governance/infrastructure/self-modification/SelfModificationValidationSandbox';
 
-const repoRoot = path.resolve(__dirname, '..', '..');
+const repoRoot = path.resolve(__dirname, '..', '..', '..', '..', '..');
 const repoTscScript = path.join(repoRoot, 'node_modules', 'typescript', 'bin', 'tsc');
 
 type FileSnapshot = {
@@ -155,7 +155,7 @@ describe('SelfModificationValidationSandbox', () => {
       { relativePath: 'src/box.ts', content: 'export const box = 42;\n' },
       {
         relativePath: 'src/uses-box.ts',
-        content: "import { box } from '../../../../../tests/services/box.js';\nexport const total: number = box + 1;\n",
+        content: "import { box } from './box.js';\nexport const total: number = box + 1;\n",
       },
     ]);
     expect(passing.passes).toBe(true);
@@ -177,7 +177,7 @@ describe('SelfModificationValidationSandbox', () => {
       { relativePath: 'src/box.ts', content: 'export const box = 42;\n' },
       {
         relativePath: 'src/uses-box.ts',
-        content: "import { box } from '../../../../../tests/services/box.js';\nexport const total: string = box;\n",
+        content: "import { box } from './box.js';\nexport const total: string = box;\n",
       },
     ]);
     expect(failing.passes).toBe(false);

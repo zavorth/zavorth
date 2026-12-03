@@ -15,6 +15,7 @@ import { ApprovalCardEngine } from '../../../../../src/domain/surface/applicatio
  */
 const CARD_I18N_KEYS: Array<{ key: string; vars?: Record<string, string> }> = [
   { key: 'cards.title', vars: { subject: 'selfmod/apply' } },
+  { key: 'cards.queueTitle', vars: { count: '2' } },
   { key: 'cards.item', vars: { ordinal: '2', subject: 'selfmod/apply' } },
   { key: 'cards.ref', vars: { shortId: '01234567' } },
   { key: 'cards.useButtons', vars: { approve: '/approve 1', reject: '/reject 1' } },

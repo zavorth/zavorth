@@ -56,7 +56,10 @@ export async function executeSubagentSpawn(
   const actorId = normalizeNullable(input.actorId);
   // Structured flag only — free-text keywords never unlock spawn (LLM/tools decide).
   const requestedExplicitly = input.explicitSubagents === true;
-  const risk = classifyRisk(task, mode, { riskHints: input.riskHints || null });
+  const risk = classifyRisk(task, mode, {
+    riskHints: input.riskHints || null,
+    requestedExplicitly,
+  });
   const limits = ctx.stateSupport.resolveLimits(input, state.dynamicConfig.settings);
   const depth = ctx.stateSupport.resolveDepth(state, input.parentRunId);
   const childCount = state.runs.filter((run) => run.parentRunId === normalizeNullable(input.parentRunId)).length;

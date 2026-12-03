@@ -1,4 +1,4 @@
-﻿name: Memory Encryption
+name: Memory Encryption
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          node-version: 24
 
       - uses: oven-sh/setup-bun@v2
         with:

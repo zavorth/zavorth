@@ -193,12 +193,14 @@ export class UniversalProviderContractHarness {
     const start = Date.now();
     try {
       if (typeof input.provider.streamChat !== 'function') {
+        // Streaming is part of the provider contract, not an optional extra:
+        // a plugin that cannot stream is not publishable.
         return {
           id: 'stream_chat',
           name: 'Token Streaming Event Stream',
-          passed: true,
+          passed: false,
           durationMs: Date.now() - start,
-          details: { skipped: true, reason: 'Provider does not implement streamChat' },
+          error: 'Provider does not implement streamChat: token streaming is mandatory for the published provider contract.',
         };
       }
 

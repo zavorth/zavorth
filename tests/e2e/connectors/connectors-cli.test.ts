@@ -11,11 +11,9 @@ import { getGlobalUserCredentialVault } from '../../../src/domain/security/vault
 import { getConnectorRegistry } from '../../../src/core/ConnectorRegistry.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { initializeConnectorRegistry } from '../../../src/core/ConnectorRegistryWrapper.js';
-import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+// ts-jest runs this suite as CJS: Jest provides __dirname natively.
 const PROJECT_ROOT = join(__dirname, '..', '..', '..');
 
 describe('Connector CLI Commands', () => {

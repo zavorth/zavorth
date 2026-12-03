@@ -9,6 +9,8 @@ export type RegisteredProvider = ProviderCatalogEntry & {
   baseUrl?: string | null;
   apiKeyEnv?: string | null;
   models?: string[];
+  /** Credential-store pointer owned by the catalog, never the secret itself. */
+  secretRef?: string | null;
   custom: boolean;
 };
 
@@ -23,6 +25,7 @@ export type ProviderCatalogRegistration = {
   envKey?: string;
   protocol?: ProviderCatalogEntry['protocol'];
   runtimeSupported?: boolean;
+  secretRef?: string | null;
 };
 
 export type ProviderCatalogUpdate = Partial<Omit<ProviderCatalogRegistration, 'id'>>;
@@ -110,6 +113,7 @@ export class ProviderCatalogRegistry {
       runtimeSupported: input.runtimeSupported ?? true,
       baseUrl: input.baseUrl?.trim() || null,
       apiKeyEnv,
+      secretRef: input.secretRef?.trim() || null,
       custom: true,
     };
     this.entries.set(id, entry);
@@ -140,6 +144,7 @@ export class ProviderCatalogRegistry {
       runtimeSupported: input.runtimeSupported ?? true,
       baseUrl: input.baseUrl?.trim() || null,
       apiKeyEnv,
+      secretRef: input.secretRef?.trim() || null,
       custom: false,
     };
     const existing = this.entries.get(id);
@@ -166,6 +171,9 @@ export class ProviderCatalogRegistry {
       envKey: patch.envKey || existing.envKey,
       protocol: patch.protocol || existing.protocol,
       runtimeSupported: patch.runtimeSupported ?? existing.runtimeSupported,
+      secretRef: patch.secretRef !== undefined
+        ? patch.secretRef?.trim() || null
+        : existing.secretRef ?? null,
     };
     return this.register(merged);
   }
@@ -193,6 +201,7 @@ export class ProviderCatalogRegistry {
       runtimeSupported: input.runtimeSupported ?? true,
       baseUrl: input.baseUrl?.trim() || null,
       apiKeyEnv,
+      secretRef: input.secretRef?.trim() || null,
       custom: true,
     };
     this.entries.set(id, entry);
@@ -343,6 +352,7 @@ export class ProviderCatalogRegistry {
             runtimeSupported: provider.runtimeSupported ?? true,
             baseUrl: provider.baseUrl || null,
             apiKeyEnv,
+            secretRef: provider.secretRef?.trim() || null,
             custom: true,
           });
         }
@@ -389,6 +399,7 @@ export class ProviderCatalogRegistry {
           runtimeSupported: provider.runtimeSupported ?? true,
           baseUrl: provider.baseUrl || null,
           apiKeyEnv,
+          secretRef: provider.secretRef?.trim() || null,
           custom: false,
         });
       }

@@ -356,10 +356,15 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
     try {
       if (parsed.mode === 'preview') {
         lifecycle?.recordRunning();
-        const hasPolicyContext = Object.keys(policyContext).length > 0;
-        const result = await (hasPolicyContext
-          ? this.deps.selfModificationCommandService.createPreview(parsed.filePath, parsed.instruction, requestedBy, policyContext)
-          : this.deps.selfModificationCommandService.createPreview(parsed.filePath, parsed.instruction, requestedBy));
+        // The authority context is always passed explicitly: an empty object
+        // means "the channel attested nothing", so the plane stays
+        // fail-closed instead of inferring authority from a missing argument.
+        const result = await this.deps.selfModificationCommandService.createPreview(
+          parsed.filePath,
+          parsed.instruction,
+          requestedBy,
+          policyContext,
+        );
         this.recordPreviewSettled(lifecycle, result, previewFileLabel);
         await this.replySelfmodProposalOpener(ctx, result);
         return;
@@ -367,10 +372,11 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
 
       if (parsed.mode === 'goal') {
         lifecycle?.recordRunning();
-        const hasPolicyContext = Object.keys(policyContext).length > 0;
-        const result = await (hasPolicyContext
-          ? this.deps.selfModificationCommandService.createGoalPreview(parsed.goal, requestedBy, policyContext)
-          : this.deps.selfModificationCommandService.createGoalPreview(parsed.goal, requestedBy));
+        const result = await this.deps.selfModificationCommandService.createGoalPreview(
+          parsed.goal,
+          requestedBy,
+          policyContext,
+        );
         this.recordPreviewSettled(lifecycle, result, previewFileLabel);
         await this.replySelfmodProposalOpener(ctx, result);
         return;

@@ -1,13 +1,18 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { ZavorthSandboxDebuggerService } from '../../../../src/domain/security/application/ZavorthSandboxDebuggerService.js';
 
 
 describe('ZavorthSandboxDebuggerService', () => {
+  let tempDir = '';
   let mockToolPath = '';
 
   beforeEach(() => {
-    mockToolPath = path.resolve(__dirname, '../../../src', 'tools', 'MockTool.ts');
+    // Hermetic: the candidate file lives outside the checkout, so the suite
+    // never mutates the repository it runs from.
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-sandbox-debugger-'));
+    mockToolPath = path.join(tempDir, 'MockTool.ts');
     fs.writeFileSync(
       mockToolPath,
       `export class MockTool {
@@ -20,8 +25,8 @@ describe('ZavorthSandboxDebuggerService', () => {
   });
 
   afterEach(() => {
-    if (mockToolPath && fs.existsSync(mockToolPath)) {
-      fs.rmSync(mockToolPath, { force: true });
+    if (tempDir && fs.existsSync(tempDir)) {
+      fs.rmSync(tempDir, { recursive: true, force: true });
     }
   });
 

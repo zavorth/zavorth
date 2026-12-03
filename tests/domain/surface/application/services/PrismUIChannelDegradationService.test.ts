@@ -3,7 +3,7 @@ import {
   PrismUIChannelDegradationService,
   type WidgetDegradationSpec,
 } from '../../../../../src/domain/surface/application/services/PrismUIChannelDegradationService.js';
-import { SurfaceAdapterRegistry } from '../../../../../src/infrastructure/surface-adapters/SurfaceAdapterRegistry.js';
+import { translateWidgetRenderForChannel } from '../../../../../src/domain/surface/application/services/WidgetRenderChannelTranslator.js';
 
 describe('PrismUIChannelDegradationService', () => {
   const service = PrismUIChannelDegradationService.getInstance();
@@ -132,31 +132,27 @@ describe('PrismUIChannelDegradationService', () => {
     expect(degraded?.text).toContain('Latency');
   });
 
-  it('integrates with SurfaceAdapterRegistry as a degradation handler', () => {
-    const registry = new SurfaceAdapterRegistry();
-    registry.setDegradationHandler((ch, event) => {
-      return service.degradeEvent(ch, event);
+  it('integrates with the canonical render translator as the degradation seam', () => {
+    const translation = translateWidgetRenderForChannel({
+      widgetId: 'w_state_44',
+      title: 'Memory Utilization',
+      html: '<div><span>RAM</span><span>7.67 GB</span></div>',
+      final: true,
+      channel: 'telegram',
     });
 
-    const event = {
-      type: 'agent.widget.state_changed',
-      payload: {
-        widgetId: 'w_state_44',
-        title: 'Memory Utilization',
-        template: 'metric-card',
-        props: { label: 'RAM', value: '7.67 GB' },
-      },
-    };
+    expect(translation.deliver).toBe(true);
+    if (!translation.deliver) throw new Error('expected delivery');
 
-    const result = registry.degradeWidgetEvent('telegram', {
-      type: event.type,
-      payload: event.payload,
-      emittedAt: new Date().toISOString(),
-    }) as any;
+    const [textBlock, receiptBlock] = translation.response.blocks;
+    expect(textBlock?.kind).toBe('text');
+    if (textBlock?.kind !== 'text') throw new Error('expected text');
+    expect(textBlock.text).toContain('Memory Utilization');
+    expect(textBlock.text).toContain('7.67 GB');
 
-    expect(result).not.toBeNull();
-    expect(result.kind).toBe('image_preview');
-    expect(result.channel).toBe('telegram');
-    expect(result.imageDirective?.captureTargetId).toBe('w_state_44');
+    expect(receiptBlock?.kind).toBe('receipt');
+    if (receiptBlock?.kind !== 'receipt') throw new Error('expected receipt');
+    expect(receiptBlock.receipt.status).toBe('done');
+    expect(receiptBlock.receipt.reason.length).toBeGreaterThan(0);
   });
 });

@@ -11,9 +11,21 @@ describe('SystemIntrospectionModelPricing (Marco 3)', () => {
     DynamicModelCatalogService.invalidateCache();
   });
 
-  it('collects models as first-class introspectable resources with rates and limits', () => {
+  it('collects models as first-class introspectable resources with rates and limits', async () => {
+    // The catalog has no built-in model list by design; seed the fixture so
+    // the suite is hermetic on a fresh install/CI (no models.json cache).
+    DynamicModelCatalogService.registerModel('openai', {
+      id: 'gpt-4o-test',
+      name: 'GPT-4o Test',
+      open_weights: false,
+      cost: { input: 2.5, output: 10 },
+      limit: { context: 128000, output: 16384 },
+      providerId: 'openai',
+      providerName: 'OpenAI',
+    });
+
     const service = new SystemIntrospectionService({ projectRoot: process.cwd() });
-    const resources = service.collectAllResources();
+    const resources = await service.collectAllResources();
 
     const modelResources = resources.filter((r) => r.category === 'model');
     expect(modelResources.length).toBeGreaterThan(0);
@@ -28,6 +40,18 @@ describe('SystemIntrospectionModelPricing (Marco 3)', () => {
   });
 
   it('introspects specific model by targetId across surfaces and channels', async () => {
+    // Hermetic fixture: the catalog cache is optional enrichment and absent in
+    // CI, so the queried model is registered instead of borrowed from a host.
+    DynamicModelCatalogService.registerModel('anthropic', {
+      id: 'claude-3-7-sonnet-20250219',
+      name: 'Claude 3.7 Sonnet',
+      open_weights: false,
+      cost: { input: 3, output: 15 },
+      limit: { context: 200000, output: 64000 },
+      providerId: 'anthropic',
+      providerName: 'Anthropic',
+    });
+
     const service = new SystemIntrospectionService({ projectRoot: process.cwd() });
     const tool = new SystemIntrospectTool(service);
 
@@ -104,7 +128,7 @@ describe('SystemIntrospectionModelPricing (Marco 3)', () => {
     expect(overriddenResource?.summary).toContain('[User Override]');
   });
 
-  it('marks unmetered models as unconfigured with actionable missingRequirements', () => {
+  it('marks unmetered models as unconfigured with actionable missingRequirements', async () => {
     // Register a model with 0 rates that is not open_weights
     DynamicModelCatalogService.registerModel('test-prov', {
       id: 'unmetered-special-model',
@@ -116,7 +140,7 @@ describe('SystemIntrospectionModelPricing (Marco 3)', () => {
     });
 
     const service = new SystemIntrospectionService({ projectRoot: process.cwd() });
-    const resources = service.collectAllResources();
+    const resources = await service.collectAllResources();
 
     const unmetered = resources.find((r) => r.metadata?.modelId === 'unmetered-special-model');
     expect(unmetered).toBeDefined();

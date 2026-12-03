@@ -130,7 +130,9 @@ describe('Surface capability predicates (channel-agnostic)', () => {
       expect(supportsReactions(whatsapp)).toBe(false);
       expect(supportsProgressFeedback(whatsapp)).toBe(false);
       expect(supportsVoiceReply(whatsapp)).toBe(false);
-      expect(supportsAttachment(whatsapp)).toBe(false);
+      // WhatsApp declares attachment support in its own surface declaration
+      // (media up to the platform limits), while remaining a chat-basic preset.
+      expect(supportsAttachment(whatsapp)).toBe(true);
       expect(supportsUrlButton(whatsapp)).toBe(false);
       expect(supportsKeyboardShortcuts(whatsapp)).toBe(false);
     });

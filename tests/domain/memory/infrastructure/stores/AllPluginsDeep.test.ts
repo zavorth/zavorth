@@ -16,7 +16,7 @@ import { CodexSupervisorService } from '../../../../../src/domain/execution/Code
 import { LLMRouterService } from '../../../../../src/domain/providers/infrastructure/adapters/LLMRouterService';
 import { ContextCompressorService } from '../../../../../src/domain/execution/ContextCompressorService';
 import { ReasoningEffortService } from '../../../../../src/domain/providers/infrastructure/adapters/ReasoningEffortService';
-import { PromptCacheService } from '../../../../../src/domain/providers/application/services/PromptCacheService';
+import { PromptCacheService } from '../../../../../src/domain/providers/infrastructure/adapters/PromptCacheService';
 
 function makeTempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-plugin-test-'));

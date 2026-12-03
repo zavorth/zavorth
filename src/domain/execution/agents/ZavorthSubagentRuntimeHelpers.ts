@@ -78,6 +78,12 @@ export type RuntimeRisk = {
 export type ClassifyRiskOptions = {
   /** Structured risk signals from tools/API — preferred over free-text task text. */
   riskHints?: Partial<RuntimeRisk> | null;
+  /**
+   * Structured flag: the caller (LLM/tool layer) explicitly requested this
+   * subagent work. This pre-clears only the generic "unstructured task"
+   * default; explicit riskHints still win and can force approval.
+   */
+  requestedExplicitly?: boolean;
 };
 
 /**
@@ -109,6 +115,12 @@ export function classifyRisk(
     return internalReadOnlyRisk();
   }
 
+  // The structured explicit-subagent flag is the caller's pre-clearance for
+  // spawning governed subagents; free-text still never routes risk.
+  if (options?.requestedExplicitly === true) {
+    return explicitSubagentRequestRisk();
+  }
+
   // Free-text task with no structured riskHints: never keyword-route risk.
   // Safer default — unstructured non-internal work requires approval.
   return unstructuredRequiresApprovalRisk();
@@ -122,6 +134,17 @@ function internalReadOnlyRisk(): RuntimeRisk {
     requiresApproval: false,
     reason: 'Read-only subagent task can run in governed runtime.',
     reasons: ['read-only-subagent-precleared'],
+  };
+}
+
+function explicitSubagentRequestRisk(): RuntimeRisk {
+  return {
+    surface: 'skill',
+    brokerRisk: 'safe',
+    receiptRisk: 'safe',
+    requiresApproval: false,
+    reason: 'Explicit subagent request is pre-cleared by the structured caller flag.',
+    reasons: ['explicit-subagent-request-precleared'],
   };
 }
 

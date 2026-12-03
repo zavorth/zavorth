@@ -47,8 +47,8 @@ describe('translateWidgetRenderForChannel', () => {
     expect(blocks[0]?.kind).toBe('text');
     expect(blocks[1]?.kind).toBe('receipt');
     if (blocks[1]?.kind !== 'receipt') throw new Error('expected a receipt');
-    expect(blocks[1].reason).toContain('visual indisponivel neste canal');
-    expect(blocks[1].status).toBe('done');
+    expect(blocks[1].receipt.reason).toContain('visual indisponivel neste canal');
+    expect(blocks[1].receipt.status).toBe('done');
   });
 
   it('degrades the generated markup when no text form was produced', () => {
@@ -65,7 +65,7 @@ describe('translateWidgetRenderForChannel', () => {
     if (translation.response.blocks[0]?.kind !== 'text') throw new Error('expected text');
     expect(translation.response.blocks[0].text).toContain('build ok');
     if (translation.response.blocks[1]?.kind !== 'receipt') throw new Error('expected receipt');
-    expect(translation.response.blocks[1].status).toBe('allowed');
+    expect(translation.response.blocks[1].receipt.status).toBe('allowed');
   });
 
   it('marks previews and finals differently in the receipt', () => {
@@ -79,10 +79,10 @@ describe('translateWidgetRenderForChannel', () => {
     const final = translateWidgetRenderForChannel({ ...base, final: true, channel: 'discord' });
 
     if (preview.deliver && preview.response.blocks[1]?.kind === 'receipt') {
-      expect(preview.response.blocks[1].status).toBe('allowed');
+      expect(preview.response.blocks[1].receipt.status).toBe('allowed');
     }
     if (final.deliver && final.response.blocks[1]?.kind === 'receipt') {
-      expect(final.response.blocks[1].status).toBe('done');
+      expect(final.response.blocks[1].receipt.status).toBe('done');
     }
   });
 

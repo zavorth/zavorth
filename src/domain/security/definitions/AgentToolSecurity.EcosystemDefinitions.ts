@@ -2,6 +2,16 @@ import type { AgentToolSecurityDefinition } from '../AgentSecurityPolicyEngine.j
 
 export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[] = [
   {
+    toolName: 'provider_author',
+    surface: 'native-tool',
+    capabilities: ['filesystem', 'network', 'execution'],
+    defaultRisk: 'dangerous',
+    requiresConfirmation: true,
+    canExecuteCode: false,
+    canMutateHost: true,
+    description: 'Provider authoring - drafts and verifies a provider plugin against the contract harness and submits it for operator approval; it never publishes by itself and never accepts a credential (only the env var name).',
+  },
+  {
     toolName: 'zavorth_provider_connect',
     surface: 'native-tool',
     capabilities: ['network', 'encryption', 'filesystem'],

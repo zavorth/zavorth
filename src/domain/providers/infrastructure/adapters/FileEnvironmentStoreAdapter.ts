@@ -31,17 +31,20 @@ export class FileEnvironmentStoreAdapter implements IEnvironmentStorePort {
   }
 
   public resolveStateDir(): string {
-    const customHome = this.env.ZAVORTH_HOME || this.env.ZAVORTH_STATE_DIR;
+    const customHome = this.env.ZAVORTH_HOME || this.env.MIMOCODE_HOME;
     if (customHome && customHome.trim()) {
-      return this.pathUtil.resolve(customHome.trim());
+      // Canonical runtime layout: $ZAVORTH_HOME/state is the state dir.
+      // Keeping this aligned with bin/lib/zavorth-capabilities.cjs avoids
+      // two different setup.local.env files for the same user.
+      return this.pathUtil.join(this.pathUtil.resolve(customHome.trim()), 'state');
     }
 
-    if (this.osUtil.platform() === 'win32') {
-      const localAppData = this.env.LOCALAPPDATA || this.pathUtil.join(this.osUtil.homedir(), 'AppData', 'Local');
-      return this.pathUtil.join(localAppData, 'zavorth');
+    if (this.env.ZAVORTH_STATE_DIR && this.env.ZAVORTH_STATE_DIR.trim()) {
+      return this.pathUtil.resolve(this.env.ZAVORTH_STATE_DIR.trim());
     }
 
-    return this.pathUtil.join(this.osUtil.homedir(), '.zavorth');
+    const xdgStateHome = this.env.XDG_STATE_HOME || this.pathUtil.join(this.osUtil.homedir(), '.local', 'state');
+    return this.pathUtil.join(xdgStateHome, 'zavorth');
   }
 
   public resolveSetupLocalEnvPath(): string {
@@ -127,14 +130,32 @@ export class FileEnvironmentStoreAdapter implements IEnvironmentStorePort {
       this.fileSystem.mkdirSync(dir, { recursive: true });
     }
 
+    // Never destroy existing user keys when re-running interactive setup.
+    const existing = this.readEnvFile(filePath);
+    const existingKeyNames = new Set(existing.keys);
+    const preservedAssignments: string[] = [];
+    if (existing.rawContent) {
+      for (const line of existing.rawContent.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        if (trimmed.includes('=')) preservedAssignments.push(line);
+      }
+    }
+
     const lines: string[] = [
       '# Zavorth Setup Configuration Template',
       '# Add your provider API keys below and run `zavorth setup apply`',
+      '# This file is user-local; never commit it.',
       '',
     ];
 
     for (const key of recommendedKeys) {
+      if (existingKeyNames.has(key)) continue;
       lines.push(`# ${key}=your_api_key_here`);
+    }
+
+    if (preservedAssignments.length > 0) {
+      lines.push('', '# Existing keys (values stay on disk and are never printed)', ...preservedAssignments);
     }
 
     lines.push('');

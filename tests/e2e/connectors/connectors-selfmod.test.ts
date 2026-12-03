@@ -16,11 +16,8 @@ import { loadYamlFile } from '../../../src/shared/config/index.js';
 import { getGlobalUserCredentialVault } from '../../../src/domain/security/vault/UserCredentialVaultService.js';
 import { getConnectorRegistry } from '../../../src/core/ConnectorRegistry.js';
 import { initializeConnectorRegistry } from '../../../src/core/ConnectorRegistryWrapper.js';
-import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 const PROJECT_ROOT = join(__dirname, '..', '..', '..');
 
 describe('selfmod connector subsystem (via SystemConfigTool)', () => {
@@ -39,7 +36,6 @@ describe('selfmod connector subsystem (via SystemConfigTool)', () => {
     await pluginManagerInstance.initialize();
     pluginManager = pluginManagerInstance;
     
-    const { createDefaultSubsystemRegistry } = await import(join(PROJECT_ROOT, 'src', 'domain', 'governance', 'infrastructure', 'self-modification', 'createDefaultSubsystemRegistry.js'));
     const defaultRegistry = createDefaultSubsystemRegistry();
     
     const harness = getUnifiedApprovalHarness();

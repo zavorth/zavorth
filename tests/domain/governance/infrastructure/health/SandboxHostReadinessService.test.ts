@@ -1,6 +1,4 @@
 ﻿import { SandboxHostReadinessService } from '../../../../../src/domain/governance/infrastructure/health/SandboxHostReadinessService';
-import type { DockerSandboxStatus } from '../../../../../src/domain/governance/infrastructure/sandbox/DockerSandboxRuntime';
-import { type FirecrackerSandboxStatus } from '../../../../../src/domain/governance/infrastructure/sandbox/firecracker-runtime/FirecrackerSandboxEnvironment.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -19,15 +17,7 @@ describe('SandboxHostReadinessService', () => {
         firecrackerEnabled: false,
         firecrackerTransport: 'wsl',
       }),
-      dockerRuntime: dockerRuntime(dockerStatus({
-        enabled: false,
-        detail: 'docker disabled in test',
-      })),
-      firecrackerRuntime: firecrackerRuntime(firecrackerStatus({
-        enabled: false,
-        transport: 'wsl',
-        detail: 'Firecracker disabled in test',
-      })),
+      crm: asPartial(crmStatus({})),
       localJailRuntime: localJailRuntime(),
       sandboxExecutionService: {
         executeCodeInMicrovm: microvmSmoke,
@@ -88,17 +78,7 @@ describe('SandboxHostReadinessService', () => {
         firecrackerKernelPath: '/repo/data/firecracker/vmlinux',
         firecrackerRootfsPath: '/repo/data/firecracker/rootfs.ext4',
       }),
-      dockerRuntime: dockerRuntime(dockerStatus({ canRun: true })),
-      firecrackerRuntime: firecrackerRuntime(firecrackerStatus({
-        enabled: true,
-        transport: 'direct',
-        firecrackerReachable: true,
-        kvmAvailable: true,
-        kernelPresent: true,
-        rootfsPresent: true,
-        canRun: true,
-        detail: 'Firecracker ready',
-      })),
+      crm: asPartial(crmStatus({ docker: true, firecracker: true })),
       localJailRuntime: localJailRuntime(),
       sandboxExecutionService: {
         executeCodeInMicrovm: microvmSmoke,
@@ -142,14 +122,7 @@ describe('SandboxHostReadinessService', () => {
       config: baseConfig({
         dockerSandboxRuntime: 'runsc',
       }),
-      dockerRuntime: dockerRuntime(dockerStatus({
-        canRun: true,
-        sandboxRuntime: 'runsc',
-      })),
-      firecrackerRuntime: firecrackerRuntime(firecrackerStatus({
-        enabled: false,
-        detail: 'disabled',
-      })),
+      crm: asPartial(crmStatus({ docker: true })),
       localJailRuntime: localJailRuntime(),
       existsSync: () => false,
       accessSync: () => {
@@ -177,11 +150,7 @@ describe('SandboxHostReadinessService', () => {
       platform: 'linux',
       osRelease: 'test-linux',
       config: baseConfig(),
-      dockerRuntime: dockerRuntime(dockerStatus({ enabled: false })),
-      firecrackerRuntime: firecrackerRuntime(firecrackerStatus({
-        enabled: false,
-        detail: 'disabled',
-      })),
+      crm: asPartial(crmStatus({})),
       localJailRuntime: {
         execute: jest.fn().mockResolvedValue({
           stdout: '',
@@ -228,46 +197,20 @@ function baseConfig(overrides: Record<string, unknown> = {}) {
   });
 }
 
-function dockerStatus(overrides: Partial<DockerSandboxStatus> = {}): DockerSandboxStatus {
+function crmStatus(engines: { docker?: boolean; firecracker?: boolean } = {}) {
+  const capabilities = (exec: boolean) => ({
+    exec,
+    attach: false,
+    snapshot: false,
+    desktop: false,
+    rootless: false,
+  });
+  const registered = [
+    ...(engines.docker ? [{ name: 'docker', capabilities: capabilities(true) }] : []),
+    ...(engines.firecracker ? [{ name: 'firecracker', capabilities: capabilities(true) }] : []),
+  ];
   return {
-    enabled: true,
-    language: 'javascript',
-    image: 'node:22-bullseye',
-    dockerReachable: true,
-    daemonReachable: true,
-    imagePresent: true,
-    autoPullEnabled: false,
-    sandboxRuntime: 'runc',
-    canRun: false,
-    detail: 'docker test status',
-    ...overrides,
-  };
-}
-
-function firecrackerStatus(overrides: Partial<FirecrackerSandboxStatus> = {}): FirecrackerSandboxStatus {
-  return {
-    enabled: false,
-    transport: 'direct',
-    bridgeReady: false,
-    firecrackerReachable: false,
-    kvmAvailable: false,
-    kernelPresent: false,
-    rootfsPresent: false,
-    canRun: false,
-    detail: 'firecracker test status',
-    ...overrides,
-  };
-}
-
-function dockerRuntime(status: DockerSandboxStatus) {
-  return {
-    getStatus: jest.fn().mockReturnValue(status),
-  };
-}
-
-function firecrackerRuntime(status: FirecrackerSandboxStatus) {
-  return {
-    getStatus: jest.fn().mockReturnValue(status),
+    listEnginesSync: () => registered,
   };
 }
 
