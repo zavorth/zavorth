@@ -101,7 +101,7 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
       style={{
         position: 'fixed',
         top: `${Math.max(16, top)}px`,
-        left: `${left}px`,
+        left: `${typeof window !== 'undefined' ? Math.max(16, Math.min(left, window.innerWidth - 276)) : left}px`,
       }}
       className="zv-popover-enter w-[260px] modal-surface border modal-border-subtle rounded-xl shadow-xl p-3 z-[70] flex flex-col gap-2.5 text-[12px] select-none"
     >
