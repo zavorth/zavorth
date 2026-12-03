@@ -45,12 +45,12 @@ export const zoomMeetingSetupGuidance: ChannelSetupGuidance = {
     '*': [
       'Fill ZOOM_SDK_KEY and ZOOM_SDK_SECRET in .env.',
       'Configure ZOOM_MEETING_ID to target the desired Zoom conference.',
-      'Enable real-time audio transcription in Cockpit voice settings.',
+      'Enable real-time audio transcription in voice settings.',
     ],
   },
   actionHint: {
     '*': {
-      ready: 'Use the Cockpit meeting console to connect or disconnect the Zoom meeting bot.',
+      ready: 'Use the Meeting settings to connect or disconnect the Zoom meeting bot.',
     },
   },
   channelProviderProbe: true,

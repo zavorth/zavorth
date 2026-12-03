@@ -173,6 +173,8 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'ConsensusWithFallback', toolName: 'consensus_with_fallback' },
   { className: 'ConsensusWithFallbackTool', toolName: 'consensus_with_fallback' },
   { className: 'BrowserCdpSupervisorTool', toolName: 'browser_cdp_control' },
+  { className: 'BrowserRuntimeTool', toolName: 'browser_runtime' },
+  { className: 'MeetingControlTool', toolName: 'meeting' },
   { className: 'McpOAuthManagerTool', toolName: 'mcp_oauth_manager' },
   { className: 'RbacEngine', toolName: 'rbac_engine' },
   { className: 'AbacEngine', toolName: 'abac_engine' },

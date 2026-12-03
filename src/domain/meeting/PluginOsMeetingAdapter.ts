@@ -251,8 +251,11 @@ export function createPluginOsMeetingAdapter(
         ...(result.session !== undefined ? { session: session(result.session) } : {}),
       };
     },
-    async setup(action, mode = 'agent'): Promise<CanonicalMeetingSetupResult> {
-      const result = await invoke('setup', { setupAction: action, mode });
+    async setup(action, mode): Promise<CanonicalMeetingSetupResult> {
+      const result = await invoke('setup', {
+        setupAction: action,
+        ...(mode === undefined ? {} : { mode }),
+      });
       return setupResult(result);
     },
     async transcript(sessionId, options): Promise<CanonicalMeetingTranscriptResult> {

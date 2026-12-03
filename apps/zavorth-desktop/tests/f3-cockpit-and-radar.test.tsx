@@ -236,6 +236,6 @@ describe('F3 Cockpit Parity & Provider Radar Bridge', () => {
     await act(async () => {
       testButton.click();
     });
-    expect(setupMeetingProvider).toHaveBeenCalledWith({ providerId: 'google-meet', action: 'test', mode: 'agent' });
+    expect(setupMeetingProvider).toHaveBeenCalledWith({ providerId: 'google-meet', action: 'test' });
   });
 });

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import type { CockpitDatabase } from './CockpitDatabase.js';
-import type { CockpitAdapterResult } from './CockpitSessionBranchAdapter.js';
+import type { CockpitDatabase } from '../cockpit/CockpitDatabase.js';
+import type { CockpitAdapterResult } from '../cockpit/CockpitSessionBranchAdapter.js';
 import type {
   CanonicalMeetingSetupResult,
   MeetingSetupAction,
@@ -29,13 +29,13 @@ export type {
   MeetingTranscriptSnapshot,
 } from '../../../meeting/MeetingGatewayContract.js';
 
-export type CockpitMeetingTransport = MeetingTransport;
+export type MeetingControlTransport = MeetingTransport;
 
-export interface CockpitMeetingAdapterDeps {
+export interface MeetingControlAdapterDeps {
   readonly db: CockpitDatabase;
   readonly now: () => number;
   readonly sendEvent?: (type: string, payload: unknown) => void;
-  readonly transport?: CockpitMeetingTransport | null;
+  readonly transport?: MeetingControlTransport | null;
   readonly defaultAgentId?: string;
   /** Explicit Meeting URL policy seam (extra allowed hosts); never a global switch. */
   readonly meetingUrlPolicy?: MeetingUrlPolicy;
@@ -64,17 +64,17 @@ function transcriptLineDedupKey(line: MeetingTranscriptLine): string {
  * Canonical meeting runtime/session controller with SSRF validation,
  * serialized join/leave locking, transport readiness verification, and SQLite transcript storage.
  */
-export class CockpitMeetingAdapter {
+export class MeetingControlAdapter {
   readonly #db: CockpitDatabase;
   readonly #now: () => number;
   readonly #sendEvent?: (type: string, payload: unknown) => void;
-  readonly #transport: CockpitMeetingTransport | null;
+  readonly #transport: MeetingControlTransport | null;
   readonly #defaultAgentId: string;
   readonly #meetingUrlPolicy: MeetingUrlPolicy | undefined;
   readonly #locks = new Map<string, Promise<unknown>>();
   readonly #audioBridges = new Map<string, MeetingAudioBridgeHandle>();
 
-  constructor(deps: CockpitMeetingAdapterDeps) {
+  constructor(deps: MeetingControlAdapterDeps) {
     this.#db = deps.db;
     this.#now = deps.now;
     this.#sendEvent = deps.sendEvent;
@@ -128,7 +128,7 @@ export class CockpitMeetingAdapter {
   async setupProvider(params: {
     readonly providerId: string;
     readonly action: MeetingSetupAction;
-    readonly mode: MeetingBotMode;
+    readonly mode?: MeetingBotMode;
   }): Promise<CockpitAdapterResult<CanonicalMeetingSetupResult>> {
     if (!this.#transport?.setupProvider || !(await this.#isTransportReady())) {
       return {
@@ -185,7 +185,7 @@ export class CockpitMeetingAdapter {
       }
 
       const sessionId = `meet-${crypto.randomUUID().slice(0, 8)}`;
-      let launched: Awaited<ReturnType<CockpitMeetingTransport['launchSession']>>;
+      let launched: Awaited<ReturnType<MeetingControlTransport['launchSession']>>;
       try {
         launched = await transport.launchSession({
           sessionId,

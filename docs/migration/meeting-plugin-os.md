@@ -22,9 +22,15 @@ Agent and bidi modes inject returned PCM16 audio through a synthetic browser mic
 
 ## Configuration
 
+Provider selection and non-secret preferences are governed through the `system_config` subsystem `meeting`: default mode, `voiceProvider`, `transcriptionProvider`, `ttsProvider`, `toolPolicy`, guest identity, browser profile, and timeouts. Credentials stay in the `providers` subsystem. Omitting `mode` on setup or join resolves the governed provider mode, then `agent`.
+
+Browser selection belongs to the `browser` subsystem and one shared runtime. A provider `executablePath` is honored only when it matches the shared runtime executable; otherwise setup fails closed and points to the `browser` subsystem.
+
 Browser options per provider are `profileDirectory`, `executablePath`, `headless`, `guestName`, `autoJoin`, `navigationTimeoutMs`, and `joinTimeoutMs`. Persistent profiles default to `.zavorth/meeting/browser-profiles/<provider>` in the active workspace.
 
-No realtime provider is selected implicitly. The bundled OpenAI bindings expose realtime voice as `openai`, streaming transcription as `openai-compatible-whisper` (alias `openai`), and PCM16 TTS as `openai-compatible-tts` (alias `openai`). Other Plugin OS providers can be selected when their binding metadata explicitly advertises the required realtime capability.
+No realtime provider is selected implicitly. Agent STT/TTS resolution checks explicitly injected providers first, then Adapter Fabric, then compatible specialized Plugin OS bindings. A Fabric speech adapter participates only when its registration declares `meeting.pcm16WavInput` for STT or `meeting.pcm16WavOutput` for TTS. Provider aliases resolve to the canonical provider ID; ambiguous, malformed, unavailable, credential-less, or incompatible registrations fail closed instead of falling through to a default.
+
+The bundled OpenAI bindings expose realtime voice as `openai`, streaming transcription as `openai-compatible-whisper` (alias `openai`), and PCM16 TTS as `openai-compatible-tts` (alias `openai`). Built-in Gemini STT/TTS remain declarative configurations in the same unified HTTP transports: both declare the required Meeting PCM16 capability and the aliases `google` and `gemini`. Bidi remains limited to explicitly selected `realtime_voice` providers.
 
 Bidi configuration:
 
@@ -56,7 +62,26 @@ Agent configuration:
 }
 ```
 
-Provide `OPENAI_API_KEY` to the Zavorth agent process. `realtime.apiKey` exists for configuration already resolved from a secret store; do not hardcode keys. Provider-specific options can be placed under `realtime.providers.<canonical-provider-id>` to avoid collisions. Optional shared settings include `audioBridgeTimeoutMs` (1–60 seconds) and, for agent mode, `turnDebounceMs` (0–5 seconds). Realtime connection, model, voice, transcription, and TTS options remain provider-owned and validated at the adapter boundary.
+Gemini agent example, using the built-in declarative STT/TTS adapters through the `google` alias:
+
+```json
+{
+  "realtime": {
+    "transcriptionProvider": "google",
+    "ttsProvider": "google",
+    "toolPolicy": "safe-read-only",
+    "turnDebounceMs": 900,
+    "providers": {
+      "gemini": {
+        "language": "en-US",
+        "voiceId": "Kore"
+      }
+    }
+  }
+}
+```
+
+Provide `GEMINI_API_KEY` (or its accepted `GOOGLE_API_KEY` alias) for Gemini, or `OPENAI_API_KEY` for the OpenAI bindings, to the Zavorth agent process. `realtime.apiKey` exists for configuration already resolved from a secret store; do not hardcode keys. Provider-specific options can be placed under `realtime.providers.<canonical-provider-id>` to avoid collisions; aliases are canonicalized before lookup, and nested provider maps are removed before scoped configuration reaches an adapter. When one canonical provider supplies both STT and TTS, omit modality-specific model overrides and let each built-in adapter use its own declared default model. Optional shared settings include `audioBridgeTimeoutMs` (1–60 seconds) and, for agent mode, `turnDebounceMs` (0–5 seconds). Realtime connection, model, voice, transcription, and TTS options remain provider-owned and validated at the adapter boundary.
 
 Cloud audio processing is opt-in and occurs only for agent/bidi sessions after explicit provider selection. Credentials are not included in setup results, health, or transcripts. `transcribe` never requires these credentials.
 
@@ -65,6 +90,15 @@ Cloud audio processing is opt-in and occurs only for agent/bidi sessions after e
 Installation readiness means the adapter, runtime, and Chromium executable are present. User readiness separately requires observed account/media/caption/realtime evidence for the selected mode. Use guided setup to open a retained sign-in page and inspect configuration.
 
 Deterministic tests and a controlled Chromium PCM capture/injection check verify internal behavior only. They do not establish provider selectors, external captions, account admission, realtime credentials, or actual Meeting listen/speak/leave behavior. Complete those checks with configured accounts and real Meetings before declaring external acceptance.
+
+## Verification snapshot (2026-12-02)
+
+- Final speech tests passed `19/19` suites and `130/130` tests after the last source/test cleanup and typing/fixture corrections. The preceding complete F2-focused regression passed `25/25` suites and `171/171` tests before that cleanup; every production file changed afterward is included in the later speech tests and bounded TypeScript graphs. Focused production TypeScript, three bounded test TypeScript graphs, and focused source/test ESLint completed without diagnostics.
+- A real, non-mocked Gemini round trip passed through Adapter Fabric and the Meeting PCM16 boundaries. Gemini TTS produced `225166` bytes of non-silent mono PCM16 at `24000` Hz (`4691 ms`, RMS `0.13144923777164338`), wrapped into a valid WAV. The bounded Meeting STT session transcribed that audio as `The Velvet Compass opens 17 Silver Gates.`, preserving the non-sensitive proof phrase. Sanitized evidence is in `C:\Users\ermys\AppData\Local\Temp\opencode\f2-gemini-real-provider-proof.json`.
+- This proves provider audio integration, not external Meeting acceptance. It does not prove provider account admission, Meeting captions, another participant, browser media permission, leave behavior, or response quality.
+- Build/package remains open. A 4 GiB root runtime build exceeded `600 s` without a TypeScript diagnostic and was stopped with no residual process. The machine then reported under `700 MB` free of `7853 MB` on every check, so further build, package, SDK, typecheck, Jest, and Electron execution was intentionally deferred. A light post-merge re-check confirmed `module-sdk-export:check` passes `9/9` static rules, while `dist:freshness` fails because the newest source (`MeetingBrowserDriver.ts`, `2026-12-02T13:48:33Z`) is newer than the newest `dist` artifact (`2026-11-30T20:07:28Z`). Current `dist` freshness and package contents are not inferred from older evidence; a full `runtime:build` is required. The new-package Electron binary now exists, and the changed real-provider harness passes `node --check`, but it has not run.
+- The changed real-provider Electron harness has not run in this round. It requires a resource-safe window and a warning because Electron can open visible windows. `RUN_MEETING_EXTERNAL_ACCEPTANCE=1`, real Meetings, authorized accounts, a second participant, and media permission remain unavailable.
+- The F3 native Electron harness (`apps/zavorth-desktop/scripts/verify-f3-live-electron.mjs`) exited `0` on 2026-12-02 with every native stage green, including Cockpit `meeting.status.runtimeReady === false`, `meeting.join` preserving `meeting_runtime_unavailable` through the renderer IPC boundary, zero active Meeting sessions, exactly-once restart recovery, and `RESIDUAL_ELECTRON_COUNT=0`. The harness composes `WebAppService` without `pluginOs`, so this is fail-closed and native-surface evidence only; it does not establish positive production Meeting composition or external provider acceptance.
 
 ## Verification snapshot (2026-11-30)
 

@@ -38,7 +38,7 @@ export const googleMeetSetupGuidance: ChannelSetupGuidance = {
     '*': [
       'Enable Google Meet REST and WebRTC API in Google Cloud Console.',
       'Configure GOOGLE_MEET_CLIENT_ID and GOOGLE_MEET_CLIENT_SECRET.',
-      'Authenticate OAuth credentials via Cockpit Settings.',
+      'Authenticate OAuth credentials in Settings.',
     ],
   },
   actionHint: {

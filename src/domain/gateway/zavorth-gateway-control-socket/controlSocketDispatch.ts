@@ -430,7 +430,7 @@ async function handleSessionSteerRequest(input: {
   sendEvent?: (type: string, payload: unknown) => void;
 }): Promise<void> {
   const parsed = parseSessionSteerInput(input.params, input.targetSessionId);
-  if (!parsed.ok) {
+  if (parsed.ok === false) {
     input.sendError(input.requestId, parsed.code, parsed.message);
     return;
   }

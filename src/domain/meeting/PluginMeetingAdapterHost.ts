@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { ZavorthPluginRegistrationContext } from '../../contracts/core/PluginRuntimeContract.js';
+import { SharedRuntimeMeetingBrowserDriver } from '../browser/SharedRuntimeMeetingBrowserDriver.js';
 import { CanonicalMeetingParticipationFactory } from './CanonicalMeetingParticipationFactory.js';
 import type { MeetingAgentConsult } from './MeetingAgentParticipationContract.js';
 import type { MeetingProviderBindingSnapshot } from './PluginMeetingProviderAdapters.js';
@@ -9,6 +10,11 @@ import {
   type CanonicalMeetingRuntimeOptions,
   type MeetingProviderRuntimeConfig,
 } from './CanonicalMeetingRuntime.js';
+import {
+  loadMeetingConfiguration,
+  mergeMeetingRuntimeConfigs,
+  toMeetingRuntimeConfig,
+} from './MeetingConfiguration.js';
 import { meetingProviderProfile, type MeetingProviderProfile } from './MeetingProviderCatalog.js';
 import type { CanonicalMeetingMode } from './MeetingRuntimeContract.js';
 
@@ -52,7 +58,13 @@ export function getSharedMeetingRuntime(
         return await consult(request);
       },
     });
-    runtime = new CanonicalMeetingBrowserRuntime({ ...options, participationFactory, workspacePath: workspace });
+    runtime = new CanonicalMeetingBrowserRuntime({
+      ...options,
+      browserDriver: options?.browserDriver || new SharedRuntimeMeetingBrowserDriver(),
+      participationFactory,
+      workspacePath: workspace,
+    });
+    applyPersistedMeetingConfiguration(runtime, workspace);
     sharedRuntimes.set(workspace, runtime);
   }
   return runtime;
@@ -66,7 +78,14 @@ export function registerMeetingPlugin(
   const profile = meetingProviderProfile(providerId);
   const workspacePath = context.getWorkspacePath();
   const runtime = getSharedMeetingRuntime(workspacePath);
-  runtime.configureProvider(profile.id, providerConfig(context.getConfig(), workspacePath));
+  const persisted = loadMeetingConfiguration(workspacePath).providers[profile.id];
+  const pluginConfig = providerConfig(context.getConfig(), workspacePath);
+  runtime.configureProvider(
+    profile.id,
+    persisted
+      ? mergeMeetingRuntimeConfigs(pluginConfig, toMeetingRuntimeConfig(persisted, workspacePath))
+      : pluginConfig,
+  );
   const capabilityId = meetingCapabilityId(profile.id);
 
   context.registerMeetingAdapter({
@@ -78,7 +97,12 @@ export function registerMeetingPlugin(
       providerId: profile.id,
       hosts: [...profile.hosts],
     },
-    handler: async (input) => await invokeMeetingRuntime(runtime, profile, input),
+    handler: async (input) => await invokeMeetingRuntime(
+      runtime,
+      profile,
+      input,
+      () => loadMeetingConfiguration(workspacePath).providers[profile.id]?.mode,
+    ),
   });
   context.registerHook('shutdown.before', async () => {
     await runtime.close();
@@ -94,6 +118,7 @@ async function invokeMeetingRuntime(
   runtime: CanonicalMeetingBrowserRuntime,
   profile: MeetingProviderProfile,
   input: Record<string, unknown>,
+  governedMode: () => CanonicalMeetingMode | undefined,
 ): Promise<unknown> {
   switch (requiredString(input, 'action')) {
     case 'join':
@@ -103,7 +128,7 @@ async function invokeMeetingRuntime(
       return await runtime.join({
         url: requiredString(input, 'url'),
         transport: 'chrome',
-        mode: meetingMode(input.mode),
+        mode: input.mode === undefined ? governedMode() || 'agent' : meetingMode(input.mode),
         agentId: requiredString(input, 'agentId'),
         providerId: profile.id,
       });
@@ -119,7 +144,7 @@ async function invokeMeetingRuntime(
       return await runtime.setupProvider(
         profile.id,
         setupAction(input.setupAction),
-        input.mode === undefined ? 'agent' : meetingMode(input.mode),
+        input.mode === undefined ? governedMode() || 'agent' : meetingMode(input.mode),
       );
     default:
       throw new Error(`Unsupported ${profile.label} Meeting action.`);
@@ -149,6 +174,16 @@ function providerConfig(
       : {}),
     ...(isRecord(value.realtime) ? { realtime: { ...value.realtime } } : {}),
   };
+}
+
+function applyPersistedMeetingConfiguration(
+  runtime: CanonicalMeetingBrowserRuntime,
+  workspacePath: string,
+): void {
+  const state = loadMeetingConfiguration(workspacePath);
+  for (const config of Object.values(state.providers)) {
+    runtime.configureProvider(config.providerId, toMeetingRuntimeConfig(config, workspacePath));
+  }
 }
 
 function requiredString(input: Readonly<Record<string, unknown>>, key: string): string {
@@ -181,9 +216,8 @@ function meetingMode(value: unknown): CanonicalMeetingMode {
 }
 
 function setupAction(value: unknown): 'status' | 'open-login' | 'test' {
-  if (value === undefined || value === 'status' || value === 'open-login' || value === 'test') {
-    return value || 'status';
-  }
+  if (value === undefined) return 'status';
+  if (value === 'status' || value === 'open-login' || value === 'test') return value;
   throw new Error('Meeting setupAction must be status, open-login, or test.');
 }
 

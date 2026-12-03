@@ -277,7 +277,8 @@ export function createPluginOsMeetingTransport(
       if (!adapter.runtime.setup) {
         throw new Error(`Plugin OS meeting adapter "${adapter.id}" does not support guided setup.`);
       }
-      return await adapter.runtime.setup(params.action, canonicalMode(params.mode));
+      const mode = params.mode === undefined ? undefined : canonicalMode(params.mode);
+      return await adapter.runtime.setup(params.action, mode);
     },
     async readTranscript(params): Promise<MeetingTranscriptSnapshot> {
       return await readCanonicalTranscript(requireSession(params.sessionId));

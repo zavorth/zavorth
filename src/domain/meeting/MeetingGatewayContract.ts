@@ -63,7 +63,8 @@ export type MeetingTransport = {
   setupProvider?(params: {
     readonly providerId: string;
     readonly action: MeetingSetupAction;
-    readonly mode: MeetingBotMode;
+    /** Omitted mode resolves to the governed Meeting configuration, then agent. */
+    readonly mode?: MeetingBotMode;
   }): Promise<CanonicalMeetingSetupResult>;
 };
 

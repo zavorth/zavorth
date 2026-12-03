@@ -1,9 +1,9 @@
 import type {
-  CockpitMeetingTransport,
+  MeetingControlTransport,
   MeetingBotMode,
   MeetingTranscriptLine,
   MeetingTranscriptSnapshot,
-} from './CockpitMeetingAdapter.js';
+} from './MeetingControlAdapter.js';
 import { MEETING_PROVIDER_PROFILES } from '../../../meeting/MeetingProviderCatalog.js';
 import { getSharedMeetingRuntime } from '../../../meeting/PluginMeetingAdapterHost.js';
 import { PlaywrightMeetingBrowserDriver } from '../../../meeting/MeetingBrowserDriver.js';
@@ -23,14 +23,14 @@ export type {
   CanonicalMeetingTranscriptResult,
 } from '../../../meeting/MeetingRuntimeContract.js';
 
-export interface CockpitMeetingAdapterDescriptor {
+export interface MeetingBrowserAdapterDescriptor {
   readonly id: string;
   readonly hosts: readonly string[];
 }
 
-export interface CockpitMeetingBrowserTransportOptions {
+export interface MeetingBrowserTransportOptions {
   readonly loadAdapter?: (
-    descriptor: CockpitMeetingAdapterDescriptor,
+    descriptor: MeetingBrowserAdapterDescriptor,
   ) => Promise<CanonicalMeetingAdapter>;
   /** Workspace that owns the canonical Meeting runtime for this transport. */
   readonly workspacePath?: string;
@@ -51,7 +51,7 @@ interface ActiveCanonicalSession {
 }
 
 /** Canonical provider descriptors owned by the Meeting provider catalog. */
-const ADAPTERS: readonly CockpitMeetingAdapterDescriptor[] = MEETING_PROVIDER_PROFILES.map((profile) => ({
+const ADAPTERS: readonly MeetingBrowserAdapterDescriptor[] = MEETING_PROVIDER_PROFILES.map((profile) => ({
   id: profile.id,
   hosts: [...profile.hosts],
 }));
@@ -73,7 +73,7 @@ function canonicalMode(mode: MeetingBotMode): CanonicalMeetingMode {
   }
 }
 
-function adapterForUrl(meetingUrl: string): CockpitMeetingAdapterDescriptor | null {
+function adapterForUrl(meetingUrl: string): MeetingBrowserAdapterDescriptor | null {
   const host = new URL(meetingUrl).hostname.toLowerCase();
   return ADAPTERS.find((descriptor) =>
     descriptor.hosts.some((candidate) => host === candidate || host.endsWith(`.${candidate}`)),
@@ -86,7 +86,7 @@ function adapterForUrl(meetingUrl: string): CockpitMeetingAdapterDescriptor | nu
  * OS bootstrap; no provider package is resolved from the npm registry.
  */
 async function createCanonicalMeetingRuntime(
-  options: CockpitMeetingBrowserTransportOptions,
+  options: MeetingBrowserTransportOptions,
 ): Promise<CanonicalMeetingRuntime> {
   if (options.meetingRuntime) return options.meetingRuntime;
   const workspacePath = options.workspacePath?.trim();
@@ -108,10 +108,10 @@ async function createCanonicalMeetingRuntime(
  * by every provider descriptor, exactly like the Plugin OS composition.
  */
 function createCanonicalAdapterLoader(
-  options: CockpitMeetingBrowserTransportOptions,
-): (descriptor: CockpitMeetingAdapterDescriptor) => Promise<CanonicalMeetingAdapter> {
+  options: MeetingBrowserTransportOptions,
+): (descriptor: MeetingBrowserAdapterDescriptor) => Promise<CanonicalMeetingAdapter> {
   let runtimePromise: Promise<CanonicalMeetingRuntime> | null = null;
-  return async (descriptor: CockpitMeetingAdapterDescriptor): Promise<CanonicalMeetingAdapter> => {
+  return async (descriptor: MeetingBrowserAdapterDescriptor): Promise<CanonicalMeetingAdapter> => {
     try {
       runtimePromise ??= createCanonicalMeetingRuntime(options);
       const runtime = await runtimePromise;
@@ -151,10 +151,10 @@ function transcriptSnapshot(
  * provider catalog; no provider package is resolved from the npm registry and
  * no artifact path depends on the process working directory.
  */
-export function createCockpitMeetingBrowserTransport(
-  options: CockpitMeetingBrowserTransportOptions = {},
-): CockpitMeetingTransport &
-  Required<Pick<CockpitMeetingTransport, 'readTranscript' | 'refreshHealth'>> & {
+export function createMeetingBrowserTransport(
+  options: MeetingBrowserTransportOptions = {},
+): MeetingControlTransport &
+  Required<Pick<MeetingControlTransport, 'readTranscript' | 'refreshHealth'>> & {
     close(): Promise<void>;
   } {
   const loadAdapter = options.loadAdapter ?? createCanonicalAdapterLoader(options);
@@ -162,7 +162,7 @@ export function createCockpitMeetingBrowserTransport(
   const activeSessions = new Map<string, ActiveCanonicalSession>();
   let closed = false;
 
-  const getAdapter = (descriptor: CockpitMeetingAdapterDescriptor): Promise<CanonicalMeetingAdapter> => {
+  const getAdapter = (descriptor: MeetingBrowserAdapterDescriptor): Promise<CanonicalMeetingAdapter> => {
     let pending = adapterPromises.get(descriptor.id);
     if (!pending) {
       pending = loadAdapter(descriptor);
@@ -230,7 +230,7 @@ export function createCockpitMeetingBrowserTransport(
     }
     const canonicalNote = active.session.notes.at(-1);
     const notes = [
-      `Canonical ${active.adapter.id} session ${active.canonicalSessionId} left through the Cockpit runtime.`,
+      `Canonical ${active.adapter.id} session ${active.canonicalSessionId} left through the shared Meeting runtime.`,
       canonicalNote,
       transcriptError ? `Final canonical transcript capture failed: ${transcriptError}` : undefined,
     ].filter((note): note is string => Boolean(note));
@@ -262,7 +262,7 @@ export function createCockpitMeetingBrowserTransport(
       const descriptor = adapterForUrl(params.meetingUrl);
       if (!descriptor) {
         throw new Error(
-          `No canonical Cockpit meeting adapter supports "${new URL(params.meetingUrl).hostname}".`,
+          `No canonical Meeting adapter supports "${new URL(params.meetingUrl).hostname}".`,
         );
       }
       const adapter = await getAdapter(descriptor);
@@ -291,7 +291,7 @@ export function createCockpitMeetingBrowserTransport(
         ...(joined.session.chrome?.audioBackend
           ? { audioBackend: joined.session.chrome.audioBackend }
           : {}),
-        note: `Canonical ${adapter.id} ${mode} session ${joined.session.id} joined through the Cockpit runtime.`,
+        note: `Canonical ${adapter.id} ${mode} session ${joined.session.id} joined through the shared Meeting runtime.`,
       };
     },
     async readTranscript(params): Promise<MeetingTranscriptSnapshot> {

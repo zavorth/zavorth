@@ -48,7 +48,7 @@ export const MeetingProviderSetupPanel: React.FC = () => {
     const busyKey = `${providerId}:${action}`;
     setBusy(busyKey);
     try {
-      const result = await setupMeetingProvider({ providerId, action, mode: 'agent' });
+      const result = await setupMeetingProvider({ providerId, action });
       if (!result) {
         setErrors((current) => ({ ...current, [providerId]: true }));
         return;

@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 import {
-  createCockpitMeetingBrowserTransport,
+  createMeetingBrowserTransport,
   type CanonicalMeetingRuntime,
   type CanonicalMeetingSession,
-} from '../../../../src/domain/gateway/zavorth-gateway-control-socket/cockpit/CockpitMeetingBrowserTransport.js';
+} from '../../../../src/domain/gateway/zavorth-gateway-control-socket/meeting/MeetingBrowserTransport.js';
 import { MEETING_PROVIDER_PROFILES } from '../../../../src/domain/meeting/MeetingProviderCatalog.js';
 
 interface FakeSessionRecord {
@@ -113,11 +113,11 @@ class FakeCanonicalMeetingRuntime implements CanonicalMeetingRuntime {
   }
 }
 
-describe('CockpitMeetingBrowserTransport canonical composition', () => {
+describe('MeetingBrowserTransport canonical composition', () => {
   it('maps legacy and canonical modes, correlates session IDs, and preserves real runtime side effects', async () => {
     const runtime = new FakeCanonicalMeetingRuntime();
     const attemptedAdapters: string[] = [];
-    const transport = createCockpitMeetingBrowserTransport({
+    const transport = createMeetingBrowserTransport({
       loadAdapter: async (descriptor) => {
         attemptedAdapters.push(descriptor.id);
         if (descriptor.id !== 'google-meet') throw new Error('Adapter not installed');
@@ -202,7 +202,7 @@ describe('CockpitMeetingBrowserTransport canonical composition', () => {
 
   it('reference-counts legacy aliases that reuse one canonical external participant', async () => {
     const runtime = new FakeCanonicalMeetingRuntime();
-    const transport = createCockpitMeetingBrowserTransport({
+    const transport = createMeetingBrowserTransport({
       loadAdapter: async (descriptor) => ({ id: descriptor.id, runtime }),
     });
     const meetingUrl = 'https://meet.google.com/shared-room';
@@ -234,7 +234,7 @@ describe('CockpitMeetingBrowserTransport canonical composition', () => {
 
   it('fails closed for unsupported hosts without a controlled-page fallback', async () => {
     let adapterLoads = 0;
-    const transport = createCockpitMeetingBrowserTransport({
+    const transport = createMeetingBrowserTransport({
       loadAdapter: async (descriptor) => {
         adapterLoads += 1;
         return { id: descriptor.id, runtime: new FakeCanonicalMeetingRuntime() };
@@ -248,14 +248,14 @@ describe('CockpitMeetingBrowserTransport canonical composition', () => {
         mode: 'assist',
         agentId: 'main',
       }),
-    ).rejects.toThrow('No canonical Cockpit meeting adapter supports');
+    ).rejects.toThrow('No canonical Meeting adapter supports');
     expect(adapterLoads).toBe(0);
     await transport.close();
   });
 
   it('caches unavailable adapter artifacts and reports the runtime as unavailable', async () => {
     let adapterLoads = 0;
-    const transport = createCockpitMeetingBrowserTransport({
+    const transport = createMeetingBrowserTransport({
       loadAdapter: async () => {
         adapterLoads += 1;
         throw new Error('Canonical runtime artifact missing');
@@ -277,7 +277,7 @@ describe('CockpitMeetingBrowserTransport canonical composition', () => {
 
   it('derives the provider descriptors from the canonical provider catalog', async () => {
     const descriptors: Array<{ id: string; hosts: readonly string[] }> = [];
-    const transport = createCockpitMeetingBrowserTransport({
+    const transport = createMeetingBrowserTransport({
       loadAdapter: async (descriptor) => {
         descriptors.push({ id: descriptor.id, hosts: descriptor.hosts });
         return { id: descriptor.id, runtime: new FakeCanonicalMeetingRuntime() };
@@ -293,7 +293,7 @@ describe('CockpitMeetingBrowserTransport canonical composition', () => {
   });
 
   it('never resolves provider packages and fails closed without a canonical runtime', async () => {
-    const transport = createCockpitMeetingBrowserTransport();
+    const transport = createMeetingBrowserTransport();
 
     await expect(transport.isReady()).resolves.toBe(false);
     await expect(
@@ -319,7 +319,7 @@ describe('CockpitMeetingBrowserTransport canonical composition', () => {
     const source = fs.readFileSync(
       path.join(
         __dirname,
-        '../../../../src/domain/gateway/zavorth-gateway-control-socket/cockpit/CockpitMeetingBrowserTransport.ts',
+        '../../../../src/domain/gateway/zavorth-gateway-control-socket/meeting/MeetingBrowserTransport.ts',
       ),
       'utf8',
     );
@@ -331,7 +331,7 @@ describe('CockpitMeetingBrowserTransport canonical composition', () => {
   it('composes the injected canonical runtime without touching the process working directory', async () => {
     const runtime = new FakeCanonicalMeetingRuntime();
     const originalCwd = process.cwd();
-    const transport = createCockpitMeetingBrowserTransport({ meetingRuntime: runtime });
+    const transport = createMeetingBrowserTransport({ meetingRuntime: runtime });
 
     await expect(transport.isReady()).resolves.toBe(true);
     await transport.launchSession({
