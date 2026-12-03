@@ -194,7 +194,9 @@
     "cache": "Кэш",
     "cacheShort": "Кэш",
     "memory": "Память",
-    "skills": "Навыки"
+    "skills": "Навыки",
+    "endpoint": "Конечная точка",
+    "expressive": "Экспрессивный"
   },
   "themesPage": {
     "title": "Темы",
@@ -1022,7 +1024,16 @@
     "auto": "Авто",
     "autoDesc": "Автоматическая стратегия - система сама выбирает подходящее поведение.",
     "lkgp": "LKGP",
-    "lkgpDesc": "Маршрутизация по последней известной хорошей политике"
+    "lkgpDesc": "Маршрутизация по последней известной хорошей политике",
+    "contextRelay": "Контекстное реле",
+    "contextRelayDesc": "Сохраняет непрерывность сеанса с помощью сводок передачи при ротации учетных записей",
+    "contextRelayHandoffThreshold": "Порог передачи",
+    "contextRelayHandoffThresholdHelp": "Когда использование квоты достигает этого порога, ZavorthGateway создает структурированную сводку передачи до того, как активная учетная запись будет исчерпана.",
+    "contextRelayMaxMessages": "Макс. сообщений для сводки",
+    "contextRelayMaxMessagesHelp": "Ограничивает объем недавней истории, сжимаемый в сводку реле.",
+    "contextRelaySummaryModel": "Модель сводки",
+    "contextRelaySummaryModelHelp": "Необязательная модель переопределения, используемая только для создания сводки передачи. Оставьте поле пустым, чтобы повторно использовать активную модель комбинации.",
+    "contextRelayProviderNote": "Контекстное реле в настоящее время создает передачи для ротации учетных записей Codex. Соедините его с несколькими учетными записями одного провайдера для наилучшей непрерывности."
   },
   "costs": {
     "title": "Затраты",
@@ -1160,7 +1171,9 @@
     "a2aQuickStartStep2": "Отправляйте JSON-RPC-запросы на `POST /a2a` через `message/send` или `message/stream`.",
     "a2aQuickStartStep3": "Отслеживайте и управляйте задачами через `tasks/get` и `tasks/cancel`.",
     "completionsLegacy": "Завершения (устар.)",
-    "completionsLegacyDesc": "Устаревшие текстовые завершения OpenAI — поддерживают и строку prompt, и массив messages"
+    "completionsLegacyDesc": "Устаревшие текстовые завершения OpenAI — поддерживают и строку prompt, и массив messages",
+    "musicGeneration": "Генерация музыки",
+    "musicDesc": "Генерация музыки и аудиодорожек через ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Прокси конечных точек",
@@ -1767,7 +1780,11 @@
     "chatPathHint": "Пользовательский путь чата для провайдеров с нестандартными API (например, /v4/chat/completions)",
     "modelsPathLabel": "Путь эндпоинта моделей",
     "modelsPathPlaceholder": "/models",
-    "modelsPathHint": "Пользовательский путь моделей для проверки (например, /v4/models)"
+    "modelsPathHint": "Пользовательский путь моделей для проверки (например, /v4/models)",
+    "selectAllModels": "Выбрать все",
+    "deselectAllModels": "Снять выбор со всех",
+    "modelsActiveCount": "{active}/{total} активно",
+    "noModelsMatch": "Нет моделей, соответствующих \"{filter}\""
   },
   "settings": {
     "title": "Настройки",
@@ -2261,7 +2278,13 @@
     "skillsComingSoon": "Маркетплейс навыков скоро появится.",
     "memorySkillsTitle": "Память и навыки",
     "memorySkillsDesc": "Постоянный контекст и возможности",
-    "days": "Дни"
+    "days": "Дни",
+    "contextRelay": "Контекстное реле",
+    "contextRelayDesc": "Маршрутизация в стиле приоритетов с автоматической передачей контекста при ротации учетных записей",
+    "contextRelayHandoffThreshold": "Порог передачи",
+    "contextRelayMaxMessages": "Макс. сообщений для сводки",
+    "contextRelaySummaryModel": "Модель сводки",
+    "contextRelayProviderNote": "Контекстное реле в настоящее время создает передачи для учетных записей Codex и использует эти значения в качестве глобальных значений по умолчанию для новых или ненастроенных комбинаций."
   },
   "translator": {
     "title": "Переводчик",
@@ -2687,7 +2710,11 @@
     "waitingForOpenAIAuthorization": "Ожидание авторизации OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Ожидание авторизации ZavorthBridge...",
     "waitingForQoderAuthorization": "Ожидание авторизации Qoder...",
-    "exchangingCodeForTokens": "Обмен кода на токены..."
+    "exchangingCodeForTokens": "Обмен кода на токены...",
+    "nodeIncompatibleTitle": "Несовместимая версия Node.js",
+    "nodeIncompatibleDesc": "Вы используете Node.js {version}, которая несовместима с Zavorth. Нативный модуль SQLite (better-sqlite3) требует Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Решение: установите Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth требует Node.js >=18 и <24. Node 22 LTS рекомендуется для стабильности."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3179,16 +3206,63 @@
     "savedCalls": "Сэкономленные API-запросы",
     "totalProcessed": "Всего запросов обработано"
   },
-  "app": {
-    "title": "Zavorth Рабочий стол"
-  },
-  "connections": {
-    "apiKeyPrompt": "Чтобы подключить **{target}**, укажите свой {label}:\n`/connect {id} <your_key>`",
-    "noActiveConnections": "Активные подключения не найдены.\n\n• Подключите интеграцию: `/connect <target>`\n• Просмотр доступного каталога: `/connections Catalog`",
-    "usageConnect": "**Использование команды Connect:**\n`/connect <target> [credential]`\n\n**Примеры:**\n• `/connect github`\n• `/connect Stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nИспользуйте `/connections Catalog` для просмотра всех доступных целей.",
-    "usageDisconnect": "Использование: `/disconnect <target>`\nПример: `/disconnect Stripe`",
-    "reconnectHint": "• Чтобы повторно подключиться или обновить учетные данные: `/connect {target} <new_credentials>`",
-    "catalogConnectHint": "Чтобы подключить любую цель, введите: `/connect <target>`",
-    "disconnectServiceHint": "• Отключите службу: `/disconnect <target>`"
+  "studio": {
+    "title": "Интерактивное рабочее пространство холста",
+    "designMode": {
+      "draft": "Черновик",
+      "review": "Проверка",
+      "publish": "Опубликовать"
+    },
+    "tabs": {
+      "editor": "Редактор кода",
+      "markdown": "Живой Markdown",
+      "diff": "Просмотр различий",
+      "nodemap": "2D-карта узлов",
+      "artifacts": "Артефакты",
+      "logs": "Журналы",
+      "variants": "Варианты (3 в ряд)",
+      "tokens": "Токены дизайна",
+      "inspector": "Инспектор",
+      "critique": "UI-критика и A11y"
+    },
+    "viewModes": {
+      "split": "Разделенный вид",
+      "full": "Полноэкранный режим",
+      "variants3up": "3 варианта в ряд",
+      "collapsed": "Свернуто"
+    },
+    "variants": {
+      "selectActive": "Выбрать активным",
+      "active": "Активно",
+      "round": "Раунд",
+      "tokens": "токены",
+      "cost": "Стоимость"
+    },
+    "tokens": {
+      "title": "Токены дизайн-системы",
+      "copyCss": "Скопировать переменные CSS",
+      "colors": "Цвета",
+      "typography": "Типографика",
+      "spacing": "Шкала отступов",
+      "radii": "Радиусы границ",
+      "shadows": "Тени высоты"
+    },
+    "inspector": {
+      "title": "Инспектор элементов DOM",
+      "activeElement": "Активный элемент",
+      "selector": "Селектор",
+      "stableId": "Стабильная привязка",
+      "geometry": "Геометрия",
+      "directEdit": "Для ручного стиля не используются токены Zero LLM"
+    },
+    "critique": {
+      "title": "UI-критика и управление качеством",
+      "score": "Оценка доступности",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Автоисправление доступности (0 токенов)",
+      "autoFixSuccess": "Детерминированные математические исправления применены без токенов LLM",
+      "issues": "Обнаруженные проблемы",
+      "checklist": "Чек-лист доступности"
+    }
   }
 }

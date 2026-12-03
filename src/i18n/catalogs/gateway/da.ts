@@ -31,7 +31,7 @@ export const gateway_da: GatewayCatalogSection = {
     "manage": "Administrer",
     "name": "Navn",
     "actions": "Handlinger",
-    "status": "Status",
+    "status": "Tilstand",
     "type": "Type",
     "model": "Model",
     "models": "modeller",
@@ -198,7 +198,9 @@ export const gateway_da: GatewayCatalogSection = {
     "cache": "Cache",
     "cacheShort": "Cache",
     "memory": "Hukommelse",
-    "skills": "Færdigheder"
+    "skills": "Færdigheder",
+    "endpoint": "Slutpunkt",
+    "expressive": "Uttryksfuld"
   },
   "themesPage": {
     "title": "Temaer",
@@ -434,7 +436,7 @@ export const gateway_da: GatewayCatalogSection = {
   "search": {
     "searchQuery": "Søgeforespørgsel",
     "searchResults": "Søgeresultater",
-    "cachedResult": "Cached",
+    "cachedResult": "Cachelagret",
     "searchCost": "Omkostning",
     "searchTools": "Søgeværktøjer",
     "searchToolsDesc": "Avanceret søgetest med sammenligning af udbydere",
@@ -605,7 +607,7 @@ export const gateway_da: GatewayCatalogSection = {
     "provider": "Udbyder",
     "model": "Model",
     "providers": "Udbydere",
-    "auth": "Auth",
+    "auth": "Godkendelse",
     "noApiKeysAvailable": "Ingen tilgængelige API-nøgler",
     "usingDefaultZavorthGateway": "Bruger standard: sk_ZavorthGateway",
     "updateConfig": "Opdater konfiguration",
@@ -1002,7 +1004,16 @@ export const gateway_da: GatewayCatalogSection = {
     "auto": "Auto-kombo",
     "autoDesc": "Selvhealende smart routing-pool (optimeret til ydeevne)",
     "lkgp": "LKGP-tilstand",
-    "lkgpDesc": "Last Known Good Provider (forudsigelig robusthed)"
+    "lkgpDesc": "Last Known Good Provider (forudsigelig robusthed)",
+    "contextRelay": "Kontekst-relæ",
+    "contextRelayDesc": "Bevarer sessionskontinuitet med overdragelsesresuméer, når konti roteres",
+    "contextRelayHandoffThreshold": "Overdragelsestærskel",
+    "contextRelayHandoffThresholdHelp": "Når kvoteforbruget når denne tærskel, genererer ZavorthGateway et struktureret overdragelsesresumé, før den aktive konto opbruges.",
+    "contextRelayMaxMessages": "Maks. beskeder til resumé",
+    "contextRelayMaxMessagesHelp": "Begrænser, hvor meget af den seneste historik der komprimeres ind i relæresuméet.",
+    "contextRelaySummaryModel": "Resumémodel",
+    "contextRelaySummaryModelHelp": "Valgfri overstyringsmodel, der kun bruges til at generere overdragelsesresuméet. Lad den stå tom for at genbruge den aktive combomodel.",
+    "contextRelayProviderNote": "Kontekst-relæ genererer i øjeblikket overdragelser til Codex-kontorotation. Kombiner det med flere konti fra samme udbyder for at opnå den bedste kontinuitet."
   },
   "costs": {
     "title": "Omkostninger",
@@ -1108,7 +1119,7 @@ export const gateway_da: GatewayCatalogSection = {
     "cloudflaredLastError": "Seneste fejl: {error}",
     "providerModelsTitle": "{provider} — Modeller",
     "noModelsForProvider": "Ingen tilgængelige modeller for denne udbyder.",
-    "chat": "Chat",
+    "chat": "Samtale",
     "embedding": "Indlejring",
     "image": "Billede",
     "custom": "skik",
@@ -1140,7 +1151,9 @@ export const gateway_da: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Send JSON-RPC-anmodninger til`POST /a2a`vedhjælp af `message/send` eller `message/stream`.",
     "a2aQuickStartStep3": "Spor og kontroller opgaver ved hjælp af `tasks/get` og `tasks/cancel`.",
     "completionsLegacy": "Completions (ældre)",
-    "completionsLegacyDesc": "Ældre OpenAI-tekstcompletions — accepterer både prompt-streng og meddelelsesarray-format"
+    "completionsLegacyDesc": "Ældre OpenAI-tekstcompletions — accepterer både prompt-streng og meddelelsesarray-format",
+    "musicGeneration": "Musikgenerering",
+    "musicDesc": "Generer musik- og lydspor via ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Endpoint-proxy",
@@ -1451,7 +1464,7 @@ export const gateway_da: GatewayCatalogSection = {
     "unknown": "Ukendt",
     "oauthLabel": "OAuth",
     "compatibleLabel": "Kompatibel",
-    "chat": "Chat",
+    "chat": "Samtale",
     "responses": "Svar",
     "messages": "Beskeder",
     "oauthProviders": "OAuth-udbydere",
@@ -1742,7 +1755,16 @@ export const gateway_da: GatewayCatalogSection = {
     "close": "Luk",
     "statusDeactivated": "Deaktiveret (manuelt)",
     "statusBanned": "Udelukket / Sandbox-overtrædelse",
-    "statusCreditsExhausted": "Utilstrækkelig saldo / Kvote opbrugt"
+    "statusCreditsExhausted": "Utilstrækkelig saldo / Kvote opbrugt",
+    "repairEnv": "Reparer env",
+    "repairEnvWorking": "Reparerer...",
+    "repairEnvHint": "Gendan manglende OAuth-standarder i .env uden at overskrive eksisterende værdier.",
+    "repairEnvSuccess": "OAuth-standarder genskabt",
+    "repairEnvFailed": "Kunne ikke reparere .env",
+    "selectAllModels": "Vælg alle",
+    "deselectAllModels": "Fravælg alle",
+    "modelsActiveCount": "{active}/{total} aktive",
+    "noModelsMatch": "Ingen modeller matcher \"{filter}\""
   },
   "settings": {
     "title": "Indstillinger",
@@ -1895,7 +1917,7 @@ export const gateway_da: GatewayCatalogSection = {
     "effortMedium": "Medium (10.000 tokens)",
     "effortHigh": "Høj (128K tokens)",
     "tokenBudget": "Token budget",
-    "tokens": "tokens",
+    "tokens": "tegn",
     "baseEffortLevel": "Basisindsatsniveau",
     "adaptiveHint": "Adaptiv tilstand skaleres fra dette basisniveau baseret på antal meddelelser, værktøjsbrug og promptlængde.",
     "requireLogin": "Kræv login",
@@ -1970,7 +1992,7 @@ export const gateway_da: GatewayCatalogSection = {
     "add": "+ Tilføj",
     "session": "Session",
     "sessionDetailsAria": "Session detaljer",
-    "status": "Status",
+    "status": "Tilstand",
     "authenticated": "Autentificeret",
     "guest": "Gæst",
     "loginTime": "Login tid",
@@ -2236,7 +2258,13 @@ export const gateway_da: GatewayCatalogSection = {
     "lkgpDesc": "Senest kendte gode udbyder (Forudsigelig robusthed)",
     "maintenance": "Vedligeholdelse",
     "purgeExpiredLogs": "Ryd udløbne logge",
-    "purgeLogsFailed": "Kunne ikke rydde logge"
+    "purgeLogsFailed": "Kunne ikke rydde logge",
+    "contextRelay": "Kontekst-relæ",
+    "contextRelayDesc": "Prioritetslignende routing med automatiske kontekstoverdragelser, når kontorotation finder sted",
+    "contextRelayHandoffThreshold": "Overdragelsestærskel",
+    "contextRelayMaxMessages": "Maks. beskeder til resumé",
+    "contextRelaySummaryModel": "Resumémodel",
+    "contextRelayProviderNote": "Kontekst-relæ genererer i øjeblikket overdragelser for Codex-konti og bruger disse værdier som globale standarder for nye eller ukonfigurerede comboer."
   },
   "translator": {
     "title": "Oversætter",
@@ -2259,7 +2287,7 @@ export const gateway_da: GatewayCatalogSection = {
     "target": "Mål",
     "time": "Tid",
     "model": "Model",
-    "status": "Status",
+    "status": "Tilstand",
     "latency": "Latens",
     "totalTranslations": "Samlede oversættelser",
     "successful": "Vellykket",
@@ -2370,7 +2398,7 @@ export const gateway_da: GatewayCatalogSection = {
     "youWithFormat": "Dig ({format})",
     "assistant": "Assistent",
     "typeMessage": "Skriv en besked...",
-    "send": "Send",
+    "send": "Afsend",
     "clientRequest": "Kundeanmodning",
     "clientRequestDescription": "Anmodningslegemet, som din klient ville sende det",
     "formatDetected": "Format fundet",
@@ -2445,7 +2473,7 @@ export const gateway_da: GatewayCatalogSection = {
     "noEvalSuitesFound": "Ingen Eval-suiter fundet",
     "noEvalSuitesDescription": "Eval-suiter kan defineres via API'et eller i kode. De tester modeloutput mod forventede resultater ved hjælp af strategier som indeholder, regex, eksakt match og brugerdefinerede funktioner.",
     "columnCase": "Sag",
-    "columnStatus": "Status",
+    "columnStatus": "Tilstand",
     "columnLatency": "Latens",
     "columnDetails": "Detaljer",
     "columnModel": "Model",
@@ -2662,7 +2690,11 @@ export const gateway_da: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Venter på OpenAI-godkendelse...",
     "waitingForZavorthBridgeAuthorization": "Venter på ZavorthBridge-godkendelse...",
     "waitingForQoderAuthorization": "Venter på Qoder-godkendelse...",
-    "exchangingCodeForTokens": "Udveksler kode til tokens..."
+    "exchangingCodeForTokens": "Udveksler kode til tokens...",
+    "nodeIncompatibleTitle": "Inkompatibel Node.js-version",
+    "nodeIncompatibleDesc": "Du kører Node.js {version}, som ikke er kompatibel med Zavorth. Det oprindelige SQLite-modul (better-sqlite3) kræver Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Ret: installer Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth kræver Node.js >=18 og <24. Node 22 LTS anbefales for stabilitet."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3075,7 +3107,7 @@ export const gateway_da: GatewayCatalogSection = {
     "estCostSaved": "Est. sparede omkostninger",
     "requestsShort": "anmodn.",
     "inputShort": "Ind",
-    "cachedShort": "Cached",
+    "cachedShort": "Cachelagret",
     "writeShort": "Skriv",
     "resetting": "Nulstiller...",
     "resetMetrics": "Nulstil målinger",
@@ -3083,10 +3115,10 @@ export const gateway_da: GatewayCatalogSection = {
     "provider": "Udbyder",
     "requests": "Anmodninger",
     "inputTokens": "Input-tokens",
-    "cachedTokensCol": "Cached",
+    "cachedTokensCol": "Cachelagret",
     "cacheCreation": "Oprettelse",
     "trend24h": "Cachetrend (24 t)",
-    "cached": "Cached",
+    "cached": "Cachelagret",
     "overview": "Oversigt",
     "entries": "Poster",
     "searchEntries": "Søg i poster...",
@@ -3141,7 +3173,7 @@ export const gateway_da: GatewayCatalogSection = {
     "version": "Version",
     "tableDescription": "Beskrivelse",
     "skill": "Færdighed",
-    "status": "Status",
+    "status": "Tilstand",
     "duration": "Varighed",
     "time": "Tid",
     "sandboxConfig": "Sandbox-konfiguration",
@@ -3153,5 +3185,64 @@ export const gateway_da: GatewayCatalogSection = {
     "timeoutDesc": "Maksimal ventetid på svar",
     "networkAccess": "Netværksadgang",
     "networkAccessDesc": "Tillad udgående netværksanmodninger"
+  },
+  "studio": {
+    "title": "Interaktivt Lærreds-arbejdsområde",
+    "designMode": {
+      "draft": "Kladdel",
+      "review": "Gennemse",
+      "publish": "Udgiv"
+    },
+    "tabs": {
+      "editor": "Kodeditor",
+      "markdown": "Live Markdown",
+      "diff": "Diff-fremviser",
+      "nodemap": "2D-knudepunktskort",
+      "artifacts": "Artifakter",
+      "logs": "Logbøger",
+      "variants": "Varianter (3-Op)",
+      "tokens": "Designtokens",
+      "inspector": "Inspektør",
+      "critique": "UI-kritik og A11y"
+    },
+    "viewModes": {
+      "split": "Delvist visning",
+      "full": "Fuld skærm",
+      "variants3up": "3-Op Varianter",
+      "collapsed": "Kollapset"
+    },
+    "variants": {
+      "selectActive": "Vælg som Aktiv",
+      "active": "Aktiv",
+      "round": "Runde",
+      "tokens": "Tokens",
+      "cost": "Omkostning"
+    },
+    "tokens": {
+      "title": "Designsystem-tokens",
+      "copyCss": "Kopier CSS Variabler",
+      "colors": "Farver",
+      "typography": "Typografi",
+      "spacing": "Afstands-skala",
+      "radii": "Kantradier",
+      "shadows": "Højde-skygger"
+    },
+    "inspector": {
+      "title": "DOM Elementinspektør",
+      "activeElement": "Aktivt element",
+      "selector": "Vælger",
+      "stableId": "Stabilt anker",
+      "geometry": "Geometri",
+      "directEdit": "Ingen LLM-tokens brugt til manuel styling"
+    },
+    "critique": {
+      "title": "UI-kritik og kvalitetsstyring",
+      "score": "A11y-score",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Auto-rettelse af A11y (0 tokens)",
+      "autoFixSuccess": "Deterministiske matematiske rettelser anvendt uden LLM-tokens",
+      "issues": "Fundne problemer",
+      "checklist": "Tilgængelighedstjekliste"
+    }
   }
 };

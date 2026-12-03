@@ -25,7 +25,7 @@ describe('composeFailurePresentation — deterministic copy through the i18n fac
     expect(composed.tryCommands).toEqual(['zavorth setup', 'zavorth doctor']);
   });
 
-  it('composes Portuguese copy through the curated pt catalog', () => {
+  it('composes Portuguese copy through the repository pt catalog', () => {
     const presentation = classifyFailurePresentation({ httpStatus: 401, providerLabel: 'OpenAI' });
     const composed = composeFailurePresentation(presentation, { locale: 'pt' });
 
@@ -81,7 +81,7 @@ describe('composeFailurePresentation — deterministic copy through the i18n fac
     const composed = composeFailurePresentation(presentation, { locale: 'en' });
     expect(composed.tryCommands).toEqual([]);
     expect(composed.nextStep).toBe('Wait a moment and send the request again.');
-    // resetsAt is wire data; curated copy must never embed the raw ISO value.
+    // resetsAt is wire data; catalog copy must never embed the raw ISO value.
     for (const field of [composed.whatHappened, composed.likelyCause, composed.nextStep]) {
       expect(field).not.toContain(presentation.resetsAt as string);
     }
@@ -154,7 +154,7 @@ describe('toFailureBlock and plain rendering', () => {
     expect(rendered.text).toContain('What happened:');
   });
 
-  it('renders localized failure copy end to end for the curated pt locale', () => {
+  it('renders localized failure copy end to end for the catalog-backed pt locale', () => {
     const presentation = classifyFailurePresentation({ httpStatus: 503, providerLabel: 'OpenAI' });
     const block = toFailureBlock(presentation);
     // The plain renderer composes with the ambient service locale; drive PT
@@ -260,7 +260,7 @@ describe('resetsAt humanization (phase U2, L3)', () => {
     // Already past: window clamps to zero, clock time still the target.
     expect(humanizeResetsAt(new Date('2026-10-20T14:02:00').toISOString(), now))
       .toEqual({ clockTime: '14:02', until: '0m' });
-    // Unparseable timestamp: no humanization, curated copy stays ISO-free.
+    // Unparseable timestamp: no humanization, catalog copy stays ISO-free.
     expect(humanizeResetsAt('not-a-timestamp', now)).toBeNull();
   });
 

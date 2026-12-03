@@ -28,7 +28,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "κατάσταση παρόχου",
     "qsHome": "σύντομη κατάσταση και επόμενο βήμα",
     "qsCapabilities": "πλήρης λίστα εντολών",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI κώδικα:",
     "codeShell": "κέλυφος κώδικα (διαδραστικό)",
     "codeVersion": "έκδοση Code TUI",
     "commands": "Εντολές:",
@@ -73,7 +73,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Πίνακας Kanban",
     "automations": "Αυτοματισμοί",
     "analytics": "Αναλυτικά στοιχεία",
-    "title": "Zavorth Desktop"
+    "title": "Zavorth Επιφάνεια Εργασίας"
   },
   "chat": {
     "placeholder": "Ρωτήστε το Zavorth οτιδήποτε ή αναθέστε μια αποστολή προγραμματισμού...",
@@ -83,7 +83,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Δεν υπάρχουν μηνύματα ακόμη. Στείλτε ένα αίτημα για να ξεκινήσετε.",
     "thinking": "Σκέφτομαι...",
     "errorOccurred": "Παρουσιάστηκε σφάλμα κατά τη δημιουργία της απάντησης.",
-    "tokens": "tokens"
+    "tokens": "διακριτικά"
   },
   "channels": {
     "title": "Πύλη Πολλαπλών Καναλιών",

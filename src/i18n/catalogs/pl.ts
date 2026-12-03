@@ -518,7 +518,7 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
         "plugins": "Wtyczki",
         "runtime": "Wykonanie",
         "security": "Bezpieczeństwo",
-        "system": "System"
+        "system": "Systemowe"
       }
     },
     "panel": {

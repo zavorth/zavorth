@@ -59,7 +59,7 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
     "error": "Erreur",
     "success": "Succès",
     "none": "Aucun",
-    "actions": "Actions"
+    "actions": "Opérations"
   },
   "app": {
     "tagline": "Suite de développement IA autonome",
@@ -73,7 +73,7 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Matrice Kanban",
     "automations": "Automatisations",
     "analytics": "Analytique",
-    "title": "Zavorth Desktop"
+    "title": "Zavorth Bureau"
   },
   "chat": {
     "placeholder": "Demandez n'importe quoi à Zavorth ou confiez une mission de codage...",
@@ -411,7 +411,7 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
       "description": "Discuter avec l agent"
     },
     "config": {
-      "description": "Configuration",
+      "description": "Paramétrage",
       "locale": "Paramètres de langue",
       "rules": "Règles",
       "setup": "Configuration guidée",
@@ -460,7 +460,7 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
       "pairing": "Association",
       "qr": "Codes QR",
       "sandbox": "Bac à sable",
-      "secrets": "Secrets"
+      "secrets": "Données secrètes"
     },
     "tasks": {
       "board": "Tableau des tâches",
@@ -515,7 +515,7 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
         "config": "Configuration",
         "core": "Principal",
         "operations": "Exploitation",
-        "plugins": "Plugins",
+        "plugins": "Extensions",
         "runtime": "Exécution",
         "security": "Sécurité",
         "system": "Système"
@@ -552,7 +552,7 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
         "approvals": "Approbations",
         "channels": "Canaux",
         "chat": "Discussion",
-        "diffs": "Diffs",
+        "diffs": "Différences",
         "logs": "Journaux",
         "memory": "Mémoire",
         "providers": "Fournisseurs",

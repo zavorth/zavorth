@@ -59,7 +59,7 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "error": "Ralat",
     "success": "Berjaya",
     "none": "Tiada",
-    "status": "Status"
+    "status": "Keadaan"
   },
   "app": {
     "tagline": "Suite Pembangunan AI Autonomus",
@@ -326,7 +326,7 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "healthLabel": "Kesihatan",
     "connectedAtLabel": "Disambungkan Pada",
     "disconnectServiceHint": "• Putuskan sambungan perkhidmatan: `/disconnect <target>`",
-    "statusLabel": "Status",
+    "statusLabel": "Keadaan",
     "authLabel": "Pengesahan"
   },
   "bot": {

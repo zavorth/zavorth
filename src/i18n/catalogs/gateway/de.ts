@@ -31,7 +31,7 @@ export const gateway_de: GatewayCatalogSection = {
     "manage": "Verwalten",
     "name": "Name",
     "actions": "Aktionen",
-    "status": "Status",
+    "status": "Zustand",
     "type": "Typ",
     "model": "Modell",
     "models": "Modelle",
@@ -198,7 +198,9 @@ export const gateway_de: GatewayCatalogSection = {
     "cache": "Cache",
     "cacheShort": "Cache",
     "memory": "Speicher",
-    "skills": "Fähigkeiten"
+    "skills": "Fähigkeiten",
+    "endpoint": "Endpunkt",
+    "expressive": "Expressiv"
   },
   "themesPage": {
     "title": "Themen",
@@ -605,7 +607,7 @@ export const gateway_de: GatewayCatalogSection = {
     "provider": "Anbieter",
     "model": "Modell",
     "providers": "Anbieter",
-    "auth": "Auth",
+    "auth": "Authentifizierung",
     "noApiKeysAvailable": "Keine API-Schlüssel verfügbar",
     "usingDefaultZavorthGateway": "Standardmäßig wird verwendet: sk_ZavorthGateway",
     "updateConfig": "Konfiguration aktualisieren",
@@ -1002,7 +1004,16 @@ export const gateway_de: GatewayCatalogSection = {
     "auto": "Auto-Kombo",
     "autoDesc": "Selbstheilender intelligenter Routing-Pool (Leistungsoptimiert)",
     "lkgp": "LKGP-Modus",
-    "lkgpDesc": "Zuletzt bekannter guter Anbieter (Vorhersehbare Resilienz)"
+    "lkgpDesc": "Zuletzt bekannter guter Anbieter (Vorhersehbare Resilienz)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Bewahrt die Sitzungskontinuität durch Übergabezusammenfassungen beim Kontenwechsel",
+    "contextRelayHandoffThreshold": "Übergabeschwellenwert",
+    "contextRelayHandoffThresholdHelp": "Wenn die Quota-Nutzung diesen Schwellenwert erreicht, generiert ZavorthGateway eine strukturierte Übergabezusammenfassung, bevor das aktive Konto erschöpft ist.",
+    "contextRelayMaxMessages": "Maximale Nachrichten für Zusammenfassung",
+    "contextRelayMaxMessagesHelp": "Begrenzt, wie viel aktueller Verlauf in der Relais-Zusammenfassung verdichtet wird.",
+    "contextRelaySummaryModel": "Zusammenfassungsmodell",
+    "contextRelaySummaryModelHelp": "Optionales Überschreibungsmodell, das nur zum Generieren der Übergabezusammenfassung verwendet wird. Leer lassen, um das aktive Kombimodell wiederzuverwenden.",
+    "contextRelayProviderNote": "Context Relay generiert derzeit Übergaben für Codex-Konto-Rotationen. Kombinieren Sie es für die beste Kontinuität mit mehreren Konten desselben Anbieters."
   },
   "costs": {
     "title": "Kosten",
@@ -1140,7 +1151,9 @@ export const gateway_de: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Senden Sie JSON-RPC-Anfragen an `POST /a2a` mit `message/send` oder `message/stream`.",
     "a2aQuickStartStep3": "Verfolgen und steuern Sie Aufgaben mit `tasks/get` und `tasks/cancel`.",
     "completionsLegacy": "Abschlüsse (Legacy)",
-    "completionsLegacyDesc": "Legacy-OpenAI-Text-Completions — akzeptiert sowohl das Prompt-String-Format als auch das Messages-Array-Format"
+    "completionsLegacyDesc": "Legacy-OpenAI-Text-Completions — akzeptiert sowohl das Prompt-String-Format als auch das Messages-Array-Format",
+    "musicGeneration": "Musikerstellung",
+    "musicDesc": "Musik- und Audiotracks über ComfyUI generieren (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Endpunkt-Proxy",
@@ -1742,7 +1755,16 @@ export const gateway_de: GatewayCatalogSection = {
     "close": "Schließen",
     "statusDeactivated": "Deaktiviert (Manuell)",
     "statusBanned": "Gesperrt / Sandbox-Verstoß",
-    "statusCreditsExhausted": "Unzureichendes Guthaben / Kontingent erschöpft"
+    "statusCreditsExhausted": "Unzureichendes Guthaben / Kontingent erschöpft",
+    "repairEnv": "Umgebung reparieren",
+    "repairEnvWorking": "Repariere...",
+    "repairEnvHint": "Stellt fehlende OAuth-Standards in .env wieder her, ohne vorhandene Werte zu überschreiben.",
+    "repairEnvSuccess": "OAuth-Standards wiederhergestellt",
+    "repairEnvFailed": "Fehler beim Reparieren von .env",
+    "selectAllModels": "Alle auswählen",
+    "deselectAllModels": "Alle abwählen",
+    "modelsActiveCount": "{active}/{total} aktiv",
+    "noModelsMatch": "Keine Modelle stimmen mit „{filter}“ überein"
   },
   "settings": {
     "title": "Einstellungen",
@@ -1970,7 +1992,7 @@ export const gateway_de: GatewayCatalogSection = {
     "add": "+ Hinzufügen",
     "session": "Sitzung",
     "sessionDetailsAria": "Sitzungsdetails",
-    "status": "Status",
+    "status": "Zustand",
     "authenticated": "Authentifiziert",
     "guest": "Gast",
     "loginTime": "Anmeldezeit",
@@ -2236,7 +2258,13 @@ export const gateway_de: GatewayCatalogSection = {
     "lkgpDesc": "Zuletzt bekannter funktionierender Provider (Vorhersehbare Resilienz)",
     "maintenance": "Wartung",
     "purgeExpiredLogs": "Abgelaufene Protokolle bereinigen",
-    "purgeLogsFailed": "Protokolle konnten nicht bereinigt werden"
+    "purgeLogsFailed": "Protokolle konnten nicht bereinigt werden",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Routing im Prioritätsstil mit automatischen Kontextübergaben bei Kontenwechsel",
+    "contextRelayHandoffThreshold": "Übergabeschwellenwert",
+    "contextRelayMaxMessages": "Maximale Nachrichten für Zusammenfassung",
+    "contextRelaySummaryModel": "Zusammenfassungsmodell",
+    "contextRelayProviderNote": "Context Relay generiert derzeit Übergaben für Codex-Konten und verwendet diese Werte als globale Standards für neue oder unkonfigurierte Kombos."
   },
   "translator": {
     "title": "Übersetzer",
@@ -2259,7 +2287,7 @@ export const gateway_de: GatewayCatalogSection = {
     "target": "Ziel",
     "time": "Zeit",
     "model": "Modell",
-    "status": "Status",
+    "status": "Zustand",
     "latency": "Latenz",
     "totalTranslations": "Gesamtübersetzungen",
     "successful": "Erfolgreich",
@@ -2445,7 +2473,7 @@ export const gateway_de: GatewayCatalogSection = {
     "noEvalSuitesFound": "Keine Evaluierungssuiten gefunden",
     "noEvalSuitesDescription": "Evaluierungssuiten können über die API oder im Code definiert werden. Sie testen Modellausgaben anhand erwarteter Ergebnisse mithilfe von Strategien wie „Contains“, „Regex“, „Exact Match“ und benutzerdefinierten Funktionen.",
     "columnCase": "Fall",
-    "columnStatus": "Status",
+    "columnStatus": "Zustand",
     "columnLatency": "Latenz",
     "columnDetails": "Einzelheiten",
     "columnModel": "Modell",
@@ -2662,7 +2690,11 @@ export const gateway_de: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Warte auf OpenAI-Autorisierung...",
     "waitingForZavorthBridgeAuthorization": "Warte auf ZavorthBridge-Autorisierung...",
     "waitingForQoderAuthorization": "Warte auf Qoder-Autorisierung...",
-    "exchangingCodeForTokens": "Tausche Code gegen Token aus..."
+    "exchangingCodeForTokens": "Tausche Code gegen Token aus...",
+    "nodeIncompatibleTitle": "Inkompatible Node.js-Version",
+    "nodeIncompatibleDesc": "Sie verwenden Node.js {version}, das nicht mit Zavorth kompatibel ist. Das native SQLite-Modul (better-sqlite3) erfordert Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Beheben: Node.js 22 installieren LTS",
+    "nodeIncompatibleHint": "Zavorth erfordert Node.js >=18 und <24. Node 22 LTS wird für Stabilität empfohlen."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3132,7 +3164,7 @@ export const gateway_de: GatewayCatalogSection = {
     "description": "KI-Skills verwalten und überwachen",
     "skillsTab": "Fähigkeiten",
     "executionsTab": "Ausführungen",
-    "sandboxTab": "Sandbox",
+    "sandboxTab": "Sandkasten",
     "loading": "Skills werden geladen...",
     "noSkills": "Keine Skills gefunden",
     "noExecutions": "Keine Ausführungen gefunden",
@@ -3141,7 +3173,7 @@ export const gateway_de: GatewayCatalogSection = {
     "version": "Version",
     "tableDescription": "Beschreibung",
     "skill": "Fähigkeit",
-    "status": "Status",
+    "status": "Zustand",
     "duration": "Dauer",
     "time": "Zeit",
     "sandboxConfig": "Sandbox-Konfiguration",
@@ -3154,7 +3186,63 @@ export const gateway_de: GatewayCatalogSection = {
     "networkAccess": "Netzwerkzugriff",
     "networkAccessDesc": "Ausgehende Netzwerkanfragen zulassen"
   },
-  "app": {
-    "title": "Zavorth Desktop"
+  "studio": {
+    "title": "Interaktiver Canvas-Arbeitsbereich",
+    "designMode": {
+      "draft": "Entwurf",
+      "review": "Überprüfung",
+      "publish": "Veröffentlichen"
+    },
+    "tabs": {
+      "editor": "Code-Editor",
+      "markdown": "Live-Markdown",
+      "diff": "Diff-Ansicht",
+      "nodemap": "2D-Knotenkarte",
+      "artifacts": "Artefakte",
+      "logs": "Protokolle",
+      "variants": "Varianten (3er-Ansicht)",
+      "tokens": "Design-Token",
+      "inspector": "Inspektor",
+      "critique": "UI-Kritik & A11y"
+    },
+    "viewModes": {
+      "split": "Geteilte Ansicht",
+      "full": "Vollbild",
+      "variants3up": "3er-Varianten",
+      "collapsed": "Eingeklappt"
+    },
+    "variants": {
+      "selectActive": "Als aktiv auswählen",
+      "active": "Aktiv",
+      "round": "Runde",
+      "tokens": "Token",
+      "cost": "Kosten"
+    },
+    "tokens": {
+      "title": "Design-System-Token",
+      "copyCss": "CSS-Variablen kopieren",
+      "colors": "Farben",
+      "typography": "Typografie",
+      "spacing": "Abstandsskala",
+      "radii": "Randiadien",
+      "shadows": "Erhöhungs-Schatten"
+    },
+    "inspector": {
+      "title": "DOM-Element-Inspektor",
+      "activeElement": "Aktives Element",
+      "selector": "Selektor",
+      "stableId": "Stabiler Anker",
+      "geometry": "Geometrie",
+      "directEdit": "Manuelles Styling verbraucht keine LLM-Tokens"
+    },
+    "critique": {
+      "title": "UI-Kritik & Qualitätsgovernance",
+      "score": "A11y-Wertung",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "A11y automatisch beheben (0 Token)",
+      "autoFixSuccess": "Deterministische mathematische Korrekturen ohne LLM-Tokens angewendet",
+      "issues": "Erkannte Probleme",
+      "checklist": "Barrierefreiheits-Checkliste"
+    }
   }
 };

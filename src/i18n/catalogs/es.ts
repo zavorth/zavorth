@@ -59,7 +59,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "details": "Detalles",
     "success": "Éxito",
     "none": "Ninguno",
-    "error": "Error"
+    "error": "Fallo"
   },
   "app": {
     "title": "Zavorth Escritorio",
@@ -72,7 +72,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Matriz Kanban",
     "automations": "Automatizaciones",
     "analytics": "Analíticas",
-    "chat": "Chat",
+    "chat": "Conversación",
     "plugins": "Complementos"
   },
   "chat": {
@@ -83,7 +83,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Aún no hay mensajes. Envía una instrucción para comenzar.",
     "thinking": "Pensando...",
     "errorOccurred": "Se produjo un error al generar la respuesta.",
-    "tokens": "tokens"
+    "tokens": "unidades"
   },
   "channels": {
     "title": "Puerta de enlace multicanal",
@@ -459,7 +459,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
       "description": "Seguridad",
       "pairing": "Emparejamiento",
       "qr": "Códigos QR",
-      "sandbox": "Sandbox",
+      "sandbox": "Entorno aislado",
       "secrets": "Secretos"
     },
     "tasks": {
@@ -515,7 +515,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
         "config": "Configuración",
         "core": "Principal",
         "operations": "Operaciones",
-        "plugins": "Plugins",
+        "plugins": "Complementos",
         "runtime": "Ejecución",
         "security": "Seguridad",
         "system": "Sistema"
@@ -551,12 +551,12 @@ export const es: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Aprobaciones",
         "channels": "Canales",
-        "chat": "Chat",
-        "diffs": "Diffs",
+        "chat": "Conversación",
+        "diffs": "Diferencias",
         "logs": "Registros",
         "memory": "Memoria",
         "providers": "Proveedores",
-        "sandbox": "Sandbox",
+        "sandbox": "Entorno aislado",
         "tasks": "Tareas",
         "voice": "Voz"
       }

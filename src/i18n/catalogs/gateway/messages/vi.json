@@ -194,7 +194,9 @@
     "cache": "Bộ nhớ đệm",
     "cacheShort": "Đệm",
     "memory": "Bộ nhớ",
-    "skills": "Kỹ năng"
+    "skills": "Kỹ năng",
+    "endpoint": "Endpoint",
+    "expressive": "Biểu cảm"
   },
   "themesPage": {
     "title": "Giao diện",
@@ -998,7 +1000,16 @@
     "auto": "Tự động kết hợp",
     "autoDesc": "Nhóm định tuyến thông minh tự phục hồi (Tối ưu hóa hiệu suất)",
     "lkgp": "Chế độ LKGP",
-    "lkgpDesc": "Nhà cung cấp tốt được biết đến lần cuối (Có thể dự đoán) khả năng phục hồi)"
+    "lkgpDesc": "Nhà cung cấp tốt được biết đến lần cuối (Có thể dự đoán) khả năng phục hồi)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Duy trì tính liên tục của phiên làm việc với các bản tóm tắt chuyển giao khi tài khoản xoay vòng",
+    "contextRelayHandoffThreshold": "Ngưỡng chuyển giao",
+    "contextRelayHandoffThresholdHelp": "Khi mức sử dụng hạn mức đạt đến ngưỡng này, ZavorthGateway sẽ tạo một bản tóm tắt chuyển giao có cấu trúc trước khi tài khoản hoạt động cạn kiệt.",
+    "contextRelayMaxMessages": "Số tin nhắn tối đa cho bản tóm tắt",
+    "contextRelayMaxMessagesHelp": "Giới hạn lượng lịch sử gần đây được cô đọng vào bản tóm tắt chuyển tiếp.",
+    "contextRelaySummaryModel": "Mô hình tóm tắt",
+    "contextRelaySummaryModelHelp": "Mô hình ghi đè tùy chọn chỉ dùng để tạo bản tóm tắt chuyển giao. Để trống để sử dụng lại mô hình kết hợp đang hoạt động.",
+    "contextRelayProviderNote": "Context Relay hiện tạo các bản tóm tắt chuyển giao cho việc xoay vòng tài khoản Codex. Hãy kết hợp nó với nhiều tài khoản của cùng một nhà cung cấp để có tính liên tục tốt nhất."
   },
   "costs": {
     "title": "Chi phí",
@@ -1136,7 +1147,9 @@
     "a2aQuickStartStep2": "Gửi yêu cầu JSON-RPC tới `POST /a2a` bằng cách sử dụng `message/send` hoặc `message/stream`.",
     "a2aQuickStartStep3": "Theo dõi và kiểm soát các tác vụ bằng cách sử dụng `tasks/get` và `tasks/cancel`.",
     "completionsLegacy": "Hoàn thành (Di sản)",
-    "completionsLegacyDesc": "Hoàn thành văn bản OpenAI kế thừa - chấp nhận cả định dạng mảng thông báo và chuỗi nhắc nhở"
+    "completionsLegacyDesc": "Hoàn thành văn bản OpenAI kế thừa - chấp nhận cả định dạng mảng thông báo và chuỗi nhắc nhở",
+    "musicGeneration": "Tạo nhạc",
+    "musicDesc": "Tạo nhạc và các bản âm thanh qua ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proxy điểm cuối",
@@ -1738,7 +1751,16 @@
     "close": "Đóng",
     "statusDeactivated": "Đã hủy kích hoạt (Thủ công)",
     "statusBanned": "Bị cấm / Vi phạm hộp cát",
-    "statusCreditsExhausted": "Số dư không đủ / Đã hết hạn ngạch"
+    "statusCreditsExhausted": "Số dư không đủ / Đã hết hạn ngạch",
+    "repairEnv": "Sửa chữa môi trường",
+    "repairEnvWorking": "Đang sửa chữa...",
+    "repairEnvHint": "Khôi phục các giá trị mặc định OAuth bị thiếu vào .env mà không ghi đè các giá trị hiện có.",
+    "repairEnvSuccess": "Đã khôi phục các giá trị mặc định của OAuth",
+    "repairEnvFailed": "Không thể sửa chữa .env",
+    "selectAllModels": "Chọn tất cả",
+    "deselectAllModels": "Bỏ chọn tất cả",
+    "modelsActiveCount": "{active}/{total} đang hoạt động",
+    "noModelsMatch": "Không có mô hình nào khớp với \"{filter}\""
   },
   "settings": {
     "title": "Cài đặt",
@@ -2232,7 +2254,13 @@
     "lkgpDesc": "Nhà cung cấp tốt được biết đến lần cuối (Khả năng phục hồi có thể dự đoán)",
     "maintenance": "Bảo trì",
     "purgeExpiredLogs": "Xóa nhật ký đã hết hạn",
-    "purgeLogsFailed": "Không thể xóa nhật ký"
+    "purgeLogsFailed": "Không thể xóa nhật ký",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Định tuyến theo kiểu ưu tiên với tính năng tự động chuyển giao ngữ cảnh khi xảy ra xoay vòng tài khoản",
+    "contextRelayHandoffThreshold": "Ngưỡng chuyển giao",
+    "contextRelayMaxMessages": "Số tin nhắn tối đa cho bản tóm tắt",
+    "contextRelaySummaryModel": "Mô hình tóm tắt",
+    "contextRelayProviderNote": "Context Relay hiện tạo bản tóm tắt chuyển giao cho các tài khoản Codex và sử dụng các giá trị này làm mặc định chung cho các tổ hợp mới hoặc chưa được cấu hình."
   },
   "translator": {
     "title": "Người phiên dịch",
@@ -2658,7 +2686,11 @@
     "waitingForOpenAIAuthorization": "Đang chờ ủy quyền OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Đang chờ ủy quyền ZavorthBridge...",
     "waitingForQoderAuthorization": "Đang chờ ủy quyền Qoder...",
-    "exchangingCodeForTokens": "Đổi mã lấy token..."
+    "exchangingCodeForTokens": "Đổi mã lấy token...",
+    "nodeIncompatibleTitle": "Phiên bản Node.js không tương thích",
+    "nodeIncompatibleDesc": "Bạn đang chạy Node.js {version}, không tương thích với Zavorth. Mô-đun SQLite gốc (better-sqlite3) yêu cầu Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Sửa: cài đặt Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth yêu cầu Node.js >=18 và <24. Khuyên dùng Node 22 LTS để đảm bảo tính ổn định."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3149,5 +3181,64 @@
     "timeoutDesc": "Thời gian chờ phản hồi tối đa",
     "networkAccess": "Truy cập mạng",
     "networkAccessDesc": "Cho phép yêu cầu mạng gửi đi"
+  },
+  "studio": {
+    "title": "Không gian làm việc Canvas Tương tác",
+    "designMode": {
+      "draft": "Bản nháp",
+      "review": "Đánh giá",
+      "publish": "Xuất bản"
+    },
+    "tabs": {
+      "editor": "Trình chỉnh sửa Mã",
+      "markdown": "Markdown Trực tiếp",
+      "diff": "Trình xem Khác biệt",
+      "nodemap": "Bản đồ Nút 2D",
+      "artifacts": "Tài sản",
+      "logs": "Nhật ký",
+      "variants": "Biến thể (3 Cột)",
+      "tokens": "Mã thông báo Thiết kế",
+      "inspector": "Trình kiểm tra",
+      "critique": "Đánh giá Giao diện & A11y"
+    },
+    "viewModes": {
+      "split": "Chế độ Chia đôi",
+      "full": "Toàn màn hình",
+      "variants3up": "Biến thể 3 Cột",
+      "collapsed": "Đã thu gọn"
+    },
+    "variants": {
+      "selectActive": "Chọn làm Hoạt động",
+      "active": "Đang hoạt động",
+      "round": "Vòng",
+      "tokens": "Mã thông báo",
+      "cost": "Chi phí"
+    },
+    "tokens": {
+      "title": "Mã thông báo Hệ thống Thiết kế",
+      "copyCss": "Sao chép Biến CSS",
+      "colors": "Màu sắc",
+      "typography": "Kiểu chữ",
+      "spacing": "Thang đo Khoảng cách",
+      "radii": "Bán kính Viền",
+      "shadows": "Bóng Nổi"
+    },
+    "inspector": {
+      "title": "Trình kiểm tra phần tử DOM",
+      "activeElement": "Phần tử đang hoạt động",
+      "selector": "Bộ chọn",
+      "stableId": "Điểm neo ổn định",
+      "geometry": "Hình học",
+      "directEdit": "Không có token LLM nào được sử dụng để tạo kiểu thủ công"
+    },
+    "critique": {
+      "title": "Đánh giá giao diện & Quản trị chất lượng",
+      "score": "Điểm A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Tự động sửa A11y (0 token)",
+      "autoFixSuccess": "Đã áp dụng các bản sửa lỗi toán học tất định mà không cần token LLM",
+      "issues": "Các vấn đề được phát hiện",
+      "checklist": "Danh sách kiểm tra khả năng truy cập"
+    }
   }
 }

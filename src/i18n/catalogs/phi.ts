@@ -395,7 +395,7 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
   },
   "command": {
     "backup": {
-      "description": "Backup",
+      "description": "Kopyang pang-backup",
       "reset": "I-reset ang estado"
     },
     "channels": {
@@ -459,7 +459,7 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
       "description": "Seguridad",
       "pairing": "Pag-papair",
       "qr": "Mga QR code",
-      "sandbox": "Sandbox",
+      "sandbox": "Lugar ng pagsubok",
       "secrets": "Mga lihim"
     },
     "tasks": {
@@ -516,7 +516,7 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
         "core": "Pangunahin",
         "operations": "Operasyon",
         "plugins": "Mga plugin",
-        "runtime": "Runtime",
+        "runtime": "Oras ng pagtakbo",
         "security": "Seguridad",
         "system": "Sistema"
       }
@@ -551,12 +551,12 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Mga pag-aprub",
         "channels": "Mga channel",
-        "chat": "Chat",
+        "chat": "Usapan",
         "diffs": "Mga diff",
         "logs": "Mga log",
         "memory": "Memorya",
         "providers": "Mga provider",
-        "sandbox": "Sandbox",
+        "sandbox": "Lugar ng pagsubok",
         "tasks": "Mga gawain",
         "voice": "Boses"
       }

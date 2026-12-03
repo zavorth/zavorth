@@ -515,10 +515,10 @@ export const no: LocalizationCatalog = overlayOnEnglish({
         "config": "Konfigurasjon",
         "core": "Generelt",
         "operations": "Drift",
-        "plugins": "Plugins",
+        "plugins": "Programtillegg",
         "runtime": "Kjøring",
         "security": "Sikkerhet",
-        "system": "System"
+        "system": "Systemet"
       }
     },
     "panel": {
@@ -551,7 +551,7 @@ export const no: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Godkjenninger",
         "channels": "Kanaler",
-        "chat": "Chat",
+        "chat": "Samtale",
         "diffs": "Diff",
         "logs": "Logger",
         "memory": "Minne",

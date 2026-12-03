@@ -124,14 +124,14 @@ describe('ZavorthOnDemandTranslationService glossary enforcement', () => {
             if (key === poisonedKey) {
               continue;
             }
-            translated[key] = `ko:${value}`;
+            translated[key] = `xx:${value}`;
           }
           return JSON.stringify(translated);
         },
       },
     });
 
-    const catalog = await service.getOrSynthesizeCatalog('ko');
+    const catalog = await service.getOrSynthesizeCatalog('xx');
     expect(catalog).not.toBe(en);
 
     const composedRecord = catalog as unknown as Record<string, unknown>;
@@ -141,7 +141,7 @@ describe('ZavorthOnDemandTranslationService glossary enforcement', () => {
     );
     expect(ownerName).toBeTruthy();
     expect(prompts.length).toBeGreaterThan(1);
-    expect(fs.existsSync(path.join(storageDir, 'ko.json'))).toBe(false);
+    expect(fs.existsSync(path.join(storageDir, 'xx.json'))).toBe(false);
   });
 
   it('self-heals a glossary-violating cached section by re-translating only the violated leaf', async () => {

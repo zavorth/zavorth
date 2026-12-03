@@ -198,7 +198,9 @@ export const gateway_uk: GatewayCatalogSection = {
     "cache": "Кеш",
     "cacheShort": "Кеш",
     "memory": "Пам'ять",
-    "skills": "Навички"
+    "skills": "Навички",
+    "endpoint": "Кінцева точка",
+    "expressive": "Експресивний"
   },
   "themesPage": {
     "title": "Теми",
@@ -1002,7 +1004,16 @@ export const gateway_uk: GatewayCatalogSection = {
     "auto": "Автоматичне комбо",
     "autoDesc": "Самовідновлювальний пул інтелектуальної маршрутизації (оптимізовано продуктивність)",
     "lkgp": "Режим LKGP",
-    "lkgpDesc": "Останній відомий хороший постачальник (передбачувана стійкість)"
+    "lkgpDesc": "Останній відомий хороший постачальник (передбачувана стійкість)",
+    "contextRelay": "Контекстне реле",
+    "contextRelayDesc": "Зберігає безперервність сеансу за допомогою підсумків передачі під час ротації акаунтів",
+    "contextRelayHandoffThreshold": "Поріг передачі",
+    "contextRelayHandoffThresholdHelp": "Коли використання квоти досягає цього порогу, ZavorthGateway створює структурування підсумку передачі до вичерпання активного акаунта.",
+    "contextRelayMaxMessages": "Максимум повідомлень для підсумку",
+    "contextRelayMaxMessagesHelp": "Обмежує кількість недавньої історії, яка стискається в підсумок реле.",
+    "contextRelaySummaryModel": "Модель підсумку",
+    "contextRelaySummaryModelHelp": "Необов'язкова модель перевизначення, що використовується тільки для створення підсумку передачі. Залиште порожнім, щоб повторно використовувати активну модель комбо.",
+    "contextRelayProviderNote": "Контекстне реле наразі створює передачі для ротації акаунтів Codex. Поєднуйте його з кількома акаунтами одного провайдера для найкращої безперервності."
   },
   "costs": {
     "title": "Витрати",
@@ -1140,7 +1151,9 @@ export const gateway_uk: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Надсилайте запити JSON-RPC до `POST /a2a` за допомогою `message/send` або `message/stream`.",
     "a2aQuickStartStep3": "Відстежуйте та контролюйте завдання за допомогою `tasks/get` і `tasks/cancel`.",
     "completionsLegacy": "Завершення (Legacy)",
-    "completionsLegacyDesc": "Застарілий OpenAI завершення тексту — приймає як рядок запиту, так і формат масиву повідомлень"
+    "completionsLegacyDesc": "Застарілий OpenAI завершення тексту — приймає як рядок запиту, так і формат масиву повідомлень",
+    "musicGeneration": "Генерація музики",
+    "musicDesc": "Створюйте музику та аудіотреки за допомогою ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Проксі-сервер кінцевої точки",
@@ -1742,7 +1755,16 @@ export const gateway_uk: GatewayCatalogSection = {
     "close": "Закрити",
     "statusDeactivated": "Деактивовано (вручну)",
     "statusBanned": "Заборонено/Порушення ізольованого програмного середовища",
-    "statusCreditsExhausted": "Недостатній баланс/квота вичерпана"
+    "statusCreditsExhausted": "Недостатній баланс/квота вичерпана",
+    "repairEnv": "Відновити середовище",
+    "repairEnvWorking": "Відновлення...",
+    "repairEnvHint": "Відновити відсутні значення за замовчуванням OAuth у файл .env без перезапису наявних значень.",
+    "repairEnvSuccess": "Значення за замовчуванням OAuth відновлено",
+    "repairEnvFailed": "Не вдалося відновити .env",
+    "selectAllModels": "Вибрати всі",
+    "deselectAllModels": "Зняти виділення з усіх",
+    "modelsActiveCount": "{active}/{total} активні",
+    "noModelsMatch": "Жодна модель не відповідає \"{filter}\""
   },
   "settings": {
     "title": "Налаштування",
@@ -2236,7 +2258,13 @@ export const gateway_uk: GatewayCatalogSection = {
     "lkgpDesc": "Останній відомий хороший постачальник (передбачувана стійкість)",
     "maintenance": "Обслуговування",
     "purgeExpiredLogs": "Очистити журнали, термін дії яких закінчився",
-    "purgeLogsFailed": "Не вдалося очистити журнали"
+    "purgeLogsFailed": "Не вдалося очистити журнали",
+    "contextRelay": "Контекстне реле",
+    "contextRelayDesc": "Маршрутизація у пріоритетному стилі з автоматичним передаванням контексту під час ротації акаунтів",
+    "contextRelayHandoffThreshold": "Поріг передачі",
+    "contextRelayMaxMessages": "Максимум повідомлень для підсумку",
+    "contextRelaySummaryModel": "Модель підсумку",
+    "contextRelayProviderNote": "Контекстне реле наразі створює передачі для акаунтів Codex і використовує ці значення як глобальні за замовчуванням для нових або неналаштованих комбо."
   },
   "translator": {
     "title": "Перекладач",
@@ -2662,7 +2690,11 @@ export const gateway_uk: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Очікування авторизації OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Очікування авторизації ZavorthBridge...",
     "waitingForQoderAuthorization": "Очікування авторизації Qoder...",
-    "exchangingCodeForTokens": "Обмін коду на токени..."
+    "exchangingCodeForTokens": "Обмін коду на токени...",
+    "nodeIncompatibleTitle": "Несумісна версія Node.js",
+    "nodeIncompatibleDesc": "Ви використовуєте Node.js {version}, яка несумісна з Zavorth. Власний модуль SQLite (better-sqlite3) вимагає Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Виправлення: встановіть Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth вимагає Node.js >=18 та <24. Для стабільності рекомендовано Node 22 LTS."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3154,16 +3186,63 @@ export const gateway_uk: GatewayCatalogSection = {
     "networkAccess": "Доступ до мережі",
     "networkAccessDesc": "Дозволити вихідні мережеві запити"
   },
-  "app": {
-    "title": "Zavorth Робочий стіл"
-  },
-  "connections": {
-    "apiKeyPrompt": "Щоб підключити **{target}**, надайте свій {label}:\n`/connect {id} <your_key>`",
-    "noActiveConnections": "Немає активних підключень.\n\n• Підключіть інтеграцію: `/connect <target>`\n• Перегляньте доступний каталог: `/connections catalog`",
-    "usageConnect": "**Команда підключення Використання:**\n`/connect <target> [облікові дані]`\n\n**Приклади:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nВикористовуйте `/connections catalog`, щоб переглянути всі доступні цілі.",
-    "usageDisconnect": "Використання: `/disconnect <target>`\nПриклад: `/disconnect stripe`",
-    "reconnectHint": "• Щоб повторно підключити або оновити облікові дані: `/connect {target} <new_credentials>`",
-    "catalogConnectHint": "Щоб підключити будь-яку ціль, введіть: `/connect <target>`",
-    "disconnectServiceHint": "• Відключити службу: `/disconnect <target>`"
+  "studio": {
+    "title": "Інтерактивний робочий простір полотна",
+    "designMode": {
+      "draft": "Чернетка",
+      "review": "На перевірці",
+      "publish": "Опублікувати"
+    },
+    "tabs": {
+      "editor": "Редактор коду",
+      "markdown": "Живий Markdown",
+      "diff": "Переглядач відмінностей",
+      "nodemap": "2D-карта вузлів",
+      "artifacts": "Артефакти",
+      "logs": "Журнали",
+      "variants": "Варіанти (3 в ряд)",
+      "tokens": "Токени дизайну",
+      "inspector": "Інспектор",
+      "critique": "Аналіз UI та A11y"
+    },
+    "viewModes": {
+      "split": "Розділений перегляд",
+      "full": "Повноекранний режим",
+      "variants3up": "3 варіанти",
+      "collapsed": "Згорнуто"
+    },
+    "variants": {
+      "selectActive": "Вибрати як активний",
+      "active": "Активний",
+      "round": "Раунд",
+      "tokens": "токени",
+      "cost": "Вартість"
+    },
+    "tokens": {
+      "title": "Токени дизайну системи",
+      "copyCss": "Скопіювати змінні CSS",
+      "colors": "Кольори",
+      "typography": "Типографіка",
+      "spacing": "Шкала відступів",
+      "radii": "Радіуси меж",
+      "shadows": "Тіні висоти"
+    },
+    "inspector": {
+      "title": "Інспектор елементів DOM",
+      "activeElement": "Активний елемент",
+      "selector": "Селектор",
+      "stableId": "Стабільна прив'язка",
+      "geometry": "Геометрія",
+      "directEdit": "Ручне стилізування не витрачає токени LLM"
+    },
+    "critique": {
+      "title": "Аналіз інтерфейсу та контроль якості",
+      "score": "Оцінка A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Автовиправлення A11y (0 токенів)",
+      "autoFixSuccess": "Детерміновані математичні виправлення застосовано без токенів LLM",
+      "issues": "Виявлені проблеми",
+      "checklist": "Чек-лист доступності"
+    }
   }
 };

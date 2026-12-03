@@ -88,17 +88,17 @@ describe('ZavorthOnDemandTranslationService synthesis and persistence', () => {
           const source = JSON.parse(prompt.slice(prompt.indexOf('SOURCE JSON:\n') + 'SOURCE JSON:\n'.length)) as Record<string, string>;
           const translated: Record<string, string> = {};
           for (const [key, value] of Object.entries(source)) {
-            translated[key] = `sv:${value}`;
+            translated[key] = `xx:${value}`;
           }
           return JSON.stringify(translated);
         },
       },
     });
-    await authoringService.getOrSynthesizeCatalog('sv');
+    await authoringService.getOrSynthesizeCatalog('xx');
 
     const offlineService = new ZavorthOnDemandTranslationService({ storageDir });
-    const catalog = await offlineService.getOrSynthesizeCatalog('sv');
-    expect(catalog.common.save).toBe(`sv:${en.common.save}`);
+    const catalog = await offlineService.getOrSynthesizeCatalog('xx');
+    expect(catalog.common.save).toBe(`xx:${en.common.save}`);
   });
 
   it('caches dynamic text translations in memory per locale pair', async () => {

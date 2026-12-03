@@ -5,8 +5,8 @@
  * Each surface's English file is the source of truth; EVERY other locale file
  * in the same directory must carry the exact same placeholder tokens
  * ({count}, {{baseUrl}}, <endpoint>, %s...) in the same amounts. The gate
- * covers all locales - not just the curated pair - so machine-translated
- * drift anywhere is caught before it ships.
+ * covers every locale, so machine-translated drift anywhere is caught before
+ * it ships.
  *
  * Surfaces:
  * - canonical catalogs: src/i18n/catalogs (en.ts as source)

@@ -459,7 +459,7 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
       "description": "Bezpečnosť",
       "pairing": "Párovanie",
       "qr": "QR kódy",
-      "sandbox": "Sandbox",
+      "sandbox": "Pieskovisko",
       "secrets": "Tajomstvá"
     },
     "tasks": {
@@ -551,12 +551,12 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Schválenia",
         "channels": "Kanály",
-        "chat": "Chat",
+        "chat": "Konverzácia",
         "diffs": "Diffy",
         "logs": "Logy",
         "memory": "Pamäť",
         "providers": "Poskytovatelia",
-        "sandbox": "Sandbox",
+        "sandbox": "Pieskovisko",
         "tasks": "Úlohy",
         "voice": "Hlas"
       }

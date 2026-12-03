@@ -25,7 +25,6 @@ import {
   SUPPORTED_LOCALES,
   LOCALE_ENDONYMS,
   RTL_LOCALES,
-  CURATED_LOCALES,
   resolveLocaleTag,
   type SupportedLocale,
 } from '../../i18n/localization/localeContracts.js';
@@ -148,7 +147,7 @@ export async function runLocaleCli(argv: string[], printFn: (line: string) => vo
         changedCacheFiles: diffLocaleCacheFiles(cacheBefore, cacheAfter),
         preExistingCacheFiles: cacheBefore.size,
         providerCalls: route.calls,
-        curatedLocale: (CURATED_LOCALES as readonly string[]).includes(targetTag),
+        catalogBackedLocale: Object.prototype.hasOwnProperty.call(BUILTIN_CATALOGS, targetTag),
       });
       const isRtl = localizationService.isRtl(targetTag);
       if (outcome.kind === 'untranslated-fallback') {
@@ -156,11 +155,11 @@ export async function runLocaleCli(argv: string[], printFn: (line: string) => vo
         printObservedRoute(printFn, route, 'no provider call was made');
         return 1;
       }
-      if (outcome.kind === 'curated-served') {
-        printFn(`\x1b[32m✔ ${targetTag} is curated in this repository; serving the shipped catalog (no AI translation needed).\x1b[0m`);
+      if (outcome.kind === 'catalog-served') {
+        printFn(`\x1b[32m✔ ${targetTag} has a repository catalog; serving the shipped catalog (no AI translation needed).\x1b[0m`);
         printFn(`  Translated leaves: ${outcome.translatedLeaves}/${outcome.totalLeaves}`);
         printFn(`  RTL detected: ${isRtl ? 'Yes' : 'No'}`);
-        printObservedRoute(printFn, route, 'curated content; no AI call needed');
+        printObservedRoute(printFn, route, 'repository catalog; no AI call needed');
         return 0;
       }
       if (outcome.kind === 'cache-served') {
@@ -319,13 +318,13 @@ export interface CatalogGenerationEvidence {
   readonly preExistingCacheFiles: number;
   /** Provider prompt invocations observed by the bridge. */
   readonly providerCalls: number;
-  /** Whether the registry declares this locale as repository-curated. */
-  readonly curatedLocale: boolean;
+  /** Whether this locale ships a repository-owned builtin catalog. */
+  readonly catalogBackedLocale: boolean;
 }
 
 export type CatalogGenerationOutcome =
   | { readonly kind: 'untranslated-fallback' }
-  | { readonly kind: 'curated-served'; readonly translatedLeaves: number; readonly totalLeaves: number }
+  | { readonly kind: 'catalog-served'; readonly translatedLeaves: number; readonly totalLeaves: number }
   | { readonly kind: 'cache-served'; readonly translatedLeaves: number; readonly totalLeaves: number }
   | { readonly kind: 'memory-served'; readonly translatedLeaves: number; readonly totalLeaves: number }
   | {
@@ -350,8 +349,8 @@ export function classifyCatalogGenerationOutcome(evidence: CatalogGenerationEvid
     return { kind: 'untranslated-fallback' };
   }
   if (evidence.changedCacheFiles === 0) {
-    if (evidence.curatedLocale) {
-      return { kind: 'curated-served', translatedLeaves, totalLeaves };
+    if (evidence.catalogBackedLocale) {
+      return { kind: 'catalog-served', translatedLeaves, totalLeaves };
     }
     if (evidence.providerCalls === 0 && evidence.preExistingCacheFiles > 0) {
       return { kind: 'cache-served', translatedLeaves, totalLeaves };

@@ -194,7 +194,9 @@
     "cache": "캐시",
     "cacheShort": "캐시",
     "memory": "메모리",
-    "skills": "스킬"
+    "skills": "스킬",
+    "endpoint": "엔드포인트",
+    "expressive": "익스프레시브"
   },
   "themesPage": {
     "title": "테마",
@@ -998,7 +1000,16 @@
     "auto": "자동 콤보",
     "autoDesc": "자가 치유 스마트 라우팅 풀(성능 최적화)",
     "lkgp": "LKGP 모드",
-    "lkgpDesc": "마지막으로 알려진 양호한 공급자(예측 가능한 복원력)"
+    "lkgpDesc": "마지막으로 알려진 양호한 공급자(예측 가능한 복원력)",
+    "contextRelay": "컨텍스트 릴레이",
+    "contextRelayDesc": "계정이 전환될 때 핸드오프 요약을 통해 세션 연속성을 유지합니다.",
+    "contextRelayHandoffThreshold": "핸드오프 임계값",
+    "contextRelayHandoffThresholdHelp": "할당량 사용량이 이 임계값에 도달하면 활성 계정이 소모되기 전에 ZavorthGateway가 구조화된 핸드오프 요약을 생성합니다.",
+    "contextRelayMaxMessages": "요약용 최대 메시지 수",
+    "contextRelayMaxMessagesHelp": "릴레이 요약으로 압축할 최근 기록의 양을 제한합니다.",
+    "contextRelaySummaryModel": "요약 모델",
+    "contextRelaySummaryModelHelp": "핸드오프 요약 생성에만 사용되는 선택적 재정의 모델입니다. 활성 콤보 모델을 재사용하려면 비워 두세요.",
+    "contextRelayProviderNote": "컨텍스트 릴레이는 현재 Codex 계정 전환을 위한 핸드오프를 생성합니다. 최상의 연속성을 위해 동일한 제공업체의 여러 계정과 페어링하세요."
   },
   "costs": {
     "title": "비용",
@@ -1136,7 +1147,9 @@
     "a2aQuickStartStep2": "`message/send` 또는 `message/stream`을 사용하여 JSON-RPC 요청을 `POST /a2a`로 보냅니다.",
     "a2aQuickStartStep3": "`tasks/get` 및 `tasks/cancel`을 사용하여 작업을 추적하고 제어하세요.",
     "completionsLegacy": "완료(레거시)",
-    "completionsLegacyDesc": "레거시 OpenAI 텍스트 완성 — 프롬프트 문자열과 메시지 배열 형식을 모두 허용합니다."
+    "completionsLegacyDesc": "레거시 OpenAI 텍스트 완성 — 프롬프트 문자열과 메시지 배열 형식을 모두 허용합니다.",
+    "musicGeneration": "음악 생성",
+    "musicDesc": "ComfyUI(Stable Audio, MusicGen)를 통해 음악 및 오디오 트랙 생성"
   },
   "endpoints": {
     "tabProxy": "엔드포인트 프록시",
@@ -1738,7 +1751,16 @@
     "close": "닫기",
     "statusDeactivated": "비활성화됨(수동)",
     "statusBanned": "금지됨/샌드박스 위반",
-    "statusCreditsExhausted": "잔액 부족/할당량 소진"
+    "statusCreditsExhausted": "잔액 부족/할당량 소진",
+    "repairEnv": "환경 변수 복구",
+    "repairEnvWorking": "복구 중...",
+    "repairEnvHint": "기존 값을 덮어쓰지 않고 누락된 OAuth 기본값을 .env에 복원합니다.",
+    "repairEnvSuccess": "OAuth 기본값이 복원되었습니다.",
+    "repairEnvFailed": ".env 복구에 실패했습니다.",
+    "selectAllModels": "모두 선택",
+    "deselectAllModels": "모두 선택 해제",
+    "modelsActiveCount": "{active}/{total} 활성화됨",
+    "noModelsMatch": "\"{filter}\"와 일치하는 모델이 없습니다."
   },
   "settings": {
     "title": "설정",
@@ -2232,7 +2254,13 @@
     "lkgpDesc": "마지막으로 알려진 양호한 공급자(예측 가능한 복원력)",
     "maintenance": "유지 관리",
     "purgeExpiredLogs": "만료된 로그 제거",
-    "purgeLogsFailed": "로그를 삭제하지 못했습니다."
+    "purgeLogsFailed": "로그를 삭제하지 못했습니다.",
+    "contextRelay": "컨텍스트 릴레이",
+    "contextRelayDesc": "계정 전환 시 자동 컨텍스트 핸드오프가 포함된 우선순위 스타일 라우팅",
+    "contextRelayHandoffThreshold": "핸드오프 임계값",
+    "contextRelayMaxMessages": "요약용 최대 메시지 수",
+    "contextRelaySummaryModel": "요약 모델",
+    "contextRelayProviderNote": "컨텍스트 릴레이는 현재 Codex 계정에 대한 핸드오프를 생성하며, 새로 생성되거나 구성되지 않은 콤보의 전역 기본값으로 이러한 값을 사용합니다."
   },
   "translator": {
     "title": "번역기",
@@ -2658,7 +2686,11 @@
     "waitingForOpenAIAuthorization": "OpenAI 승인을 기다리는 중...",
     "waitingForZavorthBridgeAuthorization": "ZavorthBridge 인증을 기다리는 중...",
     "waitingForQoderAuthorization": "Qoder 승인을 기다리는 중...",
-    "exchangingCodeForTokens": "코드를 토큰으로 교환 중..."
+    "exchangingCodeForTokens": "코드를 토큰으로 교환 중...",
+    "nodeIncompatibleTitle": "호환되지 않는 Node.js 버전",
+    "nodeIncompatibleDesc": "현재 Node.js {version}을(를) 실행 중이지만, 이는 Zavorth와(과) 호환되지 않습니다. 네이티브 SQLite 모듈(better-sqlite3)에는 Node.js 18-22 LTS이(가) 필요합니다.",
+    "nodeIncompatibleFixLabel": "수정: Node.js 22 설치 LTS",
+    "nodeIncompatibleHint": "Zavorth에는 Node.js >=18 및 <24 버전이 필요합니다. 안정성을 위해 Node 22 LTS 권장됩니다."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3150,16 +3182,63 @@
     "networkAccess": "네트워크 액세스",
     "networkAccessDesc": "아웃바운드 네트워크 요청 허용"
   },
-  "connections": {
-    "apiKeyPrompt": "**{target}**를 연결하려면 {label}를 제공하세요:\n`/connect {id} <your_key>`",
-    "noActiveConnections": "활성 연결을 찾을 수 없습니다.\n\n• 통합 연결: `/connect <target>`\n• 사용 가능한 카탈로그 보기: `/connections Catalog`",
-    "usageConnect": "**연결 명령 사용법:**\n`/connect <target> [자격 증명]`\n\n**예:**\n• `/connect github`\n• `/connect 스트라이프 sk_live_...`\n• `/connect obsidian /path/to/vault`\n\n`/connections Catalog`를 사용하여 사용 가능한 모든 대상을 확인하세요.",
-    "usageDisconnect": "사용법: `/disconnect <target>`\n예: `/disconnect 스트라이프`",
-    "reconnectHint": "• 자격 증명을 다시 연결하거나 업그레이드하려면: `/connect {target} <new_credentials>`",
-    "catalogConnectHint": "대상을 연결하려면 다음을 입력하세요. `/connect <target>`",
-    "disconnectServiceHint": "• 서비스 연결 끊기: `/disconnect <target>`"
-  },
-  "app": {
-    "title": "Zavorth 데스크탑"
+  "studio": {
+    "title": "대화형 캔버스 워크스페이스",
+    "designMode": {
+      "draft": "초안",
+      "review": "검토",
+      "publish": "게시"
+    },
+    "tabs": {
+      "editor": "코드 편집기",
+      "markdown": "라이브 마크다운",
+      "diff": "변경 비교 뷰어",
+      "nodemap": "2D 노드 맵",
+      "artifacts": "아티팩트",
+      "logs": "로그",
+      "variants": "변형 (3-Up)",
+      "tokens": "디자인 토큰",
+      "inspector": "인스펙터",
+      "critique": "UI 평가 및 접근성"
+    },
+    "viewModes": {
+      "split": "분할 보기",
+      "full": "전체 화면",
+      "variants3up": "3-Up 변형",
+      "collapsed": "접힘"
+    },
+    "variants": {
+      "selectActive": "활성으로 선택",
+      "active": "활성",
+      "round": "라운드",
+      "tokens": "토큰",
+      "cost": "비용"
+    },
+    "tokens": {
+      "title": "디자인 시스템 토큰",
+      "copyCss": "CSS 변수 복사",
+      "colors": "색상",
+      "typography": "타이포그래피",
+      "spacing": "간격 배율",
+      "radii": "테두리 반경",
+      "shadows": "입체감 그림자"
+    },
+    "inspector": {
+      "title": "DOM 요소 인스펙터",
+      "activeElement": "활성 요소",
+      "selector": "선택기",
+      "stableId": "고정 앵커",
+      "geometry": "지오메트리",
+      "directEdit": "수동 스타일링에 사용된 LLM 토큰 없음"
+    },
+    "critique": {
+      "title": "UI 평가 및 품질 거버넌스",
+      "score": "A11y 점수",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "A11y 자동 수정 (0개 토큰)",
+      "autoFixSuccess": "LLM 토큰 없이 적용된 결정론적 수학적 복구",
+      "issues": "감지된 문제",
+      "checklist": "접근성 체크리스트"
+    }
   }
 }

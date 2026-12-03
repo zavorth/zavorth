@@ -1,6 +1,5 @@
 import { ZavorthLocalizationService } from '../../../src/i18n/localization/ZavorthLocalizationService.js';
 import {
-  CURATED_LOCALES,
   SUPPORTED_LOCALES,
   type LocalizationCatalog,
 } from '../../../src/i18n/localization/localeContracts.js';
@@ -15,14 +14,14 @@ describe('ZavorthLocalizationService', () => {
     const service = new ZavorthLocalizationService({ locale: 'en' });
     expect(SUPPORTED_LOCALES.length).toBe(37); // unified registry union across all surfaces
 
-    // Registry locales beyond the product pair are best-effort (plan rule:
-    // partial coverage never breaks resolution), so only definedness holds.
+    // Every registry locale is measured the same way; partial coverage never
+    // breaks resolution, so only definedness holds here.
     for (const locale of SUPPORTED_LOCALES) {
       expect(service.getCatalog(locale)).toBeDefined();
     }
   });
 
-  it('should keep full per-key coverage for the product locales', () => {
+  it('should keep full per-key coverage for every registry locale', () => {
     const service = new ZavorthLocalizationService({ locale: 'en' });
     const enCatalog = service.getCatalog('en');
     const catalogKeys = Object.keys(enCatalog).filter(
@@ -45,7 +44,7 @@ describe('ZavorthLocalizationService', () => {
       }
     };
 
-    for (const locale of CURATED_LOCALES) {
+    for (const locale of SUPPORTED_LOCALES) {
       const catalog = service.getCatalog(locale);
       expect(catalog).toBeDefined();
 
@@ -67,7 +66,7 @@ describe('ZavorthLocalizationService', () => {
     const service = new ZavorthLocalizationService({ locale: 'pt' });
 
     expect(service.t('common.save')).toBe('Salvar');
-    expect(service.t('app.title')).toBe('Zavorth Desktop');
+    expect(service.t('app.title')).toBe('Zavorth Área de Trabalho');
     expect(service.t('mnemos.title')).toBe('Memória Persistente Mnemos');
     expect(service.t('kanban.autoRepairLane')).toBe('Auto-Reparo');
 

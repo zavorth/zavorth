@@ -38,9 +38,10 @@ import { el } from './el.js';
 import { fa } from './fa.js';
 
 /**
- * Builtin catalogs for the registry locales that ship hand-curated content.
- * Intentionally partial: locales without a builtin catalog resolve through the
- * English fallback until seeded or AI-translated once at runtime.
+ * Builtin catalogs for the registry locales that ship hand-authored content.
+ * The map is Partial by design: a registry locale without a builtin catalog
+ * resolves through the English fallback until seeded or AI-translated once at
+ * runtime.
  */
 export const BUILTIN_CATALOGS: Partial<Record<SupportedLocale, LocalizationCatalog>> = {
   en,

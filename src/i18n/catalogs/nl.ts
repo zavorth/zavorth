@@ -58,8 +58,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "error": "Fout",
     "success": "Succes",
     "none": "Geen",
-    "status": "Status",
-    "details": "Details"
+    "status": "Toestand",
+    "details": "Bijzonderheden"
   },
   "app": {
     "tagline": "Autonome AI-ontwikkelingssuite",
@@ -71,8 +71,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Kanban-matrix",
     "automations": "Automatiseringen",
     "analytics": "Analyse",
-    "title": "Zavorth Desktop",
-    "chat": "Chat",
+    "title": "Zavorth Bureaublad",
+    "chat": "Gesprek",
     "plugins": "Plug-ins"
   },
   "chat": {
@@ -83,7 +83,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Nog geen berichten. Stuur een prompt om te beginnen.",
     "thinking": "Denken...",
     "errorOccurred": "Er is een fout opgetreden bij het genereren van het antwoord.",
-    "tokens": "tokens"
+    "tokens": "tekens"
   },
   "channels": {
     "title": "Multi-Kanaal Gateway",
@@ -197,7 +197,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "createTask": "Nieuwe Taak",
     "taskTitle": "Taaktitel",
     "priority": "Prioriteit",
-    "backlog": "Backlog"
+    "backlog": "Werkvoorraad"
   },
   "autoRepair": {
     "title": "Gesloten-lus Auto-Reparatie",
@@ -247,7 +247,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "prompt": {
       "hint": "Gebruik de interactieve bedieningselementen, antwoord met het nummer van de optie, of beschrijf je beslissing in je eigen woorden.",
       "clarificationNeeded": "Ik kon je beslissing niet met zekerheid vaststellen. Kies een optienummer of klik op een van de knoppen.",
-      "entry": "{ordinal}[{risk}] {label} — ref {ref}"
+      "entry": "{ordinal}[{risk}] {label} — verw. {ref}"
     },
     "choices": {
       "header": "Kies hoe je met deze actie omgaat:",
@@ -326,8 +326,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "healthLabel": "Gezondheid",
     "connectedAtLabel": "Verbonden op",
     "disconnectServiceHint": "• Verbreek verbinding met een service: `/disconnect <target>`",
-    "statusLabel": "Status",
-    "authLabel": "Auth"
+    "statusLabel": "Toestand",
+    "authLabel": "Authenticatie"
   },
   "bot": {
     "toneUpdated": "Persona-houding bijgewerkt voor {id}.",
@@ -368,7 +368,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
         "reject": "✗ Afwijzen"
       },
       "queueTitle": "Openstaande goedkeuringen ({count})",
-      "item": "Item #{ordinal} · {subject}"
+      "item": "Onderdeel #{ordinal} · {subject}"
     },
     "selfmod": {
       "apply": {
@@ -459,7 +459,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
       "description": "Beveiliging",
       "pairing": "Koppeling",
       "qr": "QR-codes",
-      "sandbox": "Sandbox",
+      "sandbox": "Zandbak",
       "secrets": "Geheimen"
     },
     "tasks": {
@@ -468,7 +468,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
       "description": "Taken en automatisering",
       "goals": "Doelen",
       "swarm": "Parallel werk",
-      "workflows": "Workflows"
+      "workflows": "Werkstromen"
     },
     "version": {
       "description": "Productversie"
@@ -515,8 +515,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
         "config": "Configuratie",
         "core": "Algemeen",
         "operations": "Beheer",
-        "plugins": "Plugins",
-        "runtime": "Runtime",
+        "plugins": "Plug-ins",
+        "runtime": "Looptijd",
         "security": "Beveiliging",
         "system": "Systeem"
       }
@@ -551,12 +551,12 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Goedkeuringen",
         "channels": "Kanalen",
-        "chat": "Chat",
-        "diffs": "Diffs",
+        "chat": "Gesprek",
+        "diffs": "Verschillen",
         "logs": "Logboeken",
         "memory": "Geheugen",
-        "providers": "Providers",
-        "sandbox": "Sandbox",
+        "providers": "Aanbieders",
+        "sandbox": "Zandbak",
         "tasks": "Taken",
         "voice": "Spraak"
       }

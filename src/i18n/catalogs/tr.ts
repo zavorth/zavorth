@@ -368,7 +368,7 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
         "reject": "✗ Reddet"
       },
       "queueTitle": "Bekleyen onaylar ({count})",
-      "ref": "Ref: {shortId}"
+      "ref": "Referans: {shortId}"
     },
     "selfmod": {
       "apply": {

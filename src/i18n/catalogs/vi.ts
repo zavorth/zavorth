@@ -28,7 +28,7 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "trạng thái nhà cung cấp",
     "qsHome": "trạng thái ngắn và bước tiếp theo",
     "qsCapabilities": "danh sách lệnh đầy đủ",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI mã:",
     "codeShell": "shell lập trình (tương tác)",
     "codeVersion": "phiên bản Code TUI",
     "commands": "Lệnh:",
@@ -551,7 +551,7 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Phê duyệt",
         "channels": "Kênh",
-        "chat": "Chat",
+        "chat": "Trò chuyện",
         "diffs": "Khác biệt",
         "logs": "Nhật ký",
         "memory": "Bộ nhớ",

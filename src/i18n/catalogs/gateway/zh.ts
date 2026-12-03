@@ -198,7 +198,9 @@ export const gateway_zh: GatewayCatalogSection = {
     "themeCyan": "青色",
     "cliToolsShort": "工具",
     "cache": "缓存",
-    "cacheShort": "缓存"
+    "cacheShort": "缓存",
+    "endpoint": "端点",
+    "expressive": "表现力"
   },
   "themesPage": {
     "title": "主题",
@@ -1758,7 +1760,11 @@ export const gateway_zh: GatewayCatalogSection = {
     "modelsPathHint": "为验证流程自定义模型路径（例如：/v4/models）",
     "statusDeactivated": "已停用（手动）",
     "statusBanned": "已封禁 / 沙箱违规",
-    "statusCreditsExhausted": "余额不足 / 配额已耗尽"
+    "statusCreditsExhausted": "余额不足 / 配额已耗尽",
+    "selectAllModels": "全选",
+    "deselectAllModels": "取消全选",
+    "modelsActiveCount": "已激活 {active}/{total}",
+    "noModelsMatch": "没有与“{filter}”匹配的模型"
   },
   "settings": {
     "title": "设置",
@@ -2677,7 +2683,7 @@ export const gateway_zh: GatewayCatalogSection = {
     "backToLogin": "返回登录",
     "forgotPassword": "忘记密码？",
     "defaultPasswordHint": "默认密码：123456（除非已设置 INITIAL_PASSWORD）",
-    "Authorization": "Authorization",
+    "Authorization": "授权",
     "Content-Disposition": "Content-Disposition",
     "waitingForAuthorization": "正在等待授权...",
     "waitingForGoogleAuthorization": "正在等待 Google 授权...",
@@ -3180,16 +3186,63 @@ export const gateway_zh: GatewayCatalogSection = {
     "networkAccess": "网络访问",
     "networkAccessDesc": "允许发起出站网络请求"
   },
-  "app": {
-    "title": "Zavorth 台式机"
-  },
-  "connections": {
-    "apiKeyPrompt": "要连接 **{target}**，请提供您的 {label}:\n`/connect {id} <your_key>`",
-    "noActiveConnections": "未找到活动连接。\n\n• 连接集成：`/connect <target>`\n• 查看可用目录：`/connections Catalog`",
-    "usageConnect": "**连接命令用法：**\n`/connect <target> [凭据]`\n\n**示例：**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\n使用 `/connectionscatalog` 查看所有可用目标。",
-    "usageDisconnect": "用法：`/disconnect <target>`\n示例：`/disconnect stripe`",
-    "reconnectHint": "• 要重新连接或升级凭据：`/connect {target} <new_credentials>`",
-    "catalogConnectHint": "要连接任何目标，请键入：`/connect <target>`",
-    "disconnectServiceHint": "• 断开服务连接：`/disconnect <target>`"
+  "studio": {
+    "title": "交互式画布工作区",
+    "designMode": {
+      "draft": "草稿",
+      "review": "审核",
+      "publish": "发布"
+    },
+    "tabs": {
+      "editor": "代码编辑器",
+      "markdown": "实时 Markdown",
+      "diff": "差异查看器",
+      "nodemap": "二维节点图",
+      "artifacts": "构件",
+      "logs": "日志",
+      "variants": "变体（三栏）",
+      "tokens": "设计令牌",
+      "inspector": "检查器",
+      "critique": "UI 批判与无障碍"
+    },
+    "viewModes": {
+      "split": "分屏视图",
+      "full": "全屏",
+      "variants3up": "三栏变体",
+      "collapsed": "已折叠"
+    },
+    "variants": {
+      "selectActive": "选择为活动状态",
+      "active": "活跃",
+      "round": "轮次",
+      "tokens": "词元",
+      "cost": "成本"
+    },
+    "tokens": {
+      "title": "设计系统令牌",
+      "copyCss": "复制 CSS 变量",
+      "colors": "颜色",
+      "typography": "排版",
+      "spacing": "间距比例",
+      "radii": "边框圆角",
+      "shadows": "高程阴影"
+    },
+    "inspector": {
+      "title": "DOM 元素检查器",
+      "activeElement": "活动元素",
+      "selector": "选择器",
+      "stableId": "稳定锚点",
+      "geometry": "几何图形",
+      "directEdit": "未使用任何 LLM 令牌进行手动样式设置"
+    },
+    "critique": {
+      "title": "UI 批判与质量治理",
+      "score": "无障碍评分",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "自动修复无障碍（0 个令牌）",
+      "autoFixSuccess": "已应用确定性数学修复，未使用 LLM 令牌",
+      "issues": "检测到的问题",
+      "checklist": "无障碍检查清单"
+    }
   }
 };

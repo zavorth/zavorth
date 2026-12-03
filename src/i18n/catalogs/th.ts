@@ -73,7 +73,7 @@ export const th: LocalizationCatalog = overlayOnEnglish({
     "workboard": "ตารางคัมบัง",
     "automations": "ระบบอัตโนมัติ",
     "analytics": "การวิเคราะห์",
-    "title": "Zavorth Desktop"
+    "title": "Zavorth เดสก์ท็อป"
   },
   "chat": {
     "placeholder": "ถาม Zavorth อะไรก็ได้ หรือมอบหมายภารกิจการเขียนโค้ด...",

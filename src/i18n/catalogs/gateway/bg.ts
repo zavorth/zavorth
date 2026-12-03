@@ -198,7 +198,9 @@ export const gateway_bg: GatewayCatalogSection = {
     "cache": "Кеш",
     "cacheShort": "Кеш",
     "memory": "Памет",
-    "skills": "Умения"
+    "skills": "Умения",
+    "endpoint": "Крайна точка",
+    "expressive": "Експресивен"
   },
   "themesPage": {
     "title": "Теми",
@@ -1002,7 +1004,16 @@ export const gateway_bg: GatewayCatalogSection = {
     "auto": "Автоматична комбинация",
     "autoDesc": "Самовъзстановяващ се интелигентен пул за маршрутизиране (оптимизиран за производителност)",
     "lkgp": "Режим LKGP",
-    "lkgpDesc": "Последен известен работещ доставчик (предвидима устойчивост)"
+    "lkgpDesc": "Последен известен работещ доставчик (предвидима устойчивост)",
+    "contextRelay": "Контекстно предаване",
+    "contextRelayDesc": "Запазва непрекъснатостта на сесията с обобщения за предаване при смяна на акаунти",
+    "contextRelayHandoffThreshold": "Праг за предаване",
+    "contextRelayHandoffThresholdHelp": "Когато използването на квотата достигне този праг, ZavorthGateway генерира структурирано обобщение за предаване, преди активният акаунт да бъде изчерпан.",
+    "contextRelayMaxMessages": "Максимум съобщения за обобщение",
+    "contextRelayMaxMessagesHelp": "Ограничава колко от скорошната история се обобщава в предавателното резюме.",
+    "contextRelaySummaryModel": "Модел за обобщение",
+    "contextRelaySummaryModelHelp": "Опционален заместващ модел, използван само за генериране на обобщението за предаване. Оставете празно, за да използвате отново активния модел на комбото.",
+    "contextRelayProviderNote": "Контекстното предаване в момента генерира предавания за ротация на Codex акаунти. Свържете го с множество акаунти от същия доставчик за най-добра непрекъснатост."
   },
   "costs": {
     "title": "Разходи",
@@ -1140,7 +1151,9 @@ export const gateway_bg: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Изпратете JSON - RPC заявки до@@ PH0 @@, като използвате @@ PH1 @@ или @@ PH2 @@.",
     "a2aQuickStartStep3": "Проследяване и контрол на задачите с помощта на @@ PH0 @@ и @@ PH1 @@.",
     "completionsLegacy": "Завършвания (наследени)",
-    "completionsLegacyDesc": "Наследени текстови довършвания на OpenAI — приема както подканен низ, така и формат на масив от съобщения"
+    "completionsLegacyDesc": "Наследени текстови довършвания на OpenAI — приема както подканен низ, така и формат на масив от съобщения",
+    "musicGeneration": "Генериране на музика",
+    "musicDesc": "Генериране на музика и аудио тракове чрез ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Прокси на крайна точка",
@@ -1742,7 +1755,16 @@ export const gateway_bg: GatewayCatalogSection = {
     "close": "Затваряне",
     "statusDeactivated": "Деактивиран (ръчно)",
     "statusBanned": "Блокиран / нарушение на Sandbox",
-    "statusCreditsExhausted": "Недостатъчен баланс / изчерпана квота"
+    "statusCreditsExhausted": "Недостатъчен баланс / изчерпана квота",
+    "repairEnv": "Възстановяване на env",
+    "repairEnvWorking": "Възстановяване...",
+    "repairEnvHint": "Възстановяване на липсващите по подразбиране стойности на OAuth в .env, без да се презаписват съществуващите стойности.",
+    "repairEnvSuccess": "Стойностите по подразбиране на OAuth са възстановени",
+    "repairEnvFailed": "Неуспешно възстановяване на .env",
+    "selectAllModels": "Избери всички",
+    "deselectAllModels": "Отмени всички",
+    "modelsActiveCount": "{active}/{total} активни",
+    "noModelsMatch": "Няма модели, съответстващи на „{filter}“"
   },
   "settings": {
     "title": "Настройки",
@@ -2236,7 +2258,13 @@ export const gateway_bg: GatewayCatalogSection = {
     "lkgpDesc": "Последният известен добър доставчик (предвидима устойчивост)",
     "maintenance": "Поддръжка",
     "purgeExpiredLogs": "Изчистване на изтекли регистрационни файлове",
-    "purgeLogsFailed": "Неуспешно изчистване на регистрационни файлове"
+    "purgeLogsFailed": "Неуспешно изчистване на регистрационни файлове",
+    "contextRelay": "Контекстно предаване",
+    "contextRelayDesc": "Маршрутизиране в стил приоритет с автоматични контекстни прехвърляния при смяна на акаунт",
+    "contextRelayHandoffThreshold": "Праг за предаване",
+    "contextRelayMaxMessages": "Максимум съобщения за обобщение",
+    "contextRelaySummaryModel": "Модел за обобщение",
+    "contextRelayProviderNote": "Контекстното предаване в момента генерира прехвърляния за Codex акаунти и използва тези стойности като глобални подразбирания за нови или ненастроени комбота."
   },
   "translator": {
     "title": "Преводач",
@@ -2662,7 +2690,11 @@ export const gateway_bg: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Изчаква се разрешение за OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Изчаква се разрешение от ZavorthBridge...",
     "waitingForQoderAuthorization": "Изчаква се разрешение за Qoder...",
-    "exchangingCodeForTokens": "Размяна на код за токени..."
+    "exchangingCodeForTokens": "Размяна на код за токени...",
+    "nodeIncompatibleTitle": "Несъвместима версия на Node.js",
+    "nodeIncompatibleDesc": "Изпълнявате Node.js {version}, която не е съвместима с Zavorth. Нативният SQLite модул (better-sqlite3) изисква Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Поправка: инсталиране на Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth изисква Node.js >=18 и <24. Node 22 LTS се препоръчва за стабилност."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3153,5 +3185,64 @@ export const gateway_bg: GatewayCatalogSection = {
     "timeoutDesc": "Максимално време за изчакване на отговор",
     "networkAccess": "Мрежов достъп",
     "networkAccessDesc": "Разрешаване на изходящи мрежови заявки"
+  },
+  "studio": {
+    "title": "Интерактивно работно пространство за платно",
+    "designMode": {
+      "draft": "Чернова",
+      "review": "Преглед",
+      "publish": "Публикуване"
+    },
+    "tabs": {
+      "editor": "Редактор на код",
+      "markdown": "Редюриран Markdown",
+      "diff": "Преглед на разликите",
+      "nodemap": "2D карта на възлите",
+      "artifacts": "Артефакти",
+      "logs": "Дневници",
+      "variants": "Варианти (3-Up)",
+      "tokens": "Дизайн токени",
+      "inspector": "Инспектор",
+      "critique": "UI Критика и A11y"
+    },
+    "viewModes": {
+      "split": "Разделен изглед",
+      "full": "Цял екран",
+      "variants3up": "3-Up варианти",
+      "collapsed": "Свит"
+    },
+    "variants": {
+      "selectActive": "Избор като активен",
+      "active": "Активен",
+      "round": "Кръгъл",
+      "tokens": "токени",
+      "cost": "Цена"
+    },
+    "tokens": {
+      "title": "Токени на дизайн системата",
+      "copyCss": "Копиране на CSS променливи",
+      "colors": "Цветове",
+      "typography": "Типография",
+      "spacing": "Мащаб на разстоянията",
+      "radii": "Радиуси на рамката",
+      "shadows": "Сенки за височина"
+    },
+    "inspector": {
+      "title": "DOM Инспектор на елементи",
+      "activeElement": "Активен елемент",
+      "selector": "Селектор",
+      "stableId": "Стабилна котва",
+      "geometry": "Геометрия",
+      "directEdit": "Използвани са LLM токена за ръчно стилизиране"
+    },
+    "critique": {
+      "title": "UI Критика и управление на качеството",
+      "score": "Резултат за достъпност",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Автоматично коригиране на достъпността (0 токена)",
+      "autoFixSuccess": "Приложени детерминистични математически корекции без LLM токени",
+      "issues": "Открити проблеми",
+      "checklist": "Чеклист за достъпност"
+    }
   }
 };

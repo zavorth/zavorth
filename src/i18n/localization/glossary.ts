@@ -12,9 +12,9 @@ import { createHash } from 'node:crypto';
  * - ZavorthOnDemandTranslationService validates every synthesis and every
  *   persisted-cache load: a translated string that lost a glossary term is
  *   rejected and the English source is served instead.
- * - scripts/i18n-glossary-check.mjs gates the curated pair
- *   (en/pt) across the canonical catalogs, legacy namespaces, and the
- *   gateway surface, and suggests candidate terms seen in the sources.
+ * - scripts/i18n-glossary-check.mjs gates every catalog-backed locale across
+ *   the canonical catalogs, legacy namespaces, and the gateway surface, and
+ *   suggests candidate terms seen in the sources.
  *
  * Invariants:
  * - Matching is case-sensitive: "Zavorth", "zavorth" (CLI binary), and

@@ -27,14 +27,14 @@
     "manage": "Beheer",
     "name": "Naam",
     "actions": "Acties",
-    "status": "Status",
+    "status": "Toestand",
     "type": "Typ",
     "model": "Model",
     "models": "modellen",
     "provider": "Aanbieder",
     "account": "Rekening",
     "time": "Tijd",
-    "details": "Details",
+    "details": "Bijzonderheden",
     "created": "Gemaakt",
     "lastUsed": "Laatst vernieuwd",
     "loadMore": "Laad meer",
@@ -172,9 +172,9 @@
     "help": "Hulp",
     "primarySection": "Hoofdmenu",
     "cliSection": "CLI",
-    "debugSection": "Debug",
+    "debugSection": "Foutopsporing",
     "systemSection": "Systeem",
-    "helpSection": "Help",
+    "helpSection": "Hulp",
     "serverDisconnected": "Serververbinding verbroken",
     "serverDisconnectedMsg": "De proxyserver is gestopt of wordt opnieuw opgestart.",
     "expandSidebar": "Vouw zijbalk uit",
@@ -194,7 +194,9 @@
     "cache": "Cache",
     "cacheShort": "Cache",
     "memory": "Geheugen",
-    "skills": "Vaardigheden"
+    "skills": "Vaardigheden",
+    "endpoint": "Eindpunt",
+    "expressive": "Expressief"
   },
   "themesPage": {
     "title": "Thema's",
@@ -998,7 +1000,16 @@
     "auto": "Automatische combo",
     "autoDesc": "Zelfherstellende slimme routeringspool (geoptimaliseerde prestaties)",
     "lkgp": "LKGP-modus",
-    "lkgpDesc": "Laatst bekende goede provider (voorspelbare veerkracht)"
+    "lkgpDesc": "Laatst bekende goede provider (voorspelbare veerkracht)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Behoudt sessiecontuiteit met overdrachtsamenvattingen wanneer accounts roteren",
+    "contextRelayHandoffThreshold": "Overdrachtsdrempel",
+    "contextRelayHandoffThresholdHelp": "Wanneer het quotumgebruik deze drempel bereikt, genereert ZavorthGateway een gestructureerde overdrachtsamenvatting voordat het actieve account is uitgeput.",
+    "contextRelayMaxMessages": "Max. berichten voor samenvatting",
+    "contextRelayMaxMessagesHelp": "Beperkt hoeveel recente geschiedenis wordt gecomprimeerd in de relaysamenvatting.",
+    "contextRelaySummaryModel": "Samenvattingsmodel",
+    "contextRelaySummaryModelHelp": "Optioneel overschrijvingsmodel dat alleen wordt gebruikt voor het genereren van de overdrachtsamenvatting. Laat leeg om het actieve combomodel te hergebruiken.",
+    "contextRelayProviderNote": "Context Relay genereert momenteel overdrachten voor Codex-accountrotatie. Combineer het met meerdere accounts van dezelfde provider voor de beste continuïteit."
   },
   "costs": {
     "title": "Kosten",
@@ -1136,7 +1147,9 @@
     "a2aQuickStartStep2": "Stuur JSON-RPC-verzoeken naar `POST /a2a` met behulp van `message/send` of `message/stream`.",
     "a2aQuickStartStep3": "Volg en beheer taken met `tasks/get` and `tasks/cancel`.",
     "completionsLegacy": "Voltooiingen (verouderd)",
-    "completionsLegacyDesc": "Legacy OpenAI text completes — accepts zowel prompt string and messages array format"
+    "completionsLegacyDesc": "Legacy OpenAI text completes — accepts zowel prompt string and messages array format",
+    "musicGeneration": "Muziek genereren",
+    "musicDesc": "Genereer muziek- en audiotracks via ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Eindpuntproxy",
@@ -1377,7 +1390,7 @@
     "action": "Actie",
     "actor": "Acteur",
     "target": "Doel",
-    "details": "Details",
+    "details": "Bijzonderheden",
     "ipAddress": "IP-adres",
     "notAvailable": "—",
     "noEntries": "Geen auditlogboekvermeldingen gevonden",
@@ -1738,7 +1751,16 @@
     "close": "Sluiten",
     "statusDeactivated": "Gedeactiveerd (handmatig)",
     "statusBanned": "Verboden / Sandbox-schending",
-    "statusCreditsExhausted": "Onvoldoende saldo / quotum uitgeput"
+    "statusCreditsExhausted": "Onvoldoende saldo / quotum uitgeput",
+    "repairEnv": "Omgeving herstellen",
+    "repairEnvWorking": "Bezig met herstellen...",
+    "repairEnvHint": "Herstel ontbrekende OAuth-standwaarden in .env zonder bestaande waarden te overschrijven.",
+    "repairEnvSuccess": "OAuth-standwaarden hersteld",
+    "repairEnvFailed": "Kan .env niet herstellen",
+    "selectAllModels": "Alles selecteren",
+    "deselectAllModels": "Selectie ongedaan maken",
+    "modelsActiveCount": "{active}/{total} actief",
+    "noModelsMatch": "Geen modellen komen overeen met \"{filter}\""
   },
   "settings": {
     "title": "Instellingen",
@@ -1891,7 +1913,7 @@
     "effortMedium": "Medium (10K-tokens)",
     "effortHigh": "Hoog (128K tokens)",
     "tokenBudget": "Tokenbudget",
-    "tokens": "tokens",
+    "tokens": "tekens",
     "baseEffortLevel": "Basisinspanningsniveau",
     "adaptiveHint": "De adaptieve modus schaalt vanaf dit basisniveau op basis van het aantal berichten, het gebruik van tools en de lengte van de prompt.",
     "requireLogin": "Inloggen vereisen",
@@ -1966,7 +1988,7 @@
     "add": "+ Toevoegen",
     "session": "Sessie",
     "sessionDetailsAria": "Sessiedetails",
-    "status": "Status",
+    "status": "Toestand",
     "authenticated": "Geauthenticeerd",
     "guest": "Gast",
     "loginTime": "Inlogtijd",
@@ -1997,7 +2019,7 @@
     "noAuditEvents": "Geen auditgebeurtenissen gevonden",
     "action": "Actie",
     "actor": "Acteur",
-    "details": "Details",
+    "details": "Bijzonderheden",
     "time": "Tijd",
     "fallbackChainsTitle": "Terugvalketens",
     "fallbackChainsDesc": "Definieer de terugvalvolgorde van de provider per model",
@@ -2232,7 +2254,13 @@
     "lkgpDesc": "Laatst bekende goede provider (voorspelbare veerkracht)",
     "maintenance": "Onderhoud",
     "purgeExpiredLogs": "Verlopen logbestanden opschonen",
-    "purgeLogsFailed": "Kan de logbestanden niet opschonen"
+    "purgeLogsFailed": "Kan de logbestanden niet opschonen",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Routering in prioriteitsstijl met automatische contextoverdrachten wanneer accountrotatie plaatsvindt",
+    "contextRelayHandoffThreshold": "Overdrachtsdrempel",
+    "contextRelayMaxMessages": "Max. berichten voor samenvatting",
+    "contextRelaySummaryModel": "Samenvattingsmodel",
+    "contextRelayProviderNote": "Context Relay genereert momenteel overdrachten voor Codex-accounts en gebruikt deze waarden als globale standwaarden voor nieuwe of niet-geconfigureerde combo's."
   },
   "translator": {
     "title": "Vertaler",
@@ -2255,7 +2283,7 @@
     "target": "Doel",
     "time": "Tijd",
     "model": "Model",
-    "status": "Status",
+    "status": "Toestand",
     "latency": "Latentie",
     "totalTranslations": "Totaal aantal vertalingen",
     "successful": "Succesvol",
@@ -2441,9 +2469,9 @@
     "noEvalSuitesFound": "Geen Eval-suites gevonden",
     "noEvalSuitesDescription": "Eval-suites kunnen worden gedefinieerd via de API of in code. Ze testen de modeluitvoer tegen de verwachte resultaten met behulp van strategieën zoals contain, regex, exacte match en aangepaste functies.",
     "columnCase": "Geval",
-    "columnStatus": "Status",
+    "columnStatus": "Toestand",
     "columnLatency": "Latentie",
-    "columnDetails": "Details",
+    "columnDetails": "Bijzonderheden",
     "columnModel": "Model",
     "columnStrategy": "Strategie",
     "columnExpected": "Verwacht",
@@ -2658,7 +2686,11 @@
     "waitingForOpenAIAuthorization": "Wachten op OpenAI-autorisatie...",
     "waitingForZavorthBridgeAuthorization": "Wachten op autorisatie van ZavorthBridge...",
     "waitingForQoderAuthorization": "Wachten op Qoder-autorisatie...",
-    "exchangingCodeForTokens": "Code uitwisselen voor tokens..."
+    "exchangingCodeForTokens": "Code uitwisselen voor tokens...",
+    "nodeIncompatibleTitle": "Incompatibele Node.js-versie",
+    "nodeIncompatibleDesc": "U gebruikt Node.js {version}, wat niet compatibel is met Zavorth. De native SQLite-module (better-sqlite3) vereist Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Oplossen: installeer Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth vereist Node.js >=18 en <24. Node 22 LTS wordt aanbevolen voor stabiliteit."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3128,7 +3160,7 @@
     "description": "AI-vaardigheden beheren en monitoren",
     "skillsTab": "Vaardigheden",
     "executionsTab": "Uitvoeringen",
-    "sandboxTab": "Sandbox",
+    "sandboxTab": "Zandbak",
     "loading": "Vaardigheden laden...",
     "noSkills": "Geen vaardigheden gevonden",
     "noExecutions": "Geen uitvoeringen gevonden",
@@ -3137,7 +3169,7 @@
     "version": "Versie",
     "tableDescription": "Beschrijving",
     "skill": "Vaardigheid",
-    "status": "Status",
+    "status": "Toestand",
     "duration": "Duur",
     "time": "Tijd",
     "sandboxConfig": "Sandboxconfiguratie",
@@ -3149,5 +3181,64 @@
     "timeoutDesc": "Maximale wachttijd voor reactie",
     "networkAccess": "Netwerktoegang",
     "networkAccessDesc": "Uitgaande netwerkverzoeken toestaan"
+  },
+  "studio": {
+    "title": "Interactieve Canvas Werkruimte",
+    "designMode": {
+      "draft": "Concept",
+      "review": "Beoordeling",
+      "publish": "Publiceren"
+    },
+    "tabs": {
+      "editor": "Code-editor",
+      "markdown": "Live Markdown",
+      "diff": "Diff-weergave",
+      "nodemap": "2D-knooppuntkaart",
+      "artifacts": "Artefacten",
+      "logs": "Logboeken",
+      "variants": "Varianten (3-Up)",
+      "tokens": "Ontwerptokens",
+      "inspector": "Inspecteur",
+      "critique": "UI-kritiek & A11y"
+    },
+    "viewModes": {
+      "split": "Gesplitste weergave",
+      "full": "Volledig scherm",
+      "variants3up": "3-Up Varianten",
+      "collapsed": "Samengevouwen"
+    },
+    "variants": {
+      "selectActive": "Selecteren als actief",
+      "active": "Actief",
+      "round": "Ronde",
+      "tokens": "Tokens",
+      "cost": "Kosten"
+    },
+    "tokens": {
+      "title": "Ontwerpsysteemtokens",
+      "copyCss": "CSS-variabelen kopiëren",
+      "colors": "Kleuren",
+      "typography": "Typografie",
+      "spacing": "Afstandsschaal",
+      "radii": "Randradii",
+      "shadows": "Hoogteschaduwen"
+    },
+    "inspector": {
+      "title": "DOM Element-inspectie",
+      "activeElement": "Actief element",
+      "selector": "Selector",
+      "stableId": "Stabiel anker",
+      "geometry": "Geometrie",
+      "directEdit": "Geen LLM-tokens gebruikt voor handmatige styling"
+    },
+    "critique": {
+      "title": "UI-kritiek & Kwaliteitsbeheer",
+      "score": "A11y-score",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "A11y automatisch corrigeren (0 tokens)",
+      "autoFixSuccess": "Deterministische wiskundige reparaties toegepast zonder LLM-tokens",
+      "issues": "Gedetecteerde problemen",
+      "checklist": "Toegankelijkheidschecklist"
+    }
   }
 }

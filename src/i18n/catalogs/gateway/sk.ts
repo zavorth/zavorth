@@ -198,7 +198,9 @@ export const gateway_sk: GatewayCatalogSection = {
     "cache": "Vyrovnávacia pamäť",
     "cacheShort": "Medzipamäť",
     "memory": "Pamäť",
-    "skills": "Zručnosti"
+    "skills": "Zručnosti",
+    "endpoint": "Koncový bod",
+    "expressive": "Expresívne"
   },
   "themesPage": {
     "title": "Motívy",
@@ -1002,7 +1004,16 @@ export const gateway_sk: GatewayCatalogSection = {
     "auto": "Automatická kombinácia",
     "autoDesc": "Samoopravný fond inteligentného smerovania (optimalizovaný výkon)",
     "lkgp": "Režim LKGP",
-    "lkgpDesc": "Posledný známy dobrý poskytovateľ (predvídateľná odolnosť)"
+    "lkgpDesc": "Posledný známy dobrý poskytovateľ (predvídateľná odolnosť)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Zachováva kontinuitu relácie so súhrnmi odovzdania pri striedaní účtov",
+    "contextRelayHandoffThreshold": "Prah odovzdania",
+    "contextRelayHandoffThresholdHelp": "Keď využitie kvóty dosiahne tento prah, ZavorthGateway vygeneruje štruktúrovaný súhrn odovzdania predtým, ako sa aktívny účet vyčerpá.",
+    "contextRelayMaxMessages": "Max. správ pre súhrn",
+    "contextRelayMaxMessagesHelp": "Obmedzuje, koľko z nedávnej histórie sa skondenzuje do súhrnu prenosu.",
+    "contextRelaySummaryModel": "Model súhrnu",
+    "contextRelaySummaryModelHelp": "Voliteľný model prepísania, ktorý sa používa iba na generovanie súhrnu odovzdania. Ponechajte prázdne, ak chcete znova použiť aktívny model kombinácie.",
+    "contextRelayProviderNote": "Context Relay aktuálne generuje odovzdania pre rotáciu účtov Codex. Pre najlepšiu kontinuitu ho spárujte s viacerými účtami rovnakého poskytovateľa."
   },
   "costs": {
     "title": "náklady",
@@ -1140,7 +1151,9 @@ export const gateway_sk: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Send JSON-RPC request to `POST /a2a` using `message/send` or `message/stream`.",
     "a2aQuickStartStep3": "Sledujte a kontrolujte úlohy pomocou `tasks/get` a `Legacy Open/cancel text (s)",
     "completionsLegacy": "—Gacy prijíma obidva text AI (Legacy.",
-    "completionsLegacyDesc": "prompt reťazec a formát poľa správ"
+    "completionsLegacyDesc": "prompt reťazec a formát poľa správ",
+    "musicGeneration": "Generovanie hudby",
+    "musicDesc": "Generujte hudobné a zvukové stopy cez ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proxy koncového bodu",
@@ -1742,7 +1755,16 @@ export const gateway_sk: GatewayCatalogSection = {
     "close": "Zavrieť",
     "statusDeactivated": "Deaktivované (manuálne)",
     "statusBanned": "Zakázané / porušenie karantény",
-    "statusCreditsExhausted": "Nedostatočný zostatok / Vyčerpaná kvóta"
+    "statusCreditsExhausted": "Nedostatočný zostatok / Vyčerpaná kvóta",
+    "repairEnv": "Opraviť env",
+    "repairEnvWorking": "Opravuje sa...",
+    "repairEnvHint": "Obnovte chýbajúce predvolené hodnoty OAuth do .env bez prepísania existujúcich hodnôt.",
+    "repairEnvSuccess": "Predvolené hodnoty OAuth boli obnovené",
+    "repairEnvFailed": "Nepodarilo sa opraviť .env",
+    "selectAllModels": "Vybrať všetko",
+    "deselectAllModels": "Zrušiť výber všetkého",
+    "modelsActiveCount": "{active}/{total} aktívne",
+    "noModelsMatch": "Žiadne modely sa nezhodujú s „{filter}“"
   },
   "settings": {
     "title": "Nastavenia",
@@ -2236,7 +2258,13 @@ export const gateway_sk: GatewayCatalogSection = {
     "lkgpDesc": "Posledný známy dobrý poskytovateľ (predvídateľná odolnosť)",
     "maintenance": "Údržba",
     "purgeExpiredLogs": "Vyčistiť denníky s vypršanou platnosťou",
-    "purgeLogsFailed": "Nepodarilo sa vyčistiť denníky"
+    "purgeLogsFailed": "Nepodarilo sa vyčistiť denníky",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Smerovanie v štýle priority s automatickým odovzdávaním kontextu pri rotácii účtov",
+    "contextRelayHandoffThreshold": "Prah odovzdania",
+    "contextRelayMaxMessages": "Max. správ pre súhrn",
+    "contextRelaySummaryModel": "Model súhrnu",
+    "contextRelayProviderNote": "Context Relay aktuálne generuje odovzdania pre účty Codex a používa tieto hodnoty ako globálne predvolené hodnoty pre nové alebo nenakonfigurované kombinácie."
   },
   "translator": {
     "title": "Prekladateľ",
@@ -2662,7 +2690,11 @@ export const gateway_sk: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Čaká sa na autorizáciu OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Čaká sa na autorizáciu ZavorthBridge...",
     "waitingForQoderAuthorization": "Čaká sa na autorizáciu Qoder...",
-    "exchangingCodeForTokens": "Výmena kódu za tokeny..."
+    "exchangingCodeForTokens": "Výmena kódu za tokeny...",
+    "nodeIncompatibleTitle": "Nekompatibilná verzia Node.js",
+    "nodeIncompatibleDesc": "Používate Node.js {version}, ktorý nie je kompatibilný so Zavorth. Natívny modul SQLite (better-sqlite3) vyžaduje Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Oprava: nainštalujte Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth vyžaduje Node.js >=18 a <24. Pre stabilitu sa odporúča Node 22 LTS."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3153,5 +3185,64 @@ export const gateway_sk: GatewayCatalogSection = {
     "timeoutDesc": "Maximálny čas čakania na odpoveď",
     "networkAccess": "Prístup k sieti",
     "networkAccessDesc": "Povoliť odchádzajúce sieťové požiadavky"
+  },
+  "studio": {
+    "title": "Interaktívny pracovný priestor plátna",
+    "designMode": {
+      "draft": "Koncept",
+      "review": "Kontrola",
+      "publish": "Publikovať"
+    },
+    "tabs": {
+      "editor": "Editor kódu",
+      "markdown": "Živý Markdown",
+      "diff": "Zobrazovač rozdielov",
+      "nodemap": "2D mapa uzlov",
+      "artifacts": "Artefakty",
+      "logs": "Záznamy",
+      "variants": "Varianty (3-Up)",
+      "tokens": "Dizajnové tokeny",
+      "inspector": "Inšpektor",
+      "critique": "UI kritika a A11y"
+    },
+    "viewModes": {
+      "split": "Rozdelené zobrazenie",
+      "full": "Celá obrazovka",
+      "variants3up": "Varianty 3-Up",
+      "collapsed": "Zbalené"
+    },
+    "variants": {
+      "selectActive": "Vybrať ako aktívne",
+      "active": "Aktívne",
+      "round": "Kolo",
+      "tokens": "Tokeny",
+      "cost": "Náklady"
+    },
+    "tokens": {
+      "title": "Tokeny dizajnového systému",
+      "copyCss": "Kopírovať premenné CSS",
+      "colors": "Farby",
+      "typography": "Typografia",
+      "spacing": "Mierka priestorov",
+      "radii": "Polomery okrajov",
+      "shadows": "Tiene výšok"
+    },
+    "inspector": {
+      "title": "DOM Inšpektor prvkov",
+      "activeElement": "Aktívny prvok",
+      "selector": "Selektor",
+      "stableId": "Stabilná kotva",
+      "geometry": "Geometria",
+      "directEdit": "Na manuálny štýl sa nepoužili žiadne tokeny LLM"
+    },
+    "critique": {
+      "title": "Kritika používateľského rozhrania a riadenie kvality",
+      "score": "Skóre prístupnosti",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Automatická oprava prístupnosti (0 tokenov)",
+      "autoFixSuccess": "Deterministické matematické opravy boli aplikované bez tokenov LLM",
+      "issues": "Zistené problémy",
+      "checklist": "Kontrolný zoznam prístupnosti"
+    }
   }
 };

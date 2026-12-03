@@ -59,7 +59,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "error": "Fout",
     "success": "Sukses",
     "none": "Geen",
-    "status": "Status"
+    "status": "Toestand"
   },
   "app": {
     "title": "Zavorth Lessenaar",
@@ -82,7 +82,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Nog geen boodskappe nie. Stuur 'n prompt om te begin.",
     "thinking": "Dink...",
     "errorOccurred": "'n Fout het voorgekom tydens die opwekking van die antwoord.",
-    "stop": "Stop",
+    "stop": "Staak",
     "tokens": "tekens"
   },
   "channels": {
@@ -326,7 +326,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "healthLabel": "Gesondheid",
     "connectedAtLabel": "Gekoppel Op",
     "disconnectServiceHint": "• Ontkoppel 'n diens: `/disconnect <target>`",
-    "statusLabel": "Status",
+    "statusLabel": "Toestand",
     "authLabel": "Magtiging"
   },
   "bot": {
@@ -368,7 +368,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
         "reject": "✗ Verwerp"
       },
       "queueTitle": "Hangende goedkeurings ({count})",
-      "item": "Item #{ordinal} · {subject}"
+      "item": "Punt #{ordinal} · {subject}"
     },
     "selfmod": {
       "apply": {

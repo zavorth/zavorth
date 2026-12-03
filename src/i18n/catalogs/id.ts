@@ -59,7 +59,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "error": "Kesalahan",
     "success": "Berhasil",
     "none": "Tidak Ada",
-    "status": "Status"
+    "status": "Keadaan"
   },
   "app": {
     "tagline": "Suite Pengembangan AI Otonom",
@@ -327,7 +327,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "authLabel": "Autentikasi",
     "connectedAtLabel": "Terhubung Pada",
     "disconnectServiceHint": "• Putuskan layanan: `/disconnect <target>`",
-    "statusLabel": "Status"
+    "statusLabel": "Keadaan"
   },
   "bot": {
     "toneUpdated": "Postur persona diperbarui untuk {id}.",
@@ -516,7 +516,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
         "core": "Utama",
         "operations": "Operasi",
         "plugins": "Plugin",
-        "runtime": "Runtime",
+        "runtime": "Masa jalan",
         "security": "Keamanan",
         "system": "Sistem"
       }
@@ -551,7 +551,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Persetujuan",
         "channels": "Kanal",
-        "chat": "Chat",
+        "chat": "Obrolan",
         "diffs": "Perbedaan",
         "logs": "Log",
         "memory": "Memori",

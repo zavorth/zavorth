@@ -10,7 +10,7 @@ import { DEFAULT_LOCALE, NAMESPACE_LIST } from './types.js';
 import { resolveLocale, normalizeLocale } from './localeDetector.js';
 import { interpolate } from './interpolation.js';
 import type { ZavorthLocalizationService } from './localization/ZavorthLocalizationService.js';
-import { CURATED_LOCALES } from './localization/localeContracts.js';
+import { SUPPORTED_LOCALES } from './localization/localeContracts.js';
 import {
   createLegacyAwareLocalizationService,
   getLegacyEnglishNamespaces,
@@ -50,14 +50,14 @@ export class ZavorthI18nService {
 
   /**
    * Layers the sections the translation pipeline persisted for this locale
-   * over the curated catalog. Curated copy always wins; the persisted
+   * over the repository catalog. Catalog copy always wins; the persisted
    * translation only fills the paths the locale does not carry yet.
    */
   private applyPersistedTranslations(locale: string): void {
     try {
       applyPersistedSectionOverlay(this.localization, locale, this.overlayOptions);
     } catch {
-      // A missing or unreadable overlay degrades to the curated catalog.
+      // A missing or unreadable overlay degrades to the repository catalog.
     }
   }
 
@@ -111,7 +111,7 @@ export class ZavorthI18nService {
   }
 
   getAvailableLocales(): SupportedLocale[] {
-    return [...CURATED_LOCALES];
+    return [...SUPPORTED_LOCALES];
   }
 
   getLocalizationService(): ZavorthLocalizationService {

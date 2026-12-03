@@ -31,7 +31,7 @@ export const gateway_ms: GatewayCatalogSection = {
     "manage": "Urus",
     "name": "Nama",
     "actions": "Tindakan",
-    "status": "Status",
+    "status": "Keadaan",
     "type": "taip",
     "model": "Model AI",
     "models": "model",
@@ -198,7 +198,9 @@ export const gateway_ms: GatewayCatalogSection = {
     "cache": "Cache",
     "cacheShort": "Cache",
     "memory": "Memori",
-    "skills": "Kemahiran"
+    "skills": "Kemahiran",
+    "endpoint": "Titik Akhir",
+    "expressive": "Ekspresif"
   },
   "themesPage": {
     "title": "Tema",
@@ -1002,7 +1004,16 @@ export const gateway_ms: GatewayCatalogSection = {
     "auto": "Kombo Auto",
     "autoDesc": "Kolam penghalaan pintar sembuh sendiri (Prestasi dioptimumkan)",
     "lkgp": "Mod LKGP",
-    "lkgpDesc": "Penyedia Baik Terakhir Dikenali (Ketahanan boleh diramal)"
+    "lkgpDesc": "Penyedia Baik Terakhir Dikenali (Ketahanan boleh diramal)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Mengekalkan kesinambungan sesi dengan ringkasan penyerahan apabila akaun berputar",
+    "contextRelayHandoffThreshold": "Ambang Penyerahan",
+    "contextRelayHandoffThresholdHelp": "Apabila penggunaan kuota mencapai ambang ini, ZavorthGateway menjana ringkasan penyerahan berstruktur sebelum akaun aktif kehabisan.",
+    "contextRelayMaxMessages": "Mesej Maksimum Untuk Ringkasan",
+    "contextRelayMaxMessagesHelp": "Mengehadkan sejauh mana sejarah terkini dipadatkan ke dalam ringkasan geganti.",
+    "contextRelaySummaryModel": "Model Ringkasan",
+    "contextRelaySummaryModelHelp": "Model penolakan pilihan yang digunakan hanya untuk menjana ringkasan penyerahan. Biarkan kosong untuk menggunakan semula model kombo aktif.",
+    "contextRelayProviderNote": "Context Relay pada masa ini menjana penyerahan untuk penggiliran akaun Codex. Gandikannya dengan berbilang akaun daripada pembekal yang sama untuk kesinambungan yang terbaik."
   },
   "costs": {
     "title": "Kos",
@@ -1140,7 +1151,9 @@ export const gateway_ms: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Hantar permintaan JSON-RPC ke `POST /a2a` menggunakan `message/send` atau `message/stream`.",
     "a2aQuickStartStep3": "Jejak dan kawal tugas menggunakan `tasks/get` dan `tasks/cancel`.",
     "completionsLegacy": "Penyiapan (Legasi)",
-    "completionsLegacyDesc": "Penyiapan teks OpenAI warisan — menerima kedua-dua rentetan segera dan format tatasusunan mesej"
+    "completionsLegacyDesc": "Penyiapan teks OpenAI warisan — menerima kedua-dua rentetan segera dan format tatasusunan mesej",
+    "musicGeneration": "Penjanaan Muzik",
+    "musicDesc": "Jana trek muzik dan audio melalui ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Proksi Titik Akhir",
@@ -1742,7 +1755,16 @@ export const gateway_ms: GatewayCatalogSection = {
     "close": "Tutup",
     "statusDeactivated": "Dinyahaktifkan (Manual)",
     "statusBanned": "Dilarang / Pelanggaran Kotak Pasir",
-    "statusCreditsExhausted": "Baki Tidak Mencukupi / Kuota Habis"
+    "statusCreditsExhausted": "Baki Tidak Mencukupi / Kuota Habis",
+    "repairEnv": "Baiki env",
+    "repairEnvWorking": "Membaiki...",
+    "repairEnvHint": "Pulihkan lalai OAuth yang hilang ke dalam .env tanpa menimpa nilai sedia ada.",
+    "repairEnvSuccess": "Lalai OAuth dipulihkan",
+    "repairEnvFailed": "Gagal membaiki .env",
+    "selectAllModels": "Pilih semua",
+    "deselectAllModels": "Nyahpilih semua",
+    "modelsActiveCount": "{active}/{total} aktif",
+    "noModelsMatch": "Tiada model sepadan dengan \"{filter}\""
   },
   "settings": {
     "title": "tetapan",
@@ -1970,7 +1992,7 @@ export const gateway_ms: GatewayCatalogSection = {
     "add": "+ Tambah",
     "session": "Sesi",
     "sessionDetailsAria": "Butiran sesi",
-    "status": "Status",
+    "status": "Keadaan",
     "authenticated": "Disahkan",
     "guest": "tetamu",
     "loginTime": "Masa Log Masuk",
@@ -2236,7 +2258,13 @@ export const gateway_ms: GatewayCatalogSection = {
     "lkgpDesc": "Pembekal Baik Terakhir Diketahui (Ketahanan yang boleh diramal)",
     "maintenance": "Penyelenggaraan",
     "purgeExpiredLogs": "Bersihkan Log Tamat Tempoh",
-    "purgeLogsFailed": "Gagal membersihkan log"
+    "purgeLogsFailed": "Gagal membersihkan log",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Hala gaya keutamaan dengan penyerahan konteks automatik apabila penggiliran akaun berlaku",
+    "contextRelayHandoffThreshold": "Ambang Penyerahan",
+    "contextRelayMaxMessages": "Mesej Maksimum Untuk Ringkasan",
+    "contextRelaySummaryModel": "Model Ringkasan",
+    "contextRelayProviderNote": "Context Relay pada masa ini menjana penyerahan untuk akaun Codex dan menggunakan nilai ini sebagai lalai global untuk kombo baharu atau yang belum dikonfigurasikan."
   },
   "translator": {
     "title": "Penterjemah",
@@ -2259,7 +2287,7 @@ export const gateway_ms: GatewayCatalogSection = {
     "target": "Sasaran",
     "time": "Masa",
     "model": "Model AI",
-    "status": "Status",
+    "status": "Keadaan",
     "latency": "Latensi",
     "totalTranslations": "Jumlah Terjemahan",
     "successful": "Berjaya",
@@ -2445,7 +2473,7 @@ export const gateway_ms: GatewayCatalogSection = {
     "noEvalSuitesFound": "Tiada Suite Eval Ditemui",
     "noEvalSuitesDescription": "Suite Eval boleh ditakrifkan melalui API atau dalam kod. Mereka menguji output model terhadap hasil yang dijangka menggunakan strategi seperti kandungan, regex, padanan tepat dan fungsi tersuai.",
     "columnCase": "Kes",
-    "columnStatus": "Status",
+    "columnStatus": "Keadaan",
     "columnLatency": "Latensi",
     "columnDetails": "Butiran",
     "columnModel": "Model AI",
@@ -2662,7 +2690,11 @@ export const gateway_ms: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Menunggu kebenaran OpenAI...",
     "waitingForZavorthBridgeAuthorization": "Menunggu kebenaran ZavorthBridge...",
     "waitingForQoderAuthorization": "Menunggu kebenaran Qoder...",
-    "exchangingCodeForTokens": "Bertukar kod untuk token..."
+    "exchangingCodeForTokens": "Bertukar kod untuk token...",
+    "nodeIncompatibleTitle": "Versi Node.js Tidak Serasi",
+    "nodeIncompatibleDesc": "Anda sedang menjalankan Node.js {version}, yang tidak serasi dengan Zavorth. Modul SQLite asal (better-sqlite3) memerlukan Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Betulkan: pasang Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth memerlukan Node.js >=18 dan <24. Node 22 LTS disyorkan untuk kestabilan."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3141,7 +3173,7 @@ export const gateway_ms: GatewayCatalogSection = {
     "version": "Versi",
     "tableDescription": "Huraian",
     "skill": "Kemahiran",
-    "status": "Status",
+    "status": "Keadaan",
     "duration": "Tempoh",
     "time": "Masa",
     "sandboxConfig": "Konfigurasi Kotak Pasir",
@@ -3153,5 +3185,64 @@ export const gateway_ms: GatewayCatalogSection = {
     "timeoutDesc": "Masa menunggu maksimum untuk respons",
     "networkAccess": "Akses Rangkaian",
     "networkAccessDesc": "Benarkan permintaan rangkaian keluar"
+  },
+  "studio": {
+    "title": "Ruang Kerja Kanvas Interaktif",
+    "designMode": {
+      "draft": "Draf",
+      "review": "Semakan",
+      "publish": "Terbit"
+    },
+    "tabs": {
+      "editor": "Editor Kod",
+      "markdown": "Markdown Langsung",
+      "diff": "Papar Beza",
+      "nodemap": "Peta Nod 2D",
+      "artifacts": "Artefak",
+      "logs": "Log",
+      "variants": "Varian (3-Atas)",
+      "tokens": "Token Reka Bentuk",
+      "inspector": "Pemeriksa",
+      "critique": "Kritikan UI & A11y"
+    },
+    "viewModes": {
+      "split": "Paparan Berbelah",
+      "full": "Skrin Penuh",
+      "variants3up": "Varian 3-Atas",
+      "collapsed": "Diciutkan"
+    },
+    "variants": {
+      "selectActive": "Pilih sebagai Aktif",
+      "active": "Aktif",
+      "round": "Pusingan",
+      "tokens": "Token",
+      "cost": "Kos"
+    },
+    "tokens": {
+      "title": "Token Sistem Reka Bentuk",
+      "copyCss": "Salin Pemboleh Ubah CSS",
+      "colors": "Warna",
+      "typography": "Tipografi",
+      "spacing": "Skala Penjarakan",
+      "radii": "Jejari Sempadan",
+      "shadows": "Bayang Ketinggian"
+    },
+    "inspector": {
+      "title": "Pemeriksa Elemen DOM",
+      "activeElement": "Elemen Aktif",
+      "selector": "Pemilih",
+      "stableId": "Anjakan Stabil",
+      "geometry": "Geometri",
+      "directEdit": "Sifar token LLM digunakan untuk penggayaan manual"
+    },
+    "critique": {
+      "title": "Kritikan UI & Tadbir Urus Kualiti",
+      "score": "Skor A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Pembetulan A11y Auto (0 token)",
+      "autoFixSuccess": "Pembaikan matematik deterministik yang didayakan tanpa token LLM",
+      "issues": "Isu Dikesan",
+      "checklist": "Senarai Semak Kebolehcapaian"
+    }
   }
 };

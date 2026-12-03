@@ -73,7 +73,7 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     "workboard": "Matrice Kanban",
     "automations": "Automatizări",
     "analytics": "Analize",
-    "title": "Zavorth Desktop"
+    "title": "Zavorth Birou"
   },
   "chat": {
     "placeholder": "Întreabă Zavorth orice sau atribuie o misiune de programare...",
@@ -459,7 +459,7 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
       "description": "Securitate",
       "pairing": "Asociere",
       "qr": "Coduri QR",
-      "sandbox": "Sandbox",
+      "sandbox": "Mediu izolat",
       "secrets": "Secrete"
     },
     "tasks": {
@@ -551,12 +551,12 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
       "section": {
         "approvals": "Aprobări",
         "channels": "Canale",
-        "chat": "Chat",
+        "chat": "Conversație",
         "diffs": "Diff-uri",
         "logs": "Jurnale",
         "memory": "Memorie",
         "providers": "Furnizori",
-        "sandbox": "Sandbox",
+        "sandbox": "Mediu izolat",
         "tasks": "Sarcini",
         "voice": "Voce"
       }

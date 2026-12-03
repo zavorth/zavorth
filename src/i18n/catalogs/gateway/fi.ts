@@ -198,7 +198,9 @@ export const gateway_fi: GatewayCatalogSection = {
     "cache": "Välimuisti",
     "cacheShort": "Välimuisti",
     "memory": "Muisti",
-    "skills": "Taidot"
+    "skills": "Taidot",
+    "endpoint": "Pääte",
+    "expressive": "Ilmeikäs"
   },
   "themesPage": {
     "title": "Teemat",
@@ -1002,7 +1004,16 @@ export const gateway_fi: GatewayCatalogSection = {
     "auto": "Automaattinen yhdistelmä",
     "autoDesc": "Itsekorjautuva älykäs reititysallas (suorituskyky optimoitu)",
     "lkgp": "LKGP-tila",
-    "lkgpDesc": "Viimeisin tunnettu hyvä palveluntarjoaja (ennustettava kestävyys)"
+    "lkgpDesc": "Viimeisin tunnettu hyvä palveluntarjoaja (ennustettava kestävyys)",
+    "contextRelay": "Kontekstinvälitys",
+    "contextRelayDesc": "Säilyttää istunnon jatkuvuuden siirtymätiivistelmillä tilien vaihtuessa",
+    "contextRelayHandoffThreshold": "Siirtymäkynnys",
+    "contextRelayHandoffThresholdHelp": "Kun kiintiön käyttö saavuttaa tämän kynnyksen, ZavorthGateway luo jäsennetyn siirtymätiivistelmän ennen aktiivisen tilin loppumista.",
+    "contextRelayMaxMessages": "Enimmäisviestit tiivistelmää varten",
+    "contextRelayMaxMessagesHelp": "Rajoittaa sitä, kuinka paljon viimeisintä historiaa tiivistetään välitysyhteenvetoon.",
+    "contextRelaySummaryModel": "Tiivistelmämalli",
+    "contextRelaySummaryModelHelp": "Valinnainen ohitusmalli, jota käytetään vain siirtymätiivistelmän luomiseen. Jätä tyhjäksi, jos haluat käyttää uudelleen aktiivista yhdistelmämallia.",
+    "contextRelayProviderNote": "Kontekstinvälitys luo tällä hetkellä siirtymöitä Codex-tilin vaihtoa varten. Yhdistä se saman palveluntarjoajan useisiin tileihin parhaan jatkuvuuden saavuttamiseksi."
   },
   "costs": {
     "title": "Kustannukset",
@@ -1140,7 +1151,9 @@ export const gateway_fi: GatewayCatalogSection = {
     "a2aQuickStartStep2": "Lähetä JSON-RPC-pyynnöt osoitteeseen `POST /a2a` käyttämällä `message/send` tai `message/stream`.",
     "a2aQuickStartStep3": "Seuraa ja ohjaa tehtäviä käyttämällä `tasks/get` ja `tasks/cancel`.",
     "completionsLegacy": "Täydennykset (vanha)",
-    "completionsLegacyDesc": "Vanhat OpenAI-tekstin täydennykset — hyväksyy sekä kehotemerkkijono- että viestitaulukkomuodon"
+    "completionsLegacyDesc": "Vanhat OpenAI-tekstin täydennykset — hyväksyy sekä kehotemerkkijono- että viestitaulukkomuodon",
+    "musicGeneration": "Musiikin luonti",
+    "musicDesc": "Luo musiikkia ja ääniraitoja ComfyUI:n kautta (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "Päätepisteen välityspalvelin",
@@ -1742,7 +1755,16 @@ export const gateway_fi: GatewayCatalogSection = {
     "close": "Sulje",
     "statusDeactivated": "Poistettu käytöstä (manuaalinen)",
     "statusBanned": "Estetty / Sandbox-rikkomus",
-    "statusCreditsExhausted": "Saldo ei riitä / Kiintiö loppunut"
+    "statusCreditsExhausted": "Saldo ei riitä / Kiintiö loppunut",
+    "repairEnv": "Korjaa ympäristö",
+    "repairEnvWorking": "Korjataan...",
+    "repairEnvHint": "Palauta puuttuvat OAuth-oletukset .env-tiedostoon korvaamatta olemassa olevia arvoja.",
+    "repairEnvSuccess": "OAuth-oletukset palautettu",
+    "repairEnvFailed": ".env-tiedoston korjaus epäonnistui",
+    "selectAllModels": "Valitse kaikki",
+    "deselectAllModels": "Poista kaikkien valinta",
+    "modelsActiveCount": "{active}/{total} aktiivinen",
+    "noModelsMatch": "Mikään malli ei vastaa hakua \"{filter}\""
   },
   "settings": {
     "title": "Asetukset",
@@ -2236,7 +2258,13 @@ export const gateway_fi: GatewayCatalogSection = {
     "lkgpDesc": "Viimeisin toimiva palveluntarjoaja (Ennustettava kestävyys)",
     "maintenance": "Ylläpito",
     "purgeExpiredLogs": "Poista vanhentuneet lokit",
-    "purgeLogsFailed": "Lokien poistaminen epäonnistui"
+    "purgeLogsFailed": "Lokien poistaminen epäonnistui",
+    "contextRelay": "Kontekstinvälitys",
+    "contextRelayDesc": "Prioriteettityylinen reititys automaattisilla kontekstin siirroilla tilin vaihtuessa",
+    "contextRelayHandoffThreshold": "Siirtymäkynnys",
+    "contextRelayMaxMessages": "Enimmäisviestit tiivistelmää varten",
+    "contextRelaySummaryModel": "Tiivistelmämalli",
+    "contextRelayProviderNote": "Kontekstinvälitys luo tällä hetkellä siirtymöitä Codex-tileille ja käyttää näitä arvoja maailmanlaajuisina oletuksina uusille tai määrittämättömille yhdistelmille."
   },
   "translator": {
     "title": "Kääntäjä",
@@ -2662,7 +2690,11 @@ export const gateway_fi: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "Odotetaan OpenAI-valtuutusta...",
     "waitingForZavorthBridgeAuthorization": "Odotetaan ZavorthBridgen valtuutusta...",
     "waitingForQoderAuthorization": "Odotetaan Qoder-valtuutusta...",
-    "exchangingCodeForTokens": "Vaihdetaan koodia tokeneihin..."
+    "exchangingCodeForTokens": "Vaihdetaan koodia tokeneihin...",
+    "nodeIncompatibleTitle": "Yhteensopimaton Node.js-versio",
+    "nodeIncompatibleDesc": "Käytät Node.js-versiota {version}, joka ei ole yhteensopiva Zavorth kanssa. Alkuperäinen SQLite-moduuli (better-sqlite3) vaatii Node.js-version 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "Korjaa: asenna Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth vaatii Node.js >=18 ja <24. Node 22 LTS on suositeltava vakauden vuoksi."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3153,5 +3185,64 @@ export const gateway_fi: GatewayCatalogSection = {
     "timeoutDesc": "Suurin odotusaika vastaukselle",
     "networkAccess": "Verkkoyhteys",
     "networkAccessDesc": "Salli lähtevät verkkopyynnöt"
+  },
+  "studio": {
+    "title": "Interaktiivinen kangastyötila",
+    "designMode": {
+      "draft": "Luonnos",
+      "review": "Tarkista",
+      "publish": "Julkaise"
+    },
+    "tabs": {
+      "editor": "Koodieditori",
+      "markdown": "Live Markdown",
+      "diff": "Erojen tarkastelu",
+      "nodemap": "2D-solmukartta",
+      "artifacts": "Artefaktit",
+      "logs": "Lokit",
+      "variants": "Muunnelmat (3-Up)",
+      "tokens": "Suunnittelutokenit",
+      "inspector": "Tarkastelija",
+      "critique": "Käyttöliittymän kritiikki ja saavutettavuus"
+    },
+    "viewModes": {
+      "split": "Jaettu näkymä",
+      "full": "Kokonäyttö",
+      "variants3up": "3-Up-muunnelmat",
+      "collapsed": "Tiivistetty"
+    },
+    "variants": {
+      "selectActive": "Valitse aktiiviseksi",
+      "active": "Aktiivinen",
+      "round": "Kierros",
+      "tokens": "Tokenit",
+      "cost": "Kustannus"
+    },
+    "tokens": {
+      "title": "Suunnittelujärjestelmän tokenit",
+      "copyCss": "Kopioi CSS-muuttujat",
+      "colors": "Värit",
+      "typography": "Typografia",
+      "spacing": "Välitysskaala",
+      "radii": "Reunasäteet",
+      "shadows": "Korotuksen varjot"
+    },
+    "inspector": {
+      "title": "DOM Elementtitarkastaja",
+      "activeElement": "Aktiivinen elementti",
+      "selector": "Valitsin",
+      "stableId": "Vakaa ankkuri",
+      "geometry": "Geometria",
+      "directEdit": "Manuaaliseen tyylittelyyn ei käytetä LLM-tokeneita"
+    },
+    "critique": {
+      "title": "Käyttöliittymän kritiikki ja laadunhallinta",
+      "score": "A11y-pisteet",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "A11y:n automaattikorjaus (0 tokenia)",
+      "autoFixSuccess": "Deterministiset matemaattiset korjaukset tehty ilman LLM-tokeneita",
+      "issues": "Havaitut ongelmat",
+      "checklist": "Saavutettavuustarkistuslista"
+    }
   }
 };

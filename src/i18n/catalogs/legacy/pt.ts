@@ -124,6 +124,10 @@ export const legacy_pt: LegacyCatalogSection = {
     },
     welcome: 'Bem-vindo ao Zavorth, {name}.',
     welcome_anonymous: 'Bem-vindo ao Zavorth.',
+    sessions: {
+      costPartial: '≥ {known} ({count} turno(s) sem preço)',
+      costUnknown: 'custo indisponível',
+    },
   },
   common: {
     actions: {
@@ -239,11 +243,11 @@ export const legacy_pt: LegacyCatalogSection = {
       approvals: 'Aprovações',
       automations: 'Automações',
       channels: 'Canais',
-      chat: 'Chat',
+      chat: "Conversa",
       memory: 'Memória',
       providers: 'Provedores',
       settings: 'Configurações',
-      skills: 'Skills',
+      skills: "Habilidades",
       workspace: 'Área de Trabalho',
     },
     workspace: {
@@ -1882,7 +1886,7 @@ export const legacy_pt: LegacyCatalogSection = {
       title: 'Prova',
     },
     riskBudget: {
-      autopilot: 'Autopilot',
+      autopilot: "Autopiloto",
       chipLabel: 'Orçamento de risco',
       observer: 'Observador',
       operator: 'Operador',

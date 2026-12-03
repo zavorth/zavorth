@@ -1,38 +1,34 @@
 /**
  * Cumulative translation-coverage metrics.
  *
- * Tracks the origin of every translation event per locale — curated-served,
+ * Tracks the origin of every translation event per locale — catalog-served,
  * translation-memory, validated AI, English fallback, and refusals — in two
  * buckets: catalog flows (catalog, section, string batches) and dynamic text.
  * Counters are cumulative and persist across restarts, so coverage regressions
  * stay visible over the lifetime of an installation.
  *
- * Threshold enforcement: the `evaluate` snapshots are
- * compared against configurable minimum curated+TM percentages. Curated locales
- * are expected to be served from curated catalogs (their threshold guards
- * against wiring regressions, e.g. a curated locale suddenly resolving
- * through AI); registry locales are best-effort by policy. Enforcement only
- * applies once a locale accumulated enough events, so fresh machines with no
- * data are never blocked. Dynamic text is reported but never counted against
- * thresholds: it is ephemeral best-effort by design.
+ * Threshold enforcement: the `evaluate` snapshots are compared against
+ * configurable minimum catalog+TM percentages. Every registry locale with a
+ * builtin catalog is held to the same threshold; undeclared locales are
+ * best-effort by policy. Enforcement only applies once a locale accumulated
+ * enough events, so fresh machines with no data are never blocked. Dynamic
+ * text is reported but never counted against thresholds: it is ephemeral
+ * best-effort by design.
  */
 
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { logger } from '../../logger.js';
-import {
-  CURATED_LOCALES,
-  resolveLocaleTag,
-  type SupportedLocale,
-} from './localeContracts.js';
+import { BUILTIN_CATALOGS } from '../catalogs/index.js';
+import { resolveLocaleTag, type SupportedLocale } from './localeContracts.js';
 import type { TranslationOutcomeKind } from './safety-tier-manager.js';
 
 /** Flow bucket: catalog-side flows versus ephemeral dynamic text. */
 export type CoverageBucket = 'catalog' | 'dynamic';
 
 const OUTCOME_KINDS: readonly TranslationOutcomeKind[] = [
-  'curated-served',
+  'catalog-served',
   'ai-validated',
   'tm-served',
   'invariant-served',
@@ -50,34 +46,34 @@ export interface LocaleCoverageRecord {
 export interface LocaleCoverageSnapshot {
   readonly locale: string;
   readonly declared: boolean;
-  readonly curatedLocale: boolean;
+  readonly catalogBackedLocale: boolean;
   readonly catalogEvents: number;
   readonly dynamicEvents: number;
   readonly byKind: Readonly<Record<TranslationOutcomeKind, number>>;
   readonly dynamicByKind: Readonly<Record<TranslationOutcomeKind, number>>;
-  readonly curatedPercent: number;
+  readonly catalogPercent: number;
   readonly tmPercent: number;
   readonly aiPercent: number;
   readonly invariantPercent: number;
   readonly fallbackPercent: number;
-  readonly curatedPlusTmPercent: number;
+  readonly catalogPlusTmPercent: number;
 }
 
 /** Threshold policy applied to snapshots. */
 export interface CoverageThresholds {
   /** Minimum catalog-bucket events before a locale is enforced. */
   readonly minEventsPerLocale: number;
-  readonly curatedLocales: { readonly minCuratedPlusTmPercent: number };
-  readonly registryLocales: { readonly minCuratedPlusTmPercent: number };
+  readonly catalogBackedLocales: { readonly minCatalogPlusTmPercent: number };
+  readonly undeclaredLocales: { readonly minCatalogPlusTmPercent: number };
 }
 
 /** One threshold evaluation for a locale. */
 export interface CoverageEvaluation {
   readonly locale: string;
-  readonly curatedLocale: boolean;
+  readonly catalogBackedLocale: boolean;
   readonly applies: boolean;
   readonly eventsConsidered: number;
-  readonly curatedPlusTmPercent: number;
+  readonly catalogPlusTmPercent: number;
   readonly thresholdPercent: number;
   readonly ok: boolean;
   readonly reason: string;
@@ -88,7 +84,7 @@ export interface CoverageCollectorOptions {
   readonly storagePath?: string;
 }
 
-const CURATED_LOCALE_SET: ReadonlySet<string> = new Set(CURATED_LOCALES);
+const CATALOG_BACKED_LOCALE_SET: ReadonlySet<string> = new Set(Object.keys(BUILTIN_CATALOGS));
 
 type MutableKindCounts = Record<TranslationOutcomeKind, number>;
 
@@ -133,17 +129,17 @@ export class TranslationCoverageCollector {
       snapshot[locale] = {
         locale,
         declared: canonical !== null,
-        curatedLocale: CURATED_LOCALE_SET.has(locale),
+        catalogBackedLocale: CATALOG_BACKED_LOCALE_SET.has(locale),
         catalogEvents,
         dynamicEvents,
         byKind: { ...record.catalog },
         dynamicByKind: { ...record.dynamic },
-        curatedPercent: percent(record.catalog['curated-served']),
+        catalogPercent: percent(record.catalog['catalog-served']),
         tmPercent: percent(record.catalog['tm-served']),
         aiPercent: percent(record.catalog['ai-validated']),
         invariantPercent: percent(record.catalog['invariant-served']),
         fallbackPercent: percent(record.catalog['fallback-english']),
-        curatedPlusTmPercent: percent(record.catalog['curated-served'] + record.catalog['tm-served']),
+        catalogPlusTmPercent: percent(record.catalog['catalog-served'] + record.catalog['tm-served']),
       };
     }
     return snapshot;
@@ -153,11 +149,11 @@ export class TranslationCoverageCollector {
   public evaluate(thresholds: CoverageThresholds): readonly CoverageEvaluation[] {
     const evaluations: CoverageEvaluation[] = [];
     for (const [locale, snap] of Object.entries(this.getSnapshot())) {
-      const thresholdPercent = snap.curatedLocale
-        ? thresholds.curatedLocales.minCuratedPlusTmPercent
-        : thresholds.registryLocales.minCuratedPlusTmPercent;
+      const thresholdPercent = snap.catalogBackedLocale
+        ? thresholds.catalogBackedLocales.minCatalogPlusTmPercent
+        : thresholds.undeclaredLocales.minCatalogPlusTmPercent;
       const applies = snap.catalogEvents >= thresholds.minEventsPerLocale;
-      const ok = !applies || snap.curatedPlusTmPercent >= thresholdPercent;
+      const ok = !applies || snap.catalogPlusTmPercent >= thresholdPercent;
       const reason = !applies
         ? snap.catalogEvents === 0
           ? 'no data'
@@ -167,10 +163,10 @@ export class TranslationCoverageCollector {
           : 'enforced — violation';
       evaluations.push({
         locale,
-        curatedLocale: snap.curatedLocale,
+        catalogBackedLocale: snap.catalogBackedLocale,
         applies,
         eventsConsidered: snap.catalogEvents,
-        curatedPlusTmPercent: snap.curatedPlusTmPercent,
+        catalogPlusTmPercent: snap.catalogPlusTmPercent,
         thresholdPercent,
         ok,
         reason,
@@ -209,8 +205,15 @@ export class TranslationCoverageCollector {
           const counts = buckets[bucket];
           if (counts === null || typeof counts !== 'object' || Array.isArray(counts)) continue;
           for (const [kind, value] of Object.entries(counts as Record<string, unknown>)) {
-            if ((OUTCOME_KINDS as readonly string[]).includes(kind) && typeof value === 'number' && value >= 0) {
-              record[bucket][kind as TranslationOutcomeKind] = Math.floor(value);
+            // Older installations persisted `curated-served`; keep their
+            // history when the label became capability-based.
+            const normalizedKind = kind === 'curated-served' ? 'catalog-served' : kind;
+            if (
+              (OUTCOME_KINDS as readonly string[]).includes(normalizedKind) &&
+              typeof value === 'number' &&
+              value >= 0
+            ) {
+              record[bucket][normalizedKind as TranslationOutcomeKind] += Math.floor(value);
             }
           }
         }

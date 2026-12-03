@@ -31,39 +31,44 @@ function countingBridge(calls: { count: number }, response: unknown): Translatio
 const refusingPolicy: SafetyPolicyConfig = {
   undeclaredLocalePolicy: 'refuse',
   tiers: {
-    tier1: { allowedSources: ['curated'] },
+    tier1: { allowedSources: ['catalog'] },
     tier2: { allowedSources: ['translation-memory', 'ai-validated'] },
     tier3: { allowedSources: ['ai-validated'] },
   },
 };
 
 describe('SafetyTierManager classification', () => {
-  it('classifies curated locales and their aliases as Tier 1 with AI synthesis refused', () => {
+  it('classifies catalog-backed locales and their aliases as Tier 1 with validated AI allowed', () => {
     const manager = new SafetyTierManager();
-    for (const tag of ['en', 'en-US', 'en-GB', 'pt', 'pt-BR', 'pt-PT']) {
+    for (const tag of ['en', 'en-US', 'en-GB', 'pt', 'pt-BR', 'pt-PT', 'es-MX']) {
       const policy = manager.resolveSafetyTier(tag);
       expect(policy.tier).toBe(1);
-      expect(policy.curatedLocale).toBe(true);
-      expect(policy.allowsAiSynthesis).toBe(false);
+      expect(policy.catalogBackedLocale).toBe(true);
+      expect(policy.allowsAiSynthesis).toBe(true);
       expect(policy.lowConfidence).toBe(false);
     }
   });
 
-  it('classifies registry locales without translation memory as Tier 3 best-effort', () => {
-    const manager = new SafetyTierManager();
+  it('classifies declared locales without a builtin catalog as Tier 3 best-effort', () => {
+    const manager = new SafetyTierManager({ catalogBackedLocales: new Set() });
     for (const tag of ['es', 'es-MX', 'es-AR']) {
       const policy = manager.resolveSafetyTier(tag);
       expect(policy.tier).toBe(3);
       expect(policy.declared).toBe(true);
+      expect(policy.catalogBackedLocale).toBe(false);
       expect(policy.allowsAiSynthesis).toBe(true);
       expect(policy.lowConfidence).toBe(true);
     }
   });
 
-  it('classifies registry locales with translation memory as Tier 2 when a probe reports coverage', () => {
-    const manager = new SafetyTierManager({ translationMemoryAvailable: () => true });
+  it('classifies declared locales without a catalog but with translation memory as Tier 2', () => {
+    const manager = new SafetyTierManager({
+      catalogBackedLocales: new Set(),
+      translationMemoryAvailable: () => true,
+    });
     const policy = manager.resolveSafetyTier('es');
     expect(policy.tier).toBe(2);
+    expect(policy.catalogBackedLocale).toBe(false);
     expect(policy.allowsAiSynthesis).toBe(true);
     expect(policy.lowConfidence).toBe(false);
   });
@@ -81,14 +86,14 @@ describe('SafetyTierManager classification', () => {
 
   it('tracks confidence counters per canonical locale', () => {
     const manager = new SafetyTierManager();
-    manager.recordTranslationOutcome('en-US', 'curated-served');
+    manager.recordTranslationOutcome('en-US', 'catalog-served');
     manager.recordTranslationOutcome('es', 'ai-validated');
     manager.recordTranslationOutcome('es', 'fallback-english');
     manager.recordTranslationOutcome('xx', 'refused');
     const stats = manager.getConfidenceStats();
     expect(stats.en?.tier).toBe(1);
-    expect(stats.en?.curatedServed).toBe(1);
-    expect(stats.es?.tier).toBe(3);
+    expect(stats.en?.catalogServed).toBe(1);
+    expect(stats.es?.tier).toBe(1);
     expect(stats.es?.aiValidated).toBe(1);
     expect(stats.es?.fallbackEnglish).toBe(1);
     expect(stats.xx?.refused).toBe(1);
@@ -127,7 +132,7 @@ describe('ZavorthOnDemandTranslationService safety tiers', () => {
     expect(fs.existsSync(path.join(storageDir, 'en.json'))).toBe(false);
 
     const stats = service.getTranslationConfidenceStats();
-    expect(stats.en?.curatedServed).toBe(3);
+    expect(stats.en?.catalogServed).toBe(3);
 
   });
 
@@ -152,7 +157,7 @@ describe('ZavorthOnDemandTranslationService safety tiers', () => {
     expect(calls.count).toBe(0);
   });
 
-  it('refuses AI on the strings path for product locales', async () => {
+  it('refuses AI on the strings path for the English source', async () => {
     const calls = { count: 0 };
     const service = new ZavorthOnDemandTranslationService({
       storageDir,
@@ -167,7 +172,7 @@ describe('ZavorthOnDemandTranslationService safety tiers', () => {
     expect(service.getTranslationConfidenceStats().en?.refused).toBe(1);
   });
 
-  it('still translates ephemeral dynamic text for product locales', async () => {
+  it('still translates ephemeral dynamic text for catalog-backed locales', async () => {
     const calls = { count: 0 };
     const service = new ZavorthOnDemandTranslationService({
       storageDir,
@@ -180,7 +185,7 @@ describe('ZavorthOnDemandTranslationService safety tiers', () => {
     expect(service.getTranslationConfidenceStats().pt?.aiValidated).toBe(1);
   });
 
-  it('translates registry locales through the validated AI path and records confidence', async () => {
+  it('translates undeclared locales through the validated AI path and records confidence', async () => {
     const prompts: string[] = [];
     const service = new ZavorthOnDemandTranslationService({
       storageDir,
@@ -191,23 +196,23 @@ describe('ZavorthOnDemandTranslationService safety tiers', () => {
           const source = JSON.parse(prompt.slice(prompt.indexOf('SOURCE JSON:\n') + 'SOURCE JSON:\n'.length)) as Record<string, string>;
           const translated: Record<string, string> = {};
           for (const [key, value] of Object.entries(source)) {
-            translated[key] = key === 'save' ? 'Guardar' : `es:${value}`;
+            translated[key] = key === 'save' ? 'Guardar' : `xx:${value}`;
           }
           return JSON.stringify(translated);
         },
       },
     });
 
-    const catalog = await service.getOrSynthesizeCatalog('es');
+    const catalog = await service.getOrSynthesizeCatalog('xx');
     expect(catalog.common.save).toBe('Guardar');
     expect(prompts.length).toBeGreaterThan(0);
 
     const stats = service.getTranslationConfidenceStats();
-    expect(stats.es?.tier).toBe(3);
-    expect(stats.es?.aiValidated).toBe(1);
+    expect(stats.xx?.tier).toBe(3);
+    expect(stats.xx?.aiValidated).toBe(1);
   });
 
-  it('records fallback-english when registry synthesis corrupts placeholders', async () => {
+  it('records fallback-english when undeclared synthesis corrupts placeholders', async () => {
     const calls = { count: 0 };
     const service = new ZavorthOnDemandTranslationService({
       storageDir,
@@ -218,14 +223,14 @@ describe('ZavorthOnDemandTranslationService safety tiers', () => {
       }),
     });
 
-    const catalog = await service.getOrSynthesizeCatalog('es');
+    const catalog = await service.getOrSynthesizeCatalog('xx');
     expect(catalog).toEqual(en);
     expect(calls.count).toBeGreaterThan(0);
 
     const stats = service.getTranslationConfidenceStats();
 
-    expect(stats.es?.fallbackEnglish).toBe(1);
-    expect(stats.es?.aiValidated).toBe(0);
+    expect(stats.xx?.fallbackEnglish).toBe(1);
+    expect(stats.xx?.aiValidated).toBe(0);
   });
 
   it('honors the refuse policy for undeclared locales', async () => {

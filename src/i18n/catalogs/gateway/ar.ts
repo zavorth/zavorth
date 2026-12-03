@@ -198,7 +198,9 @@ export const gateway_ar: GatewayCatalogSection = {
     "cache": "الذاكرة المؤقتة",
     "cacheShort": "المؤقتة",
     "memory": "الذاكرة",
-    "skills": "المهارات"
+    "skills": "المهارات",
+    "endpoint": "نقطة النهاية",
+    "expressive": "تعبيري"
   },
   "themesPage": {
     "title": "المواضيع",
@@ -1002,7 +1004,16 @@ export const gateway_ar: GatewayCatalogSection = {
     "auto": "توليفة تلقائية",
     "autoDesc": "مجموعة توجيه ذكية ذاتية التعافي (مُحسَّنة للأداء)",
     "lkgp": "وضع LKGP",
-    "lkgpDesc": "آخر مزود جيد معروف (مرونة يمكن التنبؤ بها)"
+    "lkgpDesc": "آخر مزود جيد معروف (مرونة يمكن التنبؤ بها)",
+    "contextRelay": "ترحيل السياق",
+    "contextRelayDesc": "يحافظ على استمرارية الجلسة مع ملخصات التسليم عند تبديل الحسابات",
+    "contextRelayHandoffThreshold": "حد التسليم",
+    "contextRelayHandoffThresholdHelp": "عندما يصل استخدام الحصة إلى هذا الحد، يقوم ZavorthGateway بتوليد ملخص تسليم منظم قبل نفاد الحساب النشط.",
+    "contextRelayMaxMessages": "الحد الأقصى لرسائل الملخص",
+    "contextRelayMaxMessagesHelp": "يحدد مقدار السجل الحديث الذي يتم ضمه في ملخص الترحيل.",
+    "contextRelaySummaryModel": "نموذج الملخص",
+    "contextRelaySummaryModelHelp": "نموذج تجاوز اختياري يُستخدم فقط لتوليد ملخص التسليم. اتركه فارغاً لإعادة استخدام نموذج المجموعة النشط.",
+    "contextRelayProviderNote": "يقوم ترحيل السياق حالياً بتوليد عمليات تسليم لتدوير حسابات Codex. قم بإقرانه بحسابات متعددة لنفس المزود للحصول على أفضل استمرارية."
   },
   "costs": {
     "title": "التكاليف",
@@ -1140,7 +1151,9 @@ export const gateway_ar: GatewayCatalogSection = {
     "a2aQuickStartStep2": "إرسال طلبات JSON - RPC إلى@@ PH0 @@ باستخدام @@PH1 @@ أو `message/stream`.",
     "a2aQuickStartStep3": "تتبع المهام والتحكم فيها باستخدام `tasks/get` و `tasks/cancel`.",
     "completionsLegacy": "الإكمالات (القديمة)",
-    "completionsLegacyDesc": "عمليات إكمال نص OpenAI القديمة - تقبل كلاً من تنسيق سلسلة الرسائل ومصفوفة الرسائل"
+    "completionsLegacyDesc": "عمليات إكمال نص OpenAI القديمة - تقبل كلاً من تنسيق سلسلة الرسائل ومصفوفة الرسائل",
+    "musicGeneration": "توليد الموسيقى",
+    "musicDesc": "توليد الموسيقى والمسارات الصوتية عبر ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "وكيل نقطة النهاية",
@@ -1742,7 +1755,16 @@ export const gateway_ar: GatewayCatalogSection = {
     "close": "إغلاق",
     "statusDeactivated": "معطّل (يدويًا)",
     "statusBanned": "محظور / انتهاك بيئة الاختبار (Sandbox)",
-    "statusCreditsExhausted": "رصيد غير كافٍ / استنفاد الحصة"
+    "statusCreditsExhausted": "رصيد غير كافٍ / استنفاد الحصة",
+    "repairEnv": "إصلاح البيئة",
+    "repairEnvWorking": "جاري الإصلاح...",
+    "repairEnvHint": "استعادة قيم OAuth الافتراضية المفقودة في ملف .env دون الكتابة فوق القيم الموجودة.",
+    "repairEnvSuccess": "تمت استعادة قيم OAuth الافتراضية",
+    "repairEnvFailed": "فشل إصلاح ملف .env",
+    "selectAllModels": "تحديد الكل",
+    "deselectAllModels": "إلغاء تحديد الكل",
+    "modelsActiveCount": "{active}/{total} نشط",
+    "noModelsMatch": "لا توجد نماذج تطابق \"{filter}\""
   },
   "settings": {
     "title": "الإعدادات",
@@ -2236,7 +2258,13 @@ export const gateway_ar: GatewayCatalogSection = {
     "lkgpDesc": "آخر مزود جيد معروف (مرونة يمكن التنبؤ بها)",
     "maintenance": "الصيانة",
     "purgeExpiredLogs": "تطهير السجلات منتهية الصلاحية",
-    "purgeLogsFailed": "فشل في تطهير السجلات"
+    "purgeLogsFailed": "فشل في تطهير السجلات",
+    "contextRelay": "ترحيل السياق",
+    "contextRelayDesc": "توجيه بنمط الأولوية مع عمليات تسليم سياق تلقائية عند حدوث تدوير للحسابات",
+    "contextRelayHandoffThreshold": "حد التسليم",
+    "contextRelayMaxMessages": "الحد الأقصى لرسائل الملخص",
+    "contextRelaySummaryModel": "نموذج الملخص",
+    "contextRelayProviderNote": "يقوم ترحيل السياق حالياً بتوليد عمليات تسليم لحسابات Codex ويستخدم هذه القيم كإعدادات افتراضية عامة للمجموعات الجديدة أو غير المُكوّنة."
   },
   "translator": {
     "title": "مترجم",
@@ -2662,7 +2690,11 @@ export const gateway_ar: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "في انتظار ترخيص OpenAI...",
     "waitingForZavorthBridgeAuthorization": "في انتظار ترخيص ZavorthBridge...",
     "waitingForQoderAuthorization": "في انتظار ترخيص Qoder...",
-    "exchangingCodeForTokens": "استبدال الكود بالرموز..."
+    "exchangingCodeForTokens": "استبدال الكود بالرموز...",
+    "nodeIncompatibleTitle": "إصدار Node.js غير متوافق",
+    "nodeIncompatibleDesc": "أنت تقوم بتشغيل Node.js {version}، وهو غير متوافق مع Zavorth. تتطلب وحدة SQLite الأصلية (better-sqlite3) استخدام Node.js 18-22 LTS.",
+    "nodeIncompatibleFixLabel": "إصلاح: تثبيت Node.js 22 LTS",
+    "nodeIncompatibleHint": "يتطلب Zavorth إصدار Node.js >=18 و <24. يُوصى باستخدام Node 22 LTS للاستقرار."
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3154,16 +3186,63 @@ export const gateway_ar: GatewayCatalogSection = {
     "networkAccess": "الوصول إلى الشبكة",
     "networkAccessDesc": "السماح بطلبات الشبكة الصادرة"
   },
-  "app": {
-    "title": "سطح المكتب Zavorth"
-  },
-  "connections": {
-    "apiKeyPrompt": "للاتصال **{target}**، قم بتوفير {label} الخاص بك:\n`/ الاتصال {id} <your_key>`",
-    "noActiveConnections": "لم يتم العثور على اتصالات نشطة.\n\n• توصيل التكامل: `/connect <target>`\n• عرض الكتالوج المتاح: `/كتالوج الاتصالات`",
-    "usageConnect": "**استخدام أمر الاتصال:**\n`/ توصيل <target> [بيانات الاعتماد]`\n\n**أمثلة:**\n• `/الاتصال جيثب`\n• `/شريط الاتصال sk_live_...`\n• `/ربط سبج /المسار/إلى/قبو`\n\nاستخدم \"/ كتالوج الاتصالات\" لعرض كافة الأهداف المتاحة.",
-    "usageDisconnect": "الاستخدام: `/ قطع اتصال <target>`\nمثال: `/قطع الشريط`",
-    "reconnectHint": "• لإعادة الاتصال أو ترقية بيانات الاعتماد: `/connect {target} <new_credentials>`",
-    "catalogConnectHint": "لتوصيل أي هدف، اكتب: `/connect <target>`",
-    "disconnectServiceHint": "• قطع الخدمة: `/ قطع اتصال <target>`"
+  "studio": {
+    "title": "مساحة عمل اللوحة التفاعلية",
+    "designMode": {
+      "draft": "مسودة",
+      "review": "المراجعة",
+      "publish": "نشر"
+    },
+    "tabs": {
+      "editor": "محرر الكود",
+      "markdown": "ماركداون مباشر",
+      "diff": "عارض الفروق",
+      "nodemap": "خريطة العقد ثنائية الأبعاد",
+      "artifacts": "المصنوعات",
+      "logs": "السجلات",
+      "variants": "المتغيرات (3 متجاورة)",
+      "tokens": "رموز التصميم",
+      "inspector": "المفتش",
+      "critique": "نقد واجهة المستخدم وإمكانية الوصول"
+    },
+    "viewModes": {
+      "split": "عرض مقسم",
+      "full": "ملء الشاشة",
+      "variants3up": "3 متغيرات متجاورة",
+      "collapsed": "مطوي"
+    },
+    "variants": {
+      "selectActive": "تحديد كنشط",
+      "active": "نشط",
+      "round": "جولة",
+      "tokens": "الرموز",
+      "cost": "التكلفة"
+    },
+    "tokens": {
+      "title": "رموز نظام التصميم",
+      "copyCss": "نسخ متغیرات CSS",
+      "colors": "الألوان",
+      "typography": "الطباعة والخطوط",
+      "spacing": "مقياس المسافات",
+      "radii": "أنصاف أقطار الحدود",
+      "shadows": "ظلال الارتفاع"
+    },
+    "inspector": {
+      "title": "مفتش عناصر DOM",
+      "activeElement": "العنصر النشط",
+      "selector": "محدد العناصر",
+      "stableId": "مرساة ثابتة",
+      "geometry": "الهندسة",
+      "directEdit": "لا تُستهلك أي رموز LLM في التنسيق اليدوي"
+    },
+    "critique": {
+      "title": "نقد واجهة المستخدم وإدارة الجودة",
+      "score": "درجة إمكانية الوصول",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "إصلاح تلقائي لإمكانية الوصول A11y (0 رموز)",
+      "autoFixSuccess": "تم تطبيق إصلاحات رياضية حتمية دون استخدام رموز LLM",
+      "issues": "المشكلات المكتشفة",
+      "checklist": "قائمة التحقق من إمكانية الوصول"
+    }
   }
 };

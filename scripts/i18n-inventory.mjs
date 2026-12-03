@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
  *   declarer, so any other declarer with locales is drift. New source specs
  *   default to this classification.
  * - canonical / canonical-owned: text owned by the canonical catalog
- *   (curated or generated) â€” reported, never counted as an inventory.
+ *   (authored or generated) â€” reported, never counted as an inventory.
  * - surface-bundle: a documented surface-local offline bundle whose language
  *   LIST is imported from the registry (desktop bundled translations) â€”
  *   reported, excluded from the inventory counter.

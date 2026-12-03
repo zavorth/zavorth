@@ -2,8 +2,8 @@
   "enforcement": {
     "minEventsPerLocale": 50,
     "thresholds": {
-      "curatedLocales": { "minCuratedPlusTmPercent": 80 },
-      "registryLocales": { "minCuratedPlusTmPercent": 0 }
+      "catalogBackedLocales": { "minCatalogPlusTmPercent": 80 },
+      "undeclaredLocales": { "minCatalogPlusTmPercent": 0 }
     }
   }
 }

@@ -57,10 +57,7 @@ const projectRoot = path.resolve(__dirname, '..');
 const CATALOGUE_PATH = path.join(projectRoot, 'packages/zavorth-ui/src/i18n/catalog.ts');
 const DICTIONARIES_DIR = path.join(projectRoot, 'packages/zavorth-ui/src/i18n/dictionaries');
 
-/** Locales whose text is curated by hand; machine text never enters them. */
-const CURATED_LOCALES = new Set(['en']);
-
-/** Locales that carry no catalogue of their own. */
+/** Locales that carry the authorial source text; machine text never enters them. */
 const SOURCE_LOCALES = new Set(['en']);
 
 /** How many entries one request carries. */
@@ -486,7 +483,7 @@ function stripWrappingQuotes(text: string): string {
  * A locale that was filled before the rule existed carries a translated name;
  * the rule is an invariant of the catalogue, so every run restores it. The
  * value copied here is the source's own text — no machine translation is
- * involved, which is why this runs even for a curated locale.
+ * involved, which is why this runs for every locale with a builtin catalog.
  *
  * The description of a palette is prose, and it is repaired under one rule:
  * it names the palette exactly when the source names it, and then it spells
@@ -649,7 +646,7 @@ async function fillLocale(
     };
   }
 
-  if (CURATED_LOCALES.has(locale)) {
+  if (SOURCE_LOCALES.has(locale)) {
     return {
       locale,
       before: existing.size,
@@ -657,7 +654,7 @@ async function fillLocale(
       added: 0,
       stillMissing: missing.size,
       refused: true,
-      error: 'the locale is curated by hand; machine text never enters it',
+      error: 'the locale is the authorial source; machine text never enters it',
     };
   }
 

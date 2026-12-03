@@ -198,7 +198,9 @@ export const gateway_hi: GatewayCatalogSection = {
     "cache": "कैश",
     "cacheShort": "कैश",
     "memory": "स्मृति",
-    "skills": "कौशल"
+    "skills": "कौशल",
+    "endpoint": "एंडपॉइंट",
+    "expressive": "अभिव्यक्तिपूर्ण"
   },
   "themesPage": {
     "title": "थीम",
@@ -1002,7 +1004,16 @@ export const gateway_hi: GatewayCatalogSection = {
     "auto": "ऑटो कॉम्बो",
     "autoDesc": "सेल्फ-हीलिंग स्मार्ट रूटिंग पूल (प्रदर्शन अनुकूलित)",
     "lkgp": "एलकेजीपी मोड",
-    "lkgpDesc": "अंतिम ज्ञात अच्छा प्रदाता (अनुमानित लचीलापन)"
+    "lkgpDesc": "अंतिम ज्ञात अच्छा प्रदाता (अनुमानित लचीलापन)",
+    "contextRelay": "कॉन्टेक्स्ट रिले",
+    "contextRelayDesc": "खाता बदलने पर हैंडऑफ़ सारांश के साथ सत्र निरंतरता बनाए रखता है",
+    "contextRelayHandoffThreshold": "हैंडऑफ़ थ्रेशोल्ड",
+    "contextRelayHandoffThresholdHelp": "जब कोटा उपयोग इस थ्रेशोल्ड तक पहुँच जाता है, तो सक्रिय खाता समाप्त होने से पहले ZavorthGateway एक संरचित हैंडऑफ़ सारांश उत्पन्न करता है।",
+    "contextRelayMaxMessages": "सारांश के लिए अधिकतम संदेश",
+    "contextRelayMaxMessagesHelp": "सीमित करता है कि रिले सारांश में कितना हालिया इतिहास संक्षिप्त किया जाता है।",
+    "contextRelaySummaryModel": "सारांश मॉडल",
+    "contextRelaySummaryModelHelp": "केवल हैंडऑफ़ सारांश उत्पन्न करने के लिए उपयोग किया जाने वाला वैकल्पिक ओवरराइड मॉडल। सक्रिय कॉम्बो मॉडल का पुन: उपयोग करने के लिए इसे खाली छोड़ें।",
+    "contextRelayProviderNote": "कॉन्टेक्स्ट रिले वर्तमान में Codex खाता घुमाव (रोटेशन) के लिए हैंडऑफ़ उत्पन्न करता है। सर्वोत्तम निरंतरता के लिए इसे एक ही प्रदाता के एकाधिक खातों के साथ पेयर करें।"
   },
   "costs": {
     "title": "लागत",
@@ -1140,7 +1151,9 @@ export const gateway_hi: GatewayCatalogSection = {
     "a2aQuickStartStep2": "`message/send` या `message/stream` का उपयोग करके JSON-RPC अनुरोधों को `POST /a2a` पर भेजें।",
     "a2aQuickStartStep3": "`कार्य/प्राप्त करें` और `कार्य/रद्द करें` का उपयोग करके कार्यों को ट्रैक और नियंत्रित करें।",
     "completionsLegacy": "पूर्णताएँ (विरासत)",
-    "completionsLegacyDesc": "लीगेसी ओपनएआई टेक्स्ट पूर्णताएँ - शीघ्र स्ट्रिंग और संदेश सरणी प्रारूप दोनों को स्वीकार करती हैं"
+    "completionsLegacyDesc": "लीगेसी ओपनएआई टेक्स्ट पूर्णताएँ - शीघ्र स्ट्रिंग और संदेश सरणी प्रारूप दोनों को स्वीकार करती हैं",
+    "musicGeneration": "संगीत निर्माण",
+    "musicDesc": "ComfyUI (Stable Audio, MusicGen) के माध्यम से संगीत और ऑडियो ट्रैक जनरेट करें"
   },
   "endpoints": {
     "tabProxy": "समापन बिंदु प्रॉक्सी",
@@ -1742,7 +1755,16 @@ export const gateway_hi: GatewayCatalogSection = {
     "close": "बंद करें",
     "statusDeactivated": "निष्क्रिय (मैन्युअल)",
     "statusBanned": "प्रतिबंधित/सैंडबॉक्स उल्लंघन",
-    "statusCreditsExhausted": "अपर्याप्त शेष/कोटा समाप्त"
+    "statusCreditsExhausted": "अपर्याप्त शेष/कोटा समाप्त",
+    "repairEnv": "पर्यावरण (env) मरम्मत करें",
+    "repairEnvWorking": "मरम्मत हो रही है...",
+    "repairEnvHint": "मौजूदा मानों को ओवरराइट किए बिना .env में गायब OAuth डिफ़ॉल्ट पुनर्स्थापित करें।",
+    "repairEnvSuccess": "OAuth डिफ़ॉल्ट पुनर्स्थापित हो गए",
+    "repairEnvFailed": ".env की मरम्मत करने में विफल",
+    "selectAllModels": "सभी चुनें",
+    "deselectAllModels": "सभी का चयन रद्द करें",
+    "modelsActiveCount": "{active}/{total} सक्रिय",
+    "noModelsMatch": "\"{filter}\" से कोई मॉडल मेल नहीं खाता"
   },
   "settings": {
     "title": "सेटिंग्स",
@@ -2236,7 +2258,13 @@ export const gateway_hi: GatewayCatalogSection = {
     "lkgpDesc": "अंतिम ज्ञात अच्छा प्रदाता (अनुमानित लचीलापन)",
     "maintenance": "रखरखाव",
     "purgeExpiredLogs": "समाप्त हो चुके लॉग्स को शुद्ध करें",
-    "purgeLogsFailed": "लॉग शुद्ध करने में विफल"
+    "purgeLogsFailed": "लॉग शुद्ध करने में विफल",
+    "contextRelay": "कॉन्टेक्स्ट रिले",
+    "contextRelayDesc": "खाता घुमाव होने पर स्वचालित कॉन्टेक्स्ट हैंडऑफ़ के साथ प्राथमिकता-शैली रूटिंग",
+    "contextRelayHandoffThreshold": "हैंडऑफ़ थ्रेशोल्ड",
+    "contextRelayMaxMessages": "सारांश के लिए अधिकतम संदेश",
+    "contextRelaySummaryModel": "सारांश मॉडल",
+    "contextRelayProviderNote": "कॉन्टेक्स्ट रिले वर्तमान में Codex खातों के लिए हैंडऑफ़ उत्पन्न करता है और नए या अनफ़िगर किए गए कॉम्बो के लिए इन मानों को वैश्विक डिफ़ॉल्ट के रूप में उपयोग करता है।"
   },
   "translator": {
     "title": "अनुवादक",
@@ -2662,7 +2690,11 @@ export const gateway_hi: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "OpenAI प्राधिकरण की प्रतीक्षा की जा रही है...",
     "waitingForZavorthBridgeAuthorization": "ZavorthBridge प्राधिकरण की प्रतीक्षा की जा रही है...",
     "waitingForQoderAuthorization": "Qoder प्राधिकरण की प्रतीक्षा की जा रही है...",
-    "exchangingCodeForTokens": "टोकन के लिए कोड का आदान-प्रदान..."
+    "exchangingCodeForTokens": "टोकन के लिए कोड का आदान-प्रदान...",
+    "nodeIncompatibleTitle": "असंगत Node.js संस्करण",
+    "nodeIncompatibleDesc": "आप Node.js {version} चला रहे हैं, जो Zavorth के साथ संगत नहीं है। मूल SQLite मॉड्यूल (better-sqlite3) के लिए Node.js 18-22 LTS की आवश्यकता है।",
+    "nodeIncompatibleFixLabel": "ठीक करें: Node.js 22 LTS इंस्टॉल करें",
+    "nodeIncompatibleHint": "Zavorth के लिए Node.js >=18 और <24 आवश्यक है। स्थिरता के लिए Node 22 LTS की अनुशंसा की जाती है।"
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3153,5 +3185,64 @@ export const gateway_hi: GatewayCatalogSection = {
     "timeoutDesc": "प्रतिक्रिया के लिए अधिकतम प्रतीक्षा समय",
     "networkAccess": "नेटवर्क एक्सेस",
     "networkAccessDesc": "आउटबाउंड नेटवर्क अनुरोधों की अनुमति दें"
+  },
+  "studio": {
+    "title": "इंटरैक्टिव कैनवास वर्कस्पेस",
+    "designMode": {
+      "draft": "ड्राफ्ट",
+      "review": "समीक्षा",
+      "publish": "प्रकाशित करें"
+    },
+    "tabs": {
+      "editor": "कोड एडिटर",
+      "markdown": "लाइव मार्कडाउन",
+      "diff": "डिफ व्यूअर",
+      "nodemap": "2D नोड मैप",
+      "artifacts": "आर्टिफैक्ट्स",
+      "logs": "लॉग",
+      "variants": "वेरिएंट्स (3-अप)",
+      "tokens": "डिजाइन टोकन्स",
+      "inspector": "इंस्पेक्टर",
+      "critique": "UI समीक्षा और A11y"
+    },
+    "viewModes": {
+      "split": "स्प्लिट व्यू",
+      "full": "फुल स्क्रीन",
+      "variants3up": "3-अप वेरिएंट्स",
+      "collapsed": "कोलैप्सड"
+    },
+    "variants": {
+      "selectActive": "सक्रिय के रूप में चुनें",
+      "active": "सक्रिय",
+      "round": "राउंड",
+      "tokens": "टोकन्स",
+      "cost": "लागत"
+    },
+    "tokens": {
+      "title": "डिजाइन सिस्टम टोकन्स",
+      "copyCss": "CSS वेरिएबल्स कॉपी करें",
+      "colors": "रंग",
+      "typography": "टाइपोग्राफी",
+      "spacing": "स्पेसिंग स्केल",
+      "radii": "बॉर्डर रेडिआई",
+      "shadows": "एलिवेशन शैडोज़"
+    },
+    "inspector": {
+      "title": "DOM एलिमेंट इंस्पेक्टर",
+      "activeElement": "सक्रिय एलिमेंट",
+      "selector": "सेलेक्टर्स",
+      "stableId": "स्थिर एंकर",
+      "geometry": "ज्यामिति",
+      "directEdit": "मैनुअल स्टाइलिंग के लिए शून्य LLM टोकन का उपयोग किया गया"
+    },
+    "critique": {
+      "title": "यूआई समीक्षा और गुणवत्ता शासन",
+      "score": "A11y स्कोर",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "ऑटो-फ़िक्स A11y (0 टोकन)",
+      "autoFixSuccess": "LLM टोकन के बिना नियतात्मक गणितीय सुधार लागू किए गए",
+      "issues": "पता लगाई गई समस्याएँ",
+      "checklist": "एक्सेसिबिलिटी चेकलिस्ट"
+    }
   }
 };

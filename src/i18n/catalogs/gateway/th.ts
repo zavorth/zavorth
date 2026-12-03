@@ -198,7 +198,9 @@ export const gateway_th: GatewayCatalogSection = {
     "cache": "แคช",
     "cacheShort": "แคช",
     "memory": "หน่วยความจำ",
-    "skills": "ทักษะ"
+    "skills": "ทักษะ",
+    "endpoint": "จุดสิ้นสุด",
+    "expressive": "แบบแสดงออก"
   },
   "themesPage": {
     "title": "ธีมส์",
@@ -1002,7 +1004,16 @@ export const gateway_th: GatewayCatalogSection = {
     "auto": "คอมโบอัตโนมัติ",
     "autoDesc": "พูลการกำหนดเส้นทางอัจฉริยะที่รักษาตัวเองได้ (ปรับประสิทธิภาพให้เหมาะสม)",
     "lkgp": "โหมด LKGP",
-    "lkgpDesc": "ผู้ให้บริการที่ดีคนสุดท้าย (ความยืดหยุ่นที่คาดการณ์ได้)"
+    "lkgpDesc": "ผู้ให้บริการที่ดีคนสุดท้าย (ความยืดหยุ่นที่คาดการณ์ได้)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "รักษาความต่อเนื่องของเซสชันด้วยสรุปการส่งต่อเมื่อมีการสลับบัญชี",
+    "contextRelayHandoffThreshold": "เกณฑ์การส่งต่อ",
+    "contextRelayHandoffThresholdHelp": "เมื่อการใช้งานโควต้าถึงเกณฑ์นี้ ZavorthGateway จะสร้างสรุปการส่งต่อที่มีโครงสร้างก่อนที่บัญชีที่ใช้งานอยู่จะหมดลง",
+    "contextRelayMaxMessages": "จำนวนข้อความสูงสุดสำหรับสรุป",
+    "contextRelayMaxMessagesHelp": "จำกัดปริมาณประวัติล่าสุดที่จะนำมาย่อลงในสรุปการส่งต่อ",
+    "contextRelaySummaryModel": "โมเดลการสรุป",
+    "contextRelaySummaryModelHelp": "โมเดลสำรองเสริมที่ใช้เฉพาะสำหรับการสร้างสรุปการส่งต่อเท่านั้น เว้นว่างไว้เพื่อใช้โมเดลคอมโบที่ใช้งานอยู่ซ้ำ",
+    "contextRelayProviderNote": "ปัจจุบัน Context Relay สร้างการส่งต่อสำหรับการสลับบัญชี Codex จับคู่กับหลายบัญชีของผู้ให้บริการรายเดียวกันเพื่อให้มีความต่อเนื่องที่ดีที่สุด"
   },
   "costs": {
     "title": "ค่าใช้จ่าย",
@@ -1140,7 +1151,9 @@ export const gateway_th: GatewayCatalogSection = {
     "a2aQuickStartStep2": "ส่งคำขอ JSON-RPC ไปที่ `POST /a2a` โดยใช้ `ข้อความ/ส่ง` หรือ `ข้อความ/สตรีม`",
     "a2aQuickStartStep3": "ติดตามและควบคุมงานโดยใช้ `tasks/get` และ `tasks/cancel`.",
     "completionsLegacy": "ความสำเร็จ (เดิม)",
-    "completionsLegacyDesc": "การเติมข้อความ OpenAI แบบดั้งเดิม — ยอมรับทั้งสตริงข้อความแจ้งและรูปแบบอาร์เรย์ข้อความ"
+    "completionsLegacyDesc": "การเติมข้อความ OpenAI แบบดั้งเดิม — ยอมรับทั้งสตริงข้อความแจ้งและรูปแบบอาร์เรย์ข้อความ",
+    "musicGeneration": "การสร้างเพลง",
+    "musicDesc": "สร้างเพลงและแทร็กเสียงผ่าน ComfyUI (Stable Audio, MusicGen)"
   },
   "endpoints": {
     "tabProxy": "พร็อกซีปลายทาง",
@@ -1742,7 +1755,16 @@ export const gateway_th: GatewayCatalogSection = {
     "close": "ปิด",
     "statusDeactivated": "ปิดการใช้งาน (ด้วยตนเอง)",
     "statusBanned": "ถูกแบน / การละเมิด Sandbox",
-    "statusCreditsExhausted": "ยอดคงเหลือไม่เพียงพอ / โควต้าหมด"
+    "statusCreditsExhausted": "ยอดคงเหลือไม่เพียงพอ / โควต้าหมด",
+    "repairEnv": "ซ่อมแซมสภาพแวดล้อม",
+    "repairEnvWorking": "กำลังซ่อมแซม...",
+    "repairEnvHint": "คืนค่าเริ่มต้น OAuth ที่ขาดหายไปลงใน .env โดยไม่เขียนทับค่าที่มีอยู่เดิม",
+    "repairEnvSuccess": "คืนค่าเริ่มต้น OAuth เรียบร้อยแล้ว",
+    "repairEnvFailed": "ไม่สามารถซ่อมแซม .env ได้",
+    "selectAllModels": "เลือกทั้งหมด",
+    "deselectAllModels": "ยกเลิกการเลือกทั้งหมด",
+    "modelsActiveCount": "ใช้งานอยู่ {active}/{total}",
+    "noModelsMatch": "ไม่มีโมเดลที่ตรงกับ \"{filter}\""
   },
   "settings": {
     "title": "การตั้งค่า",
@@ -2236,7 +2258,13 @@ export const gateway_th: GatewayCatalogSection = {
     "lkgpDesc": "ผู้ให้บริการที่ดีคนสุดท้าย (ความยืดหยุ่นที่คาดการณ์ได้)",
     "maintenance": "การบำรุงรักษา",
     "purgeExpiredLogs": "ล้างบันทึกที่หมดอายุ",
-    "purgeLogsFailed": "ไม่สามารถล้างบันทึก"
+    "purgeLogsFailed": "ไม่สามารถล้างบันทึก",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "การกำหนดเส้นทางแบบลำดับความพร้อมพร้อมการส่งต่อบริบทอัตโนมัติเมื่อเกิดการสลับบัญชี",
+    "contextRelayHandoffThreshold": "เกณฑ์การส่งต่อ",
+    "contextRelayMaxMessages": "จำนวนข้อความสูงสุดสำหรับสรุป",
+    "contextRelaySummaryModel": "โมเดลการสรุป",
+    "contextRelayProviderNote": "ปัจจุบัน Context Relay สร้างการส่งต่อสำหรับบัญชี Codex และใช้ค่าเหล่านี้เป็นค่าเริ่มต้นส่วนกลางสำหรับคอมโบใหม่หรือคอมโบที่ยังไม่ได้กำหนดค่า"
   },
   "translator": {
     "title": "นักแปล",
@@ -2662,7 +2690,11 @@ export const gateway_th: GatewayCatalogSection = {
     "waitingForOpenAIAuthorization": "กำลังรอการอนุญาต OpenAI...",
     "waitingForZavorthBridgeAuthorization": "กำลังรอการอนุญาต ZavorthBridge...",
     "waitingForQoderAuthorization": "กำลังรอการอนุญาตจาก Qoder...",
-    "exchangingCodeForTokens": "การเปลี่ยนรหัสเป็นโทเค็น..."
+    "exchangingCodeForTokens": "การเปลี่ยนรหัสเป็นโทเค็น...",
+    "nodeIncompatibleTitle": "เวอร์ชัน Node.js ไม่เข้ากัน",
+    "nodeIncompatibleDesc": "คุณกำลังเรียกใช้ Node.js {version} ซึ่งไม่เข้ากันกับ Zavorth โมดูล SQLite แบบเนทีฟ (better-sqlite3) ต้องการ Node.js 18-22 LTS",
+    "nodeIncompatibleFixLabel": "วิธีแก้: ติดตั้ง Node.js 22 LTS",
+    "nodeIncompatibleHint": "Zavorth ต้องใช้ Node.js >=18 และ <24 ขอแนะนำ Node 22 LTS เพื่อความเสถียร"
   },
   "landing": {
     "brandName": "Zavorth",
@@ -3153,5 +3185,64 @@ export const gateway_th: GatewayCatalogSection = {
     "timeoutDesc": "เวลารอสูงสุดสำหรับการตอบกลับ",
     "networkAccess": "การเข้าถึงเครือข่าย",
     "networkAccessDesc": "อนุญาตคำขอเครือข่ายขาออก"
+  },
+  "studio": {
+    "title": "พื้นที่ทำงานแคนวาสแบบอินเทอร์แอกทีฟ",
+    "designMode": {
+      "draft": "ฉบับร่าง",
+      "review": "ตรวจสอบ",
+      "publish": "เผยแพร่"
+    },
+    "tabs": {
+      "editor": "โปรแกรมแก้ไขโค้ด",
+      "markdown": "มาร์กดาวน์สด",
+      "diff": "เครื่องมือดูความแตกต่าง",
+      "nodemap": "แผนที่โหนด 2D",
+      "artifacts": "อาร์ทิแฟกต์",
+      "logs": "บันทึกเหตุการณ์",
+      "variants": "ตัวเลือก (3 คอลัมน์)",
+      "tokens": "โทเค็นการออกแบบ",
+      "inspector": "ตัวตรวจสอบ",
+      "critique": "การวิจารณ์ UI และ A11y"
+    },
+    "viewModes": {
+      "split": "มุมมองแบ่งหน้าจอ",
+      "full": "เต็มหน้าจอ",
+      "variants3up": "ตัวเลือกแบบ 3 คอลัมน์",
+      "collapsed": "ยุบแล้ว"
+    },
+    "variants": {
+      "selectActive": "เลือกเป็นค่าใช้งาน",
+      "active": "ใช้งานอยู่",
+      "round": "รอบ",
+      "tokens": "โทเค็น",
+      "cost": "ต้นทุน"
+    },
+    "tokens": {
+      "title": "โทเค็นระบบการออกแบบ",
+      "copyCss": "คัดลอกตัวแปร CSS",
+      "colors": "สี",
+      "typography": "แบบตัวอักษร",
+      "spacing": "มาตราส่วนระยะห่าง",
+      "radii": "รัศมีขอบ",
+      "shadows": "เงายกระดับ"
+    },
+    "inspector": {
+      "title": "DOM ตัวตรวจสอบองค์ประกอบ",
+      "activeElement": "องค์ประกอบที่ใช้งานอยู่",
+      "selector": "ตัวเลือก",
+      "stableId": "จุดยึดที่เสถียร",
+      "geometry": "เรขาคณิต",
+      "directEdit": "ไม่มีการใช้โทเค็น LLM สำหรับการจัดสไตล์ด้วยตนเอง"
+    },
+    "critique": {
+      "title": "การวิจารณ์ UI และการควบคุมคุณภาพ",
+      "score": "คะแนน A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "แก้ไข A11y อัตโนมัติ (0 โทเค็น)",
+      "autoFixSuccess": "การซ่อมแซมเชิงคณิตศาสตร์แบบกำหนดได้ถูกนำไปใช้โดยไม่มีโทเค็น LLM",
+      "issues": "ปัญหาที่ตรวจพบ",
+      "checklist": "รายการตรวจสอบการเข้าถึง"
+    }
   }
 };

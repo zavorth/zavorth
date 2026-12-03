@@ -139,7 +139,7 @@ export function allZavorthFailureKinds(): ZavorthFailureKind[] {
  *
  * No raw `error.message` reaches the user-facing fields — the message is
  * only a classification signal of last resort; copy comes from the
- * curated catalog (LEI ZERO: the classifier redacts before capping).
+ * catalog (LEI ZERO: the classifier redacts before capping).
  */
 export function buildZavorthFailureExplanation(
   input: ZavorthFailureExplanationInput = {},
