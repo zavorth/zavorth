@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T14:51:13.882Z",
+  "updatedAt": "2026-12-03T06:11:39.961Z",
   "snapshot": {
     "controls": [
       {
@@ -235,7 +235,7 @@
     "ciWorkflow": {
       "id": "security-workflow",
       "relativePath": ".github/workflows/security.yml",
-      "sha256": "829d42b1b0bdde02f60ff15973fb28c93ed06aa1025174671e95993182dd12cd",
+      "sha256": "ef0e72c503569d3e0a983e3cfb575f29420ccaa2b9c0f7af482594e04d704c5f",
       "present": true
     }
   }
