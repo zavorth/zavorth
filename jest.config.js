@@ -18,8 +18,12 @@ module.exports = {
     '/tests/apps/zavorth-desktop/(DesktopP0Onboarding|DesktopP1MascotIdentityStudio|DesktopP1SettingsCommandCenter|DesktopP2VisualInteractionContract|DesktopP4ShellPremium|DesktopP5DevCapabilities|DesktopP6InstallUpdateTrust|DesktopP7Differentials|MascotPetContract|DesktopReferenceShellArchitecture|DesktopTerminalDeferred|DesktopTerminalDockContract|DesktopSettingsVisualPolishContract|DesktopVisualChromeContract|DesktopWorkspaceViewOperationalWiring|DesktopReadOnlyFileExplorer|WindowManager)\\.test\\.ts$',
   ],
   moduleNameMapper: {
-    // Test helpers - handle relative imports from tests/gateway to tests/helpers
-    '^\\.\\./helpers/(.*)\\.js$': '<rootDir>/tests/helpers/$1.ts',
+    // Test helpers - handle relative imports from tests/gateway to tests/helpers.
+    // Explicit names only: a broad ../helpers/* pattern also rewrites the
+    // internal relative imports of dependencies such as jsdom.
+    '^\\.\\./helpers/testLogRepoUtils\\.js$': '<rootDir>/tests/helpers/testLogRepoUtils.ts',
+    '^\\.\\./helpers/dashboardWebTestUtils\\.js$': '<rootDir>/tests/helpers/dashboardWebTestUtils.ts',
+    '^\\.\\./helpers/zavorthControlWebTestUtils\\.js$': '<rootDir>/tests/helpers/zavorthControlWebTestUtils.ts',
     '^tests/helpers/(.*)\\.js$': '<rootDir>/tests/helpers/$1.ts',
     '^tests/helpers/(.*)$': '<rootDir>/tests/helpers/$1.ts',
     // Test helpers from tests/ folder - explicit file mappings (single dot = same dir)
