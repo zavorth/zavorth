@@ -75,6 +75,9 @@ jobs:
           npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
             || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
       - name: Security tests
         run: npm run test:ci:security --silent
 

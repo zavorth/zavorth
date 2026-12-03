@@ -12,6 +12,7 @@
  */
 
 import Database from 'better-sqlite3';
+import fs from 'node:fs';
 import path from 'node:path';
 
 import type { EgressEvidence } from './EgressPolicy.js';
@@ -78,7 +79,14 @@ export class SentinelViolationLedger {
   private readonly db: Database.Database;
 
   private constructor(options?: SentinelLedgerOptions) {
-    this.db = new Database(options?.dbPath ?? DEFAULT_DB_PATH);
+    const dbPath = options?.dbPath ?? DEFAULT_DB_PATH;
+    // A fresh checkout has no data/runtime directory. The ledger is the first
+    // writer in that case, so it owns creating its own parent directory
+    // instead of depending on another component having booted before it.
+    if (dbPath !== ':memory:') {
+      fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    }
+    this.db = new Database(dbPath);
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS sentinel_ledger (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
