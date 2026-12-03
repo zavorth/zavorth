@@ -497,7 +497,7 @@ export interface UnifiedOnboardingMissionTemplateItem {
 
 export interface UnifiedOnboardingLocaleRegistrySummary {
   supported: SupportedLocale[];
-  curated: SupportedLocale[];
+  catalogBacked: SupportedLocale[];
   rtl: SupportedLocale[];
   endonyms: Record<string, string>;
 }

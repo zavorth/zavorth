@@ -22,8 +22,7 @@ export {
 export const SUPPORTED_LOCALES = ZAVORTH_LOCALES;
 export type SupportedLocale = ZavorthLocale;
 
-export const CURATED_LOCALES: readonly SupportedLocale[] = ZAVORTH_LOCALES;
-export type OnboardingCuratedLocale = SupportedLocale;
+export type OnboardingCopyLocale = SupportedLocale;
 
 export const RTL_LOCALES: ReadonlySet<SupportedLocale> = new Set(
   ZAVORTH_LOCALES.filter((locale) => localeDirection(locale) === 'rtl'),
@@ -429,10 +428,9 @@ export interface OnboardingCopyBundle {
 
 export interface ResolvedOnboardingCopy extends OnboardingCopyBundle {
   locale: SupportedLocale;
-  effectiveCopyLocale: OnboardingCuratedLocale;
+  effectiveCopyLocale: OnboardingCopyLocale;
   endonym: string;
   isRtl: boolean;
-  isCurated: boolean;
   isFallbackTranslation: boolean;
 }
 
@@ -1087,7 +1085,6 @@ export function getOnboardingCopy(
     effectiveCopyLocale: resolved,
     endonym: LOCALE_ENDONYMS[resolved],
     isRtl: RTL_LOCALES.has(resolved),
-    isCurated: true,
     isFallbackTranslation: false,
   };
 }

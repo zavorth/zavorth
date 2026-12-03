@@ -47,11 +47,11 @@ describe('ZavorthControlCoreRouteService unified onboarding HTTP routes', () => 
     expect(catalogRes.getStatus()).toBe(200);
     const catalogPayload = catalogRes.getBody() as {
       success: boolean;
-      catalog: { locales: { supported: string[]; curated: string[] }; channels: Array<{ id: string; summary: string; requirementLabels: string[] }> };
+      catalog: { locales: { supported: string[]; catalogBacked: string[] }; channels: Array<{ id: string; summary: string; requirementLabels: string[] }> };
     };
     expect(catalogPayload.success).toBe(true);
     expect(catalogPayload.catalog.locales.supported).toHaveLength(37);
-    expect(catalogPayload.catalog.locales.curated).toHaveLength(37);
+    expect(catalogPayload.catalog.locales.catalogBacked).toHaveLength(37);
     const telegram = catalogPayload.catalog.channels.find((c) => c.id === 'telegram');
     expect(telegram?.summary).toMatch(/[\u0600-\u06FF]/);
     expect(telegram?.requirementLabels[0]).toMatch(/[\u0600-\u06FF]/);
