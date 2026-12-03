@@ -341,6 +341,7 @@ export type ZavorthPluginWirePlan = {
   memoryBackendIds: string[];
   providerIds: string[];
   meetingAdapterIds: string[];
+  browserProviderIds: string[];
   realtimeProviderIds: string[];
 };
 
@@ -358,6 +359,7 @@ export type ZavorthPluginRuntimeBootstrapSnapshot = {
     memoryBackendsRegistered: number;
     providersRegistered: number;
     meetingAdaptersRegistered: number;
+    browserProvidersRegistered: number;
     realtimeProvidersRegistered: number;
     plans: ZavorthPluginWirePlan[];
   };

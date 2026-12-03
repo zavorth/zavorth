@@ -88,4 +88,56 @@ describe('RuntimeBrowserSidecarService', () => {
       args: { url: 'https://example.com' },
     })).rejects.toThrow('blocked');
   });
+
+  it('declares external ownership and survives teardown', () => {
+    const service = new RuntimeBrowserSidecarService({
+      baseUrl: 'http://127.0.0.1:35791',
+      fetchImpl: asPartial(jest.fn()),
+      receiptService: null,
+    });
+
+    expect(service.ownership).toBe('external');
+    expect(service.describeOwnership()).toEqual({
+      ownership: 'external',
+      endpoint: 'http://127.0.0.1:35791',
+      isolated: true,
+      survivesTeardown: true,
+    });
+  });
+
+  it.each([
+    ['http://169.254.169.254', 'cloud metadata endpoint'],
+    ['http://metadata.google.internal', 'cloud metadata endpoint'],
+    ['http://user:pass@127.0.0.1:35791', 'must not embed credentials'],
+    ['http://sidecar.example.com', 'must use https'],
+    ['ftp://127.0.0.1:35791', 'must use http or https'],
+  ])('blocks unsafe sidecar endpoint %s', async (baseUrl, message) => {
+    const fetchImpl = jest.fn();
+    const service = new RuntimeBrowserSidecarService({
+      baseUrl,
+      fetchImpl,
+      receiptService: null,
+    });
+
+    await expect(service.execute({
+      action: 'browser_navigate',
+      args: { url: 'https://example.com' },
+    })).rejects.toThrow(message);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('accepts a remote sidecar only over https', () => {
+    const service = new RuntimeBrowserSidecarService({
+      baseUrl: 'https://sidecar.example.com/',
+      fetchImpl: asPartial(jest.fn()),
+      receiptService: null,
+    });
+
+    expect(service.describeOwnership()).toEqual({
+      ownership: 'external',
+      endpoint: 'https://sidecar.example.com',
+      isolated: true,
+      survivesTeardown: true,
+    });
+  });
 });

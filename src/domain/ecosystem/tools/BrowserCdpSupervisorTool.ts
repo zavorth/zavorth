@@ -10,22 +10,32 @@
 
 import { BaseTool } from './BaseTool.js';
 import { BrowserCdpSupervisorEnhanced, type DialogPolicy } from './BrowserCdpSupervisorEnhanced.js';
+import { assertPublicHttpTargetAllowed } from '../../../ai-gateway/lib/security/egressGuard.js';
+
+const LOOPBACK_CDP_HOSTS = new Set(['localhost', '::1']);
+
+function isLoopbackCdpHost(hostname: string): boolean {
+  const normalized = hostname.trim().toLowerCase().replace(/^\[|\]$/gu, '');
+  if (LOOPBACK_CDP_HOSTS.has(normalized)) return true;
+  return /^127(?:\.\d{1,3}){3}$/u.test(normalized)
+    || /^::ffff:127(?:\.\d{1,3}){3}$/u.test(normalized);
+}
 
 export class BrowserCdpSupervisorTool extends BaseTool {
   public readonly name = 'browser_cdp_control';
-  public readonly description = 'Control browser via CDP WebSocket. Actions: connect, disconnect, navigate, evaluate, screenshot, frames, frameTree, console, consoleErrors, injectBridge, setDialogPolicy, respondDialog, stats';
+  public readonly description = 'Attach to an externally owned browser over loopback CDP. The browser survives disconnect; Zavorth never closes it. Actions: connect, disconnect, navigate, evaluate, screenshot, frames, frameTree, console, consoleErrors, injectBridge, setDialogPolicy, respondDialog, stats, ownership';
 
   public readonly parameters = {
     type: 'object' as const,
     properties: {
       action: {
         type: 'string',
-        enum: ['connect', 'disconnect', 'navigate', 'evaluate', 'screenshot', 'frames', 'frameTree', 'console', 'consoleErrors', 'injectBridge', 'setDialogPolicy', 'respondDialog', 'stats'],
+        enum: ['connect', 'disconnect', 'navigate', 'evaluate', 'screenshot', 'frames', 'frameTree', 'console', 'consoleErrors', 'injectBridge', 'setDialogPolicy', 'respondDialog', 'stats', 'ownership'],
         description: 'Action to perform.',
       },
       wsEndpoint: {
         type: 'string',
-        description: 'WebSocket endpoint for browser connection (required for connect).',
+        description: 'Loopback WebSocket CDP endpoint (required for connect). Remote browsers must use a registered cloud provider.',
       },
       url: {
         type: 'string',
@@ -66,35 +76,78 @@ export class BrowserCdpSupervisorTool extends BaseTool {
   };
 
   private supervisor: BrowserCdpSupervisorEnhanced | null = null;
+  private attachedEndpoint: string | null = null;
 
   async execute(args: Record<string, unknown>): Promise<string> {
     const action = String(args.action || '');
 
     switch (action) {
       case 'connect': {
-        const wsEndpoint = String(args.wsEndpoint || '');
-        if (!wsEndpoint) return 'Error: wsEndpoint is required for connect action.';
+        const rawEndpoint = String(args.wsEndpoint || '').trim();
+        if (!rawEndpoint) return 'Error: wsEndpoint is required for connect action.';
+        if (this.supervisor?.isConnected) {
+          return 'Error: Already attached to a browser. Disconnect before attaching to another endpoint; an external browser is reserved for one attachment at a time.';
+        }
 
-        this.supervisor = new BrowserCdpSupervisorEnhanced({
-          browserWSEndpoint: wsEndpoint,
+        let endpoint: string;
+        try {
+          endpoint = this.assertLoopbackCdpEndpoint(rawEndpoint);
+        } catch (error: unknown) {
+          return `Error: ${error instanceof Error ? error.message : String(error)}`;
+        }
+
+        if (this.supervisor) {
+          await this.supervisor.disconnect().catch(() => undefined);
+          this.supervisor = null;
+          this.attachedEndpoint = null;
+        }
+
+        const supervisor = new BrowserCdpSupervisorEnhanced({
+          browserWSEndpoint: endpoint,
           captureConsoleErrors: true,
           injectDialogBridge: true,
         });
-        await this.supervisor.connect();
-        return 'Connected to browser with enhanced features.';
+        try {
+          await supervisor.connect();
+        } catch (error: unknown) {
+          await supervisor.disconnect().catch(() => undefined);
+          return `Error: Failed to attach to CDP endpoint: ${error instanceof Error ? error.message : String(error)}`;
+        }
+        this.supervisor = supervisor;
+        this.attachedEndpoint = endpoint;
+        return `Attached to externally owned browser at ${endpoint}. The browser survives disconnect; Zavorth will not close it.`;
       }
 
       case 'disconnect': {
         if (!this.supervisor) return 'Error: No active connection.';
         await this.supervisor.disconnect();
         this.supervisor = null;
-        return 'Disconnected from browser.';
+        this.attachedEndpoint = null;
+        return 'Detached from the externally owned browser. The browser keeps running.';
+      }
+
+      case 'ownership': {
+        return [
+          'Ownership: external',
+          `Endpoint: ${this.attachedEndpoint ?? 'not attached'}`,
+          `Connected: ${this.supervisor?.isConnected === true}`,
+          'Browser survives disconnect: true',
+          'Attachment policy: loopback-only, one attachment at a time',
+        ].join('\n');
       }
 
       case 'navigate': {
         if (!this.supervisor) return 'Error: No active connection. Connect first.';
         const url = String(args.url || '');
         if (!url) return 'Error: url is required for navigate action.';
+        try {
+          await assertPublicHttpTargetAllowed(url, {
+            serviceName: 'CDP browser navigation',
+            allowPrivateEnvVar: 'ALLOW_PRIVATE_BROWSER_AUTOMATION_TARGETS',
+          });
+        } catch (error: unknown) {
+          return `Error: ${error instanceof Error ? error.message : String(error)}`;
+        }
         await this.supervisor.navigate(url);
         return `Navigated to ${url}`;
       }
@@ -195,8 +248,31 @@ export class BrowserCdpSupervisorTool extends BaseTool {
       }
 
       default:
-        return `Unknown action: ${action}. Valid actions: connect, disconnect, navigate, evaluate, screenshot, frames, frameTree, console, consoleErrors, injectBridge, setDialogPolicy, respondDialog, stats`;
+        return `Unknown action: ${action}. Valid actions: connect, disconnect, navigate, evaluate, screenshot, frames, frameTree, console, consoleErrors, injectBridge, setDialogPolicy, respondDialog, stats, ownership`;
     }
+  }
+
+  /**
+   * CDP attachment is loopback-only by contract. Remote browsers belong to a
+   * registered cloud backend, never to a raw WebSocket chosen by the model.
+   */
+  private assertLoopbackCdpEndpoint(rawEndpoint: string): string {
+    let parsed: URL;
+    try {
+      parsed = new URL(rawEndpoint);
+    } catch {
+      throw new Error('CDP endpoint must be a valid ws:// or wss:// URL.');
+    }
+    if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') {
+      throw new Error('CDP endpoint must use ws:// or wss://.');
+    }
+    if (parsed.username || parsed.password) {
+      throw new Error('CDP endpoint must not embed credentials.');
+    }
+    if (!isLoopbackCdpHost(parsed.hostname)) {
+      throw new Error('CDP attachment is loopback-only. Use ws://127.0.0.1, ws://localhost, or ws://[::1]; remote browsers must go through a registered cloud provider.');
+    }
+    return parsed.toString();
   }
 
   private formatFrameTree(node: { id: string; url: string; name?: string; children: unknown[] }, indent: number): string {

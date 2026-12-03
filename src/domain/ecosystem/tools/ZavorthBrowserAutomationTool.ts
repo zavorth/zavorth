@@ -3,17 +3,31 @@ import path from 'path';
 import crypto from 'crypto';
 import http from 'http';
 import https from 'https';
+import { assertPublicHttpTargetAllowed } from '../../../ai-gateway/lib/security/egressGuard.js';
+import type { BrowserContext, Page } from 'playwright';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { BaseTool } from './BaseTool.js';
-import { buildToolExecutionFailure, parseSerializedToolFailure, serializeToolFailure } from './ToolExecutionFailure.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
+import { BrowserRuntimeError } from '../../browser/BrowserRuntimeContract.js';
+import { getSharedBrowserRuntime } from '../../browser/SharedBrowserRuntime.js';
+import { withSharedBrowserPage } from '../../browser/SharedBrowserPage.js';
 
+const SESSION_ID = 'zavorth-browser-automation';
+const PROFILE_KEY = 'zavorth-browser-automation';
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+/**
+ * Advanced browser automation backed by the single shared browser runtime.
+ * Every action reserves a page from the runtime, so this tool never launches
+ * a second Chromium or spawns child Playwright scripts.
+ */
 export class ZavorthBrowserAutomationTool extends BaseTool {
   public readonly name = 'zavorth_browser_automation';
 
   public readonly description =
-    'Advanced browser automation — navigate, click, type, screenshot, extract text, evaluate JavaScript, wait for selectors, manage cookies. Uses Playwright or Puppeteer if available, falls back to curl for simple fetches.';
+    'Advanced browser automation — navigate, click, type, screenshot, extract text, evaluate JavaScript, wait for selectors, manage cookies, and download files. Uses the shared browser runtime so Meeting, automation, extraction, and QA never start competing browsers.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
@@ -74,7 +88,6 @@ export class ZavorthBrowserAutomationTool extends BaseTool {
         type: 'boolean',
         description: 'Run browser in headless mode. Default: true.',
       },
-      // Download-specific parameters
       min_size: {
         type: 'number',
         description: 'Minimum file size in bytes to download.',
@@ -99,433 +112,291 @@ export class ZavorthBrowserAutomationTool extends BaseTool {
     required: ['action'],
   };
 
-  private jsLiteral(value: unknown): string {
-    return JSON.stringify(value);
-  }
-
   private positiveInteger(value: unknown, fallback: number): number {
     const parsed = Number(value);
     return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
   }
 
-  /**
-   * Parse only_types filter into extensions array
-   */
   private parseOnlyTypes(onlyTypes: string): string[] {
     if (!onlyTypes) return [];
     return onlyTypes
       .split(',')
-      .map(t => t.trim().toLowerCase())
-      .filter(t => t.length > 0);
+      .map((type) => type.trim().toLowerCase())
+      .filter((type) => type.length > 0);
   }
 
-  /**
-   * Check if a filename matches the only_types filter
-   */
-  private matchesOnlyTypes(fileName: string, allowedTypes: string[]): boolean {
-    if (allowedTypes.length === 0) return true;
-    const ext = fileName.split('.').pop()?.toLowerCase() || '';
-    return allowedTypes.includes(ext);
-  }
-
-  /**
-   * Get file extension from MIME type
-   */
-  private getExtensionFromMimeType(mimeType: string): string {
-    const mimeMap: Record<string, string> = {
-      'application/pdf': 'pdf',
-      'image/jpeg': 'jpg',
-      'image/png': 'png',
-      'image/gif': 'gif',
-      'image/webp': 'webp',
-      'application/zip': 'zip',
-      'application/x-rar-compressed': 'rar',
-      'application/gzip': 'gz',
-      'text/html': 'html',
-      'text/plain': 'txt',
-      'application/json': 'json',
-      'application/javascript': 'js',
-      'text/css': 'css',
-      'video/mp4': 'mp4',
-      'audio/mpeg': 'mp3',
-    };
-    const normalizedMime = mimeType.split(';')[0].trim().toLowerCase();
-    return mimeMap[normalizedMime] || '';
-  }
-
-  /**
-   * Get MIME type category for auto-organization
-   */
   private getMimeTypeCategory(mimeType: string, fileName: string): string {
     const ext = fileName.split('.').pop()?.toLowerCase() || '';
-
     if (ext === 'pdf' || mimeType.includes('pdf')) return 'pdf';
     if (ext.match(/^(jpg|jpeg|png|gif|webp|bmp|svg|ico)$/) || mimeType.includes('image/')) return 'images';
     if (ext.match(/^(zip|rar|gz|tar|7z|bz2)$/) || mimeType.includes('archive') || mimeType.includes('compressed')) return 'archives';
     return 'other';
   }
 
-  /**
-   * Categorize file by extension for auto-organization
-   */
-  private categorizeFile(fileName: string): string {
-    return this.getMimeTypeCategory('', fileName);
+  private requireUrl(args: Record<string, unknown>, action: string): string {
+    const url = String(args.url || '').trim();
+    if (!url) throw new Error(`"url" is required for ${action}.`);
+    return this.assertHttpUrl(url);
+  }
+
+  private assertHttpUrl(url: string): string {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new Error(`Unsupported URL protocol "${parsed.protocol}" for browser automation.`);
+    }
+    return url;
+  }
+
+  private resolveWorkspacePath(value: unknown, fallback: string): string {
+    return this.assertInsideWorkspace(path.resolve(String(value || fallback)));
+  }
+
+  private assertInsideWorkspace(candidate: string): string {
+    const root = path.resolve(process.cwd());
+    const relative = path.relative(root, candidate);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      throw new Error(`Output path must stay inside the workspace: "${candidate}".`);
+    }
+    return candidate;
+  }
+
+  private async goto(page: Page, url: string, waitUntil: 'load' | 'domcontentloaded' | 'networkidle' = 'networkidle'): Promise<void> {
+    await this.assertAllowedTarget(url);
+    await page.goto(this.assertHttpUrl(url), { waitUntil, timeout: DEFAULT_TIMEOUT_MS });
   }
 
   /**
-   * Build download directory path with auto-organization
+   * Rejects loopback, private, link-local, and metadata targets before the
+   * shared runtime is asked to launch a browser. Local automation remains
+   * opt-in through ALLOW_PRIVATE_BROWSER_AUTOMATION_TARGETS.
    */
-  private buildDownloadPath(
-    outputDir: string,
-    fileName: string,
-    mimeType: string,
-    mirror: boolean,
-    urlPath?: string
-  ): string {
-    const category = this.getMimeTypeCategory(mimeType, fileName);
-
-    if (mirror && urlPath) {
-      // Recreate directory structure from URL
-      const dirPath = path.dirname(urlPath);
-      return path.join(outputDir, 'mirror', dirPath, fileName);
-    }
-
-    // Auto-organize by type
-    return path.join(outputDir, category, fileName);
+  private async assertAllowedTarget(rawUrl: string): Promise<void> {
+    await assertPublicHttpTargetAllowed(rawUrl, {
+      serviceName: 'Browser automation',
+      allowPrivateEnvVar: 'ALLOW_PRIVATE_BROWSER_AUTOMATION_TARGETS',
+    });
   }
 
-  /**
-   * Generate unique filename to avoid overwrites
-   */
-  private async getUniqueFilePath(filePath: string): Promise<string> {
-    if (!fs.existsSync(filePath)) return filePath;
-
-    const dir = path.dirname(filePath);
-    const ext = path.extname(filePath);
-    const base = path.basename(filePath, ext);
-    let counter = 1;
-
-    while (fs.existsSync(path.join(dir, `${base}_${counter}${ext}`))) {
-      counter++;
+  private async withPage<T>(
+    action: string,
+    args: Record<string, unknown>,
+    operation: (page: Page, context: BrowserContext) => Promise<T>,
+  ): Promise<T> {
+    const targetUrl = String(args.url || '').trim();
+    if (targetUrl) {
+      await this.assertAllowedTarget(targetUrl);
     }
-    return path.join(dir, `${base}_${counter}${ext}`);
+
+    const launchMode: 'headless' | 'headed' = args.headless === false ? 'headed' : 'headless';
+    const request = {
+      sessionId: SESSION_ID,
+      profileKey: PROFILE_KEY,
+      purpose: `zavorth-browser-automation:${action}`,
+      launchMode,
+    };
+    const run = () => withSharedBrowserPage(
+      request,
+      async (page, context) => {
+        await page.setViewportSize({
+          width: this.positiveInteger(args.viewport_width, 1280),
+          height: this.positiveInteger(args.viewport_height, 720),
+        });
+        return await operation(page, context);
+      },
+    );
+
+    try {
+      return await run();
+    } catch (error: unknown) {
+      // A live session keeps its launch mode. This tool owns one reusable
+      // session, so a requested mode change releases it and starts once more
+      // instead of failing the user action or silently ignoring the request.
+      if (!(error instanceof BrowserRuntimeError) || error.code !== 'BROWSER_SESSION_CONFLICT') {
+        throw error;
+      }
+      await getSharedBrowserRuntime().release(SESSION_ID).catch(() => undefined);
+      return await run();
+    }
+  }
+
+  private fail(operation: string, error: unknown): string {
+    logger.warn(`[Zavorth Browser Automation] ${operation} failed`, error);
+    return serializeToolFailure(buildToolExecutionFailure({ error, operation }));
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
     const action = String(args.action || '');
     if (!action) return 'Error: "action" parameter is required.';
 
-    switch (action) {
-      case 'navigate': return await this.navigate(args);
-      case 'click': return await this.click(args);
-      case 'type': return await this.typeText(args);
-      case 'screenshot': return await this.screenshot(args);
-      case 'extract': return await this.extract(args);
-      case 'evaluate': return await this.evaluate(args);
-      case 'wait_for': return await this.waitFor(args);
-      case 'cookies': return await this.manageCookies(args);
-      case 'get_html': return await this.getHtml(args);
-      case 'get_text': return await this.getText(args);
-      case 'pdf': return await this.generatePdf(args);
-      case 'download': return await this.downloadFile(args);
-      case 'download_all': return await this.downloadAll(args);
-      case 'links': return await this.extractLinks(args);
-      default: return `Error: action "${action}" is invalid. Valid: navigate, click, type, screenshot, extract, evaluate, wait_for, cookies, get_html, get_text, pdf, download, download_all, links.`;
-    }
-  }
-
-  private buildPlaywrightScript(actions: string[]): string {
-    return `
-const { chromium } = require('playwright');
-(async () => {
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  ${actions.join('\n  ')}
-  await browser.close();
-})().catch((error) => {
-  logger.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
-`;
-  }
-
-  private async runWithPlaywright(script: string): Promise<string> {
     try {
-      const { execFileSync } = await import('child_process');
-      const result = execFileSync('node', ['-e', script], {
-        timeout: 60000,
-        maxBuffer: 50 * 1024 * 1024,
-      }).toString();
-      return result;
+      switch (action) {
+        case 'navigate': return await this.navigate(args);
+        case 'click': return await this.click(args);
+        case 'type': return await this.typeText(args);
+        case 'screenshot': return await this.screenshot(args);
+        case 'extract': return await this.extract(args);
+        case 'evaluate': return await this.evaluate(args);
+        case 'wait_for': return await this.waitFor(args);
+        case 'cookies': return await this.manageCookies(args);
+        case 'get_html': return await this.getHtml(args);
+        case 'get_text': return await this.getText(args);
+        case 'pdf': return await this.generatePdf(args);
+        case 'download': return await this.downloadFile(args);
+        case 'download_all': return await this.downloadAll(args);
+        case 'links': return await this.extractLinks(args);
+        default: return `Error: action "${action}" is invalid. Valid: navigate, click, type, screenshot, extract, evaluate, wait_for, cookies, get_html, get_text, pdf, download, download_all, links.`;
+      }
     } catch (error: unknown) {
-      logger.warn('[Zavorth Browser Automation] process execution failed', error);
-      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Browser Automation Playwright script process execution' }));
+      return this.fail(`zavorth browser ${action}`, error);
     }
   }
 
   private async navigate(args: Record<string, unknown>): Promise<string> {
-    const url = String(args.url || '');
-    if (!url) return 'Error: "url" is required for navigate.';
+    const url = this.requireUrl(args, 'navigate');
+    const userAgent = String(args.user_agent || '').trim();
 
-    const headless = args.headless !== false;
-    const width = this.positiveInteger(args.viewport_width, 1280);
-    const height = this.positiveInteger(args.viewport_height, 720);
-    const userAgent = String(args.user_agent || '');
-
-    const userAgentOption = userAgent ? `, userAgent: ${this.jsLiteral(userAgent)}` : '';
-    const urlLiteral = this.jsLiteral(url);
-
-    const script = `
-const { chromium } = require('playwright');
-(async () => {
-  const browser = await chromium.launch({ headless: ${headless} });
-  const context = await browser.newContext({ viewport: { width: ${width}, height: ${height} }${userAgentOption} });
-  const page = await context.newPage();
-  const targetUrl = ${urlLiteral};
-  const response = await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
-  const title = await page.title();
-  const status = response ? response.status() : 'unknown';
-  console.log(JSON.stringify({ url: targetUrl, title, status, loaded: true }));
-  await browser.close();
-})().catch((error) => {
-  logger.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
-`;
-
-    try {
-      const result = await this.runWithPlaywright(script);
-      if (parseSerializedToolFailure(result)) return result;
-      return `Navigation successful:\n${result.trim()}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Browser Automation] resource cleanup failed', error);
-    return await this.fallbackCurl(String(args.url || ''));
-  }
-  }
-
-  private async fallbackCurl(url: string): Promise<string> {
-    try {
-      const { execFileSync } = await import('child_process');
-      const result = execFileSync('curl', ['-s', '-L', '-o', '/dev/null', '-w', 'HTTP %{http_code}\nURL: %{url_effective}\nRedirects: %{num_redirects}\nTime: %{time_total}s', '--max-time', '30', url], { timeout: 35000 }).toString();
-      return `Fallback curl check:\n${result}`;
-    } catch (error: unknown) {
-      logger.warn('[Zavorth Browser Automation] network request failed', error);
-      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Browser Automation fallback curl network request' }));
-    }
+    return await this.withPage('navigate', args, async (page) => {
+      if (userAgent) await page.setExtraHTTPHeaders({ 'User-Agent': userAgent });
+      const response = await page.goto(url, { waitUntil: 'networkidle', timeout: DEFAULT_TIMEOUT_MS });
+      const title = await page.title();
+      return `Navigation successful:\n${JSON.stringify({
+        url: page.url(),
+        title,
+        status: response?.status() ?? 'unknown',
+        loaded: true,
+      })}`;
+    });
   }
 
   private async click(args: Record<string, unknown>): Promise<string> {
-    const selector = String(args.selector || '');
+    const url = this.requireUrl(args, 'click');
+    const selector = String(args.selector || '').trim();
     if (!selector) return 'Error: "selector" is required for click.';
+    const timeout = this.positiveInteger(args.wait_ms, DEFAULT_TIMEOUT_MS);
 
-    return `Click action prepared for selector: ${selector}. For multi-step browser automation, use the 'evaluate' action with a full Playwright script.`;
+    return await this.withPage('click', args, async (page) => {
+      await this.goto(page, url);
+      await page.click(selector, { timeout });
+      return `Click complete: selector "${selector}" clicked at ${page.url()}.`;
+    });
   }
 
   private async typeText(args: Record<string, unknown>): Promise<string> {
-    const selector = String(args.selector || '');
+    const url = this.requireUrl(args, 'type');
+    const selector = String(args.selector || '').trim();
     const text = String(args.text || '');
     if (!selector) return 'Error: "selector" is required for type.';
     if (!text) return 'Error: "text" is required for type.';
+    const timeout = this.positiveInteger(args.wait_ms, DEFAULT_TIMEOUT_MS);
 
-    return `Type action prepared: typing "${text}" into selector "${selector}". For multi-step browser automation, use the 'evaluate' action with a full Playwright script.`;
+    return await this.withPage('type', args, async (page) => {
+      await this.goto(page, url);
+      await page.fill(selector, text, { timeout });
+      return `Type complete: filled selector "${selector}" at ${page.url()}.`;
+    });
   }
 
   private async screenshot(args: Record<string, unknown>): Promise<string> {
-    const url = String(args.url || '');
-    const outputPath = String(args.output_path || 'screenshot.png');
-    if (!url) return 'Error: "url" is required for screenshot.';
+    const url = this.requireUrl(args, 'screenshot');
+    const outputPath = this.resolveWorkspacePath(args.output_path, 'screenshot.png');
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 
-    const headless = args.headless !== false;
-    const width = this.positiveInteger(args.viewport_width, 1280);
-    const height = this.positiveInteger(args.viewport_height, 720);
-    const urlLiteral = this.jsLiteral(url);
-    const outputPathLiteral = this.jsLiteral(outputPath.replace(/\\/g, '/'));
-
-    const script = `
-const { chromium } = require('playwright');
-const path = require('path');
-(async () => {
-  const browser = await chromium.launch({ headless: ${headless} });
-  const context = await browser.newContext({ viewport: { width: ${width}, height: ${height} } });
-  const page = await context.newPage();
-  const targetUrl = ${urlLiteral};
-  const outputPath = ${outputPathLiteral};
-  await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
-  await page.screenshot({ path: outputPath, fullPage: true });
-  console.log('Screenshot saved to: ' + outputPath);
-  await browser.close();
-})().catch((error) => {
-  logger.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
-`;
-
-    const result = await this.runWithPlaywright(script);
-    if (parseSerializedToolFailure(result)) return result;
-    return result.startsWith('Playwright error:') ? result : `Screenshot captured:\n${result.trim()}`;
+    return await this.withPage('screenshot', args, async (page) => {
+      await this.goto(page, url);
+      await page.screenshot({ path: outputPath, fullPage: true });
+      return `Screenshot captured:\nScreenshot saved to: ${outputPath}`;
+    });
   }
 
   private async extract(args: Record<string, unknown>): Promise<string> {
-    const url = String(args.url || '');
-    const selector = String(args.selector || '');
-    if (!url) return 'Error: "url" is required for extract.';
+    const url = this.requireUrl(args, 'extract');
+    const selector = String(args.selector || '').trim();
 
-    const selectorLiteral = this.jsLiteral(selector);
-    const urlLiteral = this.jsLiteral(url);
-    const extractTarget = selector ? `const elements = await page.$$eval(${selectorLiteral}, els => els.map(el => (el.textContent || '').trim())); console.log(JSON.stringify(elements, null, 2));`
-      : `const text = await page.evaluate(() => document.body.innerText); console.log(text);`;
-
-    const script = `
-const { chromium } = require('playwright');
-(async () => {
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
-  const targetUrl = ${urlLiteral};
-  await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
-  ${extractTarget}
-  await browser.close();
-})().catch((error) => {
-  logger.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
-`;
-
-    const result = await this.runWithPlaywright(script);
-    if (parseSerializedToolFailure(result)) return result;
-    return result.startsWith('Playwright error:') ? result : `Extracted content:\n${result.trim().slice(0, 10000)}`;
+    return await this.withPage('extract', args, async (page) => {
+      await this.goto(page, url);
+      const content = selector
+        ? await page.$$eval(selector, (elements: Element[]) =>
+          elements.map((element) => (element.textContent || '').trim()),
+        ).then((values) => JSON.stringify(values, null, 2))
+        : await page.evaluate(() => document.body?.innerText || '');
+      return `Extracted content:\n${content.trim().slice(0, 10000)}`;
+    });
   }
 
   private async evaluate(args: Record<string, unknown>): Promise<string> {
-    const script = String(args.script || '');
+    const script = String(args.script || '').trim();
     if (!script) return 'Error: "script" is required for evaluate.';
+    const url = String(args.url || '').trim();
 
-    try {
-      const { execFileSync } = await import('child_process');
-      const result = execFileSync('node', ['-e', script], {
-        timeout: 60000,
-        maxBuffer: 50 * 1024 * 1024,
-      }).toString();
-      return `Script output:\n${result.trim().slice(0, 10000)}`;
-    } catch (error: unknown) {
-      logger.warn('[Zavorth Browser Automation] process execution failed', error);
-      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Browser Automation script evaluation process execution' }));
-    }
+    return await this.withPage('evaluate', args, async (page) => {
+      if (url) await this.goto(page, url, 'domcontentloaded');
+      const result = await page.evaluate(script);
+      return `Script output:\n${formatValue(result).slice(0, 10000)}`;
+    });
   }
 
   private async waitFor(args: Record<string, unknown>): Promise<string> {
-    const selector = String(args.selector || '');
-    const waitMs = Number(args.wait_ms || 30000);
+    const url = this.requireUrl(args, 'wait_for');
+    const selector = String(args.selector || '').trim();
     if (!selector) return 'Error: "selector" is required for wait_for.';
+    const timeout = this.positiveInteger(args.wait_ms, DEFAULT_TIMEOUT_MS);
 
-    return `Wait action prepared for selector: "${selector}" with ${waitMs}ms timeout. Combine with navigate in a Playwright script for multi-step automation.`;
+    return await this.withPage('wait_for', args, async (page) => {
+      await this.goto(page, url);
+      await page.waitForSelector(selector, { state: 'visible', timeout });
+      return `Wait complete: selector "${selector}" is visible at ${page.url()}.`;
+    });
   }
 
   private async manageCookies(args: Record<string, unknown>): Promise<string> {
-    const url = String(args.url || '');
-    if (!url) return 'Error: "url" is required for cookies.';
+    const url = this.requireUrl(args, 'cookies');
 
-    const urlLiteral = this.jsLiteral(url);
-    const script = `
-const { chromium } = require('playwright');
-(async () => {
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  const targetUrl = ${urlLiteral};
-  await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  const cookies = await context.cookies(targetUrl);
-  console.log(JSON.stringify(cookies, null, 2));
-  await browser.close();
-})().catch((error) => {
-  logger.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
-`;
-
-    const result = await this.runWithPlaywright(script);
-    if (parseSerializedToolFailure(result)) return result;
-    return result.startsWith('Playwright error:') ? result : `Cookies for ${url}:\n${result.trim().slice(0, 5000)}`;
+    return await this.withPage('cookies', args, async (page, context) => {
+      await this.goto(page, url, 'domcontentloaded');
+      const cookies = await context.cookies(url);
+      return `Cookies for ${url}:\n${JSON.stringify(cookies, null, 2).slice(0, 5000)}`;
+    });
   }
 
   private async getHtml(args: Record<string, unknown>): Promise<string> {
-    const url = String(args.url || '');
-    if (!url) return 'Error: "url" is required for get_html.';
+    const url = this.requireUrl(args, 'get_html');
 
-    try {
-      const { execFileSync } = await import('child_process');
-      const result = execFileSync('curl', ['-s', '-L', '--max-time', '30', url], { timeout: 35000, maxBuffer: 10 * 1024 * 1024 }).toString();
-      return `HTML from ${url} (first 10000 chars):\n${result.slice(0, 10000)}`;
-    } catch (error: unknown) {
-      logger.warn('[Zavorth Browser Automation] process execution failed', error);
-      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Browser Automation HTML fetch network request' }));
-    }
+    return await this.withPage('get_html', args, async (page) => {
+      await this.goto(page, url);
+      const html = await page.content();
+      return `HTML from ${url} (first 10000 chars):\n${html.slice(0, 10000)}`;
+    });
   }
 
   private async getText(args: Record<string, unknown>): Promise<string> {
-    const url = String(args.url || '');
-    if (!url) return 'Error: "url" is required for get_text.';
+    const url = this.requireUrl(args, 'get_text');
 
-    const urlLiteral = this.jsLiteral(url);
-    const script = `
-const { chromium } = require('playwright');
-(async () => {
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
-  const targetUrl = ${urlLiteral};
-  await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
-  const text = await page.evaluate(() => document.body.innerText);
-  console.log(text);
-  await browser.close();
-})().catch((error) => {
-  logger.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
-`;
-
-    const result = await this.runWithPlaywright(script);
-    if (parseSerializedToolFailure(result)) return result;
-    return result.startsWith('Playwright error:') ? result : `Text from ${url}:\n${result.trim().slice(0, 10000)}`;
+    return await this.withPage('get_text', args, async (page) => {
+      await this.goto(page, url);
+      const text = await page.evaluate(() => document.body?.innerText || '');
+      return `Text from ${url}:\n${text.trim().slice(0, 10000)}`;
+    });
   }
 
   private async generatePdf(args: Record<string, unknown>): Promise<string> {
-    const url = String(args.url || '');
-    const outputPath = String(args.output_path || 'page.pdf');
-    if (!url) return 'Error: "url" is required for pdf.';
+    const url = this.requireUrl(args, 'pdf');
+    const outputPath = this.resolveWorkspacePath(args.output_path, 'page.pdf');
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 
-    const urlLiteral = this.jsLiteral(url);
-    const outputPathLiteral = this.jsLiteral(outputPath.replace(/\\/g, '/'));
-    const script = `
-const { chromium } = require('playwright');
-(async () => {
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
-  const targetUrl = ${urlLiteral};
-  const outputPath = ${outputPathLiteral};
-  await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
-  await page.pdf({ path: outputPath, format: 'A4', printBackground: true });
-  console.log('PDF saved to: ' + outputPath);
-  await browser.close();
-})().catch((error) => {
-  logger.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
-`;
-
-    const result = await this.runWithPlaywright(script);
-    if (parseSerializedToolFailure(result)) return result;
-    return result.startsWith('Playwright error:') ? result : `PDF generated:\n${result.trim()}`;
+    return await this.withPage('pdf', args, async (page) => {
+      await this.goto(page, url, 'networkidle');
+      await page.pdf({ path: outputPath, format: 'A4', printBackground: true });
+      return `PDF generated:\nPDF saved to: ${outputPath}`;
+    });
   }
 
   /**
-   * Download a single file using Node.js http/https (no Playwright).
-   * Features: progress tracking, deduplication, auto-organize by type,
-   * checksum verification, filters (min_size, max_size, only_types), mirror mode.
+   * Download a single file using Node.js http/https (no browser ownership).
    */
   private async downloadFile(args: Record<string, unknown>): Promise<string> {
-    const url = String(args.url || '');
-    const outputPath = String(args.output_path || '').trim() || './downloads';
-    if (!url) return 'Error: "url" is required for download.';
-
+    const url = this.requireUrl(args, 'download');
+    await this.assertAllowedTarget(url);
+    const outputPath = this.resolveWorkspacePath(args.output_path, './downloads');
     const minSize = args.min_size ? Number(args.min_size) : 0;
     const maxSize = args.max_size ? Number(args.max_size) : Infinity;
     const onlyTypes = this.parseOnlyTypes(String(args.only_types || ''));
@@ -537,6 +408,7 @@ const { chromium } = require('playwright');
       return await new Promise<string>((resolve) => {
         const req = protocol.get(url, { timeout: 30000 }, (res: http.IncomingMessage) => {
           const statusCode = typeof res.statusCode === 'number' ? res.statusCode : 200;
+
           if (statusCode >= 300 && statusCode < 400 && res.headers.location) {
             const redirectUrl = res.headers.location.startsWith('http')
               ? res.headers.location
@@ -558,10 +430,13 @@ const { chromium } = require('playwright');
           let fileName = 'download';
           const dispositionMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^\n]*)/i);
           if (dispositionMatch) {
-            fileName = dispositionMatch[1].replace(/['"]/g, '');
+            fileName = path.basename(dispositionMatch[1].replace(/['"]/g, ''));
           } else {
             const urlObj = new URL(url);
             fileName = path.basename(decodeURIComponent(urlObj.pathname)) || 'download';
+          }
+          if (!fileName || fileName === '.' || fileName === '..') {
+            fileName = 'download';
           }
 
           if (onlyTypes.length > 0) {
@@ -604,10 +479,13 @@ const { chromium } = require('playwright');
               const pct = Math.floor((downloaded / contentLength) * 100);
               if (pct >= lastProgressPct + 10 || pct === 100) {
                 lastProgressPct = pct;
-                console.log(JSON.stringify({ progress: `${pct}%`, downloaded, total: contentLength, fileName }));
+                logger.debug('[Zavorth Browser Automation] download progress', {
+                  progress: `${pct}%`,
+                  downloaded,
+                  total: contentLength,
+                  fileName,
+                });
               }
-            } else if (downloaded % (1024 * 1024) === 0) {
-              console.log(JSON.stringify({ downloaded, fileName }));
             }
           });
 
@@ -620,13 +498,19 @@ const { chromium } = require('playwright');
             fs.writeFileSync(savePath, buffer);
             const checksum = crypto.createHash('sha256').update(buffer).digest('hex');
             const verified = contentLength === 0 || buffer.length === contentLength;
-            console.log(JSON.stringify({ downloaded: true, path: savePath, bytes: buffer.length, checksum: 'sha256:' + checksum, verified, category }));
+            logger.debug('[Zavorth Browser Automation] download completed', {
+              path: savePath,
+              bytes: buffer.length,
+              checksum: `sha256:${checksum}`,
+              verified,
+              category,
+            });
             resolve(`Downloaded: ${fileName} (${buffer.length} bytes) -> ${category}/`);
           });
 
-          res.on('error', (err: Error) => { resolve(`Download failed: ${err.message}`); });
+          res.on('error', (error: Error) => { resolve(`Download failed: ${error.message}`); });
         });
-        req.on('error', (err: Error) => { resolve(`Download failed: ${err.message}`); });
+        req.on('error', (error: Error) => { resolve(`Download failed: ${error.message}`); });
         req.on('timeout', () => { req.destroy(); resolve('Download failed: timeout'); });
       });
     } catch (error: unknown) {
@@ -639,68 +523,38 @@ const { chromium } = require('playwright');
   }
 
   /**
-   * Download all linked files from a page.
-   * Uses Playwright for navigation/link extraction, Node.js http/https for downloads.
-   * Features: concurrent downloads (max 5), deduplication, auto-organize by type, filters.
+   * Download all linked files from a page. Link discovery uses the shared
+   * browser runtime; downloads themselves use Node.js http/https.
    */
   private async downloadAll(args: Record<string, unknown>): Promise<string> {
     const selector = String(args.selector || 'a[href]').trim();
-    const outputDir = String(args.output_path || './downloads').trim();
-    const url = String(args.url || '');
+    const outputDir = this.resolveWorkspacePath(args.output_path, './downloads');
+    const url = String(args.url || '').trim();
     const concurrent = Math.min(this.positiveInteger(args.concurrent, 3), 5);
     const minSize = args.min_size ? Number(args.min_size) : 0;
     const maxSize = args.max_size ? Number(args.max_size) : Infinity;
     const onlyTypes = this.parseOnlyTypes(String(args.only_types || ''));
 
-    const extractScript = `
-const { chromium } = require('playwright');
-(async () => {
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
-  const sourceUrl = ${this.jsLiteral(url)};
-  if (sourceUrl) {
-    await page.goto(sourceUrl, { waitUntil: 'networkidle', timeout: 30000 });
-  }
-  const links = await page.$$eval(${this.jsLiteral(selector)}, (els) =>
-    els.map((el) => ({
-      href: el.href || el.getAttribute('href') || '',
-      text: el.textContent?.trim() || ''
-    }))
-  );
-  const filtered = links.filter((l) => l.href && (l.href.startsWith('http') || l.href.startsWith('/')));
-  console.log(JSON.stringify(filtered.slice(0, 50)));
-  await browser.close();
-})().catch((error) => {
-  console.error(JSON.stringify({ error: error.message }));
-  process.exitCode = 1;
-});
-`;
-
-    const extractResult = await this.runWithPlaywright(extractScript);
-    if (parseSerializedToolFailure(extractResult)) return extractResult;
-    if (extractResult.startsWith('Playwright error:')) return extractResult;
-
-    let links: Array<{ href: string; text: string }>;
-    try {
-      links = JSON.parse(extractResult.trim());
-    } catch (error: unknown) {
-      const err = asErrorLike(error);
-      logger.warn('[Zavorth Browser Automation] parsing extracted links failed', error);
-      return serializeToolFailure(
-        buildToolExecutionFailure({
-          error: `Failed to parse extracted links from page: ${err.message}`,
-          operation: 'parsing extracted links',
-        }),
+    const links = await this.withPage('download_all', args, async (page) => {
+      if (url) await this.goto(page, url);
+      return await page.$$eval(selector, (elements: Element[]) =>
+        elements.map((element) => ({
+          href: (element as HTMLAnchorElement).href || element.getAttribute('href') || '',
+          text: (element.textContent || '').trim(),
+        })),
       );
-    }
+    });
 
     const seen = new Map<string, boolean>();
     const downloadQueue: Array<{ url: string; fileName: string }> = [];
 
     for (const link of links) {
       try {
-        const fullUrl = link.href.startsWith('/') ? new URL(link.href, url).href : link.href;
+        const fullUrl = link.href.startsWith('/') && url
+          ? new URL(link.href, url).href
+          : link.href;
         const urlObj = new URL(fullUrl);
+        if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') continue;
         const fileName = decodeURIComponent(urlObj.pathname.split('/').pop() || 'download');
 
         if (onlyTypes.length > 0) {
@@ -714,91 +568,80 @@ const { chromium } = require('playwright');
 
         downloadQueue.push({ url: fullUrl, fileName });
       } catch {
-        // Skip invalid URLs
+        // Skip invalid URLs.
       }
     }
 
     const results: string[] = [];
     let index = 0;
-  // eslint-disable-next-line @typescript-eslint/no-this-alias
-    const self = this;
-    async function worker() {
+    const worker = async (): Promise<void> => {
       while (index < downloadQueue.length) {
         const item = downloadQueue[index++];
         try {
-          const res = await self.downloadFile({
+          results.push(await this.downloadFile({
             url: item.url,
             output_path: outputDir,
             min_size: minSize,
             max_size: maxSize,
             only_types: onlyTypes.join(','),
-          });
-          results.push(res);
-        } catch (error: unknown) { const err = asErrorLike(error); results.push(`Download failed for ${item.url}: ${err?.message || err}`);
+          }));
+        } catch (error: unknown) {
+          const err = asErrorLike(error);
+          results.push(`Download failed for ${item.url}: ${err.message}`);
         }
       }
     }
 
-    const workers = [];
+    const workers: Array<Promise<void>> = [];
     for (let i = 0; i < Math.min(concurrent, downloadQueue.length); i++) {
       workers.push(worker());
     }
     await Promise.all(workers);
 
-    return `Processed ${results.length} downloads:\n` + results.map((r) => `- ${r}`).join('\n');
+    return `Processed ${results.length} downloads:\n${results.map((result) => `- ${result}`).join('\n')}`;
   }
 
   /**
-   * Extract links from a page using Playwright.
-   * Supports filters: min_size, max_size, only_types.
-   * Returns enriched link metadata (size, type, downloadable flag).
+   * Extract links from a page using the shared browser runtime.
    */
   private async extractLinks(args: Record<string, unknown>): Promise<string> {
-    const url = String(args.url || '');
+    const url = this.requireUrl(args, 'links');
     const onlyTypes = this.parseOnlyTypes(String(args.only_types || ''));
 
-    try {
-      const protocol = url.startsWith('https') ? https : http;
-
-      return await new Promise<string>((resolve) => {
-        protocol.get(url, { timeout: 10000 }, (res: http.IncomingMessage) => {
-          let body = '';
-          res.on('data', (chunk: Buffer) => { body += chunk.toString(); });
-          res.on('end', () => {
-            const linkRegex = /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([^<]*)<\/a>/gi;
-            const links: Array<{ href: string; text: string }> = [];
-            let match;
-            while ((match = linkRegex.exec(body)) !== null) {
-              links.push({ href: match[1], text: match[2].trim().substring(0, 80) });
-            }
-
-            const filtered = links.filter((l) => {
-              if (!l.href) return false;
-              if (onlyTypes.length > 0) {
-                const ext = l.href.split('.').pop()?.toLowerCase() || '';
-                if (!onlyTypes.includes(ext)) return false;
-              }
-              return true;
-            });
-
-            const result = filtered.map((l) => ({
-              href: l.href,
-              text: l.text,
-              type: l.href.split('.').pop() || 'unknown',
-            }));
-
-            resolve(JSON.stringify(result, null, 2));
-          });
-          res.on('error', (err: Error) => { resolve(`Error: ${err.message}`); });
-        }).on('error', (err: Error) => { resolve(`Error: ${err.message}`); });
-      });
-    } catch (error: unknown) {
-      const err = asErrorLike(error);
-      logger.warn('[Zavorth Browser Automation] network request failed', error);
-      return serializeToolFailure(
-        buildToolExecutionFailure({ error: `Error: ${err.message}`, operation: 'network request failed' }),
+    return await this.withPage('links', args, async (page) => {
+      await this.goto(page, url);
+      const links = await page.$$eval('a[href]', (elements: Element[]) =>
+        elements.map((element) => ({
+          href: (element as HTMLAnchorElement).href || element.getAttribute('href') || '',
+          text: (element.textContent || '').trim().slice(0, 80),
+        })),
       );
-    }
+
+      const filtered = links.filter((link) => {
+        if (!link.href) return false;
+        if (onlyTypes.length > 0) {
+          const ext = link.href.split('.').pop()?.toLowerCase() || '';
+          if (!onlyTypes.includes(ext)) return false;
+        }
+        return true;
+      });
+
+      const result = filtered.map((link) => ({
+        href: link.href,
+        text: link.text,
+        type: link.href.split('.').pop() || 'unknown',
+      }));
+
+      return JSON.stringify(result, null, 2);
+    });
   }
 }
 
+function formatValue(value: unknown): string {
+  if (typeof value === 'string') return value;
+  try {
+    return JSON.stringify(value, null, 2) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}

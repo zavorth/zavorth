@@ -1,68 +1,84 @@
-const path = require('node:path');
-const { createRequire } = require('node:module');
+const {
+  getSharedBrowserRuntime,
+  invokeSharedBrowserRuntime,
+  navigateSharedBrowser,
+} = require('../browser-runtime-host.cjs');
 
+/**
+ * First-party browser plugin backed by the single process-wide runtime.
+ * It registers a specialized `browser` provider for Plugin OS and exposes
+ * status/open/runtime capabilities without launching a second Chromium.
+ */
 function register(ctx) {
   const logger = ctx.getLogger();
-  const workspace = ctx.getWorkspacePath();
-  const service = tryLoadBrowserService(workspace, logger);
+  let runtime = null;
+  let loadError = null;
+
+  /**
+   * Plugin registration must stay side-effect free: the shared runtime is
+   * resolved on the first real action so discovery/validation never touches a
+   * browser configuration or executable.
+   */
+  function runtimeFor(reportFailure = false) {
+    if (runtime) return runtime;
+    if (loadError) return null;
+    try {
+      runtime = getSharedBrowserRuntime();
+      return runtime;
+    } catch (error) {
+      loadError = error instanceof Error ? error.message : String(error);
+      if (reportFailure) {
+        logger.warn('browser-playwright shared runtime unavailable', { error: loadError });
+      }
+      return null;
+    }
+  }
+
+  async function callRuntime(input) {
+    const sharedRuntime = runtimeFor(true);
+    if (!sharedRuntime) {
+      return {
+        ok: false,
+        reason: 'shared_browser_runtime_unavailable',
+        message: loadError || 'The shared browser runtime is not available.',
+        setup: setupTips(),
+      };
+    }
+    try {
+      return await invokeSharedBrowserRuntime(sharedRuntime, input || {});
+    } catch (error) {
+      return {
+        ok: false,
+        reason: 'shared_browser_runtime_action_failed',
+        message: error instanceof Error ? error.message : String(error),
+        setup: setupTips(),
+      };
+    }
+  }
 
   ctx.bindCapability('browser.status', async () => ({
-    output: service
-      ? {
-          ok: true,
-          available: true,
-          engine: 'playwright',
-          message: 'BrowserPlaywrightService loaded.',
-          stats: typeof service.getStats === 'function' ? service.getStats() : null,
-          tip: 'For CDP attach without Playwright, enable browser-cdp with CDP_URL.',
-        }
-      : {
-          ok: true,
-          available: false,
-          engine: 'playwright',
-          message: 'BrowserPlaywrightService not available.',
-          setup: setupTips(),
-          tip: 'Alternatively enable browser-cdp and set CDP_URL for Chrome remote debugging.',
-        },
+    output: await callRuntime({ action: 'status' }),
   }));
 
   ctx.bindCapability('browser.open', async ({ input }) => {
-    try {
-      const url = String((input && (input.url || input.href || input.target)) || '').trim();
-      if (!url) {
-        return { output: { ok: false, reason: 'url is required', setup: setupTips() } };
-      }
-      if (!service) {
-        return {
-          output: {
-            ok: false,
-            reason: 'playwright_service_missing',
-            url,
-            message: 'Install Playwright / ensure BrowserPlaywrightService is resolvable.',
-            setup: setupTips(),
-          },
-        };
-      }
-      if (typeof service.navigate !== 'function') {
-        return {
-          output: {
-            ok: false,
-            reason: 'navigate_unavailable',
-            setup: setupTips(),
-          },
-        };
-      }
-      const result = await service.navigate(url, {
-        wait_until: (input && input.waitUntil) || 'load',
-        timeout: Number((input && input.timeout) || 30000) || 30000,
-      });
+    const url = String((input && (input.url || input.href || input.target)) || '').trim();
+    if (!url) {
+      return { output: { ok: false, reason: 'url is required', setup: setupTips() } };
+    }
+    const sharedRuntime = runtimeFor(true);
+    if (!sharedRuntime) {
       return {
         output: {
-          ok: true,
+          ok: false,
+          reason: 'shared_browser_runtime_unavailable',
           url,
-          result,
+          message: loadError || 'The shared browser runtime is not available.',
+          setup: setupTips(),
         },
       };
+    }
+    try {
+      return { output: await navigateSharedBrowser(sharedRuntime, { ...input, url }) };
     } catch (error) {
       logger.warn('browser.open failed', {
         error: error instanceof Error ? error.message : String(error),
@@ -76,42 +92,27 @@ function register(ctx) {
       };
     }
   });
+
+  ctx.registerBrowserProvider({
+    kind: 'browser',
+    id: 'shared-runtime',
+    capabilityId: 'browser.runtime',
+    label: 'Shared Browser Runtime',
+    metadata: {
+      backend: 'managed',
+      actions: ['status', 'list', 'ensure', 'release', 'release_idle'],
+      singleOwner: true,
+    },
+    handler: async (input) => await callRuntime(input),
+  });
 }
 
 function setupTips() {
   return [
-    'npm install playwright',
-    'npx playwright install chromium',
-    'Ensure src/services/plugins/BrowserPlaywrightService is built or resolvable from the monorepo.',
+    'Install Playwright Chromium (system_config subsystem "browser" action install).',
+    'Inspect readiness with the browser_runtime or browser.status tools.',
+    'Meeting, automation, extraction, and QA share this runtime; do not launch a second browser.',
   ];
-}
-
-function tryLoadBrowserService(workspace, logger) {
-  const req = createRequire(__filename);
-  const candidates = [
-    path.join(workspace, 'dist', 'services', 'plugins', 'BrowserPlaywrightService.js'),
-    path.join(workspace, 'src', 'services', 'plugins', 'BrowserPlaywrightService.js'),
-    path.join(workspace, 'src', 'services', 'plugins', 'BrowserPlaywrightService.ts'),
-    path.resolve(__dirname, '../../dist/services/plugins/BrowserPlaywrightService.js'),
-    path.resolve(__dirname, '../../src/services/plugins/BrowserPlaywrightService.js'),
-    path.resolve(__dirname, '../../src/services/plugins/BrowserPlaywrightService.ts'),
-  ];
-  for (const candidate of candidates) {
-    try {
-      // eslint-disable-next-line import/no-dynamic-require, global-require
-      const mod = req(candidate);
-      const Ctor = mod.BrowserPlaywrightService || mod.default;
-      if (typeof Ctor === 'function') {
-        return new Ctor({
-          storageDir: path.join(workspace, 'data', 'runtime', 'playwright'),
-        });
-      }
-    } catch {
-      /* try next */
-    }
-  }
-  logger.debug('BrowserPlaywrightService not resolved');
-  return null;
 }
 
 module.exports = { register };

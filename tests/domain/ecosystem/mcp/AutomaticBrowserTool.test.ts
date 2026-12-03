@@ -42,6 +42,7 @@ describe('AutomaticBrowserTool', () => {
     let currentUrl = 'about:blank';
     const click = jest.fn(async () => undefined);
     const tool = new AutomaticBrowserTool({
+      browserRuntime: null,
       validateNavigationUrl: async (url) => new URL(url),
       loadPlaywright: async () => ({
         chromium: {
@@ -95,6 +96,7 @@ describe('AutomaticBrowserTool', () => {
 
   it('returns a clear provisioning error when Playwright is unavailable', async () => {
     const tool = new AutomaticBrowserTool({
+      browserRuntime: null,
       loadPlaywright: () => {
         throw new Error("Cannot find module 'playwright-core'");
       },
@@ -110,6 +112,7 @@ describe('AutomaticBrowserTool', () => {
 
   it('diagnoses missing Playwright stack honestly', async () => {
     const tool = new AutomaticBrowserTool({
+      browserRuntime: null,
       loadPlaywright: () => {
         throw new Error("Cannot find module 'playwright-core'");
       },
@@ -126,6 +129,7 @@ describe('AutomaticBrowserTool', () => {
   it('diagnoses a launchable browser stack', async () => {
     const close = jest.fn(async () => undefined);
     const tool = new AutomaticBrowserTool({
+      browserRuntime: null,
       loadPlaywright: async () => ({
         chromium: {
           launch: async () => ({
@@ -163,6 +167,7 @@ describe('AutomaticBrowserTool', () => {
     let currentHtml = '';
 
     const tool = new AutomaticBrowserTool({
+      browserRuntime: null,
       loadPlaywright: async () => ({
         chromium: {
           launch: async () => ({
@@ -249,6 +254,7 @@ describe('AutomaticBrowserTool', () => {
       }),
     };
     const tool = new AutomaticBrowserTool({
+      browserRuntime: null,
       browserSidecar: sidecar,
       loadPlaywright: () => {
         throw new Error('local browser should not be used');
@@ -293,6 +299,7 @@ describe('AutomaticBrowserTool', () => {
   it('navigates directly to YouTube search results with browser_search', async () => {
     let currentUrl = 'about:blank';
     const tool = new AutomaticBrowserTool({
+      browserRuntime: null,
       loadPlaywright: async () => ({
         chromium: {
           launch: async () => ({

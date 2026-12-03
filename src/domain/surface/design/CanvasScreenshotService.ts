@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import type {
   CanvasAttemptSnapshot,
-  CanvasSessionSnapshot,
 } from '../../../contracts/runtime/ExecutionEngineContract.js';
 import type {
   ZavorthVisionArtifactRef,
@@ -13,6 +12,7 @@ import { CanvasPreviewServer } from '../application/CanvasPreviewServer.js';
 import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
 import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { withSharedBrowserPage } from '../../browser/SharedBrowserPage.js';
 
 export interface ViewportConfig {
   readonly width: number;
@@ -132,49 +132,20 @@ export class CanvasScreenshotService {
 
   public async renderScreenshotBuffer(html: string, viewport: ViewportConfig): Promise<Buffer> {
     try {
-      let chromium: any;
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        chromium = require('playwright-core').chromium;
-      } catch {
-        const pw = await import('playwright-core');
-        chromium = pw.chromium;
-      }
-      let browser;
-      try {
-        browser = await chromium.launch({
-          headless: true,
-          args: ['--no-sandbox', '--disable-setuid-sandbox'],
-        });
-      } catch {
-        try {
-          browser = await chromium.launch({
-            channel: 'chrome',
-            headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox'],
-          });
-        } catch {
-          browser = await chromium.launch({
-            channel: 'msedge',
-            headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox'],
-          });
-        }
-      }
-      try {
-        const page = await browser.newPage({
-          viewport: { width: viewport.width, height: viewport.height },
-        });
-        await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 10000 });
-        const screenshot = await page.screenshot({ type: 'png' });
-        return Buffer.from(screenshot);
-      } finally {
-        await browser.close().catch((closeError: unknown) => {
-          logger.debug('[CanvasScreenshotService] Headless browser close error suppressed', {
-            error: closeError instanceof Error ? closeError.message : String(closeError),
-          });
-        });
-      }
+      return await withSharedBrowserPage(
+        {
+          sessionId: 'design-canvas-screenshot',
+          profileKey: 'design-canvas-screenshot',
+          purpose: 'design:canvas-screenshot',
+          launchMode: 'headless',
+        },
+        async (page) => {
+          await page.setViewportSize({ width: viewport.width, height: viewport.height });
+          await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 10_000 });
+          const screenshot = await page.screenshot({ type: 'png' });
+          return Buffer.from(screenshot);
+        },
+      );
     } catch (err: unknown) {
       logger.warn('[CanvasScreenshotService] Headless browser screenshot capture failed, falling back to valid PNG buffer', err);
       return this.buildValidFallbackPng();

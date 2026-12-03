@@ -25,6 +25,9 @@ export type PluginOsWireAdapterStores = {
   meetingAdapters: {
     register(adapter: PluginOsSpecializedAdapterBinding): void;
   };
+  browserProviders: {
+    register(adapter: PluginOsSpecializedAdapterBinding): void;
+  };
   realtimeProviders: {
     register(adapter: PluginOsSpecializedAdapterBinding): void;
   };
@@ -33,6 +36,7 @@ export type PluginOsWireAdapterStores = {
     memoryBackends: Array<ZavorthPluginMemoryBackendBinding & { pluginId: string }>;
     providers: Array<ZavorthPluginProviderBinding & { pluginId: string }>;
     meetingAdapters: PluginOsSpecializedAdapterBinding[];
+    browserProviders: PluginOsSpecializedAdapterBinding[];
     realtimeVoiceProviders: PluginOsSpecializedAdapterBinding[];
     transcriptionProviders: PluginOsSpecializedAdapterBinding[];
     ttsProviders: PluginOsSpecializedAdapterBinding[];
@@ -46,6 +50,7 @@ export function createPluginOsWireAdapterStores(): PluginOsWireAdapterStores {
   const memory = new Map<string, ZavorthPluginMemoryBackendBinding & { pluginId: string }>();
   const providers = new Map<string, ZavorthPluginProviderBinding & { pluginId: string }>();
   const meetingAdapters = new Map<string, PluginOsSpecializedAdapterBinding>();
+  const browserProviders = new Map<string, PluginOsSpecializedAdapterBinding>();
   const realtimeProviders = new Map<string, PluginOsSpecializedAdapterBinding>();
 
   return {
@@ -77,6 +82,13 @@ export function createPluginOsWireAdapterStores(): PluginOsWireAdapterStores {
         meetingAdapters.set(`${adapter.pluginId}:${id}`, { ...adapter });
       },
     },
+    browserProviders: {
+      register(adapter) {
+        const id = String(adapter?.id || adapter?.capabilityId || '').trim();
+        if (!id || adapter.kind !== 'browser') return;
+        browserProviders.set(`${adapter.pluginId}:${id}`, { ...adapter });
+      },
+    },
     realtimeProviders: {
       register(adapter) {
         const id = String(adapter?.id || adapter?.capabilityId || '').trim();
@@ -91,6 +103,7 @@ export function createPluginOsWireAdapterStores(): PluginOsWireAdapterStores {
         memoryBackends: Array.from(memory.values()),
         providers: Array.from(providers.values()),
         meetingAdapters: Array.from(meetingAdapters.values()),
+        browserProviders: Array.from(browserProviders.values()),
         realtimeVoiceProviders: realtime.filter((binding) => binding.kind === 'realtime_voice'),
         transcriptionProviders: realtime.filter((binding) =>
           binding.kind === 'transcription' && hasRealtimeCapability(binding, 'streaming')

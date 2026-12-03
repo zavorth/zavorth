@@ -51,6 +51,9 @@ export type PluginRuntimeWireTargets = {
   meetingAdapters?: {
     register(adapter: ZavorthPluginSpecializedBinding & { pluginId: string }): void;
   };
+  browserProviders?: {
+    register(adapter: ZavorthPluginSpecializedBinding & { pluginId: string }): void;
+  };
   realtimeProviders?: {
     register(adapter: ZavorthPluginSpecializedBinding & { pluginId: string }): void;
   };
@@ -149,6 +152,7 @@ export class PluginRuntimeService {
     memoryBackendsRegistered: number;
     providersRegistered: number;
     meetingAdaptersRegistered: number;
+    browserProvidersRegistered: number;
     realtimeProvidersRegistered: number;
   } {
     const plugins = loaded || this.loader.getLoadedPlugins();
@@ -167,6 +171,7 @@ export class PluginRuntimeService {
     let memoryBackendsRegistered = 0;
     let providersRegistered = 0;
     let meetingAdaptersRegistered = 0;
+    let browserProvidersRegistered = 0;
     let realtimeProvidersRegistered = 0;
 
     for (const plugin of plugins) {
@@ -179,6 +184,7 @@ export class PluginRuntimeService {
         memoryBackendIds: [],
         providerIds: [],
         meetingAdapterIds: [],
+        browserProviderIds: [],
         realtimeProviderIds: [],
       };
       const pluginHookUnsubs: Array<() => void> = [];
@@ -330,6 +336,18 @@ export class PluginRuntimeService {
         }
       }
 
+      if (wireTargets.browserProviders) {
+        for (const adapter of this.loader.getSpecializedBindings(plugin.pluginId, 'browser')) {
+          try {
+            wireTargets.browserProviders.register({ ...adapter, pluginId: plugin.pluginId });
+            plan.browserProviderIds.push(adapter.id);
+            browserProvidersRegistered += 1;
+          } catch {
+            /* keep remaining browsers */
+          }
+        }
+      }
+
       if (wireTargets.realtimeProviders) {
         for (const kind of ['realtime_voice', 'transcription', 'tts'] as const) {
           for (const adapter of this.loader.getSpecializedBindings(plugin.pluginId, kind)) {
@@ -357,6 +375,7 @@ export class PluginRuntimeService {
       memoryBackendsRegistered,
       providersRegistered,
       meetingAdaptersRegistered,
+      browserProvidersRegistered,
       realtimeProvidersRegistered,
     };
   }
@@ -431,6 +450,7 @@ export class PluginRuntimeService {
         memoryBackendsRegistered: wire.memoryBackendsRegistered,
         providersRegistered: wire.providersRegistered,
         meetingAdaptersRegistered: wire.meetingAdaptersRegistered,
+        browserProvidersRegistered: wire.browserProvidersRegistered,
         realtimeProvidersRegistered: wire.realtimeProvidersRegistered,
         plans: wire.plans,
       },
@@ -481,6 +501,7 @@ export class PluginRuntimeService {
         `Memory backends: ${view.wire.memoryBackendsRegistered ?? 0}`,
         `Providers: ${view.wire.providersRegistered ?? 0}`,
         `Meeting adapters: ${view.wire.meetingAdaptersRegistered ?? 0}`,
+        `Browser providers: ${view.wire.browserProvidersRegistered ?? 0}`,
         `Realtime providers: ${view.wire.realtimeProvidersRegistered ?? 0}`,
       ];
       for (const plan of view.wire.plans.slice(0, 40)) {

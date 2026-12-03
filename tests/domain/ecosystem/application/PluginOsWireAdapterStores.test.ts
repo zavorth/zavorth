@@ -27,6 +27,32 @@ describe('PluginOsWireAdapterStores', () => {
     ]);
   });
 
+  it('retains specialized browser providers and rejects other kinds', () => {
+    const stores = createPluginOsWireAdapterStores();
+    stores.browserProviders.register({
+      pluginId: 'browser-playwright',
+      kind: 'browser',
+      id: 'shared-runtime',
+      capabilityId: 'browser.runtime',
+      handler: async () => ({ ok: true }),
+    });
+    stores.browserProviders.register({
+      pluginId: 'google-meet',
+      kind: 'meeting',
+      id: 'not-a-browser',
+      capabilityId: 'meeting.google-meet',
+      handler: async () => ({ ok: true }),
+    });
+
+    expect(stores.snapshot().browserProviders).toEqual([
+      expect.objectContaining({
+        pluginId: 'browser-playwright',
+        kind: 'browser',
+        id: 'shared-runtime',
+      }),
+    ]);
+  });
+
   it('retains realtime voice, streaming transcription, and TTS bindings for Meeting discovery', () => {
     const stores = createPluginOsWireAdapterStores();
     const bindings = [

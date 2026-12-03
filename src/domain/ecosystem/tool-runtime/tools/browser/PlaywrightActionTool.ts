@@ -20,6 +20,7 @@ import {
     type BrowserTargetPolicy,
 } from '../../security/WhitelistConfig.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
+import { getSharedBrowserRuntime } from '../../../../browser/SharedBrowserRuntime.js';
 
 type BrowserSelfHealingSnapshot = {
     attemptedAt: string;
@@ -45,6 +46,7 @@ export type BrowserSessionState = {
     lastSelfHealing: BrowserSelfHealingSnapshot | null;
     snapshotDir?: string | null;
     instanceProfile?: string | null;
+    sharedSessionId?: string | null;
 };
 
 /** Session lifecycle event consumed by the Bot Screen runtime seam. */
@@ -611,13 +613,21 @@ export class PlaywrightActionTool implements IZavorthTool {
         this.controlLease.assertAgentMayAct();
 
         let session = PlaywrightActionTool.sessions.get(sessionId);
+        if (
+            session?.sharedSessionId
+            && typeof session.page.isClosed === 'function'
+            && session.page.isClosed()
+        ) {
+            // The shared runtime may evict an idle session, closing its pages.
+            // Dispose the stale local record and create a fresh shared session.
+            await this.disposeStaleSession(sessionId, session);
+            session = undefined;
+        }
 
         if (!session) {
-            const { chromium } = await import('playwright');
-            let browser: Browser | BrowserContext;
-            let context: BrowserContext;
-            let page: Page;
             let snapshotDir: string | null = null;
+            let profileDirectory: string | undefined;
+            let profileKey = `playwright-action-${sessionId}`;
 
             if (options?.useRealProfile) {
                 const resolver = new BrowserProfileResolverService();
@@ -631,68 +641,66 @@ export class PlaywrightActionTool implements IZavorthTool {
                     allowedDomains: options.allowedDomains,
                 });
                 snapshotDir = snapshot.snapshotDir;
-
-                const persistentContext = await (async () => {
-                    try {
-                        return await chromium.launchPersistentContext(snapshotDir, {
-                            headless: true,
-                            args: ['--no-sandbox', '--disable-setuid-sandbox'],
-                        });
-                    } catch (launchError: unknown) {
-                        if (snapshotDir) {
-                            await vault.disposeSnapshot(snapshotDir).catch(() => undefined);
-                        }
-                        const message = launchError instanceof Error ? launchError.message : String(launchError);
-                        throw new Error(`Failed to launch persistent browser context from snapshot: ${message}`);
-                    }
-                })();
-                browser = persistentContext;
-                context = persistentContext;
-                page = persistentContext.pages()[0] || await persistentContext.newPage();
+                profileDirectory = snapshot.snapshotDir;
+                profileKey = `playwright-action-real-${sessionId}`;
             } else if (options?.instanceProfile) {
-                const profileDir = path.resolve(process.cwd(), '.zavorth', 'browser-profiles', options.instanceProfile);
-                fs.mkdirSync(profileDir, { recursive: true });
-                const persistentContext = await chromium.launchPersistentContext(profileDir, {
-                    headless: true,
-                    args: ['--no-sandbox', '--disable-setuid-sandbox'],
-                });
-                browser = persistentContext;
-                context = persistentContext;
-                page = persistentContext.pages()[0] || await persistentContext.newPage();
-            } else {
-                const standardBrowser = await chromium.launch({
-                    headless: true,
-                    args: ['--no-sandbox', '--disable-setuid-sandbox'],
-                });
-                const standardContext = await standardBrowser.newContext();
-                browser = standardBrowser;
-                context = standardContext;
-                page = await standardContext.newPage();
+                profileDirectory = path.resolve(process.cwd(), '.zavorth', 'browser-profiles', options.instanceProfile);
+                fs.mkdirSync(profileDirectory, { recursive: true });
+                profileKey = `playwright-action-${options.instanceProfile.replace(/[^a-zA-Z0-9._-]+/gu, '_')}`;
             }
 
-            await page.setExtraHTTPHeaders({
-                'Accept-Language': 'en-US,pt;q=0.9,en-US;q=0.8,en;q=0.7',
-            });
-            await page.addInitScript(() => {
-                Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+            const runtime = getSharedBrowserRuntime();
+            const lease = await runtime.ensure({
+                sessionId: `playwright-action:${sessionId}`,
+                profileKey,
+                purpose: 'playwright-action',
+                launchMode: 'headless',
+                ...(profileDirectory ? { profileDirectory } : {}),
+            }).catch(async (error: unknown) => {
+                if (snapshotDir) {
+                    const vault = new DomainScopedBrowserProfileService();
+                    await vault.disposeSnapshot(snapshotDir).catch(() => undefined);
+                }
+                throw error;
             });
 
-            const now = new Date().toISOString();
-            session = {
-                browser,
-                context,
-                page,
-                createdAt: now,
-                lastActionAt: now,
-                actionCount: 0,
-                lastKnownUrl: this.readCurrentUrl(page),
-                lastTargetPolicy: null,
-                lastSelfHealing: null,
-                snapshotDir,
-                instanceProfile: options?.instanceProfile || null,
-            };
-            PlaywrightActionTool.sessions.set(sessionId, session);
-            PlaywrightActionTool.emitBrowserSessionLifecycle('created', sessionId);
+            try {
+                const context = lease.browser.context;
+                const browser = (lease.browser.browser || context) as unknown as Browser | BrowserContext;
+                const page = context.pages()[0] || await context.newPage();
+
+                await page.setExtraHTTPHeaders({
+                    'Accept-Language': 'en-US,pt;q=0.9,en-US;q=0.8,en;q=0.7',
+                });
+                await page.addInitScript(() => {
+                    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+                });
+
+                const now = new Date().toISOString();
+                session = {
+                    browser,
+                    context,
+                    page,
+                    createdAt: now,
+                    lastActionAt: now,
+                    actionCount: 0,
+                    lastKnownUrl: this.readCurrentUrl(page),
+                    lastTargetPolicy: null,
+                    lastSelfHealing: null,
+                    snapshotDir,
+                    instanceProfile: options?.instanceProfile || null,
+                    sharedSessionId: lease.handle.sessionId,
+                };
+                PlaywrightActionTool.sessions.set(sessionId, session);
+                PlaywrightActionTool.emitBrowserSessionLifecycle('created', sessionId);
+            } catch (error: unknown) {
+                await runtime.release(lease.handle.sessionId).catch(() => undefined);
+                if (snapshotDir) {
+                    const vault = new DomainScopedBrowserProfileService();
+                    await vault.disposeSnapshot(snapshotDir).catch(() => undefined);
+                }
+                throw error;
+            }
         }
 
         return session;
@@ -717,6 +725,27 @@ export class PlaywrightActionTool implements IZavorthTool {
         }
         if (selfHealing) {
             session.lastSelfHealing = selfHealing;
+        }
+    }
+
+    private async disposeStaleSession(
+        sessionId: string,
+        session: BrowserSessionState,
+    ): Promise<void> {
+        try {
+            if (session.sharedSessionId) {
+                await getSharedBrowserRuntime()
+                    .release(session.sharedSessionId)
+                    .catch(() => undefined);
+            }
+        } finally {
+            if (session.snapshotDir) {
+                const vault = new DomainScopedBrowserProfileService();
+                await vault.disposeSnapshot(session.snapshotDir).catch(() => undefined);
+                session.snapshotDir = null;
+            }
+            PlaywrightActionTool.sessions.delete(sessionId);
+            PlaywrightActionTool.emitBrowserSessionLifecycle('closed', sessionId);
         }
     }
 
@@ -746,17 +775,24 @@ export class PlaywrightActionTool implements IZavorthTool {
         };
 
         try {
-            await session.page.close().catch((err: unknown) => {
-                const message = err instanceof Error ? err.message : String(err);
-                logger.warn(`Failed to close browser page cleanly: ${message}`);
-            });
-            if (session.context && typeof session.context.close === 'function' && session.context !== session.browser) {
-                await session.context.close().catch(() => undefined);
+            if (session.sharedSessionId) {
+                await getSharedBrowserRuntime().release(session.sharedSessionId).catch((err: unknown) => {
+                    const message = err instanceof Error ? err.message : String(err);
+                    logger.warn(`Failed to release shared browser session cleanly: ${message}`);
+                });
+            } else {
+                await session.page.close().catch((err: unknown) => {
+                    const message = err instanceof Error ? err.message : String(err);
+                    logger.warn(`Failed to close browser page cleanly: ${message}`);
+                });
+                if (session.context && typeof session.context.close === 'function' && session.context !== session.browser) {
+                    await session.context.close().catch(() => undefined);
+                }
+                await session.browser.close().catch((err: unknown) => {
+                    const message = err instanceof Error ? err.message : String(err);
+                    logger.warn(`Failed to close browser instance cleanly: ${message}`);
+                });
             }
-            await session.browser.close().catch((err: unknown) => {
-                const message = err instanceof Error ? err.message : String(err);
-                logger.warn(`Failed to close browser instance cleanly: ${message}`);
-            });
         } finally {
             if (session.snapshotDir) {
                 const vault = new DomainScopedBrowserProfileService();

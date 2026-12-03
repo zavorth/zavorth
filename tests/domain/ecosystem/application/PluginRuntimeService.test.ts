@@ -252,6 +252,46 @@ describe('PluginRuntimeService', () => {
     ]);
   });
 
+  it('wires loaded browser bindings into the production adapter target and bootstrap plan', async () => {
+    const registered: Array<ZavorthPluginSpecializedBinding & { pluginId: string }> = [];
+    const loader = new PluginLoadService({
+      now: FIXED_NOW,
+      existsSync: () => true,
+      importModule: async () => ({
+        register: (ctx: ZavorthPluginRegistrationContext) => {
+          ctx.registerBrowserProvider({
+            kind: 'browser',
+            id: 'shared-runtime',
+            capabilityId: 'echo.run',
+            metadata: { backend: 'managed', singleOwner: true },
+            handler: async () => ({ ok: true }),
+          });
+        },
+      }),
+    });
+    const runtime = new PluginRuntimeService({ now: FIXED_NOW, loader });
+    const load = await loader.loadAll([makeDiscovered()]);
+
+    const wire = runtime.wire(load.loaded, {
+      browserProviders: {
+        register(adapter) {
+          registered.push(adapter);
+        },
+      },
+    });
+
+    expect(wire.browserProvidersRegistered).toBe(1);
+    expect(wire.plans[0].browserProviderIds).toEqual(['shared-runtime']);
+    expect(registered).toEqual([
+      expect.objectContaining({
+        pluginId: 'echo-plugin',
+        id: 'shared-runtime',
+        kind: 'browser',
+        metadata: expect.objectContaining({ backend: 'managed', singleOwner: true }),
+      }),
+    ]);
+  });
+
   it('dispose cleans hook listeners', async () => {
     let calls = 0;
     const hookPipeline = new ToolHookPipelineService({ now: FIXED_NOW });
