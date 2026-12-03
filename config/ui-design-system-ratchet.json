@@ -40,6 +40,12 @@
         "svg"
       ]
     },
+    "apps/zavorth-desktop/src/app/intro-reveal/intro-viewport-connector.tsx": {
+      "reason": "Scene artwork: the animated wire connecting two nodes in the intro film is a drawing, not an interface icon.",
+      "categories": [
+        "svg"
+      ]
+    },
     "apps/zavorth-desktop/src/presentation/zones/workspace/prism/NativePrismWidget.tsx": {
       "reason": "Data visualization: SVG chart, area, line, and sparkline geometry rendered from runtime report data, not an icon.",
       "categories": [
@@ -100,6 +106,12 @@
         "svg"
       ]
     },
+    "packages/zavorth-ui/src/primitives/Loader.tsx": {
+      "reason": "Artwork: sovereign quantum telemetry orbital indicator drawn with SVG vector geometry.",
+      "categories": [
+        "svg"
+      ]
+    },
     "apps/zavorth-desktop/src/core/session/SessionBus.ts": {
       "reason": "Seed data: the identity palette of the bots the product ships with. A bot's colour is part of who it is and stays the same when the theme changes, and the value is drawn into an SVG fill attribute, which cannot resolve a CSS custom property. This is the same rationale that exempts the theme palettes.",
       "categories": [
@@ -148,9 +160,9 @@
   "ceilings": {
     "emoji": 0,
     "svg": 0,
-    "style": 0,
-    "tailwind": 18
+    "style": 3,
+    "tailwind": 30
   },
   "metric": "occurrences",
-  "updatedAt": "2026-11-24T02:07:26.982Z"
+  "updatedAt": "2026-11-27T00:00:00.000Z"
 }

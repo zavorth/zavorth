@@ -24,20 +24,27 @@ import {
 } from './GatewayStores';
 import { getWorkspaceGatewayPort } from './IWorkspaceGatewayPort';
 import type { WorkspaceMessage, WorkspaceSession } from '../session/types';
+import { sendConversationMessage } from '@/core/conversation/DesktopConversationService';
+import {
+  createDirectConversationTarget,
+  selectedConversationStore,
+} from '@/core/conversation/ConversationStore';
+import type { SessionSendResult, RoomSendResult } from '@zavorth/gateway-client-core';
+
+export interface UnifiedSendResult {
+  readonly mode: 'gateway' | 'local';
+  readonly sessionId: string;
+  readonly messageId?: string;
+  readonly status: string;
+  readonly raw?: SessionSendResult | RoomSendResult | readonly SessionSendResult[];
+}
 
 // ============================================================================
 // Unified Chat Types
 // ============================================================================
 
-export interface UnifiedChatMessage {
-  readonly id: string;
-  readonly role: 'user' | 'assistant' | 'system' | 'tool';
-  readonly content: string;
-  readonly timestamp: number;
+export interface UnifiedChatMessage extends Omit<WorkspaceMessage, 'toolCalls'> {
   readonly toolCalls?: readonly unknown[];
-  readonly thoughts?: string;
-  readonly attachments?: readonly ChatAttachment[];
-  readonly widgetIds?: readonly string[];
 }
 
 export interface UnifiedSession {
@@ -73,16 +80,7 @@ export interface UnifiedChatResult {
 // ============================================================================
 
 function mapMessage(msg: WorkspaceMessage): UnifiedChatMessage {
-  return {
-    id: msg.id,
-    role: msg.role,
-    content: msg.content,
-    timestamp: msg.timestamp,
-    toolCalls: msg.toolCalls,
-    thoughts: msg.thoughts,
-    ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
-    ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
-  };
+  return { ...msg };
 }
 
 function mapSession(session: WorkspaceSession): UnifiedSession {
@@ -122,14 +120,11 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
   const gatewayStreaming = useStore(chatStreamingStore);
   const localStreaming = useStore(isStreamingStore);
 
-  // Determine which data source to use
   const isGatewayLive = getWorkspaceGatewayPort().isLive();
-  const useGateway =
-    (isFeatureEnabled('FEAT_REAL_CHAT') || isGatewayLive) &&
-    Boolean(sessionId) &&
-    gatewayChatSessionId === sessionId;
+  const shouldUseGateway =
+    (isFeatureEnabled('FEAT_REAL_CHAT') || isGatewayLive) && Boolean(sessionId);
+  const useGateway = shouldUseGateway && gatewayChatSessionId === sessionId;
 
-  // Get active session
   const activeSession = useMemo(() => {
     return allLocalSessions.find((s) => s.id === sessionId) ?? null;
   }, [sessionId, allLocalSessions]);
@@ -137,16 +132,7 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
   // Get messages
   const messages = useMemo((): readonly UnifiedChatMessage[] => {
     if (useGateway && gatewayMessages.length > 0) {
-      return gatewayMessages.map((msg) => ({
-        id: msg.id,
-        role: msg.role,
-        content: msg.content,
-        timestamp: msg.timestamp,
-        toolCalls: msg.toolCalls,
-        thoughts: msg.thoughts,
-        ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
-        ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
-      }));
+      return gatewayMessages.map((msg) => ({ ...msg }));
     }
     return activeSession?.messages.map(mapMessage) ?? [];
   }, [useGateway, gatewayMessages, activeSession]);
@@ -154,44 +140,76 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
   // Streaming state
   const isStreaming = useGateway ? gatewayStreaming : localStreaming;
 
-  // Set up event handlers
+  // Set up event handlers and open session on gateway
   useEffect(() => {
-    if (useGateway && sessionId) {
-      const cleanup = setupChatEventHandlers();
-      openChatSession(sessionId);
+    if (!shouldUseGateway || !sessionId) return undefined;
+
+    const cleanup = setupChatEventHandlers();
+    // A room is not a session. Opening a direct session for its id would replace
+    // the room selection and silently unroute the conversation; the room is
+    // opened by `openGroupChatSession`, but it still needs these handlers.
+    if (selectedConversationStore.get()?.kind === 'channel') {
       return () => {
         cleanup();
-        closeChatSession();
       };
     }
-    return undefined;
-  }, [useGateway, sessionId]);
 
-  // Send message
+    openChatSession(sessionId);
+    return () => {
+      cleanup();
+      // Close only what this effect opened: a room selected in the meantime
+      // belongs to the room lifecycle, not to this session.
+      if (selectedConversationStore.get()?.kind !== 'channel') closeChatSession();
+    };
+  }, [shouldUseGateway, sessionId]);
+
   const sendMessage = useCallback(
     async (content: string, attachments?: readonly ChatAttachment[]): Promise<unknown> => {
       setLocalError(null);
-      if (useGateway) {
-        return sendChatMessage(content, attachments);
+      if (attachments?.length) {
+        if (shouldUseGateway) {
+          return sendChatMessage(content, attachments);
+        }
+        if (sessionId) {
+          return dispatchPromptToSession(sessionId, content, undefined, attachments);
+        }
+        throw new Error('No active session available to send message');
       }
-      if (sessionId) {
-        return dispatchPromptToSession(sessionId, content, undefined, attachments);
-      }
-      throw new Error('No active session available to send message');
+
+      if (!sessionId) throw new Error('No active session available to send message');
+      const selected = selectedConversationStore.get();
+      const target = shouldUseGateway
+        && selected?.id === sessionId
+        && selected.kind === 'direct'
+        && selected.backend === 'gateway'
+        ? selected
+        : createDirectConversationTarget({
+            id: sessionId,
+            backend: shouldUseGateway ? 'gateway' : 'local',
+          });
+      const result = await sendConversationMessage({ message: content, target });
+      const unifiedResult: UnifiedSendResult = {
+        mode: shouldUseGateway ? 'gateway' : 'local',
+        sessionId,
+        messageId: result.messageId,
+        status: result.status,
+        raw: result.raw,
+      };
+      return unifiedResult;
     },
-    [useGateway, sessionId],
+    [shouldUseGateway, sessionId],
   );
 
   // Load history
   const loadHistory = useCallback(async (): Promise<void> => {
-    if (useGateway && sessionId) {
+    if (shouldUseGateway && sessionId) {
       try {
         await getSessionHistoryFromGateway(sessionId);
       } catch (error) {
         setLocalError(error instanceof Error ? error : new Error(String(error)));
       }
     }
-  }, [useGateway, sessionId]);
+  }, [shouldUseGateway, sessionId]);
 
   return {
     session: activeSession ? mapSession(activeSession) : null,
@@ -200,6 +218,6 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
     sendMessage,
     loadHistory,
     error: localError,
-    isUsingGateway: useGateway,
+    isUsingGateway: shouldUseGateway,
   };
 }

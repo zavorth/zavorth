@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import path from 'node:path';
 import { CanonicalPublicApiService } from './CanonicalPublicApiService.js';
 import { PublicApiRouter } from './PublicApiRouter.js';
+import { handleUnifiedOnboardingHttpRequest } from '../../application/services/UnifiedOnboardingHttpHandler.js';
 import { InvalidRequestError } from '../../contracts/public/errors.js';
 import type {
   CanonicalRuntimeApiEnvelopeDTO,
@@ -151,7 +152,7 @@ export function configureCanonicalPublicApi(
 
   router.register('GET', /^\/api\/profiles$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, { ok: true, data: [], traceId: createTraceId() });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'profiles.read' });
 
   // Serve um index.html mínimo com o token da sessão injetado, usado pelo
   // Electron main para descobrir o token servido pelo backend (adoptServedDashboardToken).
@@ -163,7 +164,7 @@ export function configureCanonicalPublicApi(
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zavorth</title></head><body><script>window.__ZAVORTH_SESSION_TOKEN__="${token.replace(/"/g, '\\"')}";window.__ZAVORTH_BASE_PATH__=""</script></body></html>`;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'desktop.bootstrap' });
 
   router.register('GET', /^\/(?:api\/v1\/status|api\/status)$/, async (_req, res) => {
     const runtimeStatus = await service.readRuntimeStatus();
@@ -181,7 +182,7 @@ export function configureCanonicalPublicApi(
       error: null,
       traceId: createTraceId(),
     });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'runtime.status.read' });
 
   router.register('GET', /^\/(?:api\/v1\/health|api\/health)$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -194,13 +195,13 @@ export function configureCanonicalPublicApi(
       error: null,
       traceId: createTraceId(),
     });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'runtime.health.read' });
 
   router.register('GET', /^\/metrics$/, async (_req, res) => {
     const body = await service.readPrometheusMetrics();
     res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' });
     res.end(body);
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'runtime.metrics.read' });
 
   router.register('GET', /^\/api\/v1\/providers$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -210,7 +211,7 @@ export function configureCanonicalPublicApi(
       selectedTarget: url.searchParams.get('selectedTarget') || url.searchParams.get('target'),
       profileId: url.searchParams.get('profileId') || url.searchParams.get('profile'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/channels$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -218,7 +219,7 @@ export function configureCanonicalPublicApi(
     sendEnvelope(res, service.readChannels({
       selectedId: url.searchParams.get('selectedId') || url.searchParams.get('channelId'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/approvals$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -227,7 +228,7 @@ export function configureCanonicalPublicApi(
       status: readPermissionStatus(url),
       limit: readNullableNumber(url, 'limit'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/receipts$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -235,7 +236,7 @@ export function configureCanonicalPublicApi(
     sendEnvelope(res, service.readReceipts({
       includeAdvanced: readBoolean(url, 'advanced') || readBoolean(url, 'includeAdvanced'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/receipts\/[^/]+\/verify$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -247,7 +248,7 @@ export function configureCanonicalPublicApi(
       return;
     }
     sendEnvelope(res, service.verifyReceipt(receiptId));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/missions$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -257,7 +258,7 @@ export function configureCanonicalPublicApi(
       selectedTemplateId: url.searchParams.get('templateId'),
       source: readMissionSource(url.searchParams.get('source')),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('POST', /^\/api\/v1\/chat$/, async (req, res) => {
     PublicApiRouter.requireAuth(req);
@@ -269,7 +270,7 @@ export function configureCanonicalPublicApi(
       approved: body.approved === true || body.confirmed === true,
       selectedTemplateId: (body.templateId as string | null | undefined) || (body.selectedTemplateId as string | null | undefined),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('POST', /^\/api\/v1\/approvals\/[^/]+\/approve$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -281,7 +282,7 @@ export function configureCanonicalPublicApi(
       note: (body.note as string | null | undefined) || (body.reason as string | null | undefined) || (body.decisionNote as string | null | undefined),
       totp: (body.totp as string | null | undefined) || (body.code as string | null | undefined) || (body.approvalCode as string | null | undefined) || (body.approval_code as string | null | undefined) || null,
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('POST', /^\/api\/v1\/approvals\/[^/]+\/deny$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -292,7 +293,7 @@ export function configureCanonicalPublicApi(
       decidedBy: auth.userId,
       reason: (body.reason as string | null | undefined) || (body.note as string | null | undefined) || (body.decisionNote as string | null | undefined),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('POST', /^\/api\/v1\/missions\/[^/]+\/cancel$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -303,7 +304,7 @@ export function configureCanonicalPublicApi(
       requestedBy: auth.userId,
       reason: (body.reason as string | null | undefined) || (body.note as string | null | undefined),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('POST', /^\/api\/v1\/providers\/[^/]+\/test$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -314,7 +315,7 @@ export function configureCanonicalPublicApi(
       live: body.live === true || body.probe === true || readBoolean(url, 'live'),
       approved: body.approved === true || body.confirmed === true,
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('POST', /^\/api\/v1\/channels\/[^/]+\/action$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -326,7 +327,7 @@ export function configureCanonicalPublicApi(
       requestedBy: auth.userId,
       approved: body.approved === true || body.confirmed === true,
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/events$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -393,11 +394,11 @@ export function configureCanonicalPublicApi(
       unsubscribe();
       res.end();
     });
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/gateway\/status$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await service.readGatewayStatus());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'gateway.status.read' });
 
   router.register('GET', /^\/api\/v1\/gateway\/domains$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -408,13 +409,13 @@ export function configureCanonicalPublicApi(
       chatId: url.searchParams.get('chatId'),
       detail: String(url.searchParams.get('detail') || '').trim().toLowerCase() === 'full' ? 'full' : 'summary',
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/ops\/health$/, async (req, res) => {
     const url = resolveUrl(req);
     const live = String(url.searchParams.get('live') || '').trim().toLowerCase();
     PublicApiRouter.sendJson(res, 200, await service.readOpsHealth(live === '1' || live === 'true' ? 'live' : 'fast'));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'ops.health.read' });
 
   router.register('GET', /^\/api\/v1\/ops\/quality$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -427,7 +428,7 @@ export function configureCanonicalPublicApi(
       chatId: url.searchParams.get('chatId'),
       workspace: url.searchParams.get('workspace'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/sessions$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -440,11 +441,11 @@ export function configureCanonicalPublicApi(
       limit: readNullableNumber(url, 'limit'),
     });
     PublicApiRouter.sendJson(res, 200, sessions);
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/platform\/status$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, service.readPlatformStatus());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'platform.status.read' });
 
   router.register('GET', /^\/api\/v1\/config\/personalization\/validate$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -452,7 +453,7 @@ export function configureCanonicalPublicApi(
     PublicApiRouter.sendJson(res, 200, service.readPersonalizationValidation({
       migrate: readBoolean(url, 'migrate'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/platform\/catalog$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -460,21 +461,21 @@ export function configureCanonicalPublicApi(
       selectedId: url.searchParams.get('selectedId'),
       query: url.searchParams.get('q') || url.searchParams.get('query'),
     }));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'platform.catalog.read' });
 
   router.register('GET', /^\/api\/v1\/nodes$/, async (req, res) => {
     const url = resolveUrl(req);
     PublicApiRouter.sendJson(res, 200, service.readNodes({
       selectedNodeId: url.searchParams.get('selectedId'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/transports$/, async (req, res) => {
     const url = resolveUrl(req);
     PublicApiRouter.sendJson(res, 200, service.readTransports({
       selectedId: url.searchParams.get('selectedId'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/artifacts$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -485,7 +486,7 @@ export function configureCanonicalPublicApi(
       chatId: url.searchParams.get('chatId'),
     });
     PublicApiRouter.sendJson(res, 200, artifacts);
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/learning\/status$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -525,7 +526,7 @@ export function configureCanonicalPublicApi(
       sessionId: url.searchParams.get('sessionId'),
       chatId: url.searchParams.get('chatId'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/memory\/search$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -537,11 +538,11 @@ export function configureCanonicalPublicApi(
       query: url.searchParams.get('q'),
       limit: readNullableNumber(url, 'limit'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/memory\/procedures$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await service.readMemoryProcedures());
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/memory\/metrics$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -551,7 +552,7 @@ export function configureCanonicalPublicApi(
       sessionId: url.searchParams.get('sessionId'),
       chatId: url.searchParams.get('chatId'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   router.register('GET', /^\/api\/v1\/memory\/lifecycle$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -559,7 +560,7 @@ export function configureCanonicalPublicApi(
     PublicApiRouter.sendJson(res, 200, service.readMemoryLifecycle({
       apply: readBoolean(url, 'apply'),
     }));
-  });
+  }, { access: 'authenticated' });
 
   // Payment Webhook Multiplexer
   router.register(
@@ -585,7 +586,7 @@ export function configureCanonicalPublicApi(
         traceId,
       });
     },
-    { access: 'public' },
+    { access: 'public', capability: 'payments.webhook.receive' },
   );
 
   // --- Desktop 100% Zavorth Native Compatibility Routes ---
@@ -597,7 +598,7 @@ export function configureCanonicalPublicApi(
       profile: url.searchParams.get('profile'),
     });
     PublicApiRouter.sendJson(res, 200, result);
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'config.read' });
 
   router.register('PUT', /^\/api\/config$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -608,120 +609,120 @@ export function configureCanonicalPublicApi(
       profile: url.searchParams.get('profile'),
     });
     PublicApiRouter.sendJson(res, 200, result);
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'config.write' });
 
   router.register('GET', /^\/api\/config\/defaults$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, configBridge.getDefaults());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'config.defaults.read' });
 
   router.register('GET', /^\/api\/config\/schema$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, configBridge.getSchema());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'config.schema.read' });
 
   router.register('GET', /^\/api\/env$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, configBridge.getEnvVars());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'environment.read' });
 
   router.register('POST', /^\/api\/env$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     const key = String(body.key || '').trim();
     const value = String(body.value || '').trim();
     PublicApiRouter.sendJson(res, 200, configBridge.setEnvVar(key, value));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'environment.write' });
 
   // 2. Model Catalog & Pickers
   router.register('GET', /^\/api\/model\/info$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await catalogBridge.getModelInfo());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'model.info.read' });
 
   router.register('GET', /^\/api\/model\/options$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await catalogBridge.getModelOptions());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'model.options.read' });
 
   router.register('GET', /^\/api\/models$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await catalogBridge.getModelOptions());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'models.read' });
 
   router.register('GET', /^\/api\/model\/recommended-default$/, async (req, res) => {
     const url = resolveUrl(req);
     const provider = url.searchParams.get('provider') || 'auto';
     PublicApiRouter.sendJson(res, 200, catalogBridge.getRecommendedDefaultModel(provider));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'model.recommended.read' });
 
   router.register('POST', /^\/api\/model\/set$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     const provider = String(body.provider || '').trim();
     const model = String(body.model || '').trim();
     PublicApiRouter.sendJson(res, 200, catalogBridge.setGlobalModel({ provider, model }));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'model.write' });
 
   // 3. Toolsets & Tools
   router.register('GET', /^\/api\/tools\/toolsets$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, toolSchemaBridge.getToolsets());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'toolsets.read' });
 
   router.register('PUT', /^\/api\/tools\/toolsets\/([^/]+)$/, async (req, res) => {
     const url = resolveUrl(req);
     const name = readPathId(url.pathname, /^\/api\/tools\/toolsets\/([^/]+)$/);
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     PublicApiRouter.sendJson(res, 200, toolSchemaBridge.setToolsetEnabled(name, Boolean(body.enabled)));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'toolsets.write' });
 
   router.register('GET', /^\/api\/tools\/toolsets\/([^/]+)\/config$/, async (req, res) => {
     const url = resolveUrl(req);
     const name = readPathId(url.pathname, /^\/api\/tools\/toolsets\/([^/]+)\/config$/);
     PublicApiRouter.sendJson(res, 200, toolSchemaBridge.getToolsetConfig(name));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'toolset.config.read' });
 
   // 4. MCP Management
   router.register('GET', /^\/api\/mcp\/servers$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await mcpBridge.listServers());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'mcp.servers.read' });
 
   router.register('PUT', /^\/api\/mcp\/servers\/([^/]+)\/enabled$/, async (req, res) => {
     const url = resolveUrl(req);
     const name = readPathId(url.pathname, /^\/api\/mcp\/servers\/([^/]+)\/enabled$/);
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     PublicApiRouter.sendJson(res, 200, await mcpBridge.setServerEnabled(name, Boolean(body.enabled)));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'mcp.server.write' });
 
   router.register('POST', /^\/api\/mcp\/servers\/([^/]+)\/test$/, async (req, res) => {
     const url = resolveUrl(req);
     const name = readPathId(url.pathname, /^\/api\/mcp\/servers\/([^/]+)\/test$/);
     PublicApiRouter.sendJson(res, 200, await mcpBridge.testServer(name));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'mcp.server.test' });
 
   router.register('DELETE', /^\/api\/mcp\/servers\/([^/]+)$/, async (req, res) => {
     const url = resolveUrl(req);
     const name = readPathId(url.pathname, /^\/api\/mcp\/servers\/([^/]+)$/);
     PublicApiRouter.sendJson(res, 200, await mcpBridge.removeServer(name));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'mcp.server.delete' });
 
   router.register('GET', /^\/api\/mcp\/catalog$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await mcpBridge.getCatalog());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'mcp.catalog.read' });
 
   router.register('POST', /^\/api\/mcp\/catalog\/install$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     const id = String(body.id || body.name || '').trim();
     PublicApiRouter.sendJson(res, 200, await mcpBridge.installFromCatalog(id));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'mcp.catalog.install' });
 
   // 5. Memory Plane
   router.register('GET', /^\/api\/memory$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await memoryBridge.getMemoryStatus());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'memory.status.read' });
 
   router.register('POST', /^\/api\/memory\/reset$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     const target = String(body.target || 'user').trim();
     PublicApiRouter.sendJson(res, 200, await memoryBridge.resetMemory(target));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'memory.reset' });
 
   // 6. Kanban Board
   router.register('GET', /^\/api\/kanban\/board$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, kanbanBridge.getBoardState());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'kanban.board.read' });
 
   router.register('POST', /^\/api\/kanban\/tasks$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
@@ -731,26 +732,26 @@ export function configureCanonicalPublicApi(
       priority: (body.priority as 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT') || 'MEDIUM',
       column: (body.column as 'TODO' | 'READY' | 'RUNNING' | 'REVIEW' | 'AUTO_REPAIR' | 'DONE') || 'READY',
     }));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'kanban.task.create' });
 
   router.register('POST', /^\/api\/kanban\/tasks\/([^/]+)\/move$/, async (req, res) => {
     const url = resolveUrl(req);
     const id = readPathId(url.pathname, /^\/api\/kanban\/tasks\/([^/]+)\/move$/);
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     PublicApiRouter.sendJson(res, 200, kanbanBridge.moveTask(id, body.targetColumn as 'TODO' | 'READY' | 'RUNNING' | 'REVIEW' | 'AUTO_REPAIR' | 'DONE'));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'kanban.task.move' });
 
   router.register('POST', /^\/api\/kanban\/tasks\/([^/]+)\/assign$/, async (req, res) => {
     const url = resolveUrl(req);
     const id = readPathId(url.pathname, /^\/api\/kanban\/tasks\/([^/]+)\/assign$/);
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     PublicApiRouter.sendJson(res, 200, kanbanBridge.assignTask(id, String(body.assigneeSubagentId || '')));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'kanban.task.assign' });
 
   // 7. Audio & Live Voice
   router.register('GET', /^\/api\/audio\/status$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await voiceBridge.getStatus());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'audio.status.read' });
 
   router.register('POST', /^\/api\/audio\/session\/start$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
@@ -758,24 +759,24 @@ export function configureCanonicalPublicApi(
       surface: 'desktop',
       ttsEnabled: body.ttsEnabled !== false,
     }));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'audio.session.start' });
 
   router.register('POST', /^\/api\/audio\/session\/([^/]+)\/end$/, async (req, res) => {
     const url = resolveUrl(req);
     const id = readPathId(url.pathname, /^\/api\/audio\/session\/([^/]+)\/end$/);
     PublicApiRouter.sendJson(res, 200, await voiceBridge.endSession(id));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'audio.session.end' });
 
   // 8. Usage Analytics & Billing
   router.register('GET', /^\/api\/analytics\/usage$/, async (req, res) => {
     const url = resolveUrl(req);
     const days = readNullableNumber(url, 'days') || 30;
     PublicApiRouter.sendJson(res, 200, billingBridge.getUsageAnalytics(days));
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'analytics.usage.read' });
 
   router.register('GET', /^\/api\/billing$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, billingBridge.getSnapshot());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'billing.read' });
 
   router.register('GET', /^\/(?:api\/v1\/analytics\/usage-activity|api\/analytics\/usage-activity)$/, async (_req, res) => {
     try {
@@ -784,7 +785,7 @@ export function configureCanonicalPublicApi(
     } catch (err: unknown) {
       PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
     }
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'analytics.activity.read' });
 
   router.register('GET', /^\/(?:api\/v1\/lifecycle\/activity|api\/lifecycle\/activity)$/, async (_req, res) => {
     try {
@@ -793,7 +794,7 @@ export function configureCanonicalPublicApi(
     } catch (err: unknown) {
       PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
     }
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'lifecycle.activity.read' });
 
   router.register('GET', /^\/(?:api\/v1\/lifecycle\/stream|api\/lifecycle\/stream)$/, async (req, res) => {
     res.writeHead(200, {
@@ -828,12 +829,12 @@ export function configureCanonicalPublicApi(
       clearInterval(keepAlive);
       detach();
     });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'lifecycle.stream.read' });
 
   // 9. Slash Commands Palette
   router.register('GET', /^\/api\/commands$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, commandBridge.listCommands());
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'commands.read' });
 
   // 10. Marketplace (Plugins, Skills, Tool Permissions & On-Demand Localization)
   router.register('GET', /^\/api\/marketplace\/plugins$/, async (_req, res) => {
@@ -874,7 +875,7 @@ export function configureCanonicalPublicApi(
       mcpServers,
       mcpCatalog,
     });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'marketplace.plugins.read' });
 
   router.register('POST', /^\/api\/marketplace\/plugins\/toggle$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
@@ -920,7 +921,7 @@ export function configureCanonicalPublicApi(
     }
     const catalogResult = installed ? await mcpBridge.installFromCatalog(id).catch(() => null) : null;
     PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, catalogResult });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'marketplace.plugins.write' });
 
   router.register('GET', /^\/api\/marketplace\/skills$/, async (_req, res) => {
     const snapshot = skillCatalog.buildSnapshot();
@@ -931,7 +932,7 @@ export function configureCanonicalPublicApi(
       ...snapshot,
       disabledSkills: disabledList,
     });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'marketplace.skills.read' });
 
   router.register('POST', /^\/api\/marketplace\/skills\/toggle$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
@@ -950,7 +951,7 @@ export function configureCanonicalPublicApi(
     }
     configBridge.saveConfig({ ...cfg, disabledSkills: Array.from(current) }, { preserveLanguage: true });
     PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, disabledSkills: Array.from(current) });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'marketplace.skills.write' });
 
   router.register('POST', /^\/api\/marketplace\/custom$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
@@ -987,7 +988,7 @@ export function configureCanonicalPublicApi(
     };
     configBridge.saveConfig({ ...cfg, customSkills: [...existingCustomSkills, customEntry] }, { preserveLanguage: true });
     PublicApiRouter.sendJson(res, 200, { ok: true, kind, item: customEntry });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'marketplace.custom.write' });
 
   router.register('GET', /^\/api\/marketplace\/tool-permissions$/, async (_req, res) => {
     const cfg = configBridge.getConfig();
@@ -995,7 +996,7 @@ export function configureCanonicalPublicApi(
       ? cfg.toolPermissions
       : {};
     PublicApiRouter.sendJson(res, 200, { ok: true, permissions });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'marketplace.permissions.read' });
 
   router.register('POST', /^\/api\/marketplace\/tool-permissions$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
@@ -1014,7 +1015,7 @@ export function configureCanonicalPublicApi(
     configBridge.saveConfig({ ...cfg, toolPermissions: existing }, { preserveLanguage: true });
     toolSchemaBridge.setToolsetEnabled(toolId, state !== 'deny');
     PublicApiRouter.sendJson(res, 200, { ok: true, itemId, toolId, state, permissions: existing });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'marketplace.permissions.write' });
 
   router.register('POST', /^\/api\/v2\/localization\/strings$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
@@ -1032,7 +1033,50 @@ export function configureCanonicalPublicApi(
     }
     const strings = await localizationService.getOrTranslateStrings(locale, entries);
     PublicApiRouter.sendJson(res, 200, { ok: true, data: { locale, strings } });
-  }, { access: 'public' });
+  }, { access: 'public', capability: 'localization.strings.write' });
 
+  // 11. Unified Onboarding
+  router.register('GET', /^\/api\/onboarding\/unified\/catalog$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const result = await handleUnifiedOnboardingHttpRequest({
+      method: 'GET',
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+    });
+    PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
+  }, { access: 'authenticated' });
+
+  router.register('GET', /^\/api\/onboarding\/model-picker$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const result = await handleUnifiedOnboardingHttpRequest({
+      method: 'GET',
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+    });
+    PublicApiRouter.sendJson(res, result?.status ?? 200, result?.body ?? { picker: null });
+  }, { access: 'authenticated' });
+
+  router.register('GET', /^\/api\/onboarding\/unified$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const result = await handleUnifiedOnboardingHttpRequest({
+      method: 'GET',
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+    });
+    PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
+  }, { access: 'authenticated' });
+
+  router.register('POST', /^\/api\/onboarding\/unified$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const result = await handleUnifiedOnboardingHttpRequest({
+      method: 'POST',
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+      readBody: async () => readJsonBody(req as unknown as JsonBodyRequest),
+    });
+    PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
+  }, { access: 'authenticated' });
+
+  router.assertPublicSurfaceIntegrity();
   return router;
 }

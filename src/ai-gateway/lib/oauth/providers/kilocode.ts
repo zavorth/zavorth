@@ -1,4 +1,12 @@
 import { KILOCODE_CONFIG } from "../constants/oauth";
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
+
+interface KiloCodeTokenResponse extends ZavorthOAuthTokenResponse {
+  _userEmail?: string;
+}
 
 export const kilocode = {
   config: KILOCODE_CONFIG,
@@ -74,4 +82,4 @@ export const kilocode = {
     expiresIn: null,
     email: tokens._userEmail,
   }),
-};
+} satisfies ZavorthProviderAuthHandler<typeof KILOCODE_CONFIG, KiloCodeTokenResponse>;

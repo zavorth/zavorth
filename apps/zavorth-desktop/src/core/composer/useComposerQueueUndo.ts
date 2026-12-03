@@ -26,32 +26,41 @@ import {
   type SessionQueueState,
 } from './composerQueueStore.js';
 
-export interface ComposerDraftSnapshot {
+export interface ComposerDraftSnapshot<TAttachment = never, TPickedElement = never> {
   readonly caret: number;
   readonly text: string;
+  readonly attachments?: readonly TAttachment[];
+  readonly pickedElement?: TPickedElement | null;
 }
 
-export interface ComposerUndoHistory {
+export interface ComposerUndoHistory<TAttachment = never, TPickedElement = never> {
   readonly reset: () => void;
-  readonly redo: (current: ComposerDraftSnapshot) => ComposerDraftSnapshot | null;
-  readonly record: (previous: ComposerDraftSnapshot, options?: { readonly coalesce?: boolean }) => void;
-  readonly undo: (current: ComposerDraftSnapshot) => ComposerDraftSnapshot | null;
+  readonly redo: (
+    current: ComposerDraftSnapshot<TAttachment, TPickedElement>,
+  ) => ComposerDraftSnapshot<TAttachment, TPickedElement> | null;
+  readonly record: (
+    previous: ComposerDraftSnapshot<TAttachment, TPickedElement>,
+    options?: { readonly coalesce?: boolean },
+  ) => void;
+  readonly undo: (
+    current: ComposerDraftSnapshot<TAttachment, TPickedElement>,
+  ) => ComposerDraftSnapshot<TAttachment, TPickedElement> | null;
 }
 
 const COALESCE_WINDOW_MS = 600;
 const DEFAULT_UNDO_LIMIT = 200;
 
 /** Creates a bounded coalescing undo/redo history stack for composer draft text. */
-export function createComposerDraftUndoHistory(
+export function createComposerDraftUndoHistory<TAttachment = never, TPickedElement = never>(
   limit = DEFAULT_UNDO_LIMIT,
   now: () => number = () => Date.now(),
-): ComposerUndoHistory {
-  let past: ComposerDraftSnapshot[] = [];
-  let future: ComposerDraftSnapshot[] = [];
+): ComposerUndoHistory<TAttachment, TPickedElement> {
+  let past: Array<ComposerDraftSnapshot<TAttachment, TPickedElement>> = [];
+  let future: Array<ComposerDraftSnapshot<TAttachment, TPickedElement>> = [];
   let lastRecordedAt = 0;
   let lastWasCoalescable = false;
 
-  const record: ComposerUndoHistory['record'] = (previous, options) => {
+  const record: ComposerUndoHistory<TAttachment, TPickedElement>['record'] = (previous, options) => {
     const coalesce = options?.coalesce ?? false;
     const at = now();
     const merges =
@@ -62,7 +71,14 @@ export function createComposerDraftUndoHistory(
     future = [];
 
     if (merges) return;
-    if (past[past.length - 1]?.text === previous.text) return;
+    const latest = past[past.length - 1];
+    if (
+      latest?.text === previous.text &&
+      latest.attachments === previous.attachments &&
+      latest.pickedElement === previous.pickedElement
+    ) {
+      return;
+    }
 
     past.push(previous);
     if (past.length > limit) {
@@ -71,10 +87,10 @@ export function createComposerDraftUndoHistory(
   };
 
   const step = (
-    from: ComposerDraftSnapshot[],
-    to: ComposerDraftSnapshot[],
-    current: ComposerDraftSnapshot,
-  ): ComposerDraftSnapshot | null => {
+    from: Array<ComposerDraftSnapshot<TAttachment, TPickedElement>>,
+    to: Array<ComposerDraftSnapshot<TAttachment, TPickedElement>>,
+    current: ComposerDraftSnapshot<TAttachment, TPickedElement>,
+  ): ComposerDraftSnapshot<TAttachment, TPickedElement> | null => {
     const next = from.pop();
     if (!next) return null;
     to.push(current);
@@ -117,18 +133,20 @@ export function isRedoShortcut(
   return event.ctrlKey && !event.metaKey && !event.shiftKey && key === 'y';
 }
 
-export interface UseComposerQueueUndoOptions {
+export interface UseComposerQueueUndoOptions<TAttachment = never, TPickedElement = never> {
   readonly sessionKey: string | null | undefined;
   readonly profileKey?: string;
   readonly isBusy: boolean;
   readonly isOnline: boolean;
   readonly onDispatchQueuedEntry: (entry: QueuedPromptEntry) => Promise<boolean>;
-  readonly getDraftSnapshot?: () => ComposerDraftSnapshot;
-  readonly applyDraftSnapshot?: (snapshot: ComposerDraftSnapshot) => void;
+  readonly getDraftSnapshot?: () => ComposerDraftSnapshot<TAttachment, TPickedElement>;
+  readonly applyDraftSnapshot?: (
+    snapshot: ComposerDraftSnapshot<TAttachment, TPickedElement>,
+  ) => void;
   readonly editorRef?: RefObject<HTMLElement | null>;
 }
 
-export interface UseComposerQueueUndoResult {
+export interface UseComposerQueueUndoResult<TAttachment = never, TPickedElement = never> {
   readonly queueState: SessionQueueState;
   readonly queuedPrompts: readonly QueuedPromptEntry[];
   readonly drainingEntryId: string | null;
@@ -154,16 +172,19 @@ export interface UseComposerQueueUndoResult {
   readonly parkQueue: () => QueueMutationResult;
   readonly resumeQueue: () => QueueMutationResult;
   readonly drainNext: (preferredEntryId?: string) => Promise<boolean>;
-  readonly recordDraftUndoPoint: (options?: { readonly coalesce?: boolean }) => void;
+  readonly recordDraftUndoPoint: (
+    options?: { readonly coalesce?: boolean },
+    previousSnapshot?: ComposerDraftSnapshot<TAttachment, TPickedElement>,
+  ) => void;
   readonly undoDraft: () => boolean;
   readonly redoDraft: () => boolean;
   readonly resetDraftUndoHistory: () => void;
 }
 
 /** Binds atomic per-session queue mutations, draining lock orchestration, and draft undo/redo. */
-export function useComposerQueueUndo(
-  options: UseComposerQueueUndoOptions,
-): UseComposerQueueUndoResult {
+export function useComposerQueueUndo<TAttachment = never, TPickedElement = never>(
+  options: UseComposerQueueUndoOptions<TAttachment, TPickedElement>,
+): UseComposerQueueUndoResult<TAttachment, TPickedElement> {
   const {
     sessionKey,
     profileKey = 'default',
@@ -186,7 +207,10 @@ export function useComposerQueueUndo(
     return root.queuesByScope[scopeKey] ?? createEmptySessionQueueState(profileKey, sessionKey ?? '');
   }, [root, scopeKey, profileKey, sessionKey]);
 
-  const draftHistory = useMemo(() => createComposerDraftUndoHistory(), []);
+  const draftHistory = useMemo(
+    () => createComposerDraftUndoHistory<TAttachment, TPickedElement>(),
+    [],
+  );
   const failuresByEntryRef = useRef<Map<string, number>>(new Map());
   const [retryTick, setRetryTick] = useState(0);
 
@@ -307,9 +331,13 @@ export function useComposerQueueUndo(
   ]);
 
   const recordDraftUndoPoint = useCallback(
-    (recordOptions?: { readonly coalesce?: boolean }) => {
-      if (!getDraftSnapshot) return;
-      draftHistory.record(getDraftSnapshot(), recordOptions);
+    (
+      recordOptions?: { readonly coalesce?: boolean },
+      previousSnapshot?: ComposerDraftSnapshot<TAttachment, TPickedElement>,
+    ) => {
+      const snapshot = previousSnapshot ?? getDraftSnapshot?.();
+      if (!snapshot) return;
+      draftHistory.record(snapshot, recordOptions);
     },
     [draftHistory, getDraftSnapshot],
   );
@@ -340,12 +368,8 @@ export function useComposerQueueUndo(
       const inputType = (event as InputEvent).inputType;
       if (inputType !== 'historyUndo' && inputType !== 'historyRedo') return;
       if (document.activeElement !== editorRef.current) return;
-      event.preventDefault();
-      if (inputType === 'historyUndo') {
-        undoDraft();
-      } else {
-        redoDraft();
-      }
+      const handled = inputType === 'historyUndo' ? undoDraft() : redoDraft();
+      if (handled) event.preventDefault();
     };
     document.addEventListener('beforeinput', onBeforeInput, true);
     return () => document.removeEventListener('beforeinput', onBeforeInput, true);

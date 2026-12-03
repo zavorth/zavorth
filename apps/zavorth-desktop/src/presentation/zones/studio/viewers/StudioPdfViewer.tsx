@@ -170,7 +170,7 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
                 type="button"
                 onClick={handlePrevMatch}
                 className="hover:text-zv-primary p-0.5"
-                title="Previous match"
+                title={t('findBar.previousMatch')}
               >
                 ▲
               </button>
@@ -178,7 +178,7 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
                 type="button"
                 onClick={handleNextMatch}
                 className="hover:text-zv-primary p-0.5"
-                title="Next match"
+                title={t('findBar.nextMatch')}
               >
                 ▼
               </button>

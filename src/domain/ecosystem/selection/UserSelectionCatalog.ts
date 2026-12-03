@@ -4,7 +4,7 @@
  * Never invents a default vendor for the user.
  */
 
-import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { PROVIDER_IDS, PROVIDER_LABELS } from '../../providers/catalog/ProviderIdentifiers.js';
 import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 
@@ -35,7 +35,7 @@ export const USER_SELECTION_PROVIDERS: UserSelectionProviderOption[] = [
   },
   {
     id: PROVIDER_IDS.anthropic,
-    label: 'Anthropic',
+    label: PROVIDER_LABELS.anthropic,
     models: ['claude-sonnet-4-20250514', 'claude-3-5-haiku-latest'],
     onboardingId: PROVIDER_IDS.anthropic,
   },

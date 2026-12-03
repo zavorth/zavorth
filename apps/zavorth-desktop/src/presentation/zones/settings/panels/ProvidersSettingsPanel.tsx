@@ -14,6 +14,8 @@ import {
   IconEye,
   IconEyeOff,
   IconCheck,
+  IconChevronDown,
+  IconChevronUp,
   IconLoader2,
   IconX,
   IconBolt,
@@ -25,13 +27,28 @@ import {
   addCustomProvider,
   removeCustomProvider,
   probeProviderLatency,
+  probeAllProviders,
 } from '@/core/providers/ProvidersBus';
+import {
+  providerSubViewStore,
+  setProviderSubView,
+  type ProviderSubView,
+} from '@/core/settings/SettingsBus';
 import type {
   ProviderRecord,
+  ProviderApiType,
   CreateCustomProviderPayload,
 } from '@/core/providers/ProviderContracts';
+import { ProviderOAuthAccountsSection } from './ProviderOAuthAccountsSection';
 
-type ProviderFilterCategory = 'all' | 'connected' | 'multimodal' | 'local' | 'custom';
+type ProviderFilterCategory =
+  | 'all'
+  | 'connected'
+  | 'active'
+  | 'cloud'
+  | 'multimodal'
+  | 'local'
+  | 'custom';
 
 export interface ProviderCapabilityBadge {
   readonly id: string;
@@ -162,9 +179,11 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
 }) => {
   const t = useTranslator();
   const providers = useStore($providersList);
+  const subView = useStore(providerSubViewStore);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<ProviderFilterCategory>('all');
+  const [probingAll, setProbingAll] = useState(false);
   const [configuringProvider, setConfiguringProvider] = useState<ProviderRecord | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
@@ -188,9 +207,12 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
       const caps = getProviderCapabilities(p, t);
       const isMultimodal = caps.some((c) => c.id === 'image' || c.id === 'video' || c.id === 'voice');
 
+      if (subView === 'local' && (p.isCustom || !isLocal)) return false;
+      if (subView === 'custom-endpoints' && !p.isCustom) return false;
+
       if (filterCategory === 'connected' && !p.enabled) return false;
       if (filterCategory === 'custom' && !p.isCustom) return false;
-      if (filterCategory === 'local' && !isLocal) return false;
+      if (filterCategory === 'local' && (!isLocal || p.isCustom)) return false;
       if (filterCategory === 'multimodal' && !isMultimodal) return false;
 
       if (!q) return true;
@@ -201,7 +223,22 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         p.models.some((m) => m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q))
       );
     });
-  }, [providers, activeSearchQuery, filterCategory, t]);
+  }, [providers, activeSearchQuery, filterCategory, subView, t]);
+
+  const handleSubViewChange = (nextSubView: ProviderSubView) => {
+    setFilterCategory('all');
+    setConfiguringProvider(null);
+    setProviderSubView(nextSubView);
+  };
+
+  const handleProbeAll = async () => {
+    setProbingAll(true);
+    try {
+      await probeAllProviders();
+    } finally {
+      setProbingAll(false);
+    }
+  };
 
   const filterOptions: ReadonlyArray<{ id: ProviderFilterCategory; label: string }> = [
     { id: 'all', label: t('providers.filter.all') },
@@ -217,22 +254,61 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
       <div className="zv-settings__panel-header flex items-center justify-between pb-3">
         <div>
           <h2 className="zv-settings__panel-title">
-            {t('settings.tab.providers')}
+            {t('providers.title')}
           </h2>
           <p className="zv-settings__panel-desc mt-0.5">
             {t('providers.subtitle')}
           </p>
         </div>
 
-        <button
-          type="button"
-          data-testid="add-provider-btn"
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-sm"
-        >
-          <IconPlus size={14} />
-          <span>{t('providers.addProvider')}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="probe-all-providers-btn"
+            disabled={probingAll}
+            onClick={() => void handleProbeAll()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-zv-line bg-zv-surface hover:bg-zv-hover text-xs font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {probingAll ? <IconLoader2 size={13} className="animate-spin" /> : <IconBolt size={13} />}
+            <span>{t('providers.probeAll')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="add-provider-btn"
+            onClick={() => setIsCreateModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-sm"
+          >
+            <IconPlus size={14} />
+            <span>{t('providers.addProvider')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Genuine provider subviews synchronized with ?pview= by SettingsBus. */}
+      <div className="flex flex-wrap items-center gap-1 pt-3 text-[11px]">
+        {(
+          [
+            { id: 'accounts', label: t('providers.pview.accounts') },
+            { id: 'keys', label: t('providers.pview.keys') },
+            { id: 'custom-endpoints', label: t('providers.pview.customEndpoints') },
+            { id: 'local', label: t('providers.pview.local') },
+          ] as ReadonlyArray<{ id: ProviderSubView; label: string }>
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            data-testid={`providers-pview-${tab.id}`}
+            onClick={() => handleSubViewChange(tab.id)}
+            aria-pressed={subView === tab.id}
+            className={`px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+              subView === tab.id
+                ? 'border-zv-primary/30 bg-zv-primary/10 text-zv-primary font-medium'
+                : 'border-zv-line bg-zv-surface text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* 2. Search (standalone only) & Sub-Filter Pills */}
@@ -281,6 +357,8 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         </div>
       </div>
 
+      {subView === 'accounts' && <ProviderOAuthAccountsSection />}
+
       {/* 3. Refined 2-Column Responsive Card Grid */}
       <div className="flex flex-col gap-3">
         {filteredProviders.length === 0 ? (
@@ -295,6 +373,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
                 key={provider.id}
                 provider={provider}
                 index={idx}
+                isExpanded={configuringProvider?.id === provider.id}
                 onOpenConfigure={() => setConfiguringProvider(provider)}
                 onQuickToggle={(e) => {
                   e.stopPropagation();
@@ -313,10 +392,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
           onClose={() => setConfiguringProvider(null)}
           onDelete={
             configuringProvider.isCustom
-              ? () => {
-                  removeCustomProvider(configuringProvider.id);
-                  setConfiguringProvider(null);
-                }
+              ? () => removeCustomProvider(configuringProvider.id)
               : undefined
           }
         />
@@ -344,6 +420,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
 interface ProviderCardProps {
   readonly provider: ProviderRecord;
   readonly index: number;
+  readonly isExpanded: boolean;
   readonly onOpenConfigure: () => void;
   readonly onQuickToggle: (e: React.MouseEvent) => void;
 }
@@ -351,6 +428,7 @@ interface ProviderCardProps {
 const ProviderCard: React.FC<ProviderCardProps> = ({
   provider,
   index,
+  isExpanded,
   onOpenConfigure,
   onQuickToggle,
 }) => {
@@ -421,7 +499,7 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                 isConnected
-                  ? 'bg-emerald-500 zv-animate-pulse-soft'
+                  ? 'bg-zv-success-solid zv-animate-pulse-soft'
                   : 'bg-zv-muted/40'
               }`}
               title={
@@ -478,7 +556,7 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
           onClick={needsKey ? (e) => { e.stopPropagation(); onOpenConfigure(); } : onQuickToggle}
           className={`group/btn px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
             isConnected
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-rose-500/10 hover:text-rose-500'
+              ? 'bg-zv-success-soft text-zv-success hover:bg-zv-danger-soft hover:text-zv-danger'
               : 'bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas text-zv-primary border border-zv-line/45 hover:border-transparent shadow-xs'
           }`}
         >
@@ -498,6 +576,21 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
             </>
           )}
         </button>
+
+        <button
+          type="button"
+          data-testid="expand-provider-btn"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenConfigure();
+          }}
+          title={t('marketplace.action.configure')}
+          aria-label={t('marketplace.action.configure')}
+          aria-expanded={isExpanded}
+          className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+        >
+          {isExpanded ? <IconChevronUp size={15} /> : <IconChevronDown size={15} />}
+        </button>
       </div>
     </div>
   );
@@ -510,7 +603,7 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
 interface ConfigureModalProps {
   readonly provider: ProviderRecord;
   readonly onClose: () => void;
-  readonly onDelete?: () => void;
+  readonly onDelete?: () => Promise<{ readonly ok: boolean; readonly errorCode?: string }>;
 }
 
 const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
@@ -523,6 +616,9 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
   const [baseUrl, setBaseUrl] = useState(provider.baseUrl);
   const [showApiKey, setShowApiKey] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
   const [testOutcome, setTestOutcome] = useState<{ ok: boolean; latency?: number; error?: string } | null>(null);
 
@@ -542,37 +638,81 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
     provider.baseUrl.includes('localhost') ||
     provider.baseUrl.includes('127.0.0.1');
 
-  const handleSave = () => {
-    updateProviderConfig(provider.id, {
-      apiKey: apiKey.trim() || undefined,
-      baseUrl: baseUrl.trim(),
-    });
+  const handleSave = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
+    setIsSaved(false);
+    setSaveError(null);
+    const cleanApiKey = apiKey.trim();
 
-    if (!provider.enabled && (apiKey.trim() || isLocal)) {
-      toggleProvider(provider.id, true);
+    try {
+      const result = await updateProviderConfig(provider.id, {
+        ...(cleanApiKey === (provider.apiKey ?? '') ? {} : { apiKey: cleanApiKey }),
+        baseUrl: baseUrl.trim(),
+      });
+      if (!result.ok) {
+        setBaseUrl(provider.baseUrl);
+        setSaveError(t('providers.secretMutationFailed'));
+        return;
+      }
+
+      if (!provider.enabled && (cleanApiKey || isLocal)) {
+        toggleProvider(provider.id, true);
+      }
+      setApiKey(cleanApiKey);
+      setIsSaved(true);
+      window.setTimeout(() => {
+        setIsSaved(false);
+        onClose();
+      }, 350);
+    } catch {
+      setBaseUrl(provider.baseUrl);
+      setSaveError(t('providers.secretMutationFailed'));
+    } finally {
+      setIsSaving(false);
     }
+  };
 
-    setIsSaved(true);
-    setTimeout(() => {
-      setIsSaved(false);
-      onClose();
-    }, 350);
+  const handleDelete = async () => {
+    if (!onDelete || isSaving) return;
+    setIsSaving(true);
+    setDeleteError(null);
+    try {
+      const result = await onDelete();
+      if (result.ok) onClose();
+      else setDeleteError(t('providers.secretMutationFailed'));
+    } catch {
+      setDeleteError(t('providers.secretMutationFailed'));
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleTestConnection = async () => {
     setIsTesting(true);
     setTestOutcome(null);
-    updateProviderConfig(provider.id, {
-      apiKey: apiKey.trim() || undefined,
-      baseUrl: baseUrl.trim(),
-    });
-    const metric = await probeProviderLatency(provider.id);
-    setIsTesting(false);
-    setTestOutcome({
-      ok: metric.isHealthy,
-      latency: metric.pingMs,
-      error: metric.errorMessage,
-    });
+    try {
+      const cleanApiKey = apiKey.trim();
+      const result = await updateProviderConfig(provider.id, {
+        ...(cleanApiKey === (provider.apiKey ?? '') ? {} : { apiKey: cleanApiKey }),
+        baseUrl: baseUrl.trim(),
+      });
+      if (!result.ok) {
+        setBaseUrl(provider.baseUrl);
+        setTestOutcome({ ok: false, error: t('providers.secretMutationFailed') });
+        return;
+      }
+      const metric = await probeProviderLatency(provider.id);
+      setTestOutcome({
+        ok: metric.isHealthy,
+        latency: metric.pingMs,
+        error: metric.errorMessage,
+      });
+    } catch {
+      setTestOutcome({ ok: false, error: t('providers.modal.connectionFailed') });
+    } finally {
+      setIsTesting(false);
+    }
   };
 
   return (
@@ -628,17 +768,40 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
             </div>
           </div>
 
-          {(provider.isCustom || isLocal) && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-zv-secondary">
-                {t('providers.modal.endpointUrl')}
-              </label>
-              <input
-                type="text"
-                value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
-                className="w-full bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
-              />
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-zv-secondary">
+              {t('providers.baseUrlLabel')}
+            </label>
+            <input
+              type="text"
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              className="w-full bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
+            />
+          </div>
+
+          {saveError && (
+            <div
+              role="alert"
+              data-testid="provider-save-error"
+              className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-zv-danger-soft border border-zv-line-danger text-zv-danger text-[11px] font-medium"
+            >
+              <span>{saveError}</span>
+              <button
+                type="button"
+                data-testid="provider-save-retry"
+                disabled={isSaving}
+                onClick={() => void handleSave()}
+                className="shrink-0 underline font-medium cursor-pointer disabled:opacity-50"
+              >
+                {t('action.retry')}
+              </button>
+            </div>
+          )}
+
+          {deleteError && (
+            <div role="alert" className="px-3 py-2 rounded-xl bg-zv-danger-soft border border-zv-line-danger text-zv-danger text-[11px] font-medium">
+              {deleteError}
             </div>
           )}
 
@@ -646,8 +809,8 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
             <div
               className={`text-[11px] font-medium px-3 py-2 rounded-xl border ${
                 testOutcome.ok
-                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
-                  : 'bg-rose-500/10 border-rose-500/20 text-rose-500'
+                  ? 'bg-zv-success-soft border-zv-line-success text-zv-success'
+                  : 'bg-zv-danger-soft border-zv-line-danger text-zv-danger'
               }`}
             >
               {testOutcome.ok
@@ -663,8 +826,9 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
             {onDelete && (
               <button
                 type="button"
-                onClick={onDelete}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-rose-500 hover:bg-rose-500/10 text-xs font-medium transition-colors cursor-pointer"
+                onClick={() => void handleDelete()}
+                disabled={isSaving}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-zv-danger hover:bg-zv-danger-soft text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
               >
                 <IconTrash size={13} />
                 <span>{t('marketplace.action.delete')}</span>
@@ -674,7 +838,7 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
             <button
               type="button"
               onClick={() => void handleTestConnection()}
-              disabled={isTesting}
+              disabled={isTesting || isSaving}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-zv-secondary hover:text-zv-primary hover:bg-zv-hover text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
             >
               {isTesting ? <IconLoader2 size={13} className="animate-spin" /> : <IconBolt size={13} />}
@@ -693,11 +857,12 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
 
             <button
               type="button"
-              onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-sm"
+              onClick={() => void handleSave()}
+              disabled={isSaving}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-sm disabled:opacity-50"
             >
-              {isSaved ? <IconCheck size={13} /> : null}
-              <span>{isSaved ? t('providers.modal.saved') : t('providers.modal.saveChanges')}</span>
+              {isSaving ? <IconLoader2 size={13} className="animate-spin" /> : isSaved ? <IconCheck size={13} /> : null}
+              <span>{isSaved ? t('providers.saved') : t('providers.saveChanges')}</span>
             </button>
           </div>
         </div>
@@ -724,9 +889,11 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
   const t = useTranslator();
 
   const [name, setName] = useState('');
+  const [apiType, setApiType] = useState<ProviderApiType>('openai-compatible');
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [defaultModel, setDefaultModel] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -740,8 +907,9 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const cleanName = name.trim();
     const cleanUrl = baseUrl.trim();
 
@@ -762,19 +930,27 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
       return;
     }
 
+    setIsSubmitting(true);
+    setErrorMsg(null);
     try {
       const payload: CreateCustomProviderPayload = {
         name: cleanName,
-        apiType: 'openai-compatible',
+        apiType,
         baseUrl: cleanUrl,
         apiKey: apiKey.trim() || undefined,
         models: defaultModel.trim() ? [defaultModel.trim()] : undefined,
       };
 
-      const created = addCustomProvider(payload);
-      onCreated(created);
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : t('providers.modal.connectionFailed'));
+      const result = await addCustomProvider(payload);
+      if (!result.ok || !result.record) {
+        setErrorMsg(t('providers.secretMutationFailed'));
+        return;
+      }
+      onCreated(result.record);
+    } catch {
+      setErrorMsg(t('providers.registerFailed'));
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -810,12 +986,42 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-500 text-xs">
+          <div className="px-3 py-2 rounded-xl bg-zv-danger-soft text-zv-danger text-xs">
             {errorMsg}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 text-xs">
+        <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-3.5 text-xs">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[11px] font-medium text-zv-secondary">API</label>
+            <div className="grid grid-cols-2 p-0.5 rounded-xl bg-zv-surface/75 border border-zv-line/40">
+              <button
+                type="button"
+                onClick={() => setApiType('openai-compatible')}
+                aria-pressed={apiType === 'openai-compatible'}
+                className={`py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  apiType === 'openai-compatible'
+                    ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+              >
+                {t('providers.addModal.tabOpenAi')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setApiType('custom-rest')}
+                aria-pressed={apiType === 'custom-rest'}
+                className={`py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  apiType === 'custom-rest'
+                    ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+              >
+                REST
+              </button>
+            </div>
+          </div>
+
           {/* Provider Name */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[11px] font-medium text-zv-secondary">
@@ -895,9 +1101,10 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
             <button
               type="submit"
               data-testid="custom-provider-modal-submit"
-              className="px-4 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 font-medium transition-opacity cursor-pointer shadow-xs text-xs"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 font-medium transition-opacity cursor-pointer shadow-xs text-xs disabled:opacity-50"
             >
-              {t('providers.addModal.submit')}
+              {isSubmitting ? t('status.loading') : t('providers.addModal.submit')}
             </button>
           </div>
         </form>

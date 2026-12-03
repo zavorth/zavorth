@@ -16,7 +16,7 @@ import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,
 } from '../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
-import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { PROVIDER_IDS, PROVIDER_LABELS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 
 
@@ -81,7 +81,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
   },
   anthropic: {
     id: PROVIDER_IDS.anthropic,
-    label: 'Anthropic',
+    label: PROVIDER_LABELS.anthropic,
     tier: 'premium',
     bestFor: ['Deep review', 'long reasoning', 'careful code analysis'],
     privacy: 'hosted',

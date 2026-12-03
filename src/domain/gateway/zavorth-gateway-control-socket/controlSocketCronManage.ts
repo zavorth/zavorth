@@ -1,4 +1,3 @@
-import { resolveSchedulerEngineOnce } from '../../execution/infrastructure/composition/SchedulerEngineComposition.js';
 import type { ScheduledTask } from '../../../shared/infrastructure/storage/SchedulerRepository.js';
 import type { SchedulerService } from '../../execution/application/services/SchedulerService.js';
 
@@ -26,7 +25,7 @@ export async function handleCronManage(
     engine?: CronManageEngine;
   },
 ): Promise<Record<string, unknown>> {
-  const engine = deps.engine || resolveSchedulerEngineOnce();
+  const engine = deps.engine || (await import('../../execution/infrastructure/composition/SchedulerEngineComposition.js')).resolveSchedulerEngineOnce();
   const action = String(params.action || '').trim().toLowerCase();
   const name = String(params.name || '').trim();
 

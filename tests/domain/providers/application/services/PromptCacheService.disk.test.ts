@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { PromptCacheService } from '../../../../../src/domain/providers/application/services/PromptCacheService';
+import { PromptCacheService } from '../../../../../src/domain/providers/infrastructure/adapters/PromptCacheService.js';
 
 describe('PromptCacheService', () => {
   let service: PromptCacheService;

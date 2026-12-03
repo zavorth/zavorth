@@ -29,6 +29,7 @@ import { TrustedDeviceAccessRouteService } from '../../security/application/Trus
 import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { handleControlPlatformRoutes } from './ZavorthControlPlatformRoutes.js';
+import { handleControlUnifiedOnboardingRoutes } from './ZavorthControlUnifiedOnboardingRoutes.js';
 import { handleControlWorkspaceApprovalRoutes } from '../../security/application/ZavorthControlWorkspaceApprovalRoutes.js';
 import { handleControlWorkspaceTrustRoutes } from '../../governance/infrastructure/attestation/ZavorthControlWorkspaceTrustRoutes.js';
 import { handleControlProviderHostRoutes } from '../../governance/infrastructure/control-planes/ZavorthControlProviderHostRoutes.js';
@@ -311,6 +312,8 @@ export class ZavorthControlCoreRouteService {
     deps: ZavorthControlCoreRouteDeps,
   ): Promise<boolean> {
     const routeInput = { req, res, url, pathname, deps };
+    const onboardingResult = await handleControlUnifiedOnboardingRoutes(routeInput);
+    if (onboardingResult !== null) return onboardingResult;
     const platformResult = await handleControlPlatformRoutes(routeInput, {
       transportRoutes: this.transportRoutes,
       operationalMaturity: this.operationalMaturity,

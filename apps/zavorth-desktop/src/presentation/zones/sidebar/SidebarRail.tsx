@@ -75,7 +75,21 @@ import {
   goForward,
 } from '@/core/shell/SurfaceBus';
 import { openSettings } from '@/core/settings/SettingsBus';
-import { createGatewayGroup, gatewayGroupsStore, openGroupChatSession, approvalsStore } from '@/core/gateway/GatewayStores';
+import {
+  activeGroupIdStore,
+  approvalsStore,
+  closeChatSession,
+  createGatewayGroup,
+  gatewayGroupsStore,
+  openGroupChatSession,
+} from '@/core/gateway/GatewayStores';
+import {
+  $activeCodexId,
+  $codices,
+  deleteCodex,
+  openCreateCodexView,
+  selectCodex,
+} from '@/store/codex';
 import { serverRequestsStore } from '@/core/gateway/serverRequestsStore';
 import {
   triageFilterStore,
@@ -161,6 +175,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const gatewayGroups = useStore(gatewayGroupsStore);
   const selectedGroupId = useStore(selectedGroupIdStore);
   const pinnedBotIds = useStore(pinnedBotIdsStore);
+  const codices = useStore($codices);
+  const activeCodexId = useStore($activeCodexId);
 
   // Reactive subscriptions for triage, grouping, sorting, filtering, and decorations
   const triageFilter = useStore(triageFilterStore);
@@ -216,6 +232,24 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         setIsDraggingWidth(false);
       },
     );
+  };
+
+  const openGroupRoom = (groupId: string): void => {
+    const group =
+      (botGroups ?? []).find((candidate) => candidate.id === groupId) ??
+      gatewayGroups.find((candidate) => candidate.id === groupId);
+    if (!group) return;
+
+    selectedGroupIdStore.set(group.id);
+    selectedBotIdStore.set(null);
+    openSurface('workspace');
+
+    // The room id is the group id. Member session ids are passed separately so
+    // no member can accidentally become the room's identity.
+    if (activeGroupIdStore.get() !== group.id) {
+      openGroupChatSession(group.id, group.memberIds);
+    }
+    activeSessionIdStore.set(group.id);
   };
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
@@ -582,12 +616,15 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
                 openSurface('workspace');
                 const currentActiveId = activeSessionIdStore.get();
                 const isBot = botSessionsStore.get().some((b: { id: string }) => b.id === currentActiveId);
-                if (isBot) {
+                const isGroup = activeGroupIdStore.get() !== null;
+                if (isBot || isGroup) {
                   const normalSessions = sessionsStore.get();
-                  if (normalSessions.length > 0) {
-                    activeSessionIdStore.set(normalSessions[0].id);
+                  const nextSession = normalSessions[0];
+                  if (nextSession) {
+                    setActiveSession(nextSession.id);
                   } else {
                     activeSessionIdStore.set('');
+                    closeChatSession();
                   }
                 }
               } else if (tab === 'bots') {
@@ -641,29 +678,37 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               void spawnBotSession(id);
             }}
             onSelectGroup={(groupId) => {
+              const room =
+                gatewayGroups.find((group) => group.id === groupId) ??
+                botGroups.find((group) => group.id === groupId);
+              if (room) {
+                openGroupRoom(room.id);
+                return;
+              }
               selectedGroupIdStore.set(groupId);
               selectedBotIdStore.set(null);
               openSurface('workspace');
-              const room = gatewayGroups.find((group) => group.id === groupId);
-              if (room) {
-                openGroupChatSession(room.id, room.memberIds);
-                return;
-              }
               void spawnBotGroupSession(groupId);
             }}
             onSpawnBotSession={(id) => {
-              const room = gatewayGroups.find((group) => group.id === id);
-              if (room) {
-                selectedGroupIdStore.set(room.id);
+              const exactGroup =
+                gatewayGroups.find((group) => group.id === id) ??
+                botGroups.find((group) => group.id === id);
+              const legacyGroupId = id.startsWith('bot-group-')
+                ? id.replace(/^bot-group-/, '')
+                : null;
+              const legacyGroup = legacyGroupId
+                ? gatewayGroups.find((group) => group.id === legacyGroupId) ??
+                  botGroups.find((group) => group.id === legacyGroupId)
+                : undefined;
+              const group = exactGroup ?? legacyGroup;
+              if (group) {
+                openGroupRoom(group.id);
+              } else if (legacyGroupId) {
+                selectedGroupIdStore.set(legacyGroupId);
                 selectedBotIdStore.set(null);
                 openSurface('workspace');
-                openGroupChatSession(room.id, room.memberIds);
-              } else if (id.startsWith('bot-group-')) {
-                const grpId = id.replace(/^bot-group-/, '');
-                selectedGroupIdStore.set(grpId);
-                selectedBotIdStore.set(null);
-                openSurface('workspace');
-                void spawnBotGroupSession(grpId);
+                void spawnBotGroupSession(legacyGroupId);
               } else {
                 setSelectedBotId(id);
                 selectedGroupIdStore.set(null);
@@ -715,6 +760,18 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             isRoomsActive={activeSurface === 'rooms'}
             onOpenSettings={() => openSettings()}
             onOpenSearch={onOpenCommandPalette}
+            codices={codices}
+            activeCodexId={activeCodexId}
+            isCodexActive={activeSurface === 'codex'}
+            onCreateCodex={() => {
+              openCreateCodexView();
+              openSurface('codex');
+            }}
+            onSelectCodex={(id) => {
+              selectCodex(id);
+              openSurface('codex');
+            }}
+            onDeleteCodex={deleteCodex}
             onOpenDisplayOptions={(trigger) =>
               setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))
             }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { IconRotate2 } from '@tabler/icons-react';
+import { useTranslator, type MessageKey } from '@zavorth/ui';
 
 export interface EffortStep {
   readonly id: string;
@@ -10,7 +11,9 @@ export interface EffortStep {
    * desktop's own wording.
    */
   readonly value: string;
-  readonly label: string;
+  /** Catalogue key for the desktop's display label. */
+  readonly labelKey: MessageKey;
+  /** Technical token hint; it is not a usage or telemetry measurement. */
   readonly tokensHint: string;
 }
 
@@ -18,25 +21,25 @@ export const EFFORT_STEPS: readonly EffortStep[] = [
   {
     id: 'Low',
     value: 'low',
-    label: 'Low',
+    labelKey: 'effort.option.low.label',
     tokensHint: '~1k tokens',
   },
   {
     id: 'Medium',
     value: 'medium',
-    label: 'Medium',
+    labelKey: 'effort.option.medium.label',
     tokensHint: '~4k tokens',
   },
   {
     id: 'High',
     value: 'high',
-    label: 'High',
+    labelKey: 'effort.option.high.label',
     tokensHint: '~16k tokens',
   },
   {
     id: 'Max',
     value: 'max',
-    label: 'Max',
+    labelKey: 'effort.option.max.label',
     tokensHint: '~64k tokens',
   },
 ];
@@ -75,6 +78,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
   onChangeEffort,
   onReset,
 }) => {
+  const t = useTranslator();
   const currentIndex = Math.max(
     0,
     EFFORT_STEPS.findIndex((s) => s.value === currentEffort)
@@ -97,7 +101,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
       <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-1.5">
           <span className="text-[11.5px] font-semibold text-zv-primary tracking-tight">
-            {activeStep.label}
+            {t(activeStep.labelKey)}
           </span>
           <span className="text-[9.5px] text-zv-muted font-mono">
             {activeStep.tokensHint}
@@ -109,7 +113,8 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
             type="button"
             onClick={onReset}
             className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors rounded cursor-pointer"
-            title="Reset to default effort"
+            aria-label={t('effort.slider.resetToDefault')}
+            title={t('effort.slider.resetToDefault')}
           >
             <IconRotate2 size={11} />
           </button>
@@ -158,7 +163,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
               type="button"
               onClick={() => onChangeEffort(step.value)}
               className="flex-1 h-full cursor-pointer focus:outline-none"
-              title={`${step.label} (${step.tokensHint})`}
+              title={`${t(step.labelKey)} (${step.tokensHint})`}
             />
           ))}
         </div>

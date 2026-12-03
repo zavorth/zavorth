@@ -11,8 +11,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, it } from '@jest/globals';
-
 import { VoiceDictationReadinessService } from '../../../domain/channels/infrastructure/adapters/voice/VoiceDictationReadinessService.js';
 import type { VoiceConsentService } from '../../../domain/channels/voice/VoiceConsentService.js';
 import { ZavorthUnifiedDoctorService } from './ZavorthUnifiedDoctorService.js';

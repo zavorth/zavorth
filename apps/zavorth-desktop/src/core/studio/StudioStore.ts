@@ -33,6 +33,83 @@ export type {
   StudioSpatialNode,
   StudioTokenItem,
 };
+/**
+ * A notice emitted by the Studio store.
+ *
+ * The store owns the semantic event and its tone, not a localized sentence.
+ * The pane resolves these descriptors against the typed translation catalog.
+ */
+export type StudioNoticeDescriptor =
+  | {
+      readonly tone: 'success';
+      readonly key: 'toast.success.fileRolledBack';
+      readonly values?: never;
+    }
+  | {
+      readonly tone: 'info';
+      readonly key: 'studio.notice.directEdit';
+      readonly values: { readonly text: string };
+    }
+  | {
+      readonly tone: 'info';
+      readonly key: 'studio.notice.fileCreated';
+      readonly values: { readonly name: string };
+    }
+  | {
+      readonly tone: 'success';
+      readonly key: 'studio.notice.exportRequested';
+      readonly values: Readonly<Record<string, never>>;
+    }
+  | {
+      readonly tone: 'error';
+      readonly key: 'studio.notice.exportUnavailable';
+      readonly values: { readonly error?: string };
+    }
+  | {
+      readonly tone: 'error';
+      readonly key: 'studio.notice.exportFailed';
+      readonly values: { readonly error: string };
+    }
+  | {
+      readonly tone: 'error';
+      readonly key: 'studio.notice.copyFailed';
+      readonly values: { readonly error: string };
+    }
+  | {
+      readonly tone: 'success';
+      readonly key: 'studio.notice.fileSaved';
+      readonly values: { readonly name: string; readonly revision: number };
+    }
+  | {
+      readonly tone: 'success';
+      readonly key: 'studio.notice.autoFixApplied';
+      readonly values?: never;
+    }
+  | {
+      readonly tone: 'info';
+      readonly key: 'studio.notice.pinAdded';
+      readonly values: { readonly number: number };
+    }
+  | {
+      readonly tone: 'info';
+      readonly key: 'studio.notice.pinResolved';
+      readonly values?: never;
+    }
+  | {
+      readonly tone: 'info';
+      readonly key: 'studio.notice.pinRemoved';
+      readonly values?: never;
+    }
+  | {
+      readonly tone: 'info';
+      readonly key: 'studio.notice.logsCleared';
+      readonly values?: never;
+    }
+  | {
+      readonly tone: 'success';
+      readonly key: 'studio.notice.exported';
+      readonly values: { readonly name: string };
+    };
 
 const DEFAULT_INDEX_HTML = `<!doctype html>
 <html lang="en">
@@ -114,6 +191,9 @@ Zavorth Studio is the unified document, code, and live canvas environment built 
 - **Universal Multi-File Support**: Native visual rendering for Markdown (with KaTeX formulas), PDF documents, Code syntax highlighting, JSON data trees, and Media assets.
 - **Analytical Governance**: Built-in WCAG 2.2 AA accessibility audit with deterministic Auto-Fix, spatial design annotations, and CSS design tokens inspector.
 - **Multi-Device Variants**: Responsive workbench comparing viewports side-by-side with genuine device mockups.
+- **Multi-Format Document Support**: Native Markdown viewer & editor with live formatting, headings, checklists, and tables.
+- **Sovereign Code Buffer**: Monospaced code editor with line tracking, syntax highlighting, and local rollback capability.
+- **Local Draft Editing**: Studio keeps edits in an in-memory draft and compares them with the draft baseline.
 
 ### KaTeX Mathematical Verification
 
@@ -128,6 +208,25 @@ $$P(A \\mid B) = \\frac{P(B \\mid A) \\, P(A)}{P(B)}$$
 - [x] Agnostic design with zero proprietary lock-in
 - [x] English-first codebase with 100% strict typing
 - [x] Deterministic local execution before network calls
+`;
+
+const DEFAULT_APP_JS = `// Application logic companion
+document.addEventListener('DOMContentLoaded', () => {
+  const exploreButton = document.querySelector('.btn');
+  if (exploreButton) {
+    exploreButton.addEventListener('click', () => {
+      console.log('Action triggered from living canvas');
+    });
+  }
+});
+`;
+
+const DEFAULT_STYLES_CSS = `/* Sovereign theme styles */
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #1c1d21; background: #f8f9fa; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; background: #fff; border-bottom: 1px solid #e4e4ea; }
+main { max-width: 720px; margin: 32px auto; padding: 0 24px; }
+.card { background: #fff; border: 1px solid #e4e4ea; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.btn { padding: 8px 16px; border-radius: 999px; border: 0; background: #247bbf; color: #fff; font: inherit; cursor: pointer; }
 `;
 
 const DEFAULT_SAMPLE_JSON = `{
@@ -216,6 +315,28 @@ const INITIAL_TABS: readonly StudioFileTab[] = [
     isDirty: false,
     revision: 1,
     fileType: 'markdown',
+  },
+  {
+    id: 'tab-styles-css',
+    path: 'styles.css',
+    name: 'styles.css',
+    language: 'css',
+    content: DEFAULT_STYLES_CSS,
+    originalContent: DEFAULT_STYLES_CSS,
+    isDirty: false,
+    revision: 1,
+    fileType: 'code',
+  },
+  {
+    id: 'tab-app-js',
+    path: 'app.js',
+    name: 'app.js',
+    language: 'javascript',
+    content: DEFAULT_APP_JS,
+    originalContent: DEFAULT_APP_JS,
+    isDirty: false,
+    revision: 1,
+    fileType: 'code',
   },
   {
     id: 'tab-config-json',
@@ -402,11 +523,17 @@ export const $studioLogFilter = atom<'all' | 'info' | 'warn' | 'error' | 'debug'
 export const $studioLogSearch = atom<string>('');
 export const $studioSpatialNodes = atom<readonly StudioSpatialNode[]>(INITIAL_SPATIAL_NODES);
 export const $studioTokens = atom<readonly StudioTokenItem[]>(INITIAL_TOKENS);
-export const $studioLastEditNotice = atom<string | null>(null);
+export const $studioLastEditNotice = atom<string | StudioNoticeDescriptor | null>(null);
 export const $studioScale = atom<number>(100);
 export const $studioIsFileTreeOpen = atom<boolean>(false);
 export const $studioGhostStreamer = atom<GhostStreamerState | null>(null);
 export const $studioCanvasGhostCursor = atom<ZavorthGhostCursorState | null>(null);
+
+export function resetStudioStoreForTests(): void {
+  $studioOpenTabs.set([]);
+  $studioActiveTabId.set('');
+  $studioLastEditNotice.set(null);
+}
 
 export type { GhostCursorAction, ZavorthGhostCursorState };
 
@@ -423,11 +550,12 @@ export function setStudioCanvasGhostCursor(state: ZavorthGhostCursorState | null
 
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
-export function setStudioNotice(message: string, durationMs = 3500): void {
+export function setStudioNotice(notice: string | StudioNoticeDescriptor, durationMs = 3500): void {
   if (noticeTimer) clearTimeout(noticeTimer);
-  $studioLastEditNotice.set(message);
+  $studioLastEditNotice.set(notice);
   noticeTimer = setTimeout(() => {
     $studioLastEditNotice.set(null);
+    noticeTimer = null;
   }, durationMs);
 }
 
@@ -612,29 +740,43 @@ export function updateStudioContent(tabId: string, newContent: string): void {
   );
 }
 
-export function saveStudioTab(tabId: string): void {
-  const currentTabs = $studioOpenTabs.get();
-  const tab = currentTabs.find((t) => t.id === tabId);
-  if (!tab) return;
+export async function saveStudioTab(tabId: string): Promise<boolean> {
+  const tab = $studioOpenTabs.get().find((item) => item.id === tabId);
+  if (!tab) return false;
 
-  void getWorkspaceGatewayPort()
-    .writeWorkspaceFile(tab.path, tab.content)
-    .catch(() => {
-      // Gateway may be offline in standalone preview mode; keep local revision state.
+  try {
+    const result = await getWorkspaceGatewayPort().writeWorkspaceFile(tab.path, tab.content);
+    if (!result.ok) {
+      throw new Error(result.error ?? `Failed to save ${tab.name}`);
+    }
+
+    let savedRevision = tab.revision;
+    const latestTabs = $studioOpenTabs.get();
+    $studioOpenTabs.set(
+      latestTabs.map((item) => {
+        if (item.id !== tabId) return item;
+        savedRevision = item.revision + 1;
+        return {
+          ...item,
+          originalContent: tab.content,
+          isDirty: item.content !== tab.content,
+          revision: savedRevision,
+        };
+      }),
+    );
+    setStudioNotice({
+      tone: 'success',
+      key: 'studio.notice.fileSaved',
+      values: { name: tab.name, revision: savedRevision },
     });
-
-  $studioOpenTabs.set(
-    currentTabs.map((t) => {
-      if (t.id !== tabId) return t;
-      return {
-        ...t,
-        originalContent: t.content,
-        isDirty: false,
-        revision: t.revision + 1,
-      };
-    })
-  );
-  setStudioNotice(`Saved ${tab.name} · Revision #${tab.revision + 1}`);
+    return true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : `Failed to save ${tab.name}`;
+    console.error('[StudioStore] Failed to save tab:', error);
+    addStudioLog('error', `Failed to save ${tab.name}: ${message}`, 'persistence');
+    setStudioNotice(`Failed to save ${tab.name}: ${message}`);
+    return false;
+  }
 }
 
 export function rollbackStudioTab(tabId: string): void {
@@ -652,7 +794,10 @@ export function rollbackStudioTab(tabId: string): void {
       };
     })
   );
-  setStudioNotice(`Reverted changes in ${tab.name}`);
+  setStudioNotice({
+    tone: 'success',
+    key: 'toast.success.fileRolledBack',
+  });
 }
 
 export function applyDirectEdit(tabId: string, previousText: string, newText: string): void {
@@ -664,7 +809,11 @@ export function applyDirectEdit(tabId: string, previousText: string, newText: st
     const updatedContent = tab.content.replace(previousText, newText);
     updateStudioContent(tabId, updatedContent);
     addStudioLog('info', `Direct-edit applied: "${previousText}" → "${newText}" (0 tokens)`, 'wysiwyg');
-    setStudioNotice(`Edited "${newText}" ($0.00 · 0 tokens)`);
+    setStudioNotice({
+      tone: 'info',
+      key: 'studio.notice.directEdit',
+      values: { text: newText },
+    });
   }
 }
 
@@ -684,7 +833,10 @@ export function autoFixA11yAudit(): void {
     updateStudioContent(activeTabId, fixed);
   }
   addStudioLog('info', 'Auto-Fix applied: WCAG 2.2 AA compliant (100/100 · 0 tokens)', 'governance');
-  setStudioNotice('Auto-Fix applied: WCAG 2.2 AA (100/100 · 0 tokens)');
+  setStudioNotice({
+    tone: 'success',
+    key: 'studio.notice.autoFixApplied',
+  });
 }
 
 export function addStudioPin(
@@ -710,7 +862,11 @@ export function addStudioPin(
   $studioPins.set([...currentPins, newPin]);
   $studioSelectedPinId.set(newPin.id);
   addStudioLog('info', `Pin #${nextNumber} placed at (${xPercent.toFixed(1)}%, ${yPercent.toFixed(1)}%)`, 'pins');
-  setStudioNotice(`Added design pin #${nextNumber}`);
+  setStudioNotice({
+    tone: 'info',
+    key: 'studio.notice.pinAdded',
+    values: { number: nextNumber },
+  });
 }
 
 export function resolveStudioPin(pinId: string): void {
@@ -720,7 +876,10 @@ export function resolveStudioPin(pinId: string): void {
       return { ...p, status: p.status === 'open' ? 'resolved' : 'open' };
     })
   );
-  setStudioNotice('Updated pin resolution status');
+  setStudioNotice({
+    tone: 'info',
+    key: 'studio.notice.pinResolved',
+  });
 }
 
 export function deleteStudioPin(pinId: string): void {
@@ -728,7 +887,10 @@ export function deleteStudioPin(pinId: string): void {
   if ($studioSelectedPinId.get() === pinId) {
     $studioSelectedPinId.set(null);
   }
-  setStudioNotice('Removed design pin');
+  setStudioNotice({
+    tone: 'info',
+    key: 'studio.notice.pinRemoved',
+  });
 }
 
 export function addStudioLog(
@@ -749,7 +911,10 @@ export function addStudioLog(
 
 export function clearStudioLogs(): void {
   $studioLogs.set([]);
-  setStudioNotice('Console logs cleared');
+  setStudioNotice({
+    tone: 'info',
+    key: 'studio.notice.logsCleared',
+  });
 }
 
 export function updateSpatialNodePosition(nodeId: string, x: number, y: number): void {
@@ -773,6 +938,10 @@ export function createNewStudioFile(name: string, language: string): void {
       ? '{\n  "version": "1.0.0"\n}\n'
       : language === 'svg'
       ? DEFAULT_SAMPLE_SVG
+      : language === 'css'
+      ? DEFAULT_STYLES_CSS
+      : language === 'javascript'
+      ? DEFAULT_APP_JS
       : `// ${name}\n\n`;
 
   const newTab: StudioFileTab = {
@@ -790,18 +959,31 @@ export function createNewStudioFile(name: string, language: string): void {
   $studioOpenTabs.set([...$studioOpenTabs.get(), newTab]);
   $studioActiveTabId.set(newTabId);
   routeViewModeForFileType(fileType);
-  setStudioNotice(`Created ${name}`);
+  setStudioNotice({
+    tone: 'info',
+    key: 'studio.notice.fileCreated',
+    values: { name },
+  });
 }
 
-export function exportStudioDesign(format: 'html' | 'markdown' | 'json' | 'component'): void {
+export function exportStudioDesign(format: 'html' | 'markdown' | 'json' | 'component'): boolean {
   const activeTabId = $studioActiveTabId.get();
-  const tabs = $studioOpenTabs.get();
-  const tab = tabs.find((t) => t.id === activeTabId);
-  if (!tab) return;
+  const tab = $studioOpenTabs.get().find((item) => item.id === activeTabId);
+  if (!tab) return false;
 
   const fileName = `${tab.name.replace(/\.[^/.]+$/, '')}.${format === 'component' ? 'tsx' : format}`;
-  
-  if (typeof window !== 'undefined' && window.document) {
+  if (typeof window === 'undefined' || !window.document) {
+    const error = 'Browser download API unavailable';
+    addStudioLog('warn', `Export unavailable for ${fileName}: ${error}`, 'export');
+    setStudioNotice({
+      tone: 'error',
+      key: 'studio.notice.exportUnavailable',
+      values: { error },
+    });
+    return false;
+  }
+
+  try {
     let payload = tab.content;
     let mimeType = 'text/plain';
 
@@ -815,21 +997,35 @@ export function exportStudioDesign(format: 'html' | 'markdown' | 'json' | 'compo
       mimeType = 'application/json';
     }
 
+    const blob = new Blob([payload], { type: mimeType });
+    const url = URL.createObjectURL(blob);
     try {
-      const blob = new Blob([payload], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+    } finally {
       URL.revokeObjectURL(url);
-    } catch {
-      // Fallback
     }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown export failure';
+    console.error('[StudioStore] Failed to export design:', error);
+    addStudioLog('error', `Failed to export ${fileName}: ${message}`, 'export');
+    setStudioNotice({
+      tone: 'error',
+      key: 'studio.notice.exportFailed',
+      values: { error: message },
+    });
+    return false;
   }
 
   addStudioLog('info', `Exported artifact bundle: ${fileName}`, 'export');
-  setStudioNotice(`Exported ${fileName}`);
+  setStudioNotice({
+    tone: 'success',
+    key: 'studio.notice.exported',
+    values: { name: fileName },
+  });
+  return true;
 }

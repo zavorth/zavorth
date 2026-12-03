@@ -28,7 +28,7 @@ export const he: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "מצב ספק",
     "qsHome": "מצב קצר והצעד הבא",
     "qsCapabilities": "רשימת הפקודות המלאה",
-    "codeTui": "Code TUI:",
+    "codeTui": "ממשק קוד TUI:",
     "codeShell": "מעטפת קידוד (אינטראקטיבית)",
     "codeVersion": "גרסת Code TUI",
     "commands": "פקודות:",
@@ -72,7 +72,8 @@ export const he: LocalizationCatalog = overlayOnEnglish({
     "settings": "הגדרות",
     "workboard": "מטריצת קנבן",
     "automations": "אוטומציות",
-    "analytics": "אנליטיקה"
+    "analytics": "אנליטיקה",
+    "title": "שולחן העבודה של Zavorth"
   },
   "chat": {
     "placeholder": "שאל את Zavorth כל דבר או הקצה משימת קידוד...",
@@ -245,7 +246,8 @@ export const he: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "השתמשו בפקדים האינטראקטיביים, השיבו במספר האפשרות, או תארו את ההחלטה שלכם במילים שלכם.",
-      "clarificationNeeded": "לא הצלחתי לקבוע את החלטתך בוודאות. אנא בחר מספר אפשרות או לחץ על אחד מהכפתורים."
+      "clarificationNeeded": "לא הצלחתי לקבוע את החלטתך בוודאות. אנא בחר מספר אפשרות או לחץ על אחד מהכפתורים.",
+      "entry": "{ordinal}[{risk}] {label} — סימוכין {ref}"
     },
     "choices": {
       "header": "בחר כיצד לטפל בפעולה זו:",
@@ -365,7 +367,8 @@ export const he: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ אשר לצמיתות"
         },
         "reject": "✗ דחה"
-      }
+      },
+      "queueTitle": "אישורים ממתינים ({count})"
     },
     "selfmod": {
       "apply": {

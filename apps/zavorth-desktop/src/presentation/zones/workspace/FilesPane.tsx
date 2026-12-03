@@ -30,6 +30,8 @@ import {
   activeFileStore,
   fileFilterStore,
   isLoadingTreeStore,
+  fileTreeErrorStore,
+  fileOpenErrorStore,
   workspaceGrepResultsStore,
   isSearchingGrepStore,
   workspaceGrepErrorStore,
@@ -222,6 +224,8 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   const activeFile = useStore(activeFileStore);
   const filter = useStore(fileFilterStore);
   const isLoading = useStore(isLoadingTreeStore);
+  const treeError = useStore(fileTreeErrorStore);
+  const fileOpenError = useStore(fileOpenErrorStore);
   const grepResults = useStore(workspaceGrepResultsStore);
   const isSearchingGrep = useStore(isSearchingGrepStore);
   const grepError = useStore(workspaceGrepErrorStore);
@@ -567,11 +571,9 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       <p className="text-[12.5px] font-medium text-zv-secondary">
         {t('workspace.files.noFileOpen')}
       </p>
-      {!showWorkspaceActions && (
-        <p className="text-[11px] text-zv-muted/70 mt-1 max-w-[240px] leading-relaxed">
-          {t('workspace.files.noFileOpenHint')}
-        </p>
-      )}
+      <p className="text-[11px] text-zv-muted/70 mt-1 max-w-[240px] leading-relaxed">
+        {t('workspace.files.noFileOpenHint')}
+      </p>
 
       <div className="flex flex-wrap items-center justify-center gap-1.5 mt-4">
         {showWorkspaceActions ? (
@@ -626,10 +628,11 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     </div>
   );
 
-  if (!hasExplorerContent && !isLoading) {
+  if (!hasExplorerContent && !isLoading && !treeError && !fileOpenError) {
     return (
       <div className="flex-1 flex flex-col min-h-0 bg-zv-canvas overflow-hidden select-none">
         {renderExplorerToolbar(true)}
+        <div className="p-4 text-center text-zv-muted text-[11px]">{t('common.empty')}</div>
         {renderEmptyViewer(true)}
       </div>
     );
@@ -774,6 +777,18 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   <IconRefresh size={13} className="animate-spin" />
                   <span>{t('workspace.files.scanning')}</span>
                 </div>
+              ) : treeError ? (
+                <div data-testid="files-tree-error" className="p-4 flex flex-col items-center text-center gap-2 text-[11px] text-zv-danger">
+                  <span>{treeError}</span>
+                  <button
+                    type="button"
+                    data-testid="files-tree-retry"
+                    onClick={() => void loadWorkspaceFileTree(activeWorkspace.path || undefined)}
+                    className="px-2.5 py-1 rounded border border-zv-line bg-zv-raised text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  >
+                    {t('action.retry')}
+                  </button>
+                </div>
               ) : displayedTree.length === 0 ? (
                 filter.trim().length > 0 ? (
                   <div className="p-4 flex flex-col items-center justify-center text-center gap-1.5 text-zv-muted text-[11px]">
@@ -789,7 +804,9 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                       {t('workspace.files.clearFilter')}
                     </button>
                   </div>
-                ) : null
+                ) : (
+                  <div className="p-4 text-center text-zv-muted text-[11px]">{t('common.empty')}</div>
+                )
               ) : (
                 displayedTree.map((node) => (
                   <TreeNodeRow
@@ -1070,6 +1087,11 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
               />
             )}
           </>
+        ) : fileOpenError ? (
+          <div data-testid="files-open-error" className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted gap-2">
+            <IconFileCode size={36} className="text-zv-danger mb-1" />
+            <p className="text-[12px] font-medium text-zv-danger">{fileOpenError}</p>
+          </div>
         ) : (
           renderEmptyViewer(false)
         )}

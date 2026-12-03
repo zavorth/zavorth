@@ -6,7 +6,7 @@ import { VoiceConsentService } from '../../../domain/channels/voice/VoiceConsent
 import { createVoiceConsentFileStorage } from '../../../domain/channels/infrastructure/adapters/voice/VoiceConsentFileStorage.js';
 import { VoiceDictationReadinessService } from '../../../domain/channels/infrastructure/adapters/voice/VoiceDictationReadinessService.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
-import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { PROVIDER_IDS, PROVIDER_LABELS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export type DoctorCheckStatus = 'ok' | 'warning' | 'error';
 
@@ -141,7 +141,7 @@ export class ZavorthUnifiedDoctorService {
       const activeProviders = [
         geminiKey ? 'Gemini (Google AI Studio)' : null,
         openaiKey ? 'OpenAI' : null,
-        anthropicKey ? 'Anthropic' : null,
+        anthropicKey ? PROVIDER_LABELS.anthropic : null,
       ].filter(Boolean).join(', ');
       return {
         id: 'models-primary',

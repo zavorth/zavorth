@@ -17,8 +17,15 @@ import {
   resolveAffordances,
 } from './SurfaceAffordancePresets.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
+import { CHANNEL_SURFACE_DECLARATIONS } from '../../../channels/catalog/ChannelSurfaceDeclarations.js';
+import { toSurfaceProfileRegistration } from '../../../channels/application/plugins/ChannelSurfaceProfileRegistration.js';
 
-type BuiltinChannelSpec = {
+/**
+ * Host-owned surfaces: no channel plugin declares them, so the registry is
+ * their only owner. Channel surfaces are NOT listed here — each channel's own
+ * plugin declaration is the single source (see CHANNEL_SURFACE_DECLARATIONS).
+ */
+type HostSurfaceSpec = {
   channel: SurfaceChannelId;
   label: string;
   preset: SurfaceProfilePresetId;
@@ -27,96 +34,7 @@ type BuiltinChannelSpec = {
   overrides?: RegisterSurfaceProfileInput['overrides'];
 };
 
-const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
-  {
-    channel: CHANNEL_IDS.telegram,
-    label: 'Telegram',
-    preset: 'chat-interactive',
-    renderTarget: CHANNEL_IDS.telegram,
-    nativeMode: 'inline_keyboard',
-    overrides: {
-      affordances: {
-        compact_presentation: { maxTextLength: 420 },
-        callback_action_payloads: { protocolId: 'telegram_callback_ack' },
-        first_class_task_source: true,
-      },
-        metadata: {
-          identityHints: { linkedBy: 'telegram-gateway', verificationMethod: 'telegram-auth-guard' },
-          dispatchLinkedBy: 'telegram-auth',
-          dispatchVerificationMethod: 'telegram-auth-guard',
-        },
-    },
-  },
-  {
-    channel: CHANNEL_IDS.discord,
-    label: 'Discord',
-    preset: 'chat-interactive',
-    renderTarget: CHANNEL_IDS.discord,
-    nativeMode: 'action_row_components',
-    overrides: {
-      affordances: {
-        inline_buttons: { maxPerRow: 5, maxTotal: 25, callbackBytes: 100 },
-        select_menu: true,
-        // Discord declares its own unified gateway ingress; any future channel
-        // enables the same flow by declaring this affordance in its profile.
-        unified_gateway_ingress: true,
-        thread_binding: true,
-      },
-      limits: {
-        maxActionsPerRow: 5,
-        maxButtons: 25,
-      },
-        metadata: {
-          identityHints: { linkedBy: 'discord-gateway', verificationMethod: 'discord-runtime' },
-          dispatchLinkedBy: 'discord-bridge',
-          dispatchVerificationMethod: 'discord-bridge-signature',
-        },
-    },
-  },
-  {
-    channel: 'whatsapp',
-    label: 'WhatsApp',
-    preset: 'chat-basic',
-    renderTarget: 'whatsapp',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      affordances: {
-        qr_login: true,
-      },
-      limits: {
-        maxTextLength: 3500,
-      },
-        metadata: {
-          identityHints: { linkedBy: 'whatsapp-gateway', verificationMethod: 'whatsapp-session' },
-          dispatchLinkedBy: 'whatsapp-gateway',
-          dispatchVerificationMethod: 'whatsapp-session',
-        },
-    },
-  },
-  {
-    channel: 'signal',
-    label: 'Signal',
-    preset: 'chat-basic',
-    renderTarget: 'signal',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      limits: {
-        maxTextLength: 1800,
-      },
-    },
-  },
-  {
-    channel: 'imessage',
-    label: 'iMessage',
-    preset: 'chat-basic',
-    renderTarget: 'imessage',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      limits: {
-        maxTextLength: 1800,
-      },
-    },
-  },
+const HOST_SURFACE_SPECS: HostSurfaceSpec[] = [
   {
     channel: 'cli',
     label: 'CLI',
@@ -161,62 +79,6 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     preset: 'rich-app',
     renderTarget: 'web',
     nativeMode: 'structured_text_fallback',
-  },
-  {
-    channel: 'slack',
-    label: 'Slack',
-    preset: 'chat-basic',
-    renderTarget: 'slack',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      affordances: {
-        safe_markdown: true,
-        thread_binding: true,
-      },
-      limits: {
-        maxTextLength: 3000,
-      },
-    },
-  },
-  {
-    channel: 'teams',
-    label: 'Teams',
-    preset: 'chat-basic',
-    renderTarget: 'teams',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      affordances: {
-        safe_markdown: true,
-        thread_binding: true,
-      },
-      limits: {
-        maxTextLength: 3000,
-      },
-    },
-  },
-  {
-    channel: 'email',
-    label: 'Email',
-    preset: 'chat-basic',
-    renderTarget: 'email',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      limits: {
-        maxTextLength: 8000,
-      },
-    },
-  },
-  {
-    channel: 'instagram',
-    label: 'Instagram',
-    preset: 'chat-basic',
-    renderTarget: 'instagram',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      limits: {
-        maxTextLength: 3500,
-      },
-    },
   },
   {
     channel: 'plain',
@@ -287,6 +149,9 @@ const CHANNEL_ALIASES: Record<string, SurfaceChannelId> = {
   whatsapp: 'whatsapp',
   signal: 'signal',
   imessage: 'imessage',
+  a2a: 'a2a',
+  twilio: 'twilio',
+  x: 'x',
   cli: 'cli',
   terminal: 'cli',
   web: 'web',
@@ -299,9 +164,15 @@ const CHANNEL_ALIASES: Record<string, SurfaceChannelId> = {
   text: 'plain',
 };
 
-const VALID_CHANNELS = new Set<SurfaceChannelId>(
-  BUILTIN_CHANNEL_SPECS.map((spec) => spec.channel),
-);
+const PLUGIN_CHANNEL_IDS = Object.keys(CHANNEL_SURFACE_DECLARATIONS) as SurfaceChannelId[];
+
+const VALID_CHANNELS = new Set<SurfaceChannelId>([
+  ...HOST_SURFACE_SPECS.map((spec) => spec.channel),
+  ...PLUGIN_CHANNEL_IDS,
+  'a2a',
+  'twilio',
+  'x',
+]);
 
 const VALID_RENDER_TARGETS = new Set<SurfaceRenderTarget>([
   'plain',
@@ -315,6 +186,9 @@ const VALID_RENDER_TARGETS = new Set<SurfaceRenderTarget>([
   'email',
   'signal',
   'imessage',
+  'a2a',
+  'twilio',
+  'x',
   'web',
 ]);
 
@@ -395,24 +269,34 @@ function buildProfileFromInput(input: RegisterSurfaceProfileInput): SurfaceProfi
   };
 }
 
+/**
+ * Built-in registrations: host surfaces from their specs, channel surfaces
+ * through the exact mapping plugin adoption uses, so a channel renders
+ * identically whether its plugin booted or not.
+ */
+function builtinRegistrations(): RegisterSurfaceProfileInput[] {
+  const hostRegistrations = HOST_SURFACE_SPECS.map((spec) => ({
+    id: spec.channel,
+    channel: spec.channel,
+    label: spec.label,
+    preset: spec.preset,
+    overrides: {
+      ...(spec.overrides ?? {}),
+      renderTarget: spec.overrides?.renderTarget ?? spec.renderTarget,
+      nativeMode: spec.nativeMode,
+    },
+  }));
+  const channelRegistrations = Object.entries(CHANNEL_SURFACE_DECLARATIONS).map(
+    ([channel, entry]) => toSurfaceProfileRegistration(channel, entry.label, entry.declaration),
+  );
+  return [...hostRegistrations, ...channelRegistrations];
+}
+
 function seedBuiltins(): void {
   builtinProfiles.clear();
-  for (const spec of BUILTIN_CHANNEL_SPECS) {
-    const profile = buildProfileFromInput({
-      id: spec.channel,
-      channel: spec.channel,
-      label: spec.label,
-      preset: spec.preset,
-      overrides: {
-        ...(spec.overrides ?? {}),
-        renderTarget: spec.overrides?.renderTarget ?? spec.renderTarget,
-        nativeMode: spec.nativeMode,
-      },
-    });
-    profile.renderTarget = coerceRenderTarget(
-      spec.overrides?.renderTarget ?? spec.renderTarget,
-      spec.channel,
-    );
+  for (const input of builtinRegistrations()) {
+    const profile = buildProfileFromInput(input);
+    profile.renderTarget = coerceRenderTarget(input.overrides?.renderTarget, profile.channel);
     builtinProfiles.set(profile.id, profile);
   }
 

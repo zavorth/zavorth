@@ -12,6 +12,8 @@ export interface TurnTokenomics {
   readonly durationMs?: number;
 }
 
+import type { DecisionCardAnsweredSummary, DecisionCardQuestion } from '../decision/DecisionCard';
+
 export type ApprovalRiskLevel = 'low' | 'medium' | 'high' | 'critical';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'deferred';
@@ -20,12 +22,16 @@ export interface ApprovalRequest {
   readonly id: string;
   readonly toolName: string;
   readonly title: string;
+  readonly description?: string;
   readonly commandOrDetails: string;
   readonly diff?: string;
   readonly riskLevel: ApprovalRiskLevel;
   readonly blastRadius: string;
   readonly status: ApprovalStatus;
+  readonly purpose?: string;
   readonly decisionReason?: string;
+  readonly questions?: readonly DecisionCardQuestion[];
+  readonly answers?: readonly DecisionCardAnsweredSummary[];
 }
 
 export interface ToolCallItem {

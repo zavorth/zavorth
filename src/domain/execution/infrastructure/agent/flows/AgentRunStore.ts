@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { envString } from '@zavorth/config/runtimeEnv.js';
 import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';export type AgentRunStore = {
   loadRuns: () => UniversalAgentRun[];
   saveRuns: (runs: UniversalAgentRun[]) => void;
@@ -27,7 +28,11 @@ export class JsonAgentRunStore implements AgentRunStore {
   private readonly maxRuns: number;
 
   constructor(options: JsonAgentRunStoreOptions = {}) {
-    this.filePath = options.filePath || path.resolve(process.cwd(), 'data', 'runtime', 'universal-agent-runs.json');
+    const zavorthHome = envString('ZAVORTH_HOME') || '';
+    const defaultDir = zavorthHome
+      ? path.join(path.resolve(zavorthHome), 'runtime')
+      : path.resolve(process.cwd(), 'data', 'runtime');
+    this.filePath = options.filePath || path.join(defaultDir, 'universal-agent-runs.json');
     this.maxRuns = Math.max(1, options.maxRuns || 200);
   }
 

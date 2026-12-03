@@ -11,6 +11,7 @@ import {
 } from './controlSocketHydrate.js';
 
 import type {
+  GatewayCallerAuthContext,
   GatewayConnectionState,
   GatewayControlReplayMode,
   GatewayControlSocketDeps,
@@ -23,6 +24,7 @@ export async function initializeGatewayControlConnection(input: {
   url: URL;
   deps: GatewayControlSocketDeps;
   send: GatewayControlSocketSend;
+  callerContext?: GatewayCallerAuthContext | null;
   activateSession: (
     state: GatewayConnectionState,
     sessionId: string,
@@ -35,6 +37,7 @@ export async function initializeGatewayControlConnection(input: {
     heartbeat: null,
     unsubscribe: null,
     controlPlane: null,
+    callerContext: input.callerContext ?? null,
   };
 
   const heartbeatIntervalMs = Number(input.deps.heartbeatIntervalMs || 15_000) || 15_000;

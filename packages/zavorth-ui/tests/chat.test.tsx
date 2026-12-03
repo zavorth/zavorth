@@ -15,7 +15,7 @@ import {
   type ApprovalRequest,
   type TurnTokenomics,
 } from '../src/features/chat';
-import { click, dispatch, render } from './harness';
+import { changeInput, click, dispatch, render } from './harness';
 
 describe('Chat Feature Components', () => {
   describe('normalizeEffortAlias', () => {
@@ -91,6 +91,105 @@ describe('Chat Feature Components', () => {
       }
 
       view.unmount();
+    });
+
+    it('preserves action hints and submits trimmed feedback through its accessible label', async () => {
+      const handleFeedback = vi.fn();
+      const handleDefer = vi.fn();
+      const view = await render(
+        <ActionApprovalCard
+          request={mockRequest}
+          onApprove={vi.fn()}
+          onReject={vi.fn()}
+          onDefer={handleDefer}
+          onFeedback={handleFeedback}
+        />
+      );
+
+      expect(view.container.querySelector('button[title="Approve and execute immediately"]')).toBeTruthy();
+      expect(view.container.querySelector('button[title="Reject execution"]')).toBeTruthy();
+      expect(view.container.querySelector('button[title^="Postpone this approval"]')).toBeTruthy();
+      const feedbackTrigger = view.container.querySelector('button[title^="Provide write-in guidance"]');
+      expect(feedbackTrigger).toBeTruthy();
+
+      await click(feedbackTrigger!);
+      const label = view.container.querySelector('label[for="feedback-appr-123"]');
+      const feedback = view.container.querySelector('#feedback-appr-123') as HTMLTextAreaElement;
+      expect(label?.textContent).toContain('Custom write-in guidance');
+      expect(feedback.getAttribute('aria-label')).toContain('Custom write-in guidance');
+      await changeInput(feedback, '  Require a dry run first.  ');
+      const send = Array.from(view.container.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Send Instructions',
+      );
+      await click(send!);
+
+      expect(handleFeedback).toHaveBeenCalledExactlyOnceWith('appr-123', 'Require a dry run first.');
+      expect(view.container.querySelector('#feedback-appr-123')).toBeNull();
+      const restoredFeedbackTrigger = Array.from(view.container.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Adjust instructions',
+      );
+      expect(document.activeElement).toBe(restoredFeedbackTrigger);
+      view.unmount();
+    });
+
+    it('submits structured answers only through onAnswer and degrades safely when it is unavailable', async () => {
+      const structuredRequest: ApprovalRequest = {
+        ...mockRequest,
+        purpose: 'rollout',
+        questions: [{
+          id: 'rollout',
+          question: 'Choose a rollout',
+          isMultiSelect: false,
+          options: [
+            { id: 'canary', label: 'Canary' },
+            { id: 'full', label: 'Full rollout' },
+          ],
+          allowWriteIn: false,
+        }],
+      };
+      const onAnswer = vi.fn();
+      const structured = await render(
+        <ActionApprovalCard
+          request={structuredRequest}
+          onApprove={vi.fn()}
+          onReject={vi.fn()}
+          onAnswer={onAnswer}
+        />,
+      );
+      const canary = Array.from(structured.container.querySelectorAll('button')).find(
+        (button) => button.textContent?.includes('Canary'),
+      );
+      await click(canary!);
+      const confirm = Array.from(structured.container.querySelectorAll('button')).find(
+        (button) => button.textContent?.includes('Confirm'),
+      );
+      await click(confirm!);
+      expect(onAnswer).toHaveBeenCalledExactlyOnceWith('appr-123', [{
+        questionId: 'rollout',
+        selectedOptionIds: ['canary'],
+      }]);
+      structured.unmount();
+
+      const onApprove = vi.fn();
+      const onFeedback = vi.fn();
+      const fallback = await render(
+        <ActionApprovalCard
+          request={structuredRequest}
+          onApprove={onApprove}
+          onReject={vi.fn()}
+          onFeedback={onFeedback}
+        />,
+      );
+      expect(Array.from(fallback.container.querySelectorAll('button')).some(
+        (button) => button.textContent === 'Approve' || button.textContent?.includes('Confirm'),
+      )).toBe(false);
+      expect(Array.from(fallback.container.querySelectorAll('button[aria-pressed]')).every(
+        (button) => (button as HTMLButtonElement).disabled,
+      )).toBe(true);
+      expect(fallback.container.textContent).toContain('Structured answers are unavailable in this surface.');
+      expect(onApprove).not.toHaveBeenCalled();
+      expect(onFeedback).not.toHaveBeenCalled();
+      fallback.unmount();
     });
   });
 

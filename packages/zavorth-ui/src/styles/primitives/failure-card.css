@@ -1,0 +1,193 @@
+/**
+ * FailureCard styling adhering strictly to the three-tier design system.
+ * Zero hardcoded color or dimension literals: all values consume --zv-* tokens.
+ */
+
+.zv-failure-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zv-space-3);
+  padding: var(--zv-space-4);
+  background-color: var(--zv-alias-surface-raised);
+  border: 1px solid var(--zv-alias-border-danger);
+  border-radius: var(--zv-radius-md);
+  color: var(--zv-alias-text-primary);
+  font-family: var(--zv-font-sans);
+  font-size: var(--zv-font-size-sm);
+  line-height: var(--zv-line-height-normal);
+  transition: opacity var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    transform var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-failure-card--inline {
+  width: 100%;
+  margin: var(--zv-space-2) 0;
+}
+
+.zv-failure-card--toast {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--zv-alias-surface-overlay);
+  box-shadow: var(--zv-alias-shadow-lg);
+  border-left-width: 4px;
+}
+
+.zv-failure-card--modal {
+  width: 100%;
+  max-width: 560px;
+  background-color: var(--zv-alias-surface-overlay);
+  box-shadow: var(--zv-alias-shadow-xl);
+  padding: var(--zv-space-6);
+  border-radius: var(--zv-radius-lg);
+}
+
+.zv-failure-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--zv-space-3);
+}
+
+.zv-failure-card__icon-wrapper {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--zv-alias-text-danger);
+}
+
+.zv-failure-card__heading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zv-space-1);
+}
+
+.zv-failure-card__title {
+  margin: 0;
+  font-size: var(--zv-font-size-md);
+  font-weight: var(--zv-font-weight-semibold);
+  color: var(--zv-alias-text-danger);
+}
+
+.zv-failure-card__layer-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: var(--zv-font-size-xs);
+  font-weight: var(--zv-font-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1px var(--zv-space-2);
+  border-radius: var(--zv-radius-sm);
+  background-color: var(--zv-alias-danger-soft);
+  color: var(--zv-alias-text-danger);
+  border: 1px solid var(--zv-alias-border-danger);
+}
+
+.zv-failure-card__dismiss {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--zv-alias-text-muted);
+  padding: var(--zv-space-1);
+  border-radius: var(--zv-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-failure-card__dismiss:hover {
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-failure-card__body {
+  margin: 0;
+  color: var(--zv-alias-text-secondary);
+}
+
+.zv-failure-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zv-space-2);
+  margin-top: var(--zv-space-2);
+}
+
+.zv-failure-card__btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zv-space-2);
+  padding: var(--zv-space-1) var(--zv-space-3);
+  font-size: var(--zv-font-size-xs);
+  font-weight: var(--zv-font-weight-medium);
+  border-radius: var(--zv-radius-sm);
+  cursor: pointer;
+  transition: background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-failure-card__btn--primary {
+  background-color: var(--zv-alias-accent-solid);
+  color: var(--zv-alias-text-inverse);
+  border: 1px solid transparent;
+}
+
+.zv-failure-card__btn--primary:hover {
+  background-color: var(--zv-alias-accent-hover);
+}
+
+.zv-failure-card__btn--secondary {
+  background-color: var(--zv-alias-surface-raised);
+  color: var(--zv-alias-text-primary);
+  border: 1px solid var(--zv-alias-border-default);
+}
+
+.zv-failure-card__btn--secondary:hover {
+  background-color: var(--zv-alias-surface-hover);
+  border-color: var(--zv-alias-border-strong);
+}
+
+.zv-failure-card__diagnostics-container {
+  margin-top: var(--zv-space-2);
+  border-top: 1px solid var(--zv-alias-border-subtle);
+  padding-top: var(--zv-space-2);
+}
+
+.zv-failure-card__diagnostics-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zv-space-1);
+  font-size: var(--zv-font-size-xs);
+  color: var(--zv-alias-text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: var(--zv-space-1) 0;
+}
+
+.zv-failure-card__diagnostics-toggle:hover {
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-failure-card__diagnostics-pre {
+  margin: var(--zv-space-2) 0 0;
+  padding: var(--zv-space-3);
+  background-color: var(--zv-alias-surface-sunken);
+  border: 1px solid var(--zv-alias-border-subtle);
+  border-radius: var(--zv-radius-sm);
+  font-family: var(--zv-font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--zv-alias-text-secondary);
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 160px;
+  overflow-y: auto;
+}

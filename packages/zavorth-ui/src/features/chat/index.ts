@@ -8,3 +8,7 @@ export * from './SecretText';
 export * from './RichMessageBody';
 export * from './MessageBubble';
 export * from './ChatThread';
+export * from './StatusStack';
+export * from './CheckpointBadge';
+export * from './ContextCompactionNotice';
+export * from './useComposerDraftUndo';

@@ -85,6 +85,18 @@ const VALID_CONNECTION_STATES = new Set<ConnectionState>([
 // IPC Transport for Renderer
 // ============================================================================
 
+function normalizeTransportEventPayload(payload: unknown): unknown {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return payload;
+  }
+  const record = payload as Record<string, unknown>;
+  if (typeof record.sessionId !== 'string' && typeof record.session_id === 'string') {
+    const { session_id: sessionId, ...rest } = record;
+    return { ...rest, sessionId };
+  }
+  return payload;
+}
+
 export class RendererIpcTransport implements Transport {
   readonly #config: TransportConfig;
   #state: ConnectionState = 'disconnected';
@@ -228,7 +240,13 @@ export class RendererIpcTransport implements Transport {
         timer,
       });
 
-      api.ipcSend('gateway:call', request).catch(reject);
+      api.ipcSend('gateway:call', request).catch((error: unknown) => {
+        const pending = this.#pendingCalls.get(requestId);
+        if (!pending) return;
+        this.#pendingCalls.delete(requestId);
+        clearTimeout(pending.timer);
+        reject(error instanceof Error ? error : new Error(`Gateway request failed: ${method}`));
+      });
     });
   }
 
@@ -323,12 +341,13 @@ export class RendererIpcTransport implements Transport {
 
   #handleEvent(message: unknown): void {
     const event = message as { name: GatewayEventName; payload: unknown };
+    const normalizedPayload = normalizeTransportEventPayload(event.payload);
     const handlers = this.#eventHandlers.get(event.name);
 
     if (handlers) {
       for (const handler of handlers) {
         try {
-          handler(event.payload);
+          handler(normalizedPayload);
         } catch (error) {
           console.error(`[RendererIpcTransport] Event handler error for ${event.name}:`, error);
         }
@@ -391,6 +410,10 @@ let rendererGatewayClient: GatewayClient | null = null;
 
 export function getRendererGatewayClient(): GatewayClient | null {
   return rendererGatewayClient;
+}
+
+export function setRendererGatewayClient(client: GatewayClient | null): void {
+  rendererGatewayClient = client;
 }
 
 export async function initializeRendererGatewayClient(config?: Partial<TransportConfig>): Promise<GatewayClient> {

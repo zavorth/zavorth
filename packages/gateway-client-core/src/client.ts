@@ -3,7 +3,6 @@
 
 import type {
   Transport,
-  TransportConfig,
   GatewayClient,
   ConnectionState,
   GatewayReadyPayload,
@@ -30,7 +29,6 @@ import type {
   SpendApprovalResponse,
   SessionSummary,
   GatewayEventName,
-  GatewayEventMap,
   ServerRequestMethod,
 } from './transport.js';
 
@@ -45,8 +43,6 @@ import type {
   RuntimeSessionPatchResult,
   SessionHistoryParams,
   SessionSendParams,
-  SessionCloseParams,
-  SessionDeleteParams,
   SessionRewindParams,
   AgentListParams,
   AgentListResult,
@@ -61,8 +57,43 @@ import type {
   RoomHistoryParams,
   RoomHistoryResult,
   McpCatalogParams,
+  McpOAuthCallbackParams,
+  McpOAuthCallbackResult,
+  McpOAuthPollParams,
+  McpOAuthPollResult,
+  McpOAuthStartParams,
+  McpOAuthStartResult,
   McpServersAddParams,
+  McpServersRemoveParams,
+  McpServersRemoveResult,
   McpServersTestParams,
+  McpServersTestResult,
+  McpServersToggleParams,
+  McpServersToggleResult,
+  McpServersUpdateParams,
+  GatewayOAuthCallbackParams,
+  GatewayOAuthCallbackResult,
+  GatewayOAuthPollParams,
+  GatewayOAuthPollResult,
+  GatewayOAuthProvidersResult,
+  GatewayOAuthStartParams,
+  GatewayOAuthStartResult,
+  UploadCancelParams,
+  UploadChunkParams,
+  UploadChunkResult,
+  UploadCompleteParams,
+  UploadCompleteResult,
+  UploadStartParams,
+  UploadStartResult,
+  MailListResult,
+  MailSendParams,
+  MailStatusResult,
+  VoiceStatusResult,
+  VoiceSynthesizeParams,
+  VoiceTranscribeParams,
+  DesignExportFormatsResult,
+  DesignExportRequest,
+  DesignExportResult,
 } from './protocol.js';
 
 // ============================================================================
@@ -136,6 +167,10 @@ export class GatewayClientImpl implements GatewayClient {
   }
 
   // Event handling (delegates to transport)
+  async notify(method: string, params: unknown): Promise<void> {
+    await this.#transport.notify(method, params);
+  }
+
   on(name: GatewayEventName, handler: (payload: unknown) => void): () => void {
     return this.#transport.on(name, handler);
   }
@@ -152,7 +187,7 @@ export class GatewayClientImpl implements GatewayClient {
   // ============================================================================
 
   async createSession(params: SessionCreateParams): Promise<SessionCreateResult> {
-    return this.#transport.call('session.create', params);
+    return this.#transport.call('session.create', { replayMode: 'none', ...params });
   }
 
   async listSessions(params?: SessionListParams): Promise<{ sessions: readonly SessionSummary[]; total: number }> {
@@ -255,12 +290,158 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('mcp.catalog', params ?? {});
   }
 
+  async listMcpServers(): Promise<McpCatalogResult> {
+    return this.#transport.call('mcp.servers.list', {});
+  }
+
   async addMcpServer(params: McpServersAddParams): Promise<McpServerSummary> {
     return this.#transport.call('mcp.servers.add', params);
   }
 
-  async testMcpServer(params: McpServersTestParams): Promise<unknown> {
+  async updateMcpServer(params: McpServersUpdateParams): Promise<McpServerSummary> {
+    return this.#transport.call('mcp.servers.update', params);
+  }
+
+  async removeMcpServer(params: McpServersRemoveParams): Promise<McpServersRemoveResult> {
+    return this.#transport.call('mcp.servers.remove', params);
+  }
+
+  async toggleMcpServer(params: McpServersToggleParams): Promise<McpServersToggleResult> {
+    return this.#transport.call('mcp.servers.toggle', params);
+  }
+
+  async testMcpServer(params: McpServersTestParams): Promise<McpServersTestResult> {
     return this.#transport.call('mcp.servers.test', params);
+  }
+
+  async startMcpOAuth(params: McpOAuthStartParams): Promise<McpOAuthStartResult> {
+    return this.#transport.call('mcp.servers.oauth.start', params);
+  }
+
+  async pollMcpOAuth(params: McpOAuthPollParams): Promise<McpOAuthPollResult> {
+    return this.#transport.call('mcp.servers.oauth.poll', params);
+  }
+
+  async callbackMcpOAuth(params: McpOAuthCallbackParams): Promise<McpOAuthCallbackResult> {
+    return this.#transport.call('mcp.servers.oauth.callback', params);
+  }
+
+  async cancelMcpOAuth(
+    params: McpOAuthPollParams,
+  ): Promise<{ ok: boolean; sessionId: string; serverId: string; status: string }> {
+    return this.#transport.call('mcp.servers.oauth.cancel', params);
+  }
+
+  // ============================================================================
+  // Provider OAuth Methods
+  // ============================================================================
+
+  async listOAuthProviders(): Promise<GatewayOAuthProvidersResult> {
+    return this.#transport.call('oauth.providers', {});
+  }
+
+  async startOAuth(params: GatewayOAuthStartParams): Promise<GatewayOAuthStartResult> {
+    return this.#transport.call('oauth.start', params);
+  }
+
+  async pollOAuth(params: GatewayOAuthPollParams): Promise<GatewayOAuthPollResult> {
+    return this.#transport.call('oauth.poll', params);
+  }
+
+  async callbackOAuth(params: GatewayOAuthCallbackParams): Promise<GatewayOAuthCallbackResult> {
+    return this.#transport.call('oauth.callback', params);
+  }
+
+  async cancelOAuth(
+    params: GatewayOAuthPollParams,
+  ): Promise<{ ok: boolean; sessionId: string; providerId: string; status: string }> {
+    return this.#transport.call('oauth.cancel', params);
+  }
+
+  async disconnectOAuthProvider(providerId: string): Promise<{ ok: boolean; providerId: string }> {
+    return this.#transport.call('oauth.disconnect', { providerId });
+  }
+
+  // ============================================================================
+  // Upload Methods
+  // ============================================================================
+
+  async startUpload(params: UploadStartParams): Promise<UploadStartResult> {
+    return this.#transport.call('upload.start', params);
+  }
+
+  async sendUploadChunk(params: UploadChunkParams): Promise<UploadChunkResult> {
+    return this.#transport.call('upload.chunk', params);
+  }
+
+  async completeUpload(params: UploadCompleteParams): Promise<UploadCompleteResult> {
+    return this.#transport.call('upload.complete', params);
+  }
+
+  async cancelUpload(params: UploadCancelParams): Promise<{ ok: boolean; uploadId: string; status: string }> {
+    return this.#transport.call('upload.cancel', params);
+  }
+
+  async getUploadStatus(uploadId: string): Promise<Record<string, unknown>> {
+    return this.#transport.call('upload.status', { uploadId });
+  }
+
+  // ============================================================================
+  // Mail Methods
+  // ============================================================================
+
+  async getMailStatus(): Promise<MailStatusResult> {
+    return this.#transport.call('mail.status', {});
+  }
+
+  async getMailReadIds(): Promise<{ readIds: readonly string[] }> {
+    return this.#transport.call('mail.readIds', {});
+  }
+
+  async markMailRead(mailId: string): Promise<{ ok: boolean; mailId: string; readIds: readonly string[] }> {
+    return this.#transport.call('mail.markRead', { mailId });
+  }
+
+  async listMailMessages(limit?: number): Promise<MailListResult> {
+    return this.#transport.call('mail.list', limit ? { limit } : {});
+  }
+
+  async sendMailMessage(params: MailSendParams): Promise<{ ok: boolean; messageId: string }> {
+    return this.#transport.call('mail.send', params);
+  }
+
+  // ============================================================================
+  // Voice Methods
+  // ============================================================================
+
+  async getVoiceStatus(): Promise<VoiceStatusResult> {
+    return this.#transport.call('voice.status', {});
+  }
+
+  async setVoiceTtsLease(
+    lease: string,
+    active: boolean,
+  ): Promise<{ ok: boolean; lease: string; active: boolean; activeLeases: readonly string[] }> {
+    return this.#transport.call('voice.ttsLease', { lease, active });
+  }
+
+  async setVoiceWake(params: {
+    status?: 'idle' | 'listening' | 'processing' | 'error';
+    transcript?: string;
+  }): Promise<{ ok: boolean; wakeStatus: string; transcript: string }> {
+    return this.#transport.call('voice.wake', params);
+  }
+
+  async transcribeVoice(
+    params: VoiceTranscribeParams,
+  ): Promise<{ ok: boolean; text: string; segments: readonly unknown[]; provider: string }> {
+    return this.#transport.call('voice.transcribe', params);
+  }
+
+  async synthesizeVoice(
+    params: VoiceSynthesizeParams,
+  ): Promise<{ ok: boolean; contentType: string; audioBase64: string | null; sourceUrl: string | null; provider: string }> {
+    return this.#transport.call('voice.synthesize', params);
   }
 
   // ============================================================================
@@ -353,6 +534,329 @@ export class GatewayClientImpl implements GatewayClient {
     await this.#transport.call('chat.abort', {
       sessionId: params.sessionId,
     });
+  }
+
+  // ============================================================================
+  // Conversation / Threads / Pins / Follows / Reconciliation Methods
+  // ============================================================================
+
+  async reconcileConversationSubmission(params: {
+    readonly clientId: string;
+  }): Promise<import('./protocol.js').HostSubmissionReconciliationResult> {
+    return this.#transport.call('conversation.reconcile', params);
+  }
+
+  async listThreadMessages(params: {
+    readonly conversationId: string;
+    readonly rootMessageId: string;
+  }): Promise<{ readonly messages: readonly Record<string, unknown>[] }> {
+    return this.#transport.call('thread.list', params);
+  }
+
+  async replyInThread(params: {
+    readonly conversationId: string;
+    readonly rootMessageId: string;
+    readonly body: string;
+  }): Promise<{ readonly message: Record<string, unknown> }> {
+    return this.#transport.call('thread.reply', params);
+  }
+
+  async pinConversationMessage(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+  }): Promise<{ readonly pin: Record<string, unknown> }> {
+    return this.#transport.call('pin.add', params);
+  }
+
+  async unpinConversationMessage(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+  }): Promise<{ readonly removed: boolean }> {
+    return this.#transport.call('pin.remove', params);
+  }
+
+  async setConversationFollow(params: {
+    readonly conversationId: string;
+    readonly threadId?: string | null;
+    readonly follow: boolean;
+  }): Promise<Record<string, unknown>> {
+    return this.#transport.call('follow.set', params);
+  }
+
+  async listConversationApprovals(params: {
+    readonly conversationId: string;
+    readonly surface?: string;
+  }): Promise<{
+    readonly approvals: readonly Record<string, unknown>[];
+    readonly presentations?: readonly Record<string, unknown>[];
+  }> {
+    return this.#transport.call('conversation.approval.list', params);
+  }
+
+  async decideConversationApproval(params: {
+    readonly approvalId: string;
+    readonly decision: 'approve' | 'reject';
+    readonly idempotencyKey?: string;
+  }): Promise<{ readonly approval: Record<string, unknown> }> {
+    return this.#transport.call('conversation.approval.decide', params);
+  }
+
+  async reconcileConversationApproval(params: {
+    readonly approvalId: string;
+    readonly outcome: 'succeeded' | 'failed';
+    readonly error?: string;
+  }): Promise<{ readonly approval: Record<string, unknown> }> {
+    return this.#transport.call('conversation.approval.reconcile', params);
+  }
+
+  async listDecisions(params?: {
+    readonly conversationId?: string;
+    readonly groupKey?: string;
+  }): Promise<{ readonly decisions: readonly Record<string, unknown>[] }> {
+    return this.#transport.call('decision.list', params ?? {});
+  }
+
+  async answerDecision(params: {
+    readonly decisionId: string;
+    readonly revision: number;
+    readonly answers: readonly {
+      readonly questionId: string;
+      readonly selectedOptionIds: readonly string[];
+      readonly writeInText?: string;
+    }[];
+    readonly deny?: boolean;
+  }): Promise<{ readonly decision: Record<string, unknown> }> {
+    return this.#transport.call('decision.answer', params);
+  }
+
+  async reconcileDecision(params: {
+    readonly decisionId: string;
+    readonly outcome: 'completed' | 'failed';
+    readonly evidence: string;
+  }): Promise<{ readonly decision: Record<string, unknown> }> {
+    return this.#transport.call('decision.reconcile', params);
+  }
+
+  // ============================================================================
+  // Design Export Methods
+  // ============================================================================
+
+  async listDesignFormats(): Promise<DesignExportFormatsResult> {
+    return this.#transport.call('design.formats', {});
+  }
+
+  async exportDesign(params: DesignExportRequest): Promise<DesignExportResult> {
+    return this.#transport.call('design.export', params);
+  }
+
+  // ============================================================================
+  // Cockpit Parity Methods (Branches, Workboard, Devices, Updates, Meetings)
+  // ============================================================================
+
+  async listSessionBranches(
+    sessionKey: string,
+  ): Promise<import('./protocol.js').SessionBranchesListResult> {
+    return this.#transport.call('session.branches.list', { sessionKey });
+  }
+
+  async switchSessionBranch(
+    params: import('./protocol.js').SessionBranchSwitchParams,
+  ): Promise<import('./protocol.js').SessionBranchSwitchResult> {
+    return this.#transport.call('session.branches.switch', params);
+  }
+
+  async getWorkboard(
+    sessionKey: string,
+  ): Promise<import('./protocol.js').WorkboardSnapshotResult> {
+    return this.#transport.call('board.get', { sessionKey });
+  }
+
+  async updateWorkboard(
+    params: import('./protocol.js').WorkboardUpdateParams,
+  ): Promise<import('./protocol.js').WorkboardSnapshotResult> {
+    return this.#transport.call('board.update', params);
+  }
+
+  async runWorkboardAction(
+    params: import('./protocol.js').WorkboardActionParams,
+  ): Promise<{ ok: boolean; action: string; board: import('./protocol.js').WorkboardSnapshotResult }> {
+    return this.#transport.call('board.action', params);
+  }
+
+  async listDevices(): Promise<import('./protocol.js').DevicePairListResult> {
+    return this.#transport.call('device.pair.list', {});
+  }
+
+  async approveDevicePairing(
+    requestId: string,
+  ): Promise<{ requestId: string; device: import('./protocol.js').PairedDeviceSummary }> {
+    return this.#transport.call('device.pair.approve', { requestId });
+  }
+
+  async rejectDevicePairing(
+    requestId: string,
+  ): Promise<{ requestId: string; deviceId: string; rejected: boolean }> {
+    return this.#transport.call('device.pair.reject', { requestId });
+  }
+
+  async removeDevice(deviceId: string): Promise<{ deviceId: string; removed: boolean }> {
+    return this.#transport.call('device.pair.remove', { deviceId });
+  }
+
+  async renameDevice(
+    deviceId: string,
+    label: string,
+  ): Promise<{ deviceId: string; label: string }> {
+    return this.#transport.call('device.pair.rename', { deviceId, label });
+  }
+
+  async rotateDeviceToken(params: {
+    deviceId: string;
+    role?: string;
+    scopes?: readonly string[];
+  }): Promise<import('./protocol.js').DeviceTokenRotateResult> {
+    return this.#transport.call('device.token.rotate', params);
+  }
+
+  async revokeDeviceToken(params: {
+    deviceId: string;
+    role?: string;
+  }): Promise<{ deviceId: string; role: string; revokedAtMs: number }> {
+    return this.#transport.call('device.token.revoke', params);
+  }
+
+  async getUpdateStatus(): Promise<import('./protocol.js').UpdateStatusResult> {
+    return this.#transport.call('update.status', {});
+  }
+
+  async checkUpdate(
+    channel?: 'stable' | 'extended-stable' | 'beta' | 'dev',
+  ): Promise<import('./protocol.js').UpdateStatusResult> {
+    return this.#transport.call('update.check', channel ? { channel } : {});
+  }
+
+  async runUpdate(params?: {
+    channel?: 'stable' | 'extended-stable' | 'beta' | 'dev';
+    targetVersion?: string;
+  }): Promise<import('./protocol.js').UpdateStatusResult> {
+    return this.#transport.call('update.run', params ?? {});
+  }
+
+  async getMeetingStatus(): Promise<import('./protocol.js').MeetingStatusResult> {
+    return this.#transport.call('meeting.status', {});
+  }
+
+  async listMeetingSessions(): Promise<{
+    sessions: readonly import('./protocol.js').MeetingSessionSummary[];
+  }> {
+    return this.#transport.call('meeting.sessions.list', {});
+  }
+
+  async joinMeeting(
+    params: import('./protocol.js').MeetingJoinParams,
+  ): Promise<{ ok: boolean; session: import('./protocol.js').MeetingSessionSummary }> {
+    return this.#transport.call('meeting.join', params);
+  }
+
+  async leaveMeeting(
+    sessionId: string,
+  ): Promise<{ ok: boolean; session: import('./protocol.js').MeetingSessionSummary }> {
+    return this.#transport.call('meeting.leave', { sessionId });
+  }
+
+  // ============================================================================
+  // MNEMOS Codex Methods
+  // ============================================================================
+
+  async listCodices(): Promise<{
+    codices: readonly import('./protocol.js').CodexWorkspaceSummary[];
+  }> {
+    return this.#transport.call('codex.list', {});
+  }
+
+  async createCodex(
+    params: import('./protocol.js').CodexCreateParams,
+  ): Promise<{ codex: import('./protocol.js').CodexWorkspaceSummary }> {
+    return this.#transport.call('codex.create', params);
+  }
+
+  async getCodex(codexId: string): Promise<import('./protocol.js').CodexGetResult> {
+    return this.#transport.call('codex.get', { codexId });
+  }
+
+  async updateCodex(
+    params: import('./protocol.js').CodexUpdateParams,
+  ): Promise<{ codex: import('./protocol.js').CodexWorkspaceSummary }> {
+    return this.#transport.call('codex.update', params);
+  }
+
+  async deleteCodex(
+    codexId: string,
+  ): Promise<{ ok: boolean; deleted: boolean; codexId: string }> {
+    return this.#transport.call('codex.delete', { codexId });
+  }
+
+  async listCodexModels(): Promise<{
+    models: readonly import('./protocol.js').CodexModelDescriptor[];
+  }> {
+    return this.#transport.call('codex.models.list', {});
+  }
+
+  async listCodexSources(params: {
+    codexId: string;
+    activeOnly?: boolean;
+  }): Promise<{ sources: readonly import('./protocol.js').CodexSourceRecord[] }> {
+    return this.#transport.call('codex.sources.list', params);
+  }
+
+  async getCodexSource(
+    sourceId: string,
+  ): Promise<{ source: import('./protocol.js').CodexSourceRecord }> {
+    return this.#transport.call('codex.sources.get', { sourceId });
+  }
+
+  async addCodexSource(
+    params: import('./protocol.js').CodexAddSourceParams,
+  ): Promise<{ source: import('./protocol.js').CodexSourceRecord }> {
+    return this.#transport.call('codex.sources.add', params);
+  }
+
+  async toggleCodexSource(
+    params: import('./protocol.js').CodexToggleSourceParams,
+  ): Promise<{ ok: boolean; sourceId: string; codexId: string; active: boolean }> {
+    return this.#transport.call('codex.sources.toggle', params);
+  }
+
+  async deleteCodexSource(params: {
+    codexId?: string;
+    sourceId: string;
+  }): Promise<{ ok: boolean; sourceId: string; codexId: string }> {
+    return this.#transport.call('codex.sources.delete', params);
+  }
+
+  async queryCodex(
+    params: import('./protocol.js').CodexQueryParams,
+  ): Promise<import('./protocol.js').CodexQueryResult> {
+    return this.#transport.call('codex.query', params);
+  }
+
+  async listCodexArtifacts(params: {
+    codexId: string;
+    type?: import('./protocol.js').CodexWireArtifactType;
+  }): Promise<{ artifacts: readonly import('./protocol.js').CodexArtifactRecord[] }> {
+    return this.#transport.call('codex.artifacts.list', params);
+  }
+
+  async getCodexArtifact(
+    artifactId: string,
+  ): Promise<import('./protocol.js').CodexArtifactGetResult> {
+    return this.#transport.call('codex.artifacts.get', { artifactId });
+  }
+
+  async synthesizeCodexArtifact(
+    params: import('./protocol.js').CodexSynthesizeArtifactParams,
+  ): Promise<import('./protocol.js').CodexSynthesizeResult> {
+    return this.#transport.call('codex.artifacts.synthesize', params);
   }
 }
 

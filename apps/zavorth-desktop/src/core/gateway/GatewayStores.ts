@@ -1,21 +1,35 @@
-import { atom } from 'nanostores';
+﻿import { atom } from 'nanostores';
 import type {
   BotGroupSummary,
+  BotIsolationMode,
   BotSummary,
   ChatAttachment,
   ChatAttachmentKind,
 } from '@zavorth/ui';
 import type {
+  GatewayLifecycleSnapshot,
+  StatusStackItem,
+} from '@zavorth/core';
+import type {
+  AgentSummary,
+  ClientId,
   ConnectionState,
+  ConversationTarget,
+  GatewayClient,
+  GatewayConversationAttachment,
   GatewayEventMap,
+  GroupId,
   GroupRoutingPolicy,
+  GroupSummary,
   RoomAssignmentEventPayload,
   RoomHistoryResult,
+  RoomMember,
   RoomMessageDeltaEventPayload,
   RoomMessageEventPayload,
   RoomRoutedEventPayload,
   RoomSendResult,
   SessionHistoryResult,
+  SessionId,
   SessionSendResult,
   SessionSummary,
 } from '@zavorth/gateway-client-core';
@@ -72,6 +86,36 @@ import {
   serverRequestsStore,
 } from './serverRequestsStore';
 import type { RoomRulePatch } from './roomRules';
+import { notifyTurnCompleted } from '../notifications/NativeNotificationsBus';
+import {
+  applyGatewayLifecycle,
+  updateStatusStackGroup,
+  resetSessionTelemetryAndLifecycle,
+  compactionNoticeStore,
+} from '../shell/LayoutBus.js';
+import {
+  activeGroupIdStore,
+  activeGroupMembersStore,
+  chatSessionIdStore,
+  clearConversationSelection,
+  selectedConversationStore,
+  selectDirectConversation,
+  selectRoomConversation,
+} from '../conversation/ConversationStore.js';
+import { conversationMessageId } from '../conversation/ConversationRecordFactory.js';
+import {
+  loadOlderConversationHistory,
+  recordConversationHistoryPage,
+} from '../conversation/ConversationHistoryStore.js';
+import {
+  loadGatewayMessagePage,
+  messageFromPersistence,
+  queueGatewayGroupPersistence,
+  queueGatewayMessagePersistence,
+  queueGatewaySnapshotPersistence,
+} from '../conversation/GatewayConversationPersistence.js';
+
+export { activeGroupIdStore, activeGroupMembersStore, chatSessionIdStore };
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -575,6 +619,12 @@ function formatError(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+function isChatAttachmentList(
+  value: ClientId | readonly ChatAttachment[] | undefined,
+): value is readonly ChatAttachment[] {
+  return Array.isArray(value);
+}
+
 // ============================================================================
 // Bots Store (Real Gateway Data)
 // ============================================================================
@@ -583,18 +633,66 @@ export const botsStore = atom<readonly BotSummary[]>([]);
 export const botsLoadingStore = atom<boolean>(false);
 export const botsErrorStore = atom<string | null>(null);
 
+let gatewayProfileScopeVersion = 0;
+let botsLoadVersion = 0;
+let sessionsLoadVersion = 0;
+let groupsLoadVersion = 0;
+let approvalsLoadVersion = 0;
+
+function mapIsolationMode(mode: string): BotIsolationMode {
+  switch (mode) {
+    case 'temp-worktree':
+    case 'docker':
+    case 'wsl':
+    case 'external-sandbox':
+      return mode;
+    default:
+      return 'direct';
+  }
+}
+
+function mapAgentToBot(agent: AgentSummary): BotSummary {
+  return {
+    id: agent.id,
+    name: agent.name,
+    role: agent.role,
+    avatar: 'sparkles',
+    composition: 'specialist',
+    isolationMode: mapIsolationMode(agent.isolationMode),
+    presence: 'idle',
+    modelPreference: agent.modelProfile ?? undefined,
+    allowedTools: undefined,
+    mandate: undefined,
+    look: 'face',
+    shape: 'diamond',
+    group: undefined,
+  };
+}
+
 export async function loadBotsFromGateway(): Promise<void> {
+  const scopeVersion = gatewayProfileScopeVersion;
+  const loadVersion = ++botsLoadVersion;
+  const isCurrent = () => scopeVersion === gatewayProfileScopeVersion && loadVersion === botsLoadVersion;
   botsLoadingStore.set(true);
   botsErrorStore.set(null);
 
   try {
-    const bots = await getWorkspaceGatewayPort().listAgents();
-    botsStore.set(bots);
+    try {
+      const bots = await getWorkspaceGatewayPort().listAgents();
+      if (isCurrent()) botsStore.set(bots);
+    } catch (portError) {
+      const client = getRendererGatewayClient();
+      if (!client) throw portError;
+      const result = await client.listAgents({});
+      if (isCurrent()) {
+        botsStore.set(Array.isArray(result?.agents) ? result.agents.map(mapAgentToBot) : []);
+      }
+    }
   } catch (error) {
-    botsErrorStore.set(formatError(error, 'Failed to load bots'));
+    if (isCurrent()) botsErrorStore.set(formatError(error, 'Failed to load bots'));
     console.error('[GatewayStores] Failed to load bots:', error);
   } finally {
-    botsLoadingStore.set(false);
+    if (isCurrent()) botsLoadingStore.set(false);
   }
 }
 
@@ -607,17 +705,29 @@ export const gatewaySessionsLoadingStore = atom<boolean>(false);
 export const gatewaySessionsErrorStore = atom<string | null>(null);
 
 export async function loadSessionsFromGateway(): Promise<void> {
+  const scopeVersion = gatewayProfileScopeVersion;
+  const loadVersion = ++sessionsLoadVersion;
+  const isCurrent = () => scopeVersion === gatewayProfileScopeVersion && loadVersion === sessionsLoadVersion;
   gatewaySessionsLoadingStore.set(true);
   gatewaySessionsErrorStore.set(null);
 
   try {
-    const sessions = await getWorkspaceGatewayPort().listSessions();
-    gatewaySessionsStore.set(sessions);
+    try {
+      const sessions = await getWorkspaceGatewayPort().listSessions();
+      if (isCurrent()) gatewaySessionsStore.set(sessions);
+    } catch (portError) {
+      const client = getRendererGatewayClient();
+      if (!client) throw portError;
+      const result = await client.listSessions({});
+      if (isCurrent()) {
+        gatewaySessionsStore.set(Array.isArray(result?.sessions) ? result.sessions : []);
+      }
+    }
   } catch (error) {
-    gatewaySessionsErrorStore.set(formatError(error, 'Failed to load sessions'));
+    if (isCurrent()) gatewaySessionsErrorStore.set(formatError(error, 'Failed to load sessions'));
     console.error('[GatewayStores] Failed to load sessions:', error);
   } finally {
-    gatewaySessionsLoadingStore.set(false);
+    if (isCurrent()) gatewaySessionsLoadingStore.set(false);
   }
 }
 
@@ -625,12 +735,39 @@ export async function createGatewaySession(title: string): Promise<string> {
   return getWorkspaceGatewayPort().createSession({ title, kind: 'chat' });
 }
 
-export async function sendMessageToGateway(
+export function sendMessageToGateway(
   sessionId: string,
   content: string,
   attachments?: readonly ChatAttachment[],
+): Promise<SessionSendResult>;
+export function sendMessageToGateway(
+  sessionId: string,
+  content: string,
+  clientId?: ClientId,
+  attachments?: readonly GatewayConversationAttachment[],
+): Promise<SessionSendResult>;
+export async function sendMessageToGateway(
+  sessionId: string,
+  content: string,
+  clientIdOrAttachments?: ClientId | readonly ChatAttachment[],
+  wireAttachments?: readonly GatewayConversationAttachment[],
 ): Promise<SessionSendResult> {
-  return getWorkspaceGatewayPort().sendSessionMessage(sessionId, content, attachments);
+  if (isChatAttachmentList(clientIdOrAttachments)) {
+    return getWorkspaceGatewayPort().sendSessionMessage(sessionId, content, clientIdOrAttachments);
+  }
+
+  if (clientIdOrAttachments === undefined && wireAttachments === undefined) {
+    return getWorkspaceGatewayPort().sendSessionMessage(sessionId, content);
+  }
+
+  const client = getRendererGatewayClient();
+  if (!client) throw new Error('Gateway client not initialized');
+  return client.sendMessage({
+    sessionId: sessionId as SessionId,
+    message: content,
+    ...(clientIdOrAttachments ? { clientId: clientIdOrAttachments } : {}),
+    ...(wireAttachments?.length ? { attachments: wireAttachments } : {}),
+  });
 }
 
 export async function getSessionHistoryFromGateway(
@@ -666,10 +803,36 @@ export interface ChatMessage {
 }
 
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);
-export const chatSessionIdStore = atom<string | null>(null);
 export const chatStreamingStore = atom<boolean>(false);
-export const activeGroupMembersStore = atom<readonly string[] | null>(null);
-export const activeGroupIdStore = atom<string | null>(null);
+
+export interface SessionUsageTelemetry {
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly totalTokens: number;
+  readonly estimatedCostUsd: number | null;
+  readonly tokensPerSecond: number | null;
+  readonly cacheHitRate: number | null;
+}
+
+export const sessionUsageTelemetryStore = atom<SessionUsageTelemetry | null>(null);
+
+let lastUsageTimestampMs: number | null = null;
+const activeSubagentItems = new Map<string, StatusStackItem>();
+const activeTaskItems = new Map<string, StatusStackItem>();
+
+function clearActiveSessionTelemetry(): void {
+  activeSubagentItems.clear();
+  activeTaskItems.clear();
+  sessionUsageTelemetryStore.set(null);
+  lastUsageTimestampMs = null;
+  resetSessionTelemetryAndLifecycle();
+}
+
+function subscribeSessionOnClient(client: GatewayClient, sessionId: string): void {
+  void client.subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' }).catch((error: unknown) => {
+    console.error('[GatewayStores] Failed to activate session:', error);
+  });
+}
 
 export interface RoomMessage {
   readonly id: string;
@@ -717,8 +880,10 @@ export const sessionSubagentsStore = atom<Readonly<Record<string, readonly Subag
 export const sessionTasksStore = atom<Readonly<Record<string, readonly BackgroundTask[]>>>({});
 
 export function closeRoomChatSession(): void {
-  activeGroupIdStore.set(null);
-  activeGroupMembersStore.set(null);
+  transcriptRevision += 1;
+  clearConversationSelection();
+  $activeSliceSessionId.set(null);
+  clearActiveSessionTelemetry();
   roomMessagesStore.set([]);
   roomRoutingStore.set([]);
   roomPartialsStore.set([]);
@@ -727,10 +892,8 @@ export function closeRoomChatSession(): void {
 }
 
 export function openGroupChatSession(groupId: string, memberIds: readonly string[]): void {
-  chatSessionIdStore.set(groupId);
+  const target = selectRoomConversation({ id: groupId, memberSessionIds: memberIds });
   $activeSliceSessionId.set(groupId);
-  activeGroupIdStore.set(groupId);
-  activeGroupMembersStore.set([...memberIds]);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);
@@ -738,7 +901,16 @@ export function openGroupChatSession(groupId: string, memberIds: readonly string
   roomPartialsStore.set([]);
   roomHistoryStateStore.set('loading');
   roomHistoryHasMoreStore.set(false);
+  clearActiveSessionTelemetry();
+  restorePersistedTranscript(target);
   void loadRoomHistory(groupId);
+
+  const client = getRendererGatewayClient();
+  if (client?.state === 'connected') {
+    for (const memberSessionId of memberIds) {
+      subscribeSessionOnClient(client, memberSessionId);
+    }
+  }
 }
 
 function isRoomHistoryResult(value: RoomHistoryResult | void): value is RoomHistoryResult {
@@ -793,18 +965,61 @@ export async function loadRoomHistory(groupId: string): Promise<void> {
   }
 }
 
-function appendMessage(message: ChatMessage): void {
+let transcriptRevision = 0;
+
+function appendMessage(message: ChatMessage, clientId?: ClientId): void {
+  transcriptRevision += 1;
   chatMessagesStore.set([...chatMessagesStore.get(), message]);
+  const target = selectedConversationStore.get();
+  if (target) void queueGatewayMessagePersistence(target, message, clientId);
 }
 
 function upsertMessage(message: ChatMessage): void {
+  transcriptRevision += 1;
   const current = chatMessagesStore.get();
   const index = current.findIndex((item) => item.id === message.id);
   if (index === -1) {
     chatMessagesStore.set([...current, message]);
-    return;
+  } else {
+    chatMessagesStore.set([...current.slice(0, index), message, ...current.slice(index + 1)]);
   }
-  chatMessagesStore.set([...current.slice(0, index), message, ...current.slice(index + 1)]);
+  const target = selectedConversationStore.get();
+  if (target) void queueGatewayMessagePersistence(target, message);
+}
+
+function isSameConversation(
+  left: ReturnType<typeof selectedConversationStore.get>,
+  right: ReturnType<typeof selectedConversationStore.get>,
+): boolean {
+  if (!left || !right) return false;
+  return left.id === right.id && left.orgId === right.orgId;
+}
+
+function restorePersistedTranscript(target: ConversationTarget): void {
+  const revision = ++transcriptRevision;
+  void loadGatewayMessagePage(target).then((page) => {
+    if (revision !== transcriptRevision || !isSameConversation(selectedConversationStore.get(), target)) return;
+    recordConversationHistoryPage(target, page);
+    const restored = page.messages.map(messageFromPersistence);
+    if (restored.length > 0 || chatMessagesStore.get().length === 0) {
+      chatMessagesStore.set(restored);
+    }
+    transcriptRevision += 1;
+  }).catch((error: unknown) => {
+    console.error(`[GatewayStores] Failed to restore conversation "${target.id}":`, error);
+  });
+}
+
+export async function loadOlderGatewayMessages(target: ConversationTarget): Promise<void> {
+  const page = await loadOlderConversationHistory(target);
+  if (!page || !isSameConversation(selectedConversationStore.get(), target)) return;
+  const current = chatMessagesStore.get();
+  const existingIds = new Set(current.map((message) => message.id));
+  const older = page.messages
+    .map(messageFromPersistence)
+    .filter((message) => !existingIds.has(message.id));
+  chatMessagesStore.set([...older, ...current]);
+  transcriptRevision += 1;
 }
 
 function removeMessageById(id: string): void {
@@ -1189,6 +1404,7 @@ function subscribeMessageAndReasoningEvents(
       }
 
       if (!isRelevantSession(event.sessionId)) return;
+      void notifyTurnCompleted(event, chatSessionIdStore.get() ?? '');
       if (role === 'assistant') {
         if (event.rowId !== deltaId) removeMessageById(deltaId);
         removeMessageById(interimId);
@@ -1238,6 +1454,10 @@ function mapSubagentStatus(
 function subscribeToolAndTelemetryEvents(
   client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
 ): (() => void)[] {
+  const isActiveSession = (sessionId: string): boolean =>
+    sessionId === chatSessionIdStore.get() ||
+    Boolean(activeGroupMembersStore.get()?.some((memberId) => memberId === sessionId));
+
   const handleSubagentEvent = (eventName: string, payload: unknown): void => {
     const event = payload as SubagentEventPayload;
     if (!event?.sessionId || !event.subagentId) return;
@@ -1262,11 +1482,31 @@ function subscribeToolAndTelemetryEvents(
       ...sessionSubagentsStore.get(),
       [event.sessionId]: nextList,
     });
+
+    if (isActiveSession(event.sessionId)) {
+      const status: StatusStackItem['status'] = eventName === 'subagent.spawn_requested'
+        ? 'pending'
+        : eventName === 'subagent.complete'
+          ? nextItem.status === 'failed' ? 'error' : 'done'
+          : 'running';
+      activeSubagentItems.set(event.subagentId, {
+        id: event.subagentId,
+        label: event.name || event.subagentId,
+        status,
+      });
+      updateStatusStackGroup({
+        kind: 'subagents',
+        title: 'Subagents',
+        items: Array.from(activeSubagentItems.values()),
+      });
+    }
   };
 
   return [
     registerWidgetStateSyncDispatcher((syncEvent) => {
-      void client.notify('widget.state_changed', syncEvent).catch(() => {});
+      void client.notify('widget.state_changed', syncEvent).catch((error: unknown) => {
+        console.error('[GatewayStores] Failed to synchronize widget state:', error);
+      });
     }),
 
     client.on('tool.start', (payload) => {
@@ -1445,7 +1685,11 @@ function subscribeToolAndTelemetryEvents(
     }),
 
     client.on('session.usage', (payload) => {
-      const event = payload as SessionUsagePayload;
+      const event = payload as SessionUsagePayload & {
+        readonly tokensPerSecond?: number;
+        readonly cacheHitRate?: number;
+        readonly cachedTokens?: number;
+      };
       if (!event?.sessionId) return;
       const slice = ensureSessionSlice(event.sessionId);
       patchSessionSlice(event.sessionId, {
@@ -1464,6 +1708,34 @@ function subscribeToolAndTelemetryEvents(
         totalTokens: event.totalTokens,
         estimatedCostUsd: event.estimatedCostUsd,
       });
+
+      if (!isActiveSession(event.sessionId)) return;
+      const now = Date.now();
+      const previous = sessionUsageTelemetryStore.get();
+      let tokensPerSecond = typeof event.tokensPerSecond === 'number'
+        ? event.tokensPerSecond
+        : null;
+      if (tokensPerSecond === null && lastUsageTimestampMs !== null && previous) {
+        const elapsedSeconds = (now - lastUsageTimestampMs) / 1000;
+        const deltaOutput = Math.max(0, event.outputTokens - previous.outputTokens);
+        if (elapsedSeconds > 0.05 && deltaOutput > 0) {
+          tokensPerSecond = Math.round((deltaOutput / elapsedSeconds) * 10) / 10;
+        }
+      }
+      lastUsageTimestampMs = now;
+      const cacheHitRate = typeof event.cacheHitRate === 'number'
+        ? event.cacheHitRate
+        : typeof event.cachedTokens === 'number' && event.inputTokens > 0
+          ? Math.round((event.cachedTokens / event.inputTokens) * 100)
+          : null;
+      sessionUsageTelemetryStore.set({
+        inputTokens: event.inputTokens,
+        outputTokens: event.outputTokens,
+        totalTokens: event.totalTokens,
+        estimatedCostUsd: event.estimatedCostUsd ?? null,
+        tokensPerSecond,
+        cacheHitRate,
+      });
     }),
 
     client.on('subagent.start', (p) => handleSubagentEvent('subagent.start', p)),
@@ -1480,13 +1752,21 @@ function subscribeToolAndTelemetryEvents(
       const id = typeof taskRecord.id === 'string' ? taskRecord.id : `task-${Date.now()}`;
       const rawStatus = taskRecord.status;
       const status: BackgroundTask['status'] =
-        rawStatus === 'completed' || rawStatus === 'failed' ? rawStatus : 'running';
+        rawStatus === 'completed' || rawStatus === 'done'
+          ? 'completed'
+          : rawStatus === 'failed' || rawStatus === 'error'
+            ? 'failed'
+            : 'running';
+      const label = (typeof taskRecord.title === 'string' && taskRecord.title)
+        || (typeof taskRecord.label === 'string' && taskRecord.label)
+        || (typeof taskRecord.name === 'string' && taskRecord.name)
+        || id;
       const rawType = taskRecord.type;
       const type: BackgroundTask['type'] =
         rawType === 'subagent' || rawType === 'watch' || rawType === 'build' ? rawType : 'command';
       const task: BackgroundTask = {
         id,
-        title: typeof taskRecord.title === 'string' ? taskRecord.title : 'Task',
+        title: label,
         type,
         startedAt: typeof taskRecord.startedAt === 'number' ? taskRecord.startedAt : Date.now(),
         status,
@@ -1501,6 +1781,22 @@ function subscribeToolAndTelemetryEvents(
         ...sessionTasksStore.get(),
         [event.sessionId]: nextTasks,
       });
+      if (isActiveSession(event.sessionId)) {
+        const stackStatus: StatusStackItem['status'] =
+          rawStatus === 'completed' || rawStatus === 'done'
+            ? 'done'
+            : rawStatus === 'failed' || rawStatus === 'error'
+              ? 'error'
+              : rawStatus === 'running' || rawStatus === 'in_progress'
+                ? 'running'
+                : 'pending';
+        activeTaskItems.set(id, { id, label, status: stackStatus });
+        updateStatusStackGroup({
+          kind: 'todos',
+          title: 'Tasks',
+          items: Array.from(activeTaskItems.values()),
+        });
+      }
     }),
 
     client.on('status.update', (payload) => {
@@ -1512,6 +1808,30 @@ function subscribeToolAndTelemetryEvents(
         ...sessionStatusUpdatesStore.get(),
         [event.sessionId]: event,
       });
+      if (!isActiveSession(event.sessionId)) return;
+      if (event.kind === 'compacting') {
+        compactionNoticeStore.set({
+          active: true,
+          tokensSummarized: typeof event.progress === 'number' ? event.progress : 0,
+        });
+      } else if (event.kind === 'lifecycle') {
+        applyGatewayLifecycle({
+          compaction: {
+            active: true,
+            tokensSummarized: typeof event.progress === 'number' ? event.progress : 0,
+          },
+        });
+      } else if (event.message) {
+        updateStatusStackGroup({
+          kind: 'queue',
+          title: 'Activity',
+          items: [{
+            id: `status-${event.kind}`,
+            label: event.message,
+            status: typeof event.progress === 'number' && event.progress >= 100 ? 'done' : 'running',
+          }],
+        });
+      }
     }),
 
     client.on('todo.updated', (payload) => {
@@ -1520,6 +1840,32 @@ function subscribeToolAndTelemetryEvents(
       const slice = ensureSessionSlice(event.sessionId);
       const nextLiveSteps = normalizeSessionLiveSteps(event, slice.liveSteps);
       patchSessionSlice(event.sessionId, { liveSteps: nextLiveSteps });
+      if (!isActiveSession(event.sessionId)) return;
+
+      const items: StatusStackItem[] = [];
+      for (const entry of event.todos ?? []) {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        const record = asRecord(entry);
+        const id = typeof record.id === 'string' ? record.id : String(items.length);
+        const label = (typeof record.text === 'string' && record.text)
+          || (typeof record.title === 'string' && record.title)
+          || 'Task';
+        const status: StatusStackItem['status'] =
+          record.status === 'completed' || record.status === 'done'
+            ? 'done'
+            : record.status === 'running' || record.status === 'in_progress'
+              ? 'running'
+              : record.status === 'error' || record.status === 'failed'
+                ? 'error'
+                : 'pending';
+        items.push({
+          id,
+          label,
+          status,
+          depth: typeof record.depth === 'number' ? record.depth : 0,
+        });
+      }
+      updateStatusStackGroup({ kind: 'todos', title: 'Tasks', items });
     }),
 
     client.on('session.info', (payload) => {
@@ -1536,13 +1882,22 @@ function subscribeToolAndTelemetryEvents(
     client.on('session.snapshot', (payload) => {
       const event = payload as {
         readonly sessionId: string;
-        readonly state?: { readonly snapshot?: { readonly messages?: readonly unknown[] } };
-        readonly snapshot?: { readonly messages?: readonly unknown[] };
+        readonly replayMode?: string;
+        readonly state?: unknown;
+        readonly snapshot?: unknown;
       };
       if (!event?.sessionId) return;
-      const messages = event.snapshot?.messages ?? event.state?.snapshot?.messages;
-      if (!Array.isArray(messages)) return;
+      const snapshotSource = isNonEmptyRecord(event.snapshot)
+        ? event.snapshot
+        : isNonEmptyRecord(event.state)
+          ? event.state
+          : null;
+      const nestedSnapshot = snapshotSource && isNonEmptyRecord(snapshotSource.snapshot)
+        ? snapshotSource.snapshot
+        : snapshotSource;
+      const messages = nestedSnapshot?.messages;
 
+      if (Array.isArray(messages)) {
       const hydrated: ChatMessage[] = messages.map((row, idx) => {
         const message = asRecord(row);
         const rawRole = message.role;
@@ -1583,7 +1938,7 @@ function subscribeToolAndTelemetryEvents(
               ? message.reasoning
               : undefined;
         return {
-          id: String(message.id ?? message.rowId ?? ''),
+          id: msgId,
           role,
           content: String(message.content ?? message.text ?? ''),
           timestamp: createdAt ? Date.parse(createdAt) || Date.now() : Date.now(),
@@ -1602,6 +1957,46 @@ function subscribeToolAndTelemetryEvents(
 
       if (event.sessionId === chatSessionIdStore.get()) {
         chatMessagesStore.set(hydrated);
+      }
+      transcriptRevision += 1;
+      const target = selectedConversationStore.get();
+      if (target?.kind === 'direct' && target.sessionId === event.sessionId) {
+        void queueGatewaySnapshotPersistence(target, hydrated);
+      }
+      }
+
+      if (snapshotSource && isActiveSession(event.sessionId)) {
+        const compactionSource = isNonEmptyRecord(snapshotSource.compaction)
+          ? snapshotSource.compaction
+          : nestedSnapshot && isNonEmptyRecord(nestedSnapshot.compaction)
+            ? nestedSnapshot.compaction
+            : null;
+        const checkpointsSource = Array.isArray(snapshotSource.checkpoints)
+          ? snapshotSource.checkpoints
+          : nestedSnapshot && Array.isArray(nestedSnapshot.checkpoints)
+            ? nestedSnapshot.checkpoints
+            : undefined;
+        const normalizedCompaction = compactionSource
+          && typeof compactionSource.active === 'boolean'
+          && typeof compactionSource.tokensSummarized === 'number'
+          ? {
+              active: compactionSource.active,
+              tokensSummarized: compactionSource.tokensSummarized,
+            }
+          : undefined;
+        const lifecycleSource = isNonEmptyRecord(snapshotSource.lifecycle)
+          ? snapshotSource.lifecycle
+          : nestedSnapshot && isNonEmptyRecord(nestedSnapshot.lifecycle)
+            ? nestedSnapshot.lifecycle
+            : null;
+        const lifecycleCandidate: GatewayLifecycleSnapshot = {
+          ...(checkpointsSource ? { checkpoints: checkpointsSource } : {}),
+          ...(normalizedCompaction ? { compaction: normalizedCompaction } : {}),
+          ...(lifecycleSource ? (lifecycleSource as GatewayLifecycleSnapshot) : {}),
+        };
+        if (lifecycleCandidate.checkpoints || lifecycleCandidate.compaction) {
+          applyGatewayLifecycle(lifecycleCandidate);
+        }
       }
     }),
 
@@ -1634,14 +2029,29 @@ function subscribeToolAndTelemetryEvents(
       if (!event.recoverable && event.sessionId === chatSessionIdStore.get()) {
         chatStreamingStore.set(false);
       }
+      if (isActiveSession(event.sessionId) && event.message) {
+        updateStatusStackGroup({
+          kind: 'error',
+          title: 'Gateway Error',
+          items: [{
+            id: `err-${Date.now()}`,
+            label: event.message,
+            status: 'error',
+          }],
+        });
+      }
     }),
   ];
 }
+
+let activeChatHandlersCleanup: (() => void) | null = null;
 
 /** Subscribes all live gateway chat, room, reasoning, tool, usage, subagent, task, and status events. */
 export function setupChatEventHandlers(
   clientOverride?: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
 ): () => void {
+  activeChatHandlersCleanup?.();
+  activeChatHandlersCleanup = null;
   const client = clientOverride ?? getRendererGatewayClient();
   if (!client) {
     console.warn('[GatewayStores] No gateway client for chat events');
@@ -1651,31 +2061,42 @@ export function setupChatEventHandlers(
   const isRelevantSession = (sessionId: string): boolean => {
     if (sessionId === chatSessionIdStore.get()) return true;
     const members = activeGroupMembersStore.get();
-    return members !== null && members.includes(sessionId);
+    return members !== null && members.some((memberId) => memberId === sessionId);
   };
 
   const unsubscribers = [
     ...subscribeRoomEvents(client),
     ...subscribeMessageAndReasoningEvents(client, isRelevantSession),
     ...subscribeToolAndTelemetryEvents(client),
+    client.on('gateway.ready', () => {
+      const activeSessionId = chatSessionIdStore.get();
+      if (activeSessionId) {
+        subscribeSessionOnClient(client, activeSessionId);
+        return;
+      }
+      for (const memberSessionId of activeGroupMembersStore.get() ?? []) {
+        subscribeSessionOnClient(client, memberSessionId);
+      }
+    }),
   ];
 
-  return () => {
-    for (const unsub of unsubscribers) {
-      unsub();
-    }
+  const cleanup = (): void => {
+    for (const unsub of unsubscribers) unsub();
+    if (activeChatHandlersCleanup === cleanup) activeChatHandlersCleanup = null;
   };
+  activeChatHandlersCleanup = cleanup;
+  return cleanup;
 }
 
 export function openChatSession(sessionId: string): void {
-  chatSessionIdStore.set(sessionId);
+  const target = selectDirectConversation({ id: sessionId, backend: 'gateway' });
   $activeSliceSessionId.set(sessionId);
-  activeGroupIdStore.set(null);
-  activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);
   roomRoutingStore.set([]);
+  roomPartialsStore.set([]);
+  clearActiveSessionTelemetry();
 
   const slice = getSessionSlice(sessionId);
   if (slice) {
@@ -1705,22 +2126,65 @@ export function openChatSession(sessionId: string): void {
     );
   }
 
-  void getWorkspaceGatewayPort()
-    .subscribeSession(sessionId)
-    .catch((error: unknown) => {
+  restorePersistedTranscript(target);
+  const client = getRendererGatewayClient();
+  if (client) {
+    if (client.state === 'connected') subscribeSessionOnClient(client, sessionId);
+    return;
+  }
+
+  const gatewayPort = getWorkspaceGatewayPort();
+  if (gatewayPort.isLive()) {
+    void gatewayPort.subscribeSession(sessionId).catch((error: unknown) => {
       console.error('[GatewayStores] Failed to activate session:', error);
     });
+  }
+}
+
+export function resetGatewayBoundStoresForProfileSwitch(): void {
+  gatewayProfileScopeVersion += 1;
+  botsLoadVersion += 1;
+  sessionsLoadVersion += 1;
+  groupsLoadVersion += 1;
+  approvalsLoadVersion += 1;
+  closeChatSession();
+  botsStore.set([]);
+  botsLoadingStore.set(false);
+  botsErrorStore.set(null);
+  gatewaySessionsStore.set([]);
+  gatewaySessionsLoadingStore.set(false);
+  gatewaySessionsErrorStore.set(null);
+  gatewayGroupsStore.set([]);
+  groupsLoadingStore.set(false);
+  groupsLoadedStore.set(false);
+  groupsErrorStore.set(null);
+  approvalsStore.set([]);
+  approvalsLoadingStore.set(false);
+  approvalsErrorStore.set(null);
+}
+
+export async function reloadGatewayBoundStoresForProfileSwitch(): Promise<void> {
+  resetGatewayBoundStoresForProfileSwitch();
+  await Promise.all([
+    loadBotsFromGateway(),
+    loadSessionsFromGateway(),
+    loadGroupsFromGateway(),
+    loadApprovalsFromGateway(),
+  ]);
 }
 
 export function closeChatSession(): void {
-  chatSessionIdStore.set(null);
+  transcriptRevision += 1;
+  clearConversationSelection();
   $activeSliceSessionId.set(null);
-  activeGroupIdStore.set(null);
-  activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);
   roomRoutingStore.set([]);
+  roomPartialsStore.set([]);
+  roomHistoryStateStore.set('idle');
+  roomHistoryHasMoreStore.set(false);
+  clearActiveSessionTelemetry();
 }
 
 // ============================================================================
@@ -1732,18 +2196,59 @@ export const groupsLoadingStore = atom<boolean>(false);
 export const groupsLoadedStore = atom<boolean>(false);
 export const groupsErrorStore = atom<string | null>(null);
 
+function mapGroupToBotGroup(group: GroupSummary): BotGroupSummary {
+  return {
+    id: group.id,
+    title: group.name,
+    memberIds: [...group.sessionIds],
+    leaderId: group.leaderSessionId ?? undefined,
+    routing: group.routing,
+    // A room has no session of its own: `sessionIds` are its members, and
+    // borrowing the first one would make the room impersonate a member.
+    isPinned: false,
+  };
+}
+
+function roomMemberProfiles(sessionIds: readonly SessionId[]): readonly RoomMember[] {
+  const agents = botsStore.get();
+  return sessionIds.map((sessionId) => {
+    const agent = agents.find((candidate) =>
+      candidate.id === sessionId || `bot-session-${candidate.id}` === sessionId,
+    );
+    return {
+      sessionId,
+      ...(agent ? { agentId: agent.id, name: agent.name, role: agent.role } : {}),
+    } as RoomMember;
+  });
+}
+
 export async function loadGroupsFromGateway(): Promise<void> {
+  const scopeVersion = gatewayProfileScopeVersion;
+  const loadVersion = ++groupsLoadVersion;
+  const isCurrent = () => scopeVersion === gatewayProfileScopeVersion && loadVersion === groupsLoadVersion;
   groupsLoadingStore.set(true);
   groupsErrorStore.set(null);
   try {
-    const groups = await getWorkspaceGatewayPort().listGroups();
-    gatewayGroupsStore.set(groups);
-    groupsLoadedStore.set(true);
+    try {
+      const groups = await getWorkspaceGatewayPort().listGroups();
+      if (isCurrent()) {
+        gatewayGroupsStore.set(groups);
+        groupsLoadedStore.set(true);
+      }
+    } catch (portError) {
+      const client = getRendererGatewayClient();
+      if (!client) throw portError;
+      const result = await client.listGroups({});
+      if (!isCurrent()) return;
+      gatewayGroupsStore.set(result.groups.map(mapGroupToBotGroup));
+      groupsLoadedStore.set(true);
+      await Promise.all(result.groups.map((group) => queueGatewayGroupPersistence(group)));
+    }
   } catch (error) {
-    groupsErrorStore.set(formatError(error, 'Failed to load groups'));
+    if (isCurrent()) groupsErrorStore.set(formatError(error, 'Failed to load groups'));
     console.error('[GatewayStores] Failed to load groups:', error);
   } finally {
-    groupsLoadingStore.set(false);
+    if (isCurrent()) groupsLoadingStore.set(false);
   }
 }
 
@@ -1752,8 +2257,23 @@ export async function createGatewayGroup(
   memberIds: readonly string[],
   routing: GroupRoutingPolicy = 'everyone',
 ): Promise<BotGroupSummary> {
-  const mapped = await getWorkspaceGatewayPort().createGroup({ name, memberIds, routing });
+  const client = getRendererGatewayClient();
+  let mapped: BotGroupSummary;
+  if (client) {
+    const sessionIds = memberIds as unknown as readonly SessionId[];
+    const group = await client.createGroup({
+      name,
+      sessionIds,
+      routing,
+      members: roomMemberProfiles(sessionIds),
+    });
+    mapped = mapGroupToBotGroup(group);
+    await queueGatewayGroupPersistence(group);
+  } else {
+    mapped = await getWorkspaceGatewayPort().createGroup({ name, memberIds, routing });
+  }
   gatewayGroupsStore.set([...gatewayGroupsStore.get(), mapped]);
+  groupsLoadedStore.set(true);
   return mapped;
 }
 
@@ -1761,37 +2281,113 @@ export async function updateGatewayGroupRules(
   groupId: string,
   patch: RoomRulePatch,
 ): Promise<BotGroupSummary> {
-  const mapped = await getWorkspaceGatewayPort().updateGroupRules(groupId, patch);
+  const client = getRendererGatewayClient();
+  let mapped: BotGroupSummary;
+  if (client) {
+    const group = await client.updateGroup({
+      groupId: groupId as GroupId,
+      routing: patch.routing,
+      leaderSessionId: patch.leaderSessionId as SessionId | null | undefined,
+    });
+    mapped = mapGroupToBotGroup(group);
+    await queueGatewayGroupPersistence(group);
+  } else {
+    mapped = await getWorkspaceGatewayPort().updateGroupRules(groupId, patch);
+  }
   gatewayGroupsStore.set(
     gatewayGroupsStore.get().map((item) => (item.id === mapped.id ? mapped : item)),
   );
   return mapped;
 }
 
-export async function sendRoomMessageToGateway(
+export async function updateGatewayGroupRouting(
+  groupId: string,
+  routing: GroupRoutingPolicy,
+): Promise<BotGroupSummary> {
+  return updateGatewayGroupRules(groupId, { routing });
+}
+
+export function sendRoomMessageToGateway(
   groupId: string,
   content: string,
   attachments?: readonly ChatAttachment[],
+): Promise<RoomSendResult>;
+export function sendRoomMessageToGateway(
+  groupId: string,
+  content: string,
+  clientId?: ClientId,
+  attachments?: readonly GatewayConversationAttachment[],
+): Promise<RoomSendResult>;
+export async function sendRoomMessageToGateway(
+  groupId: string,
+  content: string,
+  clientIdOrAttachments?: ClientId | readonly ChatAttachment[],
+  wireAttachments?: readonly GatewayConversationAttachment[],
 ): Promise<RoomSendResult> {
-  return getWorkspaceGatewayPort().sendRoomMessage(groupId, content, attachments);
+  if (isChatAttachmentList(clientIdOrAttachments)) {
+    return getWorkspaceGatewayPort().sendRoomMessage(groupId, content, clientIdOrAttachments);
+  }
+  if (clientIdOrAttachments === undefined && wireAttachments === undefined) {
+    return getWorkspaceGatewayPort().sendRoomMessage(groupId, content);
+  }
+
+  const client = getRendererGatewayClient();
+  if (!client) throw new Error('Gateway client not initialized');
+  return client.sendRoomMessage({
+    groupId: groupId as GroupId,
+    message: content,
+    ...(clientIdOrAttachments ? { clientId: clientIdOrAttachments } : {}),
+    ...(wireAttachments?.length ? { attachments: wireAttachments } : {}),
+  });
 }
 
 export function sendChatMessage(
   content: string,
   attachments?: readonly ChatAttachment[],
+): Promise<SessionSendResult | RoomSendResult | readonly SessionSendResult[]>;
+export function sendChatMessage(
+  content: string,
+  clientId?: ClientId,
+  attachments?: readonly GatewayConversationAttachment[],
+): Promise<SessionSendResult | RoomSendResult | readonly SessionSendResult[]>;
+export async function sendChatMessage(
+  content: string,
+  clientIdOrAttachments?: ClientId | readonly ChatAttachment[],
+  wireAttachments?: readonly GatewayConversationAttachment[],
 ): Promise<SessionSendResult | RoomSendResult | readonly SessionSendResult[]> {
+  const groupId = activeGroupIdStore.get();
   const sessionId = chatSessionIdStore.get();
-  if (!sessionId) {
-    throw new Error('No active chat session');
-  }
+  if (!groupId && !sessionId) throw new Error('No active chat session');
   chatStreamingStore.set(true);
 
-  const groupId = activeGroupIdStore.get();
-  if (groupId) {
-    return sendRoomMessageToGateway(groupId, content, attachments);
-  }
+  try {
+    if (groupId) {
+      const result = isChatAttachmentList(clientIdOrAttachments)
+        ? await sendRoomMessageToGateway(groupId, content, clientIdOrAttachments)
+        : await sendRoomMessageToGateway(groupId, content, clientIdOrAttachments, wireAttachments);
+      if (!result.assignments.some((assignment) => assignment.ok)) {
+        throw new Error('The room did not accept delivery to any member session.');
+      }
+      const clientId = typeof clientIdOrAttachments === 'string' ? clientIdOrAttachments : undefined;
+      const attachments = isChatAttachmentList(clientIdOrAttachments) ? clientIdOrAttachments : undefined;
+      appendMessage({
+        id: clientId ? conversationMessageId(clientId) : `user-${Date.now()}`,
+        role: 'user',
+        content,
+        timestamp: Date.now(),
+        ...(attachments?.length ? { attachments } : {}),
+      }, clientId);
+      return result;
+    }
 
-  return sendMessageToGateway(sessionId, content, attachments);
+    if (!sessionId) throw new Error('No active chat session');
+    return isChatAttachmentList(clientIdOrAttachments)
+      ? await sendMessageToGateway(sessionId, content, clientIdOrAttachments)
+      : await sendMessageToGateway(sessionId, content, clientIdOrAttachments, wireAttachments);
+  } catch (error) {
+    chatStreamingStore.set(false);
+    throw error;
+  }
 }
 
 // ============================================================================
@@ -1840,19 +2436,34 @@ function mergeApprovalsWithServerRequests(
 }
 
 export async function loadApprovalsFromGateway(sessionId?: string): Promise<void> {
+  const scopeVersion = gatewayProfileScopeVersion;
+  const loadVersion = ++approvalsLoadVersion;
+  const isCurrent = () => scopeVersion === gatewayProfileScopeVersion && loadVersion === approvalsLoadVersion;
   approvalsLoadingStore.set(true);
   approvalsErrorStore.set(null);
   try {
-    const pending = await getWorkspaceGatewayPort().listApprovals(
-      sessionId ?? chatSessionIdStore.get() ?? undefined,
-    );
-    approvalsStore.set(mergeApprovalsWithServerRequests(pending));
+    try {
+      const pending = await getWorkspaceGatewayPort().listApprovals(
+        sessionId ?? chatSessionIdStore.get() ?? undefined,
+      );
+      if (isCurrent()) approvalsStore.set(mergeApprovalsWithServerRequests(pending));
+    } catch (portError) {
+      const client = getRendererGatewayClient();
+      if (!client) throw portError;
+      const result = await client.listApprovals({
+        sessionId: (sessionId ?? chatSessionIdStore.get()) as SessionId | undefined,
+        limit: 50,
+      });
+      if (isCurrent()) approvalsStore.set(mergeApprovalsWithServerRequests(result.pending ?? []));
+    }
   } catch (error) {
-    approvalsErrorStore.set(formatError(error, 'Failed to load approvals'));
-    approvalsStore.set(mergeApprovalsWithServerRequests([]));
+    if (isCurrent()) {
+      approvalsErrorStore.set(formatError(error, 'Failed to load approvals'));
+      approvalsStore.set(mergeApprovalsWithServerRequests([]));
+    }
     console.error('[GatewayStores] Failed to load approvals:', error);
   } finally {
-    approvalsLoadingStore.set(false);
+    if (isCurrent()) approvalsLoadingStore.set(false);
   }
 }
 
@@ -1881,11 +2492,21 @@ export async function resolveGatewayApproval(
     return;
   }
 
-  await getWorkspaceGatewayPort().resolveApproval({
-    approvalId,
-    decision,
-    sessionId: sessionId ?? chatSessionIdStore.get() ?? undefined,
-  });
+  const client = getRendererGatewayClient();
+  if (client) {
+    const result = await client.resolveApproval({
+      approvalId,
+      decision,
+      sessionId: (sessionId ?? chatSessionIdStore.get() ?? null) as SessionId | null,
+    });
+    if (!result.ok) throw new Error('Gateway rejected the approval decision');
+  } else {
+    await getWorkspaceGatewayPort().resolveApproval({
+      approvalId,
+      decision,
+      sessionId: sessionId ?? chatSessionIdStore.get() ?? undefined,
+    });
+  }
   await loadApprovalsFromGateway(sessionId);
 }
 

@@ -41,8 +41,8 @@ export const StudioCodeViewer: React.FC<StudioCodeViewerProps> = ({
         <div className="flex items-center gap-3 font-mono">
           <span className="uppercase text-zv-accent font-semibold text-[10.5px]">{language}</span>
           <span className="text-zv-line">|</span>
-          <span>{lines.length} lines</span>
-          <span>{content.length} chars</span>
+          <span>{lines.length} {t('studio.status.lines')}</span>
+          <span>{content.length} {t('studio.status.chars')}</span>
           <span className="text-zv-muted">≈ {estimatedTokens} {t('common.tokens')}</span>
         </div>
 
@@ -65,7 +65,7 @@ export const StudioCodeViewer: React.FC<StudioCodeViewerProps> = ({
             title="Toggle Soft Word Wrap"
           >
             <IconTextWrap size={12} />
-            <span>Wrap: {isWrapped ? 'ON' : 'OFF'}</span>
+            <span>{t('studio.status.wrap')} {isWrapped ? t('studio.state.on') : t('studio.state.off')}</span>
           </button>
 
           <button

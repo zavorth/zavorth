@@ -211,6 +211,7 @@ export class WebAppService {
     this.composition.sessionV2.shutdown();
     this.composition.zavorthEnsemble.shutdown();
     this.composition.gatewayControlSockets.shutdown();
+    this.composition.routeDepsFactory.shutdown();
     this.composition.sessionV2Sockets.shutdown();
     this.composition.screenWsService?.shutdown();
   }
@@ -229,7 +230,7 @@ export class WebAppService {
         req,
         socket,
         head,
-        this.composition.routeDepsFactory.buildGatewayControlSocketDeps(),
+        this.composition.routeDepsFactory.buildGatewayControlSocketDeps(req),
       )
     ) {
       return true;

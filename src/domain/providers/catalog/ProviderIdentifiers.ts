@@ -38,6 +38,40 @@ export const PROVIDER_IDS = {
 /** The value of a provider identifier — the string the rest of the system speaks. */
 export type ProviderIdValue = (typeof PROVIDER_IDS)[keyof typeof PROVIDER_IDS];
 
+/**
+ * Canonical display labels for providers.
+ *
+ * The human-facing name of a provider is catalog data too, for the same reason
+ * the identifier is: a layer outside the adapter boundary asks this module for
+ * the label instead of spelling the vendor name out in a literal. Keeping the
+ * label next to the identifier guarantees both always travel together.
+ */
+export const PROVIDER_LABELS = {
+  gemini: 'Gemini',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  claude: 'Claude',
+  deepseek: 'DeepSeek',
+  minimax: 'MiniMax',
+  qwen: 'Qwen',
+  openrouter: 'OpenRouter',
+  aigateway: 'AI Gateway',
+  ollama: 'Ollama',
+  puter: 'Puter',
+  groq: 'Groq',
+  huggingface: 'Hugging Face',
+  elevenlabs: 'ElevenLabs',
+  deepgram: 'Deepgram',
+  assemblyai: 'AssemblyAI',
+  cartesia: 'Cartesia',
+  playht: 'PlayHT',
+  'custom-openai-compatible': 'OpenAI-compatible',
+  'vercel-ai-gateway': 'Vercel AI Gateway',
+} as const;
+
+/** The value of a provider label — the string shown to people. */
+export type ProviderLabelValue = (typeof PROVIDER_LABELS)[keyof typeof PROVIDER_LABELS];
+
 /** True when the given text names a provider the catalog knows. */
 export function isKnownProviderId(value: string): value is ProviderIdValue {
   return Object.prototype.hasOwnProperty.call(PROVIDER_IDS, value);

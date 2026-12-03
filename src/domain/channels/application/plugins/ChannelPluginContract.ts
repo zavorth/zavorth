@@ -1,6 +1,7 @@
 import type { WebhookGatewayOptions } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
 import type { SurfacePlatformDescriptor } from '../../infrastructure/gateway/ChannelGatewayRegistry.js';
 import type {
+  SurfaceAffordanceId,
   SurfaceAffordanceMap,
   SurfaceProfile,
   SurfaceProfilePresetId,
@@ -124,6 +125,7 @@ export interface ChannelPluginSurfaceDeclaration {
   readonly preset?: SurfaceProfilePresetId;
   readonly affordances?: SurfaceAffordanceMap;
   readonly limits?: Partial<SurfaceProfile['limits']>;
+  readonly fallbackOrder?: readonly SurfaceAffordanceId[];
   readonly renderTarget?: SurfaceRenderTarget | string;
   readonly nativeMode?: ChannelCapabilityNativeMode;
   readonly metadata?: Record<string, unknown>;

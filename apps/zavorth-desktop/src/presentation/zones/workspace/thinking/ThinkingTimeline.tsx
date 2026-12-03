@@ -73,7 +73,7 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
   const t = useTranslator();
   const [isThoughtOpen, setIsThoughtOpen] = useState(false);
   const hasLiveSteps = Boolean(liveSteps && liveSteps.steps.length > 0);
-  const hasActiveLiveStep = Boolean(liveSteps?.steps.some((s) => s.status === 'in_progress'));
+  const hasActiveLiveStep = Boolean(liveSteps?.steps.some((step) => step.status === 'in_progress'));
   const [isStepsOpen, setIsStepsOpen] = useState(hasActiveLiveStep);
 
   useEffect(() => {
@@ -83,24 +83,24 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
   }, [hasActiveLiveStep, liveSteps?.startedAt]);
 
   const completedLiveCount = liveSteps
-    ? liveSteps.steps.filter((s) => s.status === 'completed').length
+    ? liveSteps.steps.filter((step) => step.status === 'completed').length
     : 0;
   const totalLiveCount = liveSteps ? liveSteps.steps.length : 0;
+  const hasElapsedSeconds =
+    typeof elapsedSeconds === 'number' && Number.isFinite(elapsedSeconds) && elapsedSeconds >= 0;
 
-  // During streaming, only show the first line of the latest completed paragraph
+  // During streaming, only show the first line of the latest completed paragraph.
   const stableReasoningSummary = !isCompleted && thinkingText
     ? extractStableReasoningSummary(thinkingText)
     : '';
 
   const activitySummary = steps.length > 0 ? summarizeActivitySteps(steps) : '';
-
   const activeLabel = activeStatusText ?? t('chat.thinking.active');
-
   const thinkingLabel = isCompleted
-    ? typeof elapsedSeconds === 'number' && elapsedSeconds > 0
-      ? `Thought for ${elapsedSeconds}s`
+    ? hasElapsedSeconds
+      ? t('chat.thinking.completed', { value: elapsedSeconds })
       : t('chat.bubble.thinking')
-    : stableReasoningSummary || activeLabel;
+    : stableReasoningSummary || (hasLiveSteps ? activeLabel : t('chat.bubble.thinking'));
 
   const handleToggleThought = () => {
     const next = !isThoughtOpen;
@@ -149,6 +149,11 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
           >
             {thinkingLabel}
           </span>
+          {!isCompleted && hasElapsedSeconds && (
+            <span className="font-mono text-[11px] text-zv-disabled group-hover:text-zv-primary transition-colors">
+              {t('chat.thinking.elapsed', { value: elapsedSeconds })}
+            </span>
+          )}
 
           {activitySummary && (
             <span className="text-[11px] text-zv-muted/70 font-normal truncate">

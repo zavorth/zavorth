@@ -36,12 +36,12 @@ export const openInStudio = (req: StudioNavigationRequest): void => {
     void getWorkspaceGatewayPort()
       .readWorkspaceFile(req.filePath)
       .then((res) => {
-        if (res.ok && typeof res.content === 'string') {
+        if (typeof res.content === 'string') {
           openFileInStudio(req.filePath, res.content, req.language, targetMode, undefined, res.content);
         }
       })
-      .catch(() => {
-        // Gateway may be offline in standalone preview mode; keep opened tab intact.
+      .catch((error: unknown) => {
+        console.warn(`[StudioGateway] Could not load ${req.filePath}; keeping the opened tab:`, error);
       });
   }
 };

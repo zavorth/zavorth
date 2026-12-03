@@ -229,9 +229,7 @@ class SovereignDesktopBridge implements DesktopBridge {
     if (typeof api.ipcInvoke !== 'function') {
       throw new BridgeUnavailableError(channel, 'ipcInvoke');
     }
-    const result = payload === undefined
-      ? await api.ipcInvoke(channel)
-      : await api.ipcInvoke(channel, payload);
+    const result = await api.ipcInvoke(channel, payload);
     return result as TResult;
   }
 

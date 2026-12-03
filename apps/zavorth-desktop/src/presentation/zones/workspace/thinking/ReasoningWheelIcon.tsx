@@ -24,7 +24,8 @@ export const ReasoningWheelIcon: React.FC<ReasoningWheelIconProps> = ({
       width={size}
       height={size}
       viewBox="0 0 100 100"
-      aria-label="Mechanical Reasoning Wheel"
+      aria-hidden="true"
+      focusable="false"
       className={`shrink-0 ${animClass} ${className}`}
     >
       {/* 8 Chamfered Spokes in Matte Graphite */}

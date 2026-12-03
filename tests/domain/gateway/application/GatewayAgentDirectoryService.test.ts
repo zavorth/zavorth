@@ -80,4 +80,14 @@ describe('GatewayAgentDirectoryService', () => {
     const created = await service.create({ name: 'Blank Model', modelProfile: '   ' });
     expect(created.modelProfile).toBeNull();
   });
+
+  it('preserves registry validation for persona isolation modes', async () => {
+    const service = new GatewayAgentDirectoryService(tempDir);
+    const created = await service.create({ name: 'Isolated Agent', isolationMode: 'temp-worktree' });
+
+    expect(created.isolationMode).toBe('temp-worktree');
+    await expect(service.create({ name: 'Invalid Agent', isolationMode: 'invalid' })).rejects.toThrow(
+      "Invalid isolationMode 'invalid'",
+    );
+  });
 });

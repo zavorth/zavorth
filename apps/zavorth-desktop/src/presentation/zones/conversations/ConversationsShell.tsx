@@ -1,0 +1,199 @@
+import React from 'react';
+import { useStore } from '@nanostores/react';
+import type {
+  Channel,
+  ConversationId,
+  ConversationMember,
+  ConversationTarget,
+  Message,
+  MessageId,
+  PresenceStatus,
+} from '@zavorth/gateway-client-core';
+import type { ConversationApprovalItem } from '@/core/approval/ConversationApprovalContract';
+import type { ConversationService, ConversationServiceSendResult } from '@/core/conversation/ConversationService';
+import {
+  selectDirectConversation,
+  selectedConversationStore,
+  selectRoomConversation,
+} from '@/core/conversation/ConversationStore';
+import { AccessContextPanel } from './AccessContextPanel';
+import { ActiveConversation } from './ActiveConversation';
+import { ConversationList, type FollowedThreadSummary } from './ConversationList';
+import type { MentionOption } from './MentionAutocomplete';
+import { ThreadPanel } from './ThreadPanel';
+
+export interface ConversationsShellProps {
+  readonly channels: readonly Channel[];
+  readonly members: readonly ConversationMember[];
+  readonly messages: readonly Message[];
+  readonly followedThreads?: readonly FollowedThreadSummary[];
+  readonly pinnedMessageIds?: ReadonlySet<MessageId>;
+  readonly approvals?: readonly ConversationApprovalItem[];
+  readonly busyApprovalIds?: ReadonlySet<string>;
+  readonly unreadByConversation?: ReadonlyMap<ConversationId, number>;
+  readonly presenceBySubject?: ReadonlyMap<string, PresenceStatus>;
+  readonly typers?: readonly string[];
+  readonly mentionOptions?: readonly MentionOption[];
+  readonly activeThread?: {
+    readonly rootMessage: Message;
+    readonly replies: readonly Message[];
+    readonly followed: boolean;
+    readonly unreadCount: number;
+  } | null;
+  readonly service: Pick<ConversationService, 'send'>;
+  readonly loading?: boolean;
+  readonly hasMore?: boolean;
+  readonly reconnecting?: boolean;
+  readonly error?: string | null;
+  readonly errorApprovalId?: string | null;
+  readonly onSelectChannel?: (channel: Channel) => void;
+  readonly onLoadOlder?: () => void;
+  readonly onOpenThread?: (message: Message) => void;
+  readonly onCloseThread?: () => void;
+  readonly onToggleFollowThread?: (threadId: MessageId) => void;
+  readonly onReplyThread?: (threadId: MessageId, body: string) => Promise<void> | void;
+  readonly onTogglePin?: (messageId: MessageId) => void;
+  readonly onApprove?: (approvalId: string) => void;
+  readonly onReject?: (approvalId: string) => void;
+  readonly onAnswerDecision?: (
+    decisionId: string,
+    answers: readonly { readonly questionId: string; readonly selectedOptionIds: readonly string[]; readonly writeInText?: string }[],
+    deny?: boolean,
+  ) => void;
+  readonly onReconcile?: (approvalId: string, outcome: 'succeeded' | 'failed') => void;
+  readonly onSent?: (result: ConversationServiceSendResult) => void;
+}
+
+export function targetFromChannel(channel: Channel): ConversationTarget {
+  if (channel.kind === 'dm') {
+    return {
+      id: channel.id,
+      orgId: channel.orgId,
+      backend: channel.backend,
+      kind: 'direct',
+      sessionId: channel.sessionId ?? (channel.id as unknown as NonNullable<Channel['sessionId']>),
+    };
+  }
+  return {
+    id: channel.id,
+    orgId: channel.orgId,
+    backend: channel.backend,
+    kind: 'channel',
+    groupId: channel.id as unknown as Extract<ConversationTarget, { kind: 'channel' }>['groupId'],
+    memberSessionIds: channel.memberSessionIds,
+  };
+}
+
+export const ConversationsShell: React.FC<ConversationsShellProps> = ({
+  channels,
+  members,
+  messages,
+  followedThreads,
+  pinnedMessageIds,
+  approvals,
+  busyApprovalIds,
+  unreadByConversation,
+  presenceBySubject,
+  typers,
+  mentionOptions,
+  activeThread,
+  service,
+  loading,
+  hasMore,
+  reconnecting,
+  error,
+  errorApprovalId,
+  onSelectChannel,
+  onLoadOlder,
+  onOpenThread,
+  onCloseThread,
+  onToggleFollowThread,
+  onReplyThread,
+  onTogglePin,
+  onApprove,
+  onReject,
+  onAnswerDecision,
+  onReconcile,
+  onSent,
+}) => {
+  const selectedTarget = useStore(selectedConversationStore);
+  const selectedChannel = channels.find((c) => c.id === selectedTarget?.id) ?? null;
+
+  const handleSelect = (channel: Channel): void => {
+    if (channel.kind === 'dm') {
+      selectDirectConversation({
+        id: channel.sessionId ?? channel.id,
+        backend: channel.backend,
+        orgId: channel.orgId,
+      });
+    } else {
+      selectRoomConversation({
+        id: channel.id,
+        memberSessionIds: channel.memberSessionIds,
+        backend: channel.backend,
+        orgId: channel.orgId,
+      });
+    }
+    onSelectChannel?.(channel);
+  };
+
+  return (
+    <div
+      data-testid="conversations-shell"
+      className="flex h-full w-full overflow-hidden bg-zinc-950 text-zinc-100"
+    >
+      <ConversationList
+        channels={channels}
+        followedThreads={followedThreads}
+        selectedConversationId={selectedTarget?.id ?? null}
+        unreadByConversation={unreadByConversation}
+        presenceBySubject={presenceBySubject}
+        onSelectConversation={handleSelect}
+      />
+
+      <ActiveConversation
+        channel={selectedChannel}
+        target={selectedTarget}
+        messages={messages}
+        pinnedMessageIds={pinnedMessageIds}
+        approvals={approvals}
+        busyApprovalIds={busyApprovalIds}
+        typers={typers}
+        mentionOptions={mentionOptions}
+        service={service}
+        loading={loading}
+        hasMore={hasMore}
+        reconnecting={reconnecting}
+        error={error}
+        errorApprovalId={errorApprovalId}
+        onLoadOlder={onLoadOlder}
+        onOpenThread={onOpenThread}
+        onTogglePin={onTogglePin}
+        onApprove={onApprove}
+        onReject={onReject}
+        onAnswerDecision={onAnswerDecision}
+        onReconcile={onReconcile}
+        onSent={onSent}
+      />
+
+      <AccessContextPanel
+        channel={selectedChannel}
+        members={members}
+        approvals={approvals}
+        presenceBySubject={presenceBySubject}
+      />
+
+      {activeThread ? (
+        <ThreadPanel
+          rootMessage={activeThread.rootMessage}
+          replies={activeThread.replies}
+          followed={activeThread.followed}
+          unreadCount={activeThread.unreadCount}
+          onToggleFollow={(id) => onToggleFollowThread?.(id)}
+          onReply={(id, body) => onReplyThread?.(id, body)}
+          onClose={() => onCloseThread?.()}
+        />
+      ) : null}
+    </div>
+  );
+};

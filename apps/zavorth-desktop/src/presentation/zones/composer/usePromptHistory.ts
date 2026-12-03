@@ -11,11 +11,13 @@ import { sessionsStore, activeSessionIdStore } from '@/core/session/SessionBus';
 export interface UsePromptHistoryOptions {
   readonly prompt: string;
   readonly setPrompt: (value: string) => void;
-  readonly textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  readonly textareaRef: React.RefObject<HTMLInputElement | HTMLTextAreaElement | null>;
 }
 
 export interface UsePromptHistoryResult {
-  readonly handleHistoryKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => boolean;
+  readonly handleHistoryKeyDown: (
+    e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => boolean;
 }
 
 export function usePromptHistory({
@@ -42,7 +44,7 @@ export function usePromptHistory({
   }, []);
 
   const handleHistoryKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): boolean => {
       const textarea = textareaRef.current;
       const cursorAtStart =
         !textarea || textarea.selectionStart === 0 || prompt === '';

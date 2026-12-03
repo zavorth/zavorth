@@ -28,7 +28,7 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "供應商狀態",
     "qsHome": "簡要狀態與下一步",
     "qsCapabilities": "完整命令清單",
-    "codeTui": "Code TUI:",
+    "codeTui": "程式碼 TUI:",
     "codeShell": "編碼終端機(互動式)",
     "codeVersion": "Code TUI 版本",
     "commands": "命令:",
@@ -246,7 +246,8 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "使用互動控制項、回覆選項編號,或以您自己的話描述您的決定。",
-      "clarificationNeeded": "我無法確定您的決定。請選擇一個選項編號或點按其中一個按鈕。"
+      "clarificationNeeded": "我無法確定您的決定。請選擇一個選項編號或點按其中一個按鈕。",
+      "entry": "{ordinal}[{risk}] {label} — 參照 {ref}"
     },
     "choices": {
       "header": "選擇如何處理此操作:",
@@ -366,7 +367,8 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ 永久核准"
         },
         "reject": "✗ 拒絕"
-      }
+      },
+      "queueTitle": "待核准 ({count})"
     },
     "selfmod": {
       "apply": {

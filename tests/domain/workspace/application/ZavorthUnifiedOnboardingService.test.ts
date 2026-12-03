@@ -2,6 +2,7 @@ import { buildDefaultZavorthGuidedMissionTemplates } from '../../../../src/contr
 import { buildZavorthProductModeContract } from '../../../../src/contracts/release/ZavorthProductModeContract.js';
 import { ZavorthUnifiedOnboardingService } from '../../../../src/domain/workspace/application/ZavorthUnifiedOnboardingService.js';
 import type { ZavorthProductizationProtectedRuntimeSnapshot } from '../../../../src/domain/infrastructure/application/ZavorthProductizationProtectedRuntimeService.js';
+import type { OnboardingJourneySnapshot } from '../../../../src/domain/onboarding/contracts/OnboardingJourneyContracts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -23,7 +24,7 @@ describe('ZavorthUnifiedOnboardingService', () => {
       detailMode: 'simple',
     });
 
-    expect(snapshot.contractVersion).toBe('2026-05-13.checkpoint-2');
+    expect(snapshot.contractVersion).toBe('2026-05-13.gate-2');
     expect(snapshot.status).toBe('ready');
     expect(snapshot.steps.map((step) => step.id)).toEqual([
       'mode',
@@ -42,9 +43,20 @@ describe('ZavorthUnifiedOnboardingService', () => {
       'zavorth gateway status',
     ]));
     expect(snapshot.safeDemo.readOnly).toBe(true);
-    expect(snapshot.dashboardProjection.executionAuthority).toBe(false);
     expect(snapshot.zavorthControlProjection.executionAuthority).toBe(false);
     expect(snapshot.zavorthControlProjection.route).toBe('/control');
+  });
+
+  it('exposes the resumable journey through the same read-only service', () => {
+    const journeySnapshot = asPartial<OnboardingJourneySnapshot>({ revision: 7 });
+    const journey = { getUnifiedSnapshot: jest.fn(() => journeySnapshot) };
+    const service = new ZavorthUnifiedOnboardingService({
+      productization: productizationStub('ready'),
+      journey,
+    });
+
+    expect(service.buildJourneySnapshot({ workspaceId: 'workspace-7' })).toBe(journeySnapshot);
+    expect(journey.getUnifiedSnapshot).toHaveBeenCalledWith({ workspaceId: 'workspace-7' });
   });
 
   it('marks provider setup as needed when no provider is ready', () => {

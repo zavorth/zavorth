@@ -247,6 +247,9 @@ export type SurfaceRenderTarget =
   | 'email'
   | 'signal'
   | 'imessage'
+  | 'a2a'
+  | 'twilio'
+  | 'x'
   | 'web';
 
 export type SurfaceRenderedAction = {

@@ -14,6 +14,9 @@ import {
   IconArrowLeft,
   IconClock,
   IconUsersGroup,
+  IconListDetails,
+  IconBook,
+  IconTrash,
 } from '@tabler/icons-react';
 import {
   DISPLAY_OPTIONS_POPOVER_ID,
@@ -36,6 +39,12 @@ import { useTranslator } from '../../i18n';
 import { ProjectsSidebar } from './ProjectsSidebar';
 
 export { DISPLAY_OPTIONS_POPOVER_ID };
+
+export interface CodexSidebarItem {
+  readonly id: string;
+  readonly title: string;
+  readonly sourceCount: number;
+}
 
 export interface UnifiedSidebarProps {
   readonly activeTab?: SidebarTab | undefined;
@@ -106,6 +115,13 @@ export interface UnifiedSidebarProps {
   readonly isRoomsActive?: boolean | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
   readonly onOpenSettings?: (() => void) | undefined;
+  // Codices shelf props
+  readonly codices?: readonly CodexSidebarItem[] | undefined;
+  readonly activeCodexId?: string | null | undefined;
+  readonly isCodexActive?: boolean | undefined;
+  readonly onCreateCodex?: (() => void) | undefined;
+  readonly onSelectCodex?: ((id: string) => void) | undefined;
+  readonly onDeleteCodex?: ((id: string) => void) | undefined;
   /**
    * Opens the options of the conversation list.
    *
@@ -192,6 +208,12 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   isRoomsActive = false,
   onOpenSearch,
   onOpenSettings,
+  codices,
+  activeCodexId,
+  isCodexActive = false,
+  onCreateCodex,
+  onSelectCodex,
+  onDeleteCodex,
   onOpenDisplayOptions,
   displayOptionsOpen = false,
   userName,
@@ -225,6 +247,11 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
         <div className="flex items-center justify-between pt-0.5 px-0.5">
           {/* Navigation & Controls */}
           <div className="flex items-center gap-1 text-zv-secondary">
+            <div className="mr-2 flex items-center gap-2" aria-hidden="true">
+              <span className="w-3 h-3 rounded-full bg-zv-danger-solid border border-zv-line-danger inline-block shadow-zv-sm" />
+              <span className="w-3 h-3 rounded-full bg-zv-warning-solid border border-zv-line-warning inline-block shadow-zv-sm" />
+              <span className="w-3 h-3 rounded-full bg-zv-success-solid border border-zv-line-success inline-block shadow-zv-sm" />
+            </div>
             {onToggleCollapse && (
               <button
                 type="button"
@@ -399,6 +426,9 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                   <IconRobot size={14} className="text-zv-muted" aria-hidden="true" />
                   <span>{t('sidebar.tabs.bots')}</span>
                 </div>
+                <span className="text-[9.5px] px-1.5 py-0.2 rounded text-zv-muted font-mono">
+                  {t('common.botsCount', { count: bots.length })}
+                </span>
               </button>
             )}
 
@@ -549,6 +579,74 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
         )}
       </div>
 
+      {codices !== undefined && (onCreateCodex || onSelectCodex) && (
+        <div
+          className="shrink-0 border-t border-zv-line px-2.5 py-2 max-h-36 overflow-y-auto"
+          data-testid="sidebar-codex-section"
+        >
+          <div className="flex items-center justify-between px-1 pb-1">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-zv-muted">
+              {t('codex.sidebar.title')}
+            </span>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            {onCreateCodex && (
+              <button
+                type="button"
+                onClick={onCreateCodex}
+                className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[12px] font-medium text-zv-accent hover:bg-zv-hover transition-colors cursor-pointer"
+                data-testid="sidebar-new-codex"
+              >
+                <IconPlus size={13} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('codex.sidebar.newCodex')}</span>
+              </button>
+            )}
+            {codices.map((codex) => {
+              const selected = isCodexActive && codex.id === activeCodexId;
+              return (
+                <div key={codex.id} className="group relative flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCodex?.(codex.id)}
+                    className={`flex h-7 w-full items-center justify-start gap-2 rounded-md px-2 text-left text-[12px] transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-zv-overlay text-zv-primary font-medium border border-zv-line-accent'
+                        : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                    }`}
+                  >
+                    <IconBook
+                      size={13}
+                      className={`shrink-0 ${selected ? 'text-zv-accent' : 'text-zv-muted'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 truncate">{codex.title}</span>
+                    {codex.sourceCount > 0 && (
+                      <span className="ml-auto rounded-sm px-1 text-[10px] font-mono text-zv-muted group-hover:opacity-0 transition-opacity">
+                        {codex.sourceCount}
+                      </span>
+                    )}
+                  </button>
+                  {onDeleteCodex && (
+                    <button
+                      type="button"
+                      title={t('codex.sidebar.deleteTooltip')}
+                      aria-label={t('codex.sidebar.deleteTooltip')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteCodex(codex.id);
+                      }}
+                      className="absolute right-1 hidden group-hover:flex items-center justify-center rounded p-1 text-zv-muted hover:text-zv-danger hover:bg-zv-danger-soft cursor-pointer"
+                    >
+                      <IconTrash size={12} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Bottom Settings & Profile Row */}
       <div className="px-2.5 py-2 border-t border-zv-line/60 flex items-center justify-between gap-2 bg-transparent">
         {userName ? (
@@ -578,8 +676,23 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           </button>
         )}
 
-        {userName ? (
-          <div className="flex items-center gap-1 ml-auto">
+        <div className="flex items-center gap-1 ml-auto">
+          {onOpenDisplayOptions ? (
+            <button
+              type="button"
+              onClick={(event) => onOpenDisplayOptions(event.currentTarget)}
+              className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
+              title={t('display.options')}
+              aria-label={t('display.options')}
+              aria-expanded={displayOptionsOpen}
+              aria-controls={DISPLAY_OPTIONS_POPOVER_ID}
+              data-testid="sidebar-display-options-button"
+            >
+              <IconListDetails size={15} aria-hidden="true" />
+            </button>
+          ) : null}
+
+          {userName ? (
             <button
               type="button"
               onClick={onOpenSettings}
@@ -590,8 +703,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             >
               <IconSettings size={15} stroke={1.5} aria-hidden="true" />
             </button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
     </aside>
   );

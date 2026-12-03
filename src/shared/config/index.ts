@@ -58,6 +58,7 @@ export {
   clearEnvEntry,
   envEntry,
   envEntryFrom,
+  environmentSnapshot,
   homeDirectory,
   setEnvEntry,
 } from './processEnvironment.js';

@@ -1,0 +1,115 @@
+export type IslandMode = 'strip' | 'panel' | 'pinned';
+
+export interface IslandRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface ScreenSize {
+  width: number;
+  height: number;
+}
+
+export interface IslandWindowBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface IslandHitTestResult {
+  forward: boolean;
+  hitTest: boolean;
+  reason: 'outside-rect' | 'hit-test-margin' | 'inside-rect';
+}
+
+export const ISLAND_OVERLAY_METRICS = {
+  WIDTH: 720,
+  HEIGHT: 320,
+  TOP_OFFSET: 0,
+  HIT_MARGIN: 14,
+  WAKE_SENSOR_WIDTH: 240,
+  WAKE_SENSOR_HEIGHT: 6,
+} as const;
+
+export function getCenteredIslandOverlayBounds(
+  screenSize: ScreenSize,
+  overlayWidth: number = ISLAND_OVERLAY_METRICS.WIDTH,
+  overlayHeight: number = ISLAND_OVERLAY_METRICS.HEIGHT,
+): IslandWindowBounds {
+  const x = Math.round((screenSize.width - overlayWidth) / 2);
+  const y = ISLAND_OVERLAY_METRICS.TOP_OFFSET;
+  return { x, y, width: overlayWidth, height: overlayHeight };
+}
+
+export function getIdleCollapsedIslandRect(
+  overlayWidth: number = ISLAND_OVERLAY_METRICS.WIDTH,
+): IslandRect {
+  const pillW = 184;
+  return {
+    x: Math.round((overlayWidth - pillW) / 2),
+    y: 0,
+    w: pillW,
+    h: 32,
+  };
+}
+
+export function getExpandedDefaultIslandRect(
+  overlayWidth: number = ISLAND_OVERLAY_METRICS.WIDTH,
+): IslandRect {
+  const pillW = 640;
+  return {
+    x: Math.round((overlayWidth - pillW) / 2),
+    y: 0,
+    w: pillW,
+    h: 220,
+  };
+}
+
+export function isPointInsideIslandRect(
+  relX: number,
+  relY: number,
+  rect: IslandRect,
+  margin: number = ISLAND_OVERLAY_METRICS.HIT_MARGIN,
+): boolean {
+  const wakeMinX = (ISLAND_OVERLAY_METRICS.WIDTH - ISLAND_OVERLAY_METRICS.WAKE_SENSOR_WIDTH) / 2;
+  const wakeMaxX = wakeMinX + ISLAND_OVERLAY_METRICS.WAKE_SENSOR_WIDTH;
+  if (relX >= wakeMinX && relX <= wakeMaxX && relY >= 0 && relY <= ISLAND_OVERLAY_METRICS.WAKE_SENSOR_HEIGHT) {
+    return true;
+  }
+
+  return (
+    relX >= rect.x - margin &&
+    relX <= rect.x + rect.w + margin &&
+    relY >= rect.y - margin &&
+    relY <= rect.y + rect.h + margin
+  );
+}
+
+export function computeClickThroughState(
+  cursorScreenX: number,
+  cursorScreenY: number,
+  windowBounds: IslandWindowBounds,
+  activeRect: IslandRect,
+  margin: number = ISLAND_OVERLAY_METRICS.HIT_MARGIN,
+): IslandHitTestResult {
+  const relX = cursorScreenX - windowBounds.x;
+  const relY = cursorScreenY - windowBounds.y;
+
+  const isHit = isPointInsideIslandRect(relX, relY, activeRect, margin);
+  if (isHit) {
+    return {
+      forward: false,
+      hitTest: true,
+      reason: 'inside-rect',
+    };
+  }
+
+  return {
+    forward: true,
+    hitTest: false,
+    reason: 'outside-rect',
+  };
+}

@@ -17,6 +17,31 @@ import type {
 
 import { ZavorthControlAccessService } from '../../../application/services/ZavorthControlAccessService.js';
 
+export type ZavorthDoctorBootstrapRepairReport = {
+  summary: string;
+  steps: Array<{
+    title: string;
+    status: 'executed' | 'failed' | 'skipped';
+    command: string;
+    output?: string;
+    error?: string;
+  }>;
+};
+
+export type ZavorthDoctorControlRepairReport = {
+  ok: boolean;
+  notes: string[];
+};
+
+export type ZavorthDoctorRepairDependencies = {
+  bootstrapRepair?: {
+    repair(options: { dryRun?: boolean }): ZavorthDoctorBootstrapRepairReport;
+  };
+  controlAccess?: {
+    repair(): ZavorthDoctorControlRepairReport;
+  };
+};
+
 export type RunZavorthDoctorPremiumInput = {
   projectRoot: string;
   json?: boolean;
@@ -24,6 +49,7 @@ export type RunZavorthDoctorPremiumInput = {
   verbose?: boolean;
   fix?: boolean;
   dryRun?: boolean;
+  dependencies?: ZavorthDoctorRepairDependencies;
 };
 
 export function runZavorthDoctorPremium(input: RunZavorthDoctorPremiumInput): {
@@ -46,7 +72,7 @@ export function runZavorthDoctorPremium(input: RunZavorthDoctorPremiumInput): {
     const dryRun = input.dryRun === true;
     logBuffer += `[zavorth-ops] Starting Doctor Auto-Repair...${dryRun ? ' (Dry Run)' : ''}\n`;
 
-    const repairService = new RuntimeBootstrapRepairService();
+    const repairService = input.dependencies?.bootstrapRepair || new RuntimeBootstrapRepairService();
     const repairReport = repairService.repair({ dryRun });
 
     logBuffer += `[zavorth-ops] Bootstrap repair: ${repairReport.summary}\n`;
@@ -63,7 +89,7 @@ export function runZavorthDoctorPremium(input: RunZavorthDoctorPremiumInput): {
     const initialSnapshot = buildZavorthDoctorPremiumSnapshot({ projectRoot: input.projectRoot });
     const gatewayCheck = initialSnapshot.checks.find(c => c.id === 'gateway');
     if (gatewayCheck && gatewayCheck.status !== 'pass') {
-      const zavorthControlService = new ZavorthControlAccessService();
+      const zavorthControlService = input.dependencies?.controlAccess || new ZavorthControlAccessService();
       if (dryRun) {
         logBuffer += `[zavorth-ops] Step: Repair local zavorthControl token | Status: skipped | Dry-run: token repair planned\n`;
       } else {

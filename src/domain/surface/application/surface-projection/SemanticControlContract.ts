@@ -1,3 +1,5 @@
+import type { SurfaceBlock } from '../../../../contracts/surface/SurfaceResponseContract.js';
+
 export const SEMANTIC_CARD_CONTRACT_VERSION = 'semantic-card/v1' as const;
 
 export type SemanticControlStyle = 'primary' | 'secondary' | 'success' | 'danger';
@@ -65,6 +67,8 @@ export type SemanticCard = {
   tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
   bodyText?: string | null;
   controls: SemanticControl[];
+  /** Rich declarative content already filtered by the source surface profile. */
+  blocks?: SurfaceBlock[];
   /**
    * Semantic deadline for the whole card (e.g., the approval decision window
    * from the central harness). Surfaces retire the card after this instant.

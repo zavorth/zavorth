@@ -48,6 +48,11 @@ const IGNORED_DIRECTORIES = new Set([
   '.next',
   '__pycache__',
   'vendor',
+  '.venv',
+  'venv',
+  '.tox',
+  '.pytest_cache',
+  '.mypy_cache',
 ]);
 
 /** A line shorter than this carries no enough meaning to be evidence. */

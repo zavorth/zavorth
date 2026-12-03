@@ -173,7 +173,7 @@ export class ModelPricingSubsystem implements SelfConfigSubsystem {
           },
           providerId: {
             type: 'string',
-            description: 'Target provider identifier (e.g. "google", "openai", "anthropic", "deepseek", "nebius").',
+            description: 'Target provider identifier (e.g. "google", "openai", "deepseek", "nebius").',
           },
           modelId: {
             type: 'string',

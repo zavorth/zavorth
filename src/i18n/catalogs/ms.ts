@@ -28,7 +28,7 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "status penyedia",
     "qsHome": "status ringkas dan langkah seterusnya",
     "qsCapabilities": "senarai arahan penuh",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI Kod:",
     "codeShell": "shell pengekodan (interaktif)",
     "codeVersion": "versi Code TUI",
     "commands": "Arahan:",
@@ -58,7 +58,8 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "details": "Butiran",
     "error": "Ralat",
     "success": "Berjaya",
-    "none": "Tiada"
+    "none": "Tiada",
+    "status": "Status"
   },
   "app": {
     "tagline": "Suite Pembangunan AI Autonomus",
@@ -71,7 +72,8 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "settings": "Tetapan",
     "workboard": "Matriks Kanban",
     "automations": "Automasi",
-    "analytics": "Analitik"
+    "analytics": "Analitik",
+    "title": "Aplikasi Desktop Zavorth"
   },
   "chat": {
     "placeholder": "Tanya Zavorth apa-apa sahaja atau tugaskan misi pengekodan...",
@@ -173,7 +175,8 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
           "delegate_agent_envelope": "Minta Ejen Zavorth mengarang penyesuai tersuai (Pintu 3)"
         }
       }
-    }
+    },
+    "title": "Penghala Model LLM"
   },
   "mnemos": {
     "title": "Ingatan Kekal Mnemos",
@@ -193,7 +196,8 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "done": "Selesai",
     "createTask": "Tugas Baharu",
     "taskTitle": "Tajuk Tugas",
-    "priority": "Keutamaan"
+    "priority": "Keutamaan",
+    "backlog": "Senarai Tunggakan"
   },
   "autoRepair": {
     "title": "Auto-Baiki Gelung Tertutup",
@@ -321,7 +325,9 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "catalogConnectHint": "Untuk menyambungkan mana-mana sasaran, taip: `/connect <target>`",
     "healthLabel": "Kesihatan",
     "connectedAtLabel": "Disambungkan Pada",
-    "disconnectServiceHint": "• Putuskan sambungan perkhidmatan: `/disconnect <target>`"
+    "disconnectServiceHint": "• Putuskan sambungan perkhidmatan: `/disconnect <target>`",
+    "statusLabel": "Status",
+    "authLabel": "Pengesahan"
   },
   "bot": {
     "toneUpdated": "Postur persona dikemas kini untuk {id}.",
@@ -360,7 +366,9 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Luluskan secara kekal"
         },
         "reject": "✗ Tolak"
-      }
+      },
+      "queueTitle": "Kelulusan tertunda ({count})",
+      "item": "Butiran #{ordinal} · {subject}"
     },
     "selfmod": {
       "apply": {

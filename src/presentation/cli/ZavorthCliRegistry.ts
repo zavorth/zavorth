@@ -50,6 +50,7 @@ import {
 } from './ZavorthCliExperienceRenderer.js';
 
 import { ZavorthSelfHealingUxService } from '../../application/services/ZavorthSelfHealingUxService.js';
+import { PROVIDER_LABELS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 import { ZavorthSmartCommandSurfaceService } from '../../domain/surface/application/ZavorthSmartCommandSurfaceService.js';
 import {
   formatCliChatReplyEventCard,
@@ -1039,7 +1040,7 @@ function formatDailyUseCliProjection(
       summary: 'Honest model/provider readiness. Catalog entries are not treated as live until credentials and probes pass.',
       rows: [
         ['OpenAI', 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
-        ['Anthropic', 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
+        [PROVIDER_LABELS.anthropic, 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
         ['Gemini', 'needs_probe', 'Credential may exist; run a live probe before marking ready.'],
         ['OpenRouter', 'missing_auth', 'Add key and choose a routed model.'],
         ['Ollama', 'missing_base_url', 'Start local Ollama and set the base URL.'],
@@ -1055,7 +1056,7 @@ function formatDailyUseCliProjection(
       summary: 'Honest model/provider readiness. Catalog entries are not treated as live until credentials and probes pass.',
       rows: [
         ['OpenAI', 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
-        ['Anthropic', 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
+        [PROVIDER_LABELS.anthropic, 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
         ['Gemini', 'needs_probe', 'Credential may exist; run a live probe before marking ready.'],
         ['OpenRouter', 'missing_auth', 'Add key and choose a routed model.'],
         ['Ollama', 'missing_base_url', 'Start local Ollama and set the base URL.'],

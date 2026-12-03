@@ -282,7 +282,7 @@ export function SettingsView({
         icon: 'chrome.settings',
         title: t('settings.general.inlineAutocompleteTitle'),
         description: t('settings.general.inlineAutocompleteDescription'),
-        keywords: 'autocomplete suggestions composer inline code text',
+        keywords: 'autocomplete suggestions composer inline code text editor',
       },
       {
         id: 'general-double-click-edit',
@@ -291,7 +291,7 @@ export function SettingsView({
         icon: 'chrome.settings',
         title: t('settings.general.doubleClickEditTitle'),
         description: t('settings.general.doubleClickEditDescription'),
-        keywords: 'double click edit canvas headers paragraphs',
+        keywords: 'double click double-click edit canvas headers paragraphs',
       },
       {
         id: 'appearance-mode',
@@ -300,7 +300,7 @@ export function SettingsView({
         icon: 'chrome.palette',
         title: `${t('settings.appearance.themeTitle')} · ${t('settings.appearance.modeLabel')}`,
         description: t('settings.appearance.modeDescription'),
-        keywords: 'theme mode dark light system brightness appearance',
+        keywords: 'theme mode dark light system brightness contrast color appearance',
       },
       {
         id: 'appearance-skin',
@@ -362,7 +362,7 @@ export function SettingsView({
         icon: 'chrome.info-circle',
         title: tr('settings.about.specificationsTitle', 'System specifications'),
         description: `${t('settings.about.version')} · ${t('settings.about.platform')} · ${t('settings.about.architecture')}`,
-        keywords: 'version platform architecture electron community github',
+        keywords: 'about version platform architecture electron license community github',
       },
     ];
 
@@ -441,14 +441,6 @@ export function SettingsView({
     }
   };
 
-  const handleSearchInputKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key === 'Escape' && searchQuery.length > 0) {
-      event.preventDefault();
-      event.stopPropagation();
-      setSearchQuery('');
-    }
-  };
-
   const primaryTabs = SETTINGS_TABS.filter(
     (tab) => tab.id !== 'about' && matchingTabIds.has(tab.id),
   );
@@ -459,13 +451,45 @@ export function SettingsView({
   const hasVisibleTabs =
     primaryTabs.length > 0 || visibleExtraTabs.length > 0 || aboutTabs.length > 0;
 
+  const handleSearchInputKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Enter' && isSearching) {
+      const firstTab =
+        matchingEntries[0]?.tabId ??
+        primaryTabs[0]?.id ??
+        visibleExtraTabs[0]?.id ??
+        aboutTabs[0]?.id;
+      if (firstTab) {
+        event.preventDefault();
+        event.stopPropagation();
+        handleSelectSearchResult(firstTab);
+      }
+      return;
+    }
+    if (event.key === 'Escape' && searchQuery.length > 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      setSearchQuery('');
+    }
+  };
+
   return (
     <div className={cx('zv-settings', className)} onKeyDown={handleContainerKeyDown}>
       {/* Left Navigation Rail */}
       <nav className="zv-settings__nav" aria-label={t('settings.title')}>
         <div className="zv-settings__nav-header">
           <div className="zv-settings__nav-heading">
-            <h1 className="zv-settings__title">{t('settings.title')}</h1>
+            {onNavigateBack ? (
+              <button
+                type="button"
+                className="zv-settings__back"
+                onClick={onNavigateBack}
+                aria-label={t('action.back')}
+                title={t('action.back')}
+              >
+                <Icon name="chrome.arrow-left" size={15} />
+              </button>
+            ) : null}
+            <h1 className="zv-settings__title">{t('settings.title') || 'Settings'}</h1>
           </div>
 
           <div className="zv-settings__search-wrap">
@@ -476,10 +500,10 @@ export function SettingsView({
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               onKeyDown={handleSearchInputKeyDown}
-              placeholder={t('common.search')}
+              placeholder={t('settings.search.placeholder')}
               className="zv-settings__search-input"
               spellCheck={false}
-              aria-label={t('common.search')}
+              aria-label={t('settings.search.placeholder')}
               data-testid="settings-search-input"
             />
             {searchQuery.length > 0 ? (
@@ -559,11 +583,35 @@ export function SettingsView({
           ))}
 
           {isSearching && !hasVisibleTabs ? (
-            <li className="zv-settings__empty" role="status">
+            <li
+              className="zv-settings__empty zv-settings__empty-search"
+              role="status"
+              data-testid="settings-empty-search"
+            >
               {tr('settings.search.emptyTabs', 'No matching sections')}
             </li>
           ) : null}
         </ul>
+
+        {/* Connection and version status */}
+        <div className="zv-settings__nav-footer">
+          <div className="zv-settings__gateway-status">
+            <span className="zv-settings__gateway-dot" />
+            <span className="zv-settings__gateway-label">
+              {host.gateway
+                ? t(host.gateway.connected ? 'settings.gateway.connected' : 'settings.gateway.disconnected')
+                : t('settings.gateway.unavailable')}
+            </span>
+            {host.gateway?.url ? (
+              <span className="zv-settings__gateway-port"> · {host.gateway.url}</span>
+            ) : null}
+          </div>
+          <span className="zv-settings__nav-version">
+            {host.systemInfo?.appVersion
+              ? t('settings.version', { version: host.systemInfo.appVersion })
+              : t('settings.version.unavailable')}
+          </span>
+        </div>
       </nav>
 
       {/* Main Settings Panel */}
@@ -574,7 +622,7 @@ export function SettingsView({
             className="zv-settings__close-btn"
             onClick={onNavigateBack}
             aria-label={t('action.close')}
-            title={t('action.close')}
+            title={t('settings.closeWithShortcut')}
           >
             <Icon name="chrome.x" size={16} />
           </button>

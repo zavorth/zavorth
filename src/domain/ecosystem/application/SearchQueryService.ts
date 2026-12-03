@@ -14,6 +14,7 @@ import {
   SearchProviderLiveAdapter,
 } from '../../execution/infrastructure/adapters/WebResearchLiveAdapters.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
+import { PROVIDER_LABELS } from '../../providers/catalog/ProviderIdentifiers.js';
 /**
  * SearchQueryService - Zavorth-native unified web search orchestration service.
  *
@@ -273,8 +274,8 @@ export class SearchQueryService {
     return collapseWhitespace(String(query || '')
       .replace(/\bopen\s+eye\b/gi, 'OpenAI')
       .replace(/\bopeneye\b/gi, 'OpenAI')
-      .replace(/\banttropic\b/gi, 'Anthropic')
-      .replace(/\banthropi[ck]\b/gi, 'Anthropic')
+      .replace(/\banttropic\b/gi, PROVIDER_LABELS.anthropic)
+      .replace(/\banthropi[ck]\b/gi, PROVIDER_LABELS.anthropic)
       .replace(/\bmeta\s+al\b/gi, 'Meta AI')
       .replace(/\bgoogle\s+deep\s+mind\b/gi, 'Google DeepMind'))
       .trim();

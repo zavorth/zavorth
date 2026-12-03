@@ -45,6 +45,16 @@ describe('FirstRunPersonalizationService', () => {
       '',
       'You are calm.',
       '',
+      '## User Calibration',
+      '',
+      '- **Preferred tone:** legacy tone',
+      '- **Response density:** legacy density',
+      '- **Initiative:** legacy initiative',
+      '- **Candor:** legacy candor',
+      '- **Challenge:** legacy challenge',
+      '- **External action posture:** legacy posture',
+      '- **Primary language:** en-US',
+      '',
     ].join('\n'), 'utf8');
     fs.writeFileSync(path.join(tempDir, 'BOOTSTRAP.md'), 'pending\n', 'utf8');
   });
@@ -53,7 +63,7 @@ describe('FirstRunPersonalizationService', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('detects pending first-run personalization from bootstrap and blank user fields', () => {
+  it('requires UI language without requiring legacy language or agent-tone fields', () => {
     const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
 
     const status = service.getStatus();
@@ -63,8 +73,10 @@ describe('FirstRunPersonalizationService', () => {
     expect(status.missingUserFields).toEqual(expect.arrayContaining([
       'Name',
       'What to call them',
-      'Preferred tone from the agent',
+      'UI language',
     ]));
+    expect(status.missingUserFields).not.toContain('Primary language');
+    expect(status.missingUserFields).not.toContain('Preferred tone from the agent');
   });
 
   it('writes identity, user and soul calibration without removing bootstrap unless approved', () => {
@@ -88,6 +100,52 @@ describe('FirstRunPersonalizationService', () => {
     expect(fs.readFileSync(path.join(tempDir, 'USER.md'), 'utf8')).toContain('- **What to call them:** Ermeson');
     expect(fs.readFileSync(path.join(tempDir, 'SOUL.md'), 'utf8')).toContain('## User Calibration');
     expect(fs.readFileSync(path.join(tempDir, 'SOUL.md'), 'utf8')).toContain('calm, technical, lightly playful');
+  });
+
+  it('persists primaryLanguage as a UI-language preference and removes legacy USER fields', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+
+    const result = service.applyAnswers({
+      preferredAddress: 'Ermeson',
+      primaryLanguage: 'en-US',
+      preferredTone: 'articulate, direct, dryly witty',
+    });
+    const userContent = fs.readFileSync(path.join(tempDir, 'USER.md'), 'utf8');
+
+    expect(userContent).toContain('- **UI language:** en-US');
+    expect(userContent).not.toMatch(/^- \*\*Primary language:\*\*/m);
+    expect(userContent).not.toMatch(/^- \*\*Preferred tone from the agent:\*\*/m);
+    expect(result.summary).toContain('UI language: en-US');
+    expect(result.summary).not.toContain('Language: en-US');
+  });
+
+  it('keeps preferred tone only in SOUL calibration', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+
+    service.applyAnswers({
+      preferredAddress: 'Ermeson',
+      primaryLanguage: 'en-US',
+      preferredTone: 'articulate, direct, dryly witty',
+    });
+    const userContent = fs.readFileSync(path.join(tempDir, 'USER.md'), 'utf8');
+    const soulContent = fs.readFileSync(path.join(tempDir, 'SOUL.md'), 'utf8');
+
+    expect(userContent).not.toContain('Preferred tone');
+    expect(userContent).not.toContain('articulate, direct, dryly witty');
+    expect(soulContent).toContain('- **Preferred tone:** articulate, direct, dryly witty');
+  });
+
+  it('regenerates SOUL calibration without a primary-language policy', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+
+    service.applyAnswers({
+      preferredAddress: 'Ermeson',
+      primaryLanguage: 'en-US',
+    });
+    const soulContent = fs.readFileSync(path.join(tempDir, 'SOUL.md'), 'utf8');
+
+    expect(soulContent).not.toMatch(/^- \*\*Primary language:\*\*/m);
+    expect(soulContent).not.toContain('legacy density');
   });
 
   it('marks personalization complete when bootstrap removal is explicitly approved', () => {

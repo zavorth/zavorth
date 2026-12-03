@@ -29,7 +29,7 @@ export const SidebarConnectionStatus: React.FC = () => {
         data-testid="sidebar-connection-status"
         className="px-3.5 py-1.5 text-[11px] text-zv-muted/80 flex items-center gap-2 border-t border-zv-line/60 shrink-0"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80 shrink-0" />
+        <span className="w-1.5 h-1.5 rounded-full bg-zv-success/80 shrink-0" />
         <span className="truncate">{t('gateway.connected')}</span>
       </div>
     );
@@ -45,7 +45,7 @@ export const SidebarConnectionStatus: React.FC = () => {
       <div className="flex items-center gap-2 text-zv-muted min-w-0">
         <span
           className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-            isReconnecting ? 'bg-amber-500/85 animate-pulse' : 'bg-zv-muted/70'
+            isReconnecting ? 'bg-zv-warning/85 animate-pulse' : 'bg-zv-muted/70'
           }`}
         />
         <span className="truncate">

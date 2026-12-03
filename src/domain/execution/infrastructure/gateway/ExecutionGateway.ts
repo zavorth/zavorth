@@ -38,6 +38,10 @@ function operationalModeToSecurityTier(mode: OperationalMode): SecurityTier {
   }
 }
 import { PolicyEngine, type PolicyEvaluation } from '../../../../domain/security/PolicyEngine.js';
+import {
+  getCanonicalSecurityPolicyProvider,
+  type SecurityPolicyEngineProvider,
+} from '../../../../domain/security/CanonicalSecurityPolicyProvider.js';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { config } from '../../../../shared/config/index.js';
 import {
@@ -57,10 +61,12 @@ import {
 import { buildExecutionGatewayRequest } from './execution-gateway/ExecutionGatewayRequestSupport.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
 
-type ExecutionGatewayRuntime = {
+export type ExecutionGatewayRuntime = {
   defaultWorkspace?: string | null;
   hookPipelineService?: Pick<ToolHookPipelineService, 'run'>;
   middlewareChain?: MiddlewareChainPort;
+  policyEngine?: PolicyEngine;
+  policyProvider?: SecurityPolicyEngineProvider;
 };
 
 export interface GatewayDecision {
@@ -80,7 +86,7 @@ export interface GatewayDecision {
  * Single pass-through point: validates policies, mode, risk, and confirmation before running.
  */
 export class ExecutionGateway {
-  private policyEngine: PolicyEngine;
+  private readonly policyEngine: PolicyEngine;
   private modeManager: ModeManager;
   private tierGuard: SecurityTierGuard;
   private logRepo: LogRepository;
@@ -101,7 +107,9 @@ export class ExecutionGateway {
     telemetryRuntime?: TelemetryRuntimeService | null,
     runtime: ExecutionGatewayRuntime = {},
   ) {
-    this.policyEngine = new PolicyEngine();
+    this.policyEngine = runtime.policyEngine
+      ?? runtime.policyProvider?.getPolicyEngine()
+      ?? getCanonicalSecurityPolicyProvider().getPolicyEngine();
     const persistenceFile = modeStateFile || config.operationalModeStateFile || null;
     this.modeManager = new ModeManager(
       initialMode || OperationalMode.WORKSPACE,

@@ -7,7 +7,15 @@ import { atom, computed } from 'nanostores';
  * because the shell owns it: the feature buses say what they are, the shell
  * decides which one is on screen.
  */
-export type DesktopSurface = 'workspace' | 'marketplace' | 'bots' | 'scheduled' | 'rooms' | 'settings';
+export type DesktopSurface =
+  | 'workspace'
+  | 'onboarding'
+  | 'marketplace'
+  | 'bots'
+  | 'codex'
+  | 'scheduled'
+  | 'rooms'
+  | 'settings';
 
 export interface NavigationEntry {
   readonly surface: DesktopSurface;
@@ -57,7 +65,7 @@ export function registerSessionNavigationHandlers(
 
 function pushOrUpdateHistory(entry: NavigationEntry, replaceCurrent = false): void {
   if (isTraversingHistory) return;
-  if (entry.surface === 'settings') return;
+  if (entry.surface === 'settings' || entry.surface === 'onboarding') return;
 
   const history = navigationHistoryStore.get();
   const index = navigationIndexStore.get();
@@ -120,7 +128,7 @@ function applyNavigationEntry(entry: NavigationEntry): void {
 export function recordSessionNavigation(sessionId: string): void {
   if (isTraversingHistory) return;
   const currentSurface = activeSurfaceStore.get();
-  if (currentSurface === 'settings') return;
+  if (currentSurface === 'settings' || currentSurface === 'onboarding') return;
 
   const replaceCurrent = pendingSurfacePush && currentSurface === 'workspace';
   pendingSurfacePush = false;
@@ -135,11 +143,11 @@ export function recordSessionNavigation(sessionId: string): void {
  */
 export function openSurface(surface: DesktopSurface, sessionId?: string): void {
   const currentSurface = activeSurfaceStore.get();
-  if (surface === 'settings') {
-    if (currentSurface !== 'settings') {
+  if (surface === 'settings' || surface === 'onboarding') {
+    if (currentSurface !== surface) {
       previousSurfaceStore.set(currentSurface);
     }
-    activeSurfaceStore.set('settings');
+    activeSurfaceStore.set(surface);
     return;
   }
 
@@ -202,9 +210,11 @@ export function goForward(): NavigationEntry | null {
  */
 export function closeSurface(): void {
   const current = activeSurfaceStore.get();
-  if (current === 'settings') {
+  if (current === 'settings' || current === 'onboarding') {
     const prev = previousSurfaceStore.get();
-    activeSurfaceStore.set(prev === 'settings' ? 'workspace' : prev);
+    activeSurfaceStore.set(
+      prev === 'settings' || prev === 'onboarding' ? 'workspace' : prev,
+    );
     return;
   }
 
@@ -214,9 +224,21 @@ export function closeSurface(): void {
   }
 }
 
-/**
- * Resets navigation history stores for deterministic unit tests.
- */
+/** Opens onboarding when requested via `?surface=onboarding` or `?onboarding=1`. */
+export function openOnboardingFromLink(): boolean {
+  if (typeof window === 'undefined') return false;
+
+  const params = new URLSearchParams(window.location.search);
+  const surfaceParam = params.get('surface')?.trim().toLowerCase();
+  const onboardingParam = params.get('onboarding')?.trim().toLowerCase();
+  if (surfaceParam === 'onboarding' || onboardingParam === '1') {
+    openSurface('onboarding');
+    return true;
+  }
+  return false;
+}
+
+/** Resets navigation history stores for deterministic unit tests. */
 export function resetNavigationHistoryForTests(): void {
   isTraversingHistory = false;
   pendingSurfacePush = false;

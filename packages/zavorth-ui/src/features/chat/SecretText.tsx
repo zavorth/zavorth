@@ -19,6 +19,10 @@ export function containsSecretToken(text: string): boolean {
   return SECRET_TOKEN_REGEX.test(text);
 }
 
+export function maskSecretTokens(text: string): string {
+  return text.replace(new RegExp(SECRET_TOKEN_REGEX.source, 'g'), '••••');
+}
+
 interface SecretTokenChipProps {
   readonly token: string;
 }

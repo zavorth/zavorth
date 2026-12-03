@@ -1,0 +1,190 @@
+import type { GatewayClient } from '@zavorth/gateway-client-core';
+
+export interface GatewayRpcRequest {
+  readonly method: string;
+  readonly params?: unknown;
+}
+
+type Params<M extends keyof GatewayClient> = GatewayClient[M] extends (params: infer P) => unknown ? P : never;
+type OptionalParams<M extends keyof GatewayClient> = NonNullable<GatewayClient[M]> extends (params: infer P) => unknown ? P : never;
+
+function requireMethod<T extends (...args: never[]) => unknown>(fn: T | undefined, method: string): T {
+  if (!fn) {
+    throw new Error(`Gateway client does not implement method: ${method}`);
+  }
+  return fn;
+}
+
+/** Routes the renderer's wire method to the same main-process Gateway client used by native bridges. */
+export async function dispatchGatewayRpc(client: GatewayClient, request: GatewayRpcRequest): Promise<unknown> {
+  const params = request.params;
+  switch (request.method) {
+    case 'gateway.ready': return client.waitUntilReady();
+    case 'gateway.capabilities': return client.getCapabilities();
+    case 'session.create': return client.createSession(params as Params<'createSession'>);
+    case 'session.list': return client.listSessions(params as Params<'listSessions'>);
+    case 'subscribe': return client.subscribeSession(params as Params<'subscribeSession'>);
+    case 'chat.history': return client.getSessionHistory(params as Params<'getSessionHistory'>);
+    case 'chat.send': return client.sendMessage(params as Params<'sendMessage'>);
+    case 'session.close': return client.closeSession((params as { sessionId: Params<'closeSession'> }).sessionId);
+    case 'session.delete': return client.deleteSession((params as { sessionId: Params<'deleteSession'> }).sessionId);
+    case 'session.rewind': return client.rewindSession(params as Params<'rewindSession'>);
+    case 'agents.list': return client.listAgents(params as Params<'listAgents'>);
+    case 'agents.create': return client.createAgent(params as Params<'createAgent'>);
+    case 'agents.update': return client.updateAgent(params as Params<'updateAgent'>);
+    case 'sessions.groups.create': return client.createGroup(params as Params<'createGroup'>);
+    case 'sessions.groups.list': return client.listGroups(params as Params<'listGroups'>);
+    case 'sessions.groups.update': return client.updateGroup(params as Params<'updateGroup'>);
+    case 'sessions.groups.delete': return client.deleteGroup(params as Params<'deleteGroup'>);
+    case 'room.send': return client.sendRoomMessage(params as Params<'sendRoomMessage'>);
+    case 'mcp.catalog': return client.getMcpCatalog(params as Params<'getMcpCatalog'>);
+    case 'mcp.servers.list': return client.listMcpServers();
+    case 'mcp.servers.add': return client.addMcpServer(params as Params<'addMcpServer'>);
+    case 'mcp.servers.update': return client.updateMcpServer(params as Params<'updateMcpServer'>);
+    case 'mcp.servers.remove': return client.removeMcpServer(params as Params<'removeMcpServer'>);
+    case 'mcp.servers.toggle': return client.toggleMcpServer(params as Params<'toggleMcpServer'>);
+    case 'mcp.servers.test': return client.testMcpServer(params as Params<'testMcpServer'>);
+    case 'mcp.servers.oauth.start': return client.startMcpOAuth(params as Params<'startMcpOAuth'>);
+    case 'mcp.servers.oauth.poll': return client.pollMcpOAuth(params as Params<'pollMcpOAuth'>);
+    case 'mcp.servers.oauth.callback': return client.callbackMcpOAuth(params as Params<'callbackMcpOAuth'>);
+    case 'mcp.servers.oauth.cancel': return client.cancelMcpOAuth(params as Params<'cancelMcpOAuth'>);
+    case 'oauth.providers':
+    case 'models.auth.status':
+      return client.listOAuthProviders();
+    case 'oauth.start': return client.startOAuth(params as Params<'startOAuth'>);
+    case 'oauth.poll': return client.pollOAuth(params as Params<'pollOAuth'>);
+    case 'oauth.callback': return client.callbackOAuth(params as Params<'callbackOAuth'>);
+    case 'oauth.cancel': return client.cancelOAuth(params as Params<'cancelOAuth'>);
+    case 'oauth.disconnect': return client.disconnectOAuthProvider(String((params as { providerId?: string })?.providerId ?? ''));
+    case 'upload.start': return client.startUpload(params as Params<'startUpload'>);
+    case 'upload.chunk': return client.sendUploadChunk(params as Params<'sendUploadChunk'>);
+    case 'upload.complete': return client.completeUpload(params as Params<'completeUpload'>);
+    case 'upload.cancel': return client.cancelUpload(params as Params<'cancelUpload'>);
+    case 'upload.status': return client.getUploadStatus(String((params as { uploadId?: string })?.uploadId ?? ''));
+    case 'mail.status': return client.getMailStatus();
+    case 'mail.readIds': return client.getMailReadIds();
+    case 'mail.markRead': return client.markMailRead(String((params as { mailId?: string })?.mailId ?? ''));
+    case 'mail.list': return client.listMailMessages(typeof (params as { limit?: number })?.limit === 'number' ? (params as { limit: number }).limit : undefined);
+    case 'mail.send': return client.sendMailMessage(params as Params<'sendMailMessage'>);
+    case 'voice.status': return client.getVoiceStatus();
+    case 'voice.ttsLease': {
+      const lease = params as { lease: string; active: boolean };
+      return client.setVoiceTtsLease(lease.lease, lease.active);
+    }
+    case 'voice.wake': return client.setVoiceWake(params as Params<'setVoiceWake'>);
+    case 'voice.transcribe': return client.transcribeVoice(params as Params<'transcribeVoice'>);
+    case 'voice.synthesize': return client.synthesizeVoice(params as Params<'synthesizeVoice'>);
+    case 'approval.list': return client.listApprovals(params as Params<'listApprovals'>);
+    case 'approval.resolve': return client.resolveApproval(params as Params<'resolveApproval'>);
+    case 'mcp.spend.approve': return client.requestSpendApproval(params as Params<'requestSpendApproval'>);
+    case 'mcp.spend.status': return client.getSpendApprovalStatus((params as { requestId: string }).requestId);
+    case 'mcp.cost.cap.get': return client.getCostCapLimits();
+    case 'mcp.cost.cap.set': return client.setCostCapLimits(params as Params<'setCostCapLimits'>);
+    case 'mcp.cost.estimate': {
+      const estimate = params as { serverId: string; toolName: string; args: Record<string, unknown> };
+      return client.estimateToolCost(estimate.serverId, estimate.toolName, estimate.args);
+    }
+    case 'config.set': return client.setRuntimeConfig(params as Params<'setRuntimeConfig'>);
+    case 'session.patch': return client.patchSession(params as Params<'patchSession'>);
+    case 'chat.abort': return client.interruptSession(params as Params<'interruptSession'>);
+    case 'design.formats': return client.listDesignFormats();
+    case 'design.export': return client.exportDesign(params as Params<'exportDesign'>);
+    case 'session.branches.list':
+    case 'sessions.branches.list':
+      return client.listSessionBranches(String((params as { sessionKey?: string; sessionId?: string })?.sessionKey ?? (params as { sessionId?: string })?.sessionId ?? 'main'));
+    case 'session.branches.switch':
+    case 'sessions.branches.switch':
+      return client.switchSessionBranch(params as Params<'switchSessionBranch'>);
+    case 'board.get':
+      return client.getWorkboard(String((params as { sessionKey?: string })?.sessionKey ?? 'main'));
+    case 'board.update':
+      return client.updateWorkboard(params as Params<'updateWorkboard'>);
+    case 'board.action':
+      return client.runWorkboardAction(params as Params<'runWorkboardAction'>);
+    case 'device.pair.list':
+      return client.listDevices();
+    case 'device.pair.approve':
+      return client.approveDevicePairing(String((params as { requestId?: string })?.requestId ?? ''));
+    case 'device.pair.reject':
+      return client.rejectDevicePairing(String((params as { requestId?: string })?.requestId ?? ''));
+    case 'device.pair.remove':
+      return client.removeDevice(String((params as { deviceId?: string })?.deviceId ?? ''));
+    case 'device.pair.rename': {
+      const rename = params as { deviceId?: string; label?: string };
+      return client.renameDevice(String(rename.deviceId ?? ''), String(rename.label ?? ''));
+    }
+    case 'device.token.rotate':
+      return client.rotateDeviceToken(params as Params<'rotateDeviceToken'>);
+    case 'device.token.revoke':
+      return client.revokeDeviceToken(params as Params<'revokeDeviceToken'>);
+    case 'update.status':
+      return client.getUpdateStatus();
+    case 'update.check':
+      return client.checkUpdate((params as { channel?: 'stable' | 'extended-stable' | 'beta' | 'dev' })?.channel);
+    case 'update.run':
+      return client.runUpdate(params as Params<'runUpdate'>);
+    case 'meeting.status':
+      return client.getMeetingStatus();
+    case 'meeting.sessions.list':
+      return client.listMeetingSessions();
+    case 'meeting.join':
+      return client.joinMeeting(params as Params<'joinMeeting'>);
+    case 'meeting.leave':
+      return client.leaveMeeting(String((params as { sessionId?: string })?.sessionId ?? ''));
+    case 'codex.list':
+      return requireMethod(client.listCodices, request.method).call(client);
+    case 'codex.create':
+      return requireMethod(client.createCodex, request.method).call(client, params as OptionalParams<'createCodex'>);
+    case 'codex.get':
+      return requireMethod(client.getCodex, request.method).call(client, String((params as { codexId?: string })?.codexId ?? ''));
+    case 'codex.update':
+      return requireMethod(client.updateCodex, request.method).call(client, params as OptionalParams<'updateCodex'>);
+    case 'codex.delete':
+      return requireMethod(client.deleteCodex, request.method).call(client, String((params as { codexId?: string })?.codexId ?? ''));
+    case 'codex.models.list':
+      return requireMethod(client.listCodexModels, request.method).call(client);
+    case 'codex.sources.list':
+      return requireMethod(client.listCodexSources, request.method).call(client, params as OptionalParams<'listCodexSources'>);
+    case 'codex.sources.get':
+      return requireMethod(client.getCodexSource, request.method).call(client, String((params as { sourceId?: string })?.sourceId ?? ''));
+    case 'codex.sources.add':
+      return requireMethod(client.addCodexSource, request.method).call(client, params as OptionalParams<'addCodexSource'>);
+    case 'codex.sources.toggle':
+      return requireMethod(client.toggleCodexSource, request.method).call(client, params as OptionalParams<'toggleCodexSource'>);
+    case 'codex.sources.delete':
+      return requireMethod(client.deleteCodexSource, request.method).call(client, params as OptionalParams<'deleteCodexSource'>);
+    case 'codex.query':
+      return requireMethod(client.queryCodex, request.method).call(client, params as OptionalParams<'queryCodex'>);
+    case 'codex.artifacts.list':
+      return requireMethod(client.listCodexArtifacts, request.method).call(client, params as OptionalParams<'listCodexArtifacts'>);
+    case 'codex.artifacts.get':
+      return requireMethod(client.getCodexArtifact, request.method).call(client, String((params as { artifactId?: string })?.artifactId ?? ''));
+    case 'conversation.reconcile':
+      return requireMethod(client.reconcileConversationSubmission, request.method).call(client, params as Params<'reconcileConversationSubmission'>);
+    case 'thread.list':
+      return requireMethod(client.listThreadMessages, request.method).call(client, params as Params<'listThreadMessages'>);
+    case 'thread.reply':
+      return requireMethod(client.replyInThread, request.method).call(client, params as Params<'replyInThread'>);
+    case 'pin.add':
+      return requireMethod(client.pinConversationMessage, request.method).call(client, params as Params<'pinConversationMessage'>);
+    case 'pin.remove':
+      return requireMethod(client.unpinConversationMessage, request.method).call(client, params as Params<'unpinConversationMessage'>);
+    case 'follow.set':
+      return requireMethod(client.setConversationFollow, request.method).call(client, params as Params<'setConversationFollow'>);
+    case 'conversation.approval.list':
+      return requireMethod(client.listConversationApprovals, request.method).call(client, params as OptionalParams<'listConversationApprovals'>);
+    case 'conversation.approval.decide':
+      return requireMethod(client.decideConversationApproval, request.method).call(client, params as Params<'decideConversationApproval'>);
+    case 'conversation.approval.reconcile':
+      return requireMethod(client.reconcileConversationApproval, request.method).call(client, params as Params<'reconcileConversationApproval'>);
+    case 'decision.list':
+      return requireMethod(client.listDecisions, request.method).call(client, params as Params<'listDecisions'>);
+    case 'decision.answer':
+      return requireMethod(client.answerDecision, request.method).call(client, params as Params<'answerDecision'>);
+    case 'decision.reconcile':
+      return requireMethod(client.reconcileDecision, request.method).call(client, params as Params<'reconcileDecision'>);
+    case 'codex.artifacts.synthesize':
+      return requireMethod(client.synthesizeCodexArtifact, request.method).call(client, params as OptionalParams<'synthesizeCodexArtifact'>);
+    default: throw new Error(`Unsupported gateway method: ${request.method}`);
+  }
+}

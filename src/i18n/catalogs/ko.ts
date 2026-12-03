@@ -28,7 +28,7 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "공급자 상태",
     "qsHome": "요약 상태 및 다음 단계",
     "qsCapabilities": "전체 명령 목록",
-    "codeTui": "Code TUI:",
+    "codeTui": "코드 TUI:",
     "codeShell": "코딩 셸(대화형)",
     "codeVersion": "Code TUI 버전",
     "commands": "명령:",
@@ -367,7 +367,8 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ 영구적으로 승인"
         },
         "reject": "✗ 거부"
-      }
+      },
+      "queueTitle": "승인 대기 중 ({count})"
     },
     "selfmod": {
       "apply": {

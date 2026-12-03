@@ -33,6 +33,11 @@ export function envEntry(key: string): string | undefined {
   return raw === undefined || raw === '' ? undefined : raw;
 }
 
+/** Captures the process environment for a child process without exposing it to domain modules. */
+export function environmentSnapshot(): NodeJS.ProcessEnv {
+  return { ...process.env };
+}
+
 /**
  * Reads one entry, the overlay first and the process environment second.
  *

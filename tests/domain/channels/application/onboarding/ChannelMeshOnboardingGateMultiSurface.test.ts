@@ -110,7 +110,7 @@ describe('ChannelMeshOnboardingGate - Multi-Surface Adaptations', () => {
     expect(langReply.handled).toBe(true);
     if (langReply.handled) {
       expect(langReply.completedNow).toBe(false);
-      expect(langReply.replies.join('\n').toLowerCase()).toContain('pt-br');
+      expect(langReply.replies.join('\n').toLowerCase()).toContain('language set: pt');
     }
 
     // Answering with pt-BR skip token 'pular' skips the remaining steps

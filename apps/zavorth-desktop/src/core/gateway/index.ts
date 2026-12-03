@@ -9,7 +9,12 @@ export { isFeatureEnabled, setFeatureFlag, getAllFeatureFlags, resetFeatureFlags
 export type { FeatureFlag } from './FeatureFlags.js';
 
 // Renderer Client
-export { getRendererGatewayClient, initializeRendererGatewayClient, disconnectRendererGatewayClient } from './RendererGatewayClient.js';
+export {
+  getRendererGatewayClient,
+  setRendererGatewayClient,
+  initializeRendererGatewayClient,
+  disconnectRendererGatewayClient,
+} from './RendererGatewayClient.js';
 
 // Stores
 export {
@@ -30,6 +35,7 @@ export {
   chatMessagesStore,
   chatSessionIdStore,
   chatStreamingStore,
+  sessionUsageTelemetryStore,
   setupChatEventHandlers,
   openChatSession,
   openGroupChatSession,

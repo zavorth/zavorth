@@ -4,12 +4,12 @@
  * Assembles runtime, workspace, tooling, memory, delegation, channel, and cache-boundary prompt sections.
  */
 import { createHmac } from "node:crypto";
+import { normalizePromptCapabilityIds } from "../../packages/ai/src/utils/prompt-cache-stability.js";
 import {
-  normalizePromptCapabilityIds,
   SYSTEM_PROMPT_CACHE_BOUNDARY,
   SYSTEM_PROMPT_RELOCATABLE_BOUNDARY,
   SYSTEM_PROMPT_RELOCATABLE_BOUNDARY_END,
-} from "@zavorth/ai/internal/shared";
+} from "../../packages/ai/src/utils/system-prompt-cache-boundary.js";
 import { sha256Hex } from "@zavorth/normalization-core/node-crypto";
 import { normalizeOptionalLowercaseString } from "@zavorth/normalization-core/string-coerce";
 import {
@@ -72,6 +72,7 @@ import {
   buildCareSection,
   buildExecutionBiasSection,
   buildMediaGenerationToolLines,
+  buildResponseLanguageSection,
   buildRuntimeContextSection,
   buildToolCallStyleSection,
   normalizeProviderPromptBlock,
@@ -632,6 +633,7 @@ export function buildAgentSystemPrompt(params: {
   // Admitted capabilities and refreshed catalogs belong to this run. Keep whole
   // instruction sections at system authority without rewriting cached project context.
   lines.push(
+    ...buildResponseLanguageSection(),
     ...buildSystemPromptToolingSection({
       includeToolGuidance,
       toolLines,

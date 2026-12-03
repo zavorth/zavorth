@@ -1,0 +1,170 @@
+import type { ApprovalServerRequestParams } from '@zavorth/gateway-client-core';
+import { createTranslator, DICTIONARIES } from '@zavorth/ui';
+import { desktopBridge } from '../bridge/DesktopBridge';
+import { localeStore } from '../i18n/LocaleBus';
+import { readScopedSetting } from '../settings/ScopedSettingsStore';
+import {
+  IPC_CHANNELS,
+  type SystemNotificationRequest,
+  type SystemNotificationResult,
+} from '../../../electron/bridge/IpcContracts.js';
+
+const MAX_REMEMBERED_NOTIFICATIONS = 512;
+const rememberedNotificationIds = new Set<string>();
+
+export interface TurnCompletionNotificationEvent {
+  readonly sessionId: string;
+  readonly rowId: string;
+  readonly text: string;
+  readonly role?: 'user' | 'assistant' | 'system';
+  readonly outcome: 'success' | 'error' | 'interrupted' | 'stopped';
+}
+
+export type NotificationSuppressionReason =
+  | 'invalid_event'
+  | 'preference_disabled'
+  | 'foreground'
+  | 'inactive_session'
+  | 'duplicate';
+
+export type DesktopNotificationResult =
+  | SystemNotificationResult
+  | { readonly status: 'suppressed'; readonly reason: NotificationSuppressionReason }
+  | {
+      readonly status: 'unsupported' | 'failed';
+      readonly error: 'notifications.host_unavailable' | 'notifications.ipc_failed' | 'notifications.invalid_response';
+    };
+
+function preferenceEnabled(key: string): boolean {
+  const value = readScopedSetting<unknown>(key, true, { scope: 'global' });
+  return typeof value === 'boolean' ? value : true;
+}
+
+function isBackgrounded(): boolean {
+  if (typeof document === 'undefined') return false;
+  if (document.hidden) return true;
+  return typeof document.hasFocus === 'function' && !document.hasFocus();
+}
+
+function translator() {
+  const locale = localeStore.get();
+  return createTranslator(locale, DICTIONARIES[locale]);
+}
+
+function claimNotification(id: string): boolean {
+  if (rememberedNotificationIds.has(id)) return false;
+  rememberedNotificationIds.add(id);
+  if (rememberedNotificationIds.size > MAX_REMEMBERED_NOTIFICATIONS) {
+    const oldest = rememberedNotificationIds.values().next().value;
+    if (typeof oldest === 'string') rememberedNotificationIds.delete(oldest);
+  }
+  return true;
+}
+
+function parseNativeResult(value: unknown): SystemNotificationResult | null {
+  if (!value || typeof value !== 'object') return null;
+  const result = value as Partial<SystemNotificationResult>;
+  if (result.status === 'shown') {
+    return typeof result.id === 'string' && result.id ? { status: 'shown', id: result.id } : null;
+  }
+  if (result.status === 'unsupported' && result.error === 'notifications.unsupported') {
+    return { status: 'unsupported', error: result.error };
+  }
+  if (result.status === 'failed' && (
+    result.error === 'notifications.invalid_request'
+    || result.error === 'notifications.show_failed'
+  )) {
+    return { status: 'failed', error: result.error };
+  }
+  return null;
+}
+
+async function showNotification(
+  request: SystemNotificationRequest,
+): Promise<DesktopNotificationResult> {
+  if (!claimNotification(request.id)) return { status: 'suppressed', reason: 'duplicate' };
+  if (!desktopBridge.isElectron) {
+    rememberedNotificationIds.delete(request.id);
+    return { status: 'unsupported', error: 'notifications.host_unavailable' };
+  }
+
+  let rawResult: unknown;
+  try {
+    rawResult = await desktopBridge.sendIpc<SystemNotificationResult, SystemNotificationRequest>(
+      IPC_CHANNELS.SYSTEM_NOTIFICATION_SHOW,
+      request,
+    );
+  } catch {
+    rememberedNotificationIds.delete(request.id);
+    return { status: 'failed', error: 'notifications.ipc_failed' };
+  }
+
+  const result = parseNativeResult(rawResult);
+  if (!result) {
+    rememberedNotificationIds.delete(request.id);
+    return { status: 'failed', error: 'notifications.invalid_response' };
+  }
+  if (result.status !== 'shown') rememberedNotificationIds.delete(request.id);
+  if (result.status !== 'shown') console.warn('[NativeNotifications] Notification was not shown:', result.error);
+  return result;
+}
+
+export async function notifyTurnCompleted(
+  event: TurnCompletionNotificationEvent,
+  activeSessionId: string,
+): Promise<DesktopNotificationResult> {
+  if (!event.sessionId.trim() || !event.rowId.trim()) {
+    return { status: 'suppressed', reason: 'invalid_event' };
+  }
+  if ((event.role ?? 'assistant') !== 'assistant' || event.outcome !== 'success') {
+    return { status: 'suppressed', reason: 'invalid_event' };
+  }
+  if (!preferenceEnabled('notifications.turn_complete')) {
+    return { status: 'suppressed', reason: 'preference_disabled' };
+  }
+  if (!isBackgrounded()) return { status: 'suppressed', reason: 'foreground' };
+  if (event.sessionId !== activeSessionId) return { status: 'suppressed', reason: 'inactive_session' };
+
+  const t = translator();
+  return showNotification({
+    id: `turn-complete:${event.sessionId}:${event.rowId}`,
+    kind: 'turn-complete',
+    title: t('toast.info.turnCompleted'),
+    body: event.text.trim().slice(0, 140),
+    sessionId: event.sessionId,
+  });
+}
+
+export async function notifyApprovalRequired(
+  request: ApprovalServerRequestParams,
+  activeSessionId: string,
+): Promise<DesktopNotificationResult> {
+  const serverRequestId = String(request.requestId).trim();
+  const approval = request.approval;
+  if (!serverRequestId || !approval?.id.trim() || !approval.sessionId.trim()) {
+    return { status: 'suppressed', reason: 'invalid_event' };
+  }
+  if (!preferenceEnabled('notifications.approval_required')) {
+    return { status: 'suppressed', reason: 'preference_disabled' };
+  }
+  if (!isBackgrounded() && approval.sessionId === activeSessionId) {
+    return { status: 'suppressed', reason: 'foreground' };
+  }
+
+  const t = translator();
+  return showNotification({
+    id: `approval-required:${serverRequestId}`,
+    kind: 'approval-required',
+    title: t('approval.title'),
+    body: approval.description.trim() || approval.title,
+    sessionId: approval.sessionId,
+    serverRequestId,
+    approvalId: approval.id,
+    defaultScope: approval.defaultScope,
+    detail: approval.description,
+    actions: [
+      { id: 'approve', text: t('action.approve') },
+      { id: 'deny', text: t('action.deny') },
+    ],
+  });
+}

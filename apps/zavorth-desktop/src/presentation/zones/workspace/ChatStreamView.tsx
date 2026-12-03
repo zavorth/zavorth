@@ -35,7 +35,6 @@ import {
   approvePendingRequest,
   rejectPendingRequest,
   deferPendingRequest,
-  feedbackPendingRequest,
   openBotEditor,
   retryFailedTurn,
 } from '../../../core/session/SessionBus';
@@ -59,13 +58,20 @@ import {
 } from '../../../core/session/sessionExportFormatter';
 import {
   activeGroupIdStore,
+  activeGroupMembersStore,
+  botsStore as gatewayBotsStore,
   gatewayGroupsStore,
+  gatewaySessionsStore,
   approvalsStore,
   resolveGatewayApproval,
 } from '../../../core/gateway/GatewayStores';
+import { resolveGroupMembers } from '../../../core/gateway/groupTranscript';
 import { roomPolicyLabel } from '../../../core/gateway/roomPolicyLabel';
-import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
 import { useUnifiedChat, type UnifiedChatMessage } from '../../../core/gateway/useUnifiedChat';
+import { sendConversationMessage } from '../../../core/conversation/DesktopConversationService';
+import { assertConversationAccepted } from '../../../core/conversation/ConversationService';
+import { createDirectConversationTarget } from '../../../core/conversation/ConversationStore';
+import { reasoningDisplayStore } from '../../../core/settings/DomainRuntimeConsumers';
 import { $sessionSlices, patchSessionSlice } from '../../../core/session/sessionSliceStore';
 import { $activeReasoningTelemetry } from '../../../core/tokens/tokenomicsStore';
 import type { ToolCallExecution, WorkspaceMessage } from '../../../core/session/types';
@@ -353,6 +359,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const groupMenuRef = useRef<HTMLDivElement | null>(null);
   const botMenuRef = useRef<HTMLDivElement | null>(null);
   const localIsStreaming = useStore(isStreamingStore);
+  const showReasoning = useStore(reasoningDisplayStore);
 
   const [rewindTarget, setRewindTarget] = useState<{
     isOpen: boolean;
@@ -414,26 +421,51 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   const membersKnown = isOpenRoom ? Boolean(openRoom) : Boolean(activeGroup?.memberIds);
   const roomPolicy = openRoom?.routing ?? (isLegacyGroup ? activeGroup?.routing : undefined);
-  const roomMembers = useRoomMembers(isOpenRoom ? openRoomId : null);
+  const gatewayBots = useStore(gatewayBotsStore);
+  const gatewaySessions = useStore(gatewaySessionsStore);
+  const activeRoomMemberIds = useStore(activeGroupMembersStore);
 
-  const groupMembers = useMemo(() => {
-    if (isOpenRoom) {
-      return roomMembers.members.map((member) => ({
+  // A gateway room addresses its members by session id; a legacy local group
+  // addresses its bots directly. The same resolver answers both, so a member
+  // has one identity in the header and in the transcript.
+  const groupMemberIds = useMemo<readonly string[]>(() => {
+    if (!isGroupSession) return [];
+    return activeRoomMemberIds ?? activeGroup?.memberIds ?? [];
+  }, [isGroupSession, activeRoomMemberIds, activeGroup]);
+
+  const groupMemberIdentities = useMemo(
+    () =>
+      resolveGroupMembers({
+        memberSessionIds: groupMemberIds,
+        sessions: isLegacyGroup ? [] : gatewaySessions,
+        agents: isLegacyGroup ? bots : gatewayBots,
+      }),
+    [groupMemberIds, isLegacyGroup, gatewaySessions, gatewayBots, bots],
+  );
+
+  const groupMembers = useMemo(
+    () =>
+      groupMemberIdentities.map((member) => ({
         id: member.sessionId,
-        name: member.displayName ?? t('room.member.unnamed'),
-      }));
-    }
-    const memberIds = activeGroup?.memberIds ?? [];
-    return memberIds.map((id) => {
-      const b = bots.find((bot: BotSummary) => bot.id === id);
-      return {
-        id,
-        name: b?.name ?? id,
-        shape: b?.shape,
-        color: b?.color,
-      };
-    });
-  }, [isOpenRoom, roomMembers.members, activeGroup, bots]);
+        name: member.name ?? t('common.unknown'),
+        shape: member.shape,
+        color: member.color,
+      })),
+    [groupMemberIdentities, t],
+  );
+
+  const groupTitle =
+    activeGroup?.title?.trim() ||
+    (isLegacyGroup
+      ? activeSession?.title?.trim() || t('room.header.fallbackTitle')
+      : t('common.unknown'));
+  const groupMemberNames = groupMembers.length
+    ? groupMembers.map((member) => member.name).join(' · ')
+    : t('common.unknown');
+  const groupMetadataUnavailable =
+    !activeGroup ||
+    !activeGroup.title?.trim() ||
+    groupMemberIdentities.some((member) => !member.agent);
 
   const activeBot = useMemo(() => {
     if (activeSession?.botId) {
@@ -632,6 +664,22 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     [targetSessionId]
   );
 
+  const handleApprovalFeedback = useCallback(
+    (approvalId: string, feedback: string) => {
+      if (!targetSessionId) return;
+      rejectPendingRequest(targetSessionId, approvalId, feedback);
+      void sendConversationMessage({
+        message: feedback,
+        target: createDirectConversationTarget({ id: targetSessionId, backend: 'local' }),
+      })
+        .then(assertConversationAccepted)
+        .catch((error: unknown) => {
+          console.error('[ChatStreamView] Failed to send approval feedback:', error);
+        });
+    },
+    [targetSessionId],
+  );
+
   useEffect(() => {
     setIsTitleMenuOpen(false);
     setIsRenamingTitle(false);
@@ -741,12 +789,34 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       <header className="h-11 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
         {/* Title / Tabs Group */}
         {isGroupSession ? (
-          <div className="flex items-center gap-3 min-w-0" data-testid="group-chat-header">
-            <ChannelClusterAvatar members={groupMembers} size={28} />
+          <div className="flex items-center gap-3 min-w-0">
+            {/* Who the room is. Nothing actionable lives in here: the room's
+                identity is read, not clicked. */}
+            <div className="flex items-center gap-3 min-w-0" data-testid="group-chat-header">
+              <ChannelClusterAvatar members={groupMembers} size={28} />
+              <div className="flex items-center gap-2 min-w-0">
+                <h2
+                  className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate"
+                  data-testid="group-chat-title"
+                >
+                  {groupTitle}
+                </h2>
+                <span
+                  className="text-[10.5px] text-zv-muted truncate max-w-[300px]"
+                  data-testid="group-chat-members"
+                >
+                  {groupMemberNames}
+                </span>
+                {groupMetadataUnavailable && (
+                  <span className="text-[10.5px] text-zv-warning" data-testid="group-chat-unavailable">
+                    {t('statusbar.state.unavailable')}
+                  </span>
+                )}
+              </div>
+            </div>
+            {/* What the operator can change about the room stays outside its
+                identity header. */}
             <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
-                {activeGroup?.title ?? activeSession?.title ?? t('room.header.fallbackTitle')}
-              </h2>
               {membersKnown && (
                 <span
                   className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0"
@@ -1480,6 +1550,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   : isActivelyStreaming && activeTelemetry
                   ? activeTelemetry.elapsedMs / 1000
                   : undefined;
+              const visibleThoughts = showReasoning ? msgThoughts : undefined;
               const msgAttachments = (msg as WorkspaceMessage).attachments;
               const msgWidgetIds = (msg as WorkspaceMessage).widgetIds;
               const hasAssistantBody = Boolean(
@@ -1545,12 +1616,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       )}
                       <div className="flex flex-col gap-2 flex-1 min-w-0">
                         {/* Thinking Process Timeline */}
-                        {(msgThoughts || (msgToolCalls && msgToolCalls.length > 0) || Boolean(msgLiveSteps)) && (
+                        {(visibleThoughts || (msgToolCalls && msgToolCalls.length > 0) || Boolean(msgLiveSteps)) && (
                           <ThinkingTimeline
                             elapsedSeconds={thinkingDuration}
                             isCompleted={!isActivelyStreaming}
                             activeStatusText={t('chat.thinking.active')}
-                            thinkingText={msgThoughts}
+                            thinkingText={visibleThoughts}
                             steps={mapToolCallsToSteps(msgToolCalls)}
                             liveSteps={msgLiveSteps}
                             onInspectToolCall={onInspectToolCall}
@@ -1589,7 +1660,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             onApprove={(id) => handleApproval(id, 'approve')}
                             onReject={(id, reason) => handleApproval(id, 'reject', reason)}
                             onDefer={(id) => deferPendingRequest(targetSessionId, id)}
-                            onFeedback={(id, fb) => feedbackPendingRequest(targetSessionId, id, fb)}
+                            onFeedback={handleApprovalFeedback}
                           />
                         )}
 

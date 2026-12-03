@@ -6,6 +6,7 @@ import {
   type SurfaceResponseIntent,
 } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import {
+  isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
   type SurfaceProfile,
 } from '../surface-affordance/index.js';
@@ -55,8 +56,13 @@ function mapStyle(style?: SemanticControlStyle | null): SurfaceResponseActionSty
   return style;
 }
 
-function optionToAction(option: SemanticChoiceOption, controlId: string): SurfaceResponseAction {
-  const hasCallback = Boolean(option.callbackData);
+function optionToAction(
+  option: SemanticChoiceOption,
+  controlId: string,
+  supportsCallbacks: boolean,
+): SurfaceResponseAction {
+  const callbackData = supportsCallbacks ? (option.callbackData ?? null) : null;
+  const hasCallback = Boolean(callbackData);
   const hasCommand = Boolean(option.command);
   const hasHref = false;
   let kind: SurfaceResponseAction['kind'] = 'callback';
@@ -71,30 +77,35 @@ function optionToAction(option: SemanticChoiceOption, controlId: string): Surfac
     kind,
     style: mapStyle(option.style),
     command: option.command ?? null,
-    callbackData: option.callbackData ?? null,
+    callbackData,
     href: null,
     description: option.description ?? null,
   };
 }
 
-function confirmToActions(control: Extract<SemanticControl, { kind: 'confirm' }>): SurfaceResponseAction[] {
+function confirmToActions(
+  control: Extract<SemanticControl, { kind: 'confirm' }>,
+  supportsCallbacks: boolean,
+): SurfaceResponseAction[] {
+  const confirmCallbackData = supportsCallbacks ? (control.confirmCallbackData ?? null) : null;
+  const cancelCallbackData = supportsCallbacks ? (control.cancelCallbackData ?? null) : null;
   return [
     {
       id: `${control.id}:confirm`,
       label: control.confirmLabel,
-      kind: control.confirmCallbackData ? 'callback' : 'command',
+      kind: confirmCallbackData ? 'callback' : 'command',
       style: 'success',
       command: control.confirmCommand ?? null,
-      callbackData: control.confirmCallbackData ?? null,
+      callbackData: confirmCallbackData,
       href: null,
     },
     {
       id: `${control.id}:cancel`,
       label: control.cancelLabel,
-      kind: control.cancelCallbackData ? 'callback' : 'command',
+      kind: cancelCallbackData ? 'callback' : 'command',
       style: 'danger',
       command: control.cancelCommand ?? null,
-      callbackData: control.cancelCallbackData ?? null,
+      callbackData: cancelCallbackData,
       href: null,
     },
   ];
@@ -128,6 +139,7 @@ export function projectSemanticCard(
   let usedNativeButtons = false;
   let anyNative = false;
   let anyTextFallback = false;
+  const supportsCallbacks = isAffordanceEnabled(profile, 'callback_action_payloads');
 
   const title = String(card.title || '').trim();
   const summary = card.summary != null ? String(card.summary).trim() : '';
@@ -145,7 +157,9 @@ export function projectSemanticCard(
       case 'choice_group': {
         const options = Array.isArray(control.options) ? control.options : [];
         // Never drop options — always materialize actions for web/desktop consumers.
-        const optionActions = options.map((opt) => optionToAction(opt, control.id));
+        const optionActions = options.map((opt) =>
+          optionToAction(opt, control.id, supportsCallbacks),
+        );
         actions.push(...optionActions);
 
         if (mode === 'inline_buttons') {
@@ -191,7 +205,7 @@ export function projectSemanticCard(
         break;
       }
       case 'confirm': {
-        const confirmActions = confirmToActions(control);
+        const confirmActions = confirmToActions(control, supportsCallbacks);
         actions.push(...confirmActions);
         if (mode === 'inline_buttons') {
           anyNative = true;
@@ -301,6 +315,7 @@ export function projectSemanticCard(
     summary: summary || null,
     tone: card.tone || 'neutral',
     blocks: [
+      ...(card.blocks ?? []),
       {
         kind: 'text',
         text: text || title || card.id,

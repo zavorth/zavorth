@@ -64,8 +64,13 @@ function map(initialValue = {}) {
   };
 }
 
+function readonlyType(store) {
+  return store;
+}
+
 module.exports = {
   atom,
   computed,
   map,
+  readonlyType,
 };

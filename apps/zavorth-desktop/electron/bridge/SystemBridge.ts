@@ -1,4 +1,14 @@
-import { ipcMain, BrowserWindow, dialog, shell, app, Notification } from 'electron';
+import {
+  ipcMain,
+  BrowserWindow,
+  dialog,
+  shell,
+  app,
+  Notification,
+  desktopCapturer,
+  systemPreferences,
+  globalShortcut,
+} from 'electron';
 import { exec, execFile } from 'child_process';
 import crypto from 'node:crypto';
 import fs from 'fs';
@@ -73,8 +83,46 @@ import {
   type HarnessProviderSummary,
   type HarnessProviderSavePayload,
   type HarnessProviderTestResult,
+  type ComputerUseHostStatus,
+  type TerminalBackendHostInfo,
+  type TerminalBackendsHostResponse,
+  type PoolLimitsConfig,
+  type ProfileBackendPoolStatus,
+  type ScreenshotHostStatus,
+  type ScreenCaptureResult,
+  type QuickEntryHostStatus,
+  type UninstallHostSummary,
+  type ManagedUpdateHostStatus,
+  type PluginRepoProbeResult,
+  type ExecutionIsolationMode,
+  type HostRuntimePreferences,
 } from './IpcContracts.js';
-import { getGatewayClient, getGatewayConnectionMetadata } from './gateway/GatewayIpcBridge.js';
+import { registerTerminalPtyBridge } from './TerminalPtyBridge.js';
+import {
+  POOL_LIMITS_DEFAULTS,
+  clampPoolLimits,
+  createBackendPoolManager,
+  readPoolKeepaliveFreshMsFromEnv,
+  stopManagedPoolProcess,
+  waitForManagedPoolProcessExit,
+  type BackendPoolManager,
+  type ManagedPoolProcess,
+} from './BackendPoolManager.js';
+import { registerSystemFileBridge } from './SystemFileBridge.js';
+import { registerMcpOAuthCallbackHandlers } from './McpOAuthCallbackBridge.js';
+import { registerProviderRadarHandlers } from './ProviderRadarBridge.js';
+import { registerSystemNotificationBridge } from './SystemNotificationBridge.js';
+import {
+  applyQuickEntryShortcutUpdate,
+  getQuickEntryShortcutStatus,
+  type QuickEntryShortcutPort,
+} from './QuickEntryShortcut.js';
+import {
+  initializeGatewayIpcBridge,
+  getActiveGatewayConnection,
+  getGatewayClient,
+  getGatewayConnectionMetadata,
+} from './gateway/GatewayIpcBridge.js';
 import { resolveGatewayConnectionProfile, gatewayHttpBaseUrl } from './gateway/ConnectionProfile.js';
 import { usesWindowControlsOverlay } from './WindowChrome.js';
 
@@ -153,6 +201,7 @@ export interface NodePtyModule {
 }
 
 export interface SystemBridgeOptions {
+  readonly onActivateQuickEntry?: () => void;
   readonly loadPty?: () => NodePtyModule | null;
   readonly probePort?: (port: number, timeoutMs: number) => Promise<boolean>;
   readonly gitBin?: string;
@@ -259,6 +308,175 @@ const ARCHITECTURE_NAMES: Readonly<Record<string, SystemArchitecture>> = {
   ia32: '32-bit',
   arm: '32-bit',
 };
+
+interface DesktopHostPreferences {
+  terminalBackend: string;
+  poolLimits: PoolLimitsConfig;
+  screenshotsEnabled: boolean;
+  quickEntryEnabled: boolean;
+  quickEntryShortcut: string;
+  repoScanEnabled: boolean;
+  fileReadMaxChars: number;
+  allowPrivateUrls: boolean;
+  useRealProfile: boolean;
+  isolationMode: ExecutionIsolationMode;
+  persistentShell: boolean;
+  redactSecrets: boolean;
+}
+
+const HOST_PREFS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-host-prefs.json');
+
+const VALID_ISOLATION_MODES: ReadonlySet<ExecutionIsolationMode> = new Set([
+  'direct',
+  'temp-worktree',
+  'docker',
+  'wsl',
+]);
+
+const DEFAULT_HOST_PREFS: DesktopHostPreferences = {
+  terminalBackend: process.platform === 'win32' ? 'powershell' : 'bash',
+  poolLimits: POOL_LIMITS_DEFAULTS,
+  screenshotsEnabled: true,
+  quickEntryEnabled: true,
+  quickEntryShortcut: 'CommandOrControl+Shift+Space',
+  repoScanEnabled: true,
+  fileReadMaxChars: 120_000,
+  allowPrivateUrls: true,
+  useRealProfile: false,
+  isolationMode: 'direct',
+  persistentShell: true,
+  redactSecrets: true,
+};
+
+function loadHostPreferences(): DesktopHostPreferences {
+  ensureConfigDir();
+  try {
+    if (fs.existsSync(HOST_PREFS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(HOST_PREFS_FILE, 'utf-8')) as Partial<DesktopHostPreferences>;
+      return {
+        terminalBackend:
+          typeof parsed.terminalBackend === 'string' && parsed.terminalBackend.trim().length > 0
+            ? parsed.terminalBackend.trim()
+            : DEFAULT_HOST_PREFS.terminalBackend,
+        poolLimits: clampPoolLimits(parsed.poolLimits ?? {}, POOL_LIMITS_DEFAULTS),
+        screenshotsEnabled:
+          typeof parsed.screenshotsEnabled === 'boolean'
+            ? parsed.screenshotsEnabled
+            : DEFAULT_HOST_PREFS.screenshotsEnabled,
+        quickEntryEnabled:
+          typeof parsed.quickEntryEnabled === 'boolean'
+            ? parsed.quickEntryEnabled
+            : DEFAULT_HOST_PREFS.quickEntryEnabled,
+        quickEntryShortcut:
+          typeof parsed.quickEntryShortcut === 'string' && parsed.quickEntryShortcut.trim().length > 0
+            ? parsed.quickEntryShortcut.trim()
+            : DEFAULT_HOST_PREFS.quickEntryShortcut,
+        repoScanEnabled:
+          typeof parsed.repoScanEnabled === 'boolean'
+            ? parsed.repoScanEnabled
+            : DEFAULT_HOST_PREFS.repoScanEnabled,
+        fileReadMaxChars:
+          typeof parsed.fileReadMaxChars === 'number' && parsed.fileReadMaxChars >= 1_000
+            ? Math.min(2_000_000, Math.floor(parsed.fileReadMaxChars))
+            : DEFAULT_HOST_PREFS.fileReadMaxChars,
+        allowPrivateUrls:
+          typeof parsed.allowPrivateUrls === 'boolean'
+            ? parsed.allowPrivateUrls
+            : DEFAULT_HOST_PREFS.allowPrivateUrls,
+        useRealProfile:
+          typeof parsed.useRealProfile === 'boolean'
+            ? parsed.useRealProfile
+            : DEFAULT_HOST_PREFS.useRealProfile,
+        isolationMode:
+          typeof parsed.isolationMode === 'string' && VALID_ISOLATION_MODES.has(parsed.isolationMode as ExecutionIsolationMode)
+            ? (parsed.isolationMode as ExecutionIsolationMode)
+            : DEFAULT_HOST_PREFS.isolationMode,
+        persistentShell:
+          typeof parsed.persistentShell === 'boolean'
+            ? parsed.persistentShell
+            : DEFAULT_HOST_PREFS.persistentShell,
+        redactSecrets:
+          typeof parsed.redactSecrets === 'boolean'
+            ? parsed.redactSecrets
+            : DEFAULT_HOST_PREFS.redactSecrets,
+      };
+    }
+  } catch (err) {
+    console.error('Failed to read host preferences:', err);
+  }
+  return { ...DEFAULT_HOST_PREFS };
+}
+
+function saveHostPreferences(prefs: DesktopHostPreferences): void {
+  ensureConfigDir();
+  fs.writeFileSync(HOST_PREFS_FILE, JSON.stringify(prefs, null, 2), 'utf-8');
+}
+
+function probeExecutable(commandName: string): Promise<string | undefined> {
+  const finder = process.platform === 'win32' ? 'where.exe' : 'which';
+  return new Promise((resolve) => {
+    execFile(finder, [commandName], { timeout: 2500 }, (error, stdout) => {
+      if (error || !stdout) {
+        resolve(undefined);
+        return;
+      }
+      const firstLine = stdout
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .find((line) => line.length > 0);
+      resolve(firstLine);
+    });
+  });
+}
+
+async function detectTerminalBackends(activeName: string): Promise<TerminalBackendsHostResponse> {
+  const candidates: ReadonlyArray<{ name: string; label: string; description: string; bins: readonly string[] }> =
+    process.platform === 'win32'
+      ? [
+          { name: 'pwsh', label: 'PowerShell 7', description: 'pwsh.exe', bins: ['pwsh.exe', 'pwsh'] },
+          { name: 'powershell', label: 'Windows PowerShell', description: 'powershell.exe', bins: ['powershell.exe'] },
+          { name: 'cmd', label: 'Command Prompt', description: 'cmd.exe', bins: ['cmd.exe'] },
+          { name: 'wsl', label: 'WSL', description: 'wsl.exe', bins: ['wsl.exe'] },
+          { name: 'bash', label: 'Git Bash', description: 'bash.exe', bins: ['bash.exe', 'bash'] },
+        ]
+      : [
+          { name: 'zsh', label: 'Zsh', description: 'zsh', bins: ['zsh'] },
+          { name: 'bash', label: 'Bash', description: 'bash', bins: ['bash'] },
+          { name: 'sh', label: 'POSIX Shell', description: 'sh', bins: ['sh'] },
+          { name: 'tmux', label: 'tmux', description: 'tmux', bins: ['tmux'] },
+        ];
+
+  const resolved = await Promise.all(
+    candidates.map(async (item) => {
+      let executable: string | undefined;
+      for (const bin of item.bins) {
+        executable = await probeExecutable(bin);
+        if (executable) break;
+      }
+      const status: TerminalBackendHostInfo['status'] = executable ? 'ready' : 'unavailable';
+      return {
+        name: item.name,
+        label: item.label,
+        description: item.description,
+        status,
+        active: item.name === activeName,
+        ...(executable ? { executable } : {}),
+      } satisfies TerminalBackendHostInfo;
+    }),
+  );
+
+  const selected = resolved.find((b) => b.name === activeName && b.status === 'ready')
+    ?? resolved.find((b) => b.status === 'ready')
+    ?? resolved[0];
+  const normalized = resolved.map((b) => ({
+    ...b,
+    active: b.name === selected.name,
+  }));
+  return {
+    active: selected.name,
+    backends: normalized,
+  };
+}
 
 function normalizePathCase(targetPath: string): string {
   return process.platform === 'win32' ? targetPath.toLowerCase() : targetPath;
@@ -2179,27 +2397,50 @@ export function registerSystemBridge(
     }
   };
 
-  const handleGetGatewayStatus = (): GatewayStatusPayload => {
+  const handleGetGatewayStatus = async (): Promise<GatewayStatusPayload> => {
     const client = getGatewayClient();
+    const profile = getActiveGatewayConnection();
     const metadata = getGatewayConnectionMetadata();
-    if (!client) {
+    if (!client || !profile) {
       return {
         connected: false,
         url: '',
         activePort: 0,
         mode: 'disconnected',
         deviceId: metadata?.deviceId ?? null,
+        profileName: profile?.id ?? 'default',
       };
     }
-    const profile = resolveGatewayConnectionProfile();
+
     const connected = client.state === 'connected';
-    const portMatch = profile.url.match(/:(\d+)/);
+    let activePort = 0;
+    try {
+      activePort = Number(new URL(profile.url).port) || 0;
+    } catch (error: unknown) {
+      console.warn('[SystemBridge] Active gateway URL has no valid port:', error);
+    }
+    let serverVersion: string | undefined;
+    if (connected) {
+      try {
+        const ready = await Promise.race([
+          client.waitUntilReady(),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 150)),
+        ]);
+        if (typeof ready?.capabilities?.protocolVersion === 'string' && ready.capabilities.protocolVersion) {
+          serverVersion = ready.capabilities.protocolVersion;
+        }
+      } catch (error: unknown) {
+        console.warn('[SystemBridge] Gateway readiness details were unavailable:', error);
+      }
+    }
     return {
       connected,
       url: connected ? profile.url : '',
-      activePort: portMatch ? Number(portMatch[1]) : 0,
+      activePort,
       mode: connected ? 'live-gateway' : 'disconnected',
       deviceId: metadata?.deviceId ?? null,
+      profileName: profile.id,
+      ...(serverVersion ? { serverVersion } : {}),
     };
   };
 
@@ -2235,11 +2476,12 @@ export function registerSystemBridge(
   };
 
   async function cronBaseUrl(): Promise<string> {
-    return gatewayHttpBaseUrl(resolveGatewayConnectionProfile());
+    const profile = getActiveGatewayConnection() ?? resolveGatewayConnectionProfile();
+    return gatewayHttpBaseUrl(profile);
   }
 
   async function gatewayFetch<T>(endpointPath: string, init?: RequestInit): Promise<T> {
-    const profile = resolveGatewayConnectionProfile();
+    const profile = getActiveGatewayConnection() ?? resolveGatewayConnectionProfile();
     const base = gatewayHttpBaseUrl(profile);
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (profile.token) {
@@ -2500,7 +2742,7 @@ export function registerSystemBridge(
           /\/+$/,
           '',
         );
-        const profile = resolveGatewayConnectionProfile();
+        const profile = getActiveGatewayConnection() ?? resolveGatewayConnectionProfile();
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (profile.token) headers['Authorization'] = `Bearer ${profile.token}`;
         await fetch(
@@ -2657,6 +2899,461 @@ export function registerSystemBridge(
   const handleCronBudget = async (): Promise<CronBudgetOverview> =>
     cronFetch<CronBudgetOverview>('/api/cron/budget');
 
+  const probeScreenCaptureSources = async (): Promise<{ available: boolean; count: number }> => {
+    if (!desktopCapturer || typeof desktopCapturer.getSources !== 'function') {
+      return { available: false, count: 0 };
+    }
+    try {
+      const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } });
+      return { available: Array.isArray(sources) && sources.length > 0, count: sources.length };
+    } catch {
+      return { available: false, count: 0 };
+    }
+  };
+
+  const handleComputerUseStatus = async (): Promise<ComputerUseHostStatus> => {
+    const platform = process.platform;
+    const platformSupported = platform === 'darwin' || platform === 'win32' || platform === 'linux';
+    const capture = await probeScreenCaptureSources();
+
+    if (platform === 'darwin' && systemPreferences) {
+      const accessibilityOk =
+        typeof systemPreferences.isTrustedAccessibilityClient === 'function'
+          ? systemPreferences.isTrustedAccessibilityClient(false)
+          : false;
+      const mediaStatus =
+        typeof systemPreferences.getMediaAccessStatus === 'function'
+          ? systemPreferences.getMediaAccessStatus('screen')
+          : 'unknown';
+      const screenAccessStatus: ComputerUseHostStatus['screenAccessStatus'] =
+        mediaStatus === 'granted' || mediaStatus === 'denied' || mediaStatus === 'restricted'
+          ? mediaStatus
+          : 'unknown';
+      return {
+        platform: PLATFORM_NAMES[platform] ?? 'Other',
+        platformSupported,
+        screenCaptureAvailable: capture.available,
+        accessibilityStatus: accessibilityOk ? 'granted' : 'denied',
+        screenAccessStatus,
+        ready: accessibilityOk && screenAccessStatus === 'granted' && capture.available,
+      };
+    }
+
+    return {
+      platform: PLATFORM_NAMES[platform] ?? 'Other',
+      platformSupported,
+      screenCaptureAvailable: capture.available,
+      accessibilityStatus: 'not-required',
+      screenAccessStatus: capture.available ? 'granted' : 'denied',
+      ready: platformSupported && capture.available,
+    };
+  };
+
+  const handleComputerUseGrant = async (): Promise<ComputerUseHostStatus> => {
+    if (process.platform === 'darwin' && systemPreferences) {
+      if (typeof systemPreferences.isTrustedAccessibilityClient === 'function') {
+        systemPreferences.isTrustedAccessibilityClient(true);
+      }
+      await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture').catch((error: unknown) => {
+        console.warn('[SystemBridge] Failed to open macOS screen-capture settings:', error);
+      });
+    } else if (process.platform === 'win32') {
+      const current = await handleComputerUseStatus();
+      if (!current.ready) {
+        await shell.openExternal('ms-settings:privacy').catch((error: unknown) => {
+        console.warn('[SystemBridge] Failed to open Windows privacy settings:', error);
+      });
+      }
+    }
+    return handleComputerUseStatus();
+  };
+
+  const handleListTerminalBackends = async (): Promise<TerminalBackendsHostResponse> => {
+    const prefs = loadHostPreferences();
+    const detected = await detectTerminalBackends(prefs.terminalBackend);
+    if (detected.active !== prefs.terminalBackend) {
+      saveHostPreferences({ ...prefs, terminalBackend: detected.active });
+    }
+    return detected;
+  };
+
+  const handleSelectTerminalBackend = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { backend?: string },
+  ): Promise<TerminalBackendsHostResponse> => {
+    const requested = typeof payload?.backend === 'string' ? payload.backend.trim() : '';
+    const prefs = loadHostPreferences();
+    const detected = await detectTerminalBackends(requested || prefs.terminalBackend);
+    saveHostPreferences({ ...prefs, terminalBackend: detected.active });
+    return detected;
+  };
+
+  const toHostRuntimePreferences = (prefs: DesktopHostPreferences): HostRuntimePreferences => ({
+    repoScanEnabled: prefs.repoScanEnabled,
+    fileReadMaxChars: prefs.fileReadMaxChars,
+    allowPrivateUrls: prefs.allowPrivateUrls,
+    useRealProfile: prefs.useRealProfile,
+    isolationMode: prefs.isolationMode,
+    persistentShell: prefs.persistentShell,
+    redactSecrets: prefs.redactSecrets,
+  });
+
+  const handleHostPrefsGet = async (): Promise<HostRuntimePreferences> => {
+    return toHostRuntimePreferences(loadHostPreferences());
+  };
+
+  const handleHostPrefsSet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    patch: Partial<HostRuntimePreferences>,
+  ): Promise<HostRuntimePreferences> => {
+    const prefs = loadHostPreferences();
+    const nextIsolation =
+      typeof patch?.isolationMode === 'string' && VALID_ISOLATION_MODES.has(patch.isolationMode as ExecutionIsolationMode)
+        ? (patch.isolationMode as ExecutionIsolationMode)
+        : prefs.isolationMode;
+
+    if (nextIsolation === 'docker') {
+      const dockerBin = await probeExecutable(process.platform === 'win32' ? 'docker.exe' : 'docker');
+      if (!dockerBin) {
+        throw new Error('isolation.docker_unavailable');
+      }
+    } else if (nextIsolation === 'wsl') {
+      const wslBin = await probeExecutable(process.platform === 'win32' ? 'wsl.exe' : 'wsl');
+      if (!wslBin) {
+        throw new Error('isolation.wsl_unavailable');
+      }
+    }
+
+    const nextPrefs: DesktopHostPreferences = {
+      ...prefs,
+      repoScanEnabled: typeof patch?.repoScanEnabled === 'boolean' ? patch.repoScanEnabled : prefs.repoScanEnabled,
+      fileReadMaxChars:
+        typeof patch?.fileReadMaxChars === 'number' && Number.isFinite(patch.fileReadMaxChars)
+          ? Math.max(1_000, Math.min(2_000_000, Math.floor(patch.fileReadMaxChars)))
+          : prefs.fileReadMaxChars,
+      allowPrivateUrls: typeof patch?.allowPrivateUrls === 'boolean' ? patch.allowPrivateUrls : prefs.allowPrivateUrls,
+      useRealProfile: typeof patch?.useRealProfile === 'boolean' ? patch.useRealProfile : prefs.useRealProfile,
+      isolationMode: nextIsolation,
+      persistentShell: typeof patch?.persistentShell === 'boolean' ? patch.persistentShell : prefs.persistentShell,
+      redactSecrets: typeof patch?.redactSecrets === 'boolean' ? patch.redactSecrets : prefs.redactSecrets,
+    };
+    saveHostPreferences(nextPrefs);
+    return toHostRuntimePreferences(nextPrefs);
+  };
+
+  const backendPool: BackendPoolManager<ManagedPoolProcess> = createBackendPoolManager<ManagedPoolProcess>({
+    initialLimits: loadHostPreferences().poolLimits,
+    keepaliveFreshMs: readPoolKeepaliveFreshMsFromEnv(process.env),
+    stopChild: stopManagedPoolProcess,
+    waitForExit: waitForManagedPoolProcessExit,
+    onLimitsPersist: (limits) => {
+      const prefs = loadHostPreferences();
+      saveHostPreferences({ ...prefs, poolLimits: limits });
+    },
+    onLog: (msg) => {
+      console.info(`[BackendPoolManager] ${msg}`);
+    },
+  });
+
+  const ptyBridge = registerTerminalPtyBridge({
+    mainWindow,
+    workspaceRoot,
+    backendPool,
+    getPoolLimits: () => loadHostPreferences().poolLimits,
+    getExecutionPreferences: () => {
+      const prefs = loadHostPreferences();
+      return {
+        terminalBackend: prefs.terminalBackend,
+        isolationMode: prefs.isolationMode,
+        persistentShell: prefs.persistentShell,
+      };
+    },
+    resolveBackend: async (preferred: string) => {
+      const report = await detectTerminalBackends(preferred);
+      return report.backends.find((b) => b.active) ?? report.backends[0];
+    },
+    probeExecutable,
+  });
+  // Keep the official PTY lifecycle handlers authoritative while retaining
+  // TerminalPtyBridge's terminal pool-status channel and shared backend pool.
+  for (const channel of [
+    IPC_CHANNELS.TERMINAL_START,
+    IPC_CHANNELS.TERMINAL_WRITE,
+    IPC_CHANNELS.TERMINAL_RESIZE,
+    IPC_CHANNELS.TERMINAL_CLOSE,
+  ]) {
+    ipcMain.removeHandler(channel);
+  }
+
+  const handlePoolLimitsGet = async (): Promise<PoolLimitsConfig> => {
+    const prefs = loadHostPreferences();
+    return prefs.poolLimits;
+  };
+
+  const handlePoolStatus = (): ProfileBackendPoolStatus => {
+    return backendPool.getStatus();
+  };
+
+  const handlePoolLimitsSet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: Partial<PoolLimitsConfig>,
+  ): Promise<PoolLimitsConfig> => {
+    const prefs = loadHostPreferences();
+    const nextLimits: PoolLimitsConfig = clampPoolLimits(payload ?? {}, prefs.poolLimits);
+    saveHostPreferences({ ...prefs, poolLimits: nextLimits });
+    backendPool.setLimits(nextLimits);
+    ptyBridge.updatePoolLimits(nextLimits);
+    await backendPool.evictLru();
+    const client = getGatewayClient();
+    if (client) {
+      await Promise.all([
+        client.setRuntimeConfig({ key: 'poolMaxBackends', value: String(nextLimits.maxBackends) }),
+        client.setRuntimeConfig({ key: 'poolIdleMs', value: String(nextLimits.idleMs) }),
+      ]).catch((err: unknown) => {
+        console.warn('Gateway did not accept pool limits override, persisted locally:', err);
+      });
+    }
+    return nextLimits;
+  };
+
+  const handleScreenshotStatus = async (): Promise<ScreenshotHostStatus> => {
+    const prefs = loadHostPreferences();
+    const capture = await probeScreenCaptureSources();
+    const state: ScreenshotHostStatus['state'] =
+      process.platform === 'darwin' &&
+      systemPreferences &&
+      typeof systemPreferences.getMediaAccessStatus === 'function' &&
+      systemPreferences.getMediaAccessStatus('screen') !== 'granted'
+        ? 'screen-permission'
+        : capture.available
+          ? 'ready'
+          : 'unavailable';
+    return {
+      enabled: prefs.screenshotsEnabled && state === 'ready',
+      state,
+      sourcesCount: capture.count,
+    };
+  };
+
+  const handleScreenshotSet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { enabled?: boolean },
+  ): Promise<ScreenshotHostStatus> => {
+    const prefs = loadHostPreferences();
+    saveHostPreferences({
+      ...prefs,
+      screenshotsEnabled: Boolean(payload?.enabled),
+    });
+    return handleScreenshotStatus();
+  };
+
+  const quickEntryRegistrationCandidates = new Set<string>();
+  const isQuickEntryRegistered = (shortcut: string): boolean => {
+    quickEntryRegistrationCandidates.add(shortcut);
+    const registered = globalShortcut.isRegistered(shortcut);
+    if (!registered) quickEntryRegistrationCandidates.delete(shortcut);
+    return registered;
+  };
+  const quickEntryPort: QuickEntryShortcutPort | null =
+    globalShortcut
+    && typeof globalShortcut.register === 'function'
+    && typeof globalShortcut.unregister === 'function'
+    && typeof globalShortcut.isRegistered === 'function'
+      ? {
+          register: (shortcut, onActivate) => globalShortcut.register(shortcut, onActivate),
+          unregister: (shortcut) => globalShortcut.unregister(shortcut),
+          isRegistered: isQuickEntryRegistered,
+        }
+      : null;
+  const activateQuickEntry = () => {
+    if (options?.onActivateQuickEntry) {
+      options.onActivateQuickEntry();
+      return;
+    }
+    if (mainWindow.isDestroyed()) return;
+    if (!mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_ACTIVATED);
+    }
+  };
+  const handleQuickEntryStatus = async (): Promise<QuickEntryHostStatus> => {
+    const prefs = loadHostPreferences();
+    return getQuickEntryShortcutStatus({
+      enabled: prefs.quickEntryEnabled,
+      shortcut: prefs.quickEntryShortcut,
+    }, quickEntryPort);
+  };
+  const handleQuickEntrySet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { enabled?: boolean; shortcut?: string },
+  ): Promise<QuickEntryHostStatus> => {
+    const prefs = loadHostPreferences();
+    return applyQuickEntryShortcutUpdate({
+      current: { enabled: prefs.quickEntryEnabled, shortcut: prefs.quickEntryShortcut },
+      update: payload,
+      port: quickEntryPort,
+      onActivate: activateQuickEntry,
+      persist: (next) => saveHostPreferences({
+        ...prefs,
+        quickEntryEnabled: next.enabled,
+        quickEntryShortcut: next.shortcut,
+      }),
+    });
+  };
+
+  const handleUninstallSummary = async (): Promise<UninstallHostSummary> => {
+    const cliPath = await probeExecutable('zavorth');
+    const agentInstalled = Boolean(cliPath) || fs.existsSync(ZAVORTH_CONFIG_DIR);
+    return {
+      available: true,
+      agentInstalled,
+    };
+  };
+
+  const handleUpdatesStatus = async (): Promise<ManagedUpdateHostStatus> => {
+    return {
+      supported: Boolean(app?.isPackaged),
+      currentVersion: app?.getVersion?.() ?? '0.0.0',
+      channel: process.env.ZAVORTH_UPDATE_CHANNEL?.trim() || 'stable',
+    };
+  };
+
+  const handleProbePluginRepo = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { identifier?: string },
+  ): Promise<PluginRepoProbeResult> => {
+    const identifier = typeof payload?.identifier === 'string' ? payload.identifier.trim() : '';
+    if (!identifier) {
+      return {
+        ok: false,
+        identifier: '',
+        hasAgentManifest: false,
+        hasDesktopEntry: false,
+        errorCode: 'marketplace.invalid_identifier',
+      };
+    }
+
+    if (fs.existsSync(identifier)) {
+      const hasAgentManifest =
+        fs.existsSync(path.join(identifier, 'zavorth.plugin.json')) ||
+        fs.existsSync(path.join(identifier, 'manifest.json'));
+      const hasDesktopEntry =
+        fs.existsSync(path.join(identifier, 'package.json')) ||
+        fs.existsSync(path.join(identifier, 'index.js')) ||
+        fs.existsSync(path.join(identifier, 'index.ts'));
+      return {
+        ok: hasAgentManifest || hasDesktopEntry,
+        identifier,
+        hasAgentManifest,
+        hasDesktopEntry,
+        ...(hasAgentManifest || hasDesktopEntry ? {} : { errorCode: 'marketplace.manifest_missing' }),
+      };
+    }
+
+    const cleanRepo = identifier.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+    if (!/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(cleanRepo)) {
+      return {
+        ok: false,
+        identifier,
+        hasAgentManifest: false,
+        hasDesktopEntry: false,
+        errorCode: 'marketplace.invalid_identifier',
+      };
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    if (typeof (timer as { unref?: () => void }).unref === 'function') {
+      timer.unref();
+    }
+    try {
+      const response = await fetch(`https://api.github.com/repos/${cleanRepo}/contents`, {
+        signal: controller.signal,
+        headers: { Accept: 'application/vnd.github.v3+json', 'User-Agent': 'zavorth-desktop' },
+      });
+      if (!response.ok) {
+        return {
+          ok: false,
+          identifier: cleanRepo,
+          hasAgentManifest: false,
+          hasDesktopEntry: false,
+          errorCode: response.status === 404 ? 'marketplace.repo_not_found' : 'marketplace.probe_failed',
+        };
+      }
+      const entries = (await response.json()) as Array<{ name?: string }>;
+      const names = new Set(entries.map((entry) => entry.name ?? ''));
+      const hasAgentManifest = names.has('zavorth.plugin.json') || names.has('manifest.json');
+      const hasDesktopEntry = names.has('package.json') || names.has('index.js') || names.has('src');
+      return {
+        ok: hasAgentManifest || hasDesktopEntry,
+        identifier: cleanRepo,
+        hasAgentManifest,
+        hasDesktopEntry,
+        ...(hasAgentManifest || hasDesktopEntry ? {} : { errorCode: 'marketplace.manifest_missing' }),
+      };
+    } catch {
+      return {
+        ok: false,
+        identifier: cleanRepo,
+        hasAgentManifest: false,
+        hasDesktopEntry: false,
+        errorCode: 'marketplace.probe_failed',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const handleCaptureScreen = async (): Promise<ScreenCaptureResult> => {
+    const prefs = loadHostPreferences();
+    if (prefs.screenshotsEnabled === false) {
+      return { ok: false, errorCode: 'capture.disabled' };
+    }
+    try {
+      const sources = await desktopCapturer.getSources({
+        types: ['screen'],
+        thumbnailSize: { width: 1280, height: 720 },
+      });
+      const primary = sources[0];
+      if (!primary || primary.thumbnail.isEmpty()) {
+        return { ok: false, errorCode: 'capture.no_source' };
+      }
+      const pngBuffer = primary.thumbnail.toPNG();
+      return {
+        ok: true,
+        thumbnailDataUrl: primary.thumbnail.toDataURL(),
+        byteSize: pngBuffer.byteLength,
+      };
+    } catch {
+      return { ok: false, errorCode: 'capture.failed' };
+    }
+  };
+
+  const initialQuickEntryPrefs = loadHostPreferences();
+  const initialQuickEntryStatus = applyQuickEntryShortcutUpdate({
+    current: {
+      enabled: initialQuickEntryPrefs.quickEntryEnabled,
+      shortcut: initialQuickEntryPrefs.quickEntryShortcut,
+    },
+    update: {},
+    port: quickEntryPort,
+    onActivate: activateQuickEntry,
+    persist: (next) => saveHostPreferences({
+      ...initialQuickEntryPrefs,
+      quickEntryEnabled: next.enabled,
+      quickEntryShortcut: next.shortcut,
+    }),
+  });
+  if (initialQuickEntryStatus.errorCode) {
+    console.warn('Failed to restore quick-entry global shortcut:', initialQuickEntryStatus.errorCode);
+  }
+
+  // Keep the official PTY lifecycle handlers authoritative while retaining
+  // TerminalPtyBridge's terminal pool-status channel and shared backend pool.
+  ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_START);
+  ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_WRITE);
+  ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_RESIZE);
+  ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_CLOSE);
+
   registerHandler(IPC_CHANNELS.SYSTEM_GET_INFO, handleGetInfo);
   registerHandler(IPC_CHANNELS.WINDOW_SET_TITLE_BAR_OVERLAY, handleSetTitleBarOverlay);
   registerHandler(IPC_CHANNELS.WINDOW_SET_MATERIAL, handleSetWindowMaterial);
@@ -2714,8 +3411,48 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.PROVIDERS_SAVE, handleProvidersSave);
   registerHandler(IPC_CHANNELS.PROVIDERS_DELETE, handleProvidersDelete);
   registerHandler(IPC_CHANNELS.PROVIDERS_TEST, handleProvidersTest);
+  registerHandler(IPC_CHANNELS.SYSTEM_COMPUTER_USE_STATUS, handleComputerUseStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_COMPUTER_USE_GRANT, handleComputerUseGrant);
+  registerHandler(IPC_CHANNELS.TERMINAL_LIST_BACKENDS, handleListTerminalBackends);
+  registerHandler(IPC_CHANNELS.TERMINAL_SELECT_BACKEND, handleSelectTerminalBackend);
+  registerHandler(IPC_CHANNELS.SYSTEM_POOL_LIMITS_GET, handlePoolLimitsGet);
+  registerHandler(IPC_CHANNELS.SYSTEM_POOL_LIMITS_SET, handlePoolLimitsSet);
+  registerHandler(IPC_CHANNELS.SYSTEM_POOL_STATUS, handlePoolStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_SCREENSHOT_STATUS, handleScreenshotStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_SCREENSHOT_SET, handleScreenshotSet);
+  registerHandler(IPC_CHANNELS.SYSTEM_CAPTURE_SCREEN, handleCaptureScreen);
+  registerHandler(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_STATUS, handleQuickEntryStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_SET, handleQuickEntrySet);
+  registerHandler(IPC_CHANNELS.SYSTEM_UNINSTALL_SUMMARY, handleUninstallSummary);
+  registerHandler(IPC_CHANNELS.SYSTEM_UPDATES_STATUS, handleUpdatesStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_HOST_PREFS_GET, handleHostPrefsGet);
+  registerHandler(IPC_CHANNELS.SYSTEM_HOST_PREFS_SET, handleHostPrefsSet);
+  registerHandler(IPC_CHANNELS.MARKETPLACE_PROBE_PLUGIN, handleProbePluginRepo);
+
+  const cleanupGatewayIpc = initializeGatewayIpcBridge(mainWindow, { backendPool });
+  const cleanupSystemFileBridge = registerSystemFileBridge(mainWindow, {
+    isPrivateUrlsAllowed: () => loadHostPreferences().allowPrivateUrls,
+  });
+  const cleanupSystemNotificationBridge = registerSystemNotificationBridge(mainWindow);
+  const cleanupMcpOAuthCallbackHandlers = registerMcpOAuthCallbackHandlers();
+  const cleanupProviderRadarHandlers = registerProviderRadarHandlers({
+    allowPrivateUrls: () => loadHostPreferences().allowPrivateUrls,
+  });
 
   return () => {
+    cleanupGatewayIpc();
+    cleanupSystemFileBridge();
+    cleanupSystemNotificationBridge();
+    cleanupMcpOAuthCallbackHandlers();
+    cleanupProviderRadarHandlers();
+    ptyBridge.cleanup();
+    void backendPool.dispose();
+    const quickEntryPrefs = loadHostPreferences();
+    const cleanupCandidates = new Set(quickEntryRegistrationCandidates);
+    cleanupCandidates.add(quickEntryPrefs.quickEntryShortcut);
+    for (const shortcut of cleanupCandidates) {
+      if (quickEntryPort?.isRegistered(shortcut)) quickEntryPort.unregister(shortcut);
+    }
     windowActiveTasksMap.delete(mainWindow);
     for (const sessionId of [...terminalSessions.keys()]) {
       disposeTerminalSession(sessionId);

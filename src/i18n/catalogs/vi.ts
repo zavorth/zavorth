@@ -72,7 +72,8 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
     "settings": "Cài đặt",
     "workboard": "Ma trận Kanban",
     "automations": "Tự động hóa",
-    "analytics": "Phân tích"
+    "analytics": "Phân tích",
+    "title": "Zavorth cho Máy tính"
   },
   "chat": {
     "placeholder": "Hỏi Zavorth bất cứ điều gì hoặc giao một nhiệm vụ lập trình...",
@@ -366,7 +367,8 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Phê duyệt vĩnh viễn"
         },
         "reject": "✗ Từ chối"
-      }
+      },
+      "queueTitle": "Phê duyệt đang chờ ({count})"
     },
     "selfmod": {
       "apply": {

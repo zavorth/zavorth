@@ -11,6 +11,7 @@ export const WHATSAPP_SURFACE: ChannelPluginSurfaceDeclaration = {
   preset: 'chat-basic',
   renderTarget: 'whatsapp',
   nativeMode: 'structured_text_fallback',
+  fallbackOrder: ['text', 'slash_commands'],
   affordances: { qr_login: true, attachment: true },
   limits: { maxTextLength: 3500 },
   metadata: {

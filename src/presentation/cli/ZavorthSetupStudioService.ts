@@ -3,9 +3,9 @@ import path from 'path';
 import { ProviderIntegrationRegistry } from '../../domain/providers/catalog/ProviderIntegrationRegistry.js';
 import type { ProviderIntegrationRouteManifest } from '../../domain/providers/catalog/ProviderIntegrationManifest.js';
 import { logger } from '../../logger.js';
-import { getModelForProvider } from '../../shared/config/index.js';
+import { findModelForProvider } from '../../shared/config/index.js';
 import { envString } from '@zavorth/config/runtimeEnv';
-import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';export type ZavorthSetupStudioProviderId = string;
+import { PROVIDER_IDS, PROVIDER_LABELS } from '../../domain/providers/catalog/ProviderIdentifiers.js';export type ZavorthSetupStudioProviderId = string;
 export type ZavorthSetupStudioSearchProvider =
   | 'skip'
   | 'local'
@@ -133,7 +133,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: PROVIDER_IDS.gemini,
     label: 'Google Gemini',
-    defaultModel: envString('GEMINI_MODEL') || getModelForProvider(PROVIDER_IDS.gemini),
+    defaultModel: resolveSetupStudioDefaultModel(PROVIDER_IDS.gemini, 'GEMINI_MODEL'),
     modelEnvKey: 'GEMINI_MODEL',
     secretEnvKeys: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
     needsSecret: true,
@@ -141,7 +141,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: PROVIDER_IDS.openai,
     label: 'OpenAI',
-    defaultModel: envString('OPENAI_MODEL') || getModelForProvider(PROVIDER_IDS.openai),
+    defaultModel: resolveSetupStudioDefaultModel(PROVIDER_IDS.openai, 'OPENAI_MODEL'),
     modelEnvKey: 'OPENAI_MODEL',
     secretEnvKeys: ['OPENAI_API_KEY'],
     needsSecret: true,
@@ -149,7 +149,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'openrouter',
     label: 'OpenRouter',
-    defaultModel: envString('OPENROUTER_MODEL') || getModelForProvider('openrouter'),
+    defaultModel: resolveSetupStudioDefaultModel('openrouter', 'OPENROUTER_MODEL'),
     modelEnvKey: 'OPENROUTER_MODEL',
     secretEnvKeys: ['OPENROUTER_API_KEY'],
     needsSecret: true,
@@ -157,7 +157,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'groq',
     label: 'Groq',
-    defaultModel: envString('GROQ_MODEL') || getModelForProvider('groq'),
+    defaultModel: resolveSetupStudioDefaultModel('groq', 'GROQ_MODEL'),
     modelEnvKey: 'GROQ_MODEL',
     secretEnvKeys: ['GROQ_API_KEY'],
     needsSecret: true,
@@ -165,15 +165,15 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'deepseek',
     label: 'DeepSeek',
-    defaultModel: envString('DEEPSEEK_MODEL') || getModelForProvider('deepseek'),
+    defaultModel: resolveSetupStudioDefaultModel('deepseek', 'DEEPSEEK_MODEL'),
     modelEnvKey: 'DEEPSEEK_MODEL',
     secretEnvKeys: ['DEEPSEEK_API_KEY'],
     needsSecret: true,
   },
   {
     id: PROVIDER_IDS.anthropic,
-    label: 'Anthropic',
-    defaultModel: envString('ANTHROPIC_MODEL') || getModelForProvider(PROVIDER_IDS.anthropic),
+    label: PROVIDER_LABELS.anthropic,
+    defaultModel: resolveSetupStudioDefaultModel(PROVIDER_IDS.anthropic, 'ANTHROPIC_MODEL'),
     modelEnvKey: 'ANTHROPIC_MODEL',
     secretEnvKeys: ['ANTHROPIC_API_KEY'],
     needsSecret: true,
@@ -189,7 +189,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'elevenlabs',
     label: 'ElevenLabs',
-    defaultModel: envString('ELEVENLABS_MODEL') || getModelForProvider('elevenlabs', 'voice'),
+    defaultModel: resolveSetupStudioDefaultModel('elevenlabs', 'ELEVENLABS_MODEL', 'voice'),
     modelEnvKey: 'ELEVENLABS_MODEL',
     secretEnvKeys: ['ELEVENLABS_API_KEY', 'XI_API_KEY'],
     needsSecret: true,
@@ -715,6 +715,18 @@ function searchSecretEnvKeyForProvider(provider: string): string | null {
     default:
       return null;
   }
+}
+
+function resolveSetupStudioDefaultModel(
+  providerId: string,
+  modelEnvKey: string,
+  modelType: 'default' | 'transcription' | 'voice' | 'vision' = 'default',
+): string {
+  const explicitModel = envString(modelEnvKey);
+  if (explicitModel) {
+    return explicitModel;
+  }
+  return findModelForProvider(providerId, modelType) || '';
 }
 
 function buildSetupStudioProviderOptions(): ZavorthSetupStudioProviderOption[] {

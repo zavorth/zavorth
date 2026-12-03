@@ -4,6 +4,10 @@ import path from 'path';
 import { createPatch } from 'diff';
 import { config } from '../../../shared/config/index.js';
 import { PolicyEngine } from '../../security/PolicyEngine.js';
+import {
+  getCanonicalSecurityPolicyProvider,
+  type SecurityPolicyEngineProvider,
+} from '../../security/CanonicalSecurityPolicyProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type RootKey = string;
@@ -44,16 +48,20 @@ type CompareResolution = {
 const MAX_SCAN_ENTRIES = 600;
 const MAX_COMPARE_BYTES = 1024 * 1024;
 
+export type FileInspectionServiceOptions = {
+  userHomeDir?: string;
+  workspaceDir?: string;
+  workspaceRootDir?: string;
+  extraRoots?: Array<{ key: RootKey; label: string; absolutePath: string }>;
+  policyEngine?: PolicyEngine;
+  policyProvider?: SecurityPolicyEngineProvider;
+};
+
 export class FileInspectionService {
   private readonly roots: SearchRoot[];
   private readonly policyEngine: PolicyEngine;
 
-  constructor(options?: {
-    userHomeDir?: string;
-    workspaceDir?: string;
-    workspaceRootDir?: string;
-    extraRoots?: Array<{ key: RootKey; label: string; absolutePath: string }>;
-  }) {
+  constructor(options?: FileInspectionServiceOptions) {
     const homeDir = options?.userHomeDir || process.env.USERPROFILE || os.homedir();
     const workspaceDir = options?.workspaceDir || config.defaultWorkspace;
     const workspaceRootDir = options?.workspaceRootDir || config.workspaceRoot || path.dirname(workspaceDir);
@@ -71,7 +79,13 @@ export class FileInspectionService {
         fs.existsSync(entry.absolutePath) &&
         all.findIndex((candidate) => candidate.key === entry.key) === index,
     );
-    this.policyEngine = new PolicyEngine();
+    this.policyEngine = options?.policyEngine
+      ?? options?.policyProvider?.getPolicyEngine()
+      ?? getCanonicalSecurityPolicyProvider().getPolicyEngine();
+  }
+
+  public getPolicyEngine(): PolicyEngine {
+    return this.policyEngine;
   }
 
   public shouldHandleNaturalQuery(text: string): boolean {

@@ -1,3 +1,4 @@
+import { useTranslator } from '@zavorth/ui';
 import React, { useState, useMemo } from 'react';
 import {
   IconRotateClockwise,
@@ -26,6 +27,7 @@ export const StudioDiffViewer: React.FC<StudioDiffViewerProps> = ({
   revision,
   onRollback,
 }) => {
+  const t = useTranslator();
   const [diffMode, setDiffMode] = useState<'unified' | 'split'>('unified');
 
   const diffLines = useMemo<readonly DiffLine[]>(() => {
@@ -93,7 +95,7 @@ export const StudioDiffViewer: React.FC<StudioDiffViewerProps> = ({
               }`}
             >
               <IconList size={11} />
-              <span>Unified</span>
+              <span>{t('studio.diff.unified')}</span>
             </button>
             <button
               type="button"

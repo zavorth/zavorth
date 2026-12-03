@@ -527,7 +527,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       Boolean(this.resolveWatchModeVisualRequest(input, run)) ||
       this.hasResolvedTool(input, 'echo_hands', run) ||
       this.hasResolvedTool(input, 'review_council', run) ||
-      this.shouldUseNaturalCapabilityDiscoveryWithoutNegotiation(run, input)
+      this.shouldUseNaturalCapabilityDiscoveryWithoutNegotiation(run, input) || ((recordOrNull(input.metadata?.composerPayload)?.attachmentConversation === true || recordOrNull(input.metadata?.composerPayload)?.mediaConversation === true) && (!input.requestedTools || input.requestedTools.length === 0))
     );
   };
 

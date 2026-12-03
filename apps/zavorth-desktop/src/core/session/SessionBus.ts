@@ -1,5 +1,7 @@
-import { atom, computed } from 'nanostores';
+﻿import { atom, computed } from 'nanostores';
 import type { BotGroupSummary, BotSummary, ChatAttachment, SidebarTab } from '@zavorth/ui';
+import { createTranslator, DICTIONARIES } from '@zavorth/ui';
+import type { ClientId, ConversationId, OrgId, SessionSendResult } from '@zavorth/gateway-client-core';
 import type {
   BackgroundTask,
   MessageDeliveryStatus,
@@ -19,6 +21,12 @@ import type {
 } from './types.js';
 import { ackSessionViewed, setTriageFilter, unreadSessionIdsStore } from './sessionUnreadStore.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
+import { conversationMessageId } from '../conversation/ConversationRecordFactory.js';
+import {
+  flushWorkspaceMessagePersistence,
+  forgetWorkspaceSessionPersistence,
+  queueWorkspaceMessagePersistence,
+} from '../conversation/SessionConversationPersistence.js';
 import {
   CRON_IPC_CHANNELS,
   IPC_CHANNELS,
@@ -32,6 +40,7 @@ import {
   type OpenDirectoryResult,
   type ProjectRecord,
   type RuntimeStateSnapshotPayload,
+  type SavedMessageRecord,
   type SavedSessionRecord,
 } from '../../../electron/bridge/IpcContracts.js';
 import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
@@ -48,6 +57,8 @@ import {
   loadBotsFromGateway,
   loadSessionsFromGateway,
   openChatSession,
+  openGroupChatSession,
+  closeChatSession,
   resolveGatewayApproval,
   sendMessageToGateway,
 } from '../gateway/GatewayStores.js';
@@ -70,6 +81,19 @@ import {
   publishSessionSlice,
   type SessionSliceState,
 } from './sessionSliceStore.js';
+import {
+  resetSessionTelemetryAndLifecycle,
+  rightRailOpenStore,
+  rightRailTabStore,
+} from '../shell/LayoutBus.js';
+import { localeStore } from '../i18n/LocaleBus.js';
+import {
+  activeSessionIdStore,
+  selectedConversationStore,
+} from '../conversation/ConversationStore.js';
+import { recordConversationHistoryPage } from '../conversation/ConversationHistoryStore.js';
+
+export { activeSessionIdStore } from '../conversation/ConversationStore.js';
 
 export interface ActiveModelConfig {
   readonly id: string;
@@ -84,7 +108,9 @@ const EMPTY_WORKSPACE_PROJECT: WorkspaceProject = {
   createdAt: 0,
 };
 
-export const projectsStore = atom<readonly WorkspaceProject[]>([]);
+/** Empty by default; real projects are loaded from the workspace backend. */
+export const INITIAL_PROJECTS: readonly WorkspaceProject[] = [];
+export const projectsStore = atom<readonly WorkspaceProject[]>(INITIAL_PROJECTS);
 export const sessionsStore = atom<readonly WorkspaceSession[]>([]);
 export const botSessionsStore = atom<readonly WorkspaceSession[]>([]);
 export const selectedBotIdStore = atom<string | null>(null);
@@ -93,7 +119,6 @@ export function setSelectedBotId(botId: string | null): void {
   selectedBotIdStore.set(botId);
 }
 
-export const activeSessionIdStore = atom<string>('');
 export const splitSessionIdStore = atom<string | null>(null);
 
 export interface PickedElement {
@@ -296,10 +321,23 @@ export function getSplitSession(): WorkspaceSession | undefined {
 }
 
 export function setActiveSession(id: string): void {
+  if (activeSessionIdStore.get() !== id) {
+    resetSessionTelemetryAndLifecycle();
+  }
   closeRoomChatSession();
   activeSessionIdStore.set(id);
   $activeSliceSessionId.set(id || null);
-  if (id && getWorkspaceGatewayPort().isLive()) {
+  if (!id) {
+    closeChatSession();
+    return;
+  }
+
+  const group = gatewayGroupsStore.get().find((candidate) => candidate.id === id);
+  if (group) {
+    openGroupChatSession(group.id, group.memberIds);
+    return;
+  }
+  if (isFeatureEnabled('FEAT_REAL_CHAT') || getWorkspaceGatewayPort().isLive()) {
     openChatSession(id);
   }
 }
@@ -331,23 +369,46 @@ function resolveWorkspaceName(projectId?: string): string | undefined {
   return projectsStore.get().find((project) => project.id === projectId)?.name;
 }
 
+function parseSavedMessageMetadata(message: SavedMessageRecord): Partial<WorkspaceMessage> {
+  try {
+    const parsed: unknown = message.metadataJson
+      ? JSON.parse(message.metadataJson)
+      : message.toolCallsJson
+        ? { toolCalls: JSON.parse(message.toolCallsJson) }
+        : {};
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? parsed as Partial<WorkspaceMessage>
+      : {};
+  } catch (error: unknown) {
+    console.warn(`[SessionBus] Failed to parse metadata for message "${message.id}":`, error);
+    return {};
+  }
+}
+
+function recordSavedSessionHistory(records: readonly SavedSessionRecord[]): void {
+  for (const record of records) {
+    const oldest = record.messages[0];
+    recordConversationHistoryPage(
+      { orgId: record.orgId as OrgId, id: record.id as ConversationId },
+      record.history ?? {
+        hasMore: record.messages.length >= 1_000,
+        nextBefore: oldest ? { createdAt: oldest.timestamp, id: oldest.id } : null,
+      },
+    );
+  }
+}
+
 function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
-  const messages = record.messages.map((m) => {
-    let parsedToolCalls: readonly ToolCallExecution[] | undefined;
-    if (m.toolCallsJson) {
-      try {
-        parsedToolCalls = JSON.parse(m.toolCallsJson) as readonly ToolCallExecution[];
-      } catch (error) {
-        console.warn('[SessionBus] Failed to parse saved toolCallsJson:', error);
-      }
-    }
+  const messages = record.messages.map((message): WorkspaceMessage => {
+    const metadata = parseSavedMessageMetadata(message);
     return {
-      id: m.id,
-      role: m.role,
-      content: m.content,
-      timestamp: m.timestamp,
-      thoughts: m.thoughts,
-      toolCalls: parsedToolCalls,
+      ...metadata,
+      id: message.id,
+      role: message.role,
+      content: message.content,
+      timestamp: message.timestamp,
+      thoughts: message.thoughts ?? metadata.thoughts,
+      toolCalls: metadata.toolCalls,
     };
   });
   return {
@@ -458,55 +519,93 @@ $sessionSlices.subscribe((slices) => {
   mergeSliceUpdatesIntoSessions(slices);
 });
 
+let gatewaySessionsUnsubscribe: (() => void) | null = null;
+
+function mapGatewaySessionsWithCache(
+  summaries: ReturnType<typeof gatewaySessionsStore.get>,
+  records: readonly SavedSessionRecord[],
+): WorkspaceSession[] {
+  const archivedIds = archivedSessionIdsStore.get();
+  const knownProjects = projectsStore.get();
+  const cached = new Map(records.map((record) => [record.id, record]));
+  const existingById = new Map(sessionsStore.get().map((item) => [item.id, item]));
+
+  return summaries.map((summary): WorkspaceSession => {
+    const prior = existingById.get(summary.id);
+    const record = cached.get(summary.id);
+    const workspaceHint = summary.workspace ?? undefined;
+    const matchedProject = workspaceHint
+      ? knownProjects.find((project) => project.id === workspaceHint || project.path === workspaceHint)
+      : undefined;
+    const messages = prior?.messages.length
+      ? prior.messages
+      : record
+        ? mapRecordToSession(record).messages
+        : prior?.messages ?? [];
+    const workspaceId = prior?.workspaceId ?? record?.projectId ?? matchedProject?.id;
+    return {
+      id: summary.id,
+      title: summary.title || prior?.title || record?.title || 'Session',
+      isPinned: prior?.isPinned ?? record?.isPinned ?? false,
+      workspaceId,
+      workspaceName: prior?.workspaceName ?? resolveWorkspaceName(workspaceId) ?? matchedProject?.name,
+      botId: prior?.botId ?? summary.agentId,
+      statusIndicator: summary.status === 'active' ? 'blue' : 'none',
+      createdAt: summary.createdAt,
+      updatedAt: summary.updatedAt,
+      lastPromptAt: prior?.lastPromptAt ?? computeLastPromptAt(messages),
+      cwd: prior?.cwd ?? record?.cwd ?? workspaceHint,
+      repoName: prior?.repoName,
+      worktreeBranch: prior?.worktreeBranch,
+      environment: prior?.environment,
+      source: prior?.source,
+      isArchived: summary.status === 'archived' || archivedIds.includes(summary.id),
+      messages,
+      subagents: prior?.subagents ?? [],
+      activeTasks: prior?.activeTasks ?? [],
+    };
+  });
+}
+
+function selectAvailableSession(sessions: readonly WorkspaceSession[]): void {
+  const activeId = activeSessionIdStore.get();
+  const isRoom = selectedConversationStore.get()?.kind === 'channel';
+  const isBot = botSessionsStore.get().some((session) => session.id === activeId);
+  if (isRoom || isBot || sessions.some((session) => session.id === activeId)) return;
+
+  const fallback = sessions.find((session) => !session.isArchived) ?? sessions[0];
+  if (fallback) {
+    setActiveSession(fallback.id);
+    return;
+  }
+  activeSessionIdStore.set('');
+  $activeSliceSessionId.set(null);
+}
+
+function applyGatewaySessions(records: readonly SavedSessionRecord[]): void {
+  const mappedSessions = mapGatewaySessionsWithCache(gatewaySessionsStore.get(), records);
+  sessionsStore.set(mappedSessions);
+  for (const session of mappedSessions) {
+    syncSessionToSlice(session);
+  }
+  selectAvailableSession(mappedSessions);
+}
+
 /** Loads canonical gateway sessions and local SQLite cache into unified session state. */
 export async function initializeSessionsFromDatabase(): Promise<void> {
   const archivedIds = archivedSessionIdsStore.get();
-  const knownProjects = projectsStore.get();
 
   if (isFeatureEnabled('FEAT_REAL_SESSIONS') || getWorkspaceGatewayPort().isLive()) {
-    await loadSessionsFromGateway();
-    const gatewaySessions = gatewaySessionsStore.get();
-    const existingById = new Map(sessionsStore.get().map((item) => [item.id, item]));
-    const mappedSessions = gatewaySessions.map((summary): WorkspaceSession => {
-      const prior = existingById.get(summary.id);
-      const workspaceHint = summary.workspace ?? undefined;
-      const matchedProject = workspaceHint
-        ? knownProjects.find((p) => p.id === workspaceHint || p.path === workspaceHint)
-        : undefined;
-      const messages = prior?.messages ?? [];
-      return {
-        id: summary.id,
-        title: summary.title,
-        isPinned: prior?.isPinned ?? false,
-        workspaceId: prior?.workspaceId ?? matchedProject?.id,
-        workspaceName: prior?.workspaceName ?? matchedProject?.name,
-        botId: prior?.botId ?? summary.agentId,
-        statusIndicator: summary.status === 'active' ? 'blue' : 'none',
-        createdAt: summary.createdAt,
-        updatedAt: summary.updatedAt,
-        lastPromptAt: prior?.lastPromptAt ?? computeLastPromptAt(messages),
-        cwd: prior?.cwd ?? workspaceHint,
-        repoName: prior?.repoName,
-        worktreeBranch: prior?.worktreeBranch,
-        environment: prior?.environment,
-        source: prior?.source,
-        isArchived: summary.status === 'archived' || archivedIds.includes(summary.id),
-        messages,
-        subagents: prior?.subagents ?? [],
-        activeTasks: prior?.activeTasks ?? [],
-      };
-    });
-    sessionsStore.set(mappedSessions);
-    for (const session of mappedSessions) {
-      syncSessionToSlice(session);
-    }
-
-    const activeId = activeSessionIdStore.get();
-    const isBot = botSessionsStore.get().some((session) => session.id === activeId);
-    if (!isBot && !mappedSessions.some((session) => session.id === activeId)) {
-      const fallbackId = mappedSessions.find((s) => !s.isArchived)?.id ?? mappedSessions[0]?.id ?? '';
-      activeSessionIdStore.set(fallbackId);
-      $activeSliceSessionId.set(fallbackId || null);
+    const [records] = await Promise.all([
+      desktopBridge.sessionListAll(),
+      loadSessionsFromGateway(),
+    ]);
+    recordSavedSessionHistory(records);
+    applyGatewaySessions(records);
+    if (!gatewaySessionsUnsubscribe) {
+      gatewaySessionsUnsubscribe = gatewaySessionsStore.listen(() => {
+        applyGatewaySessions(records);
+      });
     }
     return;
   }
@@ -516,6 +615,7 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
       desktopBridge.sessionListAll(),
       desktopBridge.sessionGatewayList(),
     ]);
+    recordSavedSessionHistory(records);
     const cached = new Map(records.map((record) => [record.id, record]));
     const existingById = new Map(sessionsStore.get().map((item) => [item.id, item]));
     const sessions = gatewaySessions.map((summary): WorkspaceSession => {
@@ -549,14 +649,7 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
     for (const session of sessions) {
       syncSessionToSlice(session);
     }
-
-    const activeId = activeSessionIdStore.get();
-    const isBot = botSessionsStore.get().some((session) => session.id === activeId);
-    if (!isBot && !sessions.some((session) => session.id === activeId)) {
-      const fallbackId = sessions.find((s) => !s.isArchived)?.id ?? sessions[0]?.id ?? '';
-      activeSessionIdStore.set(fallbackId);
-      $activeSliceSessionId.set(fallbackId || null);
-    }
+    selectAvailableSession(sessions);
   } catch (err) {
     console.warn('[SessionBus] Failed to load gateway sessions:', err);
   }
@@ -593,6 +686,7 @@ export function deleteSession(id: string): void {
     activeSessionIdStore.set(nextId);
     $activeSliceSessionId.set(nextId || null);
   }
+  forgetWorkspaceSessionPersistence(id);
   if (desktopBridge.isElectron) {
     void desktopBridge.sessionDelete(id);
   }
@@ -602,7 +696,9 @@ export function deleteSession(id: string): void {
 // BOTS & MULTI-AGENT GROUPS (Gateway Unified, Zero Hardcoded Defaults)
 // =============================================================================
 
-export const legacyBotsStore = atom<readonly BotSummary[]>([]);
+/** Empty by default; real agents are loaded from the gateway or local user configuration. */
+export const INITIAL_BOTS: readonly BotSummary[] = [];
+export const legacyBotsStore = atom<readonly BotSummary[]>(INITIAL_BOTS);
 
 export const botsStore = computed(
   [legacyBotsStore, gatewayBotsStore],
@@ -627,8 +723,14 @@ export async function loadBots(): Promise<void> {
 }
 
 function botIdentityMessage(bot: BotSummary): string {
+  const locale = localeStore.get();
+  const translate = createTranslator(locale, DICTIONARIES[locale]);
   const roleText = bot.mandate || bot.role;
-  return `Hello! I am **${bot.name}**.${roleText ? `\n\n${roleText}.\n\n` : '\n\n'}How can I help you today?`;
+  return [
+    translate('bots.chat.greeting', { name: bot.name }),
+    roleText ? `${roleText}.` : null,
+    translate('bots.chat.howCanIHelp'),
+  ].filter((part): part is string => part !== null).join('\n\n');
 }
 
 export function ensureBotSession(botId: string): string {
@@ -711,7 +813,9 @@ export function spawnBotSession(botId: string): string {
   return sessionId;
 }
 
-export const localGroupsStore = atom<readonly BotGroupSummary[]>([]);
+/** Empty by default; groups come from the gateway or explicit user creation. */
+export const INITIAL_BOT_GROUPS: readonly BotGroupSummary[] = [];
+export const localGroupsStore = atom<readonly BotGroupSummary[]>(INITIAL_BOT_GROUPS);
 
 export const botGroupsStore = computed(
   [localGroupsStore, gatewayGroupsStore],
@@ -739,11 +843,16 @@ export function togglePinBot(id: string): void {
 }
 
 export function ensureBotGroupSession(group: BotGroupSummary): string {
-  const existing = botSessionsStore.get().find((session) => session.id === group.sessionId);
+  // A gateway room is addressed by its own id, never by a synthetic member
+  // session. Creating a placeholder session here would invent a transcript the
+  // host never wrote.
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) return group.id;
+
+  const sessionId = group.sessionId ?? `bot-group-${group.id}`;
+  const existing = botSessionsStore.get().find((session) => session.id === sessionId);
   if (existing) return existing.id;
 
   const now = Date.now();
-  const sessionId = group.sessionId ?? `group-${now}`;
   const session: WorkspaceSession = {
     id: sessionId,
     title: group.title,
@@ -770,6 +879,12 @@ export function spawnBotGroupSession(groupId: string): string {
   selectedBotIdStore.set(null);
   const group = botGroupsStore.get().find((g) => g.id === groupId);
   if (!group) throw new Error(`Unknown bot group: ${groupId}`);
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) {
+    openGroupChatSession(group.id, group.memberIds);
+    activeSessionIdStore.set(group.id);
+    $activeSliceSessionId.set(group.id);
+    return group.id;
+  }
   const sessionId = ensureBotGroupSession(group);
   activeSessionIdStore.set(sessionId);
   $activeSliceSessionId.set(sessionId);
@@ -875,8 +990,12 @@ export function deleteBot(botId: string): void {
   legacyBotsStore.set(legacyBotsStore.get().filter((b) => b.id !== botId));
 }
 
+export const pendingTerminalCwdStore = atom<string | null>(null);
+
 export function openProjectInTerminal(projectPath: string): void {
-  void desktopBridge.terminalStart({ cwd: projectPath });
+  pendingTerminalCwdStore.set(projectPath);
+  rightRailTabStore.set('terminal');
+  rightRailOpenStore.set(true);
 }
 
 export function openProjectInExplorer(projectPath: string): void {
@@ -1369,27 +1488,39 @@ export async function updateSelectedModel(model: ActiveModelConfig): Promise<voi
   }
 }
 
-export async function updateEffortLevel(effort: string): Promise<void> {
+export async function updateEffortLevel(effort: string): Promise<boolean> {
+  const previous = effortLevelStore.get();
   effortLevelStore.set(effort);
   try {
-    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
+    const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
       level: effort,
       sessionKey: activeSessionIdStore.get(),
     });
+    if (applied === true) return true;
+    effortLevelStore.set(previous);
+    return false;
   } catch (err) {
+    effortLevelStore.set(previous);
     console.error('[SessionBus] Failed to sync effort with backend:', err);
+    return false;
   }
 }
 
-export async function updatePermissionMode(mode: string): Promise<void> {
+export async function updatePermissionMode(mode: string): Promise<boolean> {
+  const previous = permissionModeStore.get();
   permissionModeStore.set(mode);
   try {
-    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
+    const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
       mode,
       sessionKey: activeSessionIdStore.get(),
     });
+    if (applied === true) return true;
+    permissionModeStore.set(previous);
+    return false;
   } catch (err) {
+    permissionModeStore.set(previous);
     console.error('[SessionBus] Failed to sync permission with backend:', err);
+    return false;
   }
 }
 
@@ -1471,8 +1602,17 @@ function patchSession(
   return false;
 }
 
-export function appendMessageToSession(sessionId: string, message: WorkspaceMessage): void {
-  patchSession(sessionId, (session) => ({
+function findWorkspaceSession(sessionId: string): WorkspaceSession | undefined {
+  return sessionsStore.get().find((session) => session.id === sessionId)
+    ?? botSessionsStore.get().find((session) => session.id === sessionId);
+}
+
+export function appendMessageToSession(
+  sessionId: string,
+  message: WorkspaceMessage,
+  clientId?: ClientId,
+): void {
+  const patched = patchSession(sessionId, (session) => ({
     ...session,
     updatedAt: Date.now(),
     lastPromptAt:
@@ -1481,9 +1621,12 @@ export function appendMessageToSession(sessionId: string, message: WorkspaceMess
         : session.lastPromptAt,
     messages: [...session.messages, message],
   }));
+  if (!patched) return;
   if (message.role === 'assistant') {
     ensureAutoPinnedIfEnabled(sessionId);
   }
+  const session = findWorkspaceSession(sessionId);
+  if (session) void queueWorkspaceMessagePersistence(session, message, clientId);
 }
 
 export function updateAssistantMessageInSession(
@@ -1491,11 +1634,15 @@ export function updateAssistantMessageInSession(
   messageId: string,
   updater: (msg: WorkspaceMessage) => WorkspaceMessage,
 ): void {
-  patchSession(sessionId, (session) => ({
+  const patched = patchSession(sessionId, (session) => ({
     ...session,
     updatedAt: Date.now(),
     messages: session.messages.map((m) => (m.id === messageId ? updater(m) : m)),
   }));
+  if (!patched) return;
+  const session = findWorkspaceSession(sessionId);
+  const message = session?.messages.find((candidate) => candidate.id === messageId);
+  if (session && message) void queueWorkspaceMessagePersistence(session, message);
 }
 
 function findLastUserMessageId(messages: readonly { readonly id: string; readonly role: string }[]): string | null {
@@ -1657,23 +1804,50 @@ if (typeof window !== 'undefined') {
   });
 }
 
-export async function dispatchPromptToSession(
+function isPromptAttachmentList(
+  value: ClientId | readonly ChatAttachment[] | undefined,
+): value is readonly ChatAttachment[] {
+  return Array.isArray(value);
+}
+
+export function dispatchPromptToSession(
   sessionId: string,
   promptText: string,
   elementContext?: { selector: string; text: string; outerHtml?: string },
   attachments?: readonly ChatAttachment[],
-): Promise<void> {
+): Promise<void>;
+export function dispatchPromptToSession(
+  sessionId: string,
+  promptText: string,
+  elementContext?: { selector: string; text: string; outerHtml?: string },
+  clientId?: ClientId,
+): Promise<SessionSendResult>;
+export async function dispatchPromptToSession(
+  sessionId: string,
+  promptText: string,
+  elementContext?: { selector: string; text: string; outerHtml?: string },
+  clientIdOrAttachments?: ClientId | readonly ChatAttachment[],
+): Promise<SessionSendResult | void> {
   const trimmed = promptText.trim();
+  const attachments = isPromptAttachmentList(clientIdOrAttachments)
+    ? clientIdOrAttachments
+    : undefined;
+  const clientId = typeof clientIdOrAttachments === 'string' ? clientIdOrAttachments : undefined;
   const hasAttachments = Boolean(attachments && attachments.length > 0);
-  if ((!trimmed && !hasAttachments) || !sessionId) return;
+  if ((!trimmed && !hasAttachments) || !sessionId) {
+    return { ok: false, sessionId, status: 'rejected' };
+  }
 
   const fullUserContent = elementContext
     ? `[Element Context: ${elementContext.selector} - ${elementContext.text}]\n${trimmed}`
     : trimmed;
 
   const retryPrompt = trimmed || fullUserContent;
+  const userMessageId = clientId
+    ? conversationMessageId(clientId)
+    : `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const userMessage: WorkspaceMessage = {
-    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: userMessageId,
     role: 'user',
     content: fullUserContent,
     timestamp: Date.now(),
@@ -1682,7 +1856,7 @@ export async function dispatchPromptToSession(
     ...(hasAttachments ? { attachments } : {}),
   };
 
-  appendMessageToSession(sessionId, userMessage);
+  appendMessageToSession(sessionId, userMessage, clientId);
   if (sessionId === chatSessionIdStore.get()) {
     chatMessagesStore.set([
       ...chatMessagesStore.get(),
@@ -1704,11 +1878,11 @@ export async function dispatchPromptToSession(
   const activeWorkspace = activeWorkspaceStore.get();
 
   const allSessions = [...sessionsStore.get(), ...botSessionsStore.get()];
-  const currentSession = allSessions.find((s) => s.id === sessionId);
+  const currentSession = allSessions.find((session) => session.id === sessionId);
   let effectiveModelId = selectedModel.name || selectedModel.id;
 
   if (currentSession?.botId) {
-    const bot = botsStore.get().find((b) => b.id === currentSession.botId);
+    const bot = botsStore.get().find((candidate) => candidate.id === currentSession.botId);
     if (bot?.modelPreference) {
       effectiveModelId = bot.modelPreference;
     }
@@ -1717,17 +1891,24 @@ export async function dispatchPromptToSession(
   startReasoningTurn(`turn-${Date.now()}`, sessionId, effectiveModelId);
 
   if (getWorkspaceGatewayPort().isLive()) {
-    const dispatchedMessageId = userMessage.id;
     setSessionStreaming(sessionId, true);
     try {
-      await sendMessageToGateway(sessionId, fullUserContent, attachments);
-      markUserMessageDeliveryStatus(sessionId, 'sent', dispatchedMessageId);
+      await flushWorkspaceMessagePersistence(sessionId);
+      const result = attachments
+        ? await sendMessageToGateway(sessionId, fullUserContent, attachments)
+        : await sendMessageToGateway(sessionId, fullUserContent, clientId);
+      if (!result.ok) {
+        throw new Error(`The gateway rejected the message (${result.status ?? 'unknown status'}).`);
+      }
+      markUserMessageDeliveryStatus(sessionId, 'sent', userMessageId);
+      return result;
     } catch (err) {
       console.error('[SessionBus] Gateway sendSessionMessage failed:', err);
-      markUserMessageDeliveryStatus(sessionId, 'failed', dispatchedMessageId);
+      markUserMessageDeliveryStatus(sessionId, 'failed', userMessageId);
       setSessionStreaming(sessionId, false);
+      if (sessionId === activeSessionIdStore.get()) finishReasoningTurn();
       const failureKey = roomSendFailureKey(err);
-      const userMessage =
+      const failureMessage =
         failureKey === 'room.error.needsLeader'
           ? 'This room is set to route only to the lead, but no lead is defined.'
           : failureKey === 'room.rules.error.offline'
@@ -1738,11 +1919,11 @@ export async function dispatchPromptToSession(
       appendMessageToSession(sessionId, {
         id: `msg-err-${Date.now()}`,
         role: 'assistant',
-        content: userMessage,
+        content: failureMessage,
         timestamp: Date.now(),
       });
+      return { ok: false, sessionId, messageId: userMessageId, status: 'rejected' };
     }
-    return;
   }
 
   const assistantId = `msg-asst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -1774,7 +1955,27 @@ export async function dispatchPromptToSession(
 
   if (desktopBridge.isElectron) {
     try {
-      await desktopBridge.sendIpc(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, payload);
+      await flushWorkspaceMessagePersistence(sessionId);
+      const receipt = await desktopBridge.sendIpc<{ ok: boolean }>(
+        IPC_CHANNELS.AGENT_DISPATCH_PROMPT,
+        payload,
+      );
+      const accepted = receipt?.ok === true;
+      if (accepted) {
+        markUserMessageDeliveryStatus(sessionId, 'sent', userMessageId);
+      } else {
+        handleIncomingStreamChunk({
+          sessionId,
+          type: 'error',
+          content: 'The desktop runtime rejected the prompt dispatch.',
+        });
+      }
+      return {
+        ok: accepted,
+        sessionId,
+        messageId: userMessageId,
+        status: accepted ? 'dispatched' : 'rejected',
+      };
     } catch (err) {
       console.error('[SessionBus] Failed to dispatch prompt via IPC:', err);
       handleIncomingStreamChunk({
@@ -1782,8 +1983,8 @@ export async function dispatchPromptToSession(
         type: 'error',
         content: err instanceof Error ? err.message : String(err),
       });
+      return { ok: false, sessionId, messageId: userMessageId, status: 'rejected' };
     }
-    return;
   }
 
   handleIncomingStreamChunk({
@@ -1791,6 +1992,7 @@ export async function dispatchPromptToSession(
     type: 'error',
     content: 'Desktop runtime bridge unavailable. Prompts require the Electron desktop or Gateway.',
   });
+  return { ok: false, sessionId, messageId: userMessageId, status: 'rejected' };
 }
 
 /**
@@ -1852,17 +2054,32 @@ export async function dispatchPromptToAgent(
   await dispatchPromptToSession(activeId, promptText, elementContext, attachments);
 }
 
-export async function deliverPromptToBot(
+export function deliverPromptToBot(
   botId: string,
   promptText: string,
   attachments?: readonly ChatAttachment[],
-): Promise<void> {
+): Promise<void>;
+export function deliverPromptToBot(
+  botId: string,
+  promptText: string,
+  clientId?: ClientId,
+): Promise<SessionSendResult>;
+export async function deliverPromptToBot(
+  botId: string,
+  promptText: string,
+  clientIdOrAttachments?: ClientId | readonly ChatAttachment[],
+): Promise<SessionSendResult | void> {
   const trimmed = promptText.trim();
-  const hasAttachments = Boolean(attachments && attachments.length > 0);
-  if (!trimmed && !hasAttachments) return;
+  const hasAttachments = isPromptAttachmentList(clientIdOrAttachments)
+    && clientIdOrAttachments.length > 0;
+  if (!trimmed && !hasAttachments) {
+    return { ok: false, sessionId: '', status: 'rejected' };
+  }
 
   const sessionId = ensureBotSession(botId);
-  await dispatchPromptToSession(sessionId, trimmed, undefined, attachments);
+  return isPromptAttachmentList(clientIdOrAttachments)
+    ? dispatchPromptToSession(sessionId, trimmed, undefined, clientIdOrAttachments)
+    : dispatchPromptToSession(sessionId, trimmed, undefined, clientIdOrAttachments);
 }
 
 export function cancelActiveStream(): void {
@@ -2040,6 +2257,8 @@ export async function getCronBudget(): Promise<CronBudgetOverview> {
 
 /** Resets SessionBus stores cleanly during automated unit tests. */
 export function resetSessionBusForTests(): void {
+  gatewaySessionsUnsubscribe?.();
+  gatewaySessionsUnsubscribe = null;
   projectsStore.set([]);
   sessionsStore.set([]);
   botSessionsStore.set([]);
@@ -2052,6 +2271,7 @@ export function resetSessionBusForTests(): void {
   $activeSliceSessionId.set(null);
   splitSessionIdStore.set(null);
   pickedElementStore.set(null);
+  pendingTerminalCwdStore.set(null);
   activeWorkspaceStore.set(EMPTY_WORKSPACE_PROJECT);
   streamingSessionIdsStore.set([]);
   streamingAssistantMessageIds.clear();

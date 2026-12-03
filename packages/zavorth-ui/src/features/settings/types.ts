@@ -85,4 +85,9 @@ export interface SettingsHost {
   readonly systemInfo?: SettingsSystemInfo | undefined;
   /** Called when the operator asks to read the facts of the machine again. */
   readonly onRetrySystemInfo?: () => void;
+  /** Last authoritative gateway state supplied by the host. */
+  readonly gateway?: {
+    readonly connected: boolean;
+    readonly url?: string;
+  };
 }

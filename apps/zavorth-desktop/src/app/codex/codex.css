@@ -1,0 +1,17 @@
+@theme inline {
+  --color-background: var(--zv-alias-surface-canvas);
+  --color-foreground: var(--zv-alias-text-primary);
+}
+
+.codex-surface {
+  --ui-background: var(--zv-alias-surface-canvas);
+  --ui-control-background: var(--zv-alias-surface-sunken);
+  --ui-control-hover-background: var(--zv-alias-surface-hover);
+  --ui-control-active-background: var(--zv-alias-surface-active);
+  --ui-text-primary: var(--zv-alias-text-primary);
+  --ui-text-secondary: var(--zv-alias-text-secondary);
+  --ui-text-tertiary: var(--zv-alias-text-muted);
+  --ui-stroke-primary: var(--zv-alias-border-strong);
+  --ui-stroke-secondary: var(--zv-alias-border-default);
+  --ui-stroke-tertiary: var(--zv-alias-border-subtle);
+}

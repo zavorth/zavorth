@@ -1,5 +1,11 @@
 import { CODEX_CONFIG } from "../constants/oauth";
-import { logger } from '@/shared/utils/logger';/**
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
+import { logger } from "../../../shared/utils/logger";
+
+/**
  * OpenAI Codex Auth Info embedded in id_token JWT
  * The JWT claims contain a custom claim at "https://api.openai.com/auth"
  */
@@ -14,6 +20,10 @@ interface CodexAuthInfo {
     role: string;
     title: string;
   }>;
+}
+
+interface CodexPostExchange extends Record<string, unknown> {
+  authInfo: CodexAuthInfo | null;
 }
 
 /**
@@ -83,6 +93,9 @@ export const codex = {
   callbackPath: "/auth/callback",
 
   buildAuthUrl: (config, redirectUri, state, codeChallenge) => {
+    if (!codeChallenge) {
+      throw new Error("Codex OAuth requires a PKCE code challenge.");
+    }
     const params = {
       response_type: "code",
       client_id: config.clientId,
@@ -111,7 +124,7 @@ export const codex = {
         client_id: config.clientId,
         code: code,
         redirect_uri: redirectUri,
-        code_verifier: codeVerifier,
+        code_verifier: String(codeVerifier),
       }),
     });
 
@@ -210,4 +223,8 @@ export const codex = {
       providerSpecificData,
     };
   },
-};
+} satisfies ZavorthProviderAuthHandler<
+  typeof CODEX_CONFIG,
+  ZavorthOAuthTokenResponse,
+  CodexPostExchange
+>;

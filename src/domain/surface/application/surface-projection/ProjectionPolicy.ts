@@ -45,20 +45,6 @@ export function pickFirstEnabled(
   return null;
 }
 
-const NUMBERED_FIRST_CHANNELS = new Set([
-  'whatsapp',
-  'signal',
-  'imessage',
-  'instagram',
-  'sms',
-]);
-
-function profileChannel(profile: ProjectionProfileInput): string {
-  return String((profile as SurfaceProfile).channel || (profile as { id?: string }).id || '')
-    .trim()
-    .toLowerCase();
-}
-
 function fallbackPrefers(
   profile: ProjectionProfileInput,
   preferred: SurfaceAffordanceId | 'numbered_text',
@@ -82,7 +68,6 @@ export function resolveProjectionMode(
 ): ProjectionMode {
   const like = asProfileLike(profile);
   const has = (id: SurfaceAffordanceId) => isSurfaceAffordanceEnabled(like, id);
-  const channel = profileChannel(profile);
   const order = like.fallbackOrder || [];
 
   switch (control.kind) {
@@ -112,8 +97,7 @@ export function resolveProjectionMode(
       // F5d: messaging channels without buttons → numbered reply first
       if (
         !has('inline_buttons') &&
-        (NUMBERED_FIRST_CHANNELS.has(channel) ||
-          has('list_picker') ||
+        (has('list_picker') ||
           has('quick_replies') ||
           fallbackPrefers(profile, 'numbered_text'))
       ) {

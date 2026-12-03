@@ -2,7 +2,11 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../shared/config/index.js';
-import { generateZavorthControlToken, isWeakZavorthControlToken } from '../../../application/services/ZavorthControlTokenService.js';
+import {
+  generateZavorthControlToken,
+  isKnownZavorthControlTokenPlaceholder,
+  isWeakZavorthControlToken,
+} from '../../../application/services/ZavorthControlTokenService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import {
@@ -29,12 +33,17 @@ export class ZavorthControlAuthService {
   private readonly token: string;
   private readonly status: AuthStatus;
   private readonly trustedDevices: TrustedDeviceAccessService;
+  private readonly now: () => Date;
 
-  constructor(options: { trustedDevices?: TrustedDeviceAccessService } = {}) {
+  constructor(options: {
+    trustedDevices?: TrustedDeviceAccessService;
+    now?: () => Date;
+  } = {}) {
+    this.now = options.now || (() => new Date());
     const resolved = this.resolveToken();
     this.token = resolved.token;
     this.status = resolved.status;
-    this.trustedDevices = options.trustedDevices || new TrustedDeviceAccessService();
+    this.trustedDevices = options.trustedDevices || new TrustedDeviceAccessService({ now: this.now });
   }
 
   public validate(candidate: string | null | undefined): boolean {
@@ -93,9 +102,11 @@ export class ZavorthControlAuthService {
 
   private resolveToken(): { token: string; status: AuthStatus } {
     const envToken = String(config.zavorthWebAuthToken || '').trim();
-    // Explicit config/env tokens win even when short (tests and local operators set them on purpose).
-    // Weak detection only blocks auto-generated/default placeholders when no explicit token is set.
-    if (envToken) {
+    if (envToken && isKnownZavorthControlTokenPlaceholder(envToken)) {
+      logger.warn(
+        '[Zavorth Control Auth] configured web auth token is a known placeholder and was rejected',
+      );
+    } else if (envToken) {
       if (isWeakZavorthControlToken(envToken)) {
         logger.warn(
           '[Zavorth Control Auth] configured web auth token is weak; prefer a token of at least 32 characters',
@@ -114,7 +125,11 @@ export class ZavorthControlAuthService {
 
     const tokenFile = config.zavorthWebAuthTokenFile;
     const existingToken = this.readTokenFile(tokenFile);
-    if (existingToken && !isWeakZavorthControlToken(existingToken)) {
+    if (
+      existingToken
+      && !isKnownZavorthControlTokenPlaceholder(existingToken)
+      && !isWeakZavorthControlToken(existingToken)
+    ) {
       return {
         token: existingToken,
         status: {
@@ -170,7 +185,7 @@ export class ZavorthControlAuthService {
         return null;
       }
       const claims = JSON.parse(this.decodeBase64Url(encodedPayload)) as Record<string, unknown>;
-      const nowSeconds = Math.floor(Date.now() / 1000);
+      const nowSeconds = Math.floor(this.now().getTime() / 1000);
       const exp = typeof claims.exp === 'number' ? claims.exp : null;
       const nbf = typeof claims.nbf === 'number' ? claims.nbf : null;
       if (exp !== null && exp <= nowSeconds) {

@@ -191,7 +191,8 @@ export function mapGroupSummaryToBotGroup(group: GroupSummary): BotGroupSummary 
     memberIds: [...group.sessionIds],
     leaderId: group.leaderSessionId ?? undefined,
     routing: group.routing,
-    sessionId: group.sessionIds[0],
+    // A room has no session of its own: `sessionIds` are its members, and
+    // borrowing the first one would make the room impersonate a member.
     isPinned: false,
   };
 }
@@ -242,7 +243,7 @@ export function createWorkspaceGatewayAdapter(
 
     async listSessions(): Promise<readonly SessionSummary[]> {
       const result = await requireClient().listSessions({});
-      return result.sessions ?? [];
+      return Array.isArray(result.sessions) ? result.sessions : [];
     },
 
     async createSession(params: CreateSessionRequest): Promise<string> {

@@ -119,7 +119,9 @@ export class MessageBus extends EventEmitter {
     this.startCleanup();
   }
 
-  publish(message: Omit<Message, 'id' | 'timestamp'>): Message {
+  publish(
+    message: Omit<Message, 'id' | 'timestamp' | 'status'> & { status?: MessageStatus },
+  ): Message {
     const full: Message = {
       ...message,
       id: uuidv4(),

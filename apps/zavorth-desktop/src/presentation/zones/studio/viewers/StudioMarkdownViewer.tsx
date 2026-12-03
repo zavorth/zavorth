@@ -242,7 +242,7 @@ export const StudioMarkdownViewer: React.FC<StudioMarkdownViewerProps> = ({
             }`}
           >
             <IconColumns size={11} />
-            <span>Split</span>
+            <span>{t('studio.diff.split')}</span>
           </button>
           <button
             type="button"

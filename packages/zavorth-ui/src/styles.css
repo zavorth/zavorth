@@ -9,7 +9,10 @@
 @import './motion/motion.css';
 @import './icons/codicon.css';
 @import './primitives/primitives.css';
+@import './styles/primitives/failure-card.css';
 @import './themes/theme-picker.css';
 @import './features/bots/avatar.css';
 @import './features/settings/settings.css';
+@import './features/command-palette/command-palette.css';
+@import './surfaces/surfaces.css';
 @import './base.css';

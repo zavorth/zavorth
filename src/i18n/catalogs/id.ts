@@ -28,7 +28,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "status penyedia",
     "qsHome": "status singkat dan langkah berikutnya",
     "qsCapabilities": "daftar perintah lengkap",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI Kode:",
     "codeShell": "shell pengodean (interaktif)",
     "codeVersion": "versi Code TUI",
     "commands": "Perintah:",
@@ -58,7 +58,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "details": "Detail",
     "error": "Kesalahan",
     "success": "Berhasil",
-    "none": "Tidak Ada"
+    "none": "Tidak Ada",
+    "status": "Status"
   },
   "app": {
     "tagline": "Suite Pengembangan AI Otonom",
@@ -71,7 +72,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "settings": "Pengaturan",
     "workboard": "Matriks Kanban",
     "automations": "Otomatisasi",
-    "analytics": "Analitik"
+    "analytics": "Analitik",
+    "title": "Aplikasi Desktop Zavorth"
   },
   "chat": {
     "placeholder": "Tanyakan apa saja kepada Zavorth atau tetapkan misi coding...",
@@ -173,7 +175,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
           "delegate_agent_envelope": "Minta Zavorth Agent membuat adapter kustom (Door 3)"
         }
       }
-    }
+    },
+    "title": "Perute Model LLM"
   },
   "mnemos": {
     "description": "Fakta konteks, pengingat vektor semantik, dan penyimpanan pengetahuan cross-session.",
@@ -181,7 +184,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "recall": "Panggil Pengetahuan",
     "forget": "Lupakan Fakta",
     "totalFacts": "Total Fakta",
-    "noFactsRecorded": "Belum ada fakta memori yang tercatat."
+    "noFactsRecorded": "Belum ada fakta memori yang tercatat.",
+    "title": "Memori Persisten Mnemos"
   },
   "kanban": {
     "title": "Matriks Kanban Swarm",
@@ -192,7 +196,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "done": "Selesai",
     "createTask": "Tugas Baru",
     "taskTitle": "Judul Tugas",
-    "priority": "Prioritas"
+    "priority": "Prioritas",
+    "backlog": "Daftar Tunggu"
   },
   "autoRepair": {
     "title": "Perbaikan Otomatis Loop Tertutup",
@@ -241,7 +246,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Gunakan kontrol interaktif, balas dengan nomor opsi, atau jelaskan keputusan Anda dengan kata-kata sendiri.",
-      "clarificationNeeded": "Saya tidak dapat menentukan keputusan Anda dengan pasti. Silakan pilih nomor opsi atau klik salah satu tombol."
+      "clarificationNeeded": "Saya tidak dapat menentukan keputusan Anda dengan pasti. Silakan pilih nomor opsi atau klik salah satu tombol.",
+      "entry": "{ordinal}[{risk}] {label} — rujukan {ref}"
     },
     "choices": {
       "header": "Pilih cara menangani tindakan ini:",
@@ -320,7 +326,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "healthLabel": "Kesehatan",
     "authLabel": "Autentikasi",
     "connectedAtLabel": "Terhubung Pada",
-    "disconnectServiceHint": "• Putuskan layanan: `/disconnect <target>`"
+    "disconnectServiceHint": "• Putuskan layanan: `/disconnect <target>`",
+    "statusLabel": "Status"
   },
   "bot": {
     "toneUpdated": "Postur persona diperbarui untuk {id}.",
@@ -358,7 +365,10 @@ export const id: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Setujui secara permanen"
         },
         "reject": "✗ Tolak"
-      }
+      },
+      "queueTitle": "Persetujuan tertunda ({count})",
+      "item": "Butir #{ordinal} · {subject}",
+      "ref": "Rujukan: {shortId}"
     },
     "selfmod": {
       "apply": {

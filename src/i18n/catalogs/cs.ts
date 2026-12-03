@@ -28,7 +28,7 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "stav poskytovatele",
     "qsHome": "stručný stav a další krok",
     "qsCapabilities": "úplný seznam příkazů",
-    "codeTui": "Code TUI:",
+    "codeTui": "Kódové TUI:",
     "codeShell": "kódovací shell (interaktivní)",
     "codeVersion": "verze Code TUI",
     "commands": "Příkazy:",
@@ -71,7 +71,9 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
     "settings": "Nastavení",
     "workboard": "Kanban matice",
     "automations": "Automatizace",
-    "analytics": "Analytika"
+    "analytics": "Analytika",
+    "title": "Zavorth pro počítač",
+    "chat": "Konverzace"
   },
   "chat": {
     "placeholder": "Zeptejte se Zavorth na cokoli nebo přidělte kódovací misi...",
@@ -173,7 +175,8 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
           "delegate_agent_envelope": "Požádat agenta Zavorth o vytvoření vlastního adaptéru (Door 3)"
         }
       }
-    }
+    },
+    "title": "Směrovač modelů LLM"
   },
   "mnemos": {
     "title": "Mnemos Trvalá paměť",
@@ -243,7 +246,8 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Použijte interaktivní ovládací prvky, odpovězte číslem volby, nebo popište své rozhodnutí vlastními slovy.",
-      "clarificationNeeded": "Nepodařilo se mi s jistotou určit vaše rozhodnutí. Vyberte prosím číslo volby nebo klikněte na jedno z tlačítek."
+      "clarificationNeeded": "Nepodařilo se mi s jistotou určit vaše rozhodnutí. Vyberte prosím číslo volby nebo klikněte na jedno z tlačítek.",
+      "entry": "{ordinal}[{risk}] {label} — ref. {ref}"
     },
     "choices": {
       "header": "Zvolte, jak s touto akcí naložit:",
@@ -363,7 +367,8 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Schválit trvale"
         },
         "reject": "✗ Zamítnout"
-      }
+      },
+      "queueTitle": "Čekající schválení ({count})"
     },
     "selfmod": {
       "apply": {

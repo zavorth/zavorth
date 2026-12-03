@@ -65,7 +65,7 @@ async function main(): Promise<void> {
   const table = await buildTable();
 
   if (process.argv.includes('--check')) {
-    const current = fs.existsSync(TARGET) ? fs.readFileSync(TARGET, 'utf8') : null;
+    const current = fs.existsSync(TARGET) ? fs.readFileSync(TARGET, 'utf8').replace(/\r\n/g, '\n') : null;
     if (current !== table) {
       console.error(
         '[bin-i18n-table] FAIL: bin/lib/i18n-strings.json is out of sync with the catalog native sections. ' +

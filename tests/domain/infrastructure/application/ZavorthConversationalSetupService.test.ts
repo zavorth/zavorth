@@ -83,7 +83,7 @@ describe('ZavorthConversationalSetupService', () => {
       userName: 'Grey Vritra',
       preferredAddress: 'Grey',
       language: 'en-US',
-      experienceProfile: 'developer',
+      experienceProfile: 'personal',
       detailLevel: 'advanced',
       apply: true,
       confirmLocalProfile: true,
@@ -93,8 +93,15 @@ describe('ZavorthConversationalSetupService', () => {
     expect(snapshot.writePlan.previewOnly).toBe(false);
     expect(snapshot.applyResult?.writtenFiles.length).toBe(8);
     expect(fs.readFileSync(path.join(projectRoot, 'IDENTITY.md'), 'utf8')).toContain('Vritra');
-    expect(fs.readFileSync(path.join(projectRoot, 'USER.md'), 'utf8')).toContain('Grey Vritra');
-    expect(fs.readFileSync(path.join(projectRoot, 'SOUL.md'), 'utf8')).toContain('User Calibration');
+    const userContent = fs.readFileSync(path.join(projectRoot, 'USER.md'), 'utf8');
+    const soulContent = fs.readFileSync(path.join(projectRoot, 'SOUL.md'), 'utf8');
+    expect(userContent).toContain('Grey Vritra');
+    expect(userContent).toContain('- **UI language:** en-US');
+    expect(userContent).not.toContain('Primary language');
+    expect(userContent).not.toContain('Preferred tone from the agent');
+    expect(soulContent).toContain('User Calibration');
+    expect(soulContent).toContain('serious, direct and dryly ironic');
+    expect(soulContent).not.toContain('gently point out');
 
     const rendered = service.renderText(snapshot);
     expect(rendered).toContain('[complete]');

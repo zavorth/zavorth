@@ -1,7 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
+import { useTranslator } from '@zavorth/ui';
+import { atom } from 'nanostores';
 import { ChatStreamView } from './ChatStreamView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
+import { WorkspaceConversationsView } from '@/presentation/zones/conversations/WorkspaceConversationsView';
+import { useConversationText } from '@/presentation/zones/conversations/conversationsI18n';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';
 import { TrajectoryInspectorDrawer } from './TrajectoryInspectorDrawer';
 import type { ThinkingStep } from './thinking/ThinkingStepNode';
@@ -19,13 +23,21 @@ import {
   sessionsStore,
   botSessionsStore,
 } from '@/core/session/SessionBus';
+import {
+  rightRailMaximizedStore,
+  rightRailOpenStore,
+  rightRailTabStore,
+  rightRailWidthStore,
+  setRightRailOpen,
+  setRightRailWidth,
+} from '@/core/shell/LayoutBus';
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { studioStateStore } from '@/core/studio/StudioGateway';
 import {
   $workspaceLayout,
   toggleRightPane,
-  openRightPaneTab,
-  closeRightPane,
+  openRightPaneTab as openWorkspaceRightPaneTab,
+  closeRightPane as closeWorkspaceRightPane,
   openSecondaryRightPaneTab,
   closeSecondaryRightPane,
   setRightPaneWidthAction,
@@ -40,6 +52,8 @@ import {
   MIN_RIGHT_PANE_SPLIT_RATIO,
   MAX_RIGHT_PANE_SPLIT_RATIO,
 } from '@/core/workspace/workspaceLayoutStorage';
+
+export const workspaceConversationModeStore = atom<'classic' | 'conversations'>('classic');
 
 interface TrajectoryInspectorState {
   readonly isOpen: boolean;
@@ -112,6 +126,7 @@ function synthesizeRecordFromMessage(
 }
 
 export const UnifiedWorkspace: React.FC = () => {
+  const t = useTranslator();
   const activeSessionId = useStore(activeSessionIdStore);
   const splitSessionId = useStore(splitSessionIdStore);
   const sessions = useStore(sessionsStore);
@@ -121,17 +136,15 @@ export const UnifiedWorkspace: React.FC = () => {
   void activeSession;
 
   const layout = useStore($workspaceLayout);
-  const {
-    isRightPaneOpen,
-    rightPanelTab,
-    secondaryRightPanelTab,
-    rightPaneWidth,
-    splitRatio,
-    rightPaneSplitRatio,
-  } = layout;
+  const { secondaryRightPanelTab, splitRatio, rightPaneSplitRatio } = layout;
+  const isRightPaneOpen = useStore(rightRailOpenStore);
+  const rightPanelTab = useStore(rightRailTabStore);
+  const rightPaneWidth = useStore(rightRailWidthStore);
+  const isMaximized = useStore(rightRailMaximizedStore);
+  const conversationMode = useStore(workspaceConversationModeStore);
+  const convT = useConversationText();
 
   const [composerPrompt, setComposerPrompt] = useState('');
-  const [isMaximized, setIsMaximized] = useState(false);
   const [isDraggingResize, setIsDraggingResize] = useState(false);
   const [isDraggingVerticalResize, setIsDraggingVerticalResize] = useState(false);
   const [trajectoryInspector, setTrajectoryInspector] = useState<TrajectoryInspectorState>({
@@ -139,15 +152,31 @@ export const UnifiedWorkspace: React.FC = () => {
   });
 
   const workspaceRootRef = useRef<HTMLDivElement | null>(null);
-  const rightPaneContainerRef = useRef<HTMLDivElement | null>(null);
+  const rightPaneContainerRef = useRef<HTMLElement | null>(null);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  const openRightPaneTab = (tab: RightRailTab): void => {
+    rightRailTabStore.set(tab);
+    setRightRailOpen(true);
+    openWorkspaceRightPaneTab(tab);
+  };
+
+  const closeRightPane = (): void => {
+    setRightRailOpen(false);
+    closeWorkspaceRightPane();
+  };
 
   useEffect(() => {
     return () => {
       dragCleanupRef.current?.();
     };
   }, []);
+
+  // Keep the original workspace shortcut bus and the shell rail bus in sync.
+  useEffect(() => {
+    setRightRailOpen(layout.isRightPaneOpen);
+  }, [layout.isRightPaneOpen]);
 
   useEffect(() => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
@@ -293,6 +322,7 @@ export const UnifiedWorkspace: React.FC = () => {
       (deltaX) => {
         const nextW = Math.min(Math.max(startW - deltaX, MIN_PANE_WIDTH), maxAllowed);
         setRightPaneWidthAction(nextW);
+        setRightRailWidth(nextW);
       },
       () => {
         dragCleanupRef.current = null;
@@ -348,7 +378,7 @@ export const UnifiedWorkspace: React.FC = () => {
   };
 
   const handleToggleExpand = () => {
-    setIsMaximized((prev) => !prev);
+    rightRailMaximizedStore.set(!isMaximized);
   };
 
   const handleToggleSplit = () => {
@@ -383,8 +413,27 @@ export const UnifiedWorkspace: React.FC = () => {
         />
       )}
 
-      {/* Central Area: Single Pane or Side-by-Side Dual Split Screen */}
+      {/* Central Area: Classic Split View or Conversations View */}
       <div className="flex-1 min-w-[240px] h-full flex flex-col overflow-hidden relative">
+        <div className="flex items-center justify-end border-b border-zv-line bg-zv-canvas px-3 py-1">
+          <button
+            type="button"
+            data-testid="workspace-conversations-toggle"
+            aria-pressed={conversationMode === 'conversations'}
+            onClick={() =>
+              workspaceConversationModeStore.set(
+                conversationMode === 'conversations' ? 'classic' : 'conversations',
+              )
+            }
+            className="rounded border border-zv-line px-2 py-0.5 text-[11px] font-medium text-zv-secondary hover:bg-zv-raised hover:text-zv-primary"
+          >
+            {conversationMode === 'conversations' ? t('action.back') : convT('conversations.navLabel')}
+          </button>
+        </div>
+        {conversationMode === 'conversations' ? (
+          <WorkspaceConversationsView />
+        ) : (
+          <>
         <div ref={splitContainerRef} className="flex-1 flex overflow-hidden">
           {/* Primary Active Session Pane */}
           <div
@@ -453,6 +502,8 @@ export const UnifiedWorkspace: React.FC = () => {
           initialPrompt={composerPrompt}
           onTriggerPick={handleTriggerPick}
         />
+          </>
+        )}
       </div>
 
       {/* Right Tool Panel: Expands conditionally when isRightPaneOpen is true */}
@@ -463,14 +514,17 @@ export const UnifiedWorkspace: React.FC = () => {
             aria-orientation="vertical"
             data-testid="right-panel-resize-handle"
             onMouseDown={handleResizeStart}
+            title={t('workspace.rightRail.resizeTooltip')}
             style={{ transition: 'none' }}
             className="group relative w-[7px] -ml-[3px] -mr-[3px] h-full cursor-col-resize flex items-stretch justify-center shrink-0 z-30 select-none"
           >
             <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
           </div>
 
-          <div
+          <aside
             ref={rightPaneContainerRef}
+            aria-label={t('workspace.rightRail.ariaLabel')}
+            data-testid="desktop-right-rail"
             style={{
               width: isMaximized ? '75%' : `${rightPaneWidth}px`,
               maxWidth: isMaximized ? '75%' : 'calc(100% - 280px)',
@@ -544,7 +598,7 @@ export const UnifiedWorkspace: React.FC = () => {
                 />
               </div>
             )}
-          </div>
+          </aside>
         </>
       )}
 

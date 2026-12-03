@@ -1,9 +1,16 @@
 import { CLAUDE_CONFIG } from "../constants/oauth";
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
 
 export const claude = {
   config: CLAUDE_CONFIG,
   flowType: "authorization_code_pkce",
   buildAuthUrl: (config, _redirectUri, state, codeChallenge) => {
+    if (!codeChallenge) {
+      throw new Error("Claude OAuth requires a PKCE code challenge.");
+    }
     const params = new URLSearchParams({
       code: "true",
       client_id: config.clientId,
@@ -54,4 +61,4 @@ export const claude = {
     expiresIn: tokens.expires_in,
     scope: tokens.scope,
   }),
-};
+} satisfies ZavorthProviderAuthHandler<typeof CLAUDE_CONFIG, ZavorthOAuthTokenResponse>;

@@ -18,7 +18,7 @@ import {
   type ZavorthRuntimeStateWorkspace,
 } from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
-import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { PROVIDER_IDS, PROVIDER_LABELS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 type RuntimeRecord = Record<string, unknown>;
 
@@ -346,7 +346,7 @@ export function providerFromModelId(value: unknown): string {
   const provider = id.includes(':') ? id.split(':')[0] : 'runtime';
   if (provider === 'zavorth') return 'Zavorth';
   if (provider === PROVIDER_IDS.openai) return 'OpenAI';
-  if (provider === PROVIDER_IDS.anthropic) return 'Anthropic';
+  if (provider === PROVIDER_IDS.anthropic) return PROVIDER_LABELS.anthropic;
   if (provider === 'google') return 'Google';
   if (provider === 'local') return 'local';
   return provider;

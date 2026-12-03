@@ -65,7 +65,7 @@ export const legacy_fr: LegacyCatalogSection = {
       example_2: '  zavorth instance create dev',
       example_3: '  zavorth instance list --json',
       examples: 'Exemples :',
-      has_config: 'config',
+      has_config: 'configuration',
       has_creds: 'identifiants',
       has_memory: 'mémoire',
       invalid_name: 'Nom d\'instance invalide. Utilisez des lettres minuscules, des chiffres, des tirets ou des underscores.',
@@ -563,7 +563,7 @@ export const legacy_fr: LegacyCatalogSection = {
       notConfigured: 'non configuré',
       none: 'aucun',
       isolatedMode: 'isolé',
-      compatMode: 'compat',
+      compatMode: 'compatibilité',
       profile: 'profil : {state}',
       env: '{file}: {state}',
       provider: 'fournisseur : {value}',
@@ -813,7 +813,7 @@ export const legacy_fr: LegacyCatalogSection = {
               hint: 'afficher plus de contrôles plus tard',
             },
             'blank-slate': {
-              label: 'Blank Slate',
+              label: 'Page blanche',
               hint: 'agent minimal ; activer chaque capacité séparément',
             },
           },
@@ -931,7 +931,7 @@ export const legacy_fr: LegacyCatalogSection = {
         panel: {
           existingConfig: {
             workspace: 'Espace de travail : {value}',
-            home: 'Home: {root} ({source}, {mode})',
+            home: 'Accueil : {root} ({source}, {mode})',
             gateway: 'Gateway : {state} via loopback',
             localDetected: 'local détecté',
             notInstalled: 'non installé',

@@ -46,9 +46,9 @@
     "telegram": 33,
     "openai": 19,
     "discord": 24,
-    "anthropic": 11,
+    "anthropic": 0,
     "claude": 1
   },
   "metric": "files",
-  "updatedAt": "2026-11-14T05:31:30.726Z"
+  "updatedAt": "2026-11-28T03:08:43.561Z"
 }

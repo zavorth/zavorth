@@ -1,19 +1,25 @@
 /**
- * GatewayRoomRoutingService — the rule that turns a room plus a message into
- * the list of sessions that must answer.
+ * GatewayRoomRoutingService — turns a room plus a message into the sessions
+ * that must answer.
  *
- * The room is an entity with a routing policy; this service is the single
- * place where that policy becomes a decision. It is pure: no I/O, no clock, no
- * gateway access — the same message and the same room always produce the same
- * recipients and the same reason, so the decision can be audited from the
- * `room.routed` event.
- *
- * `auto` is a deterministic mention heuristic on member session ids
- * (`@<sessionId>`), then the leader, then every member. When no member is
- * mentioned and the content router is available (Phase 2), the host asks the
- * model which member is best suited; otherwise this rule applies.
+ * The deterministic rule handles explicit policies, mentions and fallbacks.
+ * The shared message router additionally supports host-owned member profiles
+ * and semantic content evaluation. Both paths return the same auditable
+ * decision, including an operator-readable explanation and evaluation metadata.
  */
+import {
+  MessageRouter,
+  MessageRouterError,
+  type MessageContentEvaluation,
+  type MessageContentEvaluator,
+  type MessageRouteCandidate,
+  type MessageRoutingDecision,
+  type MessageRoutingStrategy,
+} from '../../../../packages/gateway-client-core/src/MessageRouter.js';
+import { createDefaultSemanticMessageContentEvaluator } from './SemanticMessageContentEvaluator.js';
+
 export type GatewayRoomRoutingPolicy = 'everyone' | 'lead' | 'auto';
+export type GatewayRoomMember = MessageRouteCandidate;
 
 export const GATEWAY_ROOM_ROUTING_POLICIES: readonly GatewayRoomRoutingPolicy[] = [
   'everyone',
@@ -21,12 +27,13 @@ export const GATEWAY_ROOM_ROUTING_POLICIES: readonly GatewayRoomRoutingPolicy[] 
   'auto',
 ];
 
-/** The room facts the routing rule needs — the catalog record satisfies it. */
+/** The host-owned room facts required by the routing rules. */
 export type GatewayRoomGroup = {
   readonly id: string;
   readonly routing: GatewayRoomRoutingPolicy;
   readonly sessionIds: readonly string[];
   readonly leaderSessionId: string | null;
+  readonly members?: readonly GatewayRoomMember[];
 };
 
 export type GatewayRoomRoutingDecision = {
@@ -38,11 +45,18 @@ export type GatewayRoomRoutingDecision = {
   readonly explain: string;
   /** How the decision was produced: a deterministic rule, or content-based LLM routing. */
   readonly source: 'rule' | 'content';
+  readonly strategy: MessageRoutingStrategy;
+  readonly evaluations: readonly MessageContentEvaluation[];
   /** Machine-readable reason, stable across versions. */
   readonly reason: string;
 };
 
-export type GatewayRoomRoutingErrorCode = 'invalid_policy' | 'no_leader' | 'no_recipients';
+export type GatewayRoomRoutingErrorCode =
+  | 'invalid_policy'
+  | 'invalid_candidates'
+  | 'no_leader'
+  | 'no_recipients'
+  | 'evaluation_failed';
 
 export class GatewayRoomRoutingError extends Error {
   readonly code: GatewayRoomRoutingErrorCode;
@@ -55,19 +69,50 @@ export class GatewayRoomRoutingError extends Error {
 }
 
 export function isGatewayRoomRoutingPolicy(value: unknown): value is GatewayRoomRoutingPolicy {
-  return (
-    typeof value === 'string' &&
-    (GATEWAY_ROOM_ROUTING_POLICIES as readonly string[]).includes(value)
-  );
+  return typeof value === 'string' && (GATEWAY_ROOM_ROUTING_POLICIES as readonly string[]).includes(value);
 }
 
+/** The only host entry point that turns a room and message into recipients. */
 export class GatewayRoomRoutingService {
+  readonly #router: MessageRouter | null;
+
   /**
-   * Resolves who receives the message. Throws {@link GatewayRoomRoutingError}
-   * when the room cannot answer honestly (unknown policy, `lead` without a
-   * leader, a room with no member) instead of guessing a recipient.
+   * Pass null to use only the deterministic rule. Omitting the evaluator keeps
+   * the semantic router as the default for direct service consumers.
    */
-  public resolve(group: GatewayRoomGroup, message: string): GatewayRoomRoutingDecision {
+  constructor(evaluator: MessageContentEvaluator | null = createDefaultSemanticMessageContentEvaluator()) {
+    this.#router = evaluator === null ? null : new MessageRouter(evaluator);
+  }
+
+  async resolve(group: GatewayRoomGroup, message: string): Promise<GatewayRoomRoutingDecision> {
+    if (!this.#router) {
+      return this.resolveDeterministic(group, message);
+    }
+
+    try {
+      const decision = await this.#router.route({
+        roomId: group.id,
+        policy: group.routing,
+        message,
+        candidates: roomCandidates(group),
+        leaderSessionId: group.leaderSessionId,
+      });
+      return {
+        ...decision,
+        ...explainSharedRoutingDecision(decision),
+      };
+    } catch (error: unknown) {
+      if (error instanceof MessageRouterError) {
+        throw new GatewayRoomRoutingError(error.code, error.message);
+      }
+      throw error;
+    }
+  }
+
+  private resolveDeterministic(
+    group: GatewayRoomGroup,
+    message: string,
+  ): GatewayRoomRoutingDecision {
     if (!isGatewayRoomRoutingPolicy(group.routing)) {
       throw new GatewayRoomRoutingError(
         'invalid_policy',
@@ -99,6 +144,8 @@ export class GatewayRoomRoutingService {
       leaderSessionId: group.leaderSessionId,
       explain: 'All members of the room answer.',
       source: 'rule',
+      strategy: 'everyone',
+      evaluations: [],
       reason: 'policy=everyone',
     };
   }
@@ -118,6 +165,8 @@ export class GatewayRoomRoutingService {
       leaderSessionId: leader,
       explain: 'Only the leader of the room answers.',
       source: 'rule',
+      strategy: 'lead',
+      evaluations: [],
       reason: 'policy=lead',
     };
   }
@@ -137,6 +186,8 @@ export class GatewayRoomRoutingService {
         leaderSessionId: leader,
         explain: `A member was mentioned: @${mentioned.join(', @')}.`,
         source: 'rule',
+        strategy: 'mention',
+        evaluations: [],
         reason: `policy=auto; mention=${mentioned.join(',')}`,
       };
     }
@@ -148,6 +199,8 @@ export class GatewayRoomRoutingService {
         leaderSessionId: leader,
         explain: 'No one was mentioned. The leader answers.',
         source: 'rule',
+        strategy: 'leader',
+        evaluations: [],
         reason: 'policy=auto; fallback=leader',
       };
     }
@@ -161,9 +214,51 @@ export class GatewayRoomRoutingService {
       leaderSessionId: null,
       explain: 'No one was mentioned and there is no leader. Everyone answers.',
       source: 'rule',
+      strategy: 'everyone',
+      evaluations: [],
       reason: 'policy=auto; fallback=everyone',
     };
   }
+}
+
+function explainSharedRoutingDecision(
+  decision: MessageRoutingDecision,
+): Pick<GatewayRoomRoutingDecision, 'explain' | 'source'> {
+  if (decision.strategy === 'content') {
+    const recipient = decision.recipientSessionIds[0] ?? null;
+    const evaluation = decision.evaluations.find(
+      (entry) => entry.candidate.sessionId === recipient,
+    );
+    const rationale = evaluation?.rationale?.trim();
+    return {
+      explain: `Content routing chose @${recipient ?? 'the selected member'} to answer this message${rationale ? ` (${rationale})` : ''}.`,
+      source: 'content',
+    };
+  }
+
+  switch (decision.strategy) {
+    case 'everyone':
+      return {
+        explain: decision.policy === 'everyone'
+          ? 'All members of the room answer.'
+          : 'No one was mentioned and there is no leader. Everyone answers.',
+        source: 'rule',
+      };
+    case 'lead':
+      return { explain: 'Only the leader of the room answers.', source: 'rule' };
+    case 'mention':
+      return {
+        explain: `A member was mentioned: @${decision.mentionedSessionIds.join(', @')}.`,
+        source: 'rule',
+      };
+    case 'leader':
+      return { explain: 'No one was mentioned. The leader answers.', source: 'rule' };
+  }
+}
+
+function roomCandidates(group: GatewayRoomGroup): readonly MessageRouteCandidate[] {
+  const profiles = new Map((group.members ?? []).map((member) => [member.sessionId, member]));
+  return group.sessionIds.map((sessionId) => profiles.get(sessionId) ?? { sessionId });
 }
 
 function noRecipients(group: GatewayRoomGroup): GatewayRoomRoutingError {

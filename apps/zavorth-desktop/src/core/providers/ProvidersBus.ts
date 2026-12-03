@@ -10,6 +10,19 @@ import type {
 import { REGISTRY } from '../../../../../src/ai-gateway/open-sse/config/providerRegistry';
 import { PROVIDER_MODELS } from '../../../../../src/ai-gateway/open-sse/config/providerModels';
 import { desktopBridge } from '../bridge/DesktopBridge';
+import {
+  readScopedSetting,
+  writeScopedSetting,
+  KNOWN_SETTINGS,
+} from '../settings/ScopedSettingsStore';
+import {
+  deleteVaultSecret,
+  getVaultCapability,
+  getVaultSecret,
+  setVaultSecret,
+} from '../settings/SecretsVaultClient';
+
+const PROVIDER_VAULT_KEY_PREFIX = 'provider.apikey.';
 
 const PROVIDERS_STORAGE_KEY = 'zavorth:desktop:providers:v1';
 const RECENT_MODELS_STORAGE_KEY = 'zavorth:desktop:recent-models:v1';
@@ -396,8 +409,8 @@ function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
       headers: entry.headers,
       models: models.length > 0 ? models : [{ id: `${entry.id}-default`, name: `${entry.name} Default`, contextLength: 128_000, reasoning: false, modalities: ['text', 'tools'] }],
       status: 'ready',
-      latencyMs: entry.type === 'ollama' ? 24 : 140,
-      ttftMs: entry.type === 'ollama' ? 35 : 220,
+      latencyMs: undefined,
+      ttftMs: undefined,
       updatedAt: now,
     };
   }
@@ -512,56 +525,54 @@ export const $allAvailableModels = computed($providersList, (providers): readonl
   return result;
 });
 
-/** Initialize and hydrate providers and model configurations from localStorage or defaults. */
+/** Hydrates scoped providers, model preferences, and live harness state. */
 export function initProviders(): void {
+  const initial = buildInitialCanonicalProviders();
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      // Hydrate providers
-      const raw = window.localStorage.getItem(PROVIDERS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, ProviderRecord>;
-        const initial = buildInitialCanonicalProviders();
-        const merged: Record<string, ProviderRecord> = { ...initial };
-        for (const [id, record] of Object.entries(parsed)) {
-          merged[id] = {
-            ...(initial[id] ?? {}),
-            ...record,
-            models: initial[id]?.models?.length ? initial[id].models : (record.models ?? []),
-          };
-        }
-        $providers.set(merged);
-      } else {
-        $providers.set(buildInitialCanonicalProviders());
+    const parsed = readScopedSetting<Record<string, ProviderRecord> | null>(
+      KNOWN_SETTINGS.PROVIDERS,
+      null,
+      { legacyKey: PROVIDERS_STORAGE_KEY },
+    );
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const merged: Record<string, ProviderRecord> = { ...initial };
+      for (const [id, record] of Object.entries(parsed)) {
+        merged[id] = {
+          ...(initial[id] ?? {}),
+          ...record,
+          models: initial[id]?.models?.length ? initial[id].models : (record.models ?? []),
+        };
       }
-
-      // Hydrate recent models
-      const rawRecent = window.localStorage.getItem(RECENT_MODELS_STORAGE_KEY);
-      if (rawRecent) {
-        $recentModelsStore.set(JSON.parse(rawRecent));
-      }
-
-      // Hydrate model visibility
-      const rawVisibility = window.localStorage.getItem(MODEL_VISIBILITY_STORAGE_KEY);
-      if (rawVisibility) {
-        $modelVisibilityStore.set(JSON.parse(rawVisibility));
-      }
-
-      // Hydrate favorite models
-      const rawFavorites = window.localStorage.getItem(FAVORITE_MODELS_STORAGE_KEY);
-      if (rawFavorites) {
-        $favoriteModelsStore.set(JSON.parse(rawFavorites));
-      }
-
-      if (desktopBridge.isElectron) {
-        void syncProvidersFromHarness();
-      }
-      return;
+      $providers.set(merged);
+    } else {
+      $providers.set(initial);
     }
   } catch (err) {
-    console.warn('[ProvidersBus] Could not read providers from localStorage:', err);
+    console.warn('[ProvidersBus] Could not read providers from storage:', err);
+    $providers.set(initial);
   }
 
-  $providers.set(buildInitialCanonicalProviders());
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const rawRecent = window.localStorage.getItem(RECENT_MODELS_STORAGE_KEY);
+      if (rawRecent) {
+        $recentModelsStore.set(JSON.parse(rawRecent) as string[]);
+      }
+
+      const rawVisibility = window.localStorage.getItem(MODEL_VISIBILITY_STORAGE_KEY);
+      if (rawVisibility) {
+        $modelVisibilityStore.set(JSON.parse(rawVisibility) as Record<string, boolean>);
+      }
+
+      const rawFavorites = window.localStorage.getItem(FAVORITE_MODELS_STORAGE_KEY);
+      if (rawFavorites) {
+        $favoriteModelsStore.set(JSON.parse(rawFavorites) as Record<string, boolean>);
+      }
+    }
+  } catch (err) {
+    console.warn('[ProvidersBus] Could not read model preferences from storage:', err);
+  }
+
   if (desktopBridge.isElectron) {
     void syncProvidersFromHarness();
   }
@@ -650,8 +661,8 @@ export function recordRecentModel(modelId: string): void {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(RECENT_MODELS_STORAGE_KEY, JSON.stringify(next));
     }
-  } catch {
-    // Ignore storage issues in headless test mode
+  } catch (err) {
+    console.warn('[ProvidersBus] Could not persist model preferences:', err);
   }
 }
 
@@ -664,8 +675,8 @@ export function toggleModelVisibility(modelKey: string, visible: boolean): void 
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(MODEL_VISIBILITY_STORAGE_KEY, JSON.stringify(next));
     }
-  } catch {
-    // Ignore storage issues in headless test mode
+  } catch (err) {
+    console.warn('[ProvidersBus] Could not persist model preferences:', err);
   }
 }
 
@@ -686,20 +697,95 @@ export function toggleFavoriteModel(modelKey: string): void {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(FAVORITE_MODELS_STORAGE_KEY, JSON.stringify(next));
     }
-  } catch {
-    // Ignore storage issues in headless test mode
+  } catch (err) {
+    console.warn('[ProvidersBus] Could not persist model preferences:', err);
   }
 }
 
-/** Persist current providers map to localStorage. */
+/** Persist current providers map to scoped settings (stripping API keys — secrets live in OS vault). */
 function persistProviders(current: Record<string, ProviderRecord>): void {
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(PROVIDERS_STORAGE_KEY, JSON.stringify(current));
+    const sanitized: Record<string, ProviderRecord> = {};
+    for (const [id, record] of Object.entries(current)) {
+      const { apiKey: _omitted, ...safeRecord } = record;
+      sanitized[id] = safeRecord;
     }
+    writeScopedSetting(KNOWN_SETTINGS.PROVIDERS, sanitized, {
+      legacyKey: PROVIDERS_STORAGE_KEY,
+      syncLegacyKey: true,
+    });
   } catch (err) {
-    console.warn('[ProvidersBus] Could not persist providers to localStorage:', err);
+    console.warn('[ProvidersBus] Could not persist providers to storage:', err);
   }
+}
+
+export async function setProviderApiKeyInVault(
+  providerId: string,
+  apiKey: string,
+): Promise<{ readonly ok: boolean; readonly errorCode?: string }> {
+  const cap = await getVaultCapability();
+  if (!cap.available) {
+    return { ok: false, errorCode: 'vault.unavailable' };
+  }
+  const vaultKey = `${PROVIDER_VAULT_KEY_PREFIX}${providerId}`;
+  if (!apiKey.trim()) {
+    const delRes = await deleteVaultSecret(vaultKey);
+    return { ok: delRes.ok, errorCode: delRes.ok ? undefined : 'vault.delete_failed' };
+  }
+  const res = await setVaultSecret(vaultKey, apiKey);
+  return { ok: res.ok, errorCode: res.ok ? undefined : 'vault.save_failed' };
+}
+
+export async function hydrateProviderSecretsFromVault(): Promise<void> {
+  const cap = await getVaultCapability();
+  if (!cap.available) return;
+  const current = $providers.get();
+  const next: Record<string, ProviderRecord> = { ...current };
+  let changed = false;
+  for (const id of Object.keys(current)) {
+    const secret = await getVaultSecret(`${PROVIDER_VAULT_KEY_PREFIX}${id}`);
+    if (secret && secret.ok && typeof secret.value === 'string' && secret.value.length > 0) {
+      next[id] = { ...current[id], apiKey: secret.value };
+      changed = true;
+    }
+  }
+  if (changed) {
+    $providers.set(next);
+  }
+}
+
+/** Reorder provider fallback priorities using a real ordered list of provider IDs. */
+export function reorderProvidersFallback(orderedProviderIds: readonly string[]): void {
+  const current = $providers.get();
+  const next: Record<string, ProviderRecord> = { ...current };
+  const seen = new Set<string>();
+  let priorityCursor = 10;
+
+  for (const rawId of orderedProviderIds) {
+    const id = rawId.trim();
+    if (!id || seen.has(id) || !next[id]) continue;
+    seen.add(id);
+    next[id] = {
+      ...next[id],
+      priority: priorityCursor,
+      updatedAt: new Date().toISOString(),
+    };
+    priorityCursor += 10;
+  }
+
+  for (const [id, record] of Object.entries(next)) {
+    if (!seen.has(id)) {
+      next[id] = {
+        ...record,
+        priority: priorityCursor,
+        updatedAt: new Date().toISOString(),
+      };
+      priorityCursor += 10;
+    }
+  }
+
+  $providers.set(next);
+  persistProviders(next);
 }
 
 /** Enable or disable a provider dynamically. */
@@ -720,29 +806,43 @@ export function toggleProvider(providerId: string, enabled: boolean): void {
   syncProviderUpdateToHarness(updated);
 }
 
-/** Update settings (e.g. baseUrl, apiKey, priority) of an existing provider. */
-export function updateProviderConfig(
+export interface ProviderMutationResult {
+  readonly ok: boolean;
+  readonly errorCode?: string;
+}
+
+/** Persists a provider only after its credential mutation succeeds. An empty key explicitly deletes the vault entry. */
+export async function updateProviderConfig(
   providerId: string,
   updates: Partial<Omit<ProviderRecord, 'id' | 'type' | 'isCustom'>>,
-): void {
+): Promise<ProviderMutationResult> {
   const current = $providers.get();
   const target = current[providerId];
-  if (!target) return;
+  if (!target) return { ok: false, errorCode: 'provider.not_found' };
 
+  if (updates.apiKey !== undefined) {
+    const secretResult = await setProviderApiKeyInVault(providerId, updates.apiKey);
+    if (!secretResult.ok) return secretResult;
+  }
+
+  const { apiKey, ...configuration } = updates;
   const updated: ProviderRecord = {
     ...target,
-    ...updates,
+    ...configuration,
+    ...(apiKey === undefined ? {} : apiKey.trim() ? { apiKey: apiKey.trim() } : { apiKey: undefined }),
     updatedAt: new Date().toISOString(),
   };
-
   const next = { ...current, [providerId]: updated };
   $providers.set(next);
   persistProviders(next);
   syncProviderUpdateToHarness(updated, updates.apiKey);
+  return { ok: true };
 }
 
-/** Create a custom provider (supporting both OpenAI-compatible and Custom REST). */
-export function addCustomProvider(payload: CreateCustomProviderPayload): ProviderRecord {
+/** Create a custom provider only after its optional credential is safely stored. */
+export async function addCustomProvider(
+  payload: CreateCustomProviderPayload,
+): Promise<{ readonly record?: ProviderRecord; readonly ok: boolean; readonly errorCode?: string }> {
   const current = $providers.get();
   const id = payload.id || `custom-${Date.now()}`;
   const now = new Date().toISOString();
@@ -770,23 +870,31 @@ export function addCustomProvider(payload: CreateCustomProviderPayload): Provide
     headers: payload.customHeaders,
     models: customModels,
     status: 'ready',
-    latencyMs: 80,
-    ttftMs: 120,
+    latencyMs: undefined,
+    ttftMs: undefined,
     updatedAt: now,
   };
 
   const next = { ...current, [id]: newRecord };
+  if (payload.apiKey) {
+    const secretResult = await setProviderApiKeyInVault(id, payload.apiKey);
+    if (!secretResult.ok) return { ok: false, errorCode: secretResult.errorCode };
+  }
   $providers.set(next);
   persistProviders(next);
   syncProviderUpdateToHarness(newRecord, payload.apiKey);
-  return newRecord;
+  return { ok: true, record: newRecord };
 }
 
-/** Delete a custom provider. Built-in providers cannot be permanently deleted, only disabled. */
-export function removeCustomProvider(providerId: string): boolean {
+/** Delete a custom provider without leaving an orphaned credential in the OS vault. */
+export async function removeCustomProvider(providerId: string): Promise<ProviderMutationResult> {
   const current = $providers.get();
   const target = current[providerId];
-  if (!target || !target.isCustom) return false;
+  if (!target || !target.isCustom) return { ok: false, errorCode: 'provider.not_found' };
+  if (target.apiKey) {
+    const secretResult = await setProviderApiKeyInVault(providerId, '');
+    if (!secretResult.ok) return secretResult;
+  }
 
   const next = { ...current };
   delete next[providerId];
@@ -795,7 +903,7 @@ export function removeCustomProvider(providerId: string): boolean {
   if (desktopBridge.isElectron) {
     void desktopBridge.providersDelete(providerId);
   }
-  return true;
+  return { ok: true };
 }
 
 /** Test / probe provider latency and health metrics. */
@@ -822,9 +930,8 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
   });
 
   try {
-    // Attempt harness connection test first when running in Electron
-    let pingMs = 45;
-    let ttftMs = 70;
+    let pingMs = 0;
+    let ttftMs = 0;
 
     if (desktopBridge.isElectron) {
       const probeResult = await desktopBridge.providersTest({
@@ -836,8 +943,8 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
       if (!probeResult.ok) {
         throw new Error(probeResult.error || 'Harness provider test failed');
       }
-      pingMs = probeResult.latencyMs ?? 45;
-      ttftMs = Math.round(pingMs * 1.35);
+      pingMs = probeResult.latencyMs ?? Math.max(1, Date.now() - startTime);
+      ttftMs = pingMs;
     } else if (target.baseUrl.startsWith('http')) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3500);
@@ -854,29 +961,18 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
         });
 
         clearTimeout(timeoutId);
-        pingMs = Math.max(12, Date.now() - startTime);
-        ttftMs = Math.round(pingMs * 1.35);
+        pingMs = Math.max(1, Date.now() - startTime);
+        ttftMs = pingMs;
 
         if (!res.ok && res.status !== 401 && res.status !== 404) {
           throw new Error(`HTTP ${res.status}: ${res.statusText}`);
         }
       } catch (networkErr: unknown) {
         clearTimeout(timeoutId);
-        // Fallback for CORS or offline mock check in local testing
-        const errMsg = networkErr instanceof Error ? networkErr.message : String(networkErr);
-        if (target.baseUrl.includes('localhost') || target.baseUrl.includes('127.0.0.1')) {
-          pingMs = Math.floor(Math.random() * 20) + 15;
-          ttftMs = Math.floor(pingMs * 1.4);
-        } else {
-          // Check if abort or real network error
-          if (errMsg.includes('aborted')) {
-            throw new Error('Connection timeout (3500ms)');
-          }
-          // CORS error still proves the port is reachable
-          pingMs = Math.max(25, Date.now() - startTime);
-          ttftMs = Math.round(pingMs * 1.4);
-        }
+        throw networkErr;
       }
+    } else {
+      throw new Error(`Invalid baseUrl protocol: ${target.baseUrl}`);
     }
 
     const metric: ProviderLatencyMetric = {
@@ -908,9 +1004,9 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
     if (latest[providerId]) {
       const updated: ProviderRecord = {
         ...latest[providerId],
-        status: 'degraded',
-        latencyMs: 999,
-        ttftMs: 999,
+        status: 'offline',
+        latencyMs: undefined,
+        ttftMs: undefined,
         updatedAt: new Date().toISOString(),
       };
       const next = { ...latest, [providerId]: updated };
@@ -920,8 +1016,8 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
 
     return {
       providerId,
-      pingMs: 999,
-      ttftMs: 999,
+      pingMs: 0,
+      ttftMs: 0,
       measuredAt: new Date().toISOString(),
       isHealthy: false,
       errorMessage: errorMsg,
@@ -937,5 +1033,6 @@ export async function probeAllProviders(): Promise<readonly ProviderLatencyMetri
   return Promise.all(promises);
 }
 
-// Auto-initialize on module evaluation
+// Hydration is intentionally awaited by consumers before reporting credentials ready.
 initProviders();
+void hydrateProviderSecretsFromVault();

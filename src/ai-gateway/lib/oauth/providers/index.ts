@@ -10,6 +10,7 @@
  * @module lib/oauth/providers/index
  */
 
+import type { ZavorthProviderAuthHandler } from "../authPlane";
 import { claude } from "./claude";
 import { codex } from "./codex";
 import { gemini } from "./gemini";
@@ -36,6 +37,6 @@ export const PROVIDERS = {
   cursor,
   kilocode,
   cline,
-};
+} satisfies Record<string, ZavorthProviderAuthHandler>;
 
 export default PROVIDERS;

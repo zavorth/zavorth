@@ -6,6 +6,7 @@ import type {
   WorkspaceSearchMatch,
 } from '../../../electron/bridge/IpcContracts.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
+import { readScopedSetting } from '../settings/ScopedSettingsStore.js';
 import {
   getWorkspaceGatewayPort,
   type WorkspaceWriteResult,
@@ -46,6 +47,7 @@ export const workspaceGrepResultsStore = atom<readonly WorkspaceSearchMatch[]>([
 export const isLoadingTreeStore = atom<boolean>(false);
 export const isLoadingDiffStore = atom<boolean>(false);
 export const isSearchingGrepStore = atom<boolean>(false);
+export const workspaceDiffUnavailableStore = atom<boolean>(false);
 
 export const fileTreeErrorStore = atom<string | null>(null);
 export const fileOpenErrorStore = atom<string | null>(null);
@@ -60,6 +62,11 @@ export function isLargeWorkspaceFile(sizeBytes: number | undefined): boolean {
 
 function formatErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
+}
+
+function formatFileOperationError(error: unknown, filePath: string, fallback: string): string {
+  const detail = formatErrorMessage(error, fallback);
+  return detail.includes(filePath) ? detail : `${filePath}: ${detail}`;
 }
 
 function formatByteSize(bytes: number): string {
@@ -147,9 +154,43 @@ export async function loadWorkspaceFileTree(rootPath?: string): Promise<void> {
   isLoadingTreeStore.set(true);
   fileTreeErrorStore.set(null);
 
+  const port = getWorkspaceGatewayPort();
+  if (!desktopBridge.isElectron && !port.isLive()) {
+    fileTreeStore.set([]);
+    fileTreeErrorStore.set(
+      rootPath?.trim() ? 'Workspace file tree unavailable: gateway is not connected.' : null,
+    );
+    isLoadingTreeStore.set(false);
+    return;
+  }
+
   try {
-    const tree = await getWorkspaceGatewayPort().readWorkspaceTree(rootPath, 4);
-    fileTreeStore.set(Array.isArray(tree) ? tree : []);
+    const repoScanEnabled = readScopedSetting('workspace.repo_scan_enabled', true, { scope: 'profile' });
+    if (!repoScanEnabled) {
+      fileTreeStore.set([]);
+      return;
+    }
+
+    const tree = await port.readWorkspaceTree(rootPath, 4);
+    if (!Array.isArray(tree)) {
+      throw new Error('Failed to load workspace file tree');
+    }
+    fileTreeStore.set(tree);
+
+    const findFirstFile = (nodes: readonly FileTreeNode[]): FileTreeNode | null => {
+      for (const node of nodes) {
+        if (!node.isDirectory) return node;
+        if (node.children) {
+          const found = findFirstFile(node.children);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    const first = findFirstFile(tree);
+    if (first && !activeFileStore.get()) {
+      await openFileInEditor(first, rootPath);
+    }
   } catch (error) {
     const message = formatErrorMessage(error, 'Failed to read workspace file tree');
     console.error('[WorkspaceFilesBus] loadWorkspaceFileTree failed:', error);
@@ -204,7 +245,7 @@ export async function openFileInEditor(
     upsertOpenFile(doc);
     return doc;
   } catch (error) {
-    const message = formatErrorMessage(error, `Failed to open ${file.path}`);
+    const message = formatFileOperationError(error, file.path, `Failed to open ${file.path}`);
     console.error('[WorkspaceFilesBus] openFileInEditor failed:', error);
     fileOpenErrorStore.set(message);
     return null;
@@ -294,7 +335,7 @@ export async function saveFile(
 
   const result = await getWorkspaceGatewayPort().writeWorkspaceFile(filePath, content, rootPath);
   if (!result.ok) {
-    const error = result.error ?? `Failed to save ${filePath}`;
+    const error = formatFileOperationError(result.error, filePath, `Failed to save ${filePath}`);
     fileSaveErrorStore.set(error);
     return { ok: false, error };
   }
@@ -429,6 +470,19 @@ export async function searchWorkspaceGrep(
   }
 }
 
+/** Saves through the canonical workspace port and exposes a boolean editor-friendly result. */
+export async function saveFileInEditor(filePath: string, content: string, rootPath?: string): Promise<boolean> {
+  try {
+    const result = await saveFile(filePath, content, rootPath);
+    return result.ok;
+  } catch (error) {
+    const message = formatFileOperationError(error, filePath, `Failed to save ${filePath}`);
+    console.error('[WorkspaceFilesBus] saveFileInEditor failed:', error);
+    fileSaveErrorStore.set(message);
+    return false;
+  }
+}
+
 export function closeFileTab(filePath: string): void {
   const currentOpen = openFilesStore.get();
   const filtered = currentOpen.filter((item) => item.path !== filePath);
@@ -451,15 +505,31 @@ export function selectActiveTab(filePath: string): void {
 export async function loadWorkspaceDiff(cwd?: string): Promise<void> {
   isLoadingDiffStore.set(true);
   workspaceDiffErrorStore.set(null);
+  workspaceDiffUnavailableStore.set(false);
+
+  const port = getWorkspaceGatewayPort();
+  if (!desktopBridge.isElectron && !port.isLive()) {
+    workspaceDiffStore.set(null);
+    workspaceDiffUnavailableStore.set(true);
+    workspaceDiffErrorStore.set(
+      cwd?.trim() ? 'Workspace diff unavailable: gateway is not connected.' : null,
+    );
+    isLoadingDiffStore.set(false);
+    return;
+  }
 
   try {
-    const diff = await getWorkspaceGatewayPort().getWorkspaceDiff(cwd);
+    const diff = await port.getWorkspaceDiff(cwd);
+    if (!diff || !Array.isArray(diff.files)) {
+      throw new Error('Unable to read workspace diff');
+    }
     workspaceDiffStore.set(diff);
   } catch (error) {
     const message = formatErrorMessage(error, 'Failed to load workspace diff');
     console.error('[WorkspaceFilesBus] loadWorkspaceDiff failed:', error);
     workspaceDiffStore.set(null);
     workspaceDiffErrorStore.set(message);
+    workspaceDiffUnavailableStore.set(!desktopBridge.isElectron && !port.isLive());
   } finally {
     isLoadingDiffStore.set(false);
   }
@@ -481,4 +551,5 @@ export function resetWorkspaceFilesForTests(): void {
   workspaceDiffErrorStore.set(null);
   fileSaveErrorStore.set(null);
   workspaceGrepErrorStore.set(null);
+  workspaceDiffUnavailableStore.set(false);
 }

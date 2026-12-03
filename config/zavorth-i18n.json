@@ -15,6 +15,33 @@
   "catalogueExemptions": [
     "packages/zavorth-ui/src/i18n"
   ],
+  "technicalCopyExemptions": [
+    {
+      "file": "apps/zavorth-desktop/src/presentation/zones/settings/panels/DomainInteractiveWidgets.tsx",
+      "kind": "attribute:placeholder",
+      "value": "work-node"
+    },
+    {
+      "file": "apps/zavorth-desktop/src/presentation/zones/settings/panels/DomainInteractiveWidgets.tsx",
+      "kind": "attribute:placeholder",
+      "value": "owner/repo"
+    },
+    {
+      "file": "apps/zavorth-desktop/src/presentation/zones/settings/panels/ProvidersSettingsPanel.tsx",
+      "kind": "attribute:placeholder",
+      "value": "http://localhost:8000/v1"
+    },
+    {
+      "file": "apps/zavorth-desktop/src/presentation/zones/settings/panels/ProvidersSettingsPanel.tsx",
+      "kind": "attribute:placeholder",
+      "value": "llama-3.1-70b, mistral-large"
+    },
+    {
+      "file": "packages/zavorth-ui/src/features/marketplace/MarketplaceView.tsx",
+      "kind": "attribute:placeholder",
+      "value": "npx -y @modelcontextprotocol/server-filesystem"
+    }
+  ],
   "portugueseMarkers": [
     "adicionar",
     "aplicado",

@@ -1,10 +1,13 @@
 /**
  * Zavorth locales.
  *
- * The product ships one catalogue per locale. English is the source of truth;
- * every other locale is allowed to be incomplete, because a missing
- * translation must never block a release. The gap is measured, not hidden —
- * `scripts/zavorth-i18n-coverage.mjs` reports it.
+ * The product ships one catalogue per locale. English is the source of truth
+ * for the key set, and every locale is expected to carry the whole set: the
+ * convergence audit compares each locale against the reference and reports
+ * the gap, so a half-translated locale is a visible failure and not a
+ * silent one. The runtime dictionary map merges English under each locale as
+ * a safety net for a key added after the last translation pass — it keeps a
+ * surface renderable, it does not replace the translation.
  */
 
 /** Every locale the product is prepared to render. */

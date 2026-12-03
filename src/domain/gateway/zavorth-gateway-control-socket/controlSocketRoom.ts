@@ -13,9 +13,19 @@
  * - `room.message` — the room's own conversation: the operator's message and
  *   the reply each member produced for it.
  *
+ * Two more events carry what happens around the delivery:
+ * - `room.message.delta` — what the member is writing while it answers.
+ * - `room.handoff` — a member passing the conversation to another member.
+ *
  * Every event of a delivery carries the same `turnId`. The turn is what lets a
  * client hold several deliveries in flight at once without mixing one turn's
  * outcome into another turn's status.
+ *
+ * The routing decision can come from three places, in this order:
+ * 1. the deterministic rule of `GatewayRoomRoutingService` (always available);
+ * 2. the content router of the host, consulted for an `auto` room without an
+ *    explicit mention (it may answer null, and the rule then stands);
+ * 3. the semantic router the host injects, when it provides one.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -68,6 +78,14 @@ export type GatewayRoomMessage = {
   readonly content: string;
 };
 
+/** How one candidate member was scored by the semantic router. */
+export type GatewayRoomRoutingEvaluation = {
+  readonly sessionId: string;
+  readonly score: number;
+  readonly matchedTerms: readonly string[];
+  readonly rationale?: string;
+};
+
 export type GatewayRoomSendOutcome = {
   readonly groupId: string;
   /** The turn every event of this delivery carries. */
@@ -78,6 +96,10 @@ export type GatewayRoomSendOutcome = {
   readonly explain: string;
   /** How the decision was produced: a deterministic rule, or content-based LLM routing. */
   readonly source: 'rule' | 'content';
+  /** Which rule produced the decision, stable across versions. */
+  readonly strategy: GatewayRoomRoutingDecision['strategy'];
+  /** How every candidate was scored, when the semantic router ran. */
+  readonly evaluations: readonly GatewayRoomRoutingEvaluation[];
   readonly recipients: readonly string[];
   readonly assignments: readonly GatewayRoomAssignment[];
   /** Handoffs that occurred during this turn (depth-first chain). */
@@ -140,6 +162,11 @@ export async function handleRoomSend(input: {
   };
   /** Resolves the mayAddress list for a session id (from the persona registry). */
   getAgentMayAddress?: (sessionId: string) => Promise<readonly string[]>;
+  /**
+   * Optional semantic router. Without one the room decides by rule only; with
+   * one the router's decision and its per-candidate scores are reported.
+   */
+  routing?: GatewayRoomRoutingService;
   sendEvent?: GatewayRoomEventSender;
 }): Promise<GatewayRoomSendOutcome> {
   const groupId = String(input.params.groupId ?? input.params.id ?? '').trim();
@@ -169,6 +196,8 @@ export async function handleRoomSend(input: {
     reason: finalDecision.reason,
     explain: finalDecision.explain,
     source: finalDecision.source,
+    strategy: finalDecision.strategy,
+    evaluations: routingEvaluations(finalDecision),
     recipients: finalDecision.recipientSessionIds,
     originSessionId,
     at: new Date().toISOString(),
@@ -237,18 +266,36 @@ function recordRoomMessage(
   });
 }
 
-function resolveRouting(
-  group: Parameters<GatewayRoomRoutingService['resolve']>[0],
+/**
+ * Asks the routing service who answers.
+ *
+ * The room never guesses: a broken rule is a bad request, and a semantic
+ * router that failed is a failed request, not a silent fallback to everyone.
+ */
+async function resolveRouting(
+  group: GatewayRoomGroup,
   message: string,
-): GatewayRoomRoutingDecision {
+  routing: GatewayRoomRoutingService = deterministicRouting(),
+): Promise<GatewayRoomRoutingDecision> {
   try {
-    return new GatewayRoomRoutingService().resolve(group, message);
+    return await routing.resolve(group, message);
   } catch (error: unknown) {
     if (error instanceof GatewayRoomRoutingError) {
-      throw new GatewayRoomSendError('invalid_params', error.message);
+      const code = error.code === 'evaluation_failed' ? 'request_failed' : 'invalid_params';
+      throw new GatewayRoomSendError(code, error.message);
     }
     throw error;
   }
+}
+
+/**
+ * The rule-only router used when the host injects no semantic one.
+ *
+ * A room without a configured router answers by its policy, and the content
+ * router of the host gets the chance to refine it afterwards.
+ */
+function deterministicRouting(): GatewayRoomRoutingService {
+  return new GatewayRoomRoutingService(null);
 }
 
 /**
@@ -418,6 +465,8 @@ async function deliverToMember(
   });
   try {
     const result = await input.processChatSend({
+      // The room-level params travel with the message: attachments included.
+      ...input.params,
       message,
       text: message,
       sessionId,
@@ -557,9 +606,10 @@ async function resolveFinalRouting(
   message: string,
   input: {
     readonly contentRouter?: GatewayRoomContentRouter;
+    readonly routing?: GatewayRoomRoutingService;
   },
 ): Promise<GatewayRoomRoutingDecision> {
-  const decision = resolveRouting(group, message);
+  const decision = await resolveRouting(group, message, input.routing);
 
   if (
     input.contentRouter &&
@@ -578,11 +628,28 @@ async function resolveFinalRouting(
         mentionedSessionIds: [],
         explain: resolved.explain,
         source: 'content',
+        strategy: 'content',
       };
     }
   }
 
   return decision;
+}
+
+/**
+ * Reports how every candidate was scored by the semantic router.
+ *
+ * A rule-only decision has no scores: the list is empty, not absent.
+ */
+function routingEvaluations(
+  decision: GatewayRoomRoutingDecision,
+): readonly GatewayRoomRoutingEvaluation[] {
+  return decision.evaluations.map((evaluation) => ({
+    sessionId: evaluation.candidate.sessionId,
+    score: evaluation.score,
+    matchedTerms: evaluation.matchedTerms,
+    ...(evaluation.rationale === undefined ? {} : { rationale: evaluation.rationale }),
+  }));
 }
 
 /**
@@ -649,6 +716,8 @@ function buildRoomSendOutcome(
     reason: decision.reason,
     explain: decision.explain,
     source: decision.source,
+    strategy: decision.strategy,
+    evaluations: routingEvaluations(decision),
     recipients: decision.recipientSessionIds,
     assignments,
     handoffs,

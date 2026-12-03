@@ -1,6 +1,15 @@
 import { ZAVORTH_BRIDGE_CONFIG } from "../constants/oauth";
 import { asErrorLike } from '../../../../utils/errorLike';
-import { logger } from "@/shared/utils/logger";
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
+import { logger } from "../../../shared/utils/logger";
+
+type ZavorthBridgeExtra = {
+  userInfo?: { email?: string };
+  projectId?: string;
+};
 
 const CODE_ASSIST_FALLBACK_TIER_ID = "legacy-tier";
 
@@ -126,4 +135,8 @@ export const zavorthBridge = {
     email: extra?.userInfo?.email,
     projectId: extra?.projectId,
   }),
-};
+} satisfies ZavorthProviderAuthHandler<
+  typeof ZAVORTH_BRIDGE_CONFIG,
+  ZavorthOAuthTokenResponse,
+  ZavorthBridgeExtra
+>;

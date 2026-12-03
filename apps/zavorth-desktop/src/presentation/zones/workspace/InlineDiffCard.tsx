@@ -7,7 +7,6 @@ import {
   IconFileDiff,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
-import type { ToolCallExecution } from '../../../core/session/types';
 import { openInStudio, requestFileRollback } from '../../../core/studio/StudioGateway';
 
 export interface InlineDiffLine {
@@ -25,7 +24,7 @@ export interface InlineDiffEntry {
 }
 
 export interface InlineDiffCardProps {
-  readonly toolCalls?: readonly ToolCallExecution[];
+  readonly toolCalls?: readonly unknown[];
 }
 
 function tryParseJson(raw: unknown): Record<string, unknown> | null {
@@ -44,12 +43,14 @@ function tryParseJson(raw: unknown): Record<string, unknown> | null {
 }
 
 export function extractInlineDiffEntries(
-  toolCalls: readonly ToolCallExecution[] | undefined,
+  toolCalls: readonly unknown[] | undefined,
 ): readonly InlineDiffEntry[] {
   if (!toolCalls || toolCalls.length === 0) return [];
 
   const entries: InlineDiffEntry[] = [];
-  for (const tc of toolCalls) {
+  for (const rawToolCall of toolCalls) {
+    const tc = tryParseJson(rawToolCall);
+    if (!tc || typeof tc.toolName !== 'string') continue;
     const name = tc.toolName.toLowerCase();
     const isFileChangeTool =
       name.includes('edit') ||
@@ -59,7 +60,7 @@ export function extractInlineDiffEntries(
       name.includes('replace');
     if (!isFileChangeTool) continue;
 
-    const args = tc.args ?? {};
+    const args = tryParseJson(tc.args) ?? {};
     const result = tryParseJson(tc.result) ?? {};
     const rawPath =
       args.filePath ??
@@ -141,7 +142,7 @@ export function extractInlineDiffEntries(
         : lines.filter((l) => l.type === 'del').length;
 
     entries.push({
-      id: tc.id,
+      id: typeof tc.id === 'string' && tc.id ? tc.id : `${name}:${filePath}`,
       filePath,
       fileName,
       addedLines,
