@@ -8,7 +8,7 @@
  *   container.
  * - Total garbage at the root: the EMERGENCY full fallback engages (ok false).
  * - Invalid container shell: children-lost accounting in the diagnostic.
- * - outputLanguage: enricher default ('pt-BR'), custom propagation, and the
+ * - outputLanguage: enricher default ('pt'), custom propagation, and the
  *   strict language instruction in the adapter's system message.
  * - schemaVersion: '1.0.0' stamped on generated and fallback documents.
  */
@@ -204,9 +204,9 @@ describe('G4 — partial salvage (node-by-node)', () => {
 });
 
 describe('G4 — output language contract', () => {
-  it('defaults the enriched context output language to pt-BR', () => {
+  it('defaults the enriched context output language to pt', () => {
     const enriched = new CanvasWorkspaceContextEnricher().enrich({});
-    expect(enriched.outputLanguage).toBe('pt-BR');
+    expect(enriched.outputLanguage).toBe('pt');
   });
 
   it('propagates a custom output language through the enricher', () => {
@@ -238,7 +238,7 @@ describe('G4 — output language contract', () => {
     expect(system).toContain('MUST be written in "en-US"');
   });
 
-  it('defaults the language instruction to pt-BR when the context is silent', async () => {
+  it('defaults the language instruction to pt when the context is silent', async () => {
     let capturedMessages: LlmChatMessage[] = [];
     const adapter = new LlmCanvasGenerationAdapter({
       client: {
@@ -251,7 +251,7 @@ describe('G4 — output language contract', () => {
 
     await adapter.generateCanvasPayload({ prompt: 'canvas without language' });
 
-    expect(capturedMessages[0]?.content).toContain('MUST be written in "pt-BR"');
+    expect(capturedMessages[0]?.content).toContain('MUST be written in "pt"');
   });
 });
 

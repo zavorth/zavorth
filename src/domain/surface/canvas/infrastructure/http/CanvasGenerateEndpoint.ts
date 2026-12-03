@@ -132,7 +132,7 @@ export class CanvasGenerateEndpoint {
   ): Record<string, unknown> {
     if (!this.enricher) {
       // G4: without an enricher the output language still reaches the
-      // adapter through the raw context (the adapter defaults to pt-BR).
+      // adapter through the raw context (the adapter defaults to pt).
       if (request.outputLanguage === undefined) {
         return request.context ?? {};
       }
