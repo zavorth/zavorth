@@ -108,4 +108,39 @@ describe('Decision feature', () => {
 
     view.unmount();
   });
+
+  it('localizes legacy binary answers and preserves custom option labels', async () => {
+    const legacy = await render(
+      <DecisionCard
+        id="legacy-answered"
+        title="Deploy"
+        status="approved"
+        statusLabel="Done"
+        questions={binaryQuestions}
+        answeredSummary={[{ questionId: 'approval', selectedOptionIds: ['approve'] }]}
+        approveLabel="موافقة"
+        rejectLabel="رفض"
+      />,
+    );
+
+    expect(legacy.container.textContent).toContain('موافقة');
+    expect(legacy.container.textContent).not.toContain('approve');
+
+    legacy.unmount();
+
+    const custom = await render(
+      <DecisionCard
+        id="custom-answered"
+        title="Rollout"
+        status="completed"
+        statusLabel="Answered"
+        questions={customQuestions}
+        answeredSummary={[{ questionId: 'q-strategy', selectedOptionIds: ['opt-canary'] }]}
+      />,
+    );
+
+    expect(custom.container.textContent).toContain('Canary 25%');
+
+    custom.unmount();
+  });
 });

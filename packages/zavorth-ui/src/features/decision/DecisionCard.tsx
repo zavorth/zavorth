@@ -407,9 +407,13 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
     const compactAnswers = answeredSummary
       .map((ans) => {
         const q = questions?.find((item) => item.id === ans.questionId);
-        const labels = ans.selectedOptionIds.map(
-          (optId) => q?.options.find((o) => o.id === optId)?.label ?? optId,
-        );
+        const labels = ans.selectedOptionIds.map((optId) => {
+          if (!hasCustomQuestions) {
+            if (optId === 'approve') return approveLabel ?? t('action.approve');
+            if (optId === 'reject') return rejectLabel ?? t('action.deny');
+          }
+          return q?.options.find((o) => o.id === optId)?.label ?? optId;
+        });
         const parts = [...labels, ...(ans.writeInText ? [ans.writeInText] : [])];
         return parts.join(', ');
       })
@@ -793,9 +797,13 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
         <div className="flex flex-col gap-1 border-l-2 border-zv-line pl-2.5 text-[12px] text-zv-secondary">
           {answeredSummary.map((ans) => {
             const q = questions?.find((item) => item.id === ans.questionId);
-            const labels = ans.selectedOptionIds.map(
-              (optId) => q?.options.find((o) => o.id === optId)?.label ?? optId,
-            );
+            const labels = ans.selectedOptionIds.map((optId) => {
+              if (!hasCustomQuestions) {
+                if (optId === 'approve') return approveLabel ?? t('action.approve');
+                if (optId === 'reject') return rejectLabel ?? t('action.deny');
+              }
+              return q?.options.find((o) => o.id === optId)?.label ?? optId;
+            });
             return (
               <div key={ans.questionId} className="flex flex-wrap items-baseline gap-1.5 [overflow-wrap:anywhere]">
                 {labels.length > 0 ? <span className="font-medium text-zv-primary">{labels.join(', ')}</span> : null}
