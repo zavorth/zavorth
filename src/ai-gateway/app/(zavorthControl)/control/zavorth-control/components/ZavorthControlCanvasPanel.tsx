@@ -52,7 +52,10 @@ import {
   CanvasRuntimeUxOverlay,
 } from '../../../../../../domain/surface/canvas/presentation/components/CanvasRuntimeUxOverlay.js';
 import { FileIcon } from './widgets/canvasStudioIcons.js';
-import { STUDIO_TRANSLATIONS_EN } from './widgets/canvasStudioI18n.js';
+import {
+  resolveStudioTranslations,
+  STUDIO_TRANSLATIONS_EN,
+} from './widgets/canvasStudioI18n.js';
 import {
   WidgetInspectorDrawer,
   WidgetInspectorSheet,
@@ -246,11 +249,17 @@ export function ZavorthControlCanvasPanel({
   // owned by the runtime bridge lane.
   runtimeBridge,
 }: ZavorthControlCanvasPanelProps) {
+  const studioTranslations = useMemo(
+    () => resolveStudioTranslations(locale),
+    [locale],
+  );
   const t = useCallback(
     (key: string, fallback: string): string => {
       if (typeof customT === 'function') {
         return customT(key, fallback);
       }
+      const localized = studioTranslations[key];
+      if (localized) return localized;
       const internal = STUDIO_TRANSLATIONS_EN[key];
       if (internal) return internal;
       if (typeof window !== 'undefined') {
@@ -262,7 +271,7 @@ export function ZavorthControlCanvasPanel({
       }
       return fallback;
     },
-    [customT],
+    [customT, studioTranslations],
   );
 
   // Tabs State
