@@ -8,7 +8,16 @@
 ; Registers: zavorth in system PATH, Start Menu shortcuts, clean uninstaller.
 ;==========================================================================
 
+; PATH can exceed NSIS's 1024-character default. Raise the per-string limit
+; before any NSIS header is included so install/uninstall never truncate it.
+!define /redef NSIS_MAX_STRLEN 8192
+
+; "Machine" for the system installer; the user-level acceptance variant
+; rewrites this to "User" so it can run without elevation.
+!define PATH_SCOPE "Machine"
+
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
 
@@ -70,12 +79,17 @@ Section "Zavorth CLI + Desktop" SecMain
   SetOutPath "$INSTDIR"
 
   ; Copy CLI standalone distribution (dist-standalone/)
-  ; Source: C:\DEV WORKSPACE\Projetos\Zavorth\dist-standalone\
-  File /r "..\dist-standalone\*.*"
+  ; Source: dist-standalone/
+  File /r /x "*.tmp" /x "*.old-*" "..\dist-standalone\*.*"
 
-  ; Copy Desktop Electron distribution (apps/zavorth-desktop/dist/)
-  ; Source: C:\DEV WORKSPACE\Projetos\Zavorth\apps\zavorth-desktop\dist\
+  ; Copy the packaged Desktop app only when the build script verified that a
+  ; runnable Electron executable exists. The plain Vite renderer (index.html +
+  ; assets) is not a Desktop app and must not produce a shortcut.
+!ifdef INCLUDE_DESKTOP
+  SetOutPath "$INSTDIR\apps\zavorth-desktop\dist"
   File /r "..\apps\zavorth-desktop\dist\*.*"
+  SetOutPath "$INSTDIR"
+!endif
 
   ; Write uninstaller
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -83,15 +97,24 @@ Section "Zavorth CLI + Desktop" SecMain
   ; Store install dir in registry (for updater / uninstaller)
   WriteRegStr "HKLM" "Software\Zavorth" "${INSTALL_PATH_REG_VALUE}" "$INSTDIR"
 
-  ; Add install dir to SYSTEM PATH (HKLM) so all users can run 'zavorth'
-  ReadRegStr $R0 "HKLM" "SYSTEM\CurrentControlSet\Control\Session Manager\Environment" "Path"
-  StrCpy $R1 "$R0;$INSTDIR"
-  WriteRegStr "HKLM" "SYSTEM\CurrentControlSet\Control\Session Manager\Environment" "Path" "$R1"
-  System::Call 'User32::SendMessageTimeout(i 0xFFFF, i 0x001A, i 0, s "Environment", i 0x0002, i 5000, i r0)'
+  ; Update PATH through a PowerShell helper. NSIS ReadRegStr returns an empty
+  ; string for PATH values above its buffer limit, which would overwrite the
+  ; whole PATH. The helper preserves long values, avoids duplicates, and also
+  ; removes the entry on uninstall.
+  SetOutPath "$INSTDIR"
+  File "installer-path.ps1"
+  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\installer-path.ps1" -InstallDir "$INSTDIR" -Scope "${PATH_SCOPE}"'
+  Pop $R0
+  StrCmp $R0 "0" path_ready
+  DetailPrint "PATH update skipped (helper exit $R0)."
+  path_ready:
 
   ; Create Start Menu shortcuts
+  CreateDirectory "$SMPROGRAMS\Zavorth"
   CreateShortCut "$SMPROGRAMS\Zavorth\Zavorth CLI.lnk" "$INSTDIR\zavorth.cmd" "" "$INSTDIR\zavorth.exe" 0
+!ifdef INCLUDE_DESKTOP
   CreateShortCut "$SMPROGRAMS\Zavorth\Zavorth Desktop.lnk" "$INSTDIR\apps\zavorth-desktop\dist\Zavorth.exe" "" "$INSTDIR\apps\zavorth-desktop\dist\Zavorth.exe" 0
+!endif
   CreateShortCut "$SMPROGRAMS\Zavorth\Uninstall Zavorth.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\Uninstall.exe" 0
 
   ; Create desktop shortcut for Zavorth CLI (optional, user can delete)
@@ -114,19 +137,23 @@ Section "Uninstall"
   ; Remove desktop shortcut
   Delete "$DESKTOP\Zavorth CLI.lnk"
 
-  ; Remove installed files
+  ; Remove the install dir from PATH before deleting the helper script.
+  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\installer-path.ps1" -InstallDir "$INSTDIR" -Scope "${PATH_SCOPE}" -Remove'
+  Pop $R0
+  StrCmp $R0 "0" path_done
+  DetailPrint "PATH removal skipped (helper exit $R0)."
+  path_done:
+
+  ; Remove installed files, including the nested Desktop and addon trees
+  RMDir /r "$INSTDIR\apps"
+  RMDir /r "$INSTDIR\native"
+  RMDir /r "$INSTDIR\node_modules"
   Delete "$INSTDIR\*.*"
-  Delete "$INSTDIR\native\*.*"
-  RMDir "$INSTDIR\native"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 
   ; Remove registry entry
   DeleteRegKey "HKLM" "Software\Zavorth"
-
-  ; Remove from PATH (best-effort; full PATH cleanup is complex and risky)
-  ; The install dir entry is left in PATH if other Zavorth components remain.
-  ; A full cleanup would require parsing PATH and removing $INSTDIR.
 
 SectionEnd
 

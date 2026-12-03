@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { readFileSync } from 'fs';
+import path from 'path';
 import { loadObservabilityYaml, resolveDebugEnabled } from './shared/config/observabilityGate.js';
 import { initCliLocale } from './i18n/cli.js';
+import { formatCliHelp } from './presentation/cli/ZavorthCliSurfaceHelpers.js';
 
 /**
  * Product chrome locale (ZAVORTH_LANG → LANG ladder). Only catalog lookups
@@ -234,7 +236,52 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
   return null;
 }
 
-void runBuiltinLauncher([...args])
+function readProductVersion(): string {
+  const candidates = [
+    path.join(__dirname, 'release-manifest.json'),
+    path.join(__dirname, '..', 'release-manifest.json'),
+    path.join(__dirname, '..', '..', 'package.json'),
+  ];
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(readFileSync(candidate, 'utf8')) as { version?: string };
+      if (parsed.version) {
+        return String(parsed.version);
+      }
+    } catch {
+      // Try the next location.
+    }
+  }
+  return 'local';
+}
+
+/**
+ * First contact must work before any provider, database, or logger module is
+ * loaded. This keeps `zavorth --help` and `zavorth --version` usable in a
+ * standalone install even when optional subsystems are absent.
+ */
+function printFirstContact(rawArgs: readonly string[]): number | null {
+  const first = String(rawArgs[0] || '').trim().toLowerCase();
+  if (rawArgs.length === 1 && (first === '--version' || first === '-v' || first === 'version')) {
+    process.stdout.write(`Zavorth ${readProductVersion()}\n`);
+    return 0;
+  }
+  if (
+    rawArgs.length === 0 ||
+    (rawArgs.length === 1 && (first === '--help' || first === '-h' || first === 'help'))
+  ) {
+    process.stdout.write(`${formatCliHelp()}\n`);
+    return 0;
+  }
+  return null;
+}
+
+const firstContactExitCode = printFirstContact(args);
+
+if (firstContactExitCode !== null) {
+  process.exitCode = firstContactExitCode;
+} else {
+  void runBuiltinLauncher([...args])
   .then(async (handledExitCode) => {
     if (handledExitCode !== null) {
       return handledExitCode;
@@ -285,3 +332,4 @@ void runBuiltinLauncher([...args])
     }
     process.exit(1);
   });
+}

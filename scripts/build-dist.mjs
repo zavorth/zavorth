@@ -137,6 +137,14 @@ async function bundleApplication() {
   log('Bundling application with esbuild...');
   fs.mkdirSync(distStandalone, { recursive: true });
 
+  // Remove leftovers from interrupted builds so they never leak into the
+  // installer payload (NSIS would otherwise ship a second 100 MB bundle).
+  for (const entry of fs.readdirSync(distStandalone)) {
+    if (/^zavorth-bundle-.*\.cjs\.tmp$/.test(entry) || entry.startsWith('zavorth-bundle.old-')) {
+      fs.rmSync(path.join(distStandalone, entry), { force: true });
+    }
+  }
+
   // Modules externalised at bundle time. They resolve at runtime via NODE_PATH
   // (set by the launcher) or as native sidecar. No stubs are injected — a
   // missing module fails loudly at runtime, not silently.
@@ -160,18 +168,8 @@ async function bundleApplication() {
     'node-gyp',
     'fsevents',
 
-    // @zavorth/* aliases resolved at build time by esbuild (bundled into the CJS).
-    // Only @zavorth/* modules that AREN'T part of our own src/ stay external.
-    '@zavorth/services/*',
-    '@zavorth/runtime/*',
-    '@zavorth/runtime/actions/*',
-    '@zavorth/security/*',
-
-    // Problematic source-relative imports kept external for transparency.
-    '../../../domain/commands/UniversalCommandRegistry.js',
-    '../../../services/LocalEmbeddingService.js',
-    '../../../providers/infrastructure/adapters/AdapterRegistry.js',
-    '../../../providers/infrastructure/adapters/GoogleGenAiAdapter.js',
+    // @zavorth/* aliases are resolved by the zavorthAliasPlugin below. They
+    // must not be external here or the bundle would need dist/src at runtime.
   ];
 
   const tempBundlePath = path.join(distStandalone, `zavorth-bundle-${Date.now()}.cjs.tmp`);
@@ -193,19 +191,51 @@ async function bundleApplication() {
         // [/\\\\]+ matches one or more / or \ directory separators.
         const sharedConfigIndex = path.join(projectRoot, 'dist', 'src', 'shared', 'config', 'index.js');
         contents = contents.replace(
-          /(?:require|dynamicRequire)\(['"]\.\.[/\\\\]+shared\/config\/index\.js['"]\)/g,
-          () => `'${sharedConfigIndex.replace(/\\/g, '/')}'`
+          /(require|dynamicRequire)\(['"]\.\.[/\\\\]+shared\/config\/index\.js['"]\)/g,
+          (_match, callee) => `${callee}('${sharedConfigIndex.replace(/\\/g, '/')}')`
         );
         const sharedConfigSectionsDir = path.join(projectRoot, 'dist', 'src', 'shared', 'config', 'sections');
         contents = contents.replace(
-          /(?:require|dynamicRequire)\(['"]\.\.[/\\\\]+shared\/config\/sections\/([^'"]+)['"]\)/g,
-          (match, section) => {
+          /(require|dynamicRequire)\(['"]\.\.[/\\\\]+shared\/config\/sections\/([^'"]+)['"]\)/g,
+          (match, callee, section) => {
             const resolved = path.join(sharedConfigSectionsDir, section);
             if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
-              return `'${resolved.replace(/\\/g, '/')}'`;
+              return `${callee}('${resolved.replace(/\\/g, '/')}')`;
             }
             return match;
           },
+        );
+        // These source-relative imports escape dist/src/ when the bundle is
+        // evaluated from dist-standalone/. Rewrite them to the real compiled
+        // files so esbuild bundles one copy instead of leaving a broken require.
+        const sourceRelativeImports = [
+          ['../../../domain/commands/UniversalCommandRegistry.js', ['domain', 'commands', 'UniversalCommandRegistry.js']],
+          ['../../../services/LocalEmbeddingService.js', ['services', 'LocalEmbeddingService.js']],
+          ['../../../providers/infrastructure/adapters/AdapterRegistry.js', ['domain', 'providers', 'infrastructure', 'adapters', 'AdapterRegistry.js']],
+          ['../../../providers/infrastructure/adapters/GoogleGenAiAdapter.js', ['domain', 'providers', 'infrastructure', 'adapters', 'GoogleGenAiAdapter.js']],
+        ];
+        for (const [specifier, segments] of sourceRelativeImports) {
+          const resolved = path.join(projectRoot, 'dist', 'src', ...segments);
+          const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          contents = contents.replace(
+            new RegExp(`(require|dynamicRequire)\\((['"])${escaped}\\2\\)`, 'g'),
+            (_match, callee) => `${callee}('${resolved.replace(/\\/g, '/')}')`,
+          );
+        }
+        // Literal lazy loaders become plain requires so esbuild includes the
+        // target module instead of emitting a runtime require that only works
+        // when dist/src sits next to the bundle.
+        contents = contents.replace(
+          /lazyRequire\(\s*(['"])([^'"]+)\1\s*,\s*(['"])[^'"]*\3\s*\)/g,
+          (_match, quote, specifier) => `require(${quote}${specifier}${quote})`,
+        );
+        contents = contents.replace(
+          /loadServicesModule\(\s*(['"])([^'"]+)\1\s*\)/g,
+          (_match, quote, specifier) => `require(${quote}${specifier}${quote})`,
+        );
+        contents = contents.replace(
+          /dynamicRequire\(\s*(['"])([^'"]+)\1\s*\)/g,
+          (_match, quote, specifier) => `require(${quote}${specifier}${quote})`,
         );
         // Convert other directory/dynamic requires to explicit ./index.js requires
         contents = contents.replace(
@@ -225,6 +255,61 @@ async function bundleApplication() {
         );
 
         return { contents, loader: 'js' };
+      });
+    },
+  };
+
+  // Resolve TypeScript path aliases and literal lazy-require helpers so the
+  // bundle is genuinely self-contained. Without this, compiled files under
+  // dist/src keep `@zavorth/*` and `../..` requires that only resolve when the
+  // source tree is present at the exact build-machine location.
+  const zavorthAliasRoots = [
+    ['@zavorth/config/', path.join('dist', 'src', 'shared', 'config')],
+    ['@zavorth/contracts/', path.join('dist', 'src', 'contracts')],
+    ['@zavorth/domain/', path.join('dist', 'src', 'domain')],
+    ['@zavorth/application/', path.join('dist', 'src', 'application')],
+    ['@zavorth/infrastructure/', path.join('dist', 'src', 'infrastructure')],
+    ['@zavorth/presentation/', path.join('dist', 'src', 'presentation')],
+    ['@zavorth/security/', path.join('dist', 'src', 'security')],
+    ['@zavorth/runtime/', path.join('dist', 'src', 'runtime')],
+    ['@zavorth/services/', path.join('dist', 'src', 'services')],
+    ['@zavorth/shared/', path.join('dist', 'src', 'shared')],
+  ];
+
+  const zavorthAliasPlugin = {
+    name: 'zavorth-alias',
+    setup(build) {
+      build.onResolve({ filter: /^@zavorth\// }, (args) => {
+        const candidates = [];
+        for (const [prefix, root] of zavorthAliasRoots) {
+          if (args.path.startsWith(prefix)) {
+            candidates.push(path.join(projectRoot, root, args.path.slice(prefix.length)));
+          }
+        }
+        // Fallback: @zavorth/<subpath> -> dist/src/<subpath>
+        candidates.push(
+          path.join(projectRoot, 'dist', 'src', args.path.slice('@zavorth/'.length)),
+        );
+        // Shared code may live in apps/shared instead of src/shared.
+        if (args.path.startsWith('@zavorth/shared/')) {
+          candidates.push(
+            path.join(
+              projectRoot,
+              'dist',
+              'apps',
+              'shared',
+              'src',
+              args.path.slice('@zavorth/shared/'.length),
+            ),
+          );
+        }
+        for (const candidate of candidates) {
+          const resolved = tryResolveFile(candidate);
+          if (resolved) {
+            return { path: resolved };
+          }
+        }
+        return null;
       });
     },
   };
@@ -301,7 +386,7 @@ async function bundleApplication() {
       format: 'cjs',
       target: 'node20',
       external: externalList,
-      plugins: [removeShebangPlugin, relativeResolvePlugin],
+      plugins: [removeShebangPlugin, zavorthAliasPlugin, relativeResolvePlugin],
       logLevel: 'warning',
     });
   } catch (err) {
@@ -398,28 +483,26 @@ function copyNativeAddon() {
 function emitLaunchers() {
   log('Generating standalone launchers...');
 
-  const distSrcAbs = projectRoot.replace(/\\/g, '\\\\');
-
   // Windows batch launcher
   const windowsLauncher = `@echo off
 setlocal enabledelayedexpansion
 set "SCRIPT_DIR=%~dp0"
 set "NATIVE_DIR=%SCRIPT_DIR%native"
 set "MODULES_DIR=%SCRIPT_DIR%node_modules"
-set "DIST_SRC={DIST_SRC_ABS}\\dist\\src"
 
 if not defined ZAVORTH_HOME (
     set "ZAVORTH_HOME=%USERPROFILE%\\.zavorth"
 )
+set "ZAVORTH_STANDALONE=1"
 
-set "NODE_PATH=%SCRIPT_DIR%;%NATIVE_DIR%;%MODULES_DIR%;%DIST_SRC%;%NODE_PATH%"
+set "NODE_PATH=%SCRIPT_DIR%;%NATIVE_DIR%;%MODULES_DIR%;%NODE_PATH%"
 
 if exist "%SCRIPT_DIR%zavorth.exe" (
     "%SCRIPT_DIR%zavorth.exe" "%SCRIPT_DIR%zavorth-bundle.cjs" %*
 ) else (
     node "%SCRIPT_DIR%zavorth-bundle.cjs" %*
 )
-`.replace('{DIST_SRC_ABS}', distSrcAbs);
+`;
   fs.writeFileSync(windowsLauncherPath, windowsLauncher, 'utf8');
 
   // POSIX shell launcher
@@ -427,20 +510,20 @@ if exist "%SCRIPT_DIR%zavorth.exe" (
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 NATIVE_DIR="$SCRIPT_DIR/native"
 MODULES_DIR="$SCRIPT_DIR/node_modules"
-DIST_SRC="{DIST_SRC_ABS}/dist/src"
 
 if [ -z "$ZAVORTH_HOME" ]; then
     export ZAVORTH_HOME="$HOME/.zavorth"
 fi
+export ZAVORTH_STANDALONE=1
 
-export NODE_PATH="$SCRIPT_DIR:$NATIVE_DIR:$MODULES_DIR:$DIST_SRC:$NODE_PATH"
+export NODE_PATH="$SCRIPT_DIR:$NATIVE_DIR:$MODULES_DIR:$NODE_PATH"
 
 if [ -x "$SCRIPT_DIR/zavorth" ] && [ -f "$SCRIPT_DIR/zavorth" ]; then
     exec "$SCRIPT_DIR/zavorth" "$SCRIPT_DIR/zavorth-bundle.cjs" "$@"
 else
     exec node "$SCRIPT_DIR/zavorth-bundle.cjs" "$@"
 fi
-`.replace('{DIST_SRC_ABS}', projectRoot);
+`;
   fs.writeFileSync(posixLauncherPath, posixLauncher, 'utf8');
   try {
     fs.chmodSync(posixLauncherPath, 0o755);
@@ -547,10 +630,11 @@ function verifyStandaloneDistribution() {
     fail('Verification failed: native/better_sqlite3.node is missing.');
   }
 
-  const distSrcAbs = projectRoot;
+  const smokeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-smoke-'));
   const isolatedEnv = {
     ...process.env,
-    NODE_PATH: `${distStandalone}${path.delimiter}${path.join(distStandalone, 'native')}${path.delimiter}${path.join(distStandalone, 'node_modules')}${path.delimiter}${path.join(distSrcAbs, 'dist', 'src')}`,
+    ZAVORTH_HOME: smokeHome,
+    NODE_PATH: `${distStandalone}${path.delimiter}${path.join(distStandalone, 'native')}${path.delimiter}${path.join(distStandalone, 'node_modules')}`,
   };
 
   const testRun = spawnSync(process.execPath, [bundlePath, '--help'], {
@@ -564,6 +648,7 @@ function verifyStandaloneDistribution() {
     fail(`Standalone smoke test failed (code ${testRun.status}): ${errorDetails}`);
   }
 
+  fs.rmSync(smokeHome, { recursive: true, force: true });
   success('Standalone smoke test passed (`zavorth --help` works).');
 }
 
