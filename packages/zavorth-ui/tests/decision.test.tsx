@@ -260,4 +260,41 @@ describe('DecisionCard', () => {
     expect(onRetry).toHaveBeenCalledOnce();
     view.unmount();
   });
+
+  it('localizes recorded legacy binary answers without translating structured labels', async () => {
+    const legacy = await render(
+      <DecisionCard
+        id="legacy-answered"
+        title="Deploy"
+        status="approved"
+        statusLabel="تم"
+        purpose="approval"
+        questions={binaryQuestions}
+        answeredSummary={[{ questionId: 'approval', selectedOptionIds: ['approve'] }]}
+        approveLabel="موافقة"
+        rejectLabel="رفض"
+      />,
+    );
+
+    expect(legacy.container.textContent).toContain('موافقة');
+    expect(legacy.container.textContent).not.toContain('Approve');
+    legacy.unmount();
+
+    const structured = await render(
+      <DecisionCard
+        id="structured-answered"
+        title="Rollout"
+        status="answered"
+        statusLabel="Answered"
+        purpose="rollout"
+        questions={binaryQuestions}
+        answeredSummary={[{ questionId: 'approval', selectedOptionIds: ['approve'] }]}
+        approveLabel="موافقة"
+      />,
+    );
+
+    expect(structured.container.textContent).toContain('Approve');
+    expect(structured.container.textContent).not.toContain('موافقة');
+    structured.unmount();
+  });
 });

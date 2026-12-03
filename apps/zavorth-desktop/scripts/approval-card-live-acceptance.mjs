@@ -323,6 +323,16 @@ export async function verifyApprovalCardStates(
         `Arabic card ${approvalId} must not overflow horizontally`,
       );
     }
+    for (const approvalId of [scenarios.decidedId, scenarios.failedId, scenarios.uncertainId]) {
+      const cardText = await mainPage
+        .locator(`[data-testid="approval-card-${approvalId}"]`)
+        .innerText();
+      assert.doesNotMatch(
+        cardText,
+        /Approve/,
+        `Arabic card ${approvalId} must not leak the stored English answer label`,
+      );
+    }
     // The uncertain execution state is a status notice, not an action error. The action error
     // produced on the main conversation is intentionally cleared when the conversation changes,
     // so assert the localized state notice that remains rendered after returning here.

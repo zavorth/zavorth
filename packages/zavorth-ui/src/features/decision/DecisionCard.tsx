@@ -221,9 +221,13 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
     }
   }, [isFeedbackOpen]);
 
-  const hasCustomQuestions = useMemo(
-    () => Boolean(questions?.length) && !isLegacyBinaryApprovalDecision({ purpose, questions }),
+  const isLegacyBinary = useMemo(
+    () => isLegacyBinaryApprovalDecision({ purpose, questions }),
     [purpose, questions],
+  );
+  const hasCustomQuestions = useMemo(
+    () => Boolean(questions?.length) && !isLegacyBinary,
+    [questions, isLegacyBinary],
   );
   const answersUnavailable = hasCustomQuestions && !onSubmitAnswers;
 
@@ -536,9 +540,13 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
         <div className="flex flex-col gap-1 border-l-2 border-zv-line-subtle pl-2.5 text-[12px] text-zv-secondary">
           {answeredSummary.map((ans) => {
             const q = questions?.find((item) => item.id === ans.questionId);
-            const labels = ans.selectedOptionIds.map(
-              (optId) => q?.options.find((o) => o.id === optId)?.label ?? optId,
-            );
+            const labels = ans.selectedOptionIds.map((optId) => {
+              if (isLegacyBinary) {
+                if (optId === 'approve') return approveLabel ?? t('action.approve');
+                if (optId === 'reject') return rejectLabel ?? t('conversations.reject');
+              }
+              return q?.options.find((o) => o.id === optId)?.label ?? optId;
+            });
             return (
               <div key={ans.questionId} className="flex flex-wrap items-baseline gap-1.5 [overflow-wrap:anywhere]">
                 {labels.length > 0 ? <span className="font-medium text-zv-primary">{maskSecretTokens(labels.join(', '))}</span> : null}
