@@ -19,6 +19,11 @@ import type {
   DirectConversationTarget,
   ChannelConversationTarget,
   ConversationTarget,
+  ConversationCreateParams,
+  ConversationCreateResult,
+  ConversationDmParams,
+  ConversationDmResult,
+  ConversationListResult,
   ConversationSelectParams,
   ConversationSelectResult,
   ConversationElementContext,
@@ -213,6 +218,11 @@ export type {
   DirectConversationTarget,
   ChannelConversationTarget,
   ConversationTarget,
+  ConversationCreateParams,
+  ConversationCreateResult,
+  ConversationDmParams,
+  ConversationDmResult,
+  ConversationListResult,
   ConversationSelectParams,
   ConversationSelectResult,
   ConversationElementContext,
@@ -567,6 +577,9 @@ export interface GatewayClient {
   interruptSession(params: RuntimeSessionInterruptParams): Promise<void>;
 
   // Conversation / Threads / Pins / Follows / Reconciliation methods
+  listConversations(): Promise<ConversationListResult>;
+  createConversation(params: ConversationCreateParams): Promise<ConversationCreateResult>;
+  createOrGetDm(params: ConversationDmParams): Promise<ConversationDmResult>;
   reconcileConversationSubmission(params: { readonly clientId: string }): Promise<import('./protocol.js').HostSubmissionReconciliationResult>;
   listThreadMessages(params: { readonly conversationId: string; readonly rootMessageId: string }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
   replyInThread(params: { readonly conversationId: string; readonly rootMessageId: string; readonly body: string }): Promise<{ readonly message: Record<string, unknown> }>;

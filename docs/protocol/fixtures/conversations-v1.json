@@ -1,0 +1,197 @@
+{
+  "version": "conversations/v1",
+  "generatedAt": 1796256000000,
+  "orgId": "org-personal",
+  "channels": [
+    {
+      "id": "channel-general",
+      "orgId": "org-personal",
+      "backend": "gateway",
+      "kind": "channel",
+      "name": "general",
+      "visibility": "public",
+      "audienceRoleIds": [],
+      "memberSessionIds": ["session-alice"],
+      "createdByUserId": "user-local",
+      "createdAt": 1796256000000,
+      "updatedAt": 1796256000000,
+      "topic": "Team updates"
+    },
+    {
+      "id": "dm-agent-ops",
+      "orgId": "org-personal",
+      "backend": "gateway",
+      "kind": "dm",
+      "name": "agent-ops",
+      "visibility": "private",
+      "audienceRoleIds": [],
+      "memberSessionIds": ["session-agent-ops"],
+      "createdByUserId": "user-local",
+      "createdAt": 1796256000000,
+      "updatedAt": 1796256000000,
+      "sessionId": "session-agent-ops",
+      "dmKey": "a:agent-ops|u:user-local"
+    }
+  ],
+  "messages": [
+    {
+      "id": "message-client-1",
+      "orgId": "org-personal",
+      "channelId": "channel-general",
+      "clientId": "client-1",
+      "author": { "type": "person", "id": "user-local" },
+      "role": "user",
+      "body": "Hello team",
+      "createdAt": 1796256001000,
+      "updatedAt": 1796256001000
+    },
+    {
+      "id": "message-agent-1",
+      "orgId": "org-personal",
+      "channelId": "dm-agent-ops",
+      "author": { "type": "agent", "id": "agent-ops" },
+      "role": "assistant",
+      "body": "Ready to help.",
+      "createdAt": 1796256002000,
+      "updatedAt": 1796256002000
+    }
+  ],
+  "channelReads": [
+    {
+      "orgId": "org-personal",
+      "channelId": "channel-general",
+      "userId": "user-local",
+      "lastReadMessageId": "message-client-1",
+      "lastReadAt": 1796256001000,
+      "muted": false,
+      "updatedAt": 1796256001000
+    }
+  ],
+  "threadReads": [
+    {
+      "orgId": "org-personal",
+      "channelId": "channel-general",
+      "threadId": "message-client-1",
+      "userId": "user-local",
+      "lastReadMessageId": "message-client-1",
+      "lastReadAt": 1796256001000,
+      "updatedAt": 1796256001000
+    }
+  ],
+  "presence": [
+    {
+      "orgId": "org-personal",
+      "subject": { "type": "person", "id": "user-local" },
+      "status": "online",
+      "lastSeenAt": 1796256000000,
+      "updatedAt": 1796256000000
+    },
+    {
+      "orgId": "org-personal",
+      "subject": { "type": "agent", "id": "agent-ops" },
+      "status": "busy",
+      "lastSeenAt": 1796256000000,
+      "updatedAt": 1796256000000
+    }
+  ],
+  "rpc": {
+    "conversation.list": {
+      "conversations": [
+        {
+          "id": "channel-general",
+          "orgId": "org-personal",
+          "backend": "gateway",
+          "kind": "channel",
+          "name": "general",
+          "visibility": "public",
+          "audienceRoleIds": [],
+          "memberSessionIds": ["session-alice"],
+          "createdByUserId": "user-local",
+          "createdAt": 1796256000000,
+          "updatedAt": 1796256000000,
+          "topic": "Team updates"
+        },
+        {
+          "id": "dm-agent-ops",
+          "orgId": "org-personal",
+          "backend": "gateway",
+          "kind": "dm",
+          "name": "agent-ops",
+          "visibility": "private",
+          "audienceRoleIds": [],
+          "memberSessionIds": ["session-agent-ops"],
+          "createdByUserId": "user-local",
+          "createdAt": 1796256000000,
+          "updatedAt": 1796256000000,
+          "sessionId": "session-agent-ops",
+          "dmKey": "a:agent-ops|u:user-local"
+        }
+      ]
+    },
+    "conversation.create": {
+      "conversation": {
+        "id": "channel-general",
+        "orgId": "org-personal",
+        "backend": "gateway",
+        "kind": "channel",
+        "name": "general",
+        "visibility": "public",
+        "audienceRoleIds": [],
+        "memberSessionIds": ["session-alice"],
+        "createdByUserId": "user-local",
+        "createdAt": 1796256000000,
+        "updatedAt": 1796256000000,
+        "topic": "Team updates"
+      }
+    },
+    "conversation.dm": {
+      "conversation": {
+        "id": "dm-agent-ops",
+        "orgId": "org-personal",
+        "backend": "gateway",
+        "kind": "dm",
+        "name": "agent-ops",
+        "visibility": "private",
+        "audienceRoleIds": [],
+        "memberSessionIds": ["session-agent-ops"],
+        "createdByUserId": "user-local",
+        "createdAt": 1796256000000,
+        "updatedAt": 1796256000000,
+        "sessionId": "session-agent-ops",
+        "dmKey": "a:agent-ops|u:user-local"
+      }
+    },
+    "conversation.send": {
+      "conversationId": "channel-general",
+      "orgId": "org-personal",
+      "clientId": "client-1",
+      "replayed": false,
+      "result": { "ok": true, "messageId": "message-client-1" }
+    },
+    "conversation.reconcile": {
+      "status": "found_completed",
+      "result": { "ok": true, "messageId": "message-client-1" }
+    }
+  },
+  "realtime": {
+    "ready": { "type": "ready", "orgId": "org-personal", "userId": "user-local", "deviceId": "desktop" },
+    "event": {
+      "type": "event",
+      "event": {
+        "seq": 1,
+        "type": "message.created",
+        "orgId": "org-personal",
+        "conversationId": "channel-general",
+        "createdAt": 1796256001000,
+        "payload": {
+          "messageId": "message-client-1",
+          "threadId": null,
+          "authorType": "person",
+          "authorId": "user-local",
+          "createdAt": 1796256001000,
+          "mentionedUserIds": []
+        }
+      }
+    }
+  }
+}

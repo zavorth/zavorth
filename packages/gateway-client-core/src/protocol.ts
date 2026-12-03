@@ -186,6 +186,36 @@ export interface Presence {
   readonly updatedAt: number;
 }
 
+export interface ConversationListResult {
+  readonly conversations: readonly Channel[];
+}
+
+export interface ConversationCreateParams {
+  readonly id?: string;
+  readonly name: string;
+  readonly visibility: ChannelVisibility;
+  readonly topic?: string;
+  readonly audienceRoleIds?: readonly string[];
+}
+
+export interface ConversationCreateResult {
+  readonly conversation: Channel;
+}
+
+export interface ConversationDmParticipant {
+  readonly type: ConversationMemberType;
+  readonly id: string;
+}
+
+export interface ConversationDmParams {
+  readonly participants: readonly ConversationDmParticipant[];
+  readonly name?: string;
+}
+
+export interface ConversationDmResult {
+  readonly conversation: Channel;
+}
+
 export interface ConversationSelectParams {
   readonly conversation: ConversationTarget;
 }

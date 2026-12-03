@@ -25,6 +25,9 @@ type RoutedMethod =
   | 'addMcpServer'
   | 'testMcpServer'
   | 'listApprovals'
+  | 'listConversations'
+  | 'createConversation'
+  | 'createOrGetDm'
   | 'listConversationApprovals'
   | 'resolveApproval'
   | 'requestSpendApproval'
@@ -62,6 +65,9 @@ const routedMethods: readonly RoutedMethod[] = [
   'addMcpServer',
   'testMcpServer',
   'listApprovals',
+  'listConversations',
+  'createConversation',
+  'createOrGetDm',
   'listConversationApprovals',
   'resolveApproval',
   'requestSpendApproval',
@@ -103,6 +109,8 @@ const directRoutes = [
   ['mcp.servers.add', 'addMcpServer'],
   ['mcp.servers.test', 'testMcpServer'],
   ['approval.list', 'listApprovals'],
+  ['conversation.create', 'createConversation'],
+  ['conversation.dm', 'createOrGetDm'],
   ['conversation.approval.list', 'listConversationApprovals'],
   ['approval.resolve', 'resolveApproval'],
   ['mcp.spend.approve', 'requestSpendApproval'],
@@ -126,15 +134,16 @@ describe('Gateway RPC router', () => {
       expect(spies[clientMethod]).toHaveBeenCalledExactlyOnceWith(params);
     }
 
-    expect(directRoutes).toHaveLength(28);
+    expect(directRoutes).toHaveLength(30);
   });
 
-  it('invokes ready, capabilities, and cost-cap reads without fabricating arguments', async () => {
+  it('invokes parameterless reads without fabricating arguments', async () => {
     const { client, spies } = clientDouble();
     const routes = [
       ['gateway.ready', 'waitUntilReady'],
       ['gateway.capabilities', 'getCapabilities'],
       ['mcp.cost.cap.get', 'getCostCapLimits'],
+      ['conversation.list', 'listConversations'],
     ] as const;
 
     for (const [method, clientMethod] of routes) {

@@ -171,6 +171,12 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.listCodexArtifacts, request.method).call(client, params as OptionalParams<'listCodexArtifacts'>);
     case 'codex.artifacts.get':
       return requireMethod(client.getCodexArtifact, request.method).call(client, String((params as { artifactId?: string })?.artifactId ?? ''));
+    case 'conversation.list':
+      return client.listConversations();
+    case 'conversation.create':
+      return client.createConversation(params as Params<'createConversation'>);
+    case 'conversation.dm':
+      return client.createOrGetDm(params as Params<'createOrGetDm'>);
     case 'conversation.reconcile':
       return requireMethod(client.reconcileConversationSubmission, request.method).call(client, params as Params<'reconcileConversationSubmission'>);
     case 'thread.list':

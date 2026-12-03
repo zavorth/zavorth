@@ -100,6 +100,11 @@ import type {
   CanvasDocumentWriteResult,
   CanvasDocumentGenerateParams,
   CanvasDocumentGenerateResult,
+  ConversationCreateParams,
+  ConversationCreateResult,
+  ConversationDmParams,
+  ConversationDmResult,
+  ConversationListResult,
 } from './protocol.js';
 
 // ============================================================================
@@ -551,6 +556,18 @@ export class GatewayClientImpl implements GatewayClient {
   // ============================================================================
   // Conversation / Threads / Pins / Follows / Reconciliation Methods
   // ============================================================================
+
+  async listConversations(): Promise<ConversationListResult> {
+    return this.#transport.call('conversation.list', {});
+  }
+
+  async createConversation(params: ConversationCreateParams): Promise<ConversationCreateResult> {
+    return this.#transport.call('conversation.create', params);
+  }
+
+  async createOrGetDm(params: ConversationDmParams): Promise<ConversationDmResult> {
+    return this.#transport.call('conversation.dm', params);
+  }
 
   async reconcileConversationSubmission(params: {
     readonly clientId: string;
