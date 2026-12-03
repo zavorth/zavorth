@@ -2873,4 +2873,9 @@ export const fil = defineLocale({
   'blocoC.usage.turnsLabel': '{count} na turn',
   'blocoC.usage.unassignedAgent': 'Default / Hindi Nakatalaga',
   'blocoC.usage.weekTooltip': 'Linggo {week}',
+  'session.outputs': 'Mga Output',
+  'session.outputsEmpty': 'Wala pang nagagawang file sa session na ito.',
+  'chat.handoff.label': 'Ipinasa',
+  'dialog.effort.maxUsageHint': 'Mas mataas na gamit',
+  'chat.diff.filesChanged': '{count} binagong file',
 });

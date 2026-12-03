@@ -2873,4 +2873,9 @@ export const bn = defineLocale({
   'blocoC.usage.turnsLabel': '{count} মোড়',
   'blocoC.usage.unassignedAgent': 'ডিফল্ট / অনারোপিত',
   'blocoC.usage.weekTooltip': 'সপ্তাহ {week}',
+  'session.outputs': 'আউটপুট',
+  'session.outputsEmpty': 'এই সেশনে এখনো কোনো ফাইল তৈরি হয়নি।',
+  'chat.handoff.label': 'হস্তান্তর করা হয়েছে',
+  'dialog.effort.maxUsageHint': 'বেশি ব্যবহার',
+  'chat.diff.filesChanged': '{count}টি পরিবর্তিত ফাইল',
 });

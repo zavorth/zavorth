@@ -2873,4 +2873,9 @@ export const th = defineLocale({
   'blocoC.usage.turnsLabel': '{count} เทิร์น',
   'blocoC.usage.unassignedAgent': 'ค่าเริ่มต้น / ไม่ระบุผู้ใช้งาน',
   'blocoC.usage.weekTooltip': 'สัปดาห์ที่ {week}',
+  'session.outputs': 'ผลลัพธ์',
+  'session.outputsEmpty': 'ยังไม่มีไฟล์ที่สร้างในเซสชันนี้',
+  'chat.handoff.label': 'ส่งต่อแล้ว',
+  'dialog.effort.maxUsageHint': 'ใช้โควตามากขึ้น',
+  'chat.diff.filesChanged': 'ไฟล์ที่เปลี่ยนแปลง {count} ไฟล์',
 });

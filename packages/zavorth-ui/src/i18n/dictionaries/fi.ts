@@ -2873,4 +2873,9 @@ export const fi = defineLocale({
   'blocoC.usage.turnsLabel': '{count} vuorokautta',
   'blocoC.usage.unassignedAgent': 'Oletus / Ei agenttia',
   'blocoC.usage.weekTooltip': 'Viikko {week}',
+  'session.outputs': 'Tulosteet',
+  'session.outputsEmpty': 'Tässä istunnossa ei ole vielä luotu tiedostoja.',
+  'chat.handoff.label': 'Siirretty',
+  'dialog.effort.maxUsageHint': 'Suurempi kulutus',
+  'chat.diff.filesChanged': '{count} muokattua tiedostoa',
 });

@@ -2873,4 +2873,9 @@ export const ru = defineLocale({
   'blocoC.usage.turnsLabel': '{count} ходов',
   'blocoC.usage.unassignedAgent': 'По умолчанию / Без атрибуции',
   'blocoC.usage.weekTooltip': 'Неделя {week}',
+  'session.outputs': 'Результаты',
+  'session.outputsEmpty': 'В этой сессии пока не создано файлов.',
+  'chat.handoff.label': 'Передано',
+  'dialog.effort.maxUsageHint': 'Повышенный расход',
+  'chat.diff.filesChanged': 'Изменено файлов: {count}',
 });

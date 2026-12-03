@@ -2873,4 +2873,9 @@ export const ar = defineLocale({
   'blocoC.usage.turnsLabel': '{count} دورات',
   'blocoC.usage.unassignedAgent': 'افتراضي / غير منسوب',
   'blocoC.usage.weekTooltip': 'الأسبوع {week}',
+  'session.outputs': 'المخرجات',
+  'session.outputsEmpty': 'لم يتم إنشاء ملفات في هذه الجلسة بعد.',
+  'chat.handoff.label': 'تم التسليم',
+  'dialog.effort.maxUsageHint': 'استهلاك أعلى',
+  'chat.diff.filesChanged': '{count} ملفات معدلة',
 });

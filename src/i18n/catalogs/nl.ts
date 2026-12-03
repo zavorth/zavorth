@@ -18,7 +18,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "usage": "Gebruik:",
     "usageHome": "productstartpagina (offline)",
     "usageCapability": "voer een mogelijkheid uit",
-    "usageCode": "open Code TUI",
+    "usageCode": "Code TUI openen",
     "usageHelp": "dit scherm",
     "usageVersion": "versie weergeven",
     "quickStart": "Snel aan de slag:",

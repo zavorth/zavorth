@@ -2873,4 +2873,9 @@ export const no = defineLocale({
   'blocoC.usage.turnsLabel': '{count} turer',
   'blocoC.usage.unassignedAgent': 'Standard / Ikke tildelt',
   'blocoC.usage.weekTooltip': 'Uke {week}',
+  'session.outputs': 'Utdata',
+  'session.outputsEmpty': 'Ingen filer generert i denne økten ennå.',
+  'chat.handoff.label': 'Overført',
+  'dialog.effort.maxUsageHint': 'Høyere forbruk',
+  'chat.diff.filesChanged': '{count} endrede filer',
 });

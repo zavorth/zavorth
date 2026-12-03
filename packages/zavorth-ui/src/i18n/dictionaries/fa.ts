@@ -2873,4 +2873,9 @@ export const fa = defineLocale({
   'blocoC.usage.turnsLabel': '{count} نوبت',
   'blocoC.usage.unassignedAgent': 'پیش‌فرض / نامشخص',
   'blocoC.usage.weekTooltip': 'هفته {week}',
+  'session.outputs': 'خروجی‌ها',
+  'session.outputsEmpty': 'هنوز فایلی در این نشست تولید نشده است.',
+  'chat.handoff.label': 'واگذار شد',
+  'dialog.effort.maxUsageHint': 'مصرف بیشتر',
+  'chat.diff.filesChanged': '{count} فایل تغییریافته',
 });

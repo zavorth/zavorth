@@ -2873,4 +2873,9 @@ export const zh = defineLocale({
   'blocoC.usage.turnsLabel': '{count} 轮',
   'blocoC.usage.unassignedAgent': '默认 / 未归因',
   'blocoC.usage.weekTooltip': '第 {week} 周',
+  'session.outputs': '输出',
+  'session.outputsEmpty': '此会话尚未生成任何文件。',
+  'chat.handoff.label': '已交接',
+  'dialog.effort.maxUsageHint': '更高消耗',
+  'chat.diff.filesChanged': '{count} 个已更改文件',
 });

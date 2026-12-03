@@ -2873,4 +2873,9 @@ export const af = defineLocale({
   'blocoC.usage.turnsLabel': '{count} beurte',
   'blocoC.usage.unassignedAgent': 'Verstek / Ongeattribueer',
   'blocoC.usage.weekTooltip': 'Week {week}',
+  'session.outputs': 'Uitsette',
+  'session.outputsEmpty': 'Geen lêers is nog in hierdie sessie geskep nie.',
+  'chat.handoff.label': 'Oorgedra',
+  'dialog.effort.maxUsageHint': 'Hoër verbruik',
+  'chat.diff.filesChanged': '{count} gewysigde lêers',
 });

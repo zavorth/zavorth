@@ -2873,4 +2873,9 @@ export const he = defineLocale({
   'blocoC.usage.turnsLabel': '{count} סבבים',
   'blocoC.usage.unassignedAgent': 'ברירת מחדל / לא משויך',
   'blocoC.usage.weekTooltip': 'שבוע {week}',
+  'session.outputs': 'פלטים',
+  'session.outputsEmpty': 'עדיין לא נוצרו קבצים בסשן זה.',
+  'chat.handoff.label': 'הועבר',
+  'dialog.effort.maxUsageHint': 'צריכה גבוהה יותר',
+  'chat.diff.filesChanged': '{count} קבצים ששונו',
 });

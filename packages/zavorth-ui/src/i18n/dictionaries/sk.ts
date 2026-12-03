@@ -2873,4 +2873,9 @@ export const sk = defineLocale({
   'blocoC.usage.turnsLabel': '{count} kôl',
   'blocoC.usage.unassignedAgent': 'Predvolené / Nepriradené',
   'blocoC.usage.weekTooltip': 'Týždeň {week}',
+  'session.outputs': 'Výstupy',
+  'session.outputsEmpty': 'V tejto relácii zatiaľ neboli vytvorené žiadne súbory.',
+  'chat.handoff.label': 'Odovzdané',
+  'dialog.effort.maxUsageHint': 'Vyššia spotreba',
+  'chat.diff.filesChanged': '{count} zmenených súborov',
 });

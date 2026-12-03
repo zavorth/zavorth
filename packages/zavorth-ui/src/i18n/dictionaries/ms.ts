@@ -2873,4 +2873,9 @@ export const ms = defineLocale({
   'blocoC.usage.turnsLabel': '{count} giliran',
   'blocoC.usage.unassignedAgent': 'Lalai / Tidak Dikreditkan',
   'blocoC.usage.weekTooltip': 'Minggu {week}',
+  'session.outputs': 'Output',
+  'session.outputsEmpty': 'Belum ada fail dijana dalam sesi ini.',
+  'chat.handoff.label': 'Diserahkan',
+  'dialog.effort.maxUsageHint': 'Penggunaan lebih tinggi',
+  'chat.diff.filesChanged': '{count} fail diubah',
 });

@@ -2873,4 +2873,9 @@ export const vi = defineLocale({
   'blocoC.usage.turnsLabel': '{count} lượt',
   'blocoC.usage.unassignedAgent': 'Mặc định / Chưa phân bổ',
   'blocoC.usage.weekTooltip': 'Tuần {week}',
+  'session.outputs': 'Đầu ra',
+  'session.outputsEmpty': 'Chưa có tệp nào được tạo trong phiên này.',
+  'chat.handoff.label': 'Đã bàn giao',
+  'dialog.effort.maxUsageHint': 'Tiêu thụ cao hơn',
+  'chat.diff.filesChanged': '{count} tệp đã thay đổi',
 });

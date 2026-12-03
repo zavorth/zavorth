@@ -2873,4 +2873,9 @@ export const uk = defineLocale({
   'blocoC.usage.turnsLabel': '{count} раундів',
   'blocoC.usage.unassignedAgent': 'За замовчуванням / Без атрибуції',
   'blocoC.usage.weekTooltip': 'Тиждень {week}',
+  'session.outputs': 'Результати',
+  'session.outputsEmpty': 'У цій сесії ще не створено файлів.',
+  'chat.handoff.label': 'Передано',
+  'dialog.effort.maxUsageHint': 'Вище споживання',
+  'chat.diff.filesChanged': 'Змінено файлів: {count}',
 });

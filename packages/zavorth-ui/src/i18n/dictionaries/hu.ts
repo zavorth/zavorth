@@ -2873,4 +2873,9 @@ export const hu = defineLocale({
   'blocoC.usage.turnsLabel': '{count} forduló',
   'blocoC.usage.unassignedAgent': 'Alapértelmezett / Nem hozzárendelt',
   'blocoC.usage.weekTooltip': '{week}. hét',
+  'session.outputs': 'Kimenetek',
+  'session.outputsEmpty': 'Ebben a munkamenetben még nem jöttek létre fájlok.',
+  'chat.handoff.label': 'Átadva',
+  'dialog.effort.maxUsageHint': 'Nagyobb fogyasztás',
+  'chat.diff.filesChanged': '{count} módosított fájl',
 });

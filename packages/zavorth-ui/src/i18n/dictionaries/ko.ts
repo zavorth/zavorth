@@ -2873,4 +2873,9 @@ export const ko = defineLocale({
   'blocoC.usage.turnsLabel': '{count}턴',
   'blocoC.usage.unassignedAgent': '기본값 / 미할당',
   'blocoC.usage.weekTooltip': '주 {week}',
+  'session.outputs': '출력',
+  'session.outputsEmpty': '이 세션에서 아직 생성된 파일이 없습니다.',
+  'chat.handoff.label': '인계됨',
+  'dialog.effort.maxUsageHint': '사용량 증가',
+  'chat.diff.filesChanged': '변경된 파일 {count}개',
 });

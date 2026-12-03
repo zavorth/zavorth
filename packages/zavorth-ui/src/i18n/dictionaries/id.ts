@@ -2873,4 +2873,9 @@ export const id = defineLocale({
   'blocoC.usage.turnsLabel': '{count} giliran',
   'blocoC.usage.unassignedAgent': 'Bawaan / Tidak Teratribusi',
   'blocoC.usage.weekTooltip': 'Minggu {week}',
+  'session.outputs': 'Output',
+  'session.outputsEmpty': 'Belum ada file yang dibuat di sesi ini.',
+  'chat.handoff.label': 'Diserahkan',
+  'dialog.effort.maxUsageHint': 'Pemakaian lebih tinggi',
+  'chat.diff.filesChanged': '{count} file berubah',
 });

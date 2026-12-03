@@ -2873,4 +2873,9 @@ export const ro = defineLocale({
   'blocoC.usage.turnsLabel': '{count} ture',
   'blocoC.usage.unassignedAgent': 'Implicit / Neatribuit',
   'blocoC.usage.weekTooltip': 'Săptămâna {week}',
+  'session.outputs': 'Rezultate',
+  'session.outputsEmpty': 'Nu au fost generate fișiere în această sesiune încă.',
+  'chat.handoff.label': 'Predat',
+  'dialog.effort.maxUsageHint': 'Consum mai mare',
+  'chat.diff.filesChanged': '{count} fișiere modificate',
 });

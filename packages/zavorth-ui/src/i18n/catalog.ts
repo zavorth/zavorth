@@ -2887,6 +2887,11 @@ export const EN_MESSAGES = {
   'blocoC.usage.turnsLabel': '{count} turns',
   'blocoC.usage.unassignedAgent': 'Default / Unattributed',
   'blocoC.usage.weekTooltip': 'Week {week}',
+  'session.outputs': 'Outputs',
+  'session.outputsEmpty': 'No files generated in this session yet.',
+  'chat.handoff.label': 'Handed off',
+  'dialog.effort.maxUsageHint': 'Higher usage',
+  'chat.diff.filesChanged': '{count} changed files',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;

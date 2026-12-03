@@ -2873,4 +2873,9 @@ export const nl = defineLocale({
   'blocoC.usage.turnsLabel': '{count} beurten',
   'blocoC.usage.unassignedAgent': 'Standaard / Niet toegewezen',
   'blocoC.usage.weekTooltip': 'Week {week}',
+  'session.outputs': 'Uitvoer',
+  'session.outputsEmpty': 'Nog geen bestanden gegenereerd in deze sessie.',
+  'chat.handoff.label': 'Overgedragen',
+  'dialog.effort.maxUsageHint': 'Hoger verbruik',
+  'chat.diff.filesChanged': '{count} gewijzigde bestanden',
 });

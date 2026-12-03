@@ -2873,4 +2873,9 @@ export const ja = defineLocale({
   'blocoC.usage.turnsLabel': '{count} ターン',
   'blocoC.usage.unassignedAgent': 'デフォルト / 未割り当て',
   'blocoC.usage.weekTooltip': '第{week}週',
+  'session.outputs': '出力',
+  'session.outputsEmpty': 'このセッションで生成されたファイルはまだありません。',
+  'chat.handoff.label': '引き継ぎ済み',
+  'dialog.effort.maxUsageHint': '消費量増加',
+  'chat.diff.filesChanged': '{count} 件の変更ファイル',
 });

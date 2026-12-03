@@ -2873,4 +2873,9 @@ export const ga = defineLocale({
   'blocoC.usage.turnsLabel': '{count} cas',
   'blocoC.usage.unassignedAgent': 'Réamhshocrú / Neamhluaite',
   'blocoC.usage.weekTooltip': 'Seachtain {week}',
+  'session.outputs': 'Aschuir',
+  'session.outputsEmpty': 'Níor gineadh aon chomhad sa seisiún seo fós.',
+  'chat.handoff.label': 'Aistrithe',
+  'dialog.effort.maxUsageHint': 'Úsáid níos airde',
+  'chat.diff.filesChanged': '{count} comhad athraithe',
 });

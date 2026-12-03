@@ -2873,4 +2873,9 @@ export const es = defineLocale({
   'blocoC.usage.turnsLabel': '{count} turnos',
   'blocoC.usage.unassignedAgent': 'Predeterminado / Sin atribuir',
   'blocoC.usage.weekTooltip': 'Semana {week}',
+  'session.outputs': 'Salidas',
+  'session.outputsEmpty': 'Aún no se han generado archivos en esta sesión.',
+  'chat.handoff.label': 'Delegado',
+  'dialog.effort.maxUsageHint': 'Mayor consumo',
+  'chat.diff.filesChanged': '{count} archivos modificados',
 });

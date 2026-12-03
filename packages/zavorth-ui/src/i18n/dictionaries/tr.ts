@@ -2873,4 +2873,9 @@ export const tr = defineLocale({
   'blocoC.usage.turnsLabel': '{count} tur',
   'blocoC.usage.unassignedAgent': 'Varsayılan / Ajan atanmamış',
   'blocoC.usage.weekTooltip': 'Hafta {week}',
+  'session.outputs': 'Çıktılar',
+  'session.outputsEmpty': 'Bu oturumda henüz dosya oluşturulmadı.',
+  'chat.handoff.label': 'Devredildi',
+  'dialog.effort.maxUsageHint': 'Daha yüksek kullanım',
+  'chat.diff.filesChanged': '{count} değişen dosya',
 });

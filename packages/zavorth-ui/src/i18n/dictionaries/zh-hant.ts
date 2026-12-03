@@ -2873,4 +2873,9 @@ export const zhHant = defineLocale({
   'blocoC.usage.turnsLabel': '{count} 回合',
   'blocoC.usage.unassignedAgent': '預設／未歸因',
   'blocoC.usage.weekTooltip': '第 {week} 週',
+  'session.outputs': '輸出',
+  'session.outputsEmpty': '此工作階段尚未產生任何檔案。',
+  'chat.handoff.label': '已交接',
+  'dialog.effort.maxUsageHint': '較高用量',
+  'chat.diff.filesChanged': '{count} 個已變更檔案',
 });

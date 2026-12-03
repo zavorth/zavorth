@@ -2873,4 +2873,9 @@ export const pl = defineLocale({
   'blocoC.usage.turnsLabel': '{count} tur',
   'blocoC.usage.unassignedAgent': 'Domyślny / Nieprzypisany',
   'blocoC.usage.weekTooltip': 'Tydzień {week}',
+  'session.outputs': 'Wyniki',
+  'session.outputsEmpty': 'W tej sesji nie wygenerowano jeszcze żadnych plików.',
+  'chat.handoff.label': 'Przekazano',
+  'dialog.effort.maxUsageHint': 'Większe zużycie',
+  'chat.diff.filesChanged': '{count} zmienionych plików',
 });

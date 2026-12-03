@@ -2873,4 +2873,9 @@ export const el = defineLocale({
   'blocoC.usage.turnsLabel': '{count} στροφές',
   'blocoC.usage.unassignedAgent': 'Προεπιλογή / Χωρίς ανάθεση',
   'blocoC.usage.weekTooltip': 'Εβδομάδα {week}',
+  'session.outputs': 'Αποτελέσματα',
+  'session.outputsEmpty': 'Δεν έχουν δημιουργηθεί αρχεία σε αυτή τη συνεδρία ακόμα.',
+  'chat.handoff.label': 'Ανατέθηκε',
+  'dialog.effort.maxUsageHint': 'Υψηλότερη κατανάλωση',
+  'chat.diff.filesChanged': '{count} τροποποιημένα αρχεία',
 });

@@ -2873,4 +2873,9 @@ export const bg = defineLocale({
   'blocoC.usage.turnsLabel': '{count} хода',
   'blocoC.usage.unassignedAgent': 'По подразбиране / Неприписан',
   'blocoC.usage.weekTooltip': 'Седмица {week}',
+  'session.outputs': 'Резултати',
+  'session.outputsEmpty': 'Все още няма генерирани файлове в тази сесия.',
+  'chat.handoff.label': 'Прехвърлено',
+  'dialog.effort.maxUsageHint': 'По-висок разход',
+  'chat.diff.filesChanged': '{count} променени файла',
 });
