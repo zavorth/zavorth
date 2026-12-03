@@ -86,6 +86,11 @@ module.exports = {
     // tsconfig paths declare @zavorth/config as src/shared/config; keep jest aligned.
     '^@zavorth/config/(.*)\\.js$': '<rootDir>/src/shared/config/$1',
     '^@zavorth/config/(.*)$': '<rootDir>/src/shared/config/$1',
+    // The desktop consumes @zavorth/core as source; map it before the generic
+    // @zavorth/* -> src/* fallback, which has no core package.
+    '^@zavorth/core/(.*)\\.js$': '<rootDir>/packages/zavorth-core/src/$1',
+    '^@zavorth/core/(.*)$': '<rootDir>/packages/zavorth-core/src/$1',
+    '^@zavorth/core$': '<rootDir>/packages/zavorth-core/src/index.ts',
     '^@zavorth/(.*)\\.js$': '<rootDir>/src/$1',
     '^@zavorth/(.*)$': '<rootDir>/src/$1',
     '/presentation/(TerminalSpinner|TerminalPanel|TerminalMarkdown|TerminalDiff|TerminalPrompt|TerminalTimeline)\\.js$':

@@ -227,9 +227,16 @@ export class CliAsyncInvocationService {
 
     // Feed standard input if provided
     if (options.inputText && child.stdin) {
+      const stdin = child.stdin;
+      // A short-lived child may close stdin before the prompt is flushed; EPIPE
+      // is expected noise, not an invocation failure, and must not surface as
+      // an unhandled stream error.
+      stdin.on('error', (stdinErr: unknown) => {
+        logger.warn('[CliAsyncInvocationService] Child stdin closed before the prompt was written', stdinErr);
+      });
       try {
-        child.stdin.write(options.inputText);
-        child.stdin.end();
+        stdin.write(options.inputText);
+        stdin.end();
       } catch (stdinErr: unknown) {
         logger.warn('[CliAsyncInvocationService] Error writing to child stdin', stdinErr);
       }

@@ -81,6 +81,15 @@ describe('SystemIntrospectionModelPricing (Marco 3)', () => {
   });
 
   it('reflects custom pricing overrides live in introspection', async () => {
+    DynamicModelCatalogService.registerModel('google', {
+      id: 'gemini-4-argon',
+      name: 'Gemini 4 Argon',
+      open_weights: false,
+      cost: { input: 0, output: 0 },
+      limit: { context: 1048576, output: 65536 },
+      providerId: 'google',
+      providerName: 'Google',
+    });
     const registry = new SubsystemRegistry();
     const pricingSubsystem = new ModelPricingSubsystem({
       initialRecords: [

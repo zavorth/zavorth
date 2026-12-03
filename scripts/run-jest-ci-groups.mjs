@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -13,6 +14,14 @@ import {
 
 const projectRoot = process.cwd();
 const jestBin = path.join(projectRoot, 'node_modules', 'jest', 'bin', 'jest.js');
+const require = createRequire(import.meta.url);
+const jestConfigPath = path.join(projectRoot, 'jest.config.js');
+// Passing --testPathIgnorePatterns replaces the config array, so carry the
+// canonical ignores (Vitest-only gateway suites, retired desktop shells) into
+// every group invocation instead of silently dropping them.
+const jestConfigIgnorePatterns = fs.existsSync(jestConfigPath)
+  ? require(jestConfigPath).testPathIgnorePatterns ?? []
+  : [];
 
 const ARCHIVE_GROUPS = [];
 
@@ -354,9 +363,12 @@ function runGroup(group, timeoutMs, passThroughArgs, executionOptions) {
   }
 
   const startedAt = Date.now();
-  const ignorePatterns = (group.exclude || [])
-    .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
-    .flatMap((entry) => ['--testPathIgnorePatterns', entry.replace(/\\/g, '/')]);
+  const ignorePatterns = [
+    ...jestConfigIgnorePatterns,
+    ...(group.exclude || [])
+      .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
+      .map((entry) => entry.replace(/\\/g, '/')),
+  ].flatMap((entry) => ['--testPathIgnorePatterns', entry]);
   const memoryRecycledGroupIds = new Set(['platform', 'domain-services']);
   const isHeavy = HEAVY_GROUP_IDS.has(group.id);
   const concurrencyArgs = isHeavy

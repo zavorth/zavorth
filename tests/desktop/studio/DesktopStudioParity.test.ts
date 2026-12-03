@@ -1,3 +1,4 @@
+import { setWorkspaceGatewayPortForTests } from '../../../apps/zavorth-desktop/src/core/gateway/IWorkspaceGatewayPort';
 import {
   $studioOpenTabs,
   $studioActiveTabId,
@@ -197,6 +198,10 @@ describe('Desktop Zavorth Studio - Full Parity & Universal Multi-File Engine (Et
 
   describe('Spatial Node Topology Persistence', () => {
     it('updates node coordinates on the 2D spatial plane', () => {
+      $studioSpatialNodes.set([
+        { id: 'node-1', title: 'Gateway Node', kind: 'gate', status: 'active', x: 0, y: 0 },
+      ]);
+
       const nodes = $studioSpatialNodes.get();
       expect(nodes.length).toBeGreaterThan(0);
 
@@ -249,14 +254,22 @@ describe('Desktop Zavorth Studio - Full Parity & Universal Multi-File Engine (Et
       expect(rolledBack?.isDirty).toBe(false);
     });
 
-    it('saves tab and increments revision number', () => {
-      updateStudioContent('test-tab-1', '<h1>Saved Changes</h1>');
-      saveStudioTab('test-tab-1');
+    it('saves tab and increments revision number', async () => {
+      setWorkspaceGatewayPortForTests({
+        writeWorkspaceFile: async () => ({ ok: true }),
+      } as never);
+      try {
+        updateStudioContent('test-tab-1', '<h1>Saved Changes</h1>');
+        saveStudioTab('test-tab-1');
+        await new Promise((resolve) => setTimeout(resolve, 0));
 
-      const saved = $studioOpenTabs.get().find((t) => t.id === 'test-tab-1');
-      expect(saved?.originalContent).toBe('<h1>Saved Changes</h1>');
-      expect(saved?.isDirty).toBe(false);
-      expect(saved?.revision).toBe(2);
+        const saved = $studioOpenTabs.get().find((t) => t.id === 'test-tab-1');
+        expect(saved?.originalContent).toBe('<h1>Saved Changes</h1>');
+        expect(saved?.isDirty).toBe(false);
+        expect(saved?.revision).toBe(2);
+      } finally {
+        setWorkspaceGatewayPortForTests(null);
+      }
     });
   });
 });

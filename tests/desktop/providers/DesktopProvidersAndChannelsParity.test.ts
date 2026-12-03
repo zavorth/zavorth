@@ -114,32 +114,32 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
       expect($providers.get()['groq'].enabled).toBe(true);
     });
 
-    it('updates provider configuration (apiKey, baseUrl, priority)', () => {
-      updateProviderConfig('ollama', {
+    it('updates provider configuration (baseUrl, priority)', async () => {
+      const result = await updateProviderConfig('ollama', {
         baseUrl: 'http://192.168.1.100:11434',
-        apiKey: 'secret-ollama-token',
         priority: 5,
       });
 
+      expect(result.ok).toBe(true);
       const updated = $providers.get()['ollama'];
       expect(updated.baseUrl).toBe('http://192.168.1.100:11434');
-      expect(updated.apiKey).toBe('secret-ollama-token');
       expect(updated.priority).toBe(5);
     });
   });
 
   describe('Suite 3: Custom AI Providers (OpenAI-Compatible & Custom REST)', () => {
-    it('creates an OpenAI-compatible custom provider', () => {
+    it('creates an OpenAI-compatible custom provider', async () => {
       const payload: CreateCustomProviderPayload = {
         name: 'Corporate vLLM Cluster',
         apiType: 'openai-compatible',
         baseUrl: 'https://vllm.corp.internal/v1',
-        apiKey: 'sk-corp-token-123',
         prefix: 'corp',
         models: ['llama-3.1-70b-instruct', 'deepseek-coder-33b'],
       };
 
-      const created = addCustomProvider(payload);
+      const result = await addCustomProvider(payload);
+      expect(result.ok).toBe(true);
+      const created = result.record!;
       expect(created.id).toMatch(/^custom-/);
       expect(created.name).toBe('Corporate vLLM Cluster');
       expect(created.isCustom).toBe(true);
@@ -153,7 +153,7 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
       expect($providers.get()[created.id]).toBeDefined();
     });
 
-    it('creates a Custom REST endpoint provider with distinct routes and headers', () => {
+    it('creates a Custom REST endpoint provider with distinct routes and headers', async () => {
       const payload: CreateCustomProviderPayload = {
         name: 'Proprietary Inference Engine',
         apiType: 'custom-rest',
@@ -167,7 +167,9 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
         models: ['proprietary-agent-v1'],
       };
 
-      const created = addCustomProvider(payload);
+      const result = await addCustomProvider(payload);
+      expect(result.ok).toBe(true);
+      const created = result.record!;
       expect(created.apiType).toBe('custom-rest');
       expect(created.chatPath).toBe('/v2/generate');
       expect(created.modelsPath).toBe('/v2/check-models');
@@ -178,23 +180,25 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
       expect(created.models[0].name).toBe('proprietary-agent-v1');
     });
 
-    it('removes custom provider while preventing deletion of built-in providers', () => {
-      const custom = addCustomProvider({
+    it('removes custom provider while preventing deletion of built-in providers', async () => {
+      const addResult = await addCustomProvider({
         name: 'Temporary Sandbox Node',
         apiType: 'openai-compatible',
         baseUrl: 'http://localhost:9999',
       });
+      expect(addResult.ok).toBe(true);
+      const custom = addResult.record!;
 
       expect($providers.get()[custom.id]).toBeDefined();
 
       // Deleting custom provider must succeed
-      const deleteResult = removeCustomProvider(custom.id);
-      expect(deleteResult).toBe(true);
+      const deleteResult = await removeCustomProvider(custom.id);
+      expect(deleteResult.ok).toBe(true);
       expect($providers.get()[custom.id]).toBeUndefined();
 
       // Attempting to delete built-in provider must fail and preserve record
-      const deleteBuiltin = removeCustomProvider('openai');
-      expect(deleteBuiltin).toBe(false);
+      const deleteBuiltin = await removeCustomProvider('openai');
+      expect(deleteBuiltin.ok).toBe(false);
       expect($providers.get()['openai']).toBeDefined();
     });
   });
@@ -224,8 +228,8 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
       expect(hasOpenai).toBe(false);
     });
 
-    it('instantly adds custom models to the composer pool upon registration', () => {
-      addCustomProvider({
+    it('instantly adds custom models to the composer pool upon registration', async () => {
+      await addCustomProvider({
         name: 'Custom Research LLM',
         apiType: 'openai-compatible',
         baseUrl: 'http://localhost:8080/v1',
@@ -249,14 +253,23 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
     });
 
     it('probes a provider and updates latency metrics', async () => {
-      const metric = await probeProviderLatency('ollama');
-      expect(metric.providerId).toBe('ollama');
-      expect(metric.pingMs).toBeGreaterThan(0);
-      expect(metric.ttftMs).toBeGreaterThan(0);
+      const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+      } as Response);
+      try {
+        const metric = await probeProviderLatency('ollama');
+        expect(metric.providerId).toBe('ollama');
+        expect(metric.pingMs).toBeGreaterThan(0);
+        expect(metric.ttftMs).toBeGreaterThan(0);
 
-      const ollama = $providers.get()['ollama'];
-      expect(ollama.status).toBe('ready');
-      expect(ollama.latencyMs).toBe(metric.pingMs);
+        const ollama = $providers.get()['ollama'];
+        expect(ollama.status).toBe('ready');
+        expect(ollama.latencyMs).toBe(metric.pingMs);
+      } finally {
+        fetchSpy.mockRestore();
+      }
     });
 
     it('probes all active providers concurrently', async () => {

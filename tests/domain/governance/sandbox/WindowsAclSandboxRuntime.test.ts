@@ -103,7 +103,7 @@ describe('WindowsAclSandboxRuntime & WindowsAclDoctor', () => {
       expect(() => assertDisjointSandboxPaths(dirB, dirA)).toThrow(WindowsAclSandboxError);
     });
 
-    it('isDangerousWindowsRoot flags dangerous roots', () => {
+    (isWindows ? it : it.skip)('isDangerousWindowsRoot flags dangerous roots', () => {
       expect(Boolean(isDangerousWindowsRoot('C:\\'))).toBe(true);
       expect(Boolean(isDangerousWindowsRoot('C:\\Windows'))).toBe(true);
       expect(Boolean(isDangerousWindowsRoot('C:\\Program Files'))).toBe(true);

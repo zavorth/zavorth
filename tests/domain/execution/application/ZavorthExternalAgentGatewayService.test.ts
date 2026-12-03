@@ -12,6 +12,14 @@ type AnyAsPartial = {
   <T>(input: unknown): T;
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
+const itOnWindows = (name: string, fn: () => Promise<void>): void => {
+  if (process.platform === 'win32') {
+    it(name, fn);
+    return;
+  }
+  // test-skip-approved: WSL is only available on Windows hosts.
+  it.skip(name, fn);
+};
 
 
 describe('ZavorthExternalAgentGatewayService', () => {
@@ -257,7 +265,7 @@ describe('ZavorthExternalAgentGatewayService', () => {
     expect(receipt.output.text).toBe('sandbox-ok');
   });
 
-  it('runs approved CLI profiles through WSL when configured', async () => {
+  itOnWindows('runs approved CLI profiles through WSL when configured', async () => {
     const spawn = jest.fn().mockReturnValue({
       status: 0,
       stdout: 'wsl-ok',

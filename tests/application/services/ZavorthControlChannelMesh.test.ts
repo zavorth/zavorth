@@ -225,6 +225,7 @@ describe('ZavorthControl channel mesh', () => {
           id: selectedId || 'discord',
           label: 'Discord',
           readiness: 'ready',
+          defaultRouteAllowed: true,
           transport: 'native',
           summary: 'Canal pronto.',
           operatorSummary: 'policy por grupo disponivel.',
@@ -286,12 +287,12 @@ describe('ZavorthControl channel mesh', () => {
 
     expect(status).toBe(200);
     expect(resolveBroadcastRecipients).toHaveBeenCalledWith(['admin', 'operator']);
-    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Teste do Channel Mesh em Discord'), ['admin', 'operator']);
+    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Test of Channel Mesh at Discord'), ['admin', 'operator']);
     expect(payload).toEqual(
       expect.objectContaining({
         ok: true,
         result: expect.objectContaining({
-          summary: 'Teste de broadcast enviado para Discord.',
+          summary: 'Broadcast test sent to Discord.',
         }),
         channels: expect.objectContaining({
           selected: expect.objectContaining({
@@ -326,6 +327,7 @@ describe('ZavorthControl channel mesh', () => {
           id: selectedId || 'slack',
           label: 'Slack',
           readiness: 'partial',
+          defaultRouteAllowed: true,
           transport: 'local',
           summary: 'Canal parcial, mas com outbox local pronto para teste.',
           operatorSummary: 'policy por grupo disponivel.',
@@ -387,12 +389,12 @@ describe('ZavorthControl channel mesh', () => {
 
     expect(status).toBe(200);
     expect(resolveBroadcastRecipients).toHaveBeenCalledWith([]);
-    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Teste do Channel Mesh em Slack'), []);
+    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Test of Channel Mesh at Slack'), []);
     expect(payload).toEqual(
       expect.objectContaining({
         ok: true,
         result: expect.objectContaining({
-          summary: 'Teste de broadcast enviado para Slack.',
+          summary: 'Broadcast test sent to Slack.',
         }),
         channels: expect.objectContaining({
           selected: expect.objectContaining({
@@ -508,8 +510,8 @@ describe('ZavorthControl channel mesh', () => {
               identityHints: true,
             }),
             notes: expect.arrayContaining([
-              'Gateway do Discord anexado ao mesh operacional do Zavorth.',
-              'Runtime do Discord operando em modo nativo.',
+              'Discord gateway attached to the Zavorth operational mesh.',
+              'Discord runtime operating in native mode.',
             ]),
           }),
         }),
@@ -582,8 +584,8 @@ describe('ZavorthControl channel mesh', () => {
               identityHints: true,
             }),
             notes: expect.arrayContaining([
-              'Gateway do Telegram anexado ao mesh operacional do Zavorth.',
-              'Surface do Telegram ativa no runtime atual.',
+              'Telegram gateway attached to the Zavorth operational mesh.',
+              'Telegram surface active in the current runtime.',
             ]),
           }),
         }),
@@ -667,9 +669,9 @@ describe('ZavorthControl channel mesh', () => {
               identityHints: true,
             }),
             notes: expect.arrayContaining([
-              'Gateway do Slack anexado ao mesh operacional do Zavorth.',
-              'Runtime do Slack operando em modo nativo pela Web API.',
-              'Workspace do Slack configurado em workspace-1.',
+              'Slack gateway attached to the Zavorth operational mesh.',
+              'Slack runtime operating in native Web API mode.',
+              'Slack workspace configured at workspace-1.',
             ]),
           }),
         }),
@@ -758,10 +760,10 @@ describe('ZavorthControl channel mesh', () => {
               identityHints: true,
             }),
             notes: expect.arrayContaining([
-              'Gateway do WhatsApp anexado ao mesh operacional do Zavorth.',
-              'Runtime do WhatsApp operando pela Cloud API da Meta.',
+              'WhatsApp gateway attached to the Zavorth operational mesh.',
+              'WhatsApp runtime operating through Meta Cloud API.',
               'Cloud API conectada; webhook verification, inbound e outbound oficial estao ativos.',
-              'Phone number id configurado em 1234567890.',
+              'Phone number id configured at 1234567890.',
             ]),
           }),
         }),

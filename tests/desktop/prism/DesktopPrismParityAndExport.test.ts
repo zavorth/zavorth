@@ -23,8 +23,8 @@ import {
 } from '../../../apps/zavorth-desktop/src/core/prism/export.js';
 
 import {
-  compileWidgetContent,
-} from '../../../apps/zavorth-desktop/src/presentation/zones/workspace/prism/DesktopPrismWidgetHost.js';
+  isNativePrismTemplate,
+} from '../../../apps/zavorth-desktop/src/presentation/zones/workspace/prism/NativePrismWidget.js';
 
 describe('Desktop PrismUI - Protocol Channels & Security Hardening', () => {
   it('enforces 512 KB maximum safe payload boundary', () => {
@@ -108,11 +108,11 @@ describe('Desktop PrismUI - Standalone Self-Contained Bundle Engine', () => {
   `;
 
   it('generates a valid, self-contained HTML5 offline bundle without external network scripts', () => {
-    const bundle = generateStandaloneWidgetBundle(sampleSpec, sampleInnerHtml, true);
+    const bundle = generateStandaloneWidgetBundle(sampleSpec, sampleInnerHtml, true, 'en');
 
     expect(bundle).toContain('<!DOCTYPE html>');
     expect(bundle).toContain('<html lang="en" data-theme="dark">');
-    expect(bundle).toContain('<title>Cluster Health Monitor - Zavorth Standalone Export</title>');
+    expect(bundle).toContain('<title>Cluster Health Monitor</title>');
 
     // Embedded CSS Variables
     expect(bundle).toContain('--zv-canvas: #090a0f;');
@@ -130,111 +130,30 @@ describe('Desktop PrismUI - Standalone Self-Contained Bundle Engine', () => {
     expect(bundle).toContain('Live Cluster Data');
     expect(bundle).toContain('chart-canvas');
 
-    // Standalone export branding header
-    expect(bundle).toContain('Zavorth PrismUI Standalone Export');
+    // Standalone export root
+    expect(bundle).toContain('<main id="prism-root">');
   });
 
   it('supports light theme standalone export', () => {
-    const lightBundle = generateStandaloneWidgetBundle(sampleSpec, sampleInnerHtml, false);
+    const lightBundle = generateStandaloneWidgetBundle(sampleSpec, sampleInnerHtml, false, 'en');
     expect(lightBundle).toContain('<html lang="en" data-theme="light">');
     expect(lightBundle).toContain('--zv-canvas: #f8fafc;');
     expect(lightBundle).toContain('--text-heading: #09090b;');
   });
 });
 
-describe('Desktop PrismUI - Living Surface Template Compilation Parity', () => {
-  it('compiles streaming-chart template with real-time ticker and canvas', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'stream_1',
-      title: 'Active Throughput Stream',
-      template: 'streaming-chart',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('stream-canvas');
-    expect(html).toContain('Active Throughput Stream');
-    expect(html).toContain('Real-Time Rolling Telemetry');
-    expect(html).toContain('stream-rate');
-  });
-
-  it('compiles 3d-model / threejs template with interactive viewport and wireframe math', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'model_1',
-      title: 'Neural Matrix 3D Mesh',
-      template: '3d-model',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('three-canvas');
-    expect(html).toContain('Neural Matrix 3D Mesh');
-    expect(html).toContain('Interactive 3D Mesh');
-    expect(html).toContain('Torus Wireframe');
-  });
-
-  it('compiles canvas-studio template with active topology mesh and node coordinates', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'canvas_1',
-      title: 'Swarm Orchestration Map',
-      template: 'canvas-studio',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('canvas-board');
-    expect(html).toContain('Swarm Orchestration Map');
-    expect(html).toContain('Gateway Node');
-    expect(html).toContain('Vault Guard');
-    expect(html).toContain('Vector Store');
-  });
-
-  it('compiles media-embed template with responsive player controls', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'media_1',
-      title: 'Execution Video Walkthrough',
-      template: 'media-embed',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('Execution Video Walkthrough');
-    expect(html).toContain('1080p 60fps');
-  });
-
-  it('compiles interactive-choice template with option badges and selection handlers', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'choice_1',
-      title: 'Approve Migration Path',
-      template: 'interactive-choice',
-      report: {
-        question: 'Confirm Deployment Strategy',
-        options: [
-          { id: 'blue', title: 'Blue-Green Deployment', sub: 'Zero downtime' },
-          { id: 'canary', title: 'Canary Release', sub: '5% initial rollout' },
-        ],
-      },
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('Confirm Deployment Strategy');
-    expect(html).toContain('Blue-Green Deployment');
-    expect(html).toContain('Canary Release');
-    expect(html).toContain('btn-done');
-  });
-
-  it('compiles custom widget code when provided', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'custom_1',
-      title: 'Custom User Living Surface',
-      template: 'custom',
-      widgetCode: '<div id="my-custom-matrix">Custom Sovereign Surface</div>',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('my-custom-matrix');
-    expect(html).toContain('Custom Sovereign Surface');
+describe('Desktop PrismUI - Native Template Routing', () => {
+  // Templates outside the native set require model-authored widgetCode and are
+  // rendered by the sandboxed iframe host instead of a compiled template.
+  const routingCases: Array<[string, boolean]> = [
+    ['streaming-chart', true],
+    ['interactive-choice', true],
+    ['3d-model', false],
+    ['canvas-studio', false],
+    ['media-embed', false],
+    ['custom', false],
+  ];
+  it.each(routingCases)('routes %s to a native renderer: %s', (template, expected) => {
+    expect(isNativePrismTemplate(template)).toBe(expected);
   });
 });
