@@ -194,10 +194,10 @@ describe('ModelRuntimeDiagnosticsReport (operator-facing report)', () => {
       },
     });
 
-    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot(), { locale: 'pt' });
+    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot(), { locale: 'zz' });
 
-    // The Portuguese catalog has no session journal section: the English
-    // copy is used instead of the raw key.
+    // An unsupported locale has no catalog: the English copy is used instead
+    // of the raw key.
     expect(report).not.toContain('diagnostics.modelRuntime.sessionJournal');
     expect(report).toContain('Session journal:');
   });

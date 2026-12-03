@@ -142,7 +142,7 @@ export class ZavorthCliFinalProductPolishService {
         label: 'Public CLI entrypoint',
         kind: 'surface',
         passed: files.bin.includes('ZAVORTH_PUBLIC_CLI')
-          && files.bin.includes('dist/zavorth-cli.js'),
+          && files.bin.includes('dist/src/zavorth-cli.js'),
         userVisible: true,
         evidence: ['bin/zavorth.js', 'ZAVORTH_PUBLIC_CLI'],
       }),

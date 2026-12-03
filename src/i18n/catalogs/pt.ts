@@ -232,7 +232,7 @@ export const pt: LocalizationCatalog = {
     oauthDeviceCodePrompt: 'Para concluir a autorização do dispositivo para **{target}**:\n1. Acesse: {url}\n2. Digite o código de emparelhamento: `{code}`',
     catalogTitle: 'Catálogo de Conexões Disponíveis',
     noActiveConnections: 'Nenhuma conexão ativa encontrada.\n\n• Conectar uma integração: `/connect <target>`\n• Ver catálogo disponível: `/connections catalog`',
-    usageConnect: '**Uso do Comando Connect:**\n`/connect <target> [credential]`\n\n**Exemplos:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /caminho/do/vault`\n\nUse `/connections catalog` para ver todos os alvos disponíveis.',
+    usageConnect: '**Uso do Comando Connect:**\n`/connect <target> [credencial]`\n\n**Exemplos:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /caminho/do/vault`\n\nUse `/connections catalog` para ver todos os alvos disponíveis.',
     usageDisconnect: 'Uso: `/disconnect <target>`\nExemplo: `/disconnect stripe`',
     handshakeInProgress: 'Já existe uma tentativa de conexão em andamento para este alvo.',
     pathVerificationFailed: '❌ Falha ao verificar o caminho para **{target}**: {details}',

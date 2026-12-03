@@ -236,7 +236,7 @@ export function buildVisualWidgetAffordanceBlock(platform?: string | null): stri
       '',
       '## Generative Visual Widget Affordance',
       '- Native Surface Rendering: This interactive surface natively renders rich Markdown (GFM tables, bold/italic, code), inline images (`![alt](url)`), inline audio/video, downloadable files/artifacts, and inline chrome-less PrismUI widgets (`zavorth_show_widget` or fenced ```prism JSON) directly in the conversation stream.',
-      '- Interactive visual widgets: Enabled on this surface. Use `zavorth_show_widget` proactively when visuals, deliverables, web imagery, or structured controls explain the answer better than prose.',
+      '- Interactive visual widgets: Enabled on this surface. Treat `zavorth_show_widget` as a suggestion: use it when visuals, deliverables, web imagery, or structured controls explain the answer better than prose, but never force it.',
       '- Prefer the light path: a macro-template with a structured JSON report over bespoke widget code.',
       '- If the user asked for a plain text answer, answer in text.',
     ];

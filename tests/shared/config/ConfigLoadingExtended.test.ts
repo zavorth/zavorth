@@ -4,6 +4,16 @@ import path from 'path';
 
 const PROJECT_ROOT = path.resolve(__dirname, '../../..');
 
+/**
+ * Runtime identity/config files are user state and live outside version control.
+ * The repository ships their canonical templates as `<file>.example`; fall back
+ * to the tracked runtime file for the governance documents that stay versioned.
+ */
+function resolveConfigFile(file: string): string {
+  const examplePath = path.join(PROJECT_ROOT, `${file}.example`);
+  return fs.existsSync(examplePath) ? examplePath : path.join(PROJECT_ROOT, file);
+}
+
 const CANONICAL_AGENTS_MD = `# AGENTS.md
 
 ## Session Startup
@@ -103,12 +113,12 @@ describe('Config Loading — Extended Coverage', () => {
 
     for (const file of configFiles) {
       it(`${file} should have heading`, () => {
-        const content = fs.readFileSync(path.join(PROJECT_ROOT, file), 'utf-8');
+        const content = fs.readFileSync(resolveConfigFile(file), 'utf-8');
         expect(content.startsWith('#')).toBe(true);
       });
 
       it(`${file} should be non-empty`, () => {
-        const stat = fs.statSync(path.join(PROJECT_ROOT, file));
+        const stat = fs.statSync(resolveConfigFile(file));
         expect(stat.size).toBeGreaterThan(100);
       });
     }

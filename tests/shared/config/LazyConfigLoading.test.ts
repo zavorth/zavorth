@@ -4,6 +4,16 @@ import path from 'path';
 
 const PROJECT_ROOT = path.resolve(__dirname, '../../..');
 
+/**
+ * Runtime identity/config files are user state and live outside version control.
+ * The repository ships their canonical templates as `<file>.example`; fall back
+ * to the tracked runtime file for the governance documents that stay versioned.
+ */
+function resolveConfigFile(file: string): string {
+  const examplePath = path.join(PROJECT_ROOT, `${file}.example`);
+  return fs.existsSync(examplePath) ? examplePath : path.join(PROJECT_ROOT, file);
+}
+
 const CANONICAL_AGENTS_MD = `# AGENTS.md
 
 ## Session Startup
@@ -124,7 +134,7 @@ describe('Lazy Config Loading', () => {
 
     for (const file of configFiles) {
       it(`should have ${file} with content`, () => {
-        const filePath = path.join(PROJECT_ROOT, file);
+        const filePath = resolveConfigFile(file);
         expect(fs.existsSync(filePath)).toBe(true);
         const content = fs.readFileSync(filePath, 'utf-8');
         expect(content.length).toBeGreaterThan(100);
@@ -144,7 +154,7 @@ describe('Lazy Config Loading', () => {
 
       let totalBytes = 0;
       for (const file of configFiles) {
-        const filePath = path.join(PROJECT_ROOT, file);
+        const filePath = resolveConfigFile(file);
         if (fs.existsSync(filePath)) {
           totalBytes += fs.statSync(filePath).size;
         }

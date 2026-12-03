@@ -447,6 +447,78 @@
   },
   {
     "method": "GET",
+    "pathPattern": "^\\/(?:api\\/v1\\/analytics\\/spend-by-actor|api\\/analytics\\/spend-by-actor)$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/cron(?:\\/.*)?$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/cron(?:\\/.*)?$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "PUT",
+    "pathPattern": "^\\/api\\/cron(?:\\/.*)?$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "DELETE",
+    "pathPattern": "^\\/api\\/cron(?:\\/.*)?$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/artifacts\\/library$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/channels\\/overview$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/channels\\/([^/]+)\\/action$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/marketplace\\/plugins$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/marketplace\\/plugins\\/toggle$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/marketplace\\/skills$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/marketplace\\/skills\\/toggle$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
     "pathPattern": "^\\/(?:api\\/v1\\/lifecycle\\/activity|api\\/lifecycle\\/activity)$",
     "pathPatternFlags": "",
     "access": "authenticated"
@@ -454,6 +526,12 @@
   {
     "method": "GET",
     "pathPattern": "^\\/(?:api\\/v1\\/lifecycle\\/stream|api\\/lifecycle\\/stream)$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/web\\/watch-mode\\/runs$",
     "pathPatternFlags": "",
     "access": "authenticated"
   },

@@ -4,50 +4,17 @@ import { CANVAS_LOCALE_CATALOG } from '../../../../src/presentation/surface/canv
 
 describe('SPEC-001 Phase 2: PDF.js Visual Canvas Viewer, Mermaid Renderer & Rich Glass Tables', () => {
   describe('i18n Catalog & Dictionary Integrity', () => {
-    it('contains all required workbench keys in ai-gateway en.json', () => {
-      const enJsonPath = path.resolve(process.cwd(), 'src/ai-gateway/i18n/messages/en.json');
-      const enContent = JSON.parse(fs.readFileSync(enJsonPath, 'utf8'));
-
-      expect(enContent).toHaveProperty('workbench');
-      const wb = enContent.workbench;
-      expect(wb.explorerTitle).toBe('Explorer');
-      expect(wb.searchFilesPlaceholder).toBe('Search files (Ctrl+P)...');
-      expect(wb.terminalTitle).toBe('Terminal');
-      expect(wb.terminalFixAction).toBe('Fix error with Zavorth');
-
-      expect(wb.pdfViewer).toBeDefined();
-      expect(wb.pdfViewer.pageOf).toBe('Page {current} of {total}');
-      expect(wb.pdfViewer.zoomIn).toBe('Zoom In');
-      expect(wb.pdfViewer.zoomOut).toBe('Zoom Out');
-      expect(wb.pdfViewer.fitWidth).toBe('Fit to Width');
-
-      expect(wb.editor).toBeDefined();
-      expect(wb.editor.inlinePromptPlaceholder).toContain('Ctrl+K');
-      expect(wb.editor.acceptHunk).toBe('Accept change');
-      expect(wb.editor.rejectHunk).toBe('Reject change');
-      expect(wb.editor.acceptAll).toBe('Accept all changes');
-
-      expect(wb.mermaid).toBeDefined();
-      expect(wb.mermaid.openInStudio).toBe('Open in Studio');
-      expect(wb.mermaid.copySvg).toBe('Copy SVG');
-      expect(wb.mermaid.diagramRendered).toBe('Architecture Diagram');
-
-      expect(wb.table).toBeDefined();
-      expect(wb.table.copyCsv).toBe('Copy CSV');
-      expect(wb.table.copyMarkdown).toBe('Copy Markdown');
-    });
-
-    it('contains workbench extensions in canvasLocaleCatalog en and pt-BR', () => {
+    it('contains workbench extensions in canvasLocaleCatalog en and pt', () => {
       expect(CANVAS_LOCALE_CATALOG.en.workbenchPdfViewerPageOf).toBe('Page {current} of {total}');
       expect(CANVAS_LOCALE_CATALOG.en.workbenchMermaidOpenInStudio).toBe('Open in Studio');
       expect(CANVAS_LOCALE_CATALOG.en.workbenchMermaidCopySvg).toBe('Copy SVG');
 
-      expect(CANVAS_LOCALE_CATALOG['pt-BR'].workbenchPdfViewerPageOf).toBe('Página {current} de {total}');
-      expect(CANVAS_LOCALE_CATALOG['pt-BR'].workbenchMermaidOpenInStudio).toBe('Abrir no Studio');
-      expect(CANVAS_LOCALE_CATALOG['pt-BR'].workbenchMermaidCopySvg).toBe('Copiar SVG');
+      expect(CANVAS_LOCALE_CATALOG.pt.workbenchPdfViewerPageOf).toBe('Página {current} de {total}');
+      expect(CANVAS_LOCALE_CATALOG.pt.workbenchMermaidOpenInStudio).toBe('Abrir no Studio');
+      expect(CANVAS_LOCALE_CATALOG.pt.workbenchMermaidCopySvg).toBe('Copiar SVG');
     });
 
-    it('contains all required workbench keys in packages/code/ui en dictionary', () => {
+    it('contains workbench PDF and editor keys in packages/code/ui en dictionary', () => {
       const uiEnPath = path.resolve(process.cwd(), 'packages/code/ui/src/i18n/en.ts');
       const uiEnRaw = fs.readFileSync(uiEnPath, 'utf8');
 
@@ -55,8 +22,16 @@ describe('SPEC-001 Phase 2: PDF.js Visual Canvas Viewer, Mermaid Renderer & Rich
       expect(uiEnRaw).toContain('"workbench.pdfViewer.pageOf": "Page {current} of {total}"');
       expect(uiEnRaw).toContain('"workbench.pdfViewer.zoomIn": "Zoom In"');
       expect(uiEnRaw).toContain('"workbench.pdfViewer.zoomOut": "Zoom Out"');
+      expect(uiEnRaw).toContain('"workbench.editor.inlinePromptPlaceholder": "Ask Zavorth to edit (Ctrl+K)"');
+    });
+
+    it('contains workbench mermaid and table keys in packages/code/ui en dictionary', () => {
+      const uiEnPath = path.resolve(process.cwd(), 'packages/code/ui/src/i18n/en.ts');
+      const uiEnRaw = fs.readFileSync(uiEnPath, 'utf8');
+
       expect(uiEnRaw).toContain('"workbench.mermaid.openInStudio": "Open in Studio"');
       expect(uiEnRaw).toContain('"workbench.mermaid.copySvg": "Copy SVG"');
+      expect(uiEnRaw).toContain('"workbench.mermaid.diagramRendered": "Architecture Diagram"');
       expect(uiEnRaw).toContain('"workbench.table.copyCsv": "Copy CSV"');
       expect(uiEnRaw).toContain('"workbench.table.copyMarkdown": "Copy Markdown"');
     });

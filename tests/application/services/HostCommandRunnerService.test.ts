@@ -83,7 +83,7 @@ describe('HostCommandRunnerService', () => {
   });
 
   it('guarantees no PTY/interactive terminal imports are used', () => {
-    const filePath = path.resolve(__dirname, '../../src/services/HostCommandRunnerService.ts');
+    const filePath = path.resolve(__dirname, '../../../src/application/services/HostCommandRunnerService.ts');
     const content = fs.readFileSync(filePath, 'utf-8');
 
     expect(content).not.toContain('node-pty');
