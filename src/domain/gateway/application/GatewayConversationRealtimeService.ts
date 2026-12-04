@@ -98,6 +98,10 @@ export interface ConversationRealtimePersistence {
 export interface GatewayConversationRealtimeOptions {
   readonly now?: () => number;
   readonly persistence?: ConversationRealtimePersistence;
+  /** Maximum retained messages per conversation. Defaults to 5,000. */
+  readonly maxMessagesPerConversation?: number;
+  /** Maximum retained device cursors. Defaults to 10,000. */
+  readonly maxDeviceCursors?: number;
 }
 
 export interface ConversationUnreadSummary {
@@ -139,6 +143,7 @@ export class GatewayConversationRealtimeService {
   readonly #persistence?: ConversationRealtimePersistence;
   readonly #orgSeq = new Map<OrgId, number>();
   readonly #eventLog = new Map<OrgId, ConversationRealtimeEvent[]>();
+  readonly #eventTargets = new Map<string, readonly UserId[]>();
   readonly #subscriptions = new Map<string, SubscriptionEntry>();
   readonly #presence = new Map<string, Presence>();
   readonly #agentActiveRuns = new Map<string, number>();
@@ -146,6 +151,8 @@ export class GatewayConversationRealtimeService {
   readonly #threadReads = new Map<string, ThreadReadState>();
   readonly #deviceCursors = new Map<string, number>();
   readonly #messages = new Map<string, ServerMessageRecord[]>();
+  readonly #maxMessagesPerConversation: number;
+  readonly #maxDeviceCursors: number;
 
   constructor(
     conversations: GatewayConversationService,
@@ -155,7 +162,18 @@ export class GatewayConversationRealtimeService {
     this.#conversations = conversations;
     this.#now = options.now ?? (() => Date.now());
     this.#persistence = options.persistence;
+    this.#maxMessagesPerConversation = Math.max(1, options.maxMessagesPerConversation ?? 5_000);
+    this.#maxDeviceCursors = Math.max(1, options.maxDeviceCursors ?? 10_000);
     this.#hydrateFromPersistence();
+  }
+
+  #setDeviceCursor(key: string, value: number): void {
+    this.#deviceCursors.set(key, value);
+    while (this.#deviceCursors.size > this.#maxDeviceCursors) {
+      const oldest = this.#deviceCursors.keys().next().value;
+      if (oldest === undefined || oldest === key) break;
+      this.#deviceCursors.delete(oldest);
+    }
   }
 
   #hydrateFromPersistence(): void {
@@ -265,8 +283,12 @@ export class GatewayConversationRealtimeService {
 
     const log = this.#eventLog.get(input.orgId) ?? [];
     log.push(event);
+    if (input.targetUserIds) {
+      this.#eventTargets.set(event.id, [...new Set(input.targetUserIds)]);
+    }
     if (log.length > 10_000) {
-      log.splice(0, log.length - 10_000);
+      const evicted = log.splice(0, log.length - 10_000);
+      for (const old of evicted) this.#eventTargets.delete(old.id);
     }
     this.#eventLog.set(input.orgId, log);
 
@@ -295,6 +317,9 @@ export class GatewayConversationRealtimeService {
     const list = this.#messages.get(key) ?? [];
     if (!list.some((m) => m.id === message.id)) {
       list.push(message);
+      if (list.length > this.#maxMessagesPerConversation) {
+        list.splice(0, list.length - this.#maxMessagesPerConversation);
+      }
       this.#messages.set(key, list);
     }
     return this.publishEvent({
@@ -324,6 +349,8 @@ export class GatewayConversationRealtimeService {
 
     for (const event of log) {
       if (event.seq <= sinceSeq) continue;
+      const targets = this.#eventTargets.get(event.id);
+      if (targets && !targets.includes(ctx.userId)) continue;
       if (event.conversationId) {
         try {
           this.#conversations.getConversation(ctx, event.conversationId);
@@ -335,7 +362,7 @@ export class GatewayConversationRealtimeService {
     }
 
     const latestSeq = log.length > 0 ? log[log.length - 1]!.seq : sinceSeq;
-    this.#deviceCursors.set(cursorKey, latestSeq);
+    this.#setDeviceCursor(cursorKey, latestSeq);
     return { cursor: latestSeq, events: replay };
   }
 
@@ -343,7 +370,7 @@ export class GatewayConversationRealtimeService {
     const cursorKey = `${ctx.orgId}::${ctx.userId}::${deviceId}`;
     const current = this.#deviceCursors.get(cursorKey) ?? 0;
     const next = Math.max(current, seq);
-    this.#deviceCursors.set(cursorKey, next);
+    this.#setDeviceCursor(cursorKey, next);
     return next;
   }
 
@@ -392,7 +419,11 @@ export class GatewayConversationRealtimeService {
   setAgentRunState(orgId: OrgId, agentId: string, delta: 1 | -1): Presence {
     const key = presenceKey(orgId, 'agent', agentId);
     const nextRuns = Math.max(0, (this.#agentActiveRuns.get(key) ?? 0) + delta);
-    this.#agentActiveRuns.set(key, nextRuns);
+    if (nextRuns === 0) {
+      this.#agentActiveRuns.delete(key);
+    } else {
+      this.#agentActiveRuns.set(key, nextRuns);
+    }
     const now = this.#now();
     const status: PresenceStatus = nextRuns > 0 ? 'busy' : 'online';
     const record: Presence = {

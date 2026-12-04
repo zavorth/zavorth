@@ -103,6 +103,83 @@ describe('Phase 3 — Realtime, presence, reads, and device sync', () => {
     expect(realtime.resumeFromCursor(bob, 'laptop-1').events).toEqual([]);
   });
 
+  it('filters directed events out of replay for users outside targetUserIds', () => {
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
+    const realtime = new GatewayConversationRealtimeService(conv);
+    const alice = ctx('alice', 'org-a');
+    const bob = ctx('bob', 'org-a');
+    const channel = conv.createChannel(alice, { name: 'directed', visibility: 'public' });
+    conv.joinConversation(bob, channel.id);
+
+    realtime.publishEvent({
+      orgId: alice.orgId,
+      conversationId: channel.id,
+      type: 'mention.created',
+      payload: { messageId: 'm-mention' },
+      targetUserIds: [alice.userId],
+    });
+    realtime.recordMessageCreated({
+      id: 'm-broadcast' as MessageId,
+      orgId: alice.orgId,
+      conversationId: channel.id,
+      threadId: null,
+      authorType: 'person',
+      authorId: 'alice',
+      createdAt: 100,
+    });
+
+    expect(realtime.resumeFromCursor(bob, 'bob-device', 0).events.map((e) => e.type))
+      .toEqual(['message.created']);
+    expect(realtime.resumeFromCursor(alice, 'alice-device', 0).events.map((e) => e.type))
+      .toEqual(['mention.created', 'message.created']);
+  });
+
+  it('bounds retained messages per conversation', () => {
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
+    const realtime = new GatewayConversationRealtimeService(conv, { maxMessagesPerConversation: 2 });
+    const alice = ctx('alice', 'org-a');
+    const bob = ctx('bob', 'org-a');
+    const channel = conv.createChannel(alice, { name: 'capped-messages', visibility: 'public' });
+    conv.joinConversation(bob, channel.id);
+
+    for (const [index, id] of ['m-1', 'm-2', 'm-3'].entries()) {
+      realtime.recordMessageCreated({
+        id: id as MessageId,
+        orgId: alice.orgId,
+        conversationId: channel.id,
+        threadId: 'thread-root' as MessageId,
+        authorType: 'person',
+        authorId: 'alice',
+        createdAt: 100 + index,
+      });
+    }
+
+    expect(realtime.getThreadUnreadCount(bob, channel.id, 'thread-root' as MessageId)).toBe(2);
+  });
+
+  it('bounds retained device cursors', () => {
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
+    const realtime = new GatewayConversationRealtimeService(conv, { maxDeviceCursors: 1 });
+    const alice = ctx('alice', 'org-a');
+    const channel = conv.createChannel(alice, { name: 'capped-cursors', visibility: 'public' });
+
+    realtime.recordMessageCreated({
+      id: 'm-1' as MessageId,
+      orgId: alice.orgId,
+      conversationId: channel.id,
+      threadId: null,
+      authorType: 'person',
+      authorId: 'alice',
+      createdAt: 100,
+    });
+    realtime.acknowledgeDeviceCursor(alice, 'device-a', 1);
+    realtime.acknowledgeDeviceCursor(alice, 'device-b', 1);
+
+    // device-a was evicted, so the resume starts from zero and replays the event.
+    expect(realtime.resumeFromCursor(alice, 'device-a').events.map((e) => e.payload.messageId))
+      .toEqual(['m-1']);
+  });
+
   it('keeps hidden presence as offline to others, derives agent presence from real runs, and expires stale presence', () => {
     let now = 1_000;
     const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:'), now: () => now });
