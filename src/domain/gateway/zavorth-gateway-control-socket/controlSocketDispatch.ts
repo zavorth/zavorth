@@ -2572,6 +2572,29 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { conversation: channel });
       return true;
     }
+    if (method === 'conversation.update') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      if (!id) {
+        input.sendError(requestId, 'invalid_params', 'conversationId is required');
+        return true;
+      }
+      const conversation = resolveConversationService(deps).updateChannel(ctx, id, {
+        ...(typeof params.name === 'string' ? { name: params.name } : {}),
+        ...(typeof params.topic === 'string' ? { topic: params.topic } : {}),
+        ...(typeof params.visibility === 'string'
+          ? { visibility: params.visibility as 'public' | 'private' | 'role_restricted' | 'user_only' }
+          : {}),
+      });
+      resolveRealtimeService(deps).publishEvent({
+        orgId: ctx.orgId,
+        conversationId: conversation.id,
+        type: 'conversation.updated',
+        payload: { conversation },
+      });
+      input.sendResponse(requestId, { conversation });
+      return true;
+    }
+
     if (method === 'conversation.dm') {
       const rawParticipants = Array.isArray(params.participants) ? params.participants : [];
       const participants = rawParticipants.map((p) => {
@@ -2700,6 +2723,29 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, {
         messages: resolveThreadService(deps).listThreadMessages(ctx, id, rootMessageId),
       });
+      return true;
+    }
+    if (method === 'message.update') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      const body = typeof params.body === 'string' ? params.body : '';
+      if (!id || !messageId || !body.trim()) {
+        input.sendError(requestId, 'invalid_params', 'conversationId, messageId, and body are required');
+        return true;
+      }
+      const message = resolveThreadService(deps).updateMessage(ctx, id, messageId, body);
+      input.sendResponse(requestId, { message });
+      return true;
+    }
+    if (method === 'message.delete') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      if (!id || !messageId) {
+        input.sendError(requestId, 'invalid_params', 'conversationId and messageId are required');
+        return true;
+      }
+      const res = resolveThreadService(deps).deleteMessage(ctx, id, messageId);
+      input.sendResponse(requestId, res);
       return true;
     }
     if (method === 'thread.reply') {

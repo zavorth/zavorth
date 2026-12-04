@@ -653,6 +653,30 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('message.list', params);
   }
 
+  async updateConversation(params: {
+    readonly conversationId: string;
+    readonly name?: string;
+    readonly topic?: string;
+    readonly visibility?: 'public' | 'private' | 'role_restricted' | 'user_only';
+  }): Promise<{ readonly conversation: Channel }> {
+    return this.#transport.call('conversation.update', params);
+  }
+
+  async updateConversationMessage(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+    readonly body: string;
+  }): Promise<{ readonly message: Record<string, unknown> }> {
+    return this.#transport.call('message.update', params);
+  }
+
+  async deleteConversationMessage(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+  }): Promise<{ readonly deleted: boolean; readonly messageId: string }> {
+    return this.#transport.call('message.delete', params);
+  }
+
   async replyInThread(params: {
     readonly conversationId: string;
     readonly rootMessageId: string;

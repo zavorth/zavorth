@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconCheck, IconCopy, IconCornerUpLeft, IconMessageCircle } from '@tabler/icons-react';
+import { IconCheck, IconCopy, IconCornerUpLeft, IconMessageCircle, IconPencil, IconTrash } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import type { ChatAttachment } from '@zavorth/ui/features/chat';
 import type {
   Channel,
@@ -85,6 +86,8 @@ export interface ActiveConversationProps {
   readonly onLoadOlder?: () => void;
   readonly onOpenThread?: (message: Message) => void;
   readonly onTogglePin?: (messageId: MessageId) => void;
+  readonly onEditMessage?: (messageId: MessageId, body: string) => Promise<void> | void;
+  readonly onDeleteMessage?: (messageId: MessageId) => Promise<void> | void;
   readonly onApprove?: (approvalId: string) => void;
   readonly onReject?: (approvalId: string) => void;
   readonly onAnswerDecision?: (
@@ -124,6 +127,8 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   onLoadOlder,
   onOpenThread,
   onTogglePin,
+  onEditMessage,
+  onDeleteMessage,
   onApprove,
   onReject,
   onAnswerDecision,
@@ -131,9 +136,13 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   onSent,
 }) => {
   const t = useConversationText();
+  const translate = useTranslator();
   const bots = useStore(botsStore);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [editingMessageId, setEditingMessageId] = useState<MessageId | null>(null);
+  const [editingDraft, setEditingDraft] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
   const [showToLatest, setShowToLatest] = useState(false);
   const [quotedMessage, setQuotedMessage] = useState<QuotedComposerMessage | null>(null);
   const [localReactions, setLocalReactions] = useState<Record<string, readonly ReactionEntry[]>>({});
@@ -188,6 +197,103 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
       setCopiedId((current) => (current === msg.id ? null : current));
     }, 1400);
   };
+
+  const handleStartEdit = (msg: Message): void => {
+    setEditingMessageId(msg.id);
+    setEditingDraft(msg.body);
+  };
+
+  const handleCancelEdit = (): void => {
+    setEditingMessageId(null);
+    setEditingDraft('');
+  };
+
+  const handleCommitEdit = async (messageId: MessageId): Promise<void> => {
+    if (!onEditMessage || savingEdit) return;
+    const clean = editingDraft.trim();
+    if (!clean) return;
+    setSavingEdit(true);
+    try {
+      await onEditMessage(messageId, clean);
+      setEditingMessageId(null);
+      setEditingDraft('');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const renderMessageHoverActions = (
+    msg: Message,
+    authorName: string,
+    isPinned: boolean,
+    floating: boolean,
+  ): React.ReactNode => (
+    <div
+      className={`${
+        floating ? 'pointer-events-none absolute right-3 top-0.5 group-hover:pointer-events-auto focus-within:pointer-events-auto ' : ''
+      }flex items-center gap-0.5 rounded-lg border border-zv-line bg-zv-canvas px-1 py-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100`}
+    >
+      <ReactionPickerButton onPick={(emoji) => toggleReaction(msg.id, emoji)} />
+      <button
+        type="button"
+        onClick={() =>
+          setQuotedMessage({
+            authorName,
+            excerpt: msg.body.slice(0, 140),
+          })
+        }
+        aria-label="Reply with quote"
+        className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+      >
+        <IconCornerUpLeft size={13} stroke={1.7} />
+      </button>
+      <button
+        type="button"
+        onClick={() => handleCopy(msg)}
+        aria-label="Copy message"
+        className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+      >
+        {copiedId === msg.id ? (
+          <IconCheck size={13} stroke={2} className="text-emerald-600" />
+        ) : (
+          <IconCopy size={13} stroke={1.7} />
+        )}
+      </button>
+      {msg.author.type === 'person' && onEditMessage ? (
+        <button
+          type="button"
+          onClick={() => handleStartEdit(msg)}
+          aria-label={translate('bots.chat.edit')}
+          className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+        >
+          <IconPencil size={13} stroke={1.7} />
+        </button>
+      ) : null}
+      {msg.author.type === 'person' && onDeleteMessage ? (
+        <button
+          type="button"
+          onClick={() => void onDeleteMessage(msg.id)}
+          aria-label={translate('schedule.delete')}
+          className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-danger-soft hover:text-zv-danger"
+        >
+          <IconTrash size={13} stroke={1.7} />
+        </button>
+      ) : null}
+      {onTogglePin ? (
+        <PinButton pinned={isPinned} onToggle={() => onTogglePin(msg.id)} />
+      ) : null}
+      {onOpenThread ? (
+        <button
+          type="button"
+          onClick={() => onOpenThread(msg)}
+          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+        >
+          <IconMessageCircle size={12.5} stroke={1.7} aria-hidden="true" />
+          <span>{t('conversations.threadTitle')}</span>
+        </button>
+      ) : null}
+    </div>
+  );
 
   const handleJumpToMessage = (messageId: MessageId): void => {
     const node = scrollerRef.current?.querySelector(`[data-message-id="${messageId}"]`);
@@ -367,105 +473,63 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                               <time className="text-[11px] tabular-nums text-zv-muted">{timeLabel}</time>
                             ) : null}
                           </div>
-                          <div className="flex items-center gap-0.5 rounded-lg border border-zv-line bg-zv-canvas px-1 py-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                            <ReactionPickerButton onPick={(emoji) => toggleReaction(msg.id, emoji)} />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setQuotedMessage({
-                                  authorName: author.displayName,
-                                  excerpt: msg.body.slice(0, 140),
-                                })
-                              }
-                              aria-label="Reply with quote"
-                              className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-                            >
-                              <IconCornerUpLeft size={13} stroke={1.7} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleCopy(msg)}
-                              aria-label="Copy message"
-                              className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-                            >
-                              {copiedId === msg.id ? (
-                                <IconCheck size={13} stroke={2} className="text-emerald-600" />
-                              ) : (
-                                <IconCopy size={13} stroke={1.7} />
-                              )}
-                            </button>
-                            {onTogglePin ? (
-                              <PinButton pinned={isPinned} onToggle={() => onTogglePin(msg.id)} />
-                            ) : null}
-                            {onOpenThread ? (
-                              <button
-                                type="button"
-                                onClick={() => onOpenThread(msg)}
-                                className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
-                              >
-                                <IconMessageCircle size={12.5} stroke={1.7} aria-hidden="true" />
-                                <span>{t('conversations.threadTitle')}</span>
-                              </button>
-                            ) : null}
-                          </div>
+                          {renderMessageHoverActions(msg, author.displayName, isPinned, false)}
                         </div>
                       ) : (
-                        <div className="pointer-events-none absolute right-3 top-0.5 flex items-center gap-0.5 rounded-lg border border-zv-line bg-zv-canvas px-1 py-0.5 opacity-0 shadow-sm transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
-                          <ReactionPickerButton onPick={(emoji) => toggleReaction(msg.id, emoji)} />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setQuotedMessage({
-                                authorName: author.displayName,
-                                excerpt: msg.body.slice(0, 140),
-                              })
-                            }
-                            aria-label="Reply with quote"
-                            className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-                          >
-                            <IconCornerUpLeft size={13} stroke={1.7} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(msg)}
-                            aria-label="Copy message"
-                            className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-                          >
-                            {copiedId === msg.id ? (
-                              <IconCheck size={13} stroke={2} className="text-emerald-600" />
-                            ) : (
-                              <IconCopy size={13} stroke={1.7} />
-                            )}
-                          </button>
-                          {onTogglePin ? (
-                            <PinButton pinned={isPinned} onToggle={() => onTogglePin(msg.id)} />
-                          ) : null}
-                          {onOpenThread ? (
-                            <button
-                              type="button"
-                              onClick={() => onOpenThread(msg)}
-                              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
-                            >
-                              <IconMessageCircle size={12.5} stroke={1.7} aria-hidden="true" />
-                              <span>{t('conversations.threadTitle')}</span>
-                            </button>
-                          ) : null}
-                        </div>
+                        renderMessageHoverActions(msg, author.displayName, isPinned, true)
                       )}
 
                       <div className={`${grouped ? '' : 'mt-0.5'} text-[14px] leading-[1.6] text-zv-primary`}>
-                        <MarkdownRenderer
-                          content={msg.body}
-                          attachments={extractMessageAttachments(msg.metadata)}
-                          widgetIds={extractMessageWidgets(msg.metadata)}
-                          onOpenLightbox={openMediaLightbox}
-                          onOpenInFiles={openFileInSidePanel}
-                          onOpenFileExternal={openFileExternally}
-                          onOpenUrl={openUrlInEmbeddedBrowser}
-                          onOpenExternalUrl={openUrlExternally}
-                          onOpenSources={openSourcesInRightRail}
-                          resolveFaviconUrl={resolveFaviconDataUrl}
-                        />
+                        {editingMessageId === msg.id ? (
+                          <div className="space-y-2 rounded-lg border border-zv-line bg-zv-surface p-2">
+                            <textarea
+                              value={editingDraft}
+                              onChange={(event) => setEditingDraft(event.target.value)}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
+                                  event.preventDefault();
+                                  handleCancelEdit();
+                                } else if (event.key === 'Enter' && !event.shiftKey) {
+                                  event.preventDefault();
+                                  void handleCommitEdit(msg.id);
+                                }
+                              }}
+                              rows={2}
+                              aria-label={translate('bots.chat.edit')}
+                              className="w-full resize-none rounded border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-sm text-zv-primary focus:outline-none focus:ring-1 focus:ring-zv-accent"
+                            />
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={handleCancelEdit}
+                                className="rounded-md border border-zv-line px-2.5 py-1 text-xs font-medium text-zv-secondary hover:bg-zv-hover"
+                              >
+                                {translate('action.cancel')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={savingEdit || !editingDraft.trim()}
+                                onClick={() => void handleCommitEdit(msg.id)}
+                                className="rounded-md bg-zv-accent px-2.5 py-1 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
+                              >
+                                {translate('action.save')}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <MarkdownRenderer
+                            content={msg.body}
+                            attachments={extractMessageAttachments(msg.metadata)}
+                            widgetIds={extractMessageWidgets(msg.metadata)}
+                            onOpenLightbox={openMediaLightbox}
+                            onOpenInFiles={openFileInSidePanel}
+                            onOpenFileExternal={openFileExternally}
+                            onOpenUrl={openUrlInEmbeddedBrowser}
+                            onOpenExternalUrl={openUrlExternally}
+                            onOpenSources={openSourcesInRightRail}
+                            resolveFaviconUrl={resolveFaviconDataUrl}
+                          />
+                        )}
                       </div>
 
                       <ReactionBar

@@ -41,6 +41,17 @@ export interface RealtimeClientOptions {
   readonly outboxRecovery?: Pick<OutboxRecoveryService, 'recoverPending'>;
 }
 
+export interface RealtimeReactionEntry {
+  readonly emoji: string;
+  readonly count: number;
+  readonly reacted: boolean;
+}
+
+export interface RealtimeUpdatedMessage {
+  readonly body: string;
+  readonly updatedAt: number;
+}
+
 export interface RealtimeSnapshotState {
   readonly connected: boolean;
   readonly orgId: OrgId;
@@ -52,6 +63,9 @@ export interface RealtimeSnapshotState {
   readonly unreadByThread: ReadonlyMap<string, number>;
   readonly mentionNotifications: readonly Readonly<Record<string, unknown>>[];
   readonly approvalEventsByConversation: ReadonlyMap<ConversationId, readonly Readonly<Record<string, unknown>>[]>;
+  readonly reactionsByMessage: ReadonlyMap<string, readonly RealtimeReactionEntry[]>;
+  readonly updatedMessages: ReadonlyMap<string, RealtimeUpdatedMessage>;
+  readonly deletedMessageIds: ReadonlySet<string>;
 }
 
 export function threadUnreadKey(conversationId: ConversationId, threadId: MessageId): string {
@@ -95,6 +109,9 @@ export class RealtimeClient {
   readonly #unreadByThread = new Map<string, number>();
   readonly #mentionNotifications = new Map<string, Readonly<Record<string, unknown>>>();
   readonly #approvalEventsByConversation = new Map<ConversationId, Map<string, Record<string, unknown>>>();
+  readonly #reactionsByMessage = new Map<string, readonly RealtimeReactionEntry[]>();
+  readonly #updatedMessages = new Map<string, RealtimeUpdatedMessage>();
+  readonly #deletedMessageIds = new Set<string>();
   readonly #listeners = new Set<(state: RealtimeSnapshotState) => void>();
   #connected = false;
   #lastSeq = 0;
@@ -127,6 +144,9 @@ export class RealtimeClient {
       unreadByThread: new Map(this.#unreadByThread),
       mentionNotifications: [...this.#mentionNotifications.values()],
       approvalEventsByConversation: approvals,
+      reactionsByMessage: new Map(this.#reactionsByMessage),
+      updatedMessages: new Map(this.#updatedMessages),
+      deletedMessageIds: new Set(this.#deletedMessageIds),
     };
   }
 
@@ -299,6 +319,35 @@ export class RealtimeClient {
           conversationId: event.conversationId,
           createdAt: event.createdAt,
         });
+      }
+    } else if (event.type === 'reaction.updated' && event.conversationId) {
+      const messageId = String(event.payload.messageId ?? '');
+      const rawReactions = event.payload.reactions;
+      if (messageId && Array.isArray(rawReactions)) {
+        const parsed: RealtimeReactionEntry[] = [];
+        for (const item of rawReactions) {
+          if (!item || typeof item !== 'object') continue;
+          const record = item as Record<string, unknown>;
+          const emoji = String(record.emoji ?? '').trim();
+          const count = Number(record.count ?? 0);
+          if (!emoji || !Number.isFinite(count) || count <= 0) continue;
+          const userIds = Array.isArray(record.userIds) ? record.userIds.map((u) => String(u)) : [];
+          const reacted = typeof record.reacted === 'boolean' ? record.reacted : userIds.includes(this.#userId);
+          parsed.push({ emoji, count, reacted });
+        }
+        this.#reactionsByMessage.set(`${event.conversationId}::${messageId}`, parsed);
+      }
+    } else if (event.type === 'message.updated' && event.conversationId) {
+      const messageId = String(event.payload.messageId ?? '');
+      const body = typeof event.payload.body === 'string' ? event.payload.body : '';
+      const updatedAt = Number(event.payload.updatedAt ?? event.createdAt);
+      if (messageId && body) {
+        this.#updatedMessages.set(`${event.conversationId}::${messageId}`, { body, updatedAt });
+      }
+    } else if (event.type === 'message.deleted' && event.conversationId) {
+      const messageId = String(event.payload.messageId ?? '');
+      if (messageId) {
+        this.#deletedMessageIds.add(`${event.conversationId}::${messageId}`);
       }
     } else if (
       (event.type === 'approval.requested' || event.type === 'approval.decided') &&

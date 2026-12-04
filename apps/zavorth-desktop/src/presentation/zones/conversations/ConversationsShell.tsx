@@ -66,6 +66,8 @@ export interface ConversationsShellProps {
   readonly onLeaveChannel?: () => Promise<void> | void;
   readonly onToggleReaction?: (messageId: MessageId, emoji: string) => void;
   readonly onMarkMentionRead?: (notificationId: string) => void;
+  readonly onEditMessage?: (messageId: MessageId, body: string) => Promise<void> | void;
+  readonly onDeleteMessage?: (messageId: MessageId) => Promise<void> | void;
   readonly onLoadOlder?: () => void;
   readonly onOpenThread?: (message: Message) => void;
   readonly onCloseThread?: () => void;
@@ -134,6 +136,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onLeaveChannel,
   onToggleReaction,
   onMarkMentionRead,
+  onEditMessage,
+  onDeleteMessage,
   onLoadOlder,
   onOpenThread,
   onCloseThread,
@@ -225,6 +229,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onToggleReaction={onToggleReaction}
         mentions={mentions}
         onMarkMentionRead={onMarkMentionRead}
+        onEditMessage={onEditMessage}
+        onDeleteMessage={onDeleteMessage}
         memberCount={members.length}
         showContextPanel={!activeThread && showContextPanel}
         onOpenSettings={selectedChannel ? () => setSettingsOpen(true) : undefined}

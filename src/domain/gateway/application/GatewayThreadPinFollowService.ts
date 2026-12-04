@@ -59,7 +59,7 @@ export interface MessageReactionSummary {
   readonly reacted: boolean;
 }
 
-export interface ReactionPersistencePort {
+export interface ThreadPinFollowPersistencePort {
   toggleMessageReaction(input: {
     readonly orgId: OrgId;
     readonly conversationId: ConversationId;
@@ -73,13 +73,27 @@ export interface ReactionPersistencePort {
     readonly userId: UserId;
     readonly emoji: string;
   }[];
+  upsertPin?(pin: PinRecord): void;
+  deletePin?(orgId: OrgId, conversationId: ConversationId, messageId: MessageId): boolean;
+  listPins?(orgId: OrgId, conversationId: ConversationId): readonly PinRecord[];
+  upsertFollow?(follow: FollowRecord): void;
+  deleteFollow?(
+    orgId: OrgId,
+    userId: UserId,
+    conversationId: ConversationId,
+    threadId: MessageId | null,
+  ): boolean;
+  listFollows?(orgId: OrgId, userId: UserId): readonly FollowRecord[];
+  upsertMentionNotification?(notif: MentionNotification): void;
+  listMentionNotifications?(orgId: OrgId, userId: UserId, unreadOnly?: boolean): readonly MentionNotification[];
+  markMentionNotificationRead?(orgId: OrgId, userId: UserId, notificationId: string): boolean;
 }
 
 export class GatewayThreadPinFollowService {
   readonly #conversations: GatewayConversationService;
   readonly #realtime: GatewayConversationRealtimeService;
   readonly #now: () => number;
-  readonly #reactionStore?: ReactionPersistencePort;
+  readonly #reactionStore?: ThreadPinFollowPersistencePort;
   readonly #messages = new Map<string, ThreadMessage>();
   readonly #pins = new Map<string, PinRecord>();
   readonly #follows = new Map<string, FollowRecord>();
@@ -90,7 +104,7 @@ export class GatewayThreadPinFollowService {
     conversations: GatewayConversationService,
     realtime: GatewayConversationRealtimeService,
     now: () => number = () => Date.now(),
-    reactionStore?: ReactionPersistencePort,
+    reactionStore?: ThreadPinFollowPersistencePort,
   ) {
     this.#conversations = conversations;
     this.#realtime = realtime;
@@ -180,6 +194,7 @@ export class GatewayThreadPinFollowService {
         createdAt: now,
       };
       this.#notifications.set(notif.id, notif);
+      this.#reactionStore?.upsertMentionNotification?.(notif);
       this.#realtime.publishEvent({
         orgId: ctx.orgId,
         conversationId: input.conversationId,
@@ -242,6 +257,7 @@ export class GatewayThreadPinFollowService {
       pinnedAt: this.#now(),
     };
     this.#pins.set(key, pin);
+    this.#reactionStore?.upsertPin?.(pin);
     this.#realtime.publishEvent({
       orgId: ctx.orgId,
       conversationId,
@@ -254,7 +270,8 @@ export class GatewayThreadPinFollowService {
   unpinMessage(ctx: ConversationAuthContext, conversationId: ConversationId, messageId: MessageId): boolean {
     this.#conversations.getConversation(ctx, conversationId);
     const key = `${ctx.orgId}::${conversationId}::${messageId}`;
-    const deleted = this.#pins.delete(key);
+    const deletedFromStore = this.#reactionStore?.deletePin?.(ctx.orgId, conversationId, messageId) ?? false;
+    const deleted = this.#pins.delete(key) || deletedFromStore;
     if (deleted) {
       this.#realtime.publishEvent({
         orgId: ctx.orgId,
@@ -268,6 +285,9 @@ export class GatewayThreadPinFollowService {
 
   listPins(ctx: ConversationAuthContext, conversationId: ConversationId): readonly PinRecord[] {
     this.#conversations.getConversation(ctx, conversationId);
+    if (this.#reactionStore?.listPins) {
+      return this.#reactionStore.listPins(ctx.orgId, conversationId);
+    }
     const results: PinRecord[] = [];
     for (const pin of this.#pins.values()) {
       if (pin.orgId === ctx.orgId && pin.conversationId === conversationId) {
@@ -294,6 +314,7 @@ export class GatewayThreadPinFollowService {
       followedAt: this.#now(),
     };
     this.#follows.set(key, record);
+    this.#reactionStore?.upsertFollow?.(record);
     return record;
   }
 
@@ -303,12 +324,17 @@ export class GatewayThreadPinFollowService {
     threadId: MessageId | null = null,
   ): boolean {
     this.#conversations.getConversation(ctx, conversationId);
-    return this.#follows.delete(this.#followKey(ctx.orgId, ctx.userId, conversationId, threadId));
+    const deletedFromStore =
+      this.#reactionStore?.deleteFollow?.(ctx.orgId, ctx.userId, conversationId, threadId) ?? false;
+    return this.#follows.delete(this.#followKey(ctx.orgId, ctx.userId, conversationId, threadId)) || deletedFromStore;
   }
 
   listFollowedThreads(ctx: ConversationAuthContext): readonly (FollowRecord & { readonly unreadCount: number })[] {
+    const source = this.#reactionStore?.listFollows
+      ? this.#reactionStore.listFollows(ctx.orgId, ctx.userId)
+      : [...this.#follows.values()];
     const results: Array<FollowRecord & { readonly unreadCount: number }> = [];
-    for (const follow of this.#follows.values()) {
+    for (const follow of source) {
       if (follow.orgId !== ctx.orgId || follow.userId !== ctx.userId || !follow.threadId) continue;
       const unreadCount = this.#realtime.getThreadUnreadCount(ctx, follow.conversationId, follow.threadId);
       results.push({ ...follow, unreadCount });
@@ -317,6 +343,9 @@ export class GatewayThreadPinFollowService {
   }
 
   listMentionNotifications(ctx: ConversationAuthContext, unreadOnly = false): readonly MentionNotification[] {
+    if (this.#reactionStore?.listMentionNotifications) {
+      return this.#reactionStore.listMentionNotifications(ctx.orgId, ctx.userId, unreadOnly);
+    }
     const results: MentionNotification[] = [];
     for (const notif of this.#notifications.values()) {
       if (notif.orgId !== ctx.orgId || notif.userId !== ctx.userId) continue;
@@ -327,11 +356,86 @@ export class GatewayThreadPinFollowService {
   }
 
   markMentionRead(ctx: ConversationAuthContext, notificationId: string): void {
+    const updatedStore = this.#reactionStore?.markMentionNotificationRead?.(
+      ctx.orgId,
+      ctx.userId,
+      notificationId,
+    );
     const existing = this.#notifications.get(notificationId);
-    if (!existing || existing.orgId !== ctx.orgId || existing.userId !== ctx.userId) {
+    if (!updatedStore && (!existing || existing.orgId !== ctx.orgId || existing.userId !== ctx.userId)) {
       throw new GatewayConversationError('not_found', 'Mention notification not found.');
     }
-    this.#notifications.set(notificationId, { ...existing, read: true });
+    if (existing) {
+      this.#notifications.set(notificationId, { ...existing, read: true });
+    }
+  }
+
+  updateMessage(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+    messageId: MessageId,
+    body: string,
+  ): ThreadMessage {
+    this.#conversations.getConversation(ctx, conversationId);
+    const cleanBody = body.trim();
+    if (!cleanBody) {
+      throw new GatewayConversationError('invalid_params', 'Message body must not be empty.');
+    }
+    const key = this.#msgKey(ctx.orgId, conversationId, messageId);
+    const existing = this.#messages.get(key);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', `Message ${messageId} not found.`);
+    }
+    const isAdmin = ctx.orgRole === 'owner' || ctx.orgRole === 'admin';
+    if (!isAdmin && !(existing.authorType === 'person' && existing.authorId === ctx.userId)) {
+      throw new GatewayConversationError('forbidden', 'Only the message author or an admin can edit this message.');
+    }
+    const updated: ThreadMessage = {
+      ...existing,
+      body: cleanBody,
+      updatedAt: this.#now(),
+    };
+    this.#messages.set(key, updated);
+    this.#realtime.publishEvent({
+      orgId: ctx.orgId,
+      conversationId,
+      type: 'message.updated',
+      payload: {
+        messageId: updated.id,
+        body: updated.body,
+        updatedAt: updated.updatedAt,
+      },
+    });
+    return updated;
+  }
+
+  deleteMessage(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+    messageId: MessageId,
+  ): { readonly deleted: boolean; readonly messageId: MessageId } {
+    this.#conversations.getConversation(ctx, conversationId);
+    const key = this.#msgKey(ctx.orgId, conversationId, messageId);
+    const existing = this.#messages.get(key);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', `Message ${messageId} not found.`);
+    }
+    const isAdmin = ctx.orgRole === 'owner' || ctx.orgRole === 'admin';
+    if (!isAdmin && !(existing.authorType === 'person' && existing.authorId === ctx.userId)) {
+      throw new GatewayConversationError('forbidden', 'Only the message author or an admin can delete this message.');
+    }
+    this.#messages.delete(key);
+    this.#pins.delete(`${ctx.orgId}::${conversationId}::${messageId}`);
+    this.#reactionStore?.deletePin?.(ctx.orgId, conversationId, messageId);
+    this.#realtime.publishEvent({
+      orgId: ctx.orgId,
+      conversationId,
+      type: 'message.deleted',
+      payload: {
+        messageId,
+      },
+    });
+    return { deleted: true, messageId };
   }
 
   toggleReaction(

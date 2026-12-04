@@ -330,6 +330,37 @@ export class GatewayConversationService {
     return channel;
   }
 
+  updateChannel(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+    patch: {
+      readonly name?: string;
+      readonly topic?: string;
+      readonly visibility?: ChannelVisibility;
+    },
+  ): Channel {
+    const channel = this.#requireChannel(ctx.orgId, conversationId);
+    if (channel.kind !== 'channel') {
+      throw new GatewayConversationError('invalid_params', 'Only channels can be updated.');
+    }
+    this.#requireManageAccess(ctx, channel);
+    const nextName = patch.name !== undefined ? patch.name.trim() : channel.name;
+    if (!nextName) {
+      throw new GatewayConversationError('invalid_params', 'Channel name must not be empty.');
+    }
+    const nextTopic = patch.topic !== undefined ? patch.topic.trim() : channel.topic;
+    const nextVisibility = patch.visibility !== undefined ? requireChannelVisibility(patch.visibility) : channel.visibility;
+    const updated: Channel = {
+      ...channel,
+      name: nextName,
+      ...(nextTopic ? { topic: nextTopic } : { topic: undefined }),
+      visibility: nextVisibility,
+      updatedAt: this.#now(),
+    };
+    this.#store.saveChannel(updated);
+    return updated;
+  }
+
   listMembers(ctx: ConversationAuthContext, conversationId: ConversationId): readonly ConversationMember[] {
     const channel = this.getConversation(ctx, conversationId);
     return this.#store.listMembers(channel.orgId, channel.id);

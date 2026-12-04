@@ -189,6 +189,20 @@ export interface ConversationHostRpcClient extends Pick<
   }): Promise<{ readonly notifications: readonly Record<string, unknown>[] }>;
   markMentionRead?(params: { readonly notificationId: string }): Promise<unknown>;
   listFollows?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
+  updateConversation?(params: {
+    readonly conversationId: string;
+    readonly name?: string;
+    readonly topic?: string;
+  }): Promise<{ readonly conversation: Record<string, unknown> }>;
+  updateConversationMessage?(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+    readonly body: string;
+  }): Promise<{ readonly message: Record<string, unknown> }>;
+  deleteConversationMessage?(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+  }): Promise<{ readonly deleted: boolean; readonly messageId: string }>;
   call?<T = unknown>(method: string, params: Record<string, unknown>): Promise<T>;
 }
 
@@ -1025,8 +1039,23 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     for (const m of localMsgs) {
       if (!byId.has(m.id)) byId.set(m.id, m);
     }
-    return [...byId.values()].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-  }, [activeChannel, actorUserId, botSessions, gatewayMessages, hostMessagesByConversation, sessions]);
+    const hostId = hostChannelIdsRef.current.get(activeChannel.id) ?? activeChannel.id;
+    const deletedIds = realtimeState?.deletedMessageIds;
+    const updatedMap = realtimeState?.updatedMessages;
+    const resolved: Message[] = [];
+    for (const m of byId.values()) {
+      const keyA = `${hostId}::${m.id}`;
+      const keyB = `${activeChannel.id}::${m.id}`;
+      if (deletedIds?.has(keyA) || deletedIds?.has(keyB)) continue;
+      const patch = updatedMap?.get(keyA) ?? updatedMap?.get(keyB);
+      if (patch) {
+        resolved.push({ ...m, body: patch.body, updatedAt: patch.updatedAt });
+      } else {
+        resolved.push(m);
+      }
+    }
+    return resolved.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+  }, [activeChannel, actorUserId, botSessions, gatewayMessages, hostMessagesByConversation, realtimeState, sessions]);
 
   const approvals = useMemo<ConversationApprovalItem[]>(() => {
     if (!activeChannel) return [];
@@ -1573,6 +1602,83 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     });
   };
 
+  const handleEditMessage = async (messageId: MessageId, body: string): Promise<void> => {
+    const client = resolveClient();
+    if (!client || !activeChannel) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    const cleanBody = body.trim();
+    if (!cleanBody) return;
+    try {
+      const hostId = await ensureHostConversationId(activeChannel, client);
+      const res = client.updateConversationMessage
+        ? await client.updateConversationMessage({ conversationId: hostId, messageId, body: cleanBody })
+        : client.call
+          ? await client.call<{ readonly message: Record<string, unknown> }>('message.update', {
+              conversationId: hostId,
+              messageId,
+              body: cleanBody,
+            })
+          : null;
+      const updatedAt = Number(res?.message?.updatedAt ?? Date.now());
+      setHostMessagesByConversation((prev) => {
+        const next = new Map(prev);
+        const list = next.get(activeChannel.id) ?? [];
+        next.set(
+          activeChannel.id,
+          list.map((m) => (m.id === messageId ? { ...m, body: cleanBody, updatedAt } : m)),
+        );
+        return next;
+      });
+    } catch (err) {
+      setErrorMessage(formatError(err));
+    }
+  };
+
+  const handleDeleteMessage = async (messageId: MessageId): Promise<void> => {
+    const client = resolveClient();
+    if (!client || !activeChannel) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    try {
+      const hostId = await ensureHostConversationId(activeChannel, client);
+      if (client.deleteConversationMessage) {
+        await client.deleteConversationMessage({ conversationId: hostId, messageId });
+      } else if (client.call) {
+        await client.call('message.delete', { conversationId: hostId, messageId });
+      }
+      setHostMessagesByConversation((prev) => {
+        const next = new Map(prev);
+        const list = next.get(activeChannel.id) ?? [];
+        next.set(
+          activeChannel.id,
+          list.filter((m) => m.id !== messageId),
+        );
+        return next;
+      });
+    } catch (err) {
+      setErrorMessage(formatError(err));
+    }
+  };
+
+  const mergedReactionsByMessage = useMemo<Record<string, readonly ReactionEntry[]>>(() => {
+    if (!realtimeState?.reactionsByMessage || realtimeState.reactionsByMessage.size === 0) {
+      return reactionsByMessage;
+    }
+    const merged: Record<string, readonly ReactionEntry[]> = { ...reactionsByMessage };
+    const hostId = activeHostConversationId ?? activeChannel?.id ?? '';
+    const prefix = `${hostId}::`;
+    for (const [key, list] of realtimeState.reactionsByMessage.entries()) {
+      if (key.startsWith(prefix)) {
+        const msgId = key.slice(prefix.length);
+        merged[msgId] = list;
+      }
+    }
+    return merged;
+  }, [activeChannel?.id, activeHostConversationId, reactionsByMessage, realtimeState]);
+
   // Auto-mark active conversation read when messages are visible so unread badges clear in real time.
   const lastVisibleMessageId = messages.length > 0 ? messages[messages.length - 1]!.id : null;
   useEffect(() => {
@@ -1644,7 +1750,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       followedThreads={followedThreadSummaries}
       pinnedMessageIds={pinnedIds}
       threadReplyCounts={threadReplyCounts}
-      reactionsByMessage={reactionsByMessage}
+      reactionsByMessage={mergedReactionsByMessage}
       mentions={mentionInbox}
       approvals={approvals}
       busyApprovalIds={busyApprovals}
@@ -1666,6 +1772,8 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       onLeaveChannel={handleLeaveChannel}
       onToggleReaction={handleToggleReaction}
       onMarkMentionRead={handleMarkMentionRead}
+      onEditMessage={handleEditMessage}
+      onDeleteMessage={handleDeleteMessage}
       activeThread={
         activeThreadRoot
           ? {
