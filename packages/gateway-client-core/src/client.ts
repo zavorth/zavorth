@@ -122,6 +122,8 @@ import type {
   ConversationThreadReadParams,
   ConversationThreadReadResult,
   ConversationListResult,
+  ConversationSendWireParams,
+  ConversationSendWireResult,
 } from './protocol.js';
 
 // ============================================================================
@@ -630,6 +632,12 @@ export class GatewayClientImpl implements GatewayClient {
     readonly clientId: string;
   }): Promise<import('./protocol.js').HostSubmissionReconciliationResult> {
     return this.#transport.call('conversation.reconcile', params);
+  }
+
+  async sendConversationMessage(
+    params: ConversationSendWireParams,
+  ): Promise<ConversationSendWireResult> {
+    return this.#transport.call('conversation.send', params);
   }
 
   async listThreadMessages(params: {

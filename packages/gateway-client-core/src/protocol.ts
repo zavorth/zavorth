@@ -338,7 +338,11 @@ export interface ConversationElementContext {
   readonly outerHtml?: string;
 }
 
-export interface ConversationSendParams {
+/**
+ * Surface-adapter payload for legacy chat.send/room.send delivery. Not the wire
+ * shape of the `conversation.send` RPC (see ConversationSendWireParams).
+ */
+export interface LogicalConversationSendParams {
   readonly conversation: ConversationTarget;
   readonly clientId: ClientId;
   readonly message: string;
@@ -346,7 +350,7 @@ export interface ConversationSendParams {
   readonly threadId?: string | null;
 }
 
-export interface ConversationSendResult {
+export interface LogicalConversationSendResult {
   readonly conversationId: ConversationId;
   readonly clientId: ClientId;
   readonly backend: ConversationBackend;
@@ -354,16 +358,39 @@ export interface ConversationSendResult {
   readonly messageId?: MessageId;
 }
 
-export type MessageSendParams = ConversationSendParams;
-export type MessageSendResult = ConversationSendResult;
+/** @deprecated Use LogicalConversationSendParams for adapter payloads. */
+export type ConversationSendParams = LogicalConversationSendParams;
+/** @deprecated Use LogicalConversationSendResult for adapter results. */
+export type ConversationSendResult = LogicalConversationSendResult;
+
+export interface ConversationSendWireParams {
+  readonly conversationId: ConversationId;
+  readonly clientId: ClientId;
+  readonly body: string;
+  readonly threadId?: string | null;
+  readonly sessionId?: string;
+  readonly platform?: string;
+}
+
+export interface ConversationSendWireResult {
+  readonly conversationId: ConversationId;
+  readonly orgId: OrgId;
+  readonly clientId: ClientId;
+  readonly replayed: boolean;
+  readonly result: unknown;
+}
+
+export type MessageSendParams = LogicalConversationSendParams;
+export type MessageSendResult = LogicalConversationSendResult;
 
 /**
- * Logical conversation operations. Phase 0 adapters map them to the existing
- * chat.send and room.send wire RPCs; these names are not advertised as new host RPCs.
+ * Logical conversation operations used by surface adapters. `message.send`
+ * remains an adapter for chat.send/room.send; `conversation.send` maps to the
+ * real host RPC and therefore uses the wire-shaped params/result.
  */
 export interface ConversationMethodMap {
   readonly 'conversation.select': { params: ConversationSelectParams; result: ConversationSelectResult };
-  readonly 'conversation.send': { params: ConversationSendParams; result: ConversationSendResult };
+  readonly 'conversation.send': { params: ConversationSendWireParams; result: ConversationSendWireResult };
   readonly 'message.send': { params: MessageSendParams; result: MessageSendResult };
 }
 

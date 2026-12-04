@@ -72,6 +72,8 @@ export type {
   ConversationElementContext,
   ConversationSendParams,
   ConversationSendResult,
+  ConversationSendWireParams,
+  ConversationSendWireResult,
   MessageSendParams,
   MessageSendResult,
   ConversationMethodMap,

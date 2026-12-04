@@ -147,4 +147,21 @@ describe('Gateway client conversation wire contract', () => {
       presenceParams,
     );
   });
+
+  it('maps sendConversationMessage to conversation.send preserving the wire payload', async () => {
+    const params = {
+      conversationId: 'channel-general',
+      clientId: 'client-send-1',
+      body: 'hello',
+      threadId: 'message-root',
+      sessionId: 'session-send-1',
+      platform: 'desktop',
+    } as const;
+
+    await expectWireMapping(
+      'conversation.send',
+      (client) => client.sendConversationMessage(params),
+      params,
+    );
+  });
 });
