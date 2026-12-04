@@ -1,0 +1,129 @@
+import React from 'react';
+import { IconArrowDown, IconChevronRight, IconHash, IconLock, IconMessageCircle } from '@tabler/icons-react';
+import type { BotSummary } from '@zavorth/ui';
+import type { Channel } from '@zavorth/gateway-client-core';
+import { ConversationAvatar } from './ConversationAvatar';
+import { useConversationText } from './conversationsI18n';
+
+export function formatDayKey(timestamp: number): string {
+  const date = new Date(timestamp);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function formatDayLabel(timestamp: number): string {
+  const date = new Date(timestamp);
+  const now = new Date();
+  const todayKey = formatDayKey(now.getTime());
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const yesterdayKey = formatDayKey(yesterday.getTime());
+  const targetKey = formatDayKey(timestamp);
+
+  const locale = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en';
+  const isPt = locale.toLowerCase().startsWith('pt');
+  if (targetKey === todayKey) return isPt ? 'Hoje' : 'Today';
+  if (targetKey === yesterdayKey) return isPt ? 'Ontem' : 'Yesterday';
+
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+    }).format(date);
+  } catch {
+    return targetKey;
+  }
+}
+
+export const DayDivider: React.FC<{ readonly timestamp: number }> = ({ timestamp }) => (
+  <div className="my-4 flex items-center gap-3 select-none" role="separator">
+    <span className="h-px flex-1 bg-zv-line/80" />
+    <span className="rounded-full border border-zv-line/70 bg-zv-surface px-2.5 py-0.5 text-[11px] font-medium text-zv-muted">
+      {formatDayLabel(timestamp)}
+    </span>
+    <span className="h-px flex-1 bg-zv-line/80" />
+  </div>
+);
+
+export const ChannelWelcomeHero: React.FC<{
+  readonly channel: Channel;
+  readonly dmBot?: BotSummary;
+}> = ({ channel, dmBot }) => {
+  const t = useConversationText();
+  const isPrivate = channel.visibility === 'private';
+
+  return (
+    <section className="my-6 rounded-2xl border border-zv-line/80 bg-zv-surface/40 p-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
+      <div className="flex items-center gap-3">
+        {channel.kind === 'dm' ? (
+          <ConversationAvatar
+            kind={channel.sessionId || dmBot ? 'agent' : 'person'}
+            name={dmBot?.name ?? channel.name}
+            size={36}
+            bot={dmBot}
+          />
+        ) : (
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zv-line bg-zv-canvas text-zv-secondary">
+            {isPrivate ? <IconLock size={18} stroke={1.7} /> : <IconHash size={20} stroke={1.7} />}
+          </span>
+        )}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-base font-semibold tracking-tight text-zv-primary">
+              {channel.kind === 'channel' ? `# ${channel.name}` : (dmBot?.name ?? channel.name)}
+            </h2>
+            <span className="rounded-md border border-zv-line bg-zv-canvas px-1.5 py-0.5 text-[10px] font-medium text-zv-muted">
+              {channel.visibility}
+            </span>
+          </div>
+          {channel.topic ? (
+            <p className="mt-0.5 text-xs text-zv-secondary">{channel.topic}</p>
+          ) : null}
+        </div>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-zv-muted">{t('conversations.empty')}</p>
+    </section>
+  );
+};
+
+export const MessageThreadLine: React.FC<{
+  readonly active?: boolean;
+  readonly replyCount?: number;
+  readonly onClick: () => void;
+}> = ({ active = false, replyCount = 0, onClick }) => {
+  const t = useConversationText();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`mt-1.5 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all ${
+        active
+          ? 'border-zv-line-strong bg-zv-hover text-zv-primary'
+          : 'border-zv-line/80 bg-zv-surface/70 text-zv-secondary hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary'
+      }`}
+    >
+      <IconMessageCircle size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
+      <span>
+        {replyCount > 0 ? `${replyCount} · ${t('conversations.threadTitle')}` : t('conversations.threadTitle')}
+      </span>
+      <IconChevronRight size={12} stroke={1.8} className="shrink-0 text-zv-muted" aria-hidden="true" />
+    </button>
+  );
+};
+
+export const ScrollToLatestButton: React.FC<{
+  readonly shown: boolean;
+  readonly onClick: () => void;
+}> = ({ shown, onClick }) => {
+  if (!shown) return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Scroll to latest messages"
+      className="absolute bottom-4 right-6 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full border border-zv-line bg-zv-canvas text-zv-primary shadow-md transition-all hover:bg-zv-hover active:scale-95 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150"
+    >
+      <IconArrowDown size={15} stroke={1.9} />
+    </button>
+  );
+};

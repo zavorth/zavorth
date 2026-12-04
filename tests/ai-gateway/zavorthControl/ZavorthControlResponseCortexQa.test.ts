@@ -25,7 +25,7 @@ function createRealtimeMock() {
     getChatId: jest.fn((sessionId: string) => `web:${sessionId}`),
     recordUserMessage: jest.fn((_sessionId: string, content: string, _taskId?: string | null, mentions?: unknown[]) => {
       messages.push({ role: 'user', content, mentions });
-      return messages[messages.length - 1];
+      return { id: `msg-user-${messages.length}`, role: 'user', content, mentions };
     }),
     recordAssistantMessage: jest.fn((
       _sessionId: string,
@@ -146,6 +146,9 @@ describe('ZavorthControl response cortex QA gate', () => {
       message: 'oi',
     });
 
+    const recordedUserMessage = realtime.recordUserMessage.mock.results[0]?.value as { id: string };
+    expect(result.messageId).toBe(recordedUserMessage.id);
+    expect(result.messageId).toMatch(/^msg-user-/);
     expect(result.taskId).toBeNull();
     expect(sendToSession).not.toHaveBeenCalled();
     expect(result.snapshot).toBeDefined();

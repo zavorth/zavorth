@@ -199,6 +199,8 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return client.setConversationPresence(params as Params<'setConversationPresence'>);
     case 'conversation.reconcile':
       return requireMethod(client.reconcileConversationSubmission, request.method).call(client, params as Params<'reconcileConversationSubmission'>);
+    case 'conversation.send':
+      return requireMethod(client.sendConversationMessage, request.method).call(client, params as Params<'sendConversationMessage'>);
     case 'thread.list':
       return requireMethod(client.listThreadMessages, request.method).call(client, params as Params<'listThreadMessages'>);
     case 'message.list':
@@ -211,6 +213,16 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.unpinConversationMessage, request.method).call(client, params as Params<'unpinConversationMessage'>);
     case 'pin.list':
       return requireMethod(client.listPins, request.method).call(client, params as Params<'listPins'>);
+    case 'reaction.toggle':
+      return requireMethod(client.toggleMessageReaction, request.method).call(
+        client,
+        params as Params<'toggleMessageReaction'>,
+      );
+    case 'reaction.list':
+      return requireMethod(client.listMessageReactions, request.method).call(
+        client,
+        params as Params<'listMessageReactions'>,
+      );
     case 'follow.set':
       return requireMethod(client.setConversationFollow, request.method).call(client, params as Params<'setConversationFollow'>);
     case 'follow.list':

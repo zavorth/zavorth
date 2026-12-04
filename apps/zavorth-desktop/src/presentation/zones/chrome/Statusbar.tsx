@@ -28,7 +28,10 @@ import {
   setActiveProfileId,
   systemInfoStore,
 } from '@/core/settings/SettingsBus';
-import { sessionUsageTelemetryStore } from '@/core/gateway/GatewayStores';
+import {
+  gatewayConnectionStateStore,
+  sessionUsageTelemetryStore,
+} from '@/core/gateway/GatewayStores';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import {
   commandPaletteOpenStore,
@@ -187,6 +190,8 @@ export const Statusbar: React.FC = () => {
   const usageTelemetry = useStore(sessionUsageTelemetryStore);
   const contextWindow = useStore(contextWindowStore);
   const gatewayStatus = useStore(gatewayStatusStore);
+  const gatewayConnState = useStore(gatewayConnectionStateStore);
+  const isGatewayConnected = gatewayStatus.connected || gatewayConnState === 'connected';
   const gatewayEndpoints = useStore(gatewayEndpointsRegistryStore);
   const profilesList = useStore(profilesRegistryStore);
   const gatewaySwitchState = useStore(gatewaySwitchStateStore);
@@ -311,13 +316,13 @@ export const Statusbar: React.FC = () => {
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  gatewayStatus.connected
+                  isGatewayConnected
                     ? 'bg-[var(--zv-alias-success-solid)]'
                     : 'bg-[var(--zv-alias-warning-solid)]'
                 }`}
               />
               <span>
-                {gatewayStatus.connected
+                {isGatewayConnected
                   ? `${t('statusbar.state.connected')}${gatewayStatus.activePort ? ` :${gatewayStatus.activePort}` : ''}`
                   : t('statusbar.state.disconnected')}
               </span>
@@ -442,7 +447,7 @@ export const Statusbar: React.FC = () => {
               title={t('statusbar.item.gatewayHealth')}
             >
               <span>
-                {gatewayStatus.connected
+                {isGatewayConnected
                   ? t('statusbar.state.connected')
                   : t('statusbar.state.disconnected')}
               </span>

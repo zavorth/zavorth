@@ -86,13 +86,13 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
           </div>
         )}
 
-        <div className="flex flex-col items-stretch gap-1 w-full max-w-[360px]">
+        <div className="flex flex-col items-stretch gap-1.5 w-full max-w-[360px]">
           {subtlePrompts.map((prompt) => (
             <button
               key={prompt}
               type="button"
               onClick={() => onSelectSuggestion?.(prompt)}
-              className="group px-3 py-2 rounded-xl bg-zv-raised/30 hover:bg-zv-raised/80 text-[12px] leading-snug text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer text-left flex items-center justify-between gap-2"
+              className="group px-3.5 py-2.5 rounded-xl border border-zv-line/60 bg-zv-raised/45 hover:border-zv-line hover:bg-zv-hover/70 text-[12px] leading-snug text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer text-left flex items-center justify-between gap-2"
             >
               <span>{prompt}</span>
               <span className="text-[11px] font-mono text-zv-muted/0 group-hover:text-zv-muted transition-colors shrink-0">

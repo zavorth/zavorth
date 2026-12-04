@@ -52,6 +52,8 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'pin.add',
   'pin.remove',
   'pin.list',
+  'reaction.toggle',
+  'reaction.list',
   'follow.set',
   'follow.list',
   'mention.list',

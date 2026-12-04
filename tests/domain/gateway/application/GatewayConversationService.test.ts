@@ -11,6 +11,7 @@ import {
   GatewayConversationService,
   type ConversationAuthContext,
 } from '../../../../src/domain/gateway/application/GatewayConversationService.js';
+import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/infrastructure/SqliteGatewayConversationStore.js';
 
 function ctx(
   userId: string,
@@ -28,7 +29,7 @@ function ctx(
 
 describe('Phase 2 — Multi-tenant channels, DMs, server authorization, and idempotency', () => {
   it('isolates organizations so users in different orgs never read each other data', () => {
-    const service = new GatewayConversationService();
+    const service = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const orgAUser = ctx('alice', 'org-a', 'owner');
     const orgBAdmin = ctx('bob', 'org-b', 'admin');
 
@@ -43,7 +44,7 @@ describe('Phase 2 — Multi-tenant channels, DMs, server authorization, and idem
   });
 
   it('denies private channels to non-members and grants/revokes role-restricted access dynamically', () => {
-    const service = new GatewayConversationService();
+    const service = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const owner = ctx('owner-1', 'org-team', 'owner');
     const outsider = ctx('user-2', 'org-team', 'member', []);
     let dynamicRoles = ['eng'];
@@ -69,7 +70,7 @@ describe('Phase 2 — Multi-tenant channels, DMs, server authorization, and idem
   });
 
   it('allows admins to audit/read private channels but NEVER read others DMs or user_only conversations', () => {
-    const service = new GatewayConversationService();
+    const service = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const admin = ctx('admin-1', 'org-team', 'admin');
     const alice = ctx('alice', 'org-team', 'member');
     const bob = ctx('bob', 'org-team', 'member');
@@ -98,7 +99,7 @@ describe('Phase 2 — Multi-tenant channels, DMs, server authorization, and idem
   });
 
   it('deduplicates person-person and person-agent DMs by canonical dmKey', () => {
-    const service = new GatewayConversationService();
+    const service = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const alice = ctx('alice', 'org-team', 'member');
     const bob = ctx('bob', 'org-team', 'member');
 
@@ -130,7 +131,7 @@ describe('Phase 2 — Multi-tenant channels, DMs, server authorization, and idem
   });
 
   it('supports polymorphic members, autoReply toggle, and audit trail', () => {
-    const service = new GatewayConversationService();
+    const service = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const owner = ctx('owner-1', 'org-team', 'owner');
 
     const channel = service.createChannel(owner, {
@@ -153,7 +154,7 @@ describe('Phase 2 — Multi-tenant channels, DMs, server authorization, and idem
   });
 
   it('deduplicates remote retries, rejects conflicting payloads, rejects forged orgId, and reconciles clientId', async () => {
-    const service = new GatewayConversationService();
+    const service = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const alice = ctx('alice', 'org-a', 'member');
     const channel = service.createChannel(alice, { name: 'general', visibility: 'public' });
     const clientId = 'client-123' as ClientId;

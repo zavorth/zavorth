@@ -10,6 +10,7 @@ import {
   type ConversationRealtimeEvent,
 } from '../../../../src/domain/gateway/application/GatewayConversationRealtimeService.js';
 import { GatewayThreadPinFollowService } from '../../../../src/domain/gateway/application/GatewayThreadPinFollowService.js';
+import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/infrastructure/SqliteGatewayConversationStore.js';
 
 function ctx(userId: string, orgId: string): ConversationAuthContext {
   return { userId: userId as UserId, orgId: orgId as OrgId, orgRole: 'member', roles: [] };
@@ -18,7 +19,7 @@ function ctx(userId: string, orgId: string): ConversationAuthContext {
 describe('Phase 4 — Threads, pins, follows, and mentions', () => {
   it('associates replies to root message, tracks independent thread reads, and preserves muted mention unreads', () => {
     let now = 100;
-    const conv = new GatewayConversationService(() => now);
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:'), now: () => now });
     const realtime = new GatewayConversationRealtimeService(conv, () => now);
     const service = new GatewayThreadPinFollowService(conv, realtime, () => now);
 
@@ -82,7 +83,7 @@ describe('Phase 4 — Threads, pins, follows, and mentions', () => {
   });
 
   it('enforces authorization on pins/unpins and prevents duplicate pin events', () => {
-    const conv = new GatewayConversationService();
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);
     const service = new GatewayThreadPinFollowService(conv, realtime);
 

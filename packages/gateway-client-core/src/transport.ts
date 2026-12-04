@@ -48,6 +48,8 @@ import type {
   ConversationElementContext,
   ConversationSendParams,
   ConversationSendResult,
+  ConversationSendWireParams,
+  ConversationSendWireResult,
   MessageSendParams,
   MessageSendResult,
   ConversationMethodMap,
@@ -266,6 +268,8 @@ export type {
   ConversationElementContext,
   ConversationSendParams,
   ConversationSendResult,
+  ConversationSendWireParams,
+  ConversationSendWireResult,
   MessageSendParams,
   MessageSendResult,
   ConversationMethodMap,
@@ -629,6 +633,7 @@ export interface GatewayClient {
   markConversationThreadRead(params: ConversationThreadReadParams): Promise<ConversationThreadReadResult>;
   setConversationPresence(params: ConversationPresenceSetParams): Promise<ConversationPresenceSetResult>;
   reconcileConversationSubmission(params: { readonly clientId: string }): Promise<import('./protocol.js').HostSubmissionReconciliationResult>;
+  sendConversationMessage(params: ConversationSendWireParams): Promise<ConversationSendWireResult>;
   listThreadMessages(params: { readonly conversationId: string; readonly rootMessageId: string }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
   replyInThread(params: { readonly conversationId: string; readonly rootMessageId: string; readonly body: string }): Promise<{ readonly message: Record<string, unknown> }>;
   pinConversationMessage(params: { readonly conversationId: string; readonly messageId: string }): Promise<{ readonly pin: Record<string, unknown> }>;

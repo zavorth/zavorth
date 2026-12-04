@@ -6,13 +6,16 @@ import type {
   Channel,
   ClientId,
   ConversationMember,
+  MessageId,
   OrgId,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
+import type { ConversationApprovalRecord } from '../../../../src/domain/gateway/application/GatewayConversationApprovalService.js';
 import {
   GatewayConversationService,
   type ConversationAuthContext,
 } from '../../../../src/domain/gateway/application/GatewayConversationService.js';
+import { GatewayConversationRealtimeService } from '../../../../src/domain/gateway/application/GatewayConversationRealtimeService.js';
 import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/infrastructure/SqliteGatewayConversationStore.js';
 import { handleGatewayControlSocketMessage } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.js';
 import type { GatewayControlSocketDeps } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketTypes.js';
@@ -64,6 +67,7 @@ function createDeps(
   service: GatewayConversationService,
   auth: ConversationAuthContext = alice,
   processChatSend: ProcessChatSend = defaultProcessChatSend,
+  extra: Partial<GatewayControlSocketDeps> = {},
 ): GatewayControlSocketDeps {
   return {
     conversationService: service,
@@ -73,6 +77,7 @@ function createDeps(
     opsControl: {
       resolveChatAttachments: (attachments: readonly unknown[]) => attachments,
     },
+    ...extra,
   } as unknown as GatewayControlSocketDeps;
 }
 
@@ -426,6 +431,134 @@ describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
     const audit = store.listAudit(alice.orgId, channel.id);
     expect(audit.filter((event) => event.action === 'message.sent')).toHaveLength(1);
     expect(audit.filter((event) => event.action === 'message.replayed')).toHaveLength(1);
+  });
+
+  it('publishes message.created with the host message id and never synthesizes one', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const realtime = new GatewayConversationRealtimeService(service, { persistence: store });
+    const processChatSend = jest.fn(async (body: Record<string, unknown>) => (
+      String(body.message) === 'without id'
+        ? { ok: true }
+        : String(body.message) === 'failed send'
+          ? { ok: false, messageId: 'host-failed' }
+          : { ok: true, messageId: `host-real-${String(body.message)}` }
+    ));
+    const deps = createDeps(service, alice, processChatSend, { realtimeService: realtime });
+    const channel = createdChannel(await rpc(deps, 'conversation.create', {
+      name: 'message-events',
+      visibility: 'public',
+    }));
+
+    const sent = await rpc(deps, 'conversation.send', {
+      conversationId: channel.id,
+      clientId: 'client-real-id',
+      body: 'hello',
+    });
+    expect(sent.error).toBeUndefined();
+    expect((sent.response as { result: { messageId: string } }).result.messageId)
+      .toBe('host-real-hello');
+
+    const replay = await rpc(deps, 'conversation.send', {
+      conversationId: channel.id,
+      clientId: 'client-real-id',
+      body: 'hello',
+    });
+    expect(replay.error).toBeUndefined();
+
+    const missing = await rpc(deps, 'conversation.send', {
+      conversationId: channel.id,
+      clientId: 'client-missing-id',
+      body: 'without id',
+    });
+    expect(missing.error).toBeUndefined();
+
+    const failed = await rpc(deps, 'conversation.send', {
+      conversationId: channel.id,
+      clientId: 'client-failed',
+      body: 'failed send',
+    });
+    expect(failed.error).toBeUndefined();
+
+    const { events } = realtime.resumeFromCursor(alice, 'device-message-events', 0);
+    const created = events.filter((event) => event.type === 'message.created');
+    expect(created).toHaveLength(1);
+    expect(created[0]!.conversationId).toBe(channel.id);
+    expect(created[0]!.payload).toMatchObject({
+      messageId: 'host-real-hello',
+      authorId: 'alice',
+    });
+    expect(JSON.stringify(created)).not.toContain('msg-client-real-id');
+    expect(JSON.stringify(created)).not.toContain('msg-client-missing-id');
+    expect(JSON.stringify(created)).not.toContain('host-failed');
+  });
+
+  it('sanitizes unexpected storage errors instead of leaking SQL internals', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const deps = createDeps(service, alice);
+    const spy = jest.spyOn(store, 'saveChannel').mockImplementation(() => {
+      const error = new Error('UNIQUE constraint failed: host_channels.org_id, host_channels.id');
+      Object.assign(error, { code: 'ERR_SQLITE_ERROR', errcode: 1555, errstr: 'constraint failed' });
+      throw error;
+    });
+
+    const response = await rpc(deps, 'conversation.create', {
+      name: 'leaky',
+      visibility: 'public',
+    });
+
+    expect(response.error?.code).toBe('request_failed');
+    expect(response.error?.message).not.toContain('host_channels');
+    expect(response.error?.message).not.toContain('UNIQUE constraint');
+    spy.mockRestore();
+  });
+
+  it('publishes message.created when an approved conversation.send executes', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const realtime = new GatewayConversationRealtimeService(service, { persistence: store });
+    const channel = service.createChannel(alice, { name: 'approved-send', visibility: 'public' });
+    const approval: ConversationApprovalRecord = {
+      id: 'apr-conversation-send',
+      orgId: alice.orgId,
+      conversationId: channel.id,
+      messageId: 'm-approval-request' as MessageId,
+      action: 'conversation.send',
+      actionPayload: { conversationId: channel.id, body: 'approved hello' },
+      requestedBy: 'agent-ops',
+      requestedTo: alice.userId,
+      status: 'pending',
+      humanWaiting: true,
+      executionStatus: 'not_started',
+      expiresAt: null,
+      createdAt: 1_000,
+      decidedAt: null,
+      decidedBy: null,
+      executedAt: null,
+    };
+    store.saveApproval(approval);
+    const processChatSend = jest.fn(async () => ({
+      ok: true,
+      messageId: 'host-approved-1',
+    }));
+    const deps = createDeps(service, alice, processChatSend, { realtimeService: realtime });
+
+    const decided = await rpc(deps, 'conversation.approval.decide', {
+      approvalId: approval.id,
+      decision: 'approve',
+    });
+    expect(decided.error).toBeUndefined();
+    expect(processChatSend).toHaveBeenCalledTimes(1);
+
+    const { events } = realtime.resumeFromCursor(alice, 'device-approval', 0);
+    const created = events.filter((event) => event.type === 'message.created');
+    expect(created).toHaveLength(1);
+    expect(created[0]!.conversationId).toBe(channel.id);
+    expect(created[0]!.payload).toMatchObject({ messageId: 'host-approved-1' });
   });
 
   it('survives a host restart and reconciles the clientId through RPC', async () => {

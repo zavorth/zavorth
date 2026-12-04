@@ -284,8 +284,10 @@ export class ZavorthGatewayControlSocketService {
       this.ownedShutdownCallbacks.add(deps.onShutdown);
     }
     const store = deps.conversationStore ?? (deps.onShutdown ? undefined : deps.conversationService?.store);
-    if (store) {
-      this.ownedStores.add(store);
+    // The conversation service exposes a persistence port, which is not required
+    // to own a lifecycle. Only closable adapters are registered for shutdown.
+    if (store && typeof (store as { close?: unknown }).close === 'function') {
+      this.ownedStores.add(store as { close(): void });
     }
   }
 

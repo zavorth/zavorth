@@ -158,6 +158,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
 
   public async processChatSend(body: RuntimeRecord): Promise<{
     sessionId: string;
+    messageId: string;
     taskId: string | null;
     snapshot: Awaited<ReturnType<WebRealtimeService['getResolvedSnapshot']>>;
     resourceImpact: TaskResourceImpact | null;
@@ -189,7 +190,13 @@ private readonly audioTranscription = new AudioTranscriptionService({
     const sessionId = String(body.sessionId || '').trim() || this.deps.realtime.createSession();
     this.deps.realtime.ensureSession(sessionId);
     const resourceImpact = await this.planResourceImpact(message);
-    this.deps.realtime.recordUserMessage(sessionId, message, null, normalizedComposerPayload.mentions);
+    const userMessage = this.deps.realtime.recordUserMessage(
+      sessionId,
+      message,
+      null,
+      normalizedComposerPayload.mentions,
+    );
+    const messageId = userMessage.id;
 
     // The turn is accepted: if it was fed by pinned annotations, the runtime
     // records the durable receipt — every surface's evidence lands in the same
@@ -212,6 +219,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     if (sharedSurfaceHandled) {
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -261,6 +269,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
 
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact: null,
@@ -280,6 +289,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     if (await this.maybeResolveUniversalApprovalIntent(sessionId, message)) {
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -303,6 +313,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     if (actionResult.handled) {
       return {
         sessionId,
+        messageId,
         taskId: actionResult.taskId || null,
         snapshot: actionResult.snapshot || (await this.deps.realtime.getResolvedSnapshot(sessionId)),
         resourceImpact,
@@ -322,6 +333,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       this.recordModeEscalationMessage(sessionId, modeEscalation);
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -335,6 +347,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     if (await this.maybeHandleChatFirstMetaTools(sessionId, message)) {
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -368,7 +381,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
         responseDecision,
       });
       if (canonicalResult) {
-        return canonicalResult;
+        return { messageId, ...canonicalResult };
       }
     }
 
@@ -376,6 +389,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     if (this.maybeHandleUnsupportedAttachmentPayload(sessionId, normalizedComposerPayload)) {
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -387,6 +401,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     if (await this.maybeHandleMediaAttachmentConversation(sessionId, message, normalizedComposerPayload)) {
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -398,6 +413,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     if (await this.maybeHandleTextAttachmentConversation(sessionId, message, normalizedComposerPayload, providerRouteOverride)) {
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -435,6 +451,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       await this.deps.realtime.captureBaseline(sessionId);
       return {
         sessionId,
+        messageId,
         taskId: this.extractTaskIdFromUniversalRun(universalRuntimeHandled),
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -468,6 +485,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       await this.deps.realtime.captureBaseline(sessionId);
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -492,6 +510,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       await this.deps.realtime.captureBaseline(sessionId);
       return {
         sessionId,
+        messageId,
         taskId: null,
         snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
         resourceImpact,
@@ -522,6 +541,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     await this.deps.realtime.captureBaseline(sessionId);
     return {
       sessionId,
+      messageId,
       taskId: task.taskId || null,
       snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
       resourceImpact,

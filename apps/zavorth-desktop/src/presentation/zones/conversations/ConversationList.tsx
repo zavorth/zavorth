@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
+import { useStore } from '@nanostores/react';
 import { Icon, useTranslator } from '@zavorth/ui';
+import { IconChevronDown, IconHash, IconLock, IconSearch, IconStar, IconStarFilled } from '@tabler/icons-react';
 import type { Channel, ConversationId, MessageId, PresenceStatus } from '@zavorth/gateway-client-core';
+import { botsStore } from '@/core/session/SessionBus';
+import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { PresenceBadge } from './PresenceBadge';
 import { UnreadCounter } from './UnreadCounter';
@@ -49,7 +53,33 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
+  const bots = useStore(botsStore);
   const [creatingChannel, setCreatingChannel] = useState(false);
+  const [channelsCollapsed, setChannelsCollapsed] = useState(false);
+  const [dmsCollapsed, setDmsCollapsed] = useState(false);
+  const [filterQuery, setFilterQuery] = useState('');
+  const [favoriteIds, setFavoriteIds] = useState<ReadonlySet<string>>(() => {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('zavorth:favorite-channels') : null;
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+
+  const toggleFavorite = (id: string): void => {
+    setFavoriteIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem('zavorth:favorite-channels', JSON.stringify(Array.from(next)));
+      } catch {
+        // Ignore storage quota issues in restricted environments.
+      }
+      return next;
+    });
+  };
   const [channelName, setChannelName] = useState('');
   const [channelTopic, setChannelTopic] = useState('');
   const [channelVisibility, setChannelVisibility] = useState<'public' | 'private' | 'role_restricted'>('public');
@@ -58,8 +88,13 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const [dmTarget, setDmTarget] = useState('');
   const [busyCreate, setBusyCreate] = useState(false);
 
-  const groupChannels = channels.filter((c) => c.kind === 'channel');
-  const dms = channels.filter((c) => c.kind === 'dm');
+  const normalizedFilter = filterQuery.trim().toLowerCase();
+  const matchesFilter = (c: Channel): boolean =>
+    !normalizedFilter || c.name.toLowerCase().includes(normalizedFilter);
+  const groupChannels = channels
+    .filter((c) => c.kind === 'channel' && matchesFilter(c))
+    .sort((a, b) => Number(favoriteIds.has(b.id)) - Number(favoriteIds.has(a.id)));
+  const dms = channels.filter((c) => c.kind === 'dm' && matchesFilter(c));
 
   const submitChannel = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
@@ -104,13 +139,43 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       <nav
         aria-label={t('conversations.navLabel')}
         data-testid="conversation-list"
-        className="flex h-full w-60 shrink-0 flex-col border-r border-zv-line bg-zv-surface/50 px-2.5 py-3 text-zv-secondary"
+        className="flex h-full w-60 shrink-0 flex-col border-r border-zv-line bg-zv-surface/40 px-2.5 py-3 text-zv-secondary"
       >
-        <div className="mb-4">
-          <div className="mb-1 flex items-center justify-between px-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
-              {t('conversations.channels')}
-            </h2>
+        {channels.length >= 3 ? (
+          <div className="mb-3 px-1">
+            <div className="flex items-center gap-1.5 rounded-lg border border-zv-line/80 bg-zv-canvas px-2 py-1 text-xs focus-within:border-zv-line-strong">
+              <IconSearch size={12.5} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
+              <input
+                type="text"
+                value={filterQuery}
+                onChange={(e) => setFilterQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setFilterQuery('');
+                }}
+                placeholder={uiT('action.search')}
+                aria-label={uiT('action.search')}
+                className="min-w-0 flex-1 bg-transparent text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none"
+              />
+            </div>
+          </div>
+        ) : null}
+
+        <div className="mb-5">
+          <div className="mb-1.5 flex items-center justify-between px-1.5">
+            <button
+              type="button"
+              onClick={() => setChannelsCollapsed((c) => !c)}
+              aria-expanded={!channelsCollapsed}
+              className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
+            >
+              <IconChevronDown
+                size={12}
+                stroke={2}
+                className={`transition-transform duration-150 ${channelsCollapsed ? '-rotate-90' : ''}`}
+                aria-hidden="true"
+              />
+              <h2>{t('conversations.channels')}</h2>
+            </button>
             {onCreateChannel ? (
               <button
                 type="button"
@@ -127,6 +192,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             ) : null}
           </div>
 
+          {!channelsCollapsed ? (
           <ul className="space-y-0.5">
             {groupChannels.map((channel) => {
               const active = channel.id === selectedConversationId;
@@ -138,36 +204,82 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onSelectConversation(channel)}
-                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${
+                    className={`group flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] transition-all ${
                       active
-                        ? 'bg-zv-hover font-medium text-zv-primary'
-                        : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                        ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
+                        : unread > 0
+                          ? 'font-medium text-zv-primary hover:bg-zv-hover/70'
+                          : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
                     }`}
                   >
-                    <span className="flex min-w-0 items-center gap-1.5 truncate">
+                    <span className="flex min-w-0 items-center gap-2 truncate">
                       {isPrivate ? (
                         <>
-                          <IconLock size={12} className="shrink-0 text-zv-muted" aria-hidden="true" />
+                          <IconLock size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
                           <span className="sr-only">{'# '}</span>
                         </>
                       ) : (
-                        <span className="shrink-0 text-zv-muted">{'# '}</span>
+                        <>
+                          <IconHash size={13.5} stroke={1.7} className="shrink-0 text-zv-muted/80" aria-hidden="true" />
+                          <span className="sr-only">{'# '}</span>
+                        </>
                       )}
                       <span className="truncate">{channel.name}</span>
                     </span>
-                    <UnreadCounter count={unread} />
+                    <span className="flex shrink-0 items-center gap-1">
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        aria-label={favoriteIds.has(channel.id) ? 'Unfavorite channel' : 'Favorite channel'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavorite(channel.id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleFavorite(channel.id);
+                          }
+                        }}
+                        className={`inline-flex h-5 w-5 items-center justify-center rounded transition-opacity ${
+                          favoriteIds.has(channel.id)
+                            ? 'text-zv-warning opacity-100'
+                            : 'text-zv-muted opacity-0 hover:text-zv-primary group-hover:opacity-100'
+                        }`}
+                      >
+                        {favoriteIds.has(channel.id) ? (
+                          <IconStarFilled size={11.5} />
+                        ) : (
+                          <IconStar size={11.5} stroke={1.7} />
+                        )}
+                      </span>
+                      <UnreadCounter count={unread} />
+                    </span>
                   </button>
                 </li>
               );
             })}
           </ul>
+          ) : null}
         </div>
 
-        <div className="mb-4">
-          <div className="mb-1 flex items-center justify-between px-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
-              {t('conversations.directMessages')}
-            </h2>
+        <div className="mb-5">
+          <div className="mb-1.5 flex items-center justify-between px-1.5">
+            <button
+              type="button"
+              onClick={() => setDmsCollapsed((c) => !c)}
+              aria-expanded={!dmsCollapsed}
+              className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
+            >
+              <IconChevronDown
+                size={12}
+                stroke={2}
+                className={`transition-transform duration-150 ${dmsCollapsed ? '-rotate-90' : ''}`}
+                aria-hidden="true"
+              />
+              <h2>{t('conversations.directMessages')}</h2>
+            </button>
             {onCreateDm ? (
               <button
                 type="button"
@@ -184,33 +296,43 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             ) : null}
           </div>
 
+          {!dmsCollapsed ? (
           <ul className="space-y-0.5">
             {dms.map((dm) => {
               const active = dm.id === selectedConversationId;
               const unread = unreadByConversation.get(dm.id) ?? 0;
               const subjectKey = dm.sessionId ? `agent:${dm.sessionId}` : `person:${dm.id}`;
               const status = presenceBySubject.get(subjectKey) ?? 'offline';
-              const initial = (dm.name.trim()[0] ?? '?').toUpperCase();
+              const dmBot = bots.find(
+                (b) =>
+                  (dm.sessionId && b.id === dm.sessionId) ||
+                  b.name.toLowerCase() === dm.name.toLowerCase(),
+              );
+              const displayName = dmBot?.name ?? dm.name;
+              const isAgentDm = Boolean(dm.sessionId || dmBot);
               return (
                 <li key={dm.id}>
                   <button
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onSelectConversation(dm)}
-                    className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors ${
+                    className={`flex h-9 w-full items-center justify-between rounded-lg px-2 text-left text-[13px] transition-all ${
                       active
-                        ? 'bg-zv-hover font-medium text-zv-primary'
-                        : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                        ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
+                        : unread > 0
+                          ? 'font-medium text-zv-primary hover:bg-zv-hover/70'
+                          : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zv-sunken text-[10px] font-semibold text-zv-primary">
-                        {initial}
-                        <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-zv-surface p-[1.5px]">
-                          <PresenceBadge status={status} />
-                        </span>
-                      </span>
-                      <span className="truncate">{dm.name}</span>
+                      <ConversationAvatar
+                        kind={isAgentDm ? 'agent' : 'person'}
+                        name={displayName}
+                        size={24}
+                        bot={dmBot}
+                      />
+                      <span className="truncate">{displayName}</span>
+                      <PresenceBadge status={status} />
                     </span>
                     <UnreadCounter count={unread} />
                   </button>
@@ -218,6 +340,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               );
             })}
           </ul>
+          ) : null}
         </div>
 
         {followedThreads.length > 0 ? (

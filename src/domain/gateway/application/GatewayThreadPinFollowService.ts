@@ -52,23 +52,50 @@ export interface MentionNotification {
   readonly createdAt: number;
 }
 
+export interface MessageReactionSummary {
+  readonly messageId: MessageId;
+  readonly emoji: string;
+  readonly count: number;
+  readonly reacted: boolean;
+}
+
+export interface ReactionPersistencePort {
+  toggleMessageReaction(input: {
+    readonly orgId: OrgId;
+    readonly conversationId: ConversationId;
+    readonly messageId: MessageId;
+    readonly userId: UserId;
+    readonly emoji: string;
+    readonly createdAt: number;
+  }): boolean;
+  listMessageReactions(orgId: OrgId, conversationId: ConversationId): readonly {
+    readonly messageId: MessageId;
+    readonly userId: UserId;
+    readonly emoji: string;
+  }[];
+}
+
 export class GatewayThreadPinFollowService {
   readonly #conversations: GatewayConversationService;
   readonly #realtime: GatewayConversationRealtimeService;
   readonly #now: () => number;
+  readonly #reactionStore?: ReactionPersistencePort;
   readonly #messages = new Map<string, ThreadMessage>();
   readonly #pins = new Map<string, PinRecord>();
   readonly #follows = new Map<string, FollowRecord>();
   readonly #notifications = new Map<string, MentionNotification>();
+  readonly #reactions = new Map<string, Set<string>>();
 
   constructor(
     conversations: GatewayConversationService,
     realtime: GatewayConversationRealtimeService,
     now: () => number = () => Date.now(),
+    reactionStore?: ReactionPersistencePort,
   ) {
     this.#conversations = conversations;
     this.#realtime = realtime;
     this.#now = now;
+    this.#reactionStore = reactionStore;
   }
 
   registerMessage(
@@ -305,6 +332,95 @@ export class GatewayThreadPinFollowService {
       throw new GatewayConversationError('not_found', 'Mention notification not found.');
     }
     this.#notifications.set(notificationId, { ...existing, read: true });
+  }
+
+  toggleReaction(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+    messageId: MessageId,
+    emoji: string,
+  ): { readonly reacted: boolean; readonly reactions: readonly MessageReactionSummary[] } {
+    this.#conversations.requireAccess(ctx, conversationId);
+    const cleanEmoji = emoji.trim();
+    if (!cleanEmoji || cleanEmoji.length > 32) {
+      throw new GatewayConversationError('invalid_params', 'Invalid reaction emoji.');
+    }
+    let reacted: boolean;
+    if (this.#reactionStore) {
+      reacted = this.#reactionStore.toggleMessageReaction({
+        orgId: ctx.orgId,
+        conversationId,
+        messageId,
+        userId: ctx.userId,
+        emoji: cleanEmoji,
+        createdAt: this.#now(),
+      });
+    } else {
+      const key = `${ctx.orgId}::${conversationId}::${messageId}::${cleanEmoji}`;
+      let users = this.#reactions.get(key);
+      if (!users) {
+        users = new Set();
+        this.#reactions.set(key, users);
+      }
+      if (users.has(ctx.userId)) {
+        users.delete(ctx.userId);
+        reacted = false;
+      } else {
+        users.add(ctx.userId);
+        reacted = true;
+      }
+    }
+    const reactions = this.listReactions(ctx, conversationId).filter((r) => r.messageId === messageId);
+    this.#realtime.publishEvent(ctx.orgId, conversationId, 'reaction.updated', {
+      conversationId,
+      messageId,
+      emoji: cleanEmoji,
+      userId: ctx.userId,
+      reacted,
+      reactions,
+    });
+    return { reacted, reactions };
+  }
+
+  listReactions(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+  ): readonly MessageReactionSummary[] {
+    this.#conversations.requireAccess(ctx, conversationId);
+    const counts = new Map<string, { messageId: MessageId; emoji: string; users: Set<string> }>();
+    if (this.#reactionStore) {
+      for (const row of this.#reactionStore.listMessageReactions(ctx.orgId, conversationId)) {
+        const key = `${row.messageId}::${row.emoji}`;
+        let entry = counts.get(key);
+        if (!entry) {
+          entry = { messageId: row.messageId, emoji: row.emoji, users: new Set() };
+          counts.set(key, entry);
+        }
+        entry.users.add(row.userId);
+      }
+    } else {
+      const prefix = `${ctx.orgId}::${conversationId}::`;
+      for (const [key, users] of this.#reactions.entries()) {
+        if (!key.startsWith(prefix) || users.size === 0) continue;
+        const rest = key.slice(prefix.length);
+        const sep = rest.indexOf('::');
+        if (sep === -1) continue;
+        const messageId = rest.slice(0, sep) as MessageId;
+        const emoji = rest.slice(sep + 2);
+        counts.set(`${messageId}::${emoji}`, { messageId, emoji, users: new Set(users) });
+      }
+    }
+    const result: MessageReactionSummary[] = [];
+    for (const entry of counts.values()) {
+      if (entry.users.size === 0) continue;
+      result.push({
+        messageId: entry.messageId,
+        emoji: entry.emoji,
+        count: entry.users.size,
+        reacted: entry.users.has(ctx.userId),
+      });
+    }
+    return result;
   }
 
   #msgKey(orgId: OrgId, conversationId: ConversationId, id: MessageId): string {

@@ -24,6 +24,10 @@ import type {
   ConversationApprovalStatus,
 } from '../application/GatewayConversationApprovalService.js';
 import type { ConversationEventSeq } from '../application/GatewayConversationRealtimeService.js';
+import type {
+  GatewayConversationStorePort,
+  HostStoredSubmission,
+} from '../application/GatewayConversationStorePort.js';
 
 const CURRENT_SCHEMA_VERSION = 4;
 
@@ -53,22 +57,13 @@ interface SqliteUserVersionRow {
   readonly user_version: number;
 }
 
-export interface HostStoredSubmission {
-  readonly orgId: OrgId;
-  readonly userId: UserId;
-  readonly clientId: ClientId;
-  readonly fingerprint: string;
-  readonly state: 'in_flight' | 'completed' | 'indeterminate';
-  readonly result?: unknown;
-  readonly errorMessage?: string | null;
-  readonly updatedAt: number;
-}
+export type { HostStoredSubmission } from '../application/GatewayConversationStorePort.js';
 
 /**
  * Durable SQLite store for host-side multi-tenant conversations, members,
  * idempotency receipts, audit logs, and approvals using Node's built-in node:sqlite.
  */
-export class SqliteGatewayConversationStore {
+export class SqliteGatewayConversationStore implements GatewayConversationStorePort {
   readonly databasePath: string;
   readonly #db: DatabaseSync;
   #closed = false;
@@ -225,6 +220,16 @@ export class SqliteGatewayConversationStore {
         actor_user_id TEXT NOT NULL,
         event TEXT NOT NULL,
         created_at INTEGER NOT NULL
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_message_reactions (
+        org_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        emoji TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (org_id, conversation_id, message_id, user_id, emoji)
       ) STRICT;
     `);
   }
@@ -708,6 +713,68 @@ export class SqliteGatewayConversationStore {
         createdAt: Number(row.created_at),
       })),
     };
+  }
+
+  toggleMessageReaction(input: {
+    readonly orgId: OrgId;
+    readonly conversationId: ConversationId;
+    readonly messageId: MessageId;
+    readonly userId: UserId;
+    readonly emoji: string;
+    readonly createdAt: number;
+  }): boolean {
+    const existing = this.#db
+      .prepare(
+        `SELECT 1 FROM host_message_reactions
+         WHERE org_id = ? AND conversation_id = ? AND message_id = ? AND user_id = ? AND emoji = ?;`,
+      )
+      .get(input.orgId, input.conversationId, input.messageId, input.userId, input.emoji);
+    if (existing) {
+      this.#db
+        .prepare(
+          `DELETE FROM host_message_reactions
+           WHERE org_id = ? AND conversation_id = ? AND message_id = ? AND user_id = ? AND emoji = ?;`,
+        )
+        .run(input.orgId, input.conversationId, input.messageId, input.userId, input.emoji);
+      return false;
+    }
+    this.#db
+      .prepare(
+        `INSERT INTO host_message_reactions (org_id, conversation_id, message_id, user_id, emoji, created_at)
+         VALUES (?, ?, ?, ?, ?, ?);`,
+      )
+      .run(
+        input.orgId,
+        input.conversationId,
+        input.messageId,
+        input.userId,
+        input.emoji,
+        input.createdAt,
+      );
+    return true;
+  }
+
+  listMessageReactions(
+    orgId: OrgId,
+    conversationId: ConversationId,
+  ): readonly {
+    readonly messageId: MessageId;
+    readonly userId: UserId;
+    readonly emoji: string;
+  }[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT message_id, user_id, emoji
+         FROM host_message_reactions
+         WHERE org_id = ? AND conversation_id = ?
+         ORDER BY created_at ASC;`,
+      )
+      .all(orgId, conversationId) as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      messageId: String(row.message_id) as MessageId,
+      userId: String(row.user_id) as UserId,
+      emoji: String(row.emoji),
+    }));
   }
 }
 

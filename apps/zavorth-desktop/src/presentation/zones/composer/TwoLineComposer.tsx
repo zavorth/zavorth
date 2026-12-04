@@ -198,12 +198,32 @@ interface SpeechRecognitionWindow extends Window {
   readonly webkitSpeechRecognition?: SpeechRecognitionConstructor;
 }
 
+export interface TwoLineComposerConversationMode {
+  readonly placeholder?: string;
+  readonly sendButtonSrLabel?: string;
+  readonly disabled?: boolean;
+  readonly hasExternalAttachments?: boolean;
+  readonly mentionOptions?: readonly {
+    readonly id: string;
+    readonly handle: string;
+    readonly label: string;
+    readonly type?: 'person' | 'agent';
+  }[];
+  readonly onFilesSelected?: (files: readonly File[]) => void;
+  readonly onPromptChange?: (nextPrompt: string) => void;
+  readonly onSend: (payload: {
+    readonly text: string;
+    readonly attachments: readonly ChatAttachment[];
+  }) => Promise<boolean>;
+}
+
 export interface ComposerProps {
   readonly isRunning?: boolean;
   readonly onStop?: () => void;
   readonly initialPrompt?: string;
   readonly onTriggerPick?: () => void;
   readonly targetSessionId?: string;
+  readonly conversationMode?: TwoLineComposerConversationMode;
 }
 
 const MAX_DIRECT_PASTE_BYTES = 65_536;
@@ -393,6 +413,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   initialPrompt = '',
   onTriggerPick,
   targetSessionId,
+  conversationMode,
 }) => {
   const t = useTranslator();
   const toast = useToast();
@@ -666,15 +687,22 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [mentionIndex, setMentionIndex] = useState(0);
   const mentionCandidates = useMemo(
     () =>
-      openRoomId
-        ? buildRoomMentionCandidates(roomMembers.members, (sessionId) => {
-            const member = roomMembers.members.find(
-              (item) => item.sessionId === sessionId,
-            );
-            return member?.displayName ?? t('room.member.unnamed');
-          })
-        : buildMentionCandidates(bots ?? []),
-    [openRoomId, roomMembers.members, bots, t],
+      conversationMode?.mentionOptions
+        ? conversationMode.mentionOptions.map((option): MentionCandidate => ({
+            botId: option.id,
+            handle: option.handle,
+            name: option.label,
+            role: option.type,
+          }))
+        : openRoomId
+          ? buildRoomMentionCandidates(roomMembers.members, (sessionId) => {
+              const member = roomMembers.members.find(
+                (item) => item.sessionId === sessionId,
+              );
+              return member?.displayName ?? t('room.member.unnamed');
+            })
+          : buildMentionCandidates(bots ?? []),
+    [conversationMode?.mentionOptions, openRoomId, roomMembers.members, bots, t],
   );
   const mentionMatches = useMemo(
     () => (mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.text) : []),
@@ -942,6 +970,22 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   };
 
   const handleSend = () => {
+    if (conversationMode) {
+      if (conversationMode.disabled) return;
+      const trimmed = prompt.trim();
+      const currentAttachments = attachments;
+      if (!trimmed && currentAttachments.length === 0 && !conversationMode.hasExternalAttachments) return;
+      setMentionQuery(null);
+      closeAllPopovers();
+      void conversationMode.onSend({ text: trimmed, attachments: currentAttachments }).then((ok) => {
+        if (ok) {
+          setPrompt('');
+          setAttachments([]);
+        }
+      });
+      return;
+    }
+
     if (isBusy) {
       const trimmed = prompt.trim();
       if (trimmed) {
@@ -1330,7 +1374,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files ? Array.from(e.target.files) : [];
     if (files.length === 0) return;
-    ingestFiles(files, 'upload');
+    if (conversationMode?.onFilesSelected) {
+      conversationMode.onFilesSelected(files);
+    } else {
+      ingestFiles(files, 'upload');
+    }
     e.target.value = '';
   };
 
@@ -1502,7 +1550,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const isBotSession = activeSession?.workspaceId === 'bots';
   const isLegacyGroup = activeSession?.workspaceId === 'group' && !openRoomId;
-  const composerPlaceholder = isLegacyGroup
+  const composerPlaceholder = conversationMode?.placeholder
+    ? conversationMode.placeholder
+    : isLegacyGroup
     ? t('room.legacy.notRouted')
     : isBotSession
       ? t('bots.chat.placeholder', { name: activeSession.workspaceName || t('bots.studio.defaultRole') })
@@ -1682,7 +1732,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Morph in place: Active Server Request / Approval / Clarify / Sudo / Secret */}
-        {pendingServerApproval || pendingRpcApproval ? (
+        {!conversationMode && (pendingServerApproval || pendingRpcApproval) ? (
           <ApprovalDock
             id={pendingServerApproval?.id ?? String(pendingRpcApproval?.id ?? '')}
             title={pendingServerApproval?.title ?? String(pendingRpcApproval?.title ?? '')}
@@ -1701,7 +1751,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             onDenyAndSteer={(correction) => handleResolvePendingApproval('deny', correction)}
             onSubmitAnswers={(answers) => handleResolvePendingApproval('allow', undefined, undefined, answers)}
           />
-        ) : activeServerRequest?.kind === 'clarify' ? (
+        ) : !conversationMode && activeServerRequest?.kind === 'clarify' ? (
           <ClarifyDock
             id={activeServerRequest.id}
             question={activeServerRequest.question}
@@ -1773,7 +1823,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             }}
             onSkip={() => rejectServerRequest(activeServerRequest.id, 'User skipped clarify')}
           />
-        ) : activeServerRequest?.kind === 'sudo' || activeServerRequest?.kind === 'secret' ? (
+        ) : !conversationMode && (activeServerRequest?.kind === 'sudo' || activeServerRequest?.kind === 'secret') ? (
           <ValueRequestDock
             id={activeServerRequest.id}
             kind={activeServerRequest.kind}
@@ -1785,7 +1835,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         ) : (
           <>
             {/* Unified Composer Card: Integrated Attachments & Fluid Annotation Pill */}
-            <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-all duration-150 flex flex-col">
+            <div className="relative bg-zv-canvas border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_2px_10px_-2px_rgba(0,0,0,0.06)] transition-all duration-150 flex flex-col">
               {quotes.length > 0 && (
                 <div className="px-3 pt-2.5 pb-0.5 flex items-center">
                   <div
@@ -2219,15 +2269,23 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   <button
                     type="button"
                     disabled={
-                      (!prompt.trim() && !pickedElement && attachments.length === 0 && quotes.length === 0) ||
-                      isRoomSending ||
-                      isLegacyGroup
+                      conversationMode
+                        ? Boolean(conversationMode.disabled) ||
+                          (!prompt.trim() && attachments.length === 0 && !conversationMode.hasExternalAttachments)
+                        : (!prompt.trim() && !pickedElement && attachments.length === 0 && quotes.length === 0) ||
+                          isRoomSending ||
+                          isLegacyGroup
                     }
                     onClick={handleSend}
                     data-testid="composer-send"
                     className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150 shrink-0 ${
-                      (prompt.trim() || pickedElement || attachments.length > 0) && !isRoomSending
-                        ? isBusy
+                      (prompt.trim() ||
+                        pickedElement ||
+                        attachments.length > 0 ||
+                        conversationMode?.hasExternalAttachments) &&
+                      !isRoomSending &&
+                      !conversationMode?.disabled
+                        ? isBusy && !conversationMode
                           ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 active:scale-95 cursor-pointer'
                           : 'bg-zv-primary text-zv-canvas hover:opacity-90 active:scale-95 cursor-pointer'
                         : 'bg-zv-sunken/80 text-zv-disabled cursor-not-allowed'
@@ -2248,11 +2306,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     }
                     aria-busy={isRoomSending}
                   >
-                    {isBusy && prompt.trim() ? (
+                    {isBusy && !conversationMode && prompt.trim() ? (
                       <IconBolt size={14} stroke={1.75} />
                     ) : (
                       <IconArrowUp size={14} stroke={2} />
                     )}
+                    {conversationMode?.sendButtonSrLabel ? (
+                      <span className="sr-only">{conversationMode.sendButtonSrLabel}</span>
+                    ) : null}
                   </button>
                 )}
               </div>

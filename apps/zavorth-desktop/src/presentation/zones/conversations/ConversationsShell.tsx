@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import type {
   Channel,
@@ -18,6 +18,9 @@ import {
 } from '@/core/conversation/ConversationStore';
 import { AccessContextPanel } from './AccessContextPanel';
 import { ActiveConversation } from './ActiveConversation';
+import { ChannelSettingsDialog, type AddMemberInput } from './ChannelSettingsDialog';
+import type { MentionInboxItem } from './ConversationHeader';
+import type { ReactionEntry } from './MessageReactions';
 import {
   ConversationList,
   type CreateChannelInput,
@@ -33,6 +36,9 @@ export interface ConversationsShellProps {
   readonly messages: readonly Message[];
   readonly followedThreads?: readonly FollowedThreadSummary[];
   readonly pinnedMessageIds?: ReadonlySet<MessageId>;
+  readonly threadReplyCounts?: ReadonlyMap<MessageId, number>;
+  readonly reactionsByMessage?: Readonly<Record<string, readonly ReactionEntry[]>>;
+  readonly mentions?: readonly MentionInboxItem[];
   readonly approvals?: readonly ConversationApprovalItem[];
   readonly busyApprovalIds?: ReadonlySet<string>;
   readonly unreadByConversation?: ReadonlyMap<ConversationId, number>;
@@ -54,6 +60,12 @@ export interface ConversationsShellProps {
   readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
   readonly onCreateChannel?: (input: CreateChannelInput) => Promise<void> | void;
   readonly onCreateDm?: (input: CreateDmInput) => Promise<void> | void;
+  readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
+  readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
+  readonly onToggleAutoReply?: (memberId: string, nextAutoReply: boolean) => Promise<void> | void;
+  readonly onLeaveChannel?: () => Promise<void> | void;
+  readonly onToggleReaction?: (messageId: MessageId, emoji: string) => void;
+  readonly onMarkMentionRead?: (notificationId: string) => void;
   readonly onLoadOlder?: () => void;
   readonly onOpenThread?: (message: Message) => void;
   readonly onCloseThread?: () => void;
@@ -97,6 +109,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   messages,
   followedThreads,
   pinnedMessageIds,
+  threadReplyCounts,
+  reactionsByMessage,
+  mentions,
   approvals,
   busyApprovalIds,
   unreadByConversation,
@@ -113,6 +128,12 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onSelectThread,
   onCreateChannel,
   onCreateDm,
+  onAddMember,
+  onRemoveMember,
+  onToggleAutoReply,
+  onLeaveChannel,
+  onToggleReaction,
+  onMarkMentionRead,
   onLoadOlder,
   onOpenThread,
   onCloseThread,
@@ -127,6 +148,12 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
 }) => {
   const selectedTarget = useStore(selectedConversationStore);
   const selectedChannel = channels.find((c) => c.id === selectedTarget?.id) ?? null;
+  const [showContextPanel, setShowContextPanel] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const followedThreadIds = useMemo(
+    () => new Set((followedThreads ?? []).map((item) => item.threadId)),
+    [followedThreads],
+  );
 
   const handleSelect = (channel: Channel): void => {
     if (channel.kind === 'dm') {
@@ -145,6 +172,29 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
     }
     onSelectChannel?.(channel);
   };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        if (settingsOpen) {
+          setSettingsOpen(false);
+        } else if (activeThread) {
+          onCloseThread?.();
+        }
+        return;
+      }
+      if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && channels.length > 1) {
+        event.preventDefault();
+        const currentIdx = channels.findIndex((c) => c.id === selectedTarget?.id);
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        const nextIdx = currentIdx === -1 ? 0 : (currentIdx + delta + channels.length) % channels.length;
+        const next = channels[nextIdx];
+        if (next) handleSelect(next);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [channels, selectedTarget?.id, settingsOpen, activeThread, onCloseThread]);
 
   return (
     <div
@@ -168,6 +218,24 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         target={selectedTarget}
         messages={messages}
         pinnedMessageIds={pinnedMessageIds}
+        followedThreadIds={followedThreadIds}
+        threadReplyCounts={threadReplyCounts}
+        activeThreadRootId={activeThread?.rootMessage.id ?? null}
+        reactionsByMessage={reactionsByMessage}
+        onToggleReaction={onToggleReaction}
+        mentions={mentions}
+        onMarkMentionRead={onMarkMentionRead}
+        memberCount={members.length}
+        showContextPanel={!activeThread && showContextPanel}
+        onOpenSettings={selectedChannel ? () => setSettingsOpen(true) : undefined}
+        onToggleContextPanel={() => {
+          if (activeThread) {
+            onCloseThread?.();
+            setShowContextPanel(true);
+          } else {
+            setShowContextPanel((open) => !open);
+          }
+        }}
         approvals={approvals}
         busyApprovalIds={busyApprovalIds}
         typers={typers}
@@ -194,17 +262,29 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
           followed={activeThread.followed}
           unreadCount={activeThread.unreadCount}
           onToggleFollow={(id) => onToggleFollowThread?.(id)}
-          onReply={(id, body) => onReplyThread?.(id, body)}
+          onReply={(body) => onReplyThread?.(activeThread.rootMessage.id, body)}
           onClose={() => onCloseThread?.()}
         />
-      ) : (
+      ) : showContextPanel ? (
         <AccessContextPanel
           channel={selectedChannel}
           members={members}
           approvals={approvals}
           presenceBySubject={presenceBySubject}
         />
-      )}
+      ) : null}
+
+      {settingsOpen && selectedChannel ? (
+        <ChannelSettingsDialog
+          channel={selectedChannel}
+          members={members}
+          onAddMember={onAddMember}
+          onRemoveMember={onRemoveMember}
+          onToggleAutoReply={onToggleAutoReply}
+          onLeaveChannel={onLeaveChannel}
+          onClose={() => setSettingsOpen(false)}
+        />
+      ) : null}
     </div>
   );
 };
