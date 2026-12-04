@@ -340,51 +340,40 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
   };
 
   return (
-    <div className="border-t border-zv-line bg-zv-canvas p-3" data-testid="unified-composer">
-      <MentionAutocomplete
-        options={filteredMentions}
-        activeIndex={mentionIndex}
-        onSelect={applyMention}
-      />
-
-      {draftAttachments.length > 0 ? (
-        <div className="mb-2 flex flex-wrap gap-1.5">
-          {draftAttachments.map((entry) => (
-            <span
-              key={entry.key}
-              className="inline-flex items-center gap-1 rounded bg-zv-sunken px-2 py-0.5 text-xs text-zv-primary"
-            >
-              <span>{entry.attachment.name}</span>
-              <button
-                type="button"
-                aria-label={`${uiT('action.dismiss')} ${entry.attachment.name}`}
-                onClick={() => {
-                  clearPendingIntent();
-                  setDraftAttachments((prev) => prev.filter((item) => item.key !== entry.key));
-                }}
-                className="text-zv-muted hover:text-zv-primary inline-flex items-center"
-              >
-                <Icon name="chrome.x" size={12} />
-              </button>
-            </span>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="rounded-2xl border border-zv-line-strong bg-zv-surface px-3 py-2.5">
-        <textarea
-          rows={2}
-          value={text}
-          disabled={!target || disabled || sending}
-          onChange={(e) => handleTextChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder ?? t('conversations.composerPlaceholder')}
-          aria-label={placeholder ?? t('conversations.composerPlaceholder')}
-          className="w-full resize-none bg-transparent text-sm text-zv-primary placeholder:text-zv-muted focus:outline-none"
+    <div className="px-6 pb-4 pt-2" data-testid="unified-composer">
+      <div className="mx-auto w-full max-w-3xl">
+        <MentionAutocomplete
+          options={filteredMentions}
+          activeIndex={mentionIndex}
+          onSelect={applyMention}
         />
 
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+        {draftAttachments.length > 0 ? (
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {draftAttachments.map((entry) => (
+              <span
+                key={entry.key}
+                className="inline-flex items-center gap-1 rounded-full border border-zv-line bg-zv-surface px-2.5 py-0.5 text-xs text-zv-primary"
+              >
+                <span>{entry.attachment.name}</span>
+                <button
+                  type="button"
+                  aria-label={`${uiT('action.dismiss')} ${entry.attachment.name}`}
+                  onClick={() => {
+                    clearPendingIntent();
+                    setDraftAttachments((prev) => prev.filter((item) => item.key !== entry.key));
+                  }}
+                  className="inline-flex items-center text-zv-muted hover:text-zv-primary"
+                >
+                  <Icon name="chrome.x" size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="rounded-[22px] border border-zv-line bg-zv-surface px-3.5 py-2 shadow-[0_2px_12px_rgba(0,0,0,0.05)] transition-colors focus-within:border-zv-line-strong">
+          <div className="flex items-end gap-2">
             <input
               ref={fileInputRef}
               type="file"
@@ -430,83 +419,110 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
                 });
               }}
             />
+
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label={t('conversations.attach')}
-              className="rounded px-2 py-1 text-xs text-zv-secondary hover:bg-zv-hover"
+              className="mb-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
             >
-              +
+              <Icon name="chrome.plus" size={16} />
             </button>
-            <button
-              type="button"
-              onClick={() => setShowEmoji((open) => !open)}
-              aria-label={t('conversations.emoji')}
-              className="rounded px-2 py-1 text-xs text-zv-secondary hover:bg-zv-hover inline-flex items-center"
-            >
-              <Icon name="chrome.sparkles" size={12} />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTextChange(`${text}@`)}
-              aria-label={t('conversations.mention')}
-              className="rounded px-2 py-1 text-xs text-zv-secondary hover:bg-zv-hover"
-            >
-              @
-            </button>
-            {showEmoji ? (
-              <div className="flex items-center gap-1 rounded border border-zv-line bg-zv-raised px-1.5 py-0.5">
-                {QUICK_EMOJIS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    onClick={() => {
-                      clearPendingIntent();
-                      setText((prev) => `${prev}${emoji}`);
-                      setShowEmoji(false);
-                    }}
-                    className="text-sm hover:scale-110"
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
 
-          <div className="flex items-center gap-2">
-            {statusError && hasPendingSnapshot ? (
+            <textarea
+              rows={1}
+              value={text}
+              disabled={!target || disabled || sending}
+              onChange={(e) => handleTextChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={placeholder ?? t('conversations.composerPlaceholder')}
+              aria-label={placeholder ?? t('conversations.composerPlaceholder')}
+              className="max-h-36 min-h-[28px] flex-1 resize-none bg-transparent py-1 text-[13.5px] leading-5 text-zv-primary placeholder:text-zv-muted focus:outline-none"
+            />
+
+            <div className="mb-0.5 flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                disabled={sending}
-                onClick={() => void submitCurrentIntent()}
-                className="rounded bg-zv-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:brightness-110 disabled:opacity-50"
+                onClick={() => handleTextChange(`${text}@`)}
+                aria-label={t('conversations.mention')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
               >
-                {t('conversations.retrySameIntent')}
+                @
               </button>
-            ) : null}
-            <button
-              type="button"
-              disabled={!target || disabled || sending}
-              onClick={() => void submitCurrentIntent()}
-              className="rounded-lg bg-zv-accent-solid px-3 py-1 text-xs font-semibold text-white hover:bg-zv-accent-hover disabled:opacity-50"
-            >
-              {t('conversations.send')}
-            </button>
+              <button
+                type="button"
+                onClick={() => setShowEmoji((open) => !open)}
+                aria-label={t('conversations.emoji')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+              >
+                <Icon name="chrome.sparkles" size={14} />
+              </button>
+              {showEmoji ? (
+                <div className="flex items-center gap-1 rounded-full border border-zv-line bg-zv-canvas px-2 py-0.5 shadow-sm">
+                  {QUICK_EMOJIS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => {
+                        clearPendingIntent();
+                        setText((prev) => `${prev}${emoji}`);
+                        setShowEmoji(false);
+                      }}
+                      className="text-sm transition-transform hover:scale-110"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {statusError && hasPendingSnapshot ? (
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => void submitCurrentIntent()}
+                  className="rounded-full bg-zv-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:brightness-110 disabled:opacity-50"
+                >
+                  {t('conversations.retrySameIntent')}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                disabled={!target || disabled || sending}
+                onClick={() => void submitCurrentIntent()}
+                aria-label={t('conversations.send')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zv-primary text-zv-canvas transition-opacity hover:opacity-90 disabled:opacity-35"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 19V5" />
+                  <path d="m5 12 7-7 7 7" />
+                </svg>
+                <span className="sr-only">{t('conversations.send')}</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      {statusNotice ? (
-        <div role="status" className="mt-1 text-xs text-zv-muted">
-          {statusNotice}
-        </div>
-      ) : null}
-      {statusError ? (
-        <div role="alert" className="mt-1 text-xs text-zv-danger">
-          {t('conversations.errorPrefix')} {statusError}
-        </div>
-      ) : null}
+        {statusNotice ? (
+          <div role="status" className="mt-1.5 px-2 text-xs text-zv-muted">
+            {statusNotice}
+          </div>
+        ) : null}
+        {statusError ? (
+          <div role="alert" className="mt-1.5 px-2 text-xs text-zv-danger">
+            {t('conversations.errorPrefix')} {statusError}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 };

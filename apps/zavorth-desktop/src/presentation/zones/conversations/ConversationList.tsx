@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { IconLock } from '@tabler/icons-react';
 import { Icon, useTranslator } from '@zavorth/ui';
 import type { Channel, ConversationId, MessageId, PresenceStatus } from '@zavorth/gateway-client-core';
 import { useConversationText } from './conversationsI18n';
@@ -101,74 +100,256 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   };
 
   return (
-    <nav
-      aria-label={t('conversations.navLabel')}
-      data-testid="conversation-list"
-      className="flex h-full w-64 shrink-0 flex-col border-r border-zv-line bg-zv-surface p-2 text-zv-secondary"
-    >
-      <div className="mb-3">
-        <div className="flex items-center justify-between px-2 py-1">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
-            {t('conversations.channels')}
-          </h2>
-          {onCreateChannel ? (
-            <button
-              type="button"
-              data-testid="new-channel-button"
-              aria-label={`${uiT('action.add')} ${t('conversations.channels')}`}
-              onClick={() => {
-                setCreatingChannel((open) => !open);
-                setCreatingDm(false);
-              }}
-              className="inline-flex h-5 w-5 items-center justify-center rounded text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
-            >
-              <Icon name="chrome.plus" size={13} />
-            </button>
-          ) : null}
+    <>
+      <nav
+        aria-label={t('conversations.navLabel')}
+        data-testid="conversation-list"
+        className="flex h-full w-60 shrink-0 flex-col border-r border-zv-line bg-zv-surface/50 px-2.5 py-3 text-zv-secondary"
+      >
+        <div className="mb-4">
+          <div className="mb-1 flex items-center justify-between px-2">
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
+              {t('conversations.channels')}
+            </h2>
+            {onCreateChannel ? (
+              <button
+                type="button"
+                data-testid="new-channel-button"
+                aria-label={`${uiT('action.add')} ${t('conversations.channels')}`}
+                onClick={() => {
+                  setCreatingChannel(true);
+                  setCreatingDm(false);
+                }}
+                className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+              >
+                <Icon name="chrome.plus" size={13} />
+              </button>
+            ) : null}
+          </div>
+
+          <ul className="space-y-0.5">
+            {groupChannels.map((channel) => {
+              const active = channel.id === selectedConversationId;
+              const unread = unreadByConversation.get(channel.id) ?? 0;
+              const isPrivate = channel.visibility === 'private';
+              return (
+                <li key={channel.id}>
+                  <button
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => onSelectConversation(channel)}
+                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${
+                      active
+                        ? 'bg-zv-hover font-medium text-zv-primary'
+                        : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5 truncate">
+                      {isPrivate ? (
+                        <>
+                          <IconLock size={12} className="shrink-0 text-zv-muted" aria-hidden="true" />
+                          <span className="sr-only">{'# '}</span>
+                        </>
+                      ) : (
+                        <span className="shrink-0 text-zv-muted">{'# '}</span>
+                      )}
+                      <span className="truncate">{channel.name}</span>
+                    </span>
+                    <UnreadCounter count={unread} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
-        {creatingChannel ? (
+        <div className="mb-4">
+          <div className="mb-1 flex items-center justify-between px-2">
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
+              {t('conversations.directMessages')}
+            </h2>
+            {onCreateDm ? (
+              <button
+                type="button"
+                data-testid="new-dm-button"
+                aria-label={`${uiT('action.add')} ${t('conversations.directMessages')}`}
+                onClick={() => {
+                  setCreatingDm(true);
+                  setCreatingChannel(false);
+                }}
+                className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+              >
+                <Icon name="chrome.plus" size={13} />
+              </button>
+            ) : null}
+          </div>
+
+          <ul className="space-y-0.5">
+            {dms.map((dm) => {
+              const active = dm.id === selectedConversationId;
+              const unread = unreadByConversation.get(dm.id) ?? 0;
+              const subjectKey = dm.sessionId ? `agent:${dm.sessionId}` : `person:${dm.id}`;
+              const status = presenceBySubject.get(subjectKey) ?? 'offline';
+              const initial = (dm.name.trim()[0] ?? '?').toUpperCase();
+              return (
+                <li key={dm.id}>
+                  <button
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => onSelectConversation(dm)}
+                    className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors ${
+                      active
+                        ? 'bg-zv-hover font-medium text-zv-primary'
+                        : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zv-sunken text-[10px] font-semibold text-zv-primary">
+                        {initial}
+                        <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-zv-surface p-[1.5px]">
+                          <PresenceBadge status={status} />
+                        </span>
+                      </span>
+                      <span className="truncate">{dm.name}</span>
+                    </span>
+                    <UnreadCounter count={unread} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {followedThreads.length > 0 ? (
+          <div>
+            <h2 className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
+              {t('conversations.followedThreads')}
+            </h2>
+            <ul className="space-y-0.5">
+              {followedThreads.map((thread) => (
+                <li key={`${thread.conversationId}:${thread.threadId}`}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectThread?.(thread.conversationId, thread.threadId)}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                  >
+                    <span className="truncate">{thread.title}</span>
+                    <UnreadCounter count={thread.unreadCount} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </nav>
+
+      {creatingChannel ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setCreatingChannel(false);
+          }}
+        >
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('conversations.channels')}
             data-testid="new-channel-form"
             onSubmit={(e) => void submitChannel(e)}
-            className="mb-2 space-y-1.5 rounded-lg border border-zv-line bg-zv-canvas p-2 text-xs"
+            className="w-full max-w-md rounded-2xl border border-zv-line bg-zv-canvas p-5 shadow-2xl"
           >
-            <input
-              type="text"
-              value={channelName}
-              onChange={(e) => setChannelName(e.target.value)}
-              placeholder="# general"
-              aria-label={t('conversations.channels')}
-              data-testid="new-channel-name-input"
-              className="w-full rounded border border-zv-line-strong bg-zv-surface px-2 py-1 text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none"
-            />
-            <input
-              type="text"
-              value={channelTopic}
-              onChange={(e) => setChannelTopic(e.target.value)}
-              placeholder="Topic"
-              aria-label="Topic"
-              data-testid="new-channel-topic-input"
-              className="w-full rounded border border-zv-line bg-zv-surface px-2 py-1 text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none"
-            />
-            <select
-              value={channelVisibility}
-              onChange={(e) =>
-                setChannelVisibility(e.target.value as 'public' | 'private' | 'role_restricted')
-              }
-              aria-label={t('conversations.visibility')}
-              data-testid="new-channel-visibility-select"
-              className="w-full rounded border border-zv-line bg-zv-surface px-2 py-1 text-xs text-zv-primary focus:outline-none"
-            >
-              <option value="public">public</option>
-              <option value="private">private</option>
-              <option value="role_restricted">role_restricted</option>
-            </select>
-            <div className="flex justify-end gap-1.5 pt-0.5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-[15px] font-semibold text-zv-primary">
+                {uiT('action.add')} {t('conversations.channels').toLowerCase()}
+              </h3>
+              <button
+                type="button"
+                aria-label={uiT('action.cancel')}
+                onClick={() => setCreatingChannel(false)}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+              >
+                <Icon name="chrome.x" size={14} />
+              </button>
+            </div>
+
+            <div className="space-y-3.5">
+              <div>
+                <label
+                  htmlFor="zv-new-channel-name"
+                  className="mb-1.5 block text-xs font-medium text-zv-secondary"
+                >
+                  {t('conversations.channels')}
+                </label>
+                <div className="flex items-center rounded-xl border border-zv-line-strong bg-zv-surface px-3 py-2 focus-within:border-zv-primary">
+                  <span className="mr-1.5 text-sm font-medium text-zv-muted">#</span>
+                  <input
+                    id="zv-new-channel-name"
+                    type="text"
+                    autoFocus
+                    value={channelName}
+                    onChange={(e) => setChannelName(e.target.value)}
+                    placeholder="releases-v2"
+                    data-testid="new-channel-name-input"
+                    className="w-full bg-transparent text-[13.5px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="zv-new-channel-topic"
+                  className="mb-1.5 block text-xs font-medium text-zv-secondary"
+                >
+                  Topic
+                </label>
+                <input
+                  id="zv-new-channel-topic"
+                  type="text"
+                  value={channelTopic}
+                  onChange={(e) => setChannelTopic(e.target.value)}
+                  placeholder="Release coordination, architecture, incidents..."
+                  data-testid="new-channel-topic-input"
+                  className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted focus:border-zv-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
+                  {t('conversations.visibility')}
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label={t('conversations.visibility')}
+                  className="grid grid-cols-3 gap-1.5 rounded-xl border border-zv-line bg-zv-surface p-1"
+                >
+                  {(['public', 'private', 'role_restricted'] as const).map((vis) => {
+                    const selected = channelVisibility === vis;
+                    return (
+                      <button
+                        key={vis}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setChannelVisibility(vis)}
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                          selected
+                            ? 'bg-zv-primary text-zv-canvas shadow-sm'
+                            : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                        }`}
+                      >
+                        {vis === 'public' ? 'Public' : vis === 'private' ? 'Private' : 'Role-restricted'}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setCreatingChannel(false)}
-                className="rounded px-2 py-1 text-[11px] text-zv-muted hover:bg-zv-hover"
+                className="rounded-xl px-3.5 py-2 text-xs font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary"
               >
                 {uiT('action.cancel')}
               </button>
@@ -176,96 +357,82 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 type="submit"
                 disabled={busyCreate || !channelName.trim()}
                 data-testid="new-channel-submit"
-                className="rounded bg-zv-accent-solid px-2.5 py-1 text-[11px] font-medium text-white disabled:opacity-50"
+                className="rounded-xl bg-zv-primary px-4 py-2 text-xs font-semibold text-zv-canvas transition-opacity hover:opacity-90 disabled:opacity-40"
               >
                 {uiT('action.add')}
               </button>
             </div>
           </form>
-        ) : null}
-
-        <ul className="space-y-0.5">
-          {groupChannels.map((channel) => {
-            const active = channel.id === selectedConversationId;
-            const unread = unreadByConversation.get(channel.id) ?? 0;
-            const isPrivate = channel.visibility === 'private';
-            return (
-              <li key={channel.id}>
-                <button
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => onSelectConversation(channel)}
-                  className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition-colors ${
-                    active ? 'bg-zv-accent-soft text-zv-primary font-medium' : 'hover:bg-zv-hover hover:text-zv-primary'
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-1.5 truncate">
-                    {isPrivate ? (
-                      <IconLock size={12} className="shrink-0 text-zv-muted" aria-hidden="true" />
-                    ) : (
-                      <span className="shrink-0 text-zv-muted">#</span>
-                    )}
-                    <span className="truncate">{channel.name}</span>
-                  </span>
-                  <UnreadCounter count={unread} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      <div className="mb-3">
-        <div className="flex items-center justify-between px-2 py-1">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
-            {t('conversations.directMessages')}
-          </h2>
-          {onCreateDm ? (
-            <button
-              type="button"
-              data-testid="new-dm-button"
-              aria-label={`${uiT('action.add')} ${t('conversations.directMessages')}`}
-              onClick={() => {
-                setCreatingDm((open) => !open);
-                setCreatingChannel(false);
-              }}
-              className="inline-flex h-5 w-5 items-center justify-center rounded text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
-            >
-              <Icon name="chrome.plus" size={13} />
-            </button>
-          ) : null}
         </div>
+      ) : null}
 
-        {creatingDm ? (
+      {creatingDm ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setCreatingDm(false);
+          }}
+        >
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('conversations.directMessages')}
             data-testid="new-dm-form"
             onSubmit={(e) => void submitDm(e)}
-            className="mb-2 space-y-1.5 rounded-lg border border-zv-line bg-zv-canvas p-2 text-xs"
+            className="w-full max-w-md rounded-2xl border border-zv-line bg-zv-canvas p-5 shadow-2xl"
           >
-            <select
-              value={dmType}
-              onChange={(e) => setDmType(e.target.value as 'agent' | 'person')}
-              aria-label={t('conversations.directMessages')}
-              data-testid="new-dm-type-select"
-              className="w-full rounded border border-zv-line bg-zv-surface px-2 py-1 text-xs text-zv-primary focus:outline-none"
-            >
-              <option value="agent">{t('conversations.authorAgent')}</option>
-              <option value="person">{t('conversations.authorHuman')}</option>
-            </select>
-            <input
-              type="text"
-              value={dmTarget}
-              onChange={(e) => setDmTarget(e.target.value)}
-              placeholder="agent-id"
-              aria-label="Participant"
-              data-testid="new-dm-target-input"
-              className="w-full rounded border border-zv-line-strong bg-zv-surface px-2 py-1 text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none"
-            />
-            <div className="flex justify-end gap-1.5 pt-0.5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-[15px] font-semibold text-zv-primary">
+                {t('conversations.directMessages')}
+              </h3>
+              <button
+                type="button"
+                aria-label={uiT('action.cancel')}
+                onClick={() => setCreatingDm(false)}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+              >
+                <Icon name="chrome.x" size={14} />
+              </button>
+            </div>
+
+            <div className="space-y-3.5">
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-zv-line bg-zv-surface p-1">
+                {(['agent', 'person'] as const).map((kind) => {
+                  const selected = dmType === kind;
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      onClick={() => setDmType(kind)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                        selected
+                          ? 'bg-zv-primary text-zv-canvas shadow-sm'
+                          : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                      }`}
+                    >
+                      {kind === 'agent' ? t('conversations.authorAgent') : t('conversations.authorHuman')}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <input
+                type="text"
+                autoFocus
+                value={dmTarget}
+                onChange={(e) => setDmTarget(e.target.value)}
+                placeholder={dmType === 'agent' ? 'kimi-3.1-pro' : 'nome-do-usuario'}
+                aria-label="Participant"
+                data-testid="new-dm-target-input"
+                className="w-full rounded-xl border border-zv-line-strong bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted focus:border-zv-primary focus:outline-none"
+              />
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setCreatingDm(false)}
-                className="rounded px-2 py-1 text-[11px] text-zv-muted hover:bg-zv-hover"
+                className="rounded-xl px-3.5 py-2 text-xs font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary"
               >
                 {uiT('action.cancel')}
               </button>
@@ -273,63 +440,14 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 type="submit"
                 disabled={busyCreate || !dmTarget.trim()}
                 data-testid="new-dm-submit"
-                className="rounded bg-zv-accent-solid px-2.5 py-1 text-[11px] font-medium text-white disabled:opacity-50"
+                className="rounded-xl bg-zv-primary px-4 py-2 text-xs font-semibold text-zv-canvas transition-opacity hover:opacity-90 disabled:opacity-40"
               >
                 {uiT('action.add')}
               </button>
             </div>
           </form>
-        ) : null}
-
-        <ul className="space-y-0.5">
-          {dms.map((dm) => {
-            const active = dm.id === selectedConversationId;
-            const unread = unreadByConversation.get(dm.id) ?? 0;
-            const subjectKey = dm.sessionId ? `agent:${dm.sessionId}` : `person:${dm.id}`;
-            const status = presenceBySubject.get(subjectKey) ?? 'offline';
-            return (
-              <li key={dm.id}>
-                <button
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => onSelectConversation(dm)}
-                  className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition-colors ${
-                    active ? 'bg-zv-accent-soft text-zv-primary font-medium' : 'hover:bg-zv-hover hover:text-zv-primary'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <PresenceBadge status={status} />
-                    <span className="truncate">{dm.name}</span>
-                  </span>
-                  <UnreadCounter count={unread} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      {followedThreads.length > 0 ? (
-        <div>
-          <h2 className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
-            {t('conversations.followedThreads')}
-          </h2>
-          <ul className="space-y-0.5">
-            {followedThreads.map((thread) => (
-              <li key={`${thread.conversationId}:${thread.threadId}`}>
-                <button
-                  type="button"
-                  onClick={() => onSelectThread?.(thread.conversationId, thread.threadId)}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs hover:bg-zv-hover"
-                >
-                  <span className="truncate">{thread.title}</span>
-                  <UnreadCounter count={thread.unreadCount} />
-                </button>
-              </li>
-            ))}
-          </ul>
         </div>
       ) : null}
-    </nav>
+    </>
   );
 };

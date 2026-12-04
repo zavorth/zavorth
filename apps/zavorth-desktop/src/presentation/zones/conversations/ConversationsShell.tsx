@@ -187,13 +187,6 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onSent={onSent}
       />
 
-      <AccessContextPanel
-        channel={selectedChannel}
-        members={members}
-        approvals={approvals}
-        presenceBySubject={presenceBySubject}
-      />
-
       {activeThread ? (
         <ThreadPanel
           rootMessage={activeThread.rootMessage}
@@ -204,7 +197,14 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
           onReply={(id, body) => onReplyThread?.(id, body)}
           onClose={() => onCloseThread?.()}
         />
-      ) : null}
+      ) : (
+        <AccessContextPanel
+          channel={selectedChannel}
+          members={members}
+          approvals={approvals}
+          presenceBySubject={presenceBySubject}
+        />
+      )}
     </div>
   );
 };

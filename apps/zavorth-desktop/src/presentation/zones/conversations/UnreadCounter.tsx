@@ -11,7 +11,7 @@ export const UnreadCounter: React.FC<UnreadCounterProps> = ({ count }) => {
   const display = count > 99 ? '99+' : String(count);
   return (
     <span
-      className="inline-flex min-w-5 items-center justify-center rounded-full bg-zv-accent-solid px-1.5 py-0.5 text-[11px] font-semibold text-white"
+      className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-zv-primary px-1.5 text-[10px] font-semibold leading-none text-zv-canvas"
       aria-label={t('conversations.unreadLabel', { count })}
       data-testid="unread-counter"
     >
