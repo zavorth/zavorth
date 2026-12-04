@@ -85,13 +85,15 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
       data-testid="active-conversation"
       className="flex min-w-0 flex-1 flex-col bg-zv-canvas text-zv-primary"
     >
-      <header className="flex items-center justify-between border-b border-zv-line px-4 py-2.5">
-        <div className="min-w-0">
-          <h1 className="truncate text-sm font-semibold">
+      <header className="flex items-center justify-between gap-3 border-b border-zv-line px-5 py-3">
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <h1 className="truncate text-[14px] font-semibold tracking-tight text-zv-primary">
             {channel.kind === 'channel' ? `# ${channel.name}` : channel.name}
           </h1>
           {channel.topic ? (
-            <p className="truncate text-xs text-zv-muted">{channel.topic}</p>
+            <p className="truncate border-l border-zv-line pl-2.5 text-xs text-zv-muted">
+              {channel.topic}
+            </p>
           ) : null}
         </div>
         <HumanWaitIndicator pendingCount={pendingApprovals.length} />
@@ -109,14 +111,14 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         </div>
       ) : null}
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div className="flex-1 space-y-1 overflow-y-auto px-4 py-3">
         {hasMore ? (
-          <div className="flex justify-center">
+          <div className="flex justify-center pb-2">
             <button
               type="button"
               disabled={loading}
               onClick={onLoadOlder}
-              className="rounded border border-zv-line-strong px-3 py-1 text-xs text-zv-secondary hover:bg-zv-hover disabled:opacity-50"
+              className="rounded-full border border-zv-line-strong px-3 py-1 text-xs text-zv-secondary hover:bg-zv-hover disabled:opacity-50"
             >
               {t('conversations.loadOlder')}
             </button>
@@ -124,51 +126,68 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         ) : null}
 
         {loading && messages.length === 0 ? (
-          <div className="text-xs text-zv-muted">{t('conversations.loading')}</div>
+          <div className="px-2 py-4 text-xs text-zv-muted">{t('conversations.loading')}</div>
         ) : null}
 
         {!loading && messages.length === 0 ? (
-          <div className="text-xs text-zv-muted">{t('conversations.empty')}</div>
+          <div className="px-2 py-4 text-xs text-zv-muted">{t('conversations.empty')}</div>
         ) : null}
 
         {messages.map((msg) => {
           const isAgent = msg.author.type === 'agent';
           const isPinned = pinnedMessageIds.has(msg.id);
+          const initial = (msg.author.id.trim()[0] ?? '?').toUpperCase();
+          const timeLabel = Number.isFinite(msg.createdAt)
+            ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : '';
           return (
             <article
               key={msg.id}
               data-author-type={msg.author.type}
-              className={`rounded-lg border p-3 text-sm ${
-                isAgent ? 'border-zv-line-accent bg-zv-accent-soft' : 'border-zv-line bg-zv-surface'
-              }`}
+              className="group relative flex items-start gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-zv-hover/60"
             >
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-zv-primary">{msg.author.id}</span>
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${
-                      isAgent ? 'bg-zv-accent-soft text-zv-accent' : 'bg-zv-sunken text-zv-secondary'
-                    }`}
-                  >
-                    {isAgent ? t('conversations.authorAgent') : t('conversations.authorHuman')}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {onTogglePin ? (
-                    <PinButton pinned={isPinned} onToggle={() => onTogglePin(msg.id)} />
-                  ) : null}
-                  {onOpenThread ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenThread(msg)}
-                      className="rounded px-2 py-0.5 text-xs text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+              <div
+                aria-hidden="true"
+                className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
+                  isAgent ? 'bg-zv-accent-soft text-zv-accent' : 'bg-zv-sunken text-zv-secondary'
+                }`}
+              >
+                {initial}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-semibold text-zv-primary">{msg.author.id}</span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
+                        isAgent ? 'bg-zv-accent-soft text-zv-accent' : 'bg-zv-sunken text-zv-muted'
+                      }`}
                     >
-                      {t('conversations.threadTitle')}
-                    </button>
-                  ) : null}
+                      {isAgent ? t('conversations.authorAgent') : t('conversations.authorHuman')}
+                    </span>
+                    {timeLabel ? (
+                      <time className="text-[11px] text-zv-muted">{timeLabel}</time>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    {onTogglePin ? (
+                      <PinButton pinned={isPinned} onToggle={() => onTogglePin(msg.id)} />
+                    ) : null}
+                    {onOpenThread ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenThread(msg)}
+                        className="rounded px-2 py-0.5 text-xs text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+                      >
+                        {t('conversations.threadTitle')}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="mt-0.5 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-zv-primary">
+                  {msg.body}
                 </div>
               </div>
-              <div className="mt-1.5 whitespace-pre-wrap text-zv-primary">{msg.body}</div>
             </article>
           );
         })}

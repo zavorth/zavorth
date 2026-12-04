@@ -18,7 +18,12 @@ import {
 } from '@/core/conversation/ConversationStore';
 import { AccessContextPanel } from './AccessContextPanel';
 import { ActiveConversation } from './ActiveConversation';
-import { ConversationList, type FollowedThreadSummary } from './ConversationList';
+import {
+  ConversationList,
+  type CreateChannelInput,
+  type CreateDmInput,
+  type FollowedThreadSummary,
+} from './ConversationList';
 import type { MentionOption } from './MentionAutocomplete';
 import { ThreadPanel } from './ThreadPanel';
 
@@ -47,6 +52,8 @@ export interface ConversationsShellProps {
   readonly error?: string | null;
   readonly onSelectChannel?: (channel: Channel) => void;
   readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
+  readonly onCreateChannel?: (input: CreateChannelInput) => Promise<void> | void;
+  readonly onCreateDm?: (input: CreateDmInput) => Promise<void> | void;
   readonly onLoadOlder?: () => void;
   readonly onOpenThread?: (message: Message) => void;
   readonly onCloseThread?: () => void;
@@ -104,6 +111,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   error,
   onSelectChannel,
   onSelectThread,
+  onCreateChannel,
+  onCreateDm,
   onLoadOlder,
   onOpenThread,
   onCloseThread,
@@ -150,6 +159,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         presenceBySubject={presenceBySubject}
         onSelectConversation={handleSelect}
         onSelectThread={onSelectThread}
+        onCreateChannel={onCreateChannel}
+        onCreateDm={onCreateDm}
       />
 
       <ActiveConversation

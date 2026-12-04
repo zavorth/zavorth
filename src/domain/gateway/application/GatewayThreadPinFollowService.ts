@@ -170,6 +170,19 @@ export class GatewayThreadPinFollowService {
     return record;
   }
 
+  listConversationMessages(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+  ): readonly ThreadMessage[] {
+    this.#conversations.getConversation(ctx, conversationId);
+    const results: ThreadMessage[] = [];
+    for (const msg of this.#messages.values()) {
+      if (msg.orgId !== ctx.orgId || msg.conversationId !== conversationId) continue;
+      if (msg.rootMessageId === null) results.push(msg);
+    }
+    return results.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+  }
+
   listThreadMessages(
     ctx: ConversationAuthContext,
     conversationId: ConversationId,

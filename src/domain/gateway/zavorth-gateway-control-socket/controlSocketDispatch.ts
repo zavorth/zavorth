@@ -1492,9 +1492,11 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (
       method.startsWith('conversation.')
+      || method.startsWith('message.')
       || method.startsWith('thread.')
       || method.startsWith('pin.')
       || method.startsWith('follow.')
+      || method.startsWith('mention.')
       || method.startsWith('decision.')
     ) {
       const handled = await handleConversationRpc({
@@ -2629,6 +2631,13 @@ async function handleConversationRpc(input: {
     if (method === 'conversation.audit.list') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       input.sendResponse(requestId, { events: service.listAuditEvents(ctx, id) });
+      return true;
+    }
+    if (method === 'message.list') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      input.sendResponse(requestId, {
+        messages: resolveThreadService(deps).listConversationMessages(ctx, id),
+      });
       return true;
     }
     if (method === 'thread.list') {

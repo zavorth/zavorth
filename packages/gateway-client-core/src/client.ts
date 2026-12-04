@@ -639,6 +639,12 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('thread.list', params);
   }
 
+  async listConversationMessages(params: {
+    readonly conversationId: string;
+  }): Promise<{ readonly messages: readonly Record<string, unknown>[] }> {
+    return this.#transport.call('message.list', params);
+  }
+
   async replyInThread(params: {
     readonly conversationId: string;
     readonly rootMessageId: string;

@@ -201,6 +201,8 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.reconcileConversationSubmission, request.method).call(client, params as Params<'reconcileConversationSubmission'>);
     case 'thread.list':
       return requireMethod(client.listThreadMessages, request.method).call(client, params as Params<'listThreadMessages'>);
+    case 'message.list':
+      return requireMethod(client.listConversationMessages, request.method).call(client, params as Params<'listConversationMessages'>);
     case 'thread.reply':
       return requireMethod(client.replyInThread, request.method).call(client, params as Params<'replyInThread'>);
     case 'pin.add':

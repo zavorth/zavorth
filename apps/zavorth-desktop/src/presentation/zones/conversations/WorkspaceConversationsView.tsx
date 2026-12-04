@@ -57,7 +57,12 @@ import type {
   RealtimeTransportEvent,
   RealtimeTransportPort,
 } from '@/core/realtime/RealtimeClient';
+import {
+  selectDirectConversation,
+  selectRoomConversation,
+} from '@/core/conversation/ConversationStore';
 import { ConversationsShell } from './ConversationsShell';
+import type { CreateChannelInput, CreateDmInput } from './ConversationList';
 import { useConversationText } from './conversationsI18n';
 
 const GATEWAY_POLL_INTERVAL_MS = 250;
@@ -121,6 +126,9 @@ export interface ConversationHostRpcClient extends Pick<
   listPins?(params: {
     readonly conversationId: string;
   }): Promise<{ readonly pins: readonly Record<string, unknown>[] }>;
+  listConversationMessages?(params: {
+    readonly conversationId: string;
+  }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
   listFollowedThreads?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
   listFollows?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
   call?<T = unknown>(method: string, params: Record<string, unknown>): Promise<T>;
@@ -197,6 +205,10 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const gatewayStatus = useStore(gatewayStatusStore);
 
   const [pinnedIds, setPinnedIds] = useState<Set<MessageId>>(() => new Set());
+  const [remoteChannels, setRemoteChannels] = useState<readonly Channel[]>([]);
+  const [hostMessagesByConversation, setHostMessagesByConversation] = useState<
+    ReadonlyMap<ConversationId, readonly Message[]>
+  >(() => new Map());
   const [activeThreadRoot, setActiveThreadRoot] = useState<Message | null>(null);
   const [threadReplies, setThreadReplies] = useState<Message[]>([]);
   const [followedThreads, setFollowedThreads] = useState<Set<MessageId>>(() => new Set());
@@ -589,12 +601,21 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       updatedAt: session.updatedAt,
     }));
 
-    return [...roomChannels, ...dmChannels];
-  }, [actorUserId, botSessions, groups, sessions]);
+    const mergedById = new Map<string, Channel>();
+    for (const hostChannel of remoteChannels) {
+      mergedById.set(hostChannel.id, hostChannel);
+    }
+    for (const localChannel of [...roomChannels, ...dmChannels]) {
+      if (!mergedById.has(localChannel.id)) {
+        mergedById.set(localChannel.id, localChannel);
+      }
+    }
+    return [...mergedById.values()];
+  }, [actorUserId, botSessions, groups, remoteChannels, sessions]);
 
   useEffect(() => {
     const client = resolveClient();
-    if (!client || channels.length === 0) return;
+    if (!client) return;
 
     let cancelled = false;
     void (async () => {
@@ -610,13 +631,22 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         if (cancelled) return;
 
         const hostChannels = listed?.conversations ?? [];
+        setRemoteChannels((prev) => {
+          if (
+            prev.length === hostChannels.length &&
+            prev.every((item, idx) => item.id === hostChannels[idx]?.id && item.updatedAt === hostChannels[idx]?.updatedAt)
+          ) {
+            return prev;
+          }
+          return hostChannels;
+        });
         const hostById = new Map<string, Channel>();
         const hostDmByAgent = new Map<string, Channel>();
 
         for (const hostChannel of hostChannels) {
           hostById.set(hostChannel.id, hostChannel);
           if (hostChannel.kind === 'dm') {
-            for (const sid of hostChannel.memberSessionIds) {
+            for (const sid of hostChannel.memberSessionIds ?? []) {
               hostDmByAgent.set(String(sid), hostChannel);
             }
           }
@@ -699,6 +729,58 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
 
         if (realtimeRef.current?.state.connected) {
           realtimeRef.current.subscribeChannel(hostId);
+        }
+
+        if (client.listConversationMessages || client.call) {
+          try {
+            const msgResult = client.listConversationMessages
+              ? await client.listConversationMessages({ conversationId: hostId })
+              : await client.call!<{ readonly messages?: readonly Record<string, unknown>[] }>(
+                  'message.list',
+                  { conversationId: hostId },
+                );
+            if (!cancelled && msgResult && Array.isArray(msgResult.messages)) {
+              const normalized: Message[] = msgResult.messages
+                .filter((raw) => raw && typeof raw.id === 'string' && !raw.rootMessageId && !raw.threadId)
+                .map((raw) => {
+                  const authorObj = (raw.author && typeof raw.author === 'object'
+                    ? raw.author
+                    : null) as { readonly type?: string; readonly id?: string } | null;
+                  const authorType =
+                    authorObj?.type === 'agent' || raw.authorType === 'agent'
+                      ? 'agent'
+                      : authorObj?.type === 'system' || raw.authorType === 'system'
+                        ? 'system'
+                        : 'person';
+                  const authorId =
+                    typeof authorObj?.id === 'string'
+                      ? authorObj.id
+                      : typeof raw.authorId === 'string'
+                        ? raw.authorId
+                        : authorType === 'agent'
+                          ? 'agent'
+                          : actorUserId;
+                  const createdAt = typeof raw.createdAt === 'number' ? raw.createdAt : Date.now();
+                  return {
+                    id: raw.id as MessageId,
+                    orgId: (typeof raw.orgId === 'string' ? raw.orgId : activeChannel.orgId) as OrgId,
+                    channelId: activeChannel.id,
+                    author: { type: authorType, id: authorId },
+                    role: authorType === 'agent' ? 'assistant' : authorType === 'system' ? 'system' : 'user',
+                    body: typeof raw.body === 'string' ? raw.body : String(raw.content ?? ''),
+                    createdAt,
+                    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : createdAt,
+                  };
+                });
+              setHostMessagesByConversation((prev) => {
+                const next = new Map(prev);
+                next.set(activeChannel.id, normalized);
+                return next;
+              });
+            }
+          } catch (msgErr: unknown) {
+            console.warn('[WorkspaceConversationsView] Failed to load host messages:', msgErr);
+          }
         }
 
         const pinsResult = client.listPins
@@ -828,7 +910,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         joinedAt: activeChannel.createdAt,
       },
     ];
-    for (const sid of activeChannel.memberSessionIds) {
+    for (const sid of activeChannel.memberSessionIds ?? []) {
       base.push({
         conversationId: activeChannel.id,
         orgId: activeChannel.orgId,
@@ -844,36 +926,45 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
 
   const messages = useMemo<Message[]>(() => {
     if (!activeChannel) return [];
-    if (activeChannel.kind === 'channel') {
-      return gatewayMessages.map((msg) => ({
-        id: msg.id as MessageId,
-        orgId: activeChannel.orgId,
-        channelId: activeChannel.id,
-        author: {
-          type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
-          id: msg.role === 'user' ? actorUserId : msg.author ?? 'agent',
-        },
-        role: msg.role,
-        body: msg.content,
-        createdAt: msg.timestamp,
-        updatedAt: msg.timestamp,
-      }));
+    const hostMsgs = hostMessagesByConversation.get(activeChannel.id) ?? [];
+    const localMsgs: Message[] =
+      activeChannel.kind === 'channel'
+        ? gatewayMessages.map((msg) => ({
+            id: msg.id as MessageId,
+            orgId: activeChannel.orgId,
+            channelId: activeChannel.id,
+            author: {
+              type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
+              id: msg.role === 'user' ? actorUserId : msg.author ?? 'agent',
+            },
+            role: msg.role,
+            body: msg.content,
+            createdAt: msg.timestamp,
+            updatedAt: msg.timestamp,
+          }))
+        : (() => {
+            const localSession = [...sessions, ...botSessions].find((s) => s.id === activeChannel.id);
+            return (localSession?.messages ?? []).map((msg) => ({
+              id: msg.id as MessageId,
+              orgId: activeChannel.orgId,
+              channelId: activeChannel.id,
+              author: {
+                type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
+                id: msg.role === 'user' ? actorUserId : localSession?.botId ?? activeChannel.id,
+              },
+              role: msg.role,
+              body: msg.content,
+              createdAt: msg.timestamp,
+              updatedAt: msg.timestamp,
+            }));
+          })();
+    const byId = new Map<string, Message>();
+    for (const m of hostMsgs) byId.set(m.id, m);
+    for (const m of localMsgs) {
+      if (!byId.has(m.id)) byId.set(m.id, m);
     }
-    const localSession = [...sessions, ...botSessions].find((s) => s.id === activeChannel.id);
-    return (localSession?.messages ?? []).map((msg) => ({
-      id: msg.id as MessageId,
-      orgId: activeChannel.orgId,
-      channelId: activeChannel.id,
-      author: {
-        type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
-        id: msg.role === 'user' ? actorUserId : localSession?.botId ?? activeChannel.id,
-      },
-      role: msg.role,
-      body: msg.content,
-      createdAt: msg.timestamp,
-      updatedAt: msg.timestamp,
-    }));
-  }, [activeChannel, actorUserId, botSessions, gatewayMessages, sessions]);
+    return [...byId.values()].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+  }, [activeChannel, actorUserId, botSessions, gatewayMessages, hostMessagesByConversation, sessions]);
 
   const approvals = useMemo<ConversationApprovalItem[]>(() => {
     if (!activeChannel) return [];
@@ -1225,6 +1316,83 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     [members],
   );
 
+  const handleCreateChannel = async (input: CreateChannelInput): Promise<void> => {
+    const client = resolveClient();
+    if (!client) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    setErrorMessage(null);
+    try {
+      const created = client.createConversation
+        ? await client.createConversation({
+            name: input.name,
+            visibility: input.visibility,
+            ...(input.topic ? { topic: input.topic } : {}),
+            ...(input.visibility === 'role_restricted' ? { audienceRoleIds: ['member'] } : {}),
+          })
+        : client.call
+          ? await client.call<{ readonly conversation: Channel }>('conversation.create', {
+              name: input.name,
+              visibility: input.visibility,
+              ...(input.topic ? { topic: input.topic } : {}),
+              ...(input.visibility === 'role_restricted' ? { audienceRoleIds: ['member'] } : {}),
+            })
+          : null;
+      const channel = created?.conversation;
+      if (!channel) return;
+      hostChannelIdsRef.current.set(channel.id, channel.id);
+      setHostChannelMapVersion((v) => v + 1);
+      setRemoteChannels((prev) => [channel, ...prev.filter((c) => c.id !== channel.id)]);
+      selectRoomConversation({
+        id: channel.id,
+        memberSessionIds: channel.memberSessionIds,
+        backend: channel.backend,
+        orgId: channel.orgId,
+      });
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleCreateDm = async (input: CreateDmInput): Promise<void> => {
+    const client = resolveClient();
+    if (!client) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    setErrorMessage(null);
+    try {
+      const dmParticipants: readonly { readonly type: 'person' | 'agent'; readonly id: string }[] = [
+        { type: 'person', id: actorUserId },
+        { type: input.participantType, id: input.participantId },
+      ];
+      const created = client.createOrGetDm
+        ? await client.createOrGetDm({
+            participants: dmParticipants,
+            ...(input.name ? { name: input.name } : {}),
+          })
+        : client.call
+          ? await client.call<{ readonly conversation: Channel }>('conversation.dm', {
+              participants: dmParticipants,
+              ...(input.name ? { name: input.name } : {}),
+            })
+          : null;
+      const dm = created?.conversation;
+      if (!dm) return;
+      hostChannelIdsRef.current.set(dm.id, dm.id);
+      setHostChannelMapVersion((v) => v + 1);
+      setRemoteChannels((prev) => [dm, ...prev.filter((c) => c.id !== dm.id)]);
+      selectDirectConversation({
+        id: dm.sessionId ?? dm.id,
+        backend: dm.backend,
+        orgId: dm.orgId,
+      });
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   return (
     <ConversationsShell
       channels={channels}
@@ -1244,6 +1412,8 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       mentionOptions={mentionOptions}
       error={errorMessage}
       reconnecting={realtimeState !== null && !realtimeState.connected}
+      onCreateChannel={handleCreateChannel}
+      onCreateDm={handleCreateDm}
       activeThread={
         activeThreadRoot
           ? {
@@ -1533,12 +1703,14 @@ function appendRealtimeTicket(baseUrl: string, ticket: string): string {
 async function resolveAuthenticatedRealtimeUrl(baseUrl: string, token: string): Promise<string> {
   if (desktopBridge.isElectron) {
     try {
-      const result = await desktopBridge.sendIpc<{ readonly ticket?: unknown }>(
+      const result = await desktopBridge.sendIpc<{ readonly ticket?: unknown; readonly wsUrl?: unknown }>(
         'gateway:realtime-ticket',
       );
+      const targetBase =
+        typeof result.wsUrl === 'string' && result.wsUrl.trim() ? result.wsUrl : baseUrl;
       return typeof result.ticket === 'string' && result.ticket.trim()
-        ? appendRealtimeTicket(baseUrl, result.ticket)
-        : baseUrl;
+        ? appendRealtimeTicket(targetBase, result.ticket)
+        : targetBase;
     } catch (error: unknown) {
       console.warn('[WorkspaceConversationsView] Realtime upgrade ticket IPC failed:', error);
       throw error;

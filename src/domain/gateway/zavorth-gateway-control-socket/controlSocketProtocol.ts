@@ -46,6 +46,7 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'conversation.send',
   'conversation.reconcile',
   'conversation.audit.list',
+  'message.list',
   'thread.list',
   'thread.reply',
   'pin.add',
