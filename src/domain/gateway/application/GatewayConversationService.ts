@@ -467,6 +467,12 @@ export class GatewayConversationService {
   ): ConversationMember {
     const channel = this.#requireChannel(ctx.orgId, conversationId);
     this.#requireManageAccess(ctx, channel);
+    if (channel.kind === 'dm' || channel.visibility === 'user_only') {
+      throw new GatewayConversationError(
+        'forbidden',
+        'Membership cannot be modified for direct messages or user-only conversations.',
+      );
+    }
     const existing = this.#store.getMember(ctx.orgId, conversationId, 'agent', agentId.trim());
     if (!existing || existing.leftAt) {
       throw new GatewayConversationError('not_found', 'Agent is not an active member of this conversation.');
@@ -691,7 +697,10 @@ export class GatewayConversationService {
     if (channel.orgId !== ctx.orgId) {
       throw new GatewayConversationError('forbidden', 'Cross-organization access denied.');
     }
-    if (channel.kind === 'dm') return;
+    if (channel.kind === 'dm') {
+      if (this.#isActivePersonMember(channel, ctx.userId)) return;
+      throw new GatewayConversationError('forbidden', 'Insufficient permissions to manage channel.');
+    }
     if (ctx.orgRole === 'owner' || ctx.orgRole === 'admin') return;
     const member = this.#store.getMember(channel.orgId, channel.id, 'person', ctx.userId);
     if (member && !member.leftAt && (member.role === 'owner' || member.role === 'admin')) {

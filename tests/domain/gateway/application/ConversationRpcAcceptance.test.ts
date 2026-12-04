@@ -298,6 +298,46 @@ describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
     )).toBe(false);
   });
 
+  it('refuses agent autoReply changes in direct messages and user-only channels', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const aliceDeps = createDeps(service, alice);
+
+    const dm = createdChannel(await rpc(aliceDeps, 'conversation.dm', {
+      participants: [
+        { type: 'person', id: 'alice' },
+        { type: 'agent', id: 'agent-ops' },
+      ],
+    }));
+    const userOnly = createdChannel(await rpc(aliceDeps, 'conversation.create', {
+      name: 'alice-notes',
+      visibility: 'user_only',
+    }));
+
+    const toggleAutoReply = (
+      deps: GatewayControlSocketDeps,
+      conversationId: string,
+    ): Promise<RpcResult> => rpc(deps, 'conversation.members.update', {
+      conversationId,
+      memberType: 'agent',
+      memberId: 'agent-ops',
+      autoReply: false,
+    });
+
+    // A non-participant must not reach into someone else's DM.
+    expect((await toggleAutoReply(createDeps(service, bob), dm.id)).error?.code)
+      .toBe('forbidden');
+    // Direct messages are immutable even for their participants.
+    expect((await toggleAutoReply(aliceDeps, dm.id)).error?.code).toBe('forbidden');
+    // User-only channels are immutable for everyone, including their creator.
+    expect((await toggleAutoReply(createDeps(service, orgAdmin), userOnly.id)).error?.code)
+      .toBe('forbidden');
+    expect((await toggleAutoReply(aliceDeps, userOnly.id)).error?.code).toBe('forbidden');
+
+    expect(store.getMember(alice.orgId, dm.id, 'agent', 'agent-ops')?.autoReply).toBe(true);
+  });
+
   it('rejects malformed visibility and member inputs instead of coercing them', async () => {
     const store = new SqliteGatewayConversationStore(tempDbPath());
     stores.push(store);
