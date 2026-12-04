@@ -155,10 +155,23 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
     };
   }, [activeSessionId]);
 
-  const sessionOutputs = useMemo(
-    () => extractSessionOutputs(activeSession?.messages ?? []),
-    [activeSession?.messages],
-  );
+  const sessionOutputs = useMemo(() => {
+    const fromTools = extractSessionOutputs(activeSession?.messages ?? []);
+    if (!hasAuthoritativeDiff || !diffState?.files?.length) {
+      return fromTools;
+    }
+    const seen = new Set(fromTools.map((item) => item.filePath));
+    const merged = [...fromTools];
+    for (const diffItem of diffState.files) {
+      const filePath = diffItem.file?.trim();
+      if (!filePath || seen.has(filePath)) continue;
+      seen.add(filePath);
+      const lastSlash = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
+      const fileName = lastSlash >= 0 ? filePath.slice(lastSlash + 1) : filePath;
+      merged.push({ filePath, fileName: fileName || filePath });
+    }
+    return merged;
+  }, [activeSession?.messages, hasAuthoritativeDiff, diffState]);
 
   const connectedMcpCount = useMemo(
     () => mcpServers.filter((s) => s.enabled !== false && s.status === 'connected').length,

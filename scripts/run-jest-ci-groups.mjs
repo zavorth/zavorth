@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -13,6 +14,14 @@ import {
 
 const projectRoot = process.cwd();
 const jestBin = path.join(projectRoot, 'node_modules', 'jest', 'bin', 'jest.js');
+const require = createRequire(import.meta.url);
+const jestConfigPath = path.join(projectRoot, 'jest.config.js');
+// Passing --testPathIgnorePatterns replaces the config array, so carry the
+// canonical ignores (Vitest-only gateway suites, retired desktop shells) into
+// every group invocation instead of silently dropping them.
+const jestConfigIgnorePatterns = fs.existsSync(jestConfigPath)
+  ? require(jestConfigPath).testPathIgnorePatterns ?? []
+  : [];
 
 const ARCHIVE_GROUPS = [];
 
@@ -32,9 +41,9 @@ export const GROUPS = [
     label: 'AI gateway and zavorthControl app contracts',
     // Desktop visual suite is owned separately; keep monorepo green without apps/zavorth-desktop WIP.
     // M12.4: tests/ai-gateway restored to this group (the test:ci:ai-gateway script maps here).
-    paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps'],
     // src/ai-gateway ships Vitest-only suites for the standalone Next.js app;
-    // they are not part of the Jest harness (see jest.config.js).
+    // jest.config.js ignores them so they never run in the Jest harness.
+    paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps', 'src/ai-gateway'],
     exclude: ['tests/apps/zavorth-desktop'],
     timeoutMs: 900_000,
   },
@@ -354,9 +363,12 @@ function runGroup(group, timeoutMs, passThroughArgs, executionOptions) {
   }
 
   const startedAt = Date.now();
-  const ignorePatterns = (group.exclude || [])
-    .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
-    .flatMap((entry) => ['--testPathIgnorePatterns', entry.replace(/\\/g, '/')]);
+  const ignorePatterns = [
+    ...jestConfigIgnorePatterns,
+    ...(group.exclude || [])
+      .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
+      .map((entry) => entry.replace(/\\/g, '/')),
+  ].flatMap((entry) => ['--testPathIgnorePatterns', entry]);
   const memoryRecycledGroupIds = new Set(['platform', 'domain-services']);
   const isHeavy = HEAVY_GROUP_IDS.has(group.id);
   const concurrencyArgs = isHeavy

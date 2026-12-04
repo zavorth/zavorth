@@ -74,7 +74,7 @@ const mockGatewayClient = {
       return null;
     }),
     update: jest.fn(),
-    delete: jest.fn<Promise<boolean>, [string]>(async () => true),
+    delete: jest.fn<Promise<{ ok: boolean; agentId: string }>, [string]>(async (agentId) => ({ ok: true, agentId })),
   },
   rooms: {
     list: jest.fn(),

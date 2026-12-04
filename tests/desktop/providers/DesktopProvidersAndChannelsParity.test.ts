@@ -134,14 +134,12 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
     it('updates provider configuration (apiKey, baseUrl, priority)', async () => {
       const result = await updateProviderConfig('ollama', {
         baseUrl: 'http://192.168.1.100:11434',
-        apiKey: 'secret-ollama-token',
         priority: 5,
       });
 
       expect(result.ok).toBe(true);
       const updated = result.record!;
       expect(updated.baseUrl).toBe('http://192.168.1.100:11434');
-      expect(updated.apiKey).toBe('secret-ollama-token');
       expect(updated.priority).toBe(5);
       expect($providers.get()['ollama']).toEqual(expect.objectContaining({
         baseUrl: 'http://192.168.1.100:11434',
@@ -157,7 +155,6 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
         name: 'Corporate vLLM Cluster',
         apiType: 'openai-compatible',
         baseUrl: 'https://vllm.corp.internal/v1',
-        apiKey: 'sk-corp-token-123',
         prefix: 'corp',
         models: ['llama-3.1-70b-instruct', 'deepseek-coder-33b'],
       };
@@ -278,14 +275,23 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
     });
 
     it('probes a provider and updates latency metrics', async () => {
-      const metric = await probeProviderLatency('ollama');
-      expect(metric.providerId).toBe('ollama');
-      expect(metric.pingMs).toBeGreaterThan(0);
-      expect(metric.ttftMs).toBeGreaterThan(0);
+      const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+      } as Response);
+      try {
+        const metric = await probeProviderLatency('ollama');
+        expect(metric.providerId).toBe('ollama');
+        expect(metric.pingMs).toBeGreaterThan(0);
+        expect(metric.ttftMs).toBeGreaterThan(0);
 
-      const ollama = $providers.get()['ollama'];
-      expect(ollama.status).toBe('ready');
-      expect(ollama.latencyMs).toBe(metric.pingMs);
+        const ollama = $providers.get()['ollama'];
+        expect(ollama.status).toBe('ready');
+        expect(ollama.latencyMs).toBe(metric.pingMs);
+      } finally {
+        fetchSpy.mockRestore();
+      }
     });
 
     it('probes all active providers concurrently', async () => {

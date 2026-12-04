@@ -928,7 +928,9 @@ export class WebAppRouteDepsFactoryService {
       || 'data/runtime/gateway-conversations.sqlite';
     const store = new SqliteGatewayConversationStore(dbPath);
     const conversationService = new GatewayConversationService({ store });
-    const realtimeService = new GatewayConversationRealtimeService(conversationService);
+    const realtimeService = new GatewayConversationRealtimeService(conversationService, {
+      persistence: store,
+    });
     const threadService = new GatewayThreadPinFollowService(conversationService, realtimeService);
     const conversationApprovalService = new GatewayConversationApprovalService(
       conversationService,

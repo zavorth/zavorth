@@ -319,3 +319,19 @@ describe('Desktop PrismUI - Native Block Tree Parity', () => {
     expect(unsupportedSurface.type.name).toBe('UnsupportedWidgetState');
   });
 });
+
+describe('Desktop PrismUI - Native Template Routing', () => {
+  // Templates outside the native set require model-authored widgetCode and are
+  // rendered by the sandboxed iframe host instead of a compiled template.
+  const routingCases: Array<[string, boolean]> = [
+    ['streaming-chart', true],
+    ['interactive-choice', true],
+    ['3d-model', false],
+    ['canvas-studio', false],
+    ['media-embed', false],
+    ['custom', false],
+  ];
+  it.each(routingCases)('routes %s to a native renderer: %s', (template, expected) => {
+    expect(isNativePrismTemplate(template)).toBe(expected);
+  });
+});

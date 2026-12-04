@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {
   DistributionHardeningService,
   type DistributionHardeningServiceOptions,
@@ -7,6 +8,10 @@ import {
   DISTRIBUTION_HARDENING_MANIFEST_ITEMS,
   DISTRIBUTION_HARDENING_REQUIRED_CORE_SCRIPTS,
 } from '../../../src/contracts/release/DistributionHardeningContract';
+
+const PROJECT_ROOT = path.resolve('zavorth-distribution-fixture');
+const ARTIFACT_DIR = path.join(PROJECT_ROOT, '.qa', 'distribution-hardening');
+const INSTALL_ROOT = path.join(ARTIFACT_DIR, 'fixture-install');
 
 describe('DistributionHardeningService', () => {
   it('builds an ok Credential vault5 snapshot from distribution artifacts', () => {
@@ -150,8 +155,8 @@ function serviceFromFixture(
     }
   }
   return new DistributionHardeningService({
-    projectRoot: 'C:\\repo\\Zavorth',
-    artifactDir: 'C:\\repo\\Zavorth\\.qa\\distribution-hardening',
+    projectRoot: PROJECT_ROOT,
+    artifactDir: ARTIFACT_DIR,
     files,
     existsSync: () => false,
     readFileSync: () => '',
@@ -233,7 +238,7 @@ function installerPreviewArtifact() {
     ok: true,
     mutatesHost: false,
     requiresConfirmation: true,
-    targetRoot: 'C:\\repo\\Zavorth\\.qa\\distribution-hardening\\fixture-install',
+    targetRoot: INSTALL_ROOT,
     steps: [
       { id: 'target-plan' },
       { id: 'manifest-plan' },
@@ -256,7 +261,7 @@ function smokeArtifact() {
     version: 'v1.0.0',
     generatedAt: '2026-04-25T00:00:00.000Z',
     ok: true,
-    targetRoot: 'C:\\repo\\Zavorth\\.qa\\distribution-hardening\\fixture-install',
+    targetRoot: INSTALL_ROOT,
     userDataPreserved: true,
     steps: [
       { id: 'install-preview', status: 'pass', mutatesHost: false },

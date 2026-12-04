@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SessionPersistenceService } from '../../src/shared/infrastructure/storage/SessionPersistenceService.js';
+import { bindSessionForkRuntime } from '../../src/shared/infrastructure/storage/SessionForkRuntime.js';
+import { SessionEventJournal } from '../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import { SessionJournalProjection } from '../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
+import { SessionForkService } from '../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
 import { SessionPickerModal } from '../../src/presentation/cli/presentation/SessionPickerModal.js';
 import { stripCliAnsi } from '../../src/presentation/cli/ZavorthCliVisualTheme.js';
 import { SessionEventJournal } from '../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
@@ -68,15 +72,25 @@ describe('SessionPersistenceService & SessionPickerModal', () => {
   });
 
   it('should fork a session into a child branch', () => {
-    const parent = SessionPersistenceService.createSession({
-      title: 'Main Pipeline Architecture',
-      cost: 1.5,
-    });
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-session-fork-'));
+    const journal = new SessionEventJournal({ dbPath: path.join(tempDir, 'events.db') });
+    bindSessionForkRuntime(new SessionForkService(journal, new SessionJournalProjection(journal)));
 
-    const forked = SessionPersistenceService.forkSession(parent.id, 'Alternative Refactor Branch');
-    expect(forked).not.toBeNull();
-    expect(forked?.parentId).toBe(parent.id);
-    expect(forked?.title).toBe('Alternative Refactor Branch');
+    try {
+      const parent = SessionPersistenceService.createSession({
+        title: 'Main Pipeline Architecture',
+        cost: 1.5,
+      });
+
+      const forked = SessionPersistenceService.forkSession(parent.id, 'Alternative Refactor Branch');
+      expect(forked).not.toBeNull();
+      expect(forked?.parentId).toBe(parent.id);
+      expect(forked?.title).toBe('Alternative Refactor Branch');
+    } finally {
+      bindSessionForkRuntime(null);
+      journal.close();
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 
   it('should manage session todos', () => {

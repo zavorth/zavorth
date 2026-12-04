@@ -21,6 +21,7 @@ export interface ConnectorItem {
 export interface ConnectorsPopoverProps {
   readonly onClose: () => void;
   readonly onOpenSettings?: () => void;
+  readonly initialFilter?: string;
 }
 
 function toConnectorItem(server: McpServerSummary): ConnectorItem {
@@ -48,11 +49,19 @@ function toConnectorItem(server: McpServerSummary): ConnectorItem {
   };
 }
 
-export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, onOpenSettings }) => {
+export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({
+  onClose,
+  onOpenSettings,
+  initialFilter = '',
+}) => {
   const t = useTranslator();
   const [connectors, setConnectors] = useState<readonly ConnectorItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const normalizedFilter = initialFilter.trim().toLowerCase();
+  const visibleConnectors = normalizedFilter
+    ? connectors.filter((c) => c.name.toLowerCase().includes(normalizedFilter))
+    : connectors;
 
   useEffect(() => {
     let active = true;
@@ -152,10 +161,10 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
         {loading && (
           <div className="px-2.5 py-2 text-[11px] text-zv-muted">{t('status.loading')}</div>
         )}
-        {!loading && connectors.length === 0 && (
+        {!loading && visibleConnectors.length === 0 && (
           <div className="px-2.5 py-2 text-[11px] text-zv-muted">{t('common.empty')}</div>
         )}
-        {connectors.map((c) => {
+        {visibleConnectors.map((c) => {
           const status = getStatusPresentation(c);
 
           return (

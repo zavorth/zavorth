@@ -19,8 +19,8 @@ describe('ZavorthHostLiveCertificationService', () => {
           readiness: 'ready',
           implementationState: 'full',
           configured: false,
-          transport: 'local',
-          provider: 'local-provider',
+          transport: 'native',
+          provider: 'twilio',
           lastHealth: 'unknown',
           policyAllowedCount: 0,
         }),
@@ -80,7 +80,7 @@ describe('ZavorthHostLiveCertificationService', () => {
     }));
   });
 
-  it('marks stubs and partials explicitly without masking them as live', () => {
+  it('marks local and partial routes explicitly without masking them as live', () => {
     const service = buildService({
       meshEntries: [
         channel({

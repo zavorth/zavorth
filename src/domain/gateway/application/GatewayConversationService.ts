@@ -92,6 +92,27 @@ export interface ConversationSendReceipt<Result = unknown> {
   readonly result: Result;
 }
 
+export function requireChannelVisibility(value: unknown): ChannelVisibility {
+  if (value !== 'public' && value !== 'private' && value !== 'role_restricted' && value !== 'user_only') {
+    throw new GatewayConversationError('invalid_params', `Unsupported channel visibility: ${String(value)}.`);
+  }
+  return value;
+}
+
+export function requireConversationMemberType(value: unknown): ConversationMemberType {
+  if (value !== 'person' && value !== 'agent') {
+    throw new GatewayConversationError('invalid_params', `Unsupported conversation member type: ${String(value)}.`);
+  }
+  return value;
+}
+
+export function requireConversationMemberRole(value: unknown): ConversationMemberRole {
+  if (value !== 'owner' && value !== 'admin' && value !== 'member') {
+    throw new GatewayConversationError('invalid_params', `Unsupported conversation member role: ${String(value)}.`);
+  }
+  return value;
+}
+
 export function buildDmKey(participants: readonly DmParticipant[]): string {
   const tokens = new Set<string>();
   for (const participant of participants) {
@@ -99,7 +120,7 @@ export function buildDmKey(participants: readonly DmParticipant[]): string {
     if (!id) {
       throw new GatewayConversationError('invalid_params', 'DM participant id must not be empty.');
     }
-    const prefix = participant.type === 'agent' ? 'a' : 'u';
+    const prefix = requireConversationMemberType(participant.type) === 'agent' ? 'a' : 'u';
     tokens.add(`${prefix}:${id}`);
   }
   if (tokens.size < 2) {
@@ -142,15 +163,22 @@ export class GatewayConversationService {
     if (!name) {
       throw new GatewayConversationError('invalid_params', 'Channel name must not be empty.');
     }
+    const visibility = requireChannelVisibility(input.visibility);
     const now = this.#now();
     const id = (input.id?.trim() || `chan-${crypto.randomUUID()}`) as ConversationId;
     if (this.#store.getChannel(ctx.orgId, id)) {
       throw new GatewayConversationError('conflict', `Channel ${id} already exists.`);
     }
 
-    const audienceRoleIds = input.visibility === 'role_restricted'
+    const audienceRoleIds = visibility === 'role_restricted'
       ? [...new Set((input.audienceRoleIds ?? []).map((r) => r.trim()).filter(Boolean))]
       : [];
+    if (visibility === 'role_restricted' && audienceRoleIds.length === 0) {
+      throw new GatewayConversationError(
+        'invalid_params',
+        'A role-restricted channel requires at least one audience role.',
+      );
+    }
 
     const members: ConversationMember[] = [{
       conversationId: id,
@@ -166,22 +194,30 @@ export class GatewayConversationService {
     for (const member of input.members ?? []) {
       const mId = member.memberId.trim();
       if (!mId) continue;
-      if (input.visibility === 'user_only' && (member.memberType !== 'person' || mId !== ctx.userId)) {
+      const memberType = requireConversationMemberType(member.memberType);
+      const role = member.role === undefined ? 'member' : requireConversationMemberRole(member.role);
+      if (memberType !== 'agent' && member.autoReply !== undefined) {
+        throw new GatewayConversationError(
+          'invalid_params',
+          'autoReply is only valid for agent members.',
+        );
+      }
+      if (visibility === 'user_only' && (memberType !== 'person' || mId !== ctx.userId)) {
         throw new GatewayConversationError(
           'invalid_params',
           'A user_only conversation cannot include other members.',
         );
       }
-      const mKey = `${member.memberType}:${mId}`;
+      const mKey = `${memberType}:${mId}`;
       if (seen.has(mKey)) continue;
       seen.add(mKey);
       members.push({
         conversationId: id,
         orgId: ctx.orgId,
-        memberType: member.memberType,
+        memberType,
         memberId: mId,
-        role: member.role ?? 'member',
-        ...(member.memberType === 'agent' ? { autoReply: member.autoReply ?? true } : {}),
+        role,
+        ...(memberType === 'agent' ? { autoReply: member.autoReply ?? true } : {}),
         joinedAt: now,
         leftAt: null,
       });
@@ -193,7 +229,7 @@ export class GatewayConversationService {
       backend: 'gateway',
       kind: 'channel',
       name,
-      visibility: input.visibility,
+      visibility,
       audienceRoleIds,
       memberSessionIds: members
         .filter((m) => m.memberType === 'agent')
@@ -210,14 +246,18 @@ export class GatewayConversationService {
     }
     this.#recordAudit(ctx.orgId, id, ctx.userId, 'conversation.created', {
       kind: 'channel',
-      visibility: input.visibility,
+      visibility,
       name,
     });
     return channel;
   }
 
   createOrGetDm(ctx: ConversationAuthContext, input: CreateDmInput): Channel {
-    const includesActor = input.participants.some(
+    const participants = input.participants.map((participant) => ({
+      type: requireConversationMemberType(participant.type),
+      id: participant.id,
+    }));
+    const includesActor = participants.some(
       (p) => p.type === 'person' && p.id.trim() === ctx.userId,
     );
     if (!includesActor) {
@@ -227,7 +267,7 @@ export class GatewayConversationService {
       );
     }
 
-    const dmKey = buildDmKey(input.participants);
+    const dmKey = buildDmKey(participants);
     const existing = this.#store.getChannelByDmKey(ctx.orgId, dmKey);
     if (existing) return existing;
 
@@ -235,7 +275,7 @@ export class GatewayConversationService {
     const id = (input.id?.trim() || `dm-${crypto.randomUUID()}`) as ConversationId;
     const members: ConversationMember[] = [];
     const seen = new Set<string>();
-    for (const participant of input.participants) {
+    for (const participant of participants) {
       const mId = participant.id.trim();
       const mKey = `${participant.type}:${mId}`;
       if (seen.has(mKey)) continue;
@@ -365,21 +405,29 @@ export class GatewayConversationService {
       throw new GatewayConversationError('invalid_params', 'memberId must not be empty.');
     }
 
+    const memberType = requireConversationMemberType(input.memberType);
+    const role = input.role === undefined ? 'member' : requireConversationMemberRole(input.role);
+    if (memberType !== 'agent' && input.autoReply !== undefined) {
+      throw new GatewayConversationError(
+        'invalid_params',
+        'autoReply is only valid for agent members.',
+      );
+    }
     const now = this.#now();
     const member: ConversationMember = {
       conversationId,
       orgId: ctx.orgId,
-      memberType: input.memberType,
+      memberType,
       memberId,
-      role: input.role ?? 'member',
-      ...(input.memberType === 'agent' ? { autoReply: input.autoReply ?? true } : {}),
+      role,
+      ...(memberType === 'agent' ? { autoReply: input.autoReply ?? true } : {}),
       joinedAt: now,
       leftAt: null,
     };
     this.#store.saveMember(member);
     this.#syncChannelAgentSessions(channel, now);
     this.#recordAudit(ctx.orgId, conversationId, ctx.userId, 'conversation.member_added', {
-      memberType: input.memberType,
+      memberType,
       memberId,
       role: member.role,
       ...(member.autoReply !== undefined ? { autoReply: member.autoReply } : {}),

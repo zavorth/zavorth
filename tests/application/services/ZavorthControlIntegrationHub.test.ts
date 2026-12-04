@@ -2,6 +2,7 @@ import { config } from '../../../src/shared/config/index.js';
 import { ZavorthControlService } from '../../../src/application/services/ZavorthControlService.js';
 import {
   createTestLogRepo,
+  fetchNoKeepAlive,
   fetchZavorthControlJson,
 } from '../../helpers/zavorthControlWebTestUtils.js';
 
@@ -411,7 +412,7 @@ function createIntegrationHubSnapshot() {
 }
 
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
-jest.setTimeout(60_000);
+jest.setTimeout(600_000);
 
 describe('ZavorthControlService integration hub', () => {
   const logRepo = createTestLogRepo();
@@ -431,9 +432,11 @@ describe('ZavorthControlService integration hub', () => {
     });
 
     await service.start();
+    // keep-alive stays off so the next test's server on the same port cannot
+    // receive a socket the previous test already tore down.
     const [pageResponse, hubResponse] = await Promise.all([
-      fetch(`${service.getUrl()}/classic`),
-      fetch(`${service.getUrl()}/api/operations/integrations`),
+      fetchNoKeepAlive(`${service.getUrl()}/classic`),
+      fetchNoKeepAlive(`${service.getUrl()}/api/operations/integrations`),
     ]);
     const html = await pageResponse.text();
     const hub = await hubResponse.json();

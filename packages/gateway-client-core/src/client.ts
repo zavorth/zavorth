@@ -100,6 +100,28 @@ import type {
   CanvasDocumentWriteResult,
   CanvasDocumentGenerateParams,
   CanvasDocumentGenerateResult,
+  ConversationCreateParams,
+  ConversationCreateResult,
+  ConversationDmParams,
+  ConversationDmResult,
+  ConversationGetParams,
+  ConversationGetResult,
+  ConversationJoinParams,
+  ConversationJoinResult,
+  ConversationLeaveParams,
+  ConversationMemberAddParams,
+  ConversationMemberRemoveParams,
+  ConversationMemberResult,
+  ConversationMemberUpdateParams,
+  ConversationPresenceSetParams,
+  ConversationPresenceSetResult,
+  ConversationReadParams,
+  ConversationReadResult,
+  ConversationRealtimeStateResult,
+  ConversationRemovalResult,
+  ConversationThreadReadParams,
+  ConversationThreadReadResult,
+  ConversationListResult,
 } from './protocol.js';
 
 // ============================================================================
@@ -551,6 +573,58 @@ export class GatewayClientImpl implements GatewayClient {
   // ============================================================================
   // Conversation / Threads / Pins / Follows / Reconciliation Methods
   // ============================================================================
+
+  async listConversations(): Promise<ConversationListResult> {
+    return this.#transport.call('conversation.list', {});
+  }
+
+  async createConversation(params: ConversationCreateParams): Promise<ConversationCreateResult> {
+    return this.#transport.call('conversation.create', params);
+  }
+
+  async createOrGetDm(params: ConversationDmParams): Promise<ConversationDmResult> {
+    return this.#transport.call('conversation.dm', params);
+  }
+
+  async getConversation(params: ConversationGetParams): Promise<ConversationGetResult> {
+    return this.#transport.call('conversation.get', params);
+  }
+
+  async joinConversation(params: ConversationJoinParams): Promise<ConversationJoinResult> {
+    return this.#transport.call('conversation.join', params);
+  }
+
+  async leaveConversation(params: ConversationLeaveParams): Promise<ConversationRemovalResult> {
+    return this.#transport.call('conversation.leave', params);
+  }
+
+  async addConversationMember(params: ConversationMemberAddParams): Promise<ConversationMemberResult> {
+    return this.#transport.call('conversation.members.add', params);
+  }
+
+  async removeConversationMember(params: ConversationMemberRemoveParams): Promise<ConversationRemovalResult> {
+    return this.#transport.call('conversation.members.remove', params);
+  }
+
+  async updateConversationMember(params: ConversationMemberUpdateParams): Promise<ConversationMemberResult> {
+    return this.#transport.call('conversation.members.update', params);
+  }
+
+  async getConversationRealtimeState(): Promise<ConversationRealtimeStateResult> {
+    return this.#transport.call('conversation.realtime.state', {});
+  }
+
+  async markConversationRead(params: ConversationReadParams): Promise<ConversationReadResult> {
+    return this.#transport.call('conversation.read', params);
+  }
+
+  async markConversationThreadRead(params: ConversationThreadReadParams): Promise<ConversationThreadReadResult> {
+    return this.#transport.call('conversation.thread.read', params);
+  }
+
+  async setConversationPresence(params: ConversationPresenceSetParams): Promise<ConversationPresenceSetResult> {
+    return this.#transport.call('conversation.presence.set', params);
+  }
 
   async reconcileConversationSubmission(params: {
     readonly clientId: string;

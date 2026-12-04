@@ -21,6 +21,10 @@ describe('ZavorthControl channel mesh', () => {
   const originalZavorthControlRuntimeStateFile = config.zavorthControlRuntimeStateFile;
   const tempDirs: string[] = [];
 
+  beforeEach(() => {
+    config.zavorthWebAuthToken = 'web-secret';
+  });
+
   afterEach(() => {
     config.zavorthWebAuthToken = originalWebAuthToken;
     config.zavorthControlRuntimeStateFile = originalZavorthControlRuntimeStateFile;

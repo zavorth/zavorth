@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { ZavorthCapabilityCertificationPackService } from '../services/ZavorthCapabilityCertificationPackService.js';
 
 type AnyAsPartial = {
@@ -55,25 +56,28 @@ describe('ZavorthCapabilityCertificationPackService', () => {
   });
 
   it('blocks configured identity reference leaks', async () => {
+    const fixtureRoot = path.resolve('zavorth-capability-certification-fixture');
+    const fixturePath = (...parts: string[]) => normalize(path.join(fixtureRoot, ...parts));
     const files = new Map<string, string | null>([
-      ['C:/fixture/src/clean.ts', 'const model = "zavorth-default-model";'],
-      ['C:/fixture/src/leak.ts', `const ref = "${['legacy', 'agent', 'reference'].join('-')}";`],
-      ['C:/fixture/scripts', null],
-      ['C:/fixture/tests', null],
-      ['C:/fixture/package.json', '{}'],
+      [fixturePath('src', 'clean.ts'), 'const model = "zavorth-default-model";'],
+      [fixturePath('src', 'leak.ts'), `const ref = "${['legacy', 'agent', 'reference'].join('-')}";`],
+      [fixturePath('scripts'), null],
+      [fixturePath('tests'), null],
+      [fixturePath('package.json'), '{}'],
     ]);
     const dirs = new Map<string, string[]>([
-      ['C:/fixture/src', ['clean.ts', 'leak.ts']],
-      ['C:/fixture/scripts', []],
-      ['C:/fixture/tests', []],
+      [fixturePath('src'), ['clean.ts', 'leak.ts']],
+      [fixturePath('scripts'), []],
+      [fixturePath('tests'), []],
     ]);
     const service = new ZavorthCapabilityCertificationPackService({
-      projectRoot: 'C:/fixture',
+      projectRoot: fixtureRoot,
       now: () => new Date('2026-05-18T12:00:00.000Z'),
       maturity: asPartial({
         buildSnapshot: () => ({
           status: 'needs-attention',
-          distinctions: { identityScanClean: true },
+          summary: { dataLifecycleReleaseReady: true },
+          distinctions: { identityScanClean: true, hostLiveCertificationHonest: true },
         }),
       }),
       existsSync: asPartial(((target: string) => files.has(normalize(target)) || dirs.has(normalize(target)))),

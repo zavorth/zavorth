@@ -270,8 +270,8 @@ export async function readArtifacts(
   const sessionId = support.normalizeValue(input.sessionId);
   const chatId = support.normalizeValue(input.chatId);
 
-  // Artifacts belong to a conversation scope. An unscoped request has nothing
-  // to project, so it stays empty instead of querying every session's memory.
+  // Artifacts are session-scoped records: an unscoped request must not force
+  // the gateway to build a global hydrated snapshot just to return nothing.
   if (!sessionId && !chatId) {
     return { data: [] };
   }

@@ -519,6 +519,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
   const [slashIndex, setSlashIndex] = useState(0);
   const [slashDismissed, setSlashDismissed] = useState(false);
+  const [connectorsFilter, setConnectorsFilter] = useState('');
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [isPermissionOpen, setIsPermissionOpen] = useState(false);
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
@@ -904,6 +905,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     const trimmed = prompt.trim();
+    if (trimmed.startsWith('/')) {
+      const firstSpace = trimmed.indexOf(' ');
+      const cmdId = (firstSpace === -1 ? trimmed : trimmed.slice(0, firstSpace)).toLowerCase();
+      const rawArgs = firstSpace === -1 ? '' : trimmed.slice(firstSpace + 1).trim();
+      if (slashCandidates.some((c) => c.id === cmdId)) {
+        executeInlineSlashCommand(cmdId, rawArgs);
+        return;
+      }
+    }
     const activeQuotes = $composerQuotes.get();
     if (!trimmed && !pickedElement && attachments.length === 0 && activeQuotes.length === 0) return;
 
@@ -958,6 +968,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const handleEnqueue = useCallback(() => {
     const trimmed = prompt.trim();
+    if (trimmed.startsWith('/')) {
+      const firstSpace = trimmed.indexOf(' ');
+      const cmdId = (firstSpace === -1 ? trimmed : trimmed.slice(0, firstSpace)).toLowerCase();
+      const rawArgs = firstSpace === -1 ? '' : trimmed.slice(firstSpace + 1).trim();
+      if (slashCandidates.some((c) => c.id === cmdId)) {
+        executeInlineSlashCommand(cmdId, rawArgs);
+        return;
+      }
+    }
     const activeQuotes = $composerQuotes.get();
     if (!trimmed && !pickedElement && attachments.length === 0 && activeQuotes.length === 0) return;
 
@@ -1092,30 +1111,40 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
   }, [prompt]);
 
-  const handleExportMarkdown = useCallback(() => {
-    const session = getActiveSession();
-    const title = session?.title ?? t('chat.thread.fallbackTitle');
-    const gatewayMessages =
-      chatSessionIdStore.get() === activeSessionId ? chatMessagesStore.get() : [];
-    const sourceMessages = gatewayMessages.length > 0 ? gatewayMessages : (session?.messages ?? []);
-    const exportable: readonly ExportableMessage[] = sourceMessages.map((m) => {
-      const wm = m as WorkspaceMessage;
-      return {
-        id: m.id,
-        role: m.role,
-        content: m.content,
-        timestamp: m.timestamp,
-        model: wm.tokenomics?.modelName,
-        thinkingText: wm.thoughts,
-      };
-    });
-    const markdown = formatSessionAsMarkdown(title, exportable);
-    triggerFileDownload(`${slugifyFilename(title)}.md`, markdown, 'text/markdown;charset=utf-8');
-    toast.success(t('toast.success.sessionExported'));
-  }, [activeSessionId, t, toast]);
+  const handleExportSession = useCallback(
+    (formatArg?: string) => {
+      const session = getActiveSession();
+      const title = session?.title ?? t('chat.thread.fallbackTitle');
+      const gatewayMessages =
+        chatSessionIdStore.get() === activeSessionId ? chatMessagesStore.get() : [];
+      const sourceMessages = gatewayMessages.length > 0 ? gatewayMessages : (session?.messages ?? []);
+      const exportable: readonly ExportableMessage[] = sourceMessages.map((m) => {
+        const wm = m as WorkspaceMessage;
+        return {
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          timestamp: m.timestamp,
+          model: wm.tokenomics?.modelName,
+          thinkingText: wm.thoughts,
+        };
+      });
+      const format = (formatArg ?? '').trim().toLowerCase();
+      if (format === 'json') {
+        const payload = JSON.stringify({ sessionId: activeSessionId, title, messages: exportable }, null, 2);
+        triggerFileDownload(`${slugifyFilename(title)}.json`, payload, 'application/json;charset=utf-8');
+      } else {
+        const markdown = formatSessionAsMarkdown(title, exportable);
+        triggerFileDownload(`${slugifyFilename(title)}.md`, markdown, 'text/markdown;charset=utf-8');
+      }
+      toast.success(t('toast.success.sessionExported'));
+    },
+    [activeSessionId, t, toast],
+  );
 
   const executeInlineSlashCommand = useCallback(
-    (cmdId: string) => {
+    (cmdId: string, rawArgs = '') => {
+      const args = rawArgs.trim();
       setPrompt('');
       setSlashDismissed(false);
       if (cmdId === '/split') {
@@ -1123,17 +1152,23 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       } else if (cmdId === '/usage') {
         openSettings('usage');
       } else if (cmdId === '/connectors') {
+        setConnectorsFilter(args);
         setIsConnectorsOpen(true);
       } else if (cmdId === '/export') {
-        handleExportMarkdown();
+        handleExportSession(args);
       } else if (cmdId === '/rewind') {
         if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker'));
+          const parsedTurn = args ? Number.parseInt(args, 10) : Number.NaN;
+          const detail =
+            Number.isFinite(parsedTurn) && parsedTurn > 0
+              ? { messageIndex: parsedTurn - 1 }
+              : undefined;
+          window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker', { detail }));
         }
       }
       requestAnimationFrame(() => textareaRef.current?.focus());
     },
-    [activeSessionId, handleExportMarkdown],
+    [activeSessionId, handleExportSession],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -2059,7 +2094,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         if (cmd === 'file') fileInputRef.current?.click();
                         else if (cmd === '/permission') setIsPermissionOpen(true);
                         else if (cmd === '/model') setIsModelOpen(true);
-                        else if (cmd === '/export') handleExportMarkdown();
+                        else if (cmd === '/export') handleExportSession();
                         else if (cmd === '/preview-select') onTriggerPick?.();
                         else if (cmd === '/connectors') setIsConnectorsOpen(true);
                         else if (cmd === '/split') {
@@ -2288,7 +2323,13 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
                 {isConnectorsOpen && (
                   <div ref={connectorsRef} className="absolute bottom-full left-0 mb-2 z-50">
-                    <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
+                    <ConnectorsPopover
+                      initialFilter={connectorsFilter}
+                      onClose={() => {
+                        setIsConnectorsOpen(false);
+                        setConnectorsFilter('');
+                      }}
+                    />
                   </div>
                 )}
               </div>

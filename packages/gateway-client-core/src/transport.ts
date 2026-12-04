@@ -19,6 +19,30 @@ import type {
   DirectConversationTarget,
   ChannelConversationTarget,
   ConversationTarget,
+  ConversationCreateMember,
+  ConversationCreateParams,
+  ConversationCreateResult,
+  ConversationDmParams,
+  ConversationDmParticipant,
+  ConversationDmResult,
+  ConversationGetParams,
+  ConversationGetResult,
+  ConversationJoinParams,
+  ConversationJoinResult,
+  ConversationLeaveParams,
+  ConversationMemberAddParams,
+  ConversationMemberRemoveParams,
+  ConversationMemberResult,
+  ConversationMemberUpdateParams,
+  ConversationPresenceSetParams,
+  ConversationPresenceSetResult,
+  ConversationReadParams,
+  ConversationReadResult,
+  ConversationRealtimeStateResult,
+  ConversationRemovalResult,
+  ConversationThreadReadParams,
+  ConversationThreadReadResult,
+  ConversationListResult,
   ConversationSelectParams,
   ConversationSelectResult,
   ConversationElementContext,
@@ -213,6 +237,30 @@ export type {
   DirectConversationTarget,
   ChannelConversationTarget,
   ConversationTarget,
+  ConversationCreateMember,
+  ConversationCreateParams,
+  ConversationCreateResult,
+  ConversationDmParams,
+  ConversationDmParticipant,
+  ConversationDmResult,
+  ConversationGetParams,
+  ConversationGetResult,
+  ConversationJoinParams,
+  ConversationJoinResult,
+  ConversationLeaveParams,
+  ConversationMemberAddParams,
+  ConversationMemberRemoveParams,
+  ConversationMemberResult,
+  ConversationMemberUpdateParams,
+  ConversationPresenceSetParams,
+  ConversationPresenceSetResult,
+  ConversationReadParams,
+  ConversationReadResult,
+  ConversationRealtimeStateResult,
+  ConversationRemovalResult,
+  ConversationThreadReadParams,
+  ConversationThreadReadResult,
+  ConversationListResult,
   ConversationSelectParams,
   ConversationSelectResult,
   ConversationElementContext,
@@ -567,6 +615,19 @@ export interface GatewayClient {
   interruptSession(params: RuntimeSessionInterruptParams): Promise<void>;
 
   // Conversation / Threads / Pins / Follows / Reconciliation methods
+  listConversations(): Promise<ConversationListResult>;
+  createConversation(params: ConversationCreateParams): Promise<ConversationCreateResult>;
+  createOrGetDm(params: ConversationDmParams): Promise<ConversationDmResult>;
+  getConversation(params: ConversationGetParams): Promise<ConversationGetResult>;
+  joinConversation(params: ConversationJoinParams): Promise<ConversationJoinResult>;
+  leaveConversation(params: ConversationLeaveParams): Promise<ConversationRemovalResult>;
+  addConversationMember(params: ConversationMemberAddParams): Promise<ConversationMemberResult>;
+  removeConversationMember(params: ConversationMemberRemoveParams): Promise<ConversationRemovalResult>;
+  updateConversationMember(params: ConversationMemberUpdateParams): Promise<ConversationMemberResult>;
+  getConversationRealtimeState(): Promise<ConversationRealtimeStateResult>;
+  markConversationRead(params: ConversationReadParams): Promise<ConversationReadResult>;
+  markConversationThreadRead(params: ConversationThreadReadParams): Promise<ConversationThreadReadResult>;
+  setConversationPresence(params: ConversationPresenceSetParams): Promise<ConversationPresenceSetResult>;
   reconcileConversationSubmission(params: { readonly clientId: string }): Promise<import('./protocol.js').HostSubmissionReconciliationResult>;
   listThreadMessages(params: { readonly conversationId: string; readonly rootMessageId: string }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
   replyInThread(params: { readonly conversationId: string; readonly rootMessageId: string; readonly body: string }): Promise<{ readonly message: Record<string, unknown> }>;

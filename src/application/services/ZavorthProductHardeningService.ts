@@ -168,8 +168,8 @@ export class ZavorthProductHardeningService {
     const setupScript = this.exists('scripts/setup-v3.ts')
       && this.exists('src/presentation/cli/setup-studio/ZavorthSetupStudioCommand.ts')
       && this.exists('src/presentation/cli/ZavorthSetupStudioService.ts');
-    const setupStudio = this.hasMarker('src/presentation/cli//ZavorthSetupStudioService.ts', 'skillsGovernanceMode')
-      && this.hasMarker('src/presentation/cli//ZavorthProviderChannelWizardService.ts', 'wakeDetector');
+    const setupStudio = this.hasMarker('src/presentation/cli/ZavorthSetupStudioService.ts', 'skillsGovernanceMode')
+      && this.hasMarker('src/presentation/cli/ZavorthProviderChannelWizardService.ts', 'wakeDetector');
     const homeCommands = this.exists('src/application/services/ZavorthHomePathService.ts')
       && this.exists('src/presentation/cli/home/ZavorthCliHomeCommand.ts')
       && this.hasMarker('src/application/services/ZavorthHomePathService.ts', 'migratePreviewCommand');

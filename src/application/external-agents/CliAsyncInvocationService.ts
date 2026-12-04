@@ -227,15 +227,18 @@ export class CliAsyncInvocationService {
 
     // Feed standard input if provided
     if (options.inputText && child.stdin) {
-      // The child may exit before consuming stdin (short-lived CLIs, `echo` in
-      // probes). EPIPE is delivered as a stream 'error' event, not a throw, so
-      // it needs a listener or it would become an unhandled exception.
-      child.stdin.on('error', (stdinErr: unknown) => {
-        logger.warn('[CliAsyncInvocationService] Error writing to child stdin', stdinErr);
-      });
+      const stdin = child.stdin;
+      // A short-lived child may close stdin before the prompt is flushed; EPIPE
+      // is expected noise, not an invocation failure, and must not surface as
+      // an unhandled stream error.
+      if (typeof stdin.on === 'function') {
+        stdin.on('error', (stdinErr: unknown) => {
+          logger.warn('[CliAsyncInvocationService] Child stdin closed before the prompt was written', stdinErr);
+        });
+      }
       try {
-        child.stdin.write(options.inputText);
-        child.stdin.end();
+        stdin.write(options.inputText);
+        stdin.end();
       } catch (stdinErr: unknown) {
         logger.warn('[CliAsyncInvocationService] Error writing to child stdin', stdinErr);
       }

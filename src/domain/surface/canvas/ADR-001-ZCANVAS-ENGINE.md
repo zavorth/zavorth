@@ -48,8 +48,9 @@ upstream.
 
 ### D4 — Output language contract
 
-The enriched context carries `outputLanguage` (default `'pt-BR'`, injected
-by the Studio). The adapter enforces it STRICTLY in the system message for
+The enriched context carries `outputLanguage` (default `'pt'`, the canonical
+registry tag; regional variants such as `pt-BR` resolve onto it through
+`LOCALE_ALIASES`). The adapter enforces it STRICTLY in the system message for
 every human-readable text (titles, bodies, labels, values, deltas, steps,
 ticker items).
 

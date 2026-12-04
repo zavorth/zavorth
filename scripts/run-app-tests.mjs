@@ -20,12 +20,23 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 const APP_TEST_TARGETS = [
   {
+    id: 'desktop',
+    label: 'Desktop (Vitest renderer + contracts)',
+    cwd: 'apps/zavorth-desktop',
+    configFile: 'vitest.config.ts',
+    testScript: 'test',
+    runner: 'npm',
+  },
+  {
     id: 'desktop-legacy',
-    label: 'Desktop legacy (Vitest: ui + electron projects)',
+    label: 'Desktop legacy (archived; Vitest ui + electron projects)',
     cwd: 'apps/zavorth-desktop-legacy',
     configFile: 'vitest.config.ts',
     testScript: 'test',
     runner: 'npm',
+    // The codebase is preserved for reference only; its suites still target
+    // paths removed by the desktop migration, so it is opt-in via --app.
+    archived: true,
   },
   {
     id: 'cockpit',
@@ -158,7 +169,9 @@ function runTarget(target) {
 async function main() {
   const appArg = argValue('app');
   const inspected = inspectTargets(APP_TEST_TARGETS);
-  const selected = appArg ? inspected.filter((target) => target.id === appArg) : inspected;
+  const selected = appArg
+    ? inspected.filter((target) => target.id === appArg)
+    : inspected.filter((target) => !target.archived);
   const selectionError = getSelectionError(selected, appArg);
   if (selectionError && selected.length === 0) {
     console.error(selectionError);

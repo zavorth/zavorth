@@ -25,6 +25,7 @@ import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebR
 import {
   GatewayRoomRoutingError,
   GatewayRoomRoutingService,
+  type GatewayRoomContentEvaluation,
   type GatewayRoomMember,
   type GatewayRoomRoutingDecision,
   type GatewayRoomRoutingPolicy,
@@ -79,6 +80,10 @@ export type GatewayRoomSendOutcome = {
   readonly explain: string;
   /** How the decision was produced: a deterministic rule, or content-based LLM routing. */
   readonly source: 'rule' | 'content';
+  /** Which routing step produced the recipients. */
+  readonly strategy: GatewayRoomRoutingDecision['strategy'];
+  /** Model scores when the content evaluator was consulted. */
+  readonly evaluations: readonly GatewayRoomContentEvaluation[];
   readonly recipients: readonly string[];
   readonly assignments: readonly GatewayRoomAssignment[];
   /** Handoffs that occurred during this turn (depth-first chain). */
@@ -167,6 +172,8 @@ export async function handleRoomSend(input: {
     reason: finalDecision.reason,
     explain: finalDecision.explain,
     source: finalDecision.source,
+    strategy: finalDecision.strategy,
+    evaluations: finalDecision.evaluations,
     recipients: finalDecision.recipientSessionIds,
     originSessionId,
     at: new Date().toISOString(),
@@ -235,12 +242,13 @@ function recordRoomMessage(
   });
 }
 
-function resolveRouting(
+async function resolveRouting(
   group: Parameters<GatewayRoomRoutingService['resolve']>[0],
   message: string,
-): GatewayRoomRoutingDecision {
+  routing: GatewayRoomRoutingService = new GatewayRoomRoutingService(),
+): Promise<GatewayRoomRoutingDecision> {
   try {
-    return new GatewayRoomRoutingService().resolve(group, message);
+    return await routing.resolve(group, message);
   } catch (error: unknown) {
     if (error instanceof GatewayRoomRoutingError) {
       throw new GatewayRoomSendError('invalid_params', error.message);
@@ -556,12 +564,14 @@ async function resolveFinalRouting(
   message: string,
   input: {
     readonly contentRouter?: GatewayRoomContentRouter;
+    readonly routing?: GatewayRoomRoutingService;
   },
 ): Promise<GatewayRoomRoutingDecision> {
-  const decision = resolveRouting(group, message);
+  const decision = await resolveRouting(group, message, input.routing);
 
   if (
     input.contentRouter &&
+    !input.routing?.canEvaluateContent() &&
     decision.policy === 'auto' &&
     decision.source === 'rule' &&
     decision.mentionedSessionIds.length === 0
@@ -581,6 +591,7 @@ async function resolveFinalRouting(
         mentionedSessionIds: [],
         explain: resolved.explain,
         source: 'content',
+        strategy: 'content',
       };
     }
   }
@@ -652,6 +663,8 @@ function buildRoomSendOutcome(
     reason: decision.reason,
     explain: decision.explain,
     source: decision.source,
+    strategy: decision.strategy,
+    evaluations: decision.evaluations,
     recipients: decision.recipientSessionIds,
     assignments,
     handoffs,

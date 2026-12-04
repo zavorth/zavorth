@@ -70,6 +70,11 @@ const INTERMEDIATE_RESPONSE_MARKERS = [
   'response sequence',
   'spawning worker',
   'executor_recommendation:',
+  'zavorth foi derrubado e reiniciado com sucesso',
+  'resumo da operacao:',
+  'derrubada:',
+  'reinicializacao:',
+  'gateway do telegram iniciado com sucesso',
 ];
 
 /**

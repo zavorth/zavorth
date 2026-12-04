@@ -8,6 +8,15 @@ import {
   type OpenFilesResult,
 } from './IpcContracts.js';
 
+/**
+ * Dialog paths keep the separator of the host that produced them, so a
+ * Windows path can reach a POSIX runner in tests and vice versa.
+ */
+function basenameOf(filePath: string): string {
+  const isWindowsPath = /^[A-Za-z]:[\\/]/.test(filePath) || filePath.startsWith('\\\\');
+  return isWindowsPath ? path.win32.basename(filePath) : path.posix.basename(filePath);
+}
+
 function isPrivateHostname(hostname: string): boolean {
   const lower = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
   if (!lower) return false;
@@ -81,7 +90,7 @@ export function registerSystemFileBridge(
         status: 'selected',
         files: result.filePaths.map((filePath) => ({
           path: filePath,
-          name: path.basename(filePath),
+          name: basenameOf(filePath),
         })),
       };
     } catch {

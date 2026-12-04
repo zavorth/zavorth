@@ -54,7 +54,10 @@ describe('ProviderRuntimeSecretLeak Check', () => {
   });
 
   it('proves that the marker does not leak into audit, logs, or resolved objects', async () => {
-    const providerConfig = {
+    const configService = ProviderConfigService.getInstance();
+    const mockGetProviders = configService.getProviders as jest.Mock;
+    const mockGetProvider = configService.getProvider as jest.Mock;
+    const providerRecord = {
       providerId: 'p-leak-test',
       type: 'openai-compatible',
       displayName: 'Leak Test',
@@ -64,10 +67,8 @@ describe('ProviderRuntimeSecretLeak Check', () => {
       secretRef: 'internal-ref-never-leak',
       defaultModel: 'test-model',
     };
-    const mockGetProviders = ProviderConfigService.getInstance().getProviders as jest.Mock;
-    mockGetProviders.mockResolvedValue([providerConfig]);
-    const mockGetProvider = ProviderConfigService.getInstance().getProvider as jest.Mock;
-    mockGetProvider.mockResolvedValue(providerConfig);
+    mockGetProviders.mockResolvedValue([providerRecord]);
+    mockGetProvider.mockResolvedValue(providerRecord);
 
     const mockGetSecret = LocalEncryptedProviderSecretStore.getInstance().getSecret as jest.Mock;
     mockGetSecret.mockResolvedValue(LEAK_MARKER); // THIS IS THE ONLY PLACE IT CAN EXIST

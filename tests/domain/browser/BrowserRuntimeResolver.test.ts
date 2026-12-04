@@ -10,8 +10,10 @@ import {
   validateBrowserRuntimeConfig,
 } from '../../../src/domain/browser/BrowserRuntimeResolver.js';
 
+const runtimeRoot = path.resolve('zavorth-browser-runtime');
+
 function config(overrides: Partial<BrowserRuntimeConfig> = {}): BrowserRuntimeConfig {
-  return { ...createDefaultBrowserRuntimeConfig('C:/zavorth'), ...overrides };
+  return { ...createDefaultBrowserRuntimeConfig(runtimeRoot), ...overrides };
 }
 
 const managed = {
@@ -128,7 +130,7 @@ describe('parseLoopbackCdpEndpoint', () => {
 
 describe('resolveProfileDirectory', () => {
   it('sanitizes profile keys and keeps them under the root', () => {
-    const root = 'C:/zavorth/data/runtime/browser-profiles';
+    const root = path.resolve('browser-profiles-fixture');
     expect(resolveProfileDirectory(root, 'Meeting Main')).toBe(path.join(root, 'Meeting_Main'));
     expect(resolveProfileDirectory(root, '../../escape')).toBe(path.join(root, '.._.._escape'));
     expect(resolveProfileDirectory(root, 'CON')).toBe(path.join(root, '_CON'));

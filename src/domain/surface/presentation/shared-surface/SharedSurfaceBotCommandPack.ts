@@ -1,5 +1,4 @@
 import type { IMessageContext } from '@zavorth/contracts/core/IMessageBroker.js';
-import { UniversalGatewayClient } from './UniversalGatewayClient.js';
 import { SparkRegistryService } from '@zavorth/domain/ecosystem/sparks/application/services/SparkRegistryService.js';
 import { DynamicPersonaCompilerService } from '@zavorth/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
 import { PeerReviewAdvisoryService } from '@zavorth/domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
@@ -7,7 +6,8 @@ import type { PersonaTaskRunner } from '@zavorth/domain/execution/infrastructure
 import { LivingPersonaEntity } from '@zavorth/domain/execution/infrastructure/agent/roster/LivingPersonaEntity.js';
 import { PersonaDiskMemoryProvider } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
 import type { Persona } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaContract.js';
-import type { GatewayAgentSummary } from '@zavorth/domain/gateway/application/GatewayAgentDirectoryService.js';
+import type { GatewayAgentSummary, GatewayAgentCreateInput } from '@zavorth/domain/gateway/application/GatewayAgentDirectoryService.js';
+import { PersonaRegistryAgentClient, type SurfaceAgentGatewayClient } from './PersonaRegistryAgentClient.js';
 import { PersonaRegistryService } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import {
   parsePipelineCommand,
@@ -19,7 +19,7 @@ import { createLegacyAwareLocalizationService } from '@zavorth/i18n/localization
 import type { ZavorthLocalizationService } from '@zavorth/i18n/localization/ZavorthLocalizationService.js';
 
 export interface SharedSurfaceBotCommandPackDeps {
-  gatewayClient: UniversalGatewayClient;
+  gatewayClient?: SurfaceAgentGatewayClient;
   personaRegistryService?: PersonaRegistryService;
   dynamicCompilerService?: DynamicPersonaCompilerService;
   peerReviewService?: PeerReviewAdvisoryService;
@@ -32,7 +32,7 @@ export interface SharedSurfaceBotCommandPackDeps {
 }
 
 export class SharedSurfaceBotCommandPack {
-  private readonly gatewayClient: UniversalGatewayClient;
+  private readonly gatewayClient: SurfaceAgentGatewayClient;
   private readonly personaRegistry: PersonaRegistryService | null;
   private readonly compiler: DynamicPersonaCompilerService;
   private readonly peerReviewService: PeerReviewAdvisoryService;
@@ -46,7 +46,12 @@ export class SharedSurfaceBotCommandPack {
   private readonly CACHE_TTL = 30000;
 
   constructor(deps: SharedSurfaceBotCommandPackDeps) {
-    this.gatewayClient = deps.gatewayClient;
+    const gatewayClient = deps.gatewayClient
+      ?? (deps.personaRegistryService ? new PersonaRegistryAgentClient(deps.personaRegistryService) : null);
+    if (!gatewayClient) {
+      throw new Error('SharedSurfaceBotCommandPack requires a gatewayClient or a personaRegistryService.');
+    }
+    this.gatewayClient = gatewayClient;
     this.personaRegistry = deps.personaRegistryService ?? null;
     this.compiler = deps.dynamicCompilerService || new DynamicPersonaCompilerService();
     this.peerReviewService = deps.peerReviewService || new PeerReviewAdvisoryService();
@@ -213,30 +218,33 @@ export class SharedSurfaceBotCommandPack {
         userIntent: intentDescription,
       });
 
-      const agent = await this.gatewayClient.agents.create({
+      const createInput: GatewayAgentCreateInput = {
+        id: compiled.id,
         name: compiled.name,
         role: compiled.role,
         modelProfile: compiled.modelPreference,
         isolationMode: compiled.isolationMode,
         mayAddress: compiled.mayAddress,
-        allowedTools: compiled.allowedTools,
+        avatar: compiled.avatar,
         systemPrompt: compiled.systemPrompt,
-      });
+        allowedTools: compiled.allowedTools,
+      };
+      const agent = await this.gatewayClient.agents.create(createInput);
       this.invalidateAgentCache();
 
       const persona: Persona = {
         id: agent.id,
         name: agent.name,
         role: agent.role,
-        avatar: '🤖',
+        avatar: compiled.avatar || '🤖',
         systemPrompt: compiled.systemPrompt || `You are ${agent.name}. ${agent.role || ''}`.trim(),
-        modelPreference: agent.modelProfile,
+        modelPreference: agent.modelProfile ?? compiled.modelPreference ?? null,
         isolationMode: agent.isolationMode as 'direct' | 'docker',
-        posture: { caution: 0.5, directness: 0.8 },
-        allowedTools: [...(compiled.allowedTools ?? [])],
+        posture: compiled.posture ?? { caution: 0.5, directness: 0.8 },
+        allowedTools: compiled.allowedTools ? [...compiled.allowedTools] : [],
         mayAddress: agent.mayAddress,
-        passiveInspectionEnabled: false,
-        allowedDomains: [],
+        passiveInspectionEnabled: compiled.passiveInspectionEnabled ?? false,
+        allowedDomains: compiled.allowedDomains ?? [],
         createdAt: agent.createdAt,
         updatedAt: agent.updatedAt,
       };
@@ -252,6 +260,7 @@ export class SharedSurfaceBotCommandPack {
         `- **Role**: ${agent.role}`,
         `- **Isolation Mode**: \`${agent.isolationMode}\``,
         `- **Model**: ${agent.modelProfile || 'default'}`,
+        `- **Allowed Tools**: ${(agent.allowedTools ?? []).length > 0 ? (agent.allowedTools ?? []).map((tool) => `\`${tool}\``).join(', ') : 'none'}`,
         `- **May Address**: ${agent.mayAddress.length > 0 ? agent.mayAddress.map((a: string) => `\`@${a}\``).join(', ') : 'none'}`,
         '',
         `_Invoke by typing: \`@${agent.id} <your task>\` or \`/bot chat ${agent.id} <your task>\`_`,
@@ -288,6 +297,7 @@ export class SharedSurfaceBotCommandPack {
       `- **Isolation Mode**: \`${targetAgent.isolationMode}\``,
       `- **Model Profile**: ${targetAgent.modelProfile || 'default'}`,
       `- **May Address**: ${targetAgent.mayAddress.length > 0 ? targetAgent.mayAddress.map((a) => `\`@${a}\``).join(', ') : 'none'}`,
+      `- **Allowed Tools**: ${(targetAgent.allowedTools ?? []).length > 0 ? (targetAgent.allowedTools ?? []).map((tool) => `\`${tool}\``).join(', ') : 'none'}`,
       `- **Created**: ${targetAgent.createdAt}`,
       `- **Updated**: ${targetAgent.updatedAt}`,
       '',
@@ -307,7 +317,7 @@ export class SharedSurfaceBotCommandPack {
     }
 
     const deleted = await this.gatewayClient.agents.delete(rawId);
-    if (deleted) {
+    if (deleted.ok) {
       this.invalidateAgentCache();
       this.livingEntities.delete(rawId.toLowerCase());
       if (this.personaRegistry) {

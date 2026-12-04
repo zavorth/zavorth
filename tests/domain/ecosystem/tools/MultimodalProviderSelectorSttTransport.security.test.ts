@@ -68,7 +68,8 @@ describe('Gemini STT transport (secret out of the URL)', () => {
         );
       }) as typeof fetch;
 
-      const adapter = new HttpTranscriptionAdapter(geminiConfig(), { fetch: fakeFetch });
+      const config = geminiConfig();
+      const adapter = new HttpTranscriptionAdapter(config, { fetch: fakeFetch });
       const result = await adapter.transcribe({
         audio: Buffer.from('fake audio bytes'),
         contentType: 'audio/wav',

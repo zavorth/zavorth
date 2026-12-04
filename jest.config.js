@@ -87,7 +87,9 @@ module.exports = {
     '^@zavorth/config/(.*)\\.js$': '<rootDir>/src/shared/config/$1',
     '^@zavorth/config/(.*)$': '<rootDir>/src/shared/config/$1',
     // @zavorth/core is the workspace package consumed by @zavorth/ui and the
-    // desktop renderer; its exports map points at TypeScript sources.
+    // desktop renderer; its exports map points at TypeScript sources. Map it
+    // before the generic @zavorth/* -> src/* fallback, which has no core package.
+    '^@zavorth/core/(.*)\\.js$': '<rootDir>/packages/zavorth-core/src/$1',
     '^@zavorth/core$': '<rootDir>/packages/zavorth-core/src/index.ts',
     '^@zavorth/core/domain/effort$': '<rootDir>/packages/zavorth-core/src/domain/effort/index.ts',
     '^@zavorth/core/domain/approval$': '<rootDir>/packages/zavorth-core/src/domain/approval/index.ts',

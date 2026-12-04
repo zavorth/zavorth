@@ -9,7 +9,7 @@ on:
       - 'packages/plugin-sdk/**'
       - 'packages/create-zavorth-plugin/**'
       - 'packages/zavorth-example-plugins/**'
-      - 'tests/plugins/**'
+      - 'tests/domain/ecosystem/plugins/**'
       - 'scripts/plugin-os-qa.mjs'
       - '.github/workflows/plugin-os-plugins.yml'
   pull_request:
@@ -18,7 +18,7 @@ on:
       - 'packages/plugin-sdk/**'
       - 'packages/create-zavorth-plugin/**'
       - 'packages/zavorth-example-plugins/**'
-      - 'tests/plugins/**'
+      - 'tests/domain/ecosystem/plugins/**'
       - 'scripts/plugin-os-qa.mjs'
       - '.github/workflows/plugin-os-plugins.yml'
   workflow_dispatch:
@@ -39,13 +39,16 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - name: Install monorepo deps
-        run: bun install --frozen-lockfile
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
 
       - name: JSON-parse all plugin manifests
         run: |
@@ -59,6 +62,10 @@ jobs:
               const full = path.join(dir, entry.name);
               if (entry.isDirectory()) {
                 if (entry.name === 'node_modules') continue;
+                // plugins/channels holds channel-surface examples with their own
+                // descriptor contract (id + main + channel.js), not Plugin OS
+                // module manifests.
+                if (dir === 'plugins' && entry.name === 'channels') continue;
                 walk(full, out);
               } else if (entry.name === 'manifest.json') {
                 out.push(full);
@@ -108,8 +115,8 @@ jobs:
       - name: Example + first-party validation tests
         run: |
           node node_modules/jest/bin/jest.js \
-            tests/plugins/examples.validation.test.ts \
-            tests/plugins/first-party.validation.test.ts \
+            tests/domain/ecosystem/plugins/examples.validation.test.ts \
+            tests/domain/ecosystem/plugins/first-party.validation.test.ts \
             --runInBand
 
   plugin-harness:
@@ -125,23 +132,26 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
       - name: Install monorepo deps
-        run: bun install --frozen-lockfile
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
 
       - name: Plugin pack behavior tests
         run: |
           node node_modules/jest/bin/jest.js \
-            tests/plugins/examples.validation.test.ts \
-            tests/plugins/provider-pack.behavior.test.ts \
-            tests/plugins/platform-pack.behavior.test.ts \
-            tests/plugins/media-pack.behavior.test.ts \
-            tests/plugins/memory-pack.behavior.test.ts \
+            tests/domain/ecosystem/plugins/examples.validation.test.ts \
+            tests/domain/ecosystem/plugins/provider-pack.behavior.test.ts \
+            tests/domain/ecosystem/plugins/platform-pack.behavior.test.ts \
+            tests/domain/ecosystem/plugins/media-pack.behavior.test.ts \
+            tests/domain/ecosystem/plugins/memory-pack.behavior.test.ts \
             --runInBand
 
       - name: create-zavorth-plugin dry-run (all kinds sample)
@@ -169,7 +179,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
       - uses: oven-sh/setup-bun@v2

@@ -58,6 +58,17 @@ type Runtime = {
   decidePolicy?: DecideSecurityPolicy;
 };
 
+export type ZavorthNaturalIntentHint = {
+  action: ZavorthNaturalInvocationAction;
+  confidence?: number | null;
+  skillQuery?: string | null;
+  sourcePath?: string | null;
+  mode?: ZavorthSubagentRuntimeMode | null;
+  roleIds?: string[] | null;
+  approvalRequired?: boolean | null;
+  approvalReason?: string | null;
+};
+
 export type ZavorthNaturalInvocationInput = {
   text: string;
   channel?: string | null;
@@ -71,6 +82,12 @@ export type ZavorthNaturalInvocationInput = {
   dryLiveSubagents?: boolean | null;
   skillCatalog?: SkillMetadata[] | null;
   agentCatalog?: string[] | null;
+  /**
+   * Structured intent from a caller that already classified the request.
+   * Free text stays model-owned; structured fields remain deterministic and
+   * skip the LLM classifier so certification probes never need a live model.
+   */
+  intentHint?: ZavorthNaturalIntentHint | null;
 };
 
 type IntentAnalysis = {
@@ -124,6 +141,7 @@ export class ZavorthNaturalInvocationRouter {
       text: requestText,
       sourcePath: input.sourcePath,
       approvalId: input.approvalId,
+      intentHint: input.intentHint,
     });
     const autoSubagent = this.autoSubagentPolicy.decide({
       text: requestText,
@@ -453,8 +471,29 @@ async function analyzeIntent(input: {
   text: string;
   sourcePath?: string | null;
   approvalId?: string | null;
+  intentHint?: ZavorthNaturalIntentHint | null;
 }): Promise<IntentAnalysis> {
   const sourcePath = normalizeNullable(input.sourcePath);
+
+  if (input.intentHint) {
+    const hint = input.intentHint;
+    const confidence = typeof hint.confidence === 'number' && Number.isFinite(hint.confidence)
+      ? Math.min(1, Math.max(0, hint.confidence))
+      : 0.9;
+    return base({
+      action: hint.action,
+      confidence,
+      skillQuery: hint.skillQuery ?? null,
+      sourcePath: normalizeNullable(hint.sourcePath) || extractPath(input.text) || sourcePath,
+      mode: hint.mode ?? null,
+      roleIds: Array.isArray(hint.roleIds)
+        ? hint.roleIds.map((roleId) => String(roleId || '').trim()).filter(Boolean)
+        : [],
+      approvalRequired: hint.approvalRequired === true,
+      approvalReason: hint.approvalReason ?? null,
+      risky: hint.approvalRequired === true,
+    });
+  }
 
   const llmResult = await classifyWithLlm(input.text);
   if (llmResult) {

@@ -171,6 +171,32 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.listCodexArtifacts, request.method).call(client, params as OptionalParams<'listCodexArtifacts'>);
     case 'codex.artifacts.get':
       return requireMethod(client.getCodexArtifact, request.method).call(client, String((params as { artifactId?: string })?.artifactId ?? ''));
+    case 'conversation.list':
+      return client.listConversations();
+    case 'conversation.create':
+      return client.createConversation(params as Params<'createConversation'>);
+    case 'conversation.dm':
+      return client.createOrGetDm(params as Params<'createOrGetDm'>);
+    case 'conversation.get':
+      return client.getConversation(params as Params<'getConversation'>);
+    case 'conversation.join':
+      return client.joinConversation(params as Params<'joinConversation'>);
+    case 'conversation.leave':
+      return client.leaveConversation(params as Params<'leaveConversation'>);
+    case 'conversation.members.add':
+      return client.addConversationMember(params as Params<'addConversationMember'>);
+    case 'conversation.members.remove':
+      return client.removeConversationMember(params as Params<'removeConversationMember'>);
+    case 'conversation.members.update':
+      return client.updateConversationMember(params as Params<'updateConversationMember'>);
+    case 'conversation.realtime.state':
+      return client.getConversationRealtimeState();
+    case 'conversation.read':
+      return client.markConversationRead(params as Params<'markConversationRead'>);
+    case 'conversation.thread.read':
+      return client.markConversationThreadRead(params as Params<'markConversationThreadRead'>);
+    case 'conversation.presence.set':
+      return client.setConversationPresence(params as Params<'setConversationPresence'>);
     case 'conversation.reconcile':
       return requireMethod(client.reconcileConversationSubmission, request.method).call(client, params as Params<'reconcileConversationSubmission'>);
     case 'thread.list':

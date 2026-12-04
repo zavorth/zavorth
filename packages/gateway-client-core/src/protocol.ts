@@ -186,6 +186,144 @@ export interface Presence {
   readonly updatedAt: number;
 }
 
+export interface ConversationListResult {
+  readonly conversations: readonly Channel[];
+}
+
+export interface ConversationCreateMember {
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+  readonly role?: ConversationMemberRole;
+  readonly autoReply?: boolean;
+}
+
+export interface ConversationCreateParams {
+  readonly id?: string;
+  readonly name: string;
+  readonly visibility: ChannelVisibility;
+  readonly topic?: string;
+  readonly audienceRoleIds?: readonly string[];
+  readonly members?: readonly ConversationCreateMember[];
+}
+
+export interface ConversationCreateResult {
+  readonly conversation: Channel;
+}
+
+export interface ConversationDmParticipant {
+  readonly type: ConversationMemberType;
+  readonly id: string;
+}
+
+export interface ConversationDmParams {
+  readonly participants: readonly ConversationDmParticipant[];
+  readonly name?: string;
+}
+
+export interface ConversationDmResult {
+  readonly conversation: Channel;
+}
+
+export interface ConversationGetParams {
+  readonly conversationId: string;
+}
+
+export interface ConversationGetResult {
+  readonly conversation: Channel;
+  readonly members: readonly ConversationMember[];
+}
+
+export interface ConversationJoinParams {
+  readonly conversationId: string;
+}
+
+export interface ConversationJoinResult {
+  readonly member: ConversationMember;
+}
+
+export interface ConversationLeaveParams {
+  readonly conversationId: string;
+}
+
+export interface ConversationRemovalResult {
+  readonly ok: true;
+  readonly conversationId: ConversationId;
+}
+
+export interface ConversationMemberAddParams {
+  readonly conversationId: string;
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+  readonly role?: ConversationMemberRole;
+  readonly autoReply?: boolean;
+}
+
+export interface ConversationMemberRemoveParams {
+  readonly conversationId: string;
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+}
+
+export interface ConversationMemberUpdateParams {
+  readonly conversationId: string;
+  readonly memberType: 'agent';
+  readonly memberId: string;
+  readonly autoReply: boolean;
+}
+
+export interface ConversationMemberResult {
+  readonly member: ConversationMember;
+}
+
+export interface ConversationUnreadSummary {
+  readonly conversationId: ConversationId;
+  readonly unreadCount: number;
+}
+
+export interface ConversationThreadUnreadSummary {
+  readonly conversationId: ConversationId;
+  readonly threadId: MessageId;
+  readonly unreadCount: number;
+}
+
+export interface ConversationRealtimeStateResult {
+  readonly presence: readonly Presence[];
+  readonly channelReads: readonly ChannelReads[];
+  readonly threadReads: readonly ThreadReads[];
+  readonly unread: readonly ConversationUnreadSummary[];
+  readonly threadUnread: readonly ConversationThreadUnreadSummary[];
+}
+
+export interface ConversationReadParams {
+  readonly conversationId: string;
+  readonly lastReadMessageId?: string | null;
+  readonly lastReadAt?: number;
+  readonly muted?: boolean;
+}
+
+export interface ConversationReadResult {
+  readonly read: ChannelReads;
+}
+
+export interface ConversationThreadReadParams {
+  readonly conversationId: string;
+  readonly threadId: string;
+  readonly lastReadMessageId?: string | null;
+  readonly lastReadAt?: number;
+}
+
+export interface ConversationThreadReadResult {
+  readonly read: ThreadReads;
+}
+
+export interface ConversationPresenceSetParams {
+  readonly status: PresenceStatus;
+}
+
+export interface ConversationPresenceSetResult {
+  readonly presence: Presence;
+}
+
 export interface ConversationSelectParams {
   readonly conversation: ConversationTarget;
 }
@@ -205,6 +343,7 @@ export interface ConversationSendParams {
   readonly clientId: ClientId;
   readonly message: string;
   readonly elementContext?: ConversationElementContext;
+  readonly threadId?: string | null;
 }
 
 export interface ConversationSendResult {

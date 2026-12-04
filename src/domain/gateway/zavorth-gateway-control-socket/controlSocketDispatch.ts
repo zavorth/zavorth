@@ -30,7 +30,7 @@ import { resolveGatewayRoomGroupManageService } from '../application/GatewayRoom
 import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
 import { GatewayRoomGroupManageTool } from '../application/GatewayRoomGroupManageTool.js';
 import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
-import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
+import type { GatewayRoomMember, GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import path from 'node:path';
 import { envEntry } from '@zavorth/config/processEnvironment.js';
 import { handleCronManage } from './controlSocketCronManage.js';
@@ -42,9 +42,23 @@ import { GatewayRoomSendError, handleRoomSend, type GatewayRoomMember } from './
 import {
   GatewayConversationError,
   GatewayConversationService,
+  requireChannelVisibility,
+  requireConversationMemberRole,
+  requireConversationMemberType,
   type ConversationAuthContext,
 } from '../application/GatewayConversationService.js';
-import { GatewayConversationRealtimeService } from '../application/GatewayConversationRealtimeService.js';
+import {
+  GatewayConversationRealtimeService,
+  requirePresenceStatus,
+  type ChannelReadState,
+  type ThreadReadState,
+} from '../application/GatewayConversationRealtimeService.js';
+import {
+  parseOptionalBoolean,
+  parseOptionalMessageId,
+  parseOptionalTimestamp,
+  requireMessageId,
+} from './conversationRealtimeValidation.js';
 import { GatewayThreadPinFollowService } from '../application/GatewayThreadPinFollowService.js';
 import {
   ApprovalPreExecutionError,
@@ -55,7 +69,6 @@ import {
 } from '../application/GatewayConversationApprovalService.js';
 import { SqliteGatewayConversationStore } from '../infrastructure/SqliteGatewayConversationStore.js';
 import type {
-  ChannelVisibility,
   ClientId,
   ConversationId,
   ConversationMemberRole,
@@ -2259,7 +2272,10 @@ function resolveConversationService(deps: GatewayControlSocketDeps): GatewayConv
 function resolveRealtimeService(deps: GatewayControlSocketDeps): GatewayConversationRealtimeService {
   if (deps.realtimeService) return deps.realtimeService;
   if (!defaultGatewayRealtimeService) {
-    defaultGatewayRealtimeService = new GatewayConversationRealtimeService(resolveConversationService(deps));
+    const conversationService = resolveConversationService(deps);
+    defaultGatewayRealtimeService = new GatewayConversationRealtimeService(conversationService, {
+      persistence: conversationService.store,
+    });
   }
   return defaultGatewayRealtimeService;
 }
@@ -2325,6 +2341,90 @@ function resolveConversationAuthContext(deps: GatewayControlSocketDeps): Convers
   };
 }
 
+interface ConversationMemberInput {
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+  readonly role?: ConversationMemberRole;
+  readonly autoReply?: boolean;
+}
+
+function requireBoolean(value: unknown, field: string): boolean {
+  if (typeof value !== 'boolean') {
+    throw new GatewayConversationError('invalid_params', `${field} must be a boolean.`);
+  }
+  return value;
+}
+
+function parseConversationMember(value: unknown): ConversationMemberInput {
+  const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const memberId = String(record.memberId ?? '').trim();
+  if (!memberId) {
+    throw new GatewayConversationError('invalid_params', 'memberId must not be empty.');
+  }
+  const memberType = requireConversationMemberType(record.memberType);
+  const role = record.role === undefined ? undefined : requireConversationMemberRole(record.role);
+  const autoReply = record.autoReply === undefined
+    ? undefined
+    : requireBoolean(record.autoReply, 'autoReply');
+  if (memberType !== 'agent' && autoReply !== undefined) {
+    throw new GatewayConversationError('invalid_params', 'autoReply is only valid for agent members.');
+  }
+  return {
+    memberType,
+    memberId,
+    ...(role !== undefined ? { role } : {}),
+    ...(autoReply !== undefined ? { autoReply } : {}),
+  };
+}
+
+function parseConversationMembers(value: unknown): readonly ConversationMemberInput[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) {
+    throw new GatewayConversationError('invalid_params', 'members must be an array.');
+  }
+  return value.map(parseConversationMember);
+}
+
+function toChannelReads(read: ChannelReadState): {
+  readonly orgId: OrgId;
+  readonly channelId: ConversationId;
+  readonly userId: UserId;
+  readonly lastReadMessageId: MessageId | null;
+  readonly lastReadAt: number;
+  readonly muted: boolean;
+  readonly updatedAt: number;
+} {
+  return {
+    orgId: read.orgId,
+    channelId: read.conversationId,
+    userId: read.userId,
+    lastReadMessageId: read.lastReadMessageId,
+    lastReadAt: read.lastReadAt,
+    muted: read.muted,
+    updatedAt: read.updatedAt,
+  };
+}
+
+function toThreadReads(read: ThreadReadState): {
+  readonly orgId: OrgId;
+  readonly channelId: ConversationId;
+  readonly threadId: MessageId;
+  readonly userId: UserId;
+  readonly lastReadMessageId: MessageId | null;
+  readonly lastReadAt: number;
+  readonly updatedAt: number;
+} {
+  return {
+    orgId: read.orgId,
+    channelId: read.conversationId,
+    threadId: read.threadId,
+    userId: read.userId,
+    lastReadMessageId: read.lastReadMessageId,
+    lastReadAt: read.lastReadAt,
+    updatedAt: read.updatedAt,
+  };
+}
+
 async function handleConversationRpc(input: {
   method: string;
   params: Record<string, unknown>;
@@ -2343,6 +2443,41 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { conversations: service.listConversations(ctx) });
       return true;
     }
+    if (method === 'conversation.realtime.state') {
+      input.sendResponse(requestId, resolveRealtimeService(deps).getState(ctx));
+      return true;
+    }
+    if (method === 'conversation.read') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const muted = parseOptionalBoolean(params.muted, 'muted');
+      const read = resolveRealtimeService(deps).markChannelRead(ctx, {
+        conversationId: id,
+        lastReadMessageId: parseOptionalMessageId(params.lastReadMessageId, 'lastReadMessageId'),
+        lastReadAt: parseOptionalTimestamp(params.lastReadAt, Date.now(), 'lastReadAt'),
+        ...(muted !== undefined ? { muted } : {}),
+      });
+      input.sendResponse(requestId, { read: toChannelReads(read) });
+      return true;
+    }
+    if (method === 'conversation.thread.read') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const read = resolveRealtimeService(deps).markThreadRead(ctx, {
+        conversationId: id,
+        threadId: requireMessageId(params.threadId, 'threadId'),
+        lastReadMessageId: parseOptionalMessageId(params.lastReadMessageId, 'lastReadMessageId'),
+        lastReadAt: parseOptionalTimestamp(params.lastReadAt, Date.now(), 'lastReadAt'),
+      });
+      input.sendResponse(requestId, { read: toThreadReads(read) });
+      return true;
+    }
+    if (method === 'conversation.presence.set') {
+      const presence = resolveRealtimeService(deps).setPersonPresence(
+        ctx,
+        requirePresenceStatus(params.status),
+      );
+      input.sendResponse(requestId, { presence });
+      return true;
+    }
     if (method === 'conversation.get') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       input.sendResponse(requestId, {
@@ -2352,7 +2487,8 @@ async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.create') {
-      const visibility = String(params.visibility ?? 'public') as ChannelVisibility;
+      const visibility = requireChannelVisibility(params.visibility ?? 'public');
+      const members = parseConversationMembers(params.members);
       const channel = service.createChannel(ctx, {
         ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() as ConversationId } : {}),
         name: String(params.name ?? ''),
@@ -2361,6 +2497,7 @@ async function handleConversationRpc(input: {
         ...(Array.isArray(params.audienceRoleIds)
           ? { audienceRoleIds: params.audienceRoleIds.map((r) => String(r)) }
           : {}),
+        ...(members ? { members } : {}),
       });
       input.sendResponse(requestId, { conversation: channel });
       return true;
@@ -2370,7 +2507,7 @@ async function handleConversationRpc(input: {
       const participants = rawParticipants.map((p) => {
         const rec = p && typeof p === 'object' ? (p as Record<string, unknown>) : {};
         return {
-          type: (rec.type === 'agent' ? 'agent' : 'person') as ConversationMemberType,
+          type: requireConversationMemberType(rec.type),
           id: String(rec.id ?? ''),
         };
       });
@@ -2394,12 +2531,7 @@ async function handleConversationRpc(input: {
     }
     if (method === 'conversation.members.add') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const member = service.addMember(ctx, id, {
-        memberType: (params.memberType === 'agent' ? 'agent' : 'person') as ConversationMemberType,
-        memberId: String(params.memberId ?? ''),
-        ...(typeof params.role === 'string' ? { role: params.role as ConversationMemberRole } : {}),
-        ...(typeof params.autoReply === 'boolean' ? { autoReply: params.autoReply } : {}),
-      });
+      const member = service.addMember(ctx, id, parseConversationMember(params));
       input.sendResponse(requestId, { member });
       return true;
     }
@@ -2408,16 +2540,35 @@ async function handleConversationRpc(input: {
       service.removeMember(
         ctx,
         id,
-        (params.memberType === 'agent' ? 'agent' : 'person') as ConversationMemberType,
+        requireConversationMemberType(params.memberType),
         String(params.memberId ?? ''),
       );
       input.sendResponse(requestId, { ok: true, conversationId: id });
+      return true;
+    }
+    if (method === 'conversation.members.update') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const memberType = requireConversationMemberType(params.memberType);
+      if (memberType !== 'agent') {
+        throw new GatewayConversationError(
+          'invalid_params',
+          'Only agent members support autoReply updates.',
+        );
+      }
+      const member = service.updateAgentAutoReply(
+        ctx,
+        id,
+        String(params.memberId ?? ''),
+        requireBoolean(params.autoReply, 'autoReply'),
+      );
+      input.sendResponse(requestId, { member });
       return true;
     }
     if (method === 'conversation.send') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       const clientId = String(params.clientId ?? '').trim() as ClientId;
       const body = String(params.body ?? params.message ?? '').trim();
+      const threadId = parseOptionalMessageId(params.threadId, 'threadId');
       const claimedOrgId = typeof params.orgId === 'string' && params.orgId.trim()
         ? (params.orgId.trim() as OrgId)
         : undefined;
@@ -2433,7 +2584,13 @@ async function handleConversationRpc(input: {
       }
       const receipt = await service.sendMessage(
         ctx,
-        { conversationId: id, clientId, body, ...(claimedOrgId ? { claimedOrgId } : {}) },
+        {
+          conversationId: id,
+          clientId,
+          body,
+          ...(threadId ? { threadId } : {}),
+          ...(claimedOrgId ? { claimedOrgId } : {}),
+        },
         async () => deps.processChatSend({
           ...dispatchParams,
           sessionId: String(params.sessionId ?? id),
@@ -2442,6 +2599,24 @@ async function handleConversationRpc(input: {
           platform: String(params.platform ?? 'web'),
         }),
       );
+      if (!receipt.replayed) {
+        const rawResult = receipt.result;
+        const result = rawResult && typeof rawResult === 'object'
+          ? (rawResult as Record<string, unknown>)
+          : {};
+        const hostMessageId = typeof result.messageId === 'string' && result.messageId.trim()
+          ? result.messageId.trim()
+          : null;
+        resolveRealtimeService(deps).recordMessageCreated({
+          id: (hostMessageId ?? `msg-${receipt.clientId}`) as MessageId,
+          orgId: ctx.orgId,
+          conversationId: id,
+          threadId,
+          authorType: 'person',
+          authorId: ctx.userId,
+          createdAt: Date.now(),
+        });
+      }
       input.sendResponse(requestId, receipt);
       return true;
     }

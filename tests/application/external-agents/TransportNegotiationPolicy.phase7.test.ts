@@ -171,7 +171,11 @@ describe('AI Gateway canonical route surfacing (Phase 7)', () => {
 
   it('surfaces the canonical resolved route in the provider certification snapshot', async () => {
     const service = new ZavorthProviderLiveCanaryService();
-    const snapshot = await service.buildSnapshot({ providerName: 'openrouter', runLive: false });
+    const snapshot = await service.buildSnapshot({
+      providerName: 'openrouter',
+      modelName: 'openrouter/auto',
+      runLive: false,
+    });
 
     expect(snapshot.selectedProviderName).toBe('openrouter');
     expect(snapshot.canonicalRoute).toEqual(expect.objectContaining({

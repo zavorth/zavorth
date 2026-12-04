@@ -94,7 +94,7 @@ function buildService(options: {
   channelSnapshot?: Record<string, unknown>;
 } = {}): ZavorthMaturityService {
   const files = options.files || defaultFiles();
-  const projectRoot = 'C:/fixture/zavorth';
+  const projectRoot = path.resolve(path.sep, 'fixture', 'zavorth');
   return new ZavorthMaturityService({
     projectRoot,
     now: () => NOW,

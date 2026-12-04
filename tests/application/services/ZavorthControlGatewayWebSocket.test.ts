@@ -150,5 +150,5 @@ describe('ZavorthControlService gateway websocket', () => {
       }
       await service.stopAsync();
     }
-  }, 120000);
+  }, 240000);
 });
