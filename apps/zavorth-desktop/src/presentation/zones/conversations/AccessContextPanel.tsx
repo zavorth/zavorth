@@ -62,20 +62,18 @@ export const AccessContextPanel: React.FC<AccessContextPanelProps> = ({
                   className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-zv-hover/60"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="relative inline-flex shrink-0">
-                      <ConversationAvatar
-                        kind={isAgent ? 'agent' : 'person'}
-                        name={displayName}
-                        size={24}
-                        bot={bot}
-                      />
-                      <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-zv-surface p-[1.5px]">
-                        <PresenceBadge status={status} />
-                      </span>
-                    </span>
+                    <ConversationAvatar
+                      kind={isAgent ? 'agent' : 'person'}
+                      name={displayName}
+                      size={28}
+                      bot={bot}
+                    />
                     <div className="min-w-0">
-                      <div className="truncate text-[13px] font-medium leading-tight text-zv-primary">
-                        {displayName}
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-[13px] font-medium leading-tight text-zv-primary">
+                          {displayName}
+                        </span>
+                        <PresenceBadge status={status} />
                       </div>
                       {isAgent && bot?.modelPreference ? (
                         <div className="truncate font-mono text-[10px] text-zv-muted">

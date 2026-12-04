@@ -249,18 +249,14 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <span className="relative inline-flex shrink-0">
-                        <ConversationAvatar
-                          kind={isAgentDm ? 'agent' : 'person'}
-                          name={displayName}
-                          size={24}
-                          bot={dmBot}
-                        />
-                        <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-zv-surface p-[1.5px]">
-                          <PresenceBadge status={status} />
-                        </span>
-                      </span>
+                      <ConversationAvatar
+                        kind={isAgentDm ? 'agent' : 'person'}
+                        name={displayName}
+                        size={24}
+                        bot={dmBot}
+                      />
                       <span className="truncate">{displayName}</span>
+                      <PresenceBadge status={status} />
                     </span>
                     <UnreadCounter count={unread} />
                   </button>
