@@ -364,6 +364,11 @@ export class GatewayConversationRealtimeService {
     this.#presence.set(key, record);
     this.#persistence?.savePresence(record);
 
+    // A keepalive must refresh liveness without rebroadcasting an unchanged status.
+    if (existing?.status === status) {
+      return record;
+    }
+
     // Hidden never leaks online status to other users.
     const observedStatus: PresenceStatus = status === 'hidden' ? 'offline' : status;
     this.publishEvent({
@@ -377,6 +382,11 @@ export class GatewayConversationRealtimeService {
       },
     });
     return record;
+  }
+
+  heartbeatPersonPresence(ctx: ConversationAuthContext): Presence {
+    const key = presenceKey(ctx.orgId, 'person', ctx.userId);
+    return this.setPersonPresence(ctx, this.#presence.get(key)?.status ?? 'online');
   }
 
   setAgentRunState(orgId: OrgId, agentId: string, delta: 1 | -1): Presence {

@@ -332,6 +332,25 @@ describe('Phase 3 — Realtime and presence acceptance', () => {
       .response as ConversationRealtimeState;
     expect(aliceState.presence.find((entry) => entry.subject.id === 'alice')?.status).toBe('hidden');
 
+    const beforeHeartbeat = bobSocket.frames.length;
+    aliceSocket.send({ type: 'heartbeat' });
+    bobSocket.send({ type: 'snapshot' });
+    const bobSnapshot = await bobSocket.waitFor((frame) => frame.type === 'snapshot');
+    const heartbeatPresenceEvents = bobSocket.frames
+      .slice(beforeHeartbeat)
+      .filter((frame) => {
+        const event = eventByType(frame, 'presence.changed');
+        return event !== null && event.payload.subjectId === 'alice';
+      });
+    expect(heartbeatPresenceEvents).toHaveLength(0);
+    expect((bobSnapshot.state as ConversationRealtimeState).presence
+      .find((entry) => entry.subject.id === 'alice')?.status).toBe('offline');
+
+    aliceSocket.send({ type: 'snapshot' });
+    const aliceSnapshot = await aliceSocket.waitFor((frame) => frame.type === 'snapshot');
+    expect((aliceSnapshot.state as ConversationRealtimeState).presence
+      .find((entry) => entry.subject.id === 'alice')?.status).toBe('hidden');
+
     aliceSocket.send({ type: 'heartbeat', status: 'sleeping' });
     const invalidHeartbeat = await aliceSocket.waitFor((frame) => frame.type === 'error');
     expect(invalidHeartbeat).toMatchObject({ code: 'invalid_params' });

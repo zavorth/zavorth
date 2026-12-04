@@ -102,10 +102,15 @@ export function createConversationRealtimeSocketServer(
           }
           const cursor = options.realtime.acknowledgeDeviceCursor(ctx, deviceId, msg.seq);
           send({ type: 'ack', cursor });
-        } else if (action === 'heartbeat' || action === 'presence.set') {
+        } else if (action === 'heartbeat') {
+          const presence = msg.status === undefined
+            ? options.realtime.heartbeatPersonPresence(ctx)
+            : options.realtime.setPersonPresence(ctx, requirePresenceStatus(msg.status));
+          send({ type: 'presence', presence });
+        } else if (action === 'presence.set') {
           const presence = options.realtime.setPersonPresence(
             ctx,
-            requirePresenceStatus(msg.status ?? 'online'),
+            requirePresenceStatus(msg.status),
           );
           send({ type: 'presence', presence });
         } else if (action === 'typing') {
