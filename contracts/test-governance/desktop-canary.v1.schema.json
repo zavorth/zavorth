@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zavorth.local/contracts/test-governance/desktop-canary.v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "mode", "owner", "paths", "promotion"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "test-governance.desktop-canary" },
+    "mode": { "const": "advisory" },
+    "owner": { "const": "desktop" },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": { "type": "string", "maxLength": 4096, "pattern": "^tests/apps/zavorth-desktop/[A-Za-z0-9_.-]+\\.test\\.tsx?$" }
+    },
+    "promotion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requiredTrustedRuns", "requireCompleteRuns", "requireNoTimeouts", "requireWithinBudget", "requireFullOwnership"],
+      "properties": {
+        "requiredTrustedRuns": { "const": 10 },
+        "requireCompleteRuns": { "const": true },
+        "requireNoTimeouts": { "const": true },
+        "requireWithinBudget": { "const": true },
+        "requireFullOwnership": { "const": true }
+      }
+    }
+  }
+}

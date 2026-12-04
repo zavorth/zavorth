@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "kind": "test-governance.policy",
+  "limits": {
+    "maxReportBytes": 5242880,
+    "maxHistoryBytes": 20971520,
+    "maxReports": 2000,
+    "maxDepth": 16,
+    "maxGroups": 256,
+    "maxFilesPerReport": 10000,
+    "maxPathLength": 4096,
+    "maxDurationMs": 86400000,
+    "maxRuns": 30,
+    "maxObservations": 30000,
+    "maxFileProfiles": 50000,
+    "maxConflicts": 5000,
+    "maxConflictHashes": 100,
+    "maxFindings": 1000,
+    "maxInsufficientEvidence": 1000,
+    "maxDiscardReasons": 256
+  },
+  "retention": {
+    "groupDays": 90,
+    "fileDays": 14,
+    "fileSamples": 5
+  },
+  "trust": {
+    "branch": "main",
+    "events": ["push", "schedule", "workflow_dispatch"]
+  },
+  "baseline": {
+    "windowDays": 30,
+    "minimumSamples": 5,
+    "percentile": 95,
+    "margin": 1.1,
+    "roundSeconds": 30,
+    "algorithmVersion": "baseline-p95-v1"
+  },
+  "shards": {
+    "minimumFiles": 2,
+    "minimumSamples": 3,
+    "minimumImprovementRatio": 0.1,
+    "maximumShardCount": 8,
+    "algorithmVersion": "lpt-advisory-v1"
+  },
+  "desktop": {
+    "requiredTrustedRuns": 10,
+    "canaryArtifact": "desktop-test-inventory"
+  }
+}

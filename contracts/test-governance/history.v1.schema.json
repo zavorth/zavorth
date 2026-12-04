@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zavorth.local/contracts/test-governance/history.v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "generatedAt", "retention", "observations", "fileProfiles", "conflicts", "discarded"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "test-governance.history" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groupDays", "fileDays", "fileSamples"],
+      "properties": {
+        "groupDays": { "const": 90 },
+        "fileDays": { "const": 14 },
+        "fileSamples": { "const": 5 }
+      }
+    },
+    "observations": { "type": "array", "maxItems": 100000, "items": { "$ref": "#/$defs/observation" } },
+    "fileProfiles": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["groupId", "path", "samples"],
+        "properties": {
+          "groupId": { "$ref": "#/$defs/groupId" },
+          "path": { "type": "string", "minLength": 1, "maxLength": 4096 },
+          "samples": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "$ref": "#/$defs/fileSample" } }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["identityHash", "contentHashes", "reason"],
+        "properties": {
+          "identityHash": { "$ref": "#/$defs/hash" },
+          "contentHashes": { "type": "array", "minItems": 2, "maxItems": 100, "uniqueItems": true, "items": { "$ref": "#/$defs/hash" } },
+          "reason": { "const": "identity-content-conflict" }
+        }
+      }
+    },
+    "discarded": { "type": "array", "maxItems": 256, "items": { "$ref": "#/$defs/discarded" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "maxLength": 4096, "pattern": "^[^\\u0000-\\u001F\\u007F]+$" },
+    "groupId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9A-Z-]{0,63}$" },
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "nullableId": { "type": ["string", "null"], "maxLength": 4096 },
+    "shard": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["index", "count"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "count": { "type": "integer", "minimum": 1, "maximum": 1000 }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "repository", "workflowId", "runId", "runAttempt", "jobId", "jobAttempt", "groupId", "shard"],
+      "properties": {
+        "provider": { "enum": ["github", "filesystem"] },
+        "repository": { "$ref": "#/$defs/nullableId" },
+        "workflowId": { "$ref": "#/$defs/nullableId" },
+        "runId": { "$ref": "#/$defs/id" },
+        "runAttempt": { "$ref": "#/$defs/id" },
+        "jobId": { "$ref": "#/$defs/id" },
+        "jobAttempt": { "$ref": "#/$defs/id" },
+        "groupId": { "$ref": "#/$defs/groupId" },
+        "shard": { "$ref": "#/$defs/shard" }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "identityHash", "contentHash", "createdAt", "lane", "status", "durationMs", "selectionMode", "runState", "expectedScopeComplete", "trusted"],
+      "properties": {
+        "identity": { "$ref": "#/$defs/identity" },
+        "identityHash": { "$ref": "#/$defs/hash" },
+        "contentHash": { "$ref": "#/$defs/hash" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lane": { "enum": ["fast", "slow"] },
+        "status": { "enum": ["passed", "failed", "skipped", "timeout"] },
+        "durationMs": { "type": "number", "minimum": 0, "maximum": 86400000 },
+        "selectionMode": { "enum": ["full", "affected", "full-fallback"] },
+        "runState": { "enum": ["in-progress", "complete"] },
+        "expectedScopeComplete": { "type": "boolean" },
+        "trusted": { "type": "boolean" }
+      }
+    },
+    "testCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "passed", "failed", "pending", "todo"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "pending": { "type": "integer", "minimum": 0 },
+        "todo": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "fileSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identityHash", "contentHash", "observedAt", "status", "durationMs", "testCounts", "trusted", "shard"],
+      "properties": {
+        "identityHash": { "$ref": "#/$defs/hash" },
+        "contentHash": { "$ref": "#/$defs/hash" },
+        "observedAt": { "type": "string", "format": "date-time" },
+        "status": { "enum": ["passed", "failed", "skipped"] },
+        "durationMs": { "type": "number", "minimum": 0, "maximum": 86400000 },
+        "testCounts": { "$ref": "#/$defs/testCounts" },
+        "trusted": { "type": "boolean" },
+        "shard": { "$ref": "#/$defs/shard" }
+      }
+    },
+    "discarded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "count"],
+      "properties": {
+        "reason": { "type": "string", "maxLength": 300 },
+        "count": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+      }
+    }
+  }
+}

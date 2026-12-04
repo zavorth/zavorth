@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: test-governance-nightly
@@ -27,6 +28,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -54,6 +56,9 @@ jobs:
           npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
             || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
 
+      - name: Install desktop test dependencies
+        run: npm install --prefix apps/zavorth-desktop --ignore-scripts --no-audit --no-fund --silent
+
       - name: Restore Jest cache
         uses: actions/cache@v6
         with:
@@ -68,18 +73,39 @@ jobs:
       - name: Audit Jest group ownership
         run: node scripts/audit-jest-group-coverage.mjs
 
+      - name: Desktop Jest inventory
+        run: npm run test:desktop:inventory --silent
+
+      - name: Desktop Jest canary (advisory)
+        id: desktop_canary
+        continue-on-error: true
+        run: npm run test:desktop:canary --silent
+
+      - name: Surface desktop canary outcome
+        if: always() && steps.desktop_canary.outcome == 'failure'
+        run: echo "::warning::Desktop canary failed; inspect desktop-canary.json and the job log. It remains advisory and was not hidden."
+
       - name: Full grouped suite
+        id: full_suite
         run: npm run test:ci --silent -- --timeout-ms=600000
         env:
           NODE_OPTIONS: --max-old-space-size=8192
 
       - name: Check declared time budgets
+        id: time_ratchet
         if: always()
         run: node scripts/test-time-ratchet.mjs --report=coverage/test-time/jest-groups.json
 
       - name: Aggregate nightly metrics
         if: always()
         run: node scripts/test-metrics.mjs --input=coverage/test-time --output=coverage/test-metrics-summary/summary.json
+
+      - name: Analyze cross-run test governance
+        if: always()
+        run: node scripts/test-governance/cli.mjs analyze --provider=github --input=coverage/test-time --output=coverage/test-governance/analysis.json --history-output=coverage/test-governance/history.json --markdown=coverage/test-governance/brief.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZAVORTH_GOVERNANCE_CURRENT_ELIGIBLE: ${{ steps.full_suite.outcome == 'success' && steps.time_ratchet.outcome == 'success' }}
 
       - name: Upload nightly timing reports
         if: always()
@@ -90,12 +116,33 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
 
+      - name: Upload nightly governance history and analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-test-history
+          path: |
+            coverage/test-governance/history.json
+            coverage/test-governance/analysis.json
+            coverage/test-governance/brief.md
+          if-no-files-found: ignore
+          retention-days: 90
+
       - name: Upload nightly metrics summary
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: nightly-test-metrics-summary
           path: coverage/test-metrics-summary
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Upload desktop test inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-test-inventory
+          path: coverage/desktop-test-inventory.json
           if-no-files-found: ignore
           retention-days: 90
 

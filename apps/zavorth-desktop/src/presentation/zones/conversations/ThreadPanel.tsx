@@ -176,20 +176,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
             aria-label={t('conversations.send')}
             className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zv-primary text-zv-canvas transition-opacity hover:opacity-90 disabled:opacity-35"
           >
-            <svg
-              aria-hidden="true"
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 19V5" />
-              <path d="m5 12 7-7 7 7" />
-            </svg>
+            <Icon name="chrome.arrow-up" size={12} />
             <span className="sr-only">{t('conversations.send')}</span>
           </button>
         </div>

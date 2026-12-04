@@ -33,6 +33,12 @@ All notable changes to Zavorth will be documented in this file.
 - Added typed onboarding actions with optimistic concurrency, owner-token filesystem locking, atomic persistence and replay-before-revision behavior. HTTP mutations wait asynchronously; synchronous compatibility writes fail fast under contention. Corrupt or unsupported state fails explicitly, foreign stale locks are never taken over, and the legacy human-onboarding writer can no longer downgrade v2 state.
 - Added authenticated `GET` and `POST /api/onboarding/unified` with strict payloads, canonical locales, provider-catalog validation and conflict responses. Secret-shaped values are rejected at persisted text boundaries; channel and mission evidence references are compact hashes.
 - Provider, security and personalization readiness are projected from real evidence applicable to the requested scope. Host-global evidence applies only to `local-user/default`; other scopes require scoped adapters. Provider/channel mutations, visual surfaces, credential persistence and mission execution remain outside Phase 1.
+### test-governance-evolution
+
+- Grouped Jest execution now emits validated v2 checkpoints with expected scope, attempt-aware identity and sanitized per-file metrics. Portable filesystem and read-only GitHub adapters produce bounded cross-run history, agent-readable findings and deterministic JSON/Markdown analysis.
+- Baseline and LPT shard recommendations are advisory and require explicit trusted evidence. `--update-baseline` no longer modifies `config/test-time-ratchet.json`; use `--suggestion-output` to review the analysis and apply any accepted budget in a separate human-reviewed change.
+- Desktop testing now has a separate Jest inventory and one advisory canary with visible failure outcomes. The remaining desktop tests stay excluded until the configured evidence and ownership criteria are met.
+- CI waits for the monorepo suite before aggregating its metrics, uses least-privilege nightly history access and publishes curated governance artifacts without raw logs, downloaded history or persisted checkout credentials.
 
 ### voice-flow-dictation-audit
 

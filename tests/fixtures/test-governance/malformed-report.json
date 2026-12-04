@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 2,
+  "kind": "test-governance.execution-report",
+  "groups": [{ "id": "api", "durationMs": "not-a-number" }]
+}

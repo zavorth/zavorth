@@ -56,6 +56,19 @@ export const EFFORT_OPTIONS: readonly EffortOption[] = [
   },
 ];
 
+export function formatEffortLabel(
+  effort: string,
+  t: (key: MessageKey) => string,
+): string {
+  const normalized = effort.trim().toLowerCase();
+  const matched = EFFORT_OPTIONS.find(
+    (opt) =>
+      opt.id.toLowerCase() === normalized ||
+      (normalized === 'auto' && opt.id === 'Adaptive'),
+  );
+  return matched ? t(matched.labelKey) : effort;
+}
+
 export const EffortPopover: React.FC<EffortPopoverProps> = ({
   currentEffort,
   onSelectEffort,
