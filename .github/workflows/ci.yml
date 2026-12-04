@@ -478,14 +478,14 @@ jobs:
           npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
             || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
 
-      - name: Install desktop-legacy test dependencies
-        run: npm install --prefix apps/zavorth-desktop-legacy --ignore-scripts --no-audit --no-fund --silent
+      - name: Install desktop test dependencies
+        run: npm install --prefix apps/zavorth-desktop --ignore-scripts --no-audit --no-fund --silent
 
       - name: App test inventory
         run: npm run test:apps:list --silent
 
-      - name: Desktop legacy tests (Vitest ui + electron)
-        run: npm run test:apps --silent -- --app=desktop-legacy
+      - name: Desktop tests (Vitest)
+        run: npm run test:apps --silent -- --app=desktop
         env:
           NODE_OPTIONS: --max-old-space-size=8192
 

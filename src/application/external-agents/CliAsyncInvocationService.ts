@@ -231,9 +231,11 @@ export class CliAsyncInvocationService {
       // A short-lived child may close stdin before the prompt is flushed; EPIPE
       // is expected noise, not an invocation failure, and must not surface as
       // an unhandled stream error.
-      stdin.on('error', (stdinErr: unknown) => {
-        logger.warn('[CliAsyncInvocationService] Child stdin closed before the prompt was written', stdinErr);
-      });
+      if (typeof stdin.on === 'function') {
+        stdin.on('error', (stdinErr: unknown) => {
+          logger.warn('[CliAsyncInvocationService] Child stdin closed before the prompt was written', stdinErr);
+        });
+      }
       try {
         stdin.write(options.inputText);
         stdin.end();
