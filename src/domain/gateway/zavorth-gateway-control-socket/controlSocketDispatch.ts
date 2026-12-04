@@ -30,7 +30,7 @@ import { resolveGatewayRoomGroupManageService } from '../application/GatewayRoom
 import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
 import { GatewayRoomGroupManageTool } from '../application/GatewayRoomGroupManageTool.js';
 import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
-import type { GatewayRoomMember, GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
+import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import path from 'node:path';
 import { envEntry } from '@zavorth/config/processEnvironment.js';
 import { handleCronManage } from './controlSocketCronManage.js';
