@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator } from '@zavorth/ui';
+import { useToast, useTranslator } from '@zavorth/ui';
 import { hasCustomDecisionQuestions } from '@zavorth/ui/features/decision';
 import type {
   Channel,
@@ -63,7 +63,9 @@ import {
   selectRoomConversation,
 } from '@/core/conversation/ConversationStore';
 import { ConversationsShell } from './ConversationsShell';
+import type { MentionInboxItem } from './ConversationHeader';
 import type { CreateChannelInput, CreateDmInput } from './ConversationList';
+import type { ReactionEntry } from './MessageReactions';
 import { useConversationText } from './conversationsI18n';
 
 const GATEWAY_POLL_INTERVAL_MS = 250;
@@ -149,6 +151,43 @@ export interface ConversationHostRpcClient extends Pick<
     readonly conversationId: string;
   }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
   listFollowedThreads?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
+  leaveConversation?(params: { readonly conversationId: string }): Promise<unknown>;
+  markConversationRead?(params: {
+    readonly conversationId: string;
+    readonly lastReadMessageId?: string | null;
+  }): Promise<unknown>;
+  markThreadRead?(params: {
+    readonly conversationId: string;
+    readonly threadId: string;
+    readonly lastReadMessageId?: string | null;
+  }): Promise<unknown>;
+  listMessageReactions?(params: {
+    readonly conversationId: string;
+  }): Promise<{
+    readonly reactions: readonly {
+      readonly messageId: string;
+      readonly emoji: string;
+      readonly count: number;
+      readonly reacted: boolean;
+    }[];
+  }>;
+  toggleMessageReaction?(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+    readonly emoji: string;
+  }): Promise<{
+    readonly reacted: boolean;
+    readonly reactions: readonly {
+      readonly messageId: string;
+      readonly emoji: string;
+      readonly count: number;
+      readonly reacted: boolean;
+    }[];
+  }>;
+  listMentionNotifications?(params?: {
+    readonly unreadOnly?: boolean;
+  }): Promise<{ readonly notifications: readonly Record<string, unknown>[] }>;
+  markMentionRead?(params: { readonly notificationId: string }): Promise<unknown>;
   listFollows?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
   call?<T = unknown>(method: string, params: Record<string, unknown>): Promise<T>;
 }
@@ -214,6 +253,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
+  const toast = useToast();
   const groups = useStore(gatewayGroupsStore);
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
@@ -224,6 +264,9 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const gatewayStatus = useStore(gatewayStatusStore);
 
   const [pinnedIds, setPinnedIds] = useState<Set<MessageId>>(() => new Set());
+  const [reactionsByMessage, setReactionsByMessage] = useState<Record<string, readonly ReactionEntry[]>>({});
+  const [mentionInbox, setMentionInbox] = useState<readonly MentionInboxItem[]>([]);
+  const [threadReplyCounts, setThreadReplyCounts] = useState<ReadonlyMap<MessageId, number>>(() => new Map());
   const [remoteChannels, setRemoteChannels] = useState<readonly Channel[]>([]);
   const [hostMessagesByConversation, setHostMessagesByConversation] = useState<
     ReadonlyMap<ConversationId, readonly Message[]>
@@ -1441,6 +1484,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       const res = await client.listConversations();
       setRemoteChannels(res.conversations);
     }
+    toast.success(`${input.memberId}`);
   };
 
   const handleRemoveMember = async (
@@ -1459,6 +1503,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       const res = await client.listConversations();
       setRemoteChannels(res.conversations);
     }
+    toast.info(`${memberId}`);
   };
 
   const handleToggleAutoReply = async (
@@ -1480,6 +1525,117 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     }
   };
 
+  const handleLeaveChannel = async (): Promise<void> => {
+    const client = resolveClient();
+    if (!client || !activeChannel || !client.leaveConversation) return;
+    const hostId = await ensureHostConversationId(activeChannel, client);
+    await client.leaveConversation({ conversationId: hostId });
+    if (client.listConversations) {
+      const res = await client.listConversations();
+      setRemoteChannels(res.conversations);
+    }
+    toast.info(activeChannel.name);
+  };
+
+  const handleToggleReaction = (messageId: MessageId, emoji: string): void => {
+    const client = resolveClient();
+    if (!client || !activeChannel || !client.toggleMessageReaction) return;
+    void (async () => {
+      try {
+        const hostId = await ensureHostConversationId(activeChannel, client);
+        const res = await client.toggleMessageReaction!({
+          conversationId: hostId,
+          messageId,
+          emoji,
+        });
+        setReactionsByMessage((prev) => ({
+          ...prev,
+          [messageId]: res.reactions.map((r) => ({
+            emoji: r.emoji,
+            count: r.count,
+            reacted: r.reacted,
+          })),
+        }));
+      } catch (err) {
+        setErrorMessage(formatError(err));
+      }
+    })();
+  };
+
+  const handleMarkMentionRead = (notificationId: string): void => {
+    const client = resolveClient();
+    setMentionInbox((prev) =>
+      prev.map((item) => (item.id === notificationId ? { ...item, read: true } : item)),
+    );
+    if (!client?.markMentionRead) return;
+    void client.markMentionRead({ notificationId }).catch(() => {
+      // Ignore transient read-ack failure; server state reconciles on next hydration.
+    });
+  };
+
+  // Auto-mark active conversation read when messages are visible so unread badges clear in real time.
+  const lastVisibleMessageId = messages.length > 0 ? messages[messages.length - 1]!.id : null;
+  useEffect(() => {
+    const client = resolveClient();
+    if (!client?.markConversationRead || !activeHostConversationId || !lastVisibleMessageId) return;
+    const unread = realtimeState?.unreadByConversation.get(activeHostConversationId) ?? 0;
+    if (unread <= 0) return;
+    void client
+      .markConversationRead({
+        conversationId: activeHostConversationId,
+        lastReadMessageId: lastVisibleMessageId,
+      })
+      .catch(() => {
+        // Non-fatal: unread reconciles on next event.
+      });
+  }, [activeHostConversationId, lastVisibleMessageId, realtimeState]);
+
+  // Hydrate persisted SQLite reactions and mention notifications when active conversation changes.
+  useEffect(() => {
+    const client = resolveClient();
+    if (!client || !activeHostConversationId) {
+      setReactionsByMessage({});
+      return;
+    }
+    let cancelled = false;
+    if (client.listMessageReactions) {
+      void client
+        .listMessageReactions({ conversationId: activeHostConversationId })
+        .then((res) => {
+          if (cancelled) return;
+          const grouped: Record<string, ReactionEntry[]> = {};
+          for (const entry of res.reactions) {
+            const list = grouped[entry.messageId] ?? [];
+            list.push({ emoji: entry.emoji, count: entry.count, reacted: entry.reacted });
+            grouped[entry.messageId] = list;
+          }
+          setReactionsByMessage(grouped);
+        })
+        .catch(() => {});
+    }
+    if (client.listMentionNotifications) {
+      void client
+        .listMentionNotifications({ unreadOnly: false })
+        .then((res) => {
+          if (cancelled) return;
+          setMentionInbox(
+            res.notifications.map((raw, idx) => ({
+              id: String(raw.id ?? `mention-${idx}`),
+              conversationId: String(raw.conversationId ?? activeHostConversationId),
+              messageId: String(raw.messageId ?? '') as MessageId,
+              authorId: String(raw.authorId ?? 'agent'),
+              read: Boolean(raw.read),
+              createdAt: Number(raw.createdAt ?? Date.now()),
+            })),
+          );
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [activeHostConversationId]);
+
   return (
     <ConversationsShell
       channels={channels}
@@ -1487,6 +1643,9 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       messages={messages}
       followedThreads={followedThreadSummaries}
       pinnedMessageIds={pinnedIds}
+      threadReplyCounts={threadReplyCounts}
+      reactionsByMessage={reactionsByMessage}
+      mentions={mentionInbox}
       approvals={approvals}
       busyApprovalIds={busyApprovals}
       unreadByConversation={realtimeState?.unreadByConversation}
@@ -1504,6 +1663,9 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       onAddMember={handleAddMember}
       onRemoveMember={handleRemoveMember}
       onToggleAutoReply={handleToggleAutoReply}
+      onLeaveChannel={handleLeaveChannel}
+      onToggleReaction={handleToggleReaction}
+      onMarkMentionRead={handleMarkMentionRead}
       activeThread={
         activeThreadRoot
           ? {
@@ -1536,11 +1698,25 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
             rootMessageId: msg.id,
           });
           if (activeThreadRootRef.current?.id !== msg.id) return;
-          setThreadReplies(
-            res.messages.map((raw, idx) =>
-              mapThreadReplyMessage(raw, selected.orgId, selected.id, msg.id, actorUserId, `reply-${idx}`),
-            ),
+          const mappedReplies = res.messages.map((raw, idx) =>
+            mapThreadReplyMessage(raw, selected.orgId, selected.id, msg.id, actorUserId, `reply-${idx}`),
           );
+          setThreadReplies(mappedReplies);
+          setThreadReplyCounts((prev) => {
+            const next = new Map(prev);
+            next.set(msg.id, mappedReplies.length);
+            return next;
+          });
+          if (client.markThreadRead) {
+            const lastReplyId = mappedReplies.length > 0 ? mappedReplies[mappedReplies.length - 1]!.id : msg.id;
+            void client
+              .markThreadRead({
+                conversationId: hostId,
+                threadId: msg.id,
+                lastReadMessageId: lastReplyId,
+              })
+              .catch(() => {});
+          }
         } catch (error: unknown) {
           setErrorMessage(formatError(error));
         }

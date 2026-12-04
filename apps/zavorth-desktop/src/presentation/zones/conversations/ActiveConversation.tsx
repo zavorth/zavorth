@@ -24,7 +24,7 @@ import { UnifiedComposer, type QuotedComposerMessage } from '../composer/Unified
 import { MarkdownRenderer } from '../workspace/MarkdownRenderer';
 import { ApprovalCard } from './ApprovalCard';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
-import { ConversationHeader } from './ConversationHeader';
+import { ConversationHeader, type MentionInboxItem } from './ConversationHeader';
 import {
   ChannelWelcomeHero,
   DayDivider,
@@ -63,7 +63,12 @@ export interface ActiveConversationProps {
   readonly messages: readonly Message[];
   readonly pinnedMessageIds?: ReadonlySet<MessageId>;
   readonly followedThreadIds?: ReadonlySet<MessageId>;
+  readonly threadReplyCounts?: ReadonlyMap<MessageId, number>;
   readonly activeThreadRootId?: MessageId | null;
+  readonly reactionsByMessage?: Readonly<Record<string, readonly ReactionEntry[]>>;
+  readonly onToggleReaction?: (messageId: MessageId, emoji: string) => void;
+  readonly mentions?: readonly MentionInboxItem[];
+  readonly onMarkMentionRead?: (notificationId: string) => void;
   readonly memberCount?: number;
   readonly showContextPanel?: boolean;
   readonly onToggleContextPanel?: () => void;
@@ -97,7 +102,12 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   messages,
   pinnedMessageIds = new Set(),
   followedThreadIds = new Set(),
+  threadReplyCounts = new Map(),
   activeThreadRootId = null,
+  reactionsByMessage: externalReactions,
+  onToggleReaction,
+  mentions = [],
+  onMarkMentionRead,
   memberCount = 0,
   showContextPanel = true,
   onToggleContextPanel,
@@ -126,11 +136,16 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showToLatest, setShowToLatest] = useState(false);
   const [quotedMessage, setQuotedMessage] = useState<QuotedComposerMessage | null>(null);
-  const [reactionsByMessage, setReactionsByMessage] = useState<Record<string, readonly ReactionEntry[]>>({});
+  const [localReactions, setLocalReactions] = useState<Record<string, readonly ReactionEntry[]>>({});
+  const reactionsByMessage = externalReactions ?? localReactions;
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   const toggleReaction = (messageId: MessageId, emoji: string): void => {
-    setReactionsByMessage((prev) => {
+    if (onToggleReaction) {
+      onToggleReaction(messageId, emoji);
+      return;
+    }
+    setLocalReactions((prev) => {
       const current = prev[messageId] ?? [];
       const existing = current.find((entry) => entry.emoji === emoji);
       let next: ReactionEntry[];
@@ -225,12 +240,14 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         bots={bots}
         pendingApprovalCount={pendingApprovals.length}
         pinnedMessages={pinnedMessages}
+        mentions={mentions}
         searchQuery={searchQuery}
         searchMatchCount={visibleMessages.length}
         memberCount={memberCount}
         showContextPanel={showContextPanel}
         onSearchChange={setSearchQuery}
         onJumpToMessage={handleJumpToMessage}
+        onMarkMentionRead={onMarkMentionRead}
         onToggleContextPanel={onToggleContextPanel}
         onOpenSettings={onOpenSettings}
       />
@@ -459,6 +476,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                       {hasThreadLine && onOpenThread ? (
                         <MessageThreadLine
                           active={activeThreadRootId === msg.id}
+                          replyCount={threadReplyCounts.get(msg.id) ?? 0}
                           onClick={() => onOpenThread(msg)}
                         />
                       ) : null}
@@ -480,7 +498,9 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                   return (
                     <div
                       key={approval.id}
-                      className="flex items-start gap-3.5 px-3 py-1.5"
+                      className={`flex items-start gap-3.5 px-3 py-1.5 transition-all ${
+                        approval.status !== 'pending' ? 'opacity-80' : ''
+                      }`}
                     >
                       <ConversationAvatar
                         kind="agent"

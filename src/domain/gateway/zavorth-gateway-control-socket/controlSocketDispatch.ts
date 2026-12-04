@@ -1513,6 +1513,7 @@ export async function handleGatewayControlSocketMessage(input: {
       || method.startsWith('pin.')
       || method.startsWith('follow.')
       || method.startsWith('mention.')
+      || method.startsWith('reaction.')
       || method.startsWith('decision.')
     ) {
       const handled = await handleConversationRpc({
@@ -2728,6 +2729,27 @@ async function handleConversationRpc(input: {
     if (method === 'pin.list') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       input.sendResponse(requestId, { pins: resolveThreadService(deps).listPins(ctx, id) });
+      return true;
+    }
+    if (method === 'reaction.toggle') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      const emoji = typeof params.emoji === 'string' ? params.emoji.trim() : '';
+      if (!id || !messageId || !emoji) {
+        input.sendError(requestId, 'invalid_params', 'conversationId, messageId, and emoji are required');
+        return true;
+      }
+      const res = resolveThreadService(deps).toggleReaction(ctx, id, messageId, emoji);
+      input.sendResponse(requestId, res);
+      return true;
+    }
+    if (method === 'reaction.list') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      if (!id) {
+        input.sendError(requestId, 'invalid_params', 'conversationId is required');
+        return true;
+      }
+      input.sendResponse(requestId, { reactions: resolveThreadService(deps).listReactions(ctx, id) });
       return true;
     }
     if (method === 'follow.set') {

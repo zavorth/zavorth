@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { Icon, useTranslator } from '@zavorth/ui';
-import { IconChevronDown, IconHash, IconLock } from '@tabler/icons-react';
+import { IconChevronDown, IconHash, IconLock, IconSearch, IconStar, IconStarFilled } from '@tabler/icons-react';
 import type { Channel, ConversationId, MessageId, PresenceStatus } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
 import { ConversationAvatar } from './ConversationAvatar';
@@ -57,6 +57,29 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const [creatingChannel, setCreatingChannel] = useState(false);
   const [channelsCollapsed, setChannelsCollapsed] = useState(false);
   const [dmsCollapsed, setDmsCollapsed] = useState(false);
+  const [filterQuery, setFilterQuery] = useState('');
+  const [favoriteIds, setFavoriteIds] = useState<ReadonlySet<string>>(() => {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('zavorth:favorite-channels') : null;
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+
+  const toggleFavorite = (id: string): void => {
+    setFavoriteIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem('zavorth:favorite-channels', JSON.stringify(Array.from(next)));
+      } catch {
+        // Ignore storage quota issues in restricted environments.
+      }
+      return next;
+    });
+  };
   const [channelName, setChannelName] = useState('');
   const [channelTopic, setChannelTopic] = useState('');
   const [channelVisibility, setChannelVisibility] = useState<'public' | 'private' | 'role_restricted'>('public');
@@ -65,8 +88,13 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const [dmTarget, setDmTarget] = useState('');
   const [busyCreate, setBusyCreate] = useState(false);
 
-  const groupChannels = channels.filter((c) => c.kind === 'channel');
-  const dms = channels.filter((c) => c.kind === 'dm');
+  const normalizedFilter = filterQuery.trim().toLowerCase();
+  const matchesFilter = (c: Channel): boolean =>
+    !normalizedFilter || c.name.toLowerCase().includes(normalizedFilter);
+  const groupChannels = channels
+    .filter((c) => c.kind === 'channel' && matchesFilter(c))
+    .sort((a, b) => Number(favoriteIds.has(b.id)) - Number(favoriteIds.has(a.id)));
+  const dms = channels.filter((c) => c.kind === 'dm' && matchesFilter(c));
 
   const submitChannel = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
@@ -113,6 +141,25 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         data-testid="conversation-list"
         className="flex h-full w-60 shrink-0 flex-col border-r border-zv-line bg-zv-surface/40 px-2.5 py-3 text-zv-secondary"
       >
+        {channels.length >= 3 ? (
+          <div className="mb-3 px-1">
+            <div className="flex items-center gap-1.5 rounded-lg border border-zv-line/80 bg-zv-canvas px-2 py-1 text-xs focus-within:border-zv-line-strong">
+              <IconSearch size={12.5} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
+              <input
+                type="text"
+                value={filterQuery}
+                onChange={(e) => setFilterQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setFilterQuery('');
+                }}
+                placeholder={uiT('action.search')}
+                aria-label={uiT('action.search')}
+                className="min-w-0 flex-1 bg-transparent text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none"
+              />
+            </div>
+          </div>
+        ) : null}
+
         <div className="mb-5">
           <div className="mb-1.5 flex items-center justify-between px-1.5">
             <button
@@ -157,7 +204,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onSelectConversation(channel)}
-                    className={`flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] transition-all ${
+                    className={`group flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] transition-all ${
                       active
                         ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
                         : unread > 0
@@ -179,7 +226,36 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                       )}
                       <span className="truncate">{channel.name}</span>
                     </span>
-                    <UnreadCounter count={unread} />
+                    <span className="flex shrink-0 items-center gap-1">
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        aria-label={favoriteIds.has(channel.id) ? 'Unfavorite channel' : 'Favorite channel'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavorite(channel.id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleFavorite(channel.id);
+                          }
+                        }}
+                        className={`inline-flex h-5 w-5 items-center justify-center rounded transition-opacity ${
+                          favoriteIds.has(channel.id)
+                            ? 'text-amber-500 opacity-100'
+                            : 'text-zv-muted opacity-0 hover:text-zv-primary group-hover:opacity-100'
+                        }`}
+                      >
+                        {favoriteIds.has(channel.id) ? (
+                          <IconStarFilled size={11.5} />
+                        ) : (
+                          <IconStar size={11.5} stroke={1.7} />
+                        )}
+                      </span>
+                      <UnreadCounter count={unread} />
+                    </span>
                   </button>
                 </li>
               );

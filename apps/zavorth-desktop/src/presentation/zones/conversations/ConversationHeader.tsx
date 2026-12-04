@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
+  IconAt,
   IconHash,
   IconLock,
   IconPin,
@@ -14,18 +15,29 @@ import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAva
 import { useConversationText } from './conversationsI18n';
 import { HumanWaitIndicator } from './HumanWaitIndicator';
 
+export interface MentionInboxItem {
+  readonly id: string;
+  readonly conversationId: string;
+  readonly messageId: MessageId;
+  readonly authorId: string;
+  readonly read: boolean;
+  readonly createdAt: number;
+}
+
 export interface ConversationHeaderProps {
   readonly channel: Channel;
   readonly dmBot?: BotSummary;
   readonly bots: readonly BotSummary[];
   readonly pendingApprovalCount: number;
   readonly pinnedMessages: readonly Message[];
+  readonly mentions?: readonly MentionInboxItem[];
   readonly searchQuery: string;
   readonly searchMatchCount: number;
   readonly memberCount?: number;
   readonly showContextPanel?: boolean;
   readonly onSearchChange: (value: string) => void;
   readonly onJumpToMessage?: (messageId: MessageId) => void;
+  readonly onMarkMentionRead?: (notificationId: string) => void;
   readonly onToggleContextPanel?: () => void;
   readonly onOpenSettings?: () => void;
 }
@@ -36,31 +48,39 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   bots,
   pendingApprovalCount,
   pinnedMessages,
+  mentions = [],
   searchQuery,
   searchMatchCount,
   memberCount = 0,
   showContextPanel = true,
   onSearchChange,
   onJumpToMessage,
+  onMarkMentionRead,
   onToggleContextPanel,
   onOpenSettings,
 }) => {
   const t = useConversationText();
   const [pinsOpen, setPinsOpen] = useState(false);
+  const [mentionsOpen, setMentionsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const pinsRef = useRef<HTMLDivElement>(null);
+  const mentionsRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const unreadMentions = mentions.filter((m) => !m.read);
 
   useEffect(() => {
-    if (!pinsOpen) return;
+    if (!pinsOpen && !mentionsOpen) return;
     const onPointerDown = (e: MouseEvent): void => {
-      if (pinsRef.current && !pinsRef.current.contains(e.target as Node)) {
+      if (pinsOpen && pinsRef.current && !pinsRef.current.contains(e.target as Node)) {
         setPinsOpen(false);
+      }
+      if (mentionsOpen && mentionsRef.current && !mentionsRef.current.contains(e.target as Node)) {
+        setMentionsOpen(false);
       }
     };
     document.addEventListener('mousedown', onPointerDown);
     return () => document.removeEventListener('mousedown', onPointerDown);
-  }, [pinsOpen]);
+  }, [pinsOpen, mentionsOpen]);
 
   useEffect(() => {
     if (searchOpen) {
@@ -157,6 +177,74 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
             <IconSearch size={15} stroke={1.6} />
           </button>
         )}
+
+        <div className="relative" ref={mentionsRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setMentionsOpen((open) => !open);
+              setPinsOpen(false);
+            }}
+            aria-expanded={mentionsOpen}
+            aria-label={t('conversations.mention')}
+            title={t('conversations.mention')}
+            className={`inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs transition-colors ${
+              mentionsOpen
+                ? 'bg-zv-hover text-zv-primary'
+                : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+          >
+            <IconAt size={14.5} stroke={1.7} />
+            {unreadMentions.length > 0 ? (
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-zv-sunken px-1 text-[10px] font-semibold tabular-nums text-zv-primary">
+                {unreadMentions.length}
+              </span>
+            ) : null}
+          </button>
+
+          {mentionsOpen ? (
+            <div className="absolute right-0 top-full z-40 mt-1.5 w-80 rounded-xl border border-zv-line bg-zv-canvas p-2 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150">
+              <div className="flex items-center justify-between border-b border-zv-line px-2 pb-1.5 pt-0.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
+                  @{t('conversations.mention')} ({unreadMentions.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMentionsOpen(false)}
+                  className="rounded p-0.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+                >
+                  <IconX size={13} />
+                </button>
+              </div>
+              {mentions.length === 0 ? (
+                <p className="px-2 py-4 text-center text-xs text-zv-muted">{t('conversations.empty')}</p>
+              ) : (
+                <ul className="mt-1.5 max-h-64 space-y-1 overflow-y-auto">
+                  {mentions.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onMarkMentionRead?.(item.id);
+                          onJumpToMessage?.(item.messageId);
+                          setMentionsOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg p-2 text-left text-xs transition-colors hover:bg-zv-hover/70 ${
+                          item.read ? 'text-zv-muted' : 'bg-zv-surface/60 font-medium text-zv-primary'
+                        }`}
+                      >
+                        <span className="truncate">@{item.authorId}</span>
+                        {!item.read ? (
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-zv-primary" aria-hidden="true" />
+                        ) : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
+        </div>
 
         <div className="relative" ref={pinsRef}>
           <button

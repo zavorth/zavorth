@@ -681,6 +681,35 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('pin.list', params);
   }
 
+  async toggleMessageReaction(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+    readonly emoji: string;
+  }): Promise<{
+    readonly reacted: boolean;
+    readonly reactions: readonly {
+      readonly messageId: string;
+      readonly emoji: string;
+      readonly count: number;
+      readonly reacted: boolean;
+    }[];
+  }> {
+    return this.#transport.call('reaction.toggle', params);
+  }
+
+  async listMessageReactions(params: {
+    readonly conversationId: string;
+  }): Promise<{
+    readonly reactions: readonly {
+      readonly messageId: string;
+      readonly emoji: string;
+      readonly count: number;
+      readonly reacted: boolean;
+    }[];
+  }> {
+    return this.#transport.call('reaction.list', params);
+  }
+
   async setConversationFollow(params: {
     readonly conversationId: string;
     readonly threadId?: string | null;

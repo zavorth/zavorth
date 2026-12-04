@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconHash, IconLock, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import { IconHash, IconLock, IconLogout, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
 import type { Channel, ConversationMember } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
 import { ConversationAvatar } from './ConversationAvatar';
@@ -18,6 +18,7 @@ export interface ChannelSettingsDialogProps {
   readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
   readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
   readonly onToggleAutoReply?: (memberId: string, nextAutoReply: boolean) => Promise<void> | void;
+  readonly onLeaveChannel?: () => Promise<void> | void;
   readonly onClose: () => void;
 }
 
@@ -27,6 +28,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   onAddMember,
   onRemoveMember,
   onToggleAutoReply,
+  onLeaveChannel,
   onClose,
 }) => {
   const t = useConversationText();
@@ -249,6 +251,31 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
               </div>
             ) : null}
           </form>
+        ) : null}
+
+        {onLeaveChannel && channel.kind === 'channel' ? (
+          <div className="mt-4 flex justify-end border-t border-zv-line pt-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError(null);
+                try {
+                  await onLeaveChannel();
+                  onClose();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : t('conversations.sendFailed'));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zv-line-danger/60 px-3 py-1.5 text-xs font-medium text-zv-danger transition-colors hover:bg-zv-danger-soft disabled:opacity-40"
+            >
+              <IconLogout size={13} stroke={1.8} />
+              <span>Leave channel</span>
+            </button>
+          </div>
         ) : null}
       </div>
     </div>

@@ -88,8 +88,9 @@ export const ChannelWelcomeHero: React.FC<{
 
 export const MessageThreadLine: React.FC<{
   readonly active?: boolean;
+  readonly replyCount?: number;
   readonly onClick: () => void;
-}> = ({ active = false, onClick }) => {
+}> = ({ active = false, replyCount = 0, onClick }) => {
   const t = useConversationText();
   return (
     <button
@@ -102,7 +103,9 @@ export const MessageThreadLine: React.FC<{
       }`}
     >
       <IconMessageCircle size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
-      <span>{t('conversations.threadTitle')}</span>
+      <span>
+        {replyCount > 0 ? `${replyCount} · ${t('conversations.threadTitle')}` : t('conversations.threadTitle')}
+      </span>
       <IconChevronRight size={12} stroke={1.8} className="shrink-0 text-zv-muted" aria-hidden="true" />
     </button>
   );
