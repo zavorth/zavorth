@@ -96,12 +96,11 @@ export const ConversationAvatar: React.FC<ConversationAvatarProps> = ({
   className = '',
 }) => {
   if (kind === 'agent') {
-    const tileRadius = size <= 24 ? 'rounded-[7px] rounded-bl-[2px]' : 'rounded-[10px] rounded-bl-[3px]';
     return (
       <span
         aria-hidden="true"
         style={{ width: size, height: size }}
-        className={`inline-flex shrink-0 items-center justify-center overflow-hidden bg-zv-raised ring-1 ring-zv-line/80 ${tileRadius} ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center ${className}`}
       >
         <ProceduralAvatar
           size={size}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import type {
   Channel,
@@ -127,6 +127,11 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
 }) => {
   const selectedTarget = useStore(selectedConversationStore);
   const selectedChannel = channels.find((c) => c.id === selectedTarget?.id) ?? null;
+  const [showContextPanel, setShowContextPanel] = useState(true);
+  const followedThreadIds = useMemo(
+    () => new Set((followedThreads ?? []).map((item) => item.threadId)),
+    [followedThreads],
+  );
 
   const handleSelect = (channel: Channel): void => {
     if (channel.kind === 'dm') {
@@ -168,6 +173,18 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         target={selectedTarget}
         messages={messages}
         pinnedMessageIds={pinnedMessageIds}
+        followedThreadIds={followedThreadIds}
+        activeThreadRootId={activeThread?.rootMessage.id ?? null}
+        memberCount={members.length}
+        showContextPanel={!activeThread && showContextPanel}
+        onToggleContextPanel={() => {
+          if (activeThread) {
+            onCloseThread?.();
+            setShowContextPanel(true);
+          } else {
+            setShowContextPanel((open) => !open);
+          }
+        }}
         approvals={approvals}
         busyApprovalIds={busyApprovalIds}
         typers={typers}
@@ -194,17 +211,17 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
           followed={activeThread.followed}
           unreadCount={activeThread.unreadCount}
           onToggleFollow={(id) => onToggleFollowThread?.(id)}
-          onReply={(id, body) => onReplyThread?.(id, body)}
+          onReply={(body) => onReplyThread?.(activeThread.rootMessage.id, body)}
           onClose={() => onCloseThread?.()}
         />
-      ) : (
+      ) : showContextPanel ? (
         <AccessContextPanel
           channel={selectedChannel}
           members={members}
           approvals={approvals}
           presenceBySubject={presenceBySubject}
         />
-      )}
+      ) : null}
     </div>
   );
 };

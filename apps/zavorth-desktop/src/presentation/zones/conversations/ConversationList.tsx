@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { Icon, useTranslator } from '@zavorth/ui';
-import { IconHash, IconLock } from '@tabler/icons-react';
+import { IconChevronDown, IconHash, IconLock } from '@tabler/icons-react';
 import type { Channel, ConversationId, MessageId, PresenceStatus } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
 import { ConversationAvatar } from './ConversationAvatar';
@@ -55,6 +55,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const uiT = useTranslator();
   const bots = useStore(botsStore);
   const [creatingChannel, setCreatingChannel] = useState(false);
+  const [channelsCollapsed, setChannelsCollapsed] = useState(false);
+  const [dmsCollapsed, setDmsCollapsed] = useState(false);
   const [channelName, setChannelName] = useState('');
   const [channelTopic, setChannelTopic] = useState('');
   const [channelVisibility, setChannelVisibility] = useState<'public' | 'private' | 'role_restricted'>('public');
@@ -112,10 +114,21 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         className="flex h-full w-60 shrink-0 flex-col border-r border-zv-line bg-zv-surface/40 px-2.5 py-3 text-zv-secondary"
       >
         <div className="mb-5">
-          <div className="mb-1.5 flex items-center justify-between px-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
-              {t('conversations.channels')}
-            </h2>
+          <div className="mb-1.5 flex items-center justify-between px-1.5">
+            <button
+              type="button"
+              onClick={() => setChannelsCollapsed((c) => !c)}
+              aria-expanded={!channelsCollapsed}
+              className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
+            >
+              <IconChevronDown
+                size={12}
+                stroke={2}
+                className={`transition-transform duration-150 ${channelsCollapsed ? '-rotate-90' : ''}`}
+                aria-hidden="true"
+              />
+              <h2>{t('conversations.channels')}</h2>
+            </button>
             {onCreateChannel ? (
               <button
                 type="button"
@@ -132,6 +145,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             ) : null}
           </div>
 
+          {!channelsCollapsed ? (
           <ul className="space-y-0.5">
             {groupChannels.map((channel) => {
               const active = channel.id === selectedConversationId;
@@ -171,13 +185,25 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               );
             })}
           </ul>
+          ) : null}
         </div>
 
         <div className="mb-5">
-          <div className="mb-1.5 flex items-center justify-between px-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
-              {t('conversations.directMessages')}
-            </h2>
+          <div className="mb-1.5 flex items-center justify-between px-1.5">
+            <button
+              type="button"
+              onClick={() => setDmsCollapsed((c) => !c)}
+              aria-expanded={!dmsCollapsed}
+              className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
+            >
+              <IconChevronDown
+                size={12}
+                stroke={2}
+                className={`transition-transform duration-150 ${dmsCollapsed ? '-rotate-90' : ''}`}
+                aria-hidden="true"
+              />
+              <h2>{t('conversations.directMessages')}</h2>
+            </button>
             {onCreateDm ? (
               <button
                 type="button"
@@ -194,6 +220,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             ) : null}
           </div>
 
+          {!dmsCollapsed ? (
           <ul className="space-y-0.5">
             {dms.map((dm) => {
               const active = dm.id === selectedConversationId;
@@ -241,6 +268,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               );
             })}
           </ul>
+          ) : null}
         </div>
 
         {followedThreads.length > 0 ? (
