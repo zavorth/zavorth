@@ -46,6 +46,7 @@ import {
   requireConversationMemberRole,
   requireConversationMemberType,
   type ConversationAuthContext,
+  type ConversationSendReceipt,
 } from '../application/GatewayConversationService.js';
 import {
   GatewayConversationRealtimeService,
@@ -2194,7 +2195,7 @@ async function executeApprovedConversationActionWithDeps(
     }
     case 'conversation_send': {
       const conversationService = resolveConversationService(deps);
-      await conversationService.sendMessage(
+      const receipt = await conversationService.sendMessage(
         authContext,
         {
           conversationId: command.conversationId,
@@ -2211,6 +2212,11 @@ async function executeApprovedConversationActionWithDeps(
           idempotencyKey,
         }),
       );
+      publishConversationSendReceipt(deps, authContext, {
+        conversationId: command.conversationId,
+        threadId: command.threadId,
+        receipt,
+      });
       return;
     }
     case 'room_send': {
@@ -2246,8 +2252,11 @@ async function executeApprovedConversationActionWithDeps(
 
 let defaultGatewayConversationStore: SqliteGatewayConversationStore | null = null;
 let defaultGatewayConversationService: GatewayConversationService | null = null;
-let defaultGatewayRealtimeService: GatewayConversationRealtimeService | null = null;
 let defaultGatewayThreadService: GatewayThreadPinFollowService | null = null;
+const defaultGatewayRealtimeServices = new WeakMap<
+  GatewayConversationService,
+  GatewayConversationRealtimeService
+>();
 const defaultGatewayApprovalServices = new WeakMap<
   GatewayConversationService,
   { service: GatewayConversationApprovalService; depsRef: { current: GatewayControlSocketDeps } }
@@ -2274,13 +2283,43 @@ function resolveConversationService(deps: GatewayControlSocketDeps): GatewayConv
 
 function resolveRealtimeService(deps: GatewayControlSocketDeps): GatewayConversationRealtimeService {
   if (deps.realtimeService) return deps.realtimeService;
-  if (!defaultGatewayRealtimeService) {
-    const conversationService = resolveConversationService(deps);
-    defaultGatewayRealtimeService = new GatewayConversationRealtimeService(conversationService, {
-      persistence: conversationService.store,
-    });
-  }
-  return defaultGatewayRealtimeService;
+  const conversationService = resolveConversationService(deps);
+  const existing = defaultGatewayRealtimeServices.get(conversationService);
+  if (existing) return existing;
+  const realtime = new GatewayConversationRealtimeService(conversationService, {
+    persistence: conversationService.store,
+  });
+  defaultGatewayRealtimeServices.set(conversationService, realtime);
+  return realtime;
+}
+
+function publishConversationSendReceipt(
+  deps: GatewayControlSocketDeps,
+  ctx: ConversationAuthContext,
+  input: {
+    readonly conversationId: ConversationId;
+    readonly threadId: string | null;
+    readonly receipt: ConversationSendReceipt;
+  },
+): void {
+  if (input.receipt.replayed) return;
+  const result = input.receipt.result;
+  const record = result && typeof result === 'object'
+    ? (result as Record<string, unknown>)
+    : {};
+  const messageId = typeof record.messageId === 'string' ? record.messageId.trim() : '';
+  // Publication is only truthful when delivery reports the persisted message id;
+  // never invent an id for the realtime event.
+  if (!messageId) return;
+  resolveRealtimeService(deps).recordMessageCreated({
+    id: messageId as MessageId,
+    orgId: ctx.orgId,
+    conversationId: input.conversationId,
+    threadId: input.threadId ? (input.threadId as MessageId) : null,
+    authorType: 'person',
+    authorId: ctx.userId,
+    createdAt: Date.now(),
+  });
 }
 
 function resolveThreadService(deps: GatewayControlSocketDeps): GatewayThreadPinFollowService {
@@ -2602,24 +2641,11 @@ async function handleConversationRpc(input: {
           platform: String(params.platform ?? 'web'),
         }),
       );
-      if (!receipt.replayed) {
-        const rawResult = receipt.result;
-        const result = rawResult && typeof rawResult === 'object'
-          ? (rawResult as Record<string, unknown>)
-          : {};
-        const hostMessageId = typeof result.messageId === 'string' && result.messageId.trim()
-          ? result.messageId.trim()
-          : null;
-        resolveRealtimeService(deps).recordMessageCreated({
-          id: (hostMessageId ?? `msg-${receipt.clientId}`) as MessageId,
-          orgId: ctx.orgId,
-          conversationId: id,
-          threadId,
-          authorType: 'person',
-          authorId: ctx.userId,
-          createdAt: Date.now(),
-        });
-      }
+      publishConversationSendReceipt(deps, ctx, {
+        conversationId: id,
+        threadId: threadId ?? null,
+        receipt,
+      });
       input.sendResponse(requestId, receipt);
       return true;
     }
