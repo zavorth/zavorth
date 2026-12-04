@@ -54,7 +54,6 @@ import {
   promptOpenProjectFolder,
   initRuntimeSync,
   isStreamingStore,
-  dispatchPromptToAgent,
   deliverPromptToBot,
   cancelActiveStream,
   botsStore,
@@ -75,14 +74,23 @@ import {
 } from '../../../core/session/mentions';
 import {
   activeGroupIdStore,
+  activeGroupMembersStore,
   approvalsStore,
   chatMessagesStore,
   chatSessionIdStore,
   chatStreamingStore,
   resolveGatewayApproval,
-  sendChatMessage,
-  sendRoomMessageToGateway,
 } from '../../../core/gateway/GatewayStores';
+import {
+  isSelectedConversationTarget,
+  sendConversationMessage,
+} from '../../../core/conversation/DesktopConversationService';
+import { toConversationAttachments } from '../../../core/conversation/ConversationService';
+import {
+  createDirectConversationTarget,
+  createRoomConversationTarget,
+  selectedConversationStore,
+} from '../../../core/conversation/ConversationStore';
 import {
   formatSessionAsMarkdown,
   slugifyFilename,
@@ -115,6 +123,7 @@ import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ComposerSelectionToolbar } from './ComposerSelectionToolbar';
 import { ModelSelectorPopover } from './ModelSelectorPopover';
+import { EffortPopover, formatEffortLabel } from './EffortPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { MentionPopover } from './MentionPopover';
@@ -126,7 +135,6 @@ import { ClarifyDock } from './ClarifyDock';
 import {
   CheckpointBadge,
   ContextCompactionNotice,
-  EffortPanel,
   normalizeEffortAlias,
   StatusStack,
   useComposerDraftUndo,
@@ -591,13 +599,39 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const isBusy = isStreaming || isRunning;
 
+  const dispatchThroughConversation = useCallback(
+    async (
+      messageText: string,
+      elementContext?: { readonly selector: string; readonly text: string; readonly outerHtml?: string },
+      attachedItems?: readonly ChatAttachment[],
+    ): Promise<void> => {
+      const selected = selectedConversationStore.get();
+      const sessionId = targetSessionId || activeSessionIdStore.get();
+      const target =
+        selected && selected.kind === 'direct' && (!targetSessionId || selected.sessionId === targetSessionId)
+          ? selected
+          : sessionId
+            ? createDirectConversationTarget({ id: sessionId, backend: 'local' })
+            : null;
+      if (!target) return;
+      const conversationAttachments = toConversationAttachments(attachedItems);
+      await sendConversationMessage({
+        target,
+        message: messageText,
+        ...(elementContext ? { elementContext } : {}),
+        ...(conversationAttachments ? { attachments: conversationAttachments } : {}),
+      });
+    },
+    [targetSessionId],
+  );
+
   // Composer queue and draft undo integration
   const composerUndo = useComposerQueueUndo({
     sessionKey: activeSessionId,
     isBusy,
     isOnline: true,
     onDispatchQueuedEntry: async (entry) => {
-      await dispatchPromptToAgent(entry.text);
+      await dispatchThroughConversation(entry.text);
       return true;
     },
     getDraftSnapshot: () => ({
@@ -833,12 +867,25 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     closeAllPopovers();
     chatStreamingStore.set(true);
 
-    const payloadAttachments =
-      attachedItems && attachedItems.length > 0 ? attachedItems : undefined;
-    void sendRoomMessageToGateway(groupId, message, payloadAttachments).then(
+    const conversationAttachments = toConversationAttachments(attachedItems);
+    const selected = selectedConversationStore.get();
+    const roomTarget =
+      selected && selected.kind === 'channel' && selected.groupId === groupId
+        ? selected
+        : createRoomConversationTarget({
+            id: groupId,
+            memberSessionIds: activeGroupMembersStore.get() ?? [],
+          });
+    void sendConversationMessage({
+      target: roomTarget,
+      message,
+      ...(conversationAttachments ? { attachments: conversationAttachments } : {}),
+    }).then(
       (result) => {
         const accepted =
-          Array.isArray(result?.assignments) && result.assignments.some((item) => item.ok);
+          result.status === 'accepted' ||
+          result.status === 'dispatched' ||
+          result.status === 'partial';
         if (!accepted) {
           chatStreamingStore.set(false);
           setIsRoomSending(false);
@@ -846,16 +893,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           toast.error(t('composer.room.sendFailed'));
           return;
         }
-        chatMessagesStore.set([
-          ...chatMessagesStore.get(),
-          {
-            id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            role: 'user',
-            content: message,
-            timestamp: Date.now(),
-            ...(payloadAttachments ? { attachments: payloadAttachments } : {}),
-          },
-        ]);
+        if (!isSelectedConversationTarget(roomTarget)) {
+          chatMessagesStore.set([
+            ...chatMessagesStore.get(),
+            {
+              id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              role: 'user',
+              content: message,
+              timestamp: Date.now(),
+              ...(attachedItems && attachedItems.length > 0 ? { attachments: attachedItems } : {}),
+            },
+          ]);
+        }
         setGroupDeliveryUnavailable(false);
         setPrompt('');
         attachPickedElement(null);
@@ -885,7 +934,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
     setRecentSteer(steerText);
     setPrompt('');
-    void dispatchPromptToAgent(steerText);
+    void dispatchThroughConversation(steerText);
     steerTimerRef.current = setTimeout(() => {
       setRecentSteer(null);
       steerTimerRef.current = null;
@@ -949,7 +998,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
     clearComposerQuotes();
     setIsAnnotationHoverOpen(false);
-    void dispatchPromptToAgent(
+    void dispatchThroughConversation(
       `${quotePrefix}${trimmed || (element ? 'Inspect and refactor attached element' : '')}`,
       element
         ? {
@@ -1498,7 +1547,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         ...(answers ? { answers } : {}),
       });
       if (correction) {
-        void dispatchPromptToAgent(correction);
+        void dispatchThroughConversation(correction);
       }
       return;
     }
@@ -1510,7 +1559,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         ...(answers ? { answers } : {}),
       });
       if (correction) {
-        void dispatchPromptToAgent(correction);
+        void dispatchThroughConversation(correction);
       }
     }
   };
@@ -1580,7 +1629,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           onSteerEntry={(entry) => handleSteerSend(entry.text)}
           onSendEntryNow={(entry) => {
             composerUndo.cancelEntry(entry.id);
-            void dispatchPromptToAgent(entry.text);
+            void dispatchThroughConversation(entry.text);
           }}
           onBeginEdit={(entry) => composerUndo.beginEdit(entry.id)}
         />
@@ -2370,28 +2419,36 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 </div>
 
                 <div className="relative shrink-0" ref={effortPanelRef}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextState = !isEffortPanelOpen;
-                      closeAllPopovers();
-                      setIsEffortPanelOpen(nextState);
-                    }}
-                    className={`flex items-center gap-1 text-[11.5px] font-medium px-1.5 py-0.5 rounded-md transition-colors cursor-pointer shrink-0 ${
-                      isEffortPanelOpen
-                        ? 'bg-zv-overlay text-zv-primary'
-                        : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
-                    }`}
-                    title={t('effort.selector.hint')}
-                  >
-                    <span>{effort}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextState = !isEffortPanelOpen;
+                        closeAllPopovers();
+                        setIsEffortPanelOpen(nextState);
+                      }}
+                      className={`inline-flex items-center gap-1 h-[26px] text-[12px] font-normal px-2 rounded-md transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer shrink-0 ${
+                        isEffortPanelOpen
+                          ? 'bg-zv-overlay text-zv-primary'
+                          : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                      }`}
+                      title={t('effort.selector.hint')}
+                    >
+                      <span>{formatEffortLabel(effort, t)}</span>
+                      <IconChevronDown
+                        size={11}
+                        stroke={1.8}
+                        className={`text-zv-muted transition-transform duration-150 ${
+                          isEffortPanelOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
 
                   {isEffortPanelOpen && (
-                    <div className="absolute bottom-full right-0 mb-2 w-[340px] z-50 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100">
-                      <EffortPanel
-                        currentLevel={normalizeEffortAlias(effort)}
-                        onSelectLevel={(lvl) => {
+                    <div className="absolute bottom-full right-0 mb-2 z-50">
+                      <EffortPopover
+                        currentEffort={effort}
+                        supportedEfforts={selectedModel.reasoningEfforts}
+                        onSelectEffort={(lvl) => {
                           updateEffortLevel(lvl);
                           setIsEffortPanelOpen(false);
                         }}

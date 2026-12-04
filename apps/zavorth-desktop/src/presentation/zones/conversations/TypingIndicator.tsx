@@ -14,7 +14,7 @@ export const TypingIndicator: React.FC<TypingIndicatorProps> = ({ typers }) => {
 
   return (
     <div
-      className="px-3 py-1 text-xs text-zinc-400"
+      className="px-3 py-1 text-xs text-zv-muted"
       role="status"
       aria-live="polite"
       data-testid="typing-indicator"

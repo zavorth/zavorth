@@ -2688,6 +2688,23 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { threads: resolveThreadService(deps).listFollowedThreads(ctx) });
       return true;
     }
+    if (method === 'mention.list') {
+      const unreadOnly = params.unreadOnly === true;
+      input.sendResponse(requestId, {
+        notifications: resolveThreadService(deps).listMentionNotifications(ctx, unreadOnly),
+      });
+      return true;
+    }
+    if (method === 'mention.read') {
+      const notificationId = typeof params.notificationId === 'string' ? params.notificationId.trim() : '';
+      if (!notificationId) {
+        input.sendError(requestId, 'invalid_params', 'notificationId is required');
+        return true;
+      }
+      resolveThreadService(deps).markMentionRead(ctx, notificationId);
+      input.sendResponse(requestId, { ok: true, notificationId });
+      return true;
+    }
     if (method === 'conversation.approval.list') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       const surface = typeof params.surface === 'string' ? params.surface.trim() : '';
@@ -2701,8 +2718,16 @@ async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.approval.decide') {
-      const approvalId = String(params.approvalId ?? '').trim();
-      const decision = params.decision === 'reject' ? 'reject' : 'approve';
+      const approvalId = typeof params.approvalId === 'string' ? params.approvalId.trim() : '';
+      if (!approvalId) {
+        input.sendError(requestId, 'invalid_params', 'approvalId is required');
+        return true;
+      }
+      if (params.decision !== 'approve' && params.decision !== 'reject') {
+        input.sendError(requestId, 'invalid_params', 'decision must be "approve" or "reject"');
+        return true;
+      }
+      const decision = params.decision;
       const idempotencyKey = typeof params.idempotencyKey === 'string' && params.idempotencyKey.trim()
         ? params.idempotencyKey.trim()
         : undefined;
@@ -2716,8 +2741,16 @@ async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.approval.reconcile') {
-      const approvalId = String(params.approvalId ?? '').trim();
-      const outcome = params.outcome === 'succeeded' ? 'succeeded' : 'failed';
+      const approvalId = typeof params.approvalId === 'string' ? params.approvalId.trim() : '';
+      if (!approvalId) {
+        input.sendError(requestId, 'invalid_params', 'approvalId is required');
+        return true;
+      }
+      if (params.outcome !== 'succeeded' && params.outcome !== 'failed') {
+        input.sendError(requestId, 'invalid_params', 'outcome must be "succeeded" or "failed"');
+        return true;
+      }
+      const outcome = params.outcome;
       const error = typeof params.error === 'string' ? params.error : undefined;
       const reconciled = resolveApprovalService(deps).reconcileExecution(ctx, {
         approvalId,
@@ -2725,6 +2758,17 @@ async function handleConversationRpc(input: {
         ...(error ? { error } : {}),
       });
       input.sendResponse(requestId, { approval: reconciled });
+      return true;
+    }
+    if (method === 'conversation.approval.audit.list') {
+      const approvalId = typeof params.approvalId === 'string' ? params.approvalId.trim() : '';
+      if (!approvalId) {
+        input.sendError(requestId, 'invalid_params', 'approvalId is required');
+        return true;
+      }
+      input.sendResponse(requestId, {
+        audit: resolveApprovalService(deps).listAudit(ctx, approvalId),
+      });
       return true;
     }
     if (method === 'decision.list') {
@@ -2873,7 +2917,9 @@ const READ_ONLY_GATEWAY_METHODS = new Set<string>([
   'thread.list',
   'pin.list',
   'follow.list',
+  'mention.list',
   'conversation.approval.list',
+  'conversation.approval.audit.list',
   'decision.list',
   'decision.get',
   'ops.status',

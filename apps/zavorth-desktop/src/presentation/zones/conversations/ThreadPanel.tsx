@@ -56,9 +56,9 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
     <aside
       aria-label={t('conversations.threadTitle')}
       data-testid="thread-panel"
-      className="flex h-full w-80 flex-col border-l border-zinc-800 bg-zinc-950 text-zinc-100"
+      className="flex h-full w-80 flex-col border-l border-zv-line bg-zv-surface text-zv-primary"
     >
-      <header className="flex items-center justify-between border-b border-zinc-800 px-3 py-2">
+      <header className="flex items-center justify-between border-b border-zv-line px-3 py-2">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">{t('conversations.threadTitle')}</h2>
           <UnreadCounter count={unreadCount} />
@@ -69,7 +69,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
             disabled={busyFollow}
             onClick={() => void onToggleFollow(rootMessage.id)}
             aria-pressed={followed}
-            className="rounded border border-zinc-700 px-2 py-0.5 text-xs hover:bg-zinc-800 disabled:opacity-50"
+            className="rounded border border-zv-line-strong px-2 py-0.5 text-xs hover:bg-zv-hover disabled:opacity-50"
           >
             {followed ? t('conversations.unfollowThread') : t('conversations.followThread')}
           </button>
@@ -77,7 +77,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t('conversations.closeThread')}
-            className="rounded px-2 py-0.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-white inline-flex items-center"
+            className="rounded px-2 py-0.5 text-xs text-zv-muted hover:bg-zv-hover hover:text-zv-primary inline-flex items-center"
           >
             <Icon name="chrome.x" size={12} />
           </button>
@@ -95,22 +95,22 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
       ) : null}
 
       <div className="flex-1 space-y-2 overflow-y-auto p-3 text-xs">
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-2">
-          <div className="font-semibold text-zinc-300">{rootMessage.author.id}</div>
-          <div className="mt-1 whitespace-pre-wrap text-zinc-100">{rootMessage.body}</div>
+        <div className="rounded-lg border border-zv-line bg-zv-canvas p-2">
+          <div className="font-semibold text-zv-secondary">{rootMessage.author.id}</div>
+          <div className="mt-1 whitespace-pre-wrap text-zv-primary">{rootMessage.body}</div>
         </div>
         {loading && replies.length === 0 ? (
-          <div className="text-zinc-400">{t('conversations.loading')}</div>
+          <div className="text-zv-muted">{t('conversations.loading')}</div>
         ) : null}
         {replies.map((reply) => (
-          <div key={reply.id} className="rounded-lg bg-zinc-900/60 p-2">
-            <div className="font-medium text-zinc-400">{reply.author.id}</div>
-            <div className="mt-0.5 whitespace-pre-wrap text-zinc-100">{reply.body}</div>
+          <div key={reply.id} className="rounded-lg bg-zv-raised p-2">
+            <div className="font-medium text-zv-muted">{reply.author.id}</div>
+            <div className="mt-0.5 whitespace-pre-wrap text-zv-primary">{reply.body}</div>
           </div>
         ))}
       </div>
 
-      <div className="border-t border-zinc-800 p-2">
+      <div className="border-t border-zv-line p-2">
         <div className="flex gap-1.5">
           <input
             type="text"
@@ -125,7 +125,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
             }}
             placeholder={t('conversations.replyInThread')}
             aria-label={t('conversations.replyInThread')}
-            className="flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-100 focus:outline-none"
+            className="flex-1 rounded border border-zv-line-strong bg-zv-canvas px-2 py-1 text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none"
           />
           <button
             type="button"

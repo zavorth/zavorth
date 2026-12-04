@@ -31,6 +31,7 @@ export type RealtimeEventType =
   | 'thread.updated'
   | 'pin.added'
   | 'pin.removed'
+  | 'mention.created'
   | 'approval.requested'
   | 'approval.decided'
   | DecisionEventType;

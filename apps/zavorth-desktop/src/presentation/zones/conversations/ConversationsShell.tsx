@@ -46,6 +46,7 @@ export interface ConversationsShellProps {
   readonly reconnecting?: boolean;
   readonly error?: string | null;
   readonly onSelectChannel?: (channel: Channel) => void;
+  readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
   readonly onLoadOlder?: () => void;
   readonly onOpenThread?: (message: Message) => void;
   readonly onCloseThread?: () => void;
@@ -102,6 +103,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   reconnecting,
   error,
   onSelectChannel,
+  onSelectThread,
   onLoadOlder,
   onOpenThread,
   onCloseThread,
@@ -138,7 +140,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   return (
     <div
       data-testid="conversations-shell"
-      className="flex h-full w-full overflow-hidden bg-zinc-950 text-zinc-100"
+      className="flex h-full w-full overflow-hidden bg-zv-canvas text-zv-primary"
     >
       <ConversationList
         channels={channels}
@@ -147,6 +149,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         unreadByConversation={unreadByConversation}
         presenceBySubject={presenceBySubject}
         onSelectConversation={handleSelect}
+        onSelectThread={onSelectThread}
       />
 
       <ActiveConversation

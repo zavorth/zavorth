@@ -17,7 +17,7 @@ export const PinButton: React.FC<PinButtonProps> = ({ pinned, disabled = false, 
       onClick={onToggle}
       aria-pressed={pinned}
       aria-label={label}
-      className="rounded px-2 py-0.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-50"
+      className="rounded px-2 py-0.5 text-xs text-zv-muted hover:bg-zv-hover hover:text-zv-primary disabled:opacity-50"
     >
       {pinned ? t('conversations.pinned') : t('conversations.pin')}
     </button>

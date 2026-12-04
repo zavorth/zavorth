@@ -13,6 +13,7 @@ export type DesktopSurface =
   | 'bots'
   | 'scheduled'
   | 'rooms'
+  | 'conversations'
   | 'settings'
   | 'onboarding'
   | 'codex'

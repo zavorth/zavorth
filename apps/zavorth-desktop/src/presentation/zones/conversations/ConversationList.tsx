@@ -38,10 +38,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
     <nav
       aria-label={t('conversations.navLabel')}
       data-testid="conversation-list"
-      className="flex h-full w-64 shrink-0 flex-col border-r border-zinc-800 bg-zinc-950 p-2 text-zinc-200"
+      className="flex h-full w-64 shrink-0 flex-col border-r border-zv-line bg-zv-surface p-2 text-zv-secondary"
     >
       <div className="mb-3">
-        <h2 className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <h2 className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
           {t('conversations.channels')}
         </h2>
         <ul className="space-y-0.5">
@@ -55,7 +55,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onSelectConversation(channel)}
                   className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs ${
-                    active ? 'bg-zv-accent-soft text-white' : 'hover:bg-zinc-900'
+                    active ? 'bg-zv-accent-soft text-zv-primary font-medium' : 'hover:bg-zv-hover'
                   }`}
                 >
                   <span className="truncate"># {channel.name}</span>
@@ -68,7 +68,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       </div>
 
       <div className="mb-3">
-        <h2 className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <h2 className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
           {t('conversations.directMessages')}
         </h2>
         <ul className="space-y-0.5">
@@ -84,7 +84,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onSelectConversation(dm)}
                   className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs ${
-                    active ? 'bg-zv-accent-soft text-white' : 'hover:bg-zinc-900'
+                    active ? 'bg-zv-accent-soft text-zv-primary font-medium' : 'hover:bg-zv-hover'
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate">
@@ -101,7 +101,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 
       {followedThreads.length > 0 ? (
         <div>
-          <h2 className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          <h2 className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
             {t('conversations.followedThreads')}
           </h2>
           <ul className="space-y-0.5">
@@ -110,7 +110,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectThread?.(thread.conversationId, thread.threadId)}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs hover:bg-zinc-900"
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs hover:bg-zv-hover"
                 >
                   <span className="truncate">{thread.title}</span>
                   <UnreadCounter count={thread.unreadCount} />

@@ -207,14 +207,24 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.pinConversationMessage, request.method).call(client, params as Params<'pinConversationMessage'>);
     case 'pin.remove':
       return requireMethod(client.unpinConversationMessage, request.method).call(client, params as Params<'unpinConversationMessage'>);
+    case 'pin.list':
+      return requireMethod(client.listPins, request.method).call(client, params as Params<'listPins'>);
     case 'follow.set':
       return requireMethod(client.setConversationFollow, request.method).call(client, params as Params<'setConversationFollow'>);
+    case 'follow.list':
+      return requireMethod(client.listFollowedThreads, request.method).call(client);
+    case 'mention.list':
+      return requireMethod(client.listMentionNotifications, request.method).call(client, params as OptionalParams<'listMentionNotifications'>);
+    case 'mention.read':
+      return requireMethod(client.markMentionRead, request.method).call(client, params as Params<'markMentionRead'>);
     case 'conversation.approval.list':
       return requireMethod(client.listConversationApprovals, request.method).call(client, params as OptionalParams<'listConversationApprovals'>);
     case 'conversation.approval.decide':
       return requireMethod(client.decideConversationApproval, request.method).call(client, params as Params<'decideConversationApproval'>);
     case 'conversation.approval.reconcile':
       return requireMethod(client.reconcileConversationApproval, request.method).call(client, params as Params<'reconcileConversationApproval'>);
+    case 'conversation.approval.audit.list':
+      return requireMethod(client.listConversationApprovalAudit, request.method).call(client, params as Params<'listConversationApprovalAudit'>);
     case 'decision.list':
       return requireMethod(client.listDecisions, request.method).call(client, params as Params<'listDecisions'>);
     case 'decision.answer':

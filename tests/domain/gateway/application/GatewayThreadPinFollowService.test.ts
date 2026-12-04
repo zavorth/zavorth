@@ -27,6 +27,10 @@ describe('Phase 4 — Threads, pins, follows, and mentions', () => {
     const channel = conv.createChannel(alice, { name: 'eng', visibility: 'public' });
     conv.joinConversation(bob, channel.id);
 
+    const bobEvents: ConversationRealtimeEvent[] = [];
+    const bobSub = realtime.connect(bob, (e) => bobEvents.push(e));
+    realtime.subscribeChannel(bobSub, channel.id);
+
     // Bob mutes the channel.
     realtime.markChannelRead(bob, {
       conversationId: channel.id,
@@ -40,12 +44,17 @@ describe('Phase 4 — Threads, pins, follows, and mentions', () => {
       id: 'root-1' as MessageId,
       conversationId: channel.id,
       body: 'Hey @bob check this',
-      mentions: [{ type: 'person', id: 'bob' }],
+      mentions: [
+        { type: 'person', id: 'alice' },
+        { type: 'person', id: 'bob' },
+      ],
     });
 
-    // Even with muted channel, mention keeps channel unread = 1 and creates notification.
+    // Even with muted channel, mention keeps channel unread = 1, creates notification, and emits mention.created (not for self).
     expect(realtime.getUnreadCount(bob, channel.id)).toBe(1);
     expect(service.listMentionNotifications(bob, true)).toHaveLength(1);
+    expect(service.listMentionNotifications(alice, true)).toHaveLength(0);
+    expect(bobEvents.filter((e) => e.type === 'mention.created')).toHaveLength(1);
 
     // Bob follows thread and replies arrive.
     service.follow(bob, channel.id, 'root-1' as MessageId);

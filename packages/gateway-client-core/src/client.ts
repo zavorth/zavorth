@@ -661,12 +661,34 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('pin.remove', params);
   }
 
+  async listPins(params: {
+    readonly conversationId: string;
+  }): Promise<{ readonly pins: readonly Record<string, unknown>[] }> {
+    return this.#transport.call('pin.list', params);
+  }
+
   async setConversationFollow(params: {
     readonly conversationId: string;
     readonly threadId?: string | null;
     readonly follow: boolean;
   }): Promise<Record<string, unknown>> {
     return this.#transport.call('follow.set', params);
+  }
+
+  async listFollowedThreads(): Promise<{ readonly threads: readonly Record<string, unknown>[] }> {
+    return this.#transport.call('follow.list', {});
+  }
+
+  async listMentionNotifications(params?: {
+    readonly unreadOnly?: boolean;
+  }): Promise<{ readonly notifications: readonly Record<string, unknown>[] }> {
+    return this.#transport.call('mention.list', params ?? {});
+  }
+
+  async markMentionRead(params: {
+    readonly notificationId: string;
+  }): Promise<{ readonly ok: boolean; readonly notificationId: string }> {
+    return this.#transport.call('mention.read', params);
   }
 
   async listConversationApprovals(params: {
@@ -693,6 +715,12 @@ export class GatewayClientImpl implements GatewayClient {
     readonly error?: string;
   }): Promise<{ readonly approval: Record<string, unknown> }> {
     return this.#transport.call('conversation.approval.reconcile', params);
+  }
+
+  async listConversationApprovalAudit(params: {
+    readonly approvalId: string;
+  }): Promise<{ readonly audit: readonly Record<string, unknown>[] }> {
+    return this.#transport.call('conversation.approval.audit.list', params);
   }
 
   async listDecisions(params?: {

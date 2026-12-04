@@ -49,7 +49,13 @@ export interface RealtimeSnapshotState {
   readonly presenceBySubject: ReadonlyMap<string, { readonly status: PresenceStatus; readonly updatedAt: number }>;
   readonly typingByConversation: ReadonlyMap<ConversationId, readonly string[]>;
   readonly unreadByConversation: ReadonlyMap<ConversationId, number>;
+  readonly unreadByThread: ReadonlyMap<string, number>;
+  readonly mentionNotifications: readonly Readonly<Record<string, unknown>>[];
   readonly approvalEventsByConversation: ReadonlyMap<ConversationId, readonly Readonly<Record<string, unknown>>[]>;
+}
+
+export function threadUnreadKey(conversationId: ConversationId, threadId: MessageId): string {
+  return `${conversationId}::${threadId}`;
 }
 
 /**
@@ -86,6 +92,8 @@ export class RealtimeClient {
   readonly #presenceBySubject = new Map<string, { status: PresenceStatus; updatedAt: number }>();
   readonly #typingByConversation = new Map<ConversationId, Set<string>>();
   readonly #unreadByConversation = new Map<ConversationId, number>();
+  readonly #unreadByThread = new Map<string, number>();
+  readonly #mentionNotifications = new Map<string, Readonly<Record<string, unknown>>>();
   readonly #approvalEventsByConversation = new Map<ConversationId, Map<string, Record<string, unknown>>>();
   readonly #listeners = new Set<(state: RealtimeSnapshotState) => void>();
   #connected = false;
@@ -116,6 +124,8 @@ export class RealtimeClient {
       presenceBySubject: new Map(this.#presenceBySubject),
       typingByConversation: typing,
       unreadByConversation: new Map(this.#unreadByConversation),
+      unreadByThread: new Map(this.#unreadByThread),
+      mentionNotifications: [...this.#mentionNotifications.values()],
       approvalEventsByConversation: approvals,
     };
   }
@@ -183,6 +193,11 @@ export class RealtimeClient {
     this.#emit();
   }
 
+  setThreadUnreadCount(conversationId: ConversationId, threadId: MessageId, count: number): void {
+    this.#unreadByThread.set(threadUnreadKey(conversationId, threadId), Math.max(0, count));
+    this.#emit();
+  }
+
   async #applyResume(events: readonly RealtimeTransportEvent[], cursor: number): Promise<void> {
     for (const event of events) {
       await this.applyEvent(event);
@@ -239,12 +254,51 @@ export class RealtimeClient {
         muted: Boolean(event.payload.muted),
         updatedAt: event.createdAt,
       });
+    } else if (event.type === 'thread.read' && event.conversationId) {
+      const threadId = String(event.payload.threadId ?? '') as MessageId;
+      const readUserId = String(event.payload.userId ?? '') as UserId;
+      if (threadId) {
+        if (readUserId === this.#userId) {
+          this.#unreadByThread.set(threadUnreadKey(event.conversationId, threadId), 0);
+        }
+        await this.#persistence?.upsertThreadReads({
+          orgId: this.#orgId,
+          channelId: event.conversationId,
+          threadId,
+          userId: readUserId,
+          lastReadMessageId: (event.payload.lastReadMessageId as MessageId | null) ?? null,
+          lastReadAt: Number(event.payload.lastReadAt ?? event.createdAt),
+          updatedAt: event.createdAt,
+        });
+      }
     } else if (event.type === 'message.created' && event.conversationId) {
       const authorId = String(event.payload.authorId ?? '');
       const authorType = String(event.payload.authorType ?? 'person');
+      const threadId =
+        typeof event.payload.threadId === 'string' && event.payload.threadId.length > 0
+          ? (event.payload.threadId as MessageId)
+          : null;
       if (!(authorType === 'person' && authorId === this.#userId)) {
-        const current = this.#unreadByConversation.get(event.conversationId) ?? 0;
-        this.#unreadByConversation.set(event.conversationId, current + 1);
+        if (threadId) {
+          const key = threadUnreadKey(event.conversationId, threadId);
+          const current = this.#unreadByThread.get(key) ?? 0;
+          this.#unreadByThread.set(key, current + 1);
+        } else {
+          const current = this.#unreadByConversation.get(event.conversationId) ?? 0;
+          this.#unreadByConversation.set(event.conversationId, current + 1);
+        }
+      }
+    } else if (event.type === 'mention.created' && event.conversationId) {
+      const targetUserId = String(event.payload.userId ?? '');
+      const notificationId = String(event.payload.notificationId ?? '');
+      if (notificationId && targetUserId === this.#userId) {
+        this.#mentionNotifications.set(notificationId, {
+          ...event.payload,
+          id: notificationId,
+          orgId: event.orgId,
+          conversationId: event.conversationId,
+          createdAt: event.createdAt,
+        });
       }
     } else if (
       (event.type === 'approval.requested' || event.type === 'approval.decided') &&

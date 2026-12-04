@@ -27,21 +27,21 @@ export const AccessContextPanel: React.FC<AccessContextPanelProps> = ({
     <aside
       aria-label={t('conversations.accessContext')}
       data-testid="access-context-panel"
-      className="hidden h-full w-64 shrink-0 flex-col border-l border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-200 lg:flex"
+      className="hidden h-full w-64 shrink-0 flex-col border-l border-zv-line bg-zv-surface p-3 text-xs text-zv-secondary lg:flex"
     >
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-zv-muted">
         {t('conversations.accessContext')}
       </h2>
 
       <div className="mb-4 space-y-1">
-        <div className="text-zinc-400">{t('conversations.visibility')}</div>
-        <div className="font-medium text-zinc-100" data-testid="context-visibility">
+        <div className="text-zv-muted">{t('conversations.visibility')}</div>
+        <div className="font-medium text-zv-primary" data-testid="context-visibility">
           {channel.visibility}
         </div>
       </div>
 
       <div className="mb-4">
-        <div className="mb-1.5 text-zinc-400">
+        <div className="mb-1.5 text-zv-muted">
           {t('conversations.members')} ({members.length})
         </div>
         <ul className="space-y-1">
@@ -50,13 +50,13 @@ export const AccessContextPanel: React.FC<AccessContextPanelProps> = ({
             return (
               <li
                 key={`${member.memberType}:${member.memberId}`}
-                className="flex items-center justify-between gap-2 rounded bg-zinc-900/60 px-2 py-1"
+                className="flex items-center justify-between gap-2 rounded bg-zv-raised px-2 py-1"
               >
                 <span className="flex items-center gap-1.5 truncate">
                   <PresenceBadge status={status} />
                   <span className="truncate">{member.memberId}</span>
                 </span>
-                <span className="text-[10px] uppercase text-zinc-400">{member.memberType}</span>
+                <span className="text-[10px] uppercase text-zv-muted">{member.memberType}</span>
               </li>
             );
           })}
@@ -64,11 +64,11 @@ export const AccessContextPanel: React.FC<AccessContextPanelProps> = ({
       </div>
 
       <div>
-        <div className="mb-1.5 text-zinc-400">{t('conversations.pendingApprovals')}</div>
+        <div className="mb-1.5 text-zv-muted">{t('conversations.pendingApprovals')}</div>
         {pendingApprovals.length > 0 ? (
           <HumanWaitIndicator pendingCount={pendingApprovals.length} />
         ) : (
-          <div className="text-zinc-500">{t('conversations.noPendingApprovals')}</div>
+          <div className="text-zv-muted">{t('conversations.noPendingApprovals')}</div>
         )}
       </div>
     </aside>

@@ -73,7 +73,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
     return (
       <main
         data-testid="active-conversation"
-        className="flex flex-1 items-center justify-center bg-zinc-950 p-6 text-sm text-zinc-400"
+        className="flex flex-1 items-center justify-center bg-zv-canvas p-6 text-sm text-zv-muted"
       >
         {t('conversations.selectPrompt')}
       </main>
@@ -83,15 +83,15 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   return (
     <main
       data-testid="active-conversation"
-      className="flex min-w-0 flex-1 flex-col bg-zinc-950 text-zinc-100"
+      className="flex min-w-0 flex-1 flex-col bg-zv-canvas text-zv-primary"
     >
-      <header className="flex items-center justify-between border-b border-zinc-800 px-4 py-2.5">
+      <header className="flex items-center justify-between border-b border-zv-line px-4 py-2.5">
         <div className="min-w-0">
           <h1 className="truncate text-sm font-semibold">
             {channel.kind === 'channel' ? `# ${channel.name}` : channel.name}
           </h1>
           {channel.topic ? (
-            <p className="truncate text-xs text-zinc-400">{channel.topic}</p>
+            <p className="truncate text-xs text-zv-muted">{channel.topic}</p>
           ) : null}
         </div>
         <HumanWaitIndicator pendingCount={pendingApprovals.length} />
@@ -116,7 +116,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
               type="button"
               disabled={loading}
               onClick={onLoadOlder}
-              className="rounded border border-zinc-700 px-3 py-1 text-xs text-zinc-300 hover:bg-zinc-900 disabled:opacity-50"
+              className="rounded border border-zv-line-strong px-3 py-1 text-xs text-zv-secondary hover:bg-zv-hover disabled:opacity-50"
             >
               {t('conversations.loadOlder')}
             </button>
@@ -124,11 +124,11 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         ) : null}
 
         {loading && messages.length === 0 ? (
-          <div className="text-xs text-zinc-400">{t('conversations.loading')}</div>
+          <div className="text-xs text-zv-muted">{t('conversations.loading')}</div>
         ) : null}
 
         {!loading && messages.length === 0 ? (
-          <div className="text-xs text-zinc-500">{t('conversations.empty')}</div>
+          <div className="text-xs text-zv-muted">{t('conversations.empty')}</div>
         ) : null}
 
         {messages.map((msg) => {
@@ -139,15 +139,15 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
               key={msg.id}
               data-author-type={msg.author.type}
               className={`rounded-lg border p-3 text-sm ${
-                isAgent ? 'border-zv-line-accent bg-zv-accent-soft' : 'border-zinc-800 bg-zinc-900/60'
+                isAgent ? 'border-zv-line-accent bg-zv-accent-soft' : 'border-zv-line bg-zv-surface'
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-zinc-100">{msg.author.id}</span>
+                  <span className="font-semibold text-zv-primary">{msg.author.id}</span>
                   <span
                     className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${
-                      isAgent ? 'bg-zv-accent-soft text-zv-accent' : 'bg-zinc-800 text-zinc-300'
+                      isAgent ? 'bg-zv-accent-soft text-zv-accent' : 'bg-zv-sunken text-zv-secondary'
                     }`}
                   >
                     {isAgent ? t('conversations.authorAgent') : t('conversations.authorHuman')}
@@ -161,14 +161,14 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenThread(msg)}
-                      className="rounded px-2 py-0.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                      className="rounded px-2 py-0.5 text-xs text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
                     >
                       {t('conversations.threadTitle')}
                     </button>
                   ) : null}
                 </div>
               </div>
-              <div className="mt-1.5 whitespace-pre-wrap text-zinc-100">{msg.body}</div>
+              <div className="mt-1.5 whitespace-pre-wrap text-zv-primary">{msg.body}</div>
             </article>
           );
         })}

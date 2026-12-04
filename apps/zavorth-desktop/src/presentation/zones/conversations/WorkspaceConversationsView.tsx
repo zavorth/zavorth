@@ -50,6 +50,7 @@ import type {
   DecisionAnswerSubmission,
   DecisionQuestionItem,
 } from '@/core/approval/ConversationApprovalContract';
+import { threadUnreadKey } from '@/core/realtime/RealtimeClient';
 import type {
   RealtimeClient,
   RealtimeSnapshotState,
@@ -120,6 +121,7 @@ export interface ConversationHostRpcClient extends Pick<
   listPins?(params: {
     readonly conversationId: string;
   }): Promise<{ readonly pins: readonly Record<string, unknown>[] }>;
+  listFollowedThreads?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
   listFollows?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
   call?<T = unknown>(method: string, params: Record<string, unknown>): Promise<T>;
 }
@@ -716,14 +718,16 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           setPinnedIds(nextPins);
         }
 
-        const followsResult = client.listFollows
-          ? await client.listFollows()
-          : client.call
-            ? await client.call<{ readonly threads: readonly Record<string, unknown>[] }>(
-                'follow.list',
-                {},
-              )
-            : null;
+        const followsResult = client.listFollowedThreads
+          ? await client.listFollowedThreads()
+          : client.listFollows
+            ? await client.listFollows()
+            : client.call
+              ? await client.call<{ readonly threads: readonly Record<string, unknown>[] }>(
+                  'follow.list',
+                  {},
+                )
+              : null;
         if (!cancelled && followsResult && Array.isArray(followsResult.threads)) {
           const nextFollows = new Set<MessageId>();
           for (const item of followsResult.threads) {
@@ -1193,11 +1197,40 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     ? (hostChannelIdsRef.current.get(selected.id) ?? selected.id)
     : null;
 
+  const followedThreadSummaries = useMemo(() => {
+    if (!selected || followedThreads.size === 0) return [];
+    const hostId = activeHostConversationId ?? selected.id;
+    return [...followedThreads].map((threadId) => {
+      const rootMsg = messages.find((m) => m.id === threadId);
+      const title = rootMsg?.body?.trim() ? rootMsg.body.trim().slice(0, 48) : `#${threadId}`;
+      const unreadCount =
+        realtimeState?.unreadByThread.get(threadUnreadKey(hostId, threadId)) ?? 0;
+      return {
+        conversationId: selected.id,
+        threadId,
+        title,
+        unreadCount,
+      };
+    });
+  }, [activeHostConversationId, followedThreads, messages, realtimeState?.unreadByThread, selected]);
+
+  const mentionOptions = useMemo(
+    () =>
+      members.map((member) => ({
+        id: member.memberId,
+        handle: member.memberId,
+        label: member.memberId,
+        type: member.memberType,
+      })),
+    [members],
+  );
+
   return (
     <ConversationsShell
       channels={channels}
       members={members}
       messages={messages}
+      followedThreads={followedThreadSummaries}
       pinnedMessageIds={pinnedIds}
       approvals={approvals}
       busyApprovalIds={busyApprovals}
@@ -1208,6 +1241,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           ? (realtimeState?.typingByConversation.get(activeHostConversationId) ?? [])
           : []
       }
+      mentionOptions={mentionOptions}
       error={errorMessage}
       reconnecting={realtimeState !== null && !realtimeState.connected}
       activeThread={
@@ -1216,7 +1250,11 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
               rootMessage: activeThreadRoot,
               replies: threadReplies,
               followed: followedThreads.has(activeThreadRoot.id),
-              unreadCount: 0,
+              unreadCount: activeHostConversationId
+                ? (realtimeState?.unreadByThread.get(
+                    threadUnreadKey(activeHostConversationId, activeThreadRoot.id),
+                  ) ?? 0)
+                : 0,
             }
           : null
       }

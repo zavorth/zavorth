@@ -340,7 +340,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
   };
 
   return (
-    <div className="border-t border-zinc-800 bg-zinc-950 p-3" data-testid="unified-composer">
+    <div className="border-t border-zv-line bg-zv-canvas p-3" data-testid="unified-composer">
       <MentionAutocomplete
         options={filteredMentions}
         activeIndex={mentionIndex}
@@ -352,7 +352,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
           {draftAttachments.map((entry) => (
             <span
               key={entry.key}
-              className="inline-flex items-center gap-1 rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-200"
+              className="inline-flex items-center gap-1 rounded bg-zv-sunken px-2 py-0.5 text-xs text-zv-primary"
             >
               <span>{entry.attachment.name}</span>
               <button
@@ -362,7 +362,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
                   clearPendingIntent();
                   setDraftAttachments((prev) => prev.filter((item) => item.key !== entry.key));
                 }}
-                className="text-zinc-400 hover:text-white inline-flex items-center"
+                className="text-zv-muted hover:text-zv-primary inline-flex items-center"
               >
                 <Icon name="chrome.x" size={12} />
               </button>
@@ -371,7 +371,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
         </div>
       ) : null}
 
-      <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-2">
+      <div className="rounded-2xl border border-zv-line-strong bg-zv-surface px-3 py-2.5">
         <textarea
           rows={2}
           value={text}
@@ -380,7 +380,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
           onKeyDown={handleKeyDown}
           placeholder={placeholder ?? t('conversations.composerPlaceholder')}
           aria-label={placeholder ?? t('conversations.composerPlaceholder')}
-          className="w-full resize-none bg-transparent text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none"
+          className="w-full resize-none bg-transparent text-sm text-zv-primary placeholder:text-zv-muted focus:outline-none"
         />
 
         <div className="mt-1 flex items-center justify-between gap-2">
@@ -434,7 +434,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label={t('conversations.attach')}
-              className="rounded px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
+              className="rounded px-2 py-1 text-xs text-zv-secondary hover:bg-zv-hover"
             >
               +
             </button>
@@ -442,7 +442,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
               type="button"
               onClick={() => setShowEmoji((open) => !open)}
               aria-label={t('conversations.emoji')}
-              className="rounded px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800 inline-flex items-center"
+              className="rounded px-2 py-1 text-xs text-zv-secondary hover:bg-zv-hover inline-flex items-center"
             >
               <Icon name="chrome.sparkles" size={12} />
             </button>
@@ -450,12 +450,12 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
               type="button"
               onClick={() => handleTextChange(`${text}@`)}
               aria-label={t('conversations.mention')}
-              className="rounded px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
+              className="rounded px-2 py-1 text-xs text-zv-secondary hover:bg-zv-hover"
             >
               @
             </button>
             {showEmoji ? (
-              <div className="flex items-center gap-1 rounded bg-zinc-800 px-1.5 py-0.5">
+              <div className="flex items-center gap-1 rounded border border-zv-line bg-zv-raised px-1.5 py-0.5">
                 {QUICK_EMOJIS.map((emoji) => (
                   <button
                     key={emoji}
@@ -498,7 +498,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
       </div>
 
       {statusNotice ? (
-        <div role="status" className="mt-1 text-xs text-zinc-400">
+        <div role="status" className="mt-1 text-xs text-zv-muted">
           {statusNotice}
         </div>
       ) : null}

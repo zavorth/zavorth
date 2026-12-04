@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ConversationId, MessageId, OrgId, UserId } from '@zavorth/gateway-client-core';
 import {
   RealtimeClient,
+  threadUnreadKey,
   type RealtimeTransportEvent,
   type RealtimeTransportPort,
 } from '../src/core/realtime/RealtimeClient';
@@ -23,6 +24,7 @@ describe('Phase 3 — Desktop RealtimeClient reconciliation and deduplication', 
     };
     const upsertPresence = vi.fn(async () => {});
     const upsertChannelReads = vi.fn(async () => {});
+    const upsertThreadReads = vi.fn(async () => {});
     const recoverPending = vi.fn(async () => []);
 
     const orgId = 'org-team' as OrgId;
@@ -36,7 +38,7 @@ describe('Phase 3 — Desktop RealtimeClient reconciliation and deduplication', 
       persistence: {
         upsertPresence,
         upsertChannelReads,
-        upsertThreadReads: vi.fn(async () => {}),
+        upsertThreadReads,
       },
       outboxRecovery: { recoverPending },
     });
@@ -96,6 +98,60 @@ describe('Phase 3 — Desktop RealtimeClient reconciliation and deduplication', 
     });
     expect(client.state.unreadByConversation.get(chanId)).toBe(0);
     expect(upsertChannelReads).toHaveBeenCalledTimes(1);
+
+    // Thread reply increments unreadByThread (without polluting channel unread), and thread.read clears + persists it.
+    const threadRootId = 'm-1' as MessageId;
+    await client.applyEvent({
+      id: 'evt-5',
+      seq: 5,
+      orgId,
+      conversationId: chanId,
+      type: 'message.created',
+      payload: { authorType: 'person', authorId: 'user-2', threadId: threadRootId },
+      createdAt: 270,
+    });
+    expect(client.state.unreadByConversation.get(chanId)).toBe(0);
+    expect(client.state.unreadByThread.get(threadUnreadKey(chanId, threadRootId))).toBe(1);
+
+    await client.applyEvent({
+      id: 'evt-6',
+      seq: 6,
+      orgId,
+      conversationId: chanId,
+      type: 'thread.read',
+      payload: {
+        threadId: threadRootId,
+        userId,
+        lastReadMessageId: 'm-2' as MessageId,
+        lastReadAt: 270,
+        following: true,
+      },
+      createdAt: 280,
+    });
+    expect(client.state.unreadByThread.get(threadUnreadKey(chanId, threadRootId))).toBe(0);
+    expect(upsertThreadReads).toHaveBeenCalledTimes(1);
+
+    // Mention notifications are recorded only for the authenticated user.
+    await client.applyEvent({
+      id: 'evt-7',
+      seq: 7,
+      orgId,
+      conversationId: chanId,
+      type: 'mention.created',
+      payload: { notificationId: 'notif-other', userId: 'user-2', messageId: 'm-2', threadId: threadRootId, authorId: 'user-2' },
+      createdAt: 285,
+    });
+    await client.applyEvent({
+      id: 'evt-8',
+      seq: 8,
+      orgId,
+      conversationId: chanId,
+      type: 'mention.created',
+      payload: { notificationId: 'notif-1', userId, messageId: 'm-2', threadId: threadRootId, authorId: 'user-2' },
+      createdAt: 290,
+    });
+    expect(client.state.mentionNotifications).toHaveLength(1);
+    expect(client.state.mentionNotifications[0]?.id).toBe('notif-1');
   });
 
   it('adopts authenticated orgId/userId on ready, filters own messages, and tracks realtime approval events', async () => {

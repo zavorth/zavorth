@@ -153,6 +153,18 @@ export class GatewayThreadPinFollowService {
         createdAt: now,
       };
       this.#notifications.set(notif.id, notif);
+      this.#realtime.publishEvent({
+        orgId: ctx.orgId,
+        conversationId: input.conversationId,
+        type: 'mention.created',
+        payload: {
+          notificationId: notif.id,
+          userId: notif.userId,
+          messageId: notif.messageId,
+          threadId: notif.threadId,
+          authorId: notif.authorId,
+        },
+      });
     }
 
     return record;
