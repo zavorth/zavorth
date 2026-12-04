@@ -340,7 +340,7 @@ export class GatewayThreadPinFollowService {
     messageId: MessageId,
     emoji: string,
   ): { readonly reacted: boolean; readonly reactions: readonly MessageReactionSummary[] } {
-    this.#conversations.requireAccess(ctx, conversationId);
+    this.#conversations.getConversation(ctx, conversationId);
     const cleanEmoji = emoji.trim();
     if (!cleanEmoji || cleanEmoji.length > 32) {
       throw new GatewayConversationError('invalid_params', 'Invalid reaction emoji.');
@@ -371,13 +371,18 @@ export class GatewayThreadPinFollowService {
       }
     }
     const reactions = this.listReactions(ctx, conversationId).filter((r) => r.messageId === messageId);
-    this.#realtime.publishEvent(ctx.orgId, conversationId, 'reaction.updated', {
+    this.#realtime.publishEvent({
+      orgId: ctx.orgId,
       conversationId,
-      messageId,
-      emoji: cleanEmoji,
-      userId: ctx.userId,
-      reacted,
-      reactions,
+      type: 'reaction.updated',
+      payload: {
+        conversationId,
+        messageId,
+        emoji: cleanEmoji,
+        userId: ctx.userId,
+        reacted,
+        reactions,
+      },
     });
     return { reacted, reactions };
   }
@@ -386,7 +391,7 @@ export class GatewayThreadPinFollowService {
     ctx: ConversationAuthContext,
     conversationId: ConversationId,
   ): readonly MessageReactionSummary[] {
-    this.#conversations.requireAccess(ctx, conversationId);
+    this.#conversations.getConversation(ctx, conversationId);
     const counts = new Map<string, { messageId: MessageId; emoji: string; users: Set<string> }>();
     if (this.#reactionStore) {
       for (const row of this.#reactionStore.listMessageReactions(ctx.orgId, conversationId)) {

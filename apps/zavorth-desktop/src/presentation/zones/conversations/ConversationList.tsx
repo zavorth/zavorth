@@ -152,8 +152,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setFilterQuery('');
                 }}
-                placeholder={uiT('action.search')}
-                aria-label={uiT('action.search')}
+                placeholder={uiT('common.search')}
+                aria-label={uiT('common.search')}
                 className="min-w-0 flex-1 bg-transparent text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none"
               />
             </div>
