@@ -113,7 +113,14 @@ import type {
   ConversationMemberRemoveParams,
   ConversationMemberResult,
   ConversationMemberUpdateParams,
+  ConversationPresenceSetParams,
+  ConversationPresenceSetResult,
+  ConversationReadParams,
+  ConversationReadResult,
+  ConversationRealtimeStateResult,
   ConversationRemovalResult,
+  ConversationThreadReadParams,
+  ConversationThreadReadResult,
   ConversationListResult,
 } from './protocol.js';
 
@@ -601,6 +608,22 @@ export class GatewayClientImpl implements GatewayClient {
 
   async updateConversationMember(params: ConversationMemberUpdateParams): Promise<ConversationMemberResult> {
     return this.#transport.call('conversation.members.update', params);
+  }
+
+  async getConversationRealtimeState(): Promise<ConversationRealtimeStateResult> {
+    return this.#transport.call('conversation.realtime.state', {});
+  }
+
+  async markConversationRead(params: ConversationReadParams): Promise<ConversationReadResult> {
+    return this.#transport.call('conversation.read', params);
+  }
+
+  async markConversationThreadRead(params: ConversationThreadReadParams): Promise<ConversationThreadReadResult> {
+    return this.#transport.call('conversation.thread.read', params);
+  }
+
+  async setConversationPresence(params: ConversationPresenceSetParams): Promise<ConversationPresenceSetResult> {
+    return this.#transport.call('conversation.presence.set', params);
   }
 
   async reconcileConversationSubmission(params: {

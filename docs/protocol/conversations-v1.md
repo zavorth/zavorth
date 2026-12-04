@@ -161,6 +161,53 @@ reconcileConversationSubmission(params: { clientId: string }): Promise<
 >
 ```
 
+### `conversation.realtime.state`
+
+Returns the durable realtime projection for the authenticated actor: observed presence,
+per-channel and per-thread reads, channel unread counts and thread unread counts. The
+projection is scoped to conversations the actor can read; presence never leaks `hidden`
+as online.
+
+```ts
+getConversationRealtimeState(): Promise<{
+  presence: readonly Presence[];
+  channelReads: readonly ChannelReads[];
+  threadReads: readonly ThreadReads[];
+  unread: readonly { conversationId: string; unreadCount: number }[];
+  threadUnread: readonly { conversationId: string; threadId: string; unreadCount: number }[];
+}>
+```
+
+### `conversation.read`, `conversation.thread.read` and `conversation.presence.set`
+
+Reads and presence are durable and idempotent. `lastReadAt` defaults to the host clock and
+must be a non-negative finite number when supplied. `muted` is channel-level only. The
+returned read/presence is the canonical persisted record.
+
+```ts
+markConversationRead(params: {
+  conversationId: string;
+  lastReadMessageId?: string | null;
+  lastReadAt?: number;
+  muted?: boolean;
+}): Promise<{ read: ChannelReads }>
+
+markConversationThreadRead(params: {
+  conversationId: string;
+  threadId: string;
+  lastReadMessageId?: string | null;
+  lastReadAt?: number;
+}): Promise<{ read: ThreadReads }>
+
+setConversationPresence(params: {
+  status: 'online' | 'away' | 'busy' | 'hidden' | 'offline';
+}): Promise<{ presence: Presence }>
+```
+
+`conversation.presence.set` is optional when a realtime socket is open: `heartbeat` and
+`presence.set` frames already update presence. A person becomes `offline` only when their
+last realtime device disconnects; stale presence expires to `offline` after the host TTL.
+
 ### Threads, pins and follows
 
 ```ts
@@ -266,9 +313,12 @@ Server to client frames:
 { "type": "ready", "orgId": "org-personal", "userId": "user-local", "deviceId": "desktop" }
 { "type": "event", "event": { "seq": 1, "type": "message.created", "...": "..." } }
 { "type": "subscribed", "conversationId": "channel-general" }
+{ "type": "unsubscribed", "conversationId": "channel-general" }
 { "type": "resume", "events": [], "cursor": 0 }
 { "type": "ack", "cursor": 1 }
-{ "type": "error", "message": "..." }
+{ "type": "presence", "presence": { "orgId": "org-personal", "subject": { "type": "person", "id": "user-local" }, "status": "online", "lastSeenAt": 1796256000000, "updatedAt": 1796256000000 } }
+{ "type": "snapshot", "state": { "presence": [], "channelReads": [], "threadReads": [], "unread": [], "threadUnread": [] } }
+{ "type": "error", "code": "invalid_params", "message": "..." }
 ```
 
 Client to server frames:
@@ -279,9 +329,16 @@ Client to server frames:
 { "type": "resume", "sinceSeq": 10 }
 { "type": "ack", "seq": 10 }
 { "type": "heartbeat", "status": "online" }
-{ "type": "typing", "conversationId": "channel-general", "active": true }
-{ "type": "read", "conversationId": "channel-general", "lastReadMessageId": "message-1", "lastReadAt": 1796256000000 }
+{ "type": "presence.set", "status": "busy" }
+{ "type": "typing", "conversationId": "channel-general", "active": true, "threadId": "message-root" }
+{ "type": "read", "conversationId": "channel-general", "lastReadMessageId": "message-1", "lastReadAt": 1796256000000, "muted": false }
+{ "type": "thread.read", "conversationId": "channel-general", "threadId": "message-root", "lastReadMessageId": "message-2", "lastReadAt": 1796256000100 }
+{ "type": "snapshot" }
 ```
+
+`snapshot` returns the same projection as `conversation.realtime.state`. `heartbeat` and
+`presence.set` accept the five presence statuses; `hidden` is observed as `offline` by other
+actors. Malformed IDs, timestamps or booleans return an `error` frame and never coerce.
 
 Event types:
 
@@ -335,3 +392,8 @@ They are shaped exactly like the real RPC results and can be used as UI mocks.
 - `apps/zavorth-desktop/tests/conversation-foundation.test.ts` /
   `conversation-persistence.test.ts` / `conversation-durable-idempotency.test.ts` — Phase 0/1
   regression coverage.
+- `tests/domain/gateway/application/ConversationRealtimeAcceptance.test.ts` — Phase 3 real
+  socket acceptance: `message.created` publication, unread/read clearing, presence frames,
+  hidden masking, last-device disconnect, thread reads, SQLite hydration and strict validation.
+- `tests/domain/gateway/infrastructure/SqliteGatewayConversationStoreMigration.test.ts` —
+  schema v3 tables for channel reads, thread reads and presence.

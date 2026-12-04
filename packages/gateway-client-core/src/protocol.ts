@@ -275,6 +275,55 @@ export interface ConversationMemberResult {
   readonly member: ConversationMember;
 }
 
+export interface ConversationUnreadSummary {
+  readonly conversationId: ConversationId;
+  readonly unreadCount: number;
+}
+
+export interface ConversationThreadUnreadSummary {
+  readonly conversationId: ConversationId;
+  readonly threadId: MessageId;
+  readonly unreadCount: number;
+}
+
+export interface ConversationRealtimeStateResult {
+  readonly presence: readonly Presence[];
+  readonly channelReads: readonly ChannelReads[];
+  readonly threadReads: readonly ThreadReads[];
+  readonly unread: readonly ConversationUnreadSummary[];
+  readonly threadUnread: readonly ConversationThreadUnreadSummary[];
+}
+
+export interface ConversationReadParams {
+  readonly conversationId: string;
+  readonly lastReadMessageId?: string | null;
+  readonly lastReadAt?: number;
+  readonly muted?: boolean;
+}
+
+export interface ConversationReadResult {
+  readonly read: ChannelReads;
+}
+
+export interface ConversationThreadReadParams {
+  readonly conversationId: string;
+  readonly threadId: string;
+  readonly lastReadMessageId?: string | null;
+  readonly lastReadAt?: number;
+}
+
+export interface ConversationThreadReadResult {
+  readonly read: ThreadReads;
+}
+
+export interface ConversationPresenceSetParams {
+  readonly status: PresenceStatus;
+}
+
+export interface ConversationPresenceSetResult {
+  readonly presence: Presence;
+}
+
 export interface ConversationSelectParams {
   readonly conversation: ConversationTarget;
 }
@@ -294,6 +343,7 @@ export interface ConversationSendParams {
   readonly clientId: ClientId;
   readonly message: string;
   readonly elementContext?: ConversationElementContext;
+  readonly threadId?: string | null;
 }
 
 export interface ConversationSendResult {

@@ -47,7 +47,18 @@ import {
   requireConversationMemberType,
   type ConversationAuthContext,
 } from '../application/GatewayConversationService.js';
-import { GatewayConversationRealtimeService } from '../application/GatewayConversationRealtimeService.js';
+import {
+  GatewayConversationRealtimeService,
+  requirePresenceStatus,
+  type ChannelReadState,
+  type ThreadReadState,
+} from '../application/GatewayConversationRealtimeService.js';
+import {
+  parseOptionalBoolean,
+  parseOptionalMessageId,
+  parseOptionalTimestamp,
+  requireMessageId,
+} from './conversationRealtimeValidation.js';
 import { GatewayThreadPinFollowService } from '../application/GatewayThreadPinFollowService.js';
 import {
   ApprovalPreExecutionError,
@@ -2262,7 +2273,10 @@ function resolveConversationService(deps: GatewayControlSocketDeps): GatewayConv
 function resolveRealtimeService(deps: GatewayControlSocketDeps): GatewayConversationRealtimeService {
   if (deps.realtimeService) return deps.realtimeService;
   if (!defaultGatewayRealtimeService) {
-    defaultGatewayRealtimeService = new GatewayConversationRealtimeService(resolveConversationService(deps));
+    const conversationService = resolveConversationService(deps);
+    defaultGatewayRealtimeService = new GatewayConversationRealtimeService(conversationService, {
+      persistence: conversationService.store,
+    });
   }
   return defaultGatewayRealtimeService;
 }
@@ -2372,6 +2386,46 @@ function parseConversationMembers(value: unknown): readonly ConversationMemberIn
   return value.map(parseConversationMember);
 }
 
+function toChannelReads(read: ChannelReadState): {
+  readonly orgId: OrgId;
+  readonly channelId: ConversationId;
+  readonly userId: UserId;
+  readonly lastReadMessageId: MessageId | null;
+  readonly lastReadAt: number;
+  readonly muted: boolean;
+  readonly updatedAt: number;
+} {
+  return {
+    orgId: read.orgId,
+    channelId: read.conversationId,
+    userId: read.userId,
+    lastReadMessageId: read.lastReadMessageId,
+    lastReadAt: read.lastReadAt,
+    muted: read.muted,
+    updatedAt: read.updatedAt,
+  };
+}
+
+function toThreadReads(read: ThreadReadState): {
+  readonly orgId: OrgId;
+  readonly channelId: ConversationId;
+  readonly threadId: MessageId;
+  readonly userId: UserId;
+  readonly lastReadMessageId: MessageId | null;
+  readonly lastReadAt: number;
+  readonly updatedAt: number;
+} {
+  return {
+    orgId: read.orgId,
+    channelId: read.conversationId,
+    threadId: read.threadId,
+    userId: read.userId,
+    lastReadMessageId: read.lastReadMessageId,
+    lastReadAt: read.lastReadAt,
+    updatedAt: read.updatedAt,
+  };
+}
+
 async function handleConversationRpc(input: {
   method: string;
   params: Record<string, unknown>;
@@ -2388,6 +2442,41 @@ async function handleConversationRpc(input: {
     const ctx = resolveConversationAuthContext(deps);
     if (method === 'conversation.list') {
       input.sendResponse(requestId, { conversations: service.listConversations(ctx) });
+      return true;
+    }
+    if (method === 'conversation.realtime.state') {
+      input.sendResponse(requestId, resolveRealtimeService(deps).getState(ctx));
+      return true;
+    }
+    if (method === 'conversation.read') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const muted = parseOptionalBoolean(params.muted, 'muted');
+      const read = resolveRealtimeService(deps).markChannelRead(ctx, {
+        conversationId: id,
+        lastReadMessageId: parseOptionalMessageId(params.lastReadMessageId, 'lastReadMessageId'),
+        lastReadAt: parseOptionalTimestamp(params.lastReadAt, Date.now(), 'lastReadAt'),
+        ...(muted !== undefined ? { muted } : {}),
+      });
+      input.sendResponse(requestId, { read: toChannelReads(read) });
+      return true;
+    }
+    if (method === 'conversation.thread.read') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const read = resolveRealtimeService(deps).markThreadRead(ctx, {
+        conversationId: id,
+        threadId: requireMessageId(params.threadId, 'threadId'),
+        lastReadMessageId: parseOptionalMessageId(params.lastReadMessageId, 'lastReadMessageId'),
+        lastReadAt: parseOptionalTimestamp(params.lastReadAt, Date.now(), 'lastReadAt'),
+      });
+      input.sendResponse(requestId, { read: toThreadReads(read) });
+      return true;
+    }
+    if (method === 'conversation.presence.set') {
+      const presence = resolveRealtimeService(deps).setPersonPresence(
+        ctx,
+        requirePresenceStatus(params.status),
+      );
+      input.sendResponse(requestId, { presence });
       return true;
     }
     if (method === 'conversation.get') {
@@ -2480,6 +2569,7 @@ async function handleConversationRpc(input: {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       const clientId = String(params.clientId ?? '').trim() as ClientId;
       const body = String(params.body ?? params.message ?? '').trim();
+      const threadId = parseOptionalMessageId(params.threadId, 'threadId');
       const claimedOrgId = typeof params.orgId === 'string' && params.orgId.trim()
         ? (params.orgId.trim() as OrgId)
         : undefined;
@@ -2495,7 +2585,13 @@ async function handleConversationRpc(input: {
       }
       const receipt = await service.sendMessage(
         ctx,
-        { conversationId: id, clientId, body, ...(claimedOrgId ? { claimedOrgId } : {}) },
+        {
+          conversationId: id,
+          clientId,
+          body,
+          ...(threadId ? { threadId } : {}),
+          ...(claimedOrgId ? { claimedOrgId } : {}),
+        },
         async () => deps.processChatSend({
           ...dispatchParams,
           sessionId: String(params.sessionId ?? id),
@@ -2504,6 +2600,24 @@ async function handleConversationRpc(input: {
           platform: String(params.platform ?? 'web'),
         }),
       );
+      if (!receipt.replayed) {
+        const rawResult = receipt.result;
+        const result = rawResult && typeof rawResult === 'object'
+          ? (rawResult as Record<string, unknown>)
+          : {};
+        const hostMessageId = typeof result.messageId === 'string' && result.messageId.trim()
+          ? result.messageId.trim()
+          : null;
+        resolveRealtimeService(deps).recordMessageCreated({
+          id: (hostMessageId ?? `msg-${receipt.clientId}`) as MessageId,
+          orgId: ctx.orgId,
+          conversationId: id,
+          threadId,
+          authorType: 'person',
+          authorId: ctx.userId,
+          createdAt: Date.now(),
+        });
+      }
       input.sendResponse(requestId, receipt);
       return true;
     }

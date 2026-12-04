@@ -34,6 +34,10 @@ type RoutedMethod =
   | 'addConversationMember'
   | 'removeConversationMember'
   | 'updateConversationMember'
+  | 'getConversationRealtimeState'
+  | 'markConversationRead'
+  | 'markConversationThreadRead'
+  | 'setConversationPresence'
   | 'listConversationApprovals'
   | 'resolveApproval'
   | 'requestSpendApproval'
@@ -80,6 +84,10 @@ const routedMethods: readonly RoutedMethod[] = [
   'addConversationMember',
   'removeConversationMember',
   'updateConversationMember',
+  'getConversationRealtimeState',
+  'markConversationRead',
+  'markConversationThreadRead',
+  'setConversationPresence',
   'listConversationApprovals',
   'resolveApproval',
   'requestSpendApproval',
@@ -129,6 +137,9 @@ const directRoutes = [
   ['conversation.members.add', 'addConversationMember'],
   ['conversation.members.remove', 'removeConversationMember'],
   ['conversation.members.update', 'updateConversationMember'],
+  ['conversation.read', 'markConversationRead'],
+  ['conversation.thread.read', 'markConversationThreadRead'],
+  ['conversation.presence.set', 'setConversationPresence'],
   ['conversation.approval.list', 'listConversationApprovals'],
   ['approval.resolve', 'resolveApproval'],
   ['mcp.spend.approve', 'requestSpendApproval'],
@@ -152,7 +163,7 @@ describe('Gateway RPC router', () => {
       expect(spies[clientMethod]).toHaveBeenCalledExactlyOnceWith(params);
     }
 
-    expect(directRoutes).toHaveLength(36);
+    expect(directRoutes).toHaveLength(39);
   });
 
   it('invokes parameterless reads without fabricating arguments', async () => {
@@ -162,6 +173,7 @@ describe('Gateway RPC router', () => {
       ['gateway.capabilities', 'getCapabilities'],
       ['mcp.cost.cap.get', 'getCostCapLimits'],
       ['conversation.list', 'listConversations'],
+      ['conversation.realtime.state', 'getConversationRealtimeState'],
     ] as const;
 
     for (const [method, clientMethod] of routes) {

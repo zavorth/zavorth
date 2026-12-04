@@ -238,6 +238,84 @@
         }
       ]
     },
+    "conversation.realtime.state": {
+      "presence": [
+        {
+          "orgId": "org-personal",
+          "subject": { "type": "person", "id": "user-local" },
+          "status": "online",
+          "lastSeenAt": 1796256000000,
+          "updatedAt": 1796256000000
+        },
+        {
+          "orgId": "org-personal",
+          "subject": { "type": "agent", "id": "agent-ops" },
+          "status": "busy",
+          "lastSeenAt": 1796256000000,
+          "updatedAt": 1796256000000
+        }
+      ],
+      "channelReads": [
+        {
+          "orgId": "org-personal",
+          "channelId": "channel-general",
+          "userId": "user-local",
+          "lastReadMessageId": "message-client-1",
+          "lastReadAt": 1796256001000,
+          "muted": false,
+          "updatedAt": 1796256001000
+        }
+      ],
+      "threadReads": [
+        {
+          "orgId": "org-personal",
+          "channelId": "channel-general",
+          "threadId": "message-client-1",
+          "userId": "user-local",
+          "lastReadMessageId": "message-client-1",
+          "lastReadAt": 1796256001000,
+          "updatedAt": 1796256001000
+        }
+      ],
+      "unread": [
+        { "conversationId": "channel-general", "unreadCount": 0 },
+        { "conversationId": "dm-agent-ops", "unreadCount": 1 }
+      ],
+      "threadUnread": [
+        { "conversationId": "channel-general", "threadId": "message-client-1", "unreadCount": 0 }
+      ]
+    },
+    "conversation.read": {
+      "read": {
+        "orgId": "org-personal",
+        "channelId": "channel-general",
+        "userId": "user-local",
+        "lastReadMessageId": "message-client-1",
+        "lastReadAt": 1796256001000,
+        "muted": false,
+        "updatedAt": 1796256001000
+      }
+    },
+    "conversation.thread.read": {
+      "read": {
+        "orgId": "org-personal",
+        "channelId": "channel-general",
+        "threadId": "message-client-1",
+        "userId": "user-local",
+        "lastReadMessageId": "message-client-1",
+        "lastReadAt": 1796256001000,
+        "updatedAt": 1796256001000
+      }
+    },
+    "conversation.presence.set": {
+      "presence": {
+        "orgId": "org-personal",
+        "subject": { "type": "person", "id": "user-local" },
+        "status": "away",
+        "lastSeenAt": 1796256002000,
+        "updatedAt": 1796256002000
+      }
+    },
     "conversation.send": {
       "conversationId": "channel-general",
       "orgId": "org-personal",
@@ -268,6 +346,89 @@
           "createdAt": 1796256001000,
           "mentionedUserIds": []
         }
+      }
+    },
+    "presenceEvent": {
+      "type": "event",
+      "event": {
+        "seq": 2,
+        "type": "presence.changed",
+        "orgId": "org-personal",
+        "createdAt": 1796256002000,
+        "payload": {
+          "subjectType": "person",
+          "subjectId": "user-local",
+          "status": "away",
+          "lastSeenAt": 1796256002000
+        }
+      }
+    },
+    "threadReadEvent": {
+      "type": "event",
+      "event": {
+        "seq": 3,
+        "type": "thread.read",
+        "orgId": "org-personal",
+        "conversationId": "channel-general",
+        "createdAt": 1796256003000,
+        "payload": {
+          "userId": "user-local",
+          "threadId": "message-client-1",
+          "lastReadMessageId": "message-client-1",
+          "lastReadAt": 1796256003000
+        }
+      }
+    },
+    "presence": {
+      "type": "presence",
+      "presence": {
+        "orgId": "org-personal",
+        "subject": { "type": "person", "id": "user-local" },
+        "status": "away",
+        "lastSeenAt": 1796256002000,
+        "updatedAt": 1796256002000
+      }
+    },
+    "snapshot": {
+      "type": "snapshot",
+      "state": {
+        "presence": [
+          {
+            "orgId": "org-personal",
+            "subject": { "type": "person", "id": "user-local" },
+            "status": "online",
+            "lastSeenAt": 1796256000000,
+            "updatedAt": 1796256000000
+          }
+        ],
+        "channelReads": [
+          {
+            "orgId": "org-personal",
+            "channelId": "channel-general",
+            "userId": "user-local",
+            "lastReadMessageId": "message-client-1",
+            "lastReadAt": 1796256001000,
+            "muted": false,
+            "updatedAt": 1796256001000
+          }
+        ],
+        "threadReads": [
+          {
+            "orgId": "org-personal",
+            "channelId": "channel-general",
+            "threadId": "message-client-1",
+            "userId": "user-local",
+            "lastReadMessageId": "message-client-1",
+            "lastReadAt": 1796256001000,
+            "updatedAt": 1796256001000
+          }
+        ],
+        "unread": [
+          { "conversationId": "channel-general", "unreadCount": 0 }
+        ],
+        "threadUnread": [
+          { "conversationId": "channel-general", "threadId": "message-client-1", "unreadCount": 0 }
+        ]
       }
     }
   }

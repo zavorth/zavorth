@@ -189,6 +189,14 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return client.removeConversationMember(params as Params<'removeConversationMember'>);
     case 'conversation.members.update':
       return client.updateConversationMember(params as Params<'updateConversationMember'>);
+    case 'conversation.realtime.state':
+      return client.getConversationRealtimeState();
+    case 'conversation.read':
+      return client.markConversationRead(params as Params<'markConversationRead'>);
+    case 'conversation.thread.read':
+      return client.markConversationThreadRead(params as Params<'markConversationThreadRead'>);
+    case 'conversation.presence.set':
+      return client.setConversationPresence(params as Params<'setConversationPresence'>);
     case 'conversation.reconcile':
       return requireMethod(client.reconcileConversationSubmission, request.method).call(client, params as Params<'reconcileConversationSubmission'>);
     case 'thread.list':

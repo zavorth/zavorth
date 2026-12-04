@@ -108,4 +108,43 @@ describe('Gateway client conversation wire contract', () => {
       updateParams,
     );
   });
+
+  it('maps realtime state, reads and presence to their wire names', async () => {
+    const conversationId = 'channel-general';
+    const threadId = 'message-root';
+    const readParams = {
+      conversationId,
+      lastReadMessageId: 'message-1',
+      lastReadAt: 1_800_000_000_000,
+      muted: false,
+    } as const;
+    const threadReadParams = {
+      conversationId,
+      threadId,
+      lastReadMessageId: 'message-2',
+      lastReadAt: 1_800_000_000_100,
+    } as const;
+    const presenceParams = { status: 'away' } as const;
+
+    await expectWireMapping(
+      'conversation.realtime.state',
+      (client) => client.getConversationRealtimeState(),
+      {},
+    );
+    await expectWireMapping(
+      'conversation.read',
+      (client) => client.markConversationRead(readParams),
+      readParams,
+    );
+    await expectWireMapping(
+      'conversation.thread.read',
+      (client) => client.markConversationThreadRead(threadReadParams),
+      threadReadParams,
+    );
+    await expectWireMapping(
+      'conversation.presence.set',
+      (client) => client.setConversationPresence(presenceParams),
+      presenceParams,
+    );
+  });
 });

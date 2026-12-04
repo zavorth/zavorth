@@ -1,10 +1,12 @@
 import crypto from 'node:crypto';
 import type {
+  ChannelReads,
   ConversationId,
   MessageId,
   OrgId,
   Presence,
   PresenceStatus,
+  ThreadReads,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import type { DecisionEventType } from '../../../contracts/decision/DecisionContract.js';
@@ -74,6 +76,40 @@ export interface ServerMessageRecord {
   readonly mentionedUserIds?: readonly string[];
 }
 
+/** Durable subset of realtime state owned by the host store. */
+export interface ConversationRealtimePersistence {
+  saveChannelRead(read: ChannelReads): void;
+  listAllChannelReads(): readonly ChannelReads[];
+  saveThreadRead(read: ThreadReads): void;
+  listAllThreadReads(): readonly ThreadReads[];
+  savePresence(presence: Presence): void;
+  listAllPresence(): readonly Presence[];
+}
+
+export interface GatewayConversationRealtimeOptions {
+  readonly now?: () => number;
+  readonly persistence?: ConversationRealtimePersistence;
+}
+
+export interface ConversationUnreadSummary {
+  readonly conversationId: ConversationId;
+  readonly unreadCount: number;
+}
+
+export interface ConversationThreadUnreadSummary {
+  readonly conversationId: ConversationId;
+  readonly threadId: MessageId;
+  readonly unreadCount: number;
+}
+
+export interface ConversationRealtimeState {
+  readonly presence: readonly Presence[];
+  readonly channelReads: readonly ChannelReads[];
+  readonly threadReads: readonly ThreadReads[];
+  readonly unread: readonly ConversationUnreadSummary[];
+  readonly threadUnread: readonly ConversationThreadUnreadSummary[];
+}
+
 export type RealtimeSubscriber = (event: ConversationRealtimeEvent) => void;
 
 interface SubscriptionEntry {
@@ -91,6 +127,7 @@ interface SubscriptionEntry {
 export class GatewayConversationRealtimeService {
   readonly #conversations: GatewayConversationService;
   readonly #now: () => number;
+  readonly #persistence?: ConversationRealtimePersistence;
   readonly #orgSeq = new Map<OrgId, number>();
   readonly #eventLog = new Map<OrgId, ConversationRealtimeEvent[]>();
   readonly #subscriptions = new Map<string, SubscriptionEntry>();
@@ -101,9 +138,53 @@ export class GatewayConversationRealtimeService {
   readonly #deviceCursors = new Map<string, number>();
   readonly #messages = new Map<string, ServerMessageRecord[]>();
 
-  constructor(conversations: GatewayConversationService, now: () => number = () => Date.now()) {
+  constructor(
+    conversations: GatewayConversationService,
+    nowOrOptions: (() => number) | GatewayConversationRealtimeOptions = {},
+  ) {
+    const options = typeof nowOrOptions === 'function' ? { now: nowOrOptions } : nowOrOptions;
     this.#conversations = conversations;
-    this.#now = now;
+    this.#now = options.now ?? (() => Date.now());
+    this.#persistence = options.persistence;
+    this.#hydrateFromPersistence();
+  }
+
+  #hydrateFromPersistence(): void {
+    if (!this.#persistence) return;
+    for (const read of this.#persistence.listAllChannelReads()) {
+      this.#channelReads.set(
+        `${read.orgId}::${read.channelId}::${read.userId}`,
+        {
+          orgId: read.orgId,
+          conversationId: read.channelId,
+          userId: read.userId,
+          lastReadMessageId: read.lastReadMessageId,
+          lastReadAt: read.lastReadAt ?? 0,
+          muted: read.muted,
+          updatedAt: read.updatedAt,
+        },
+      );
+    }
+    for (const read of this.#persistence.listAllThreadReads()) {
+      this.#threadReads.set(
+        `${read.orgId}::${read.channelId}::${read.threadId}::${read.userId}`,
+        {
+          orgId: read.orgId,
+          conversationId: read.channelId,
+          threadId: read.threadId,
+          userId: read.userId,
+          lastReadMessageId: read.lastReadMessageId,
+          lastReadAt: read.lastReadAt ?? 0,
+          updatedAt: read.updatedAt,
+        },
+      );
+    }
+    for (const presence of this.#persistence.listAllPresence()) {
+      this.#presence.set(
+        presenceKey(presence.orgId, presence.subject.type, presence.subject.id),
+        presence,
+      );
+    }
   }
 
   connect(ctx: ConversationAuthContext, listener: RealtimeSubscriber): string {
@@ -118,7 +199,19 @@ export class GatewayConversationRealtimeService {
   }
 
   disconnect(subscriptionId: string): void {
+    const entry = this.#subscriptions.get(subscriptionId);
     this.#subscriptions.delete(subscriptionId);
+    if (!entry) return;
+
+    const hasAnotherDevice = [...this.#subscriptions.values()].some(
+      (other) => other.ctx.orgId === entry.ctx.orgId && other.ctx.userId === entry.ctx.userId,
+    );
+    if (hasAnotherDevice) return;
+
+    const existing = this.#presence.get(presenceKey(entry.ctx.orgId, 'person', entry.ctx.userId));
+    if (existing && existing.status !== 'offline' && existing.status !== 'hidden') {
+      this.setPersonPresence(entry.ctx, 'offline');
+    }
   }
 
   subscribeChannel(subscriptionId: string, conversationId: ConversationId): void {
@@ -173,7 +266,11 @@ export class GatewayConversationRealtimeService {
           continue;
         }
       }
-      sub.listener(event);
+      try {
+        sub.listener(event);
+      } catch {
+        // A broken device must never fail the delivery that produced the event.
+      }
     }
     return event;
   }
@@ -250,6 +347,7 @@ export class GatewayConversationRealtimeService {
       updatedAt: now,
     };
     this.#presence.set(key, record);
+    this.#persistence?.savePresence(record);
 
     // Hidden never leaks online status to other users.
     const observedStatus: PresenceStatus = status === 'hidden' ? 'offline' : status;
@@ -280,6 +378,7 @@ export class GatewayConversationRealtimeService {
       updatedAt: now,
     };
     this.#presence.set(key, record);
+    this.#persistence?.savePresence(record);
     this.publishEvent({
       orgId,
       type: 'presence.changed',
@@ -303,6 +402,7 @@ export class GatewayConversationRealtimeService {
       if (now - entry.lastSeenAt < ttlMs) continue;
       const updated: Presence = { ...entry, status: 'offline', updatedAt: now };
       this.#presence.set(key, updated);
+      this.#persistence?.savePresence(updated);
       expired.push(updated);
       this.publishEvent({
         orgId,
@@ -314,6 +414,18 @@ export class GatewayConversationRealtimeService {
           lastSeenAt: entry.lastSeenAt,
         },
       });
+    }
+    return expired;
+  }
+
+  expireAllStalePresence(ttlMs: number): readonly Presence[] {
+    const orgIds = new Set<OrgId>();
+    for (const entry of this.#presence.values()) {
+      orgIds.add(entry.orgId);
+    }
+    const expired: Presence[] = [];
+    for (const orgId of orgIds) {
+      expired.push(...this.expireStalePresence(orgId, ttlMs));
     }
     return expired;
   }
@@ -358,6 +470,15 @@ export class GatewayConversationRealtimeService {
       updatedAt: now,
     };
     this.#channelReads.set(key, next);
+    this.#persistence?.saveChannelRead({
+      orgId: next.orgId,
+      channelId: next.conversationId,
+      userId: next.userId,
+      lastReadMessageId: next.lastReadMessageId,
+      lastReadAt: next.lastReadAt,
+      muted: next.muted,
+      updatedAt: next.updatedAt,
+    });
     this.publishEvent({
       orgId: ctx.orgId,
       conversationId: input.conversationId,
@@ -398,6 +519,15 @@ export class GatewayConversationRealtimeService {
       updatedAt: now,
     };
     this.#threadReads.set(key, next);
+    this.#persistence?.saveThreadRead({
+      orgId: next.orgId,
+      channelId: next.conversationId,
+      threadId: next.threadId,
+      userId: next.userId,
+      lastReadMessageId: next.lastReadMessageId,
+      lastReadAt: next.lastReadAt,
+      updatedAt: next.updatedAt,
+    });
     this.publishEvent({
       orgId: ctx.orgId,
       conversationId: input.conversationId,
@@ -447,6 +577,111 @@ export class GatewayConversationRealtimeService {
     return count;
   }
 
+  listChannelReads(ctx: ConversationAuthContext): readonly ChannelReads[] {
+    return this.#listChannelReadsFor(ctx, this.#visibleConversationIds(ctx));
+  }
+
+  listThreadReads(ctx: ConversationAuthContext): readonly ThreadReads[] {
+    return this.#listThreadReadsFor(ctx, this.#visibleConversationIds(ctx));
+  }
+
+  getState(ctx: ConversationAuthContext): ConversationRealtimeState {
+    const conversations = this.#conversations.listConversations(ctx);
+    const visible = new Set(conversations.map((conversation) => conversation.id));
+    return {
+      presence: this.listObservedPresence(ctx),
+      channelReads: this.#listChannelReadsFor(ctx, visible),
+      threadReads: this.#listThreadReadsFor(ctx, visible),
+      unread: conversations.map((conversation) => ({
+        conversationId: conversation.id,
+        unreadCount: this.getUnreadCount(ctx, conversation.id),
+      })),
+      threadUnread: this.#listThreadUnreadSummaries(ctx, visible),
+    };
+  }
+
+  #visibleConversationIds(ctx: ConversationAuthContext): Set<ConversationId> {
+    return new Set(
+      this.#conversations.listConversations(ctx).map((conversation) => conversation.id),
+    );
+  }
+
+  #listChannelReadsFor(
+    ctx: ConversationAuthContext,
+    visible: ReadonlySet<ConversationId>,
+  ): readonly ChannelReads[] {
+    const reads: ChannelReads[] = [];
+    for (const read of this.#channelReads.values()) {
+      if (read.orgId !== ctx.orgId || read.userId !== ctx.userId) continue;
+      if (!visible.has(read.conversationId)) continue;
+      reads.push({
+        orgId: read.orgId,
+        channelId: read.conversationId,
+        userId: read.userId,
+        lastReadMessageId: read.lastReadMessageId,
+        lastReadAt: read.lastReadAt,
+        muted: read.muted,
+        updatedAt: read.updatedAt,
+      });
+    }
+    return reads.sort(
+      (a, b) => b.updatedAt - a.updatedAt || a.channelId.localeCompare(b.channelId),
+    );
+  }
+
+  #listThreadReadsFor(
+    ctx: ConversationAuthContext,
+    visible: ReadonlySet<ConversationId>,
+  ): readonly ThreadReads[] {
+    const reads: ThreadReads[] = [];
+    for (const read of this.#threadReads.values()) {
+      if (read.orgId !== ctx.orgId || read.userId !== ctx.userId) continue;
+      if (!visible.has(read.conversationId)) continue;
+      reads.push({
+        orgId: read.orgId,
+        channelId: read.conversationId,
+        threadId: read.threadId,
+        userId: read.userId,
+        lastReadMessageId: read.lastReadMessageId,
+        lastReadAt: read.lastReadAt,
+        updatedAt: read.updatedAt,
+      });
+    }
+    return reads.sort(
+      (a, b) =>
+        b.updatedAt - a.updatedAt
+        || a.channelId.localeCompare(b.channelId)
+        || a.threadId.localeCompare(b.threadId),
+    );
+  }
+
+  #listThreadUnreadSummaries(
+    ctx: ConversationAuthContext,
+    visible: ReadonlySet<ConversationId>,
+  ): readonly ConversationThreadUnreadSummary[] {
+    const prefix = `${ctx.orgId}::`;
+    const summaries: ConversationThreadUnreadSummary[] = [];
+    for (const [key, messages] of this.#messages) {
+      if (!key.startsWith(prefix)) continue;
+      const conversationId = key.slice(prefix.length) as ConversationId;
+      if (!visible.has(conversationId)) continue;
+      const threadIds = new Set<MessageId>();
+      for (const message of messages) {
+        if (message.threadId) threadIds.add(message.threadId);
+      }
+      for (const threadId of threadIds) {
+        summaries.push({
+          conversationId,
+          threadId,
+          unreadCount: this.getThreadUnreadCount(ctx, conversationId, threadId),
+        });
+      }
+    }
+    return summaries.sort(
+      (a, b) => a.conversationId.localeCompare(b.conversationId) || a.threadId.localeCompare(b.threadId),
+    );
+  }
+
   setTyping(
     ctx: ConversationAuthContext,
     input: {
@@ -473,4 +708,20 @@ export class GatewayConversationRealtimeService {
 
 function presenceKey(orgId: OrgId, type: 'person' | 'agent', id: string): string {
   return `${orgId}::${type}::${id}`;
+}
+
+export function requirePresenceStatus(value: unknown): PresenceStatus {
+  if (
+    value === 'online'
+    || value === 'away'
+    || value === 'busy'
+    || value === 'hidden'
+    || value === 'offline'
+  ) {
+    return value;
+  }
+  throw new GatewayConversationError(
+    'invalid_params',
+    `Unsupported presence status: ${String(value)}.`,
+  );
 }

@@ -34,7 +34,14 @@ import type {
   ConversationMemberRemoveParams,
   ConversationMemberResult,
   ConversationMemberUpdateParams,
+  ConversationPresenceSetParams,
+  ConversationPresenceSetResult,
+  ConversationReadParams,
+  ConversationReadResult,
+  ConversationRealtimeStateResult,
   ConversationRemovalResult,
+  ConversationThreadReadParams,
+  ConversationThreadReadResult,
   ConversationListResult,
   ConversationSelectParams,
   ConversationSelectResult,
@@ -245,7 +252,14 @@ export type {
   ConversationMemberRemoveParams,
   ConversationMemberResult,
   ConversationMemberUpdateParams,
+  ConversationPresenceSetParams,
+  ConversationPresenceSetResult,
+  ConversationReadParams,
+  ConversationReadResult,
+  ConversationRealtimeStateResult,
   ConversationRemovalResult,
+  ConversationThreadReadParams,
+  ConversationThreadReadResult,
   ConversationListResult,
   ConversationSelectParams,
   ConversationSelectResult,
@@ -610,6 +624,10 @@ export interface GatewayClient {
   addConversationMember(params: ConversationMemberAddParams): Promise<ConversationMemberResult>;
   removeConversationMember(params: ConversationMemberRemoveParams): Promise<ConversationRemovalResult>;
   updateConversationMember(params: ConversationMemberUpdateParams): Promise<ConversationMemberResult>;
+  getConversationRealtimeState(): Promise<ConversationRealtimeStateResult>;
+  markConversationRead(params: ConversationReadParams): Promise<ConversationReadResult>;
+  markConversationThreadRead(params: ConversationThreadReadParams): Promise<ConversationThreadReadResult>;
+  setConversationPresence(params: ConversationPresenceSetParams): Promise<ConversationPresenceSetResult>;
   reconcileConversationSubmission(params: { readonly clientId: string }): Promise<import('./protocol.js').HostSubmissionReconciliationResult>;
   listThreadMessages(params: { readonly conversationId: string; readonly rootMessageId: string }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
   replyInThread(params: { readonly conversationId: string; readonly rootMessageId: string; readonly body: string }): Promise<{ readonly message: Record<string, unknown> }>;

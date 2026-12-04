@@ -3,6 +3,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type {
   Channel,
+  ChannelReads,
   ChannelVisibility,
   ClientId,
   ConversationAuditEvent,
@@ -12,7 +13,9 @@ import type {
   ConversationMemberType,
   MessageId,
   OrgId,
+  Presence,
   SessionId,
+  ThreadReads,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import type {
@@ -21,7 +24,7 @@ import type {
   ConversationApprovalStatus,
 } from '../application/GatewayConversationApprovalService.js';
 
-const CURRENT_SCHEMA_VERSION = 2;
+const CURRENT_SCHEMA_VERSION = 3;
 
 const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   org_id TEXT NOT NULL,
@@ -142,6 +145,38 @@ export class SqliteGatewayConversationStore {
         joined_at INTEGER NOT NULL,
         left_at INTEGER,
         PRIMARY KEY (org_id, conversation_id, member_type, member_id)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_channel_reads (
+        org_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        last_read_message_id TEXT,
+        last_read_at INTEGER,
+        muted INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (org_id, conversation_id, user_id)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_thread_reads (
+        org_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        thread_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        last_read_message_id TEXT,
+        last_read_at INTEGER,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (org_id, conversation_id, thread_id, user_id)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_presence (
+        org_id TEXT NOT NULL,
+        subject_type TEXT NOT NULL,
+        subject_id TEXT NOT NULL,
+        status TEXT NOT NULL,
+        last_seen_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (org_id, subject_type, subject_id)
       ) STRICT;
 
       CREATE TABLE IF NOT EXISTS host_submissions (${HOST_SUBMISSIONS_V2_COLUMNS_DDL}) STRICT;
@@ -361,6 +396,114 @@ export class SqliteGatewayConversationStore {
     return rows.map(memberFromRow);
   }
 
+  saveChannelRead(read: ChannelReads): void {
+    this.#db.prepare(`
+      INSERT INTO host_channel_reads (
+        org_id, conversation_id, user_id, last_read_message_id, last_read_at, muted, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (org_id, conversation_id, user_id) DO UPDATE SET
+        last_read_message_id = excluded.last_read_message_id,
+        last_read_at = excluded.last_read_at,
+        muted = excluded.muted,
+        updated_at = excluded.updated_at;
+    `).run(
+      read.orgId,
+      read.channelId,
+      read.userId,
+      read.lastReadMessageId,
+      read.lastReadAt,
+      read.muted ? 1 : 0,
+      read.updatedAt,
+    );
+  }
+
+  listChannelReads(orgId: OrgId, userId: UserId): readonly ChannelReads[] {
+    const rows = this.#db.prepare(`
+      SELECT * FROM host_channel_reads
+      WHERE org_id = ? AND user_id = ?
+      ORDER BY updated_at DESC, conversation_id ASC;
+    `).all(orgId, userId) as unknown as Record<string, unknown>[];
+    return rows.map(channelReadFromRow);
+  }
+
+  listAllChannelReads(): readonly ChannelReads[] {
+    const rows = this.#db
+      .prepare('SELECT * FROM host_channel_reads ORDER BY updated_at DESC, conversation_id ASC;')
+      .all() as unknown as Record<string, unknown>[];
+    return rows.map(channelReadFromRow);
+  }
+
+  saveThreadRead(read: ThreadReads): void {
+    this.#db.prepare(`
+      INSERT INTO host_thread_reads (
+        org_id, conversation_id, thread_id, user_id, last_read_message_id, last_read_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (org_id, conversation_id, thread_id, user_id) DO UPDATE SET
+        last_read_message_id = excluded.last_read_message_id,
+        last_read_at = excluded.last_read_at,
+        updated_at = excluded.updated_at;
+    `).run(
+      read.orgId,
+      read.channelId,
+      read.threadId,
+      read.userId,
+      read.lastReadMessageId,
+      read.lastReadAt,
+      read.updatedAt,
+    );
+  }
+
+  listThreadReads(orgId: OrgId, userId: UserId): readonly ThreadReads[] {
+    const rows = this.#db.prepare(`
+      SELECT * FROM host_thread_reads
+      WHERE org_id = ? AND user_id = ?
+      ORDER BY updated_at DESC, conversation_id ASC, thread_id ASC;
+    `).all(orgId, userId) as unknown as Record<string, unknown>[];
+    return rows.map(threadReadFromRow);
+  }
+
+  listAllThreadReads(): readonly ThreadReads[] {
+    const rows = this.#db
+      .prepare('SELECT * FROM host_thread_reads ORDER BY updated_at DESC, conversation_id ASC, thread_id ASC;')
+      .all() as unknown as Record<string, unknown>[];
+    return rows.map(threadReadFromRow);
+  }
+
+  savePresence(presence: Presence): void {
+    this.#db.prepare(`
+      INSERT INTO host_presence (
+        org_id, subject_type, subject_id, status, last_seen_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (org_id, subject_type, subject_id) DO UPDATE SET
+        status = excluded.status,
+        last_seen_at = excluded.last_seen_at,
+        updated_at = excluded.updated_at;
+    `).run(
+      presence.orgId,
+      presence.subject.type,
+      presence.subject.id,
+      presence.status,
+      presence.lastSeenAt,
+      presence.updatedAt,
+    );
+  }
+
+  listPresence(orgId: OrgId): readonly Presence[] {
+    const rows = this.#db.prepare(`
+      SELECT * FROM host_presence
+      WHERE org_id = ?
+      ORDER BY updated_at DESC, subject_type ASC, subject_id ASC;
+    `).all(orgId) as unknown as Record<string, unknown>[];
+    return rows.map(presenceFromRow);
+  }
+
+  listAllPresence(): readonly Presence[] {
+    const rows = this.#db
+      .prepare('SELECT * FROM host_presence ORDER BY updated_at DESC, subject_type ASC, subject_id ASC;')
+      .all() as unknown as Record<string, unknown>[];
+    return rows.map(presenceFromRow);
+  }
+
   getSubmission(orgId: OrgId, userId: UserId, clientId: ClientId): HostStoredSubmission | null {
     const row = this.#db.prepare(`
       SELECT * FROM host_submissions WHERE org_id = ? AND user_id = ? AND client_id = ?;
@@ -573,6 +716,51 @@ function memberFromRow(row: Record<string, unknown>): ConversationMember {
     ...(row.auto_reply !== null && row.auto_reply !== undefined ? { autoReply: Number(row.auto_reply) === 1 } : {}),
     joinedAt: Number(row.joined_at),
     leftAt: row.left_at === null || row.left_at === undefined ? null : Number(row.left_at),
+  };
+}
+
+function channelReadFromRow(row: Record<string, unknown>): ChannelReads {
+  return {
+    orgId: String(row.org_id) as OrgId,
+    channelId: String(row.conversation_id) as ConversationId,
+    userId: String(row.user_id) as UserId,
+    lastReadMessageId:
+      row.last_read_message_id === null || row.last_read_message_id === undefined
+        ? null
+        : (String(row.last_read_message_id) as MessageId),
+    lastReadAt:
+      row.last_read_at === null || row.last_read_at === undefined ? null : Number(row.last_read_at),
+    muted: Number(row.muted) === 1,
+    updatedAt: Number(row.updated_at),
+  };
+}
+
+function threadReadFromRow(row: Record<string, unknown>): ThreadReads {
+  return {
+    orgId: String(row.org_id) as OrgId,
+    channelId: String(row.conversation_id) as ConversationId,
+    threadId: String(row.thread_id) as MessageId,
+    userId: String(row.user_id) as UserId,
+    lastReadMessageId:
+      row.last_read_message_id === null || row.last_read_message_id === undefined
+        ? null
+        : (String(row.last_read_message_id) as MessageId),
+    lastReadAt:
+      row.last_read_at === null || row.last_read_at === undefined ? null : Number(row.last_read_at),
+    updatedAt: Number(row.updated_at),
+  };
+}
+
+function presenceFromRow(row: Record<string, unknown>): Presence {
+  return {
+    orgId: String(row.org_id) as OrgId,
+    subject: {
+      type: String(row.subject_type) === 'agent' ? 'agent' : 'person',
+      id: String(row.subject_id),
+    },
+    status: String(row.status) as Presence['status'],
+    lastSeenAt: Number(row.last_seen_at),
+    updatedAt: Number(row.updated_at),
   };
 }
 
