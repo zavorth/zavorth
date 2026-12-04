@@ -72,6 +72,30 @@ const INTERMEDIATE_RESPONSE_MARKERS = [
   'executor_recommendation:',
 ];
 
+/**
+ * Host supervisor chatter captured from a contaminated AG session by mistake.
+ * Recognized in the languages the bridge runtime emits today so a restart
+ * report never becomes the user-visible answer. Only a leading block is
+ * stripped; the same words inside a real answer stay untouched.
+ */
+const HOST_OPERATION_CHATTER_MARKERS = [
+  'derrubado e reiniciado',
+  'reiniciado com sucesso',
+  'resumo da operacao',
+  'resumo da operação',
+  'derrubada:',
+  'reinicializacao:',
+  'reinicialização:',
+  'executei o supervisor',
+  'gateway do telegram iniciado',
+  'iniciado com sucesso',
+  'shut down and restarted',
+  'restart summary',
+  'operation summary:',
+  'started the supervisor',
+  'telegram gateway started',
+];
+
 export function normalizeZavorthBridgeUiText(value: string | null | undefined): string {
   const source = String(value || '').trim().toLowerCase();
   let output = '';
@@ -107,7 +131,8 @@ export function sanitizeZavorthBridgeUiResponse(
     return trailingAnswerBlock.join('\n').trim();
   }
 
-  return lines.filter((line) => !isZavorthBridgeUiNoiseLine(line, normalizedPrompt)).join('\n').trim();
+  const withoutHostChatter = stripLeadingHostOperationChatter(lines);
+  return withoutHostChatter.filter((line) => !isZavorthBridgeUiNoiseLine(line, normalizedPrompt)).join('\n').trim();
 }
 
 export function doesZavorthBridgeUiResponseMatchPrompt(
@@ -192,6 +217,27 @@ function isZavorthBridgeUiNoiseLine(line: string, normalizedPrompt: string): boo
     return true;
   }
   return INTERMEDIATE_RESPONSE_MARKERS.some((marker) => containsText(normalizedLine, marker));
+}
+
+function isHostOperationChatterLine(line: string): boolean {
+  const normalizedLine = normalizeZavorthBridgeUiText(line);
+  if (!normalizedLine) {
+    return false;
+  }
+  return HOST_OPERATION_CHATTER_MARKERS.some((marker) => containsText(normalizedLine, marker));
+}
+
+/**
+ * Drops a leading host operation report, keeping the answer that follows it.
+ * Requires at least three consecutive chatter lines so a real answer that
+ * mentions one of the words is not mangled.
+ */
+function stripLeadingHostOperationChatter(lines: string[]): string[] {
+  let end = 0;
+  while (end < lines.length && isHostOperationChatterLine(lines[end] || '')) {
+    end += 1;
+  }
+  return end >= 3 && end < lines.length ? lines.slice(end) : lines;
 }
 
 function extractTrailingAnswerBlock(lines: string[], normalizedPrompt: string): string[] {
@@ -367,7 +413,15 @@ function extractPathLikeSegments(value: string): string[] {
 }
 
 function extractSymbolicSegments(value: string): string[] {
-  return tokenize(value).filter((token) => token.length >= 6 && allChars(token, isSymbolicAnchorChar) && containsUppercase(token));
+  // A bare uppercase word ("ZAVORTH", "SCREEN") is prose, not a literal the
+  // caller asked the agent to echo. Symbolic anchors must carry a digit or a
+  // compact symbol so prompt words never get extracted as fake answers.
+  return tokenize(value).filter((token) =>
+    token.length >= 6 &&
+    allChars(token, isSymbolicAnchorChar) &&
+    containsUppercase(token) &&
+    (containsDigit(token) || containsAny(token, ['_', '=', '-'])),
+  );
 }
 
 function tokenize(value: string): string[] {

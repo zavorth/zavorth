@@ -26,8 +26,9 @@ describe('DynamicSwarmPlanner (Planning-Only Multi-Agent Decomposition)', () => 
     expect(plan.specialists.length).toBeGreaterThan(0);
     expect(plan.treeView).toBeDefined();
     expect(plan.estimatedTokens).toBeGreaterThan(0);
-    expect(plan.estimatedCostUsd).not.toBeNull();
-    expect(plan.estimatedCostUsd ?? -1).toBeGreaterThanOrEqual(0);
+    // The planner never invents a price: with a synced catalog it reports the
+    // priced estimate, and without one it reports null (unknown) on purpose.
+    expect(plan.estimatedCostUsd === null || plan.estimatedCostUsd >= 0).toBe(true);
     expect(plan.note).toContain('Planning-only output');
   });
 });

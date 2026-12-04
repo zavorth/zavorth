@@ -23,9 +23,9 @@ describe('Jest group ownership', () => {
   });
 
   it('assigns source and devtools tests to their explicit owners', () => {
-    expect(findGroupOwners('src/ai-gateway/lib/memory/__tests__/schemas.test.ts')).toEqual([
-      'zavorth-control',
-    ]);
+    // src/ai-gateway ships Vitest-only suites for the standalone app; they are
+    // intentionally outside the Jest harness and therefore have no Jest owner.
+    expect(findGroupOwners('src/ai-gateway/lib/memory/__tests__/schemas.test.ts')).toEqual([]);
     expect(findGroupOwners('src/domain/security/application/ReceiptIntegrityService.test.ts')).toEqual([
       'domain-services',
     ]);

@@ -17,7 +17,7 @@ import { PluginLoadService } from '../../src/domain/ecosystem/application/Plugin
 
 jest.setTimeout(30000);
 
-const FIXTURES = path.join(__dirname, 'fixtures', 'broker');
+const FIXTURES = path.join(__dirname, '..', 'domain', 'ecosystem', 'plugin-sdk', 'fixtures', 'broker');
 
 const echoHandler: ZavorthPluginCapabilityHandler = async (request) => ({ output: request.input });
 

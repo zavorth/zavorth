@@ -191,8 +191,7 @@ export class ZavorthSensitiveActionFlowService {
   private buildPreview(rawRequest: string): ZavorthSensitiveActionPreview {
     const request = redactSensitiveText(rawRequest);
     const normalized = request.toLowerCase();
-    const kinds = new Set<ZavorthSensitiveActionKind>();
-    kinds.add('write');
+    const kinds = classifyActionKinds(request);
 
     const secrets = detectSensitiveData(rawRequest);
     const actionKinds = Array.from(kinds);
@@ -204,8 +203,11 @@ export class ZavorthSensitiveActionFlowService {
     return {
       id: stableId('preview', request),
       title: 'Sensitive action preview',
-      summary: actionKinds.includes('read') ? 'Zavorth can handle this as read-only work.'
-        : 'Zavorth prepared a safe preview before any live action.',
+      summary: actionKinds.length === 1 && actionKinds[0] === 'read'
+        ? 'Zavorth can handle this as read-only work.'
+        : actionKinds.includes('unknown')
+          ? 'Zavorth prepared a safe preview; the request is ambiguous, so it stays approval-gated.'
+          : 'Zavorth prepared a safe preview before any live action.',
       requestedAction: normalized.slice(0, 240),
       actionKinds,
       affectedResources: inferResources(request),
@@ -228,6 +230,9 @@ export class ZavorthSensitiveActionFlowService {
       || preview.networkCalls > 0
       || preview.messages > 0
       || preview.actionKinds.includes('move')
+      // Ambiguous requests stay approval-gated: an unrecognized action must
+      // never be downgraded to read-only just because it matched no signal.
+      || preview.actionKinds.includes('unknown')
     ) {
       return 'medium';
     }
@@ -281,7 +286,9 @@ export class ZavorthSensitiveActionFlowService {
         ? 'Zavorth wants to run a command. Allow once...'
         : input.preview.networkCalls > 0 || input.preview.messages > 0
           ? 'Zavorth wants to use an external surface. Allow once...'
-          : 'Zavorth can continue in read-only mode.';
+          : input.preview.actionKinds.includes('unknown')
+            ? 'Zavorth needs approval because the request is ambiguous. Allow once...'
+            : 'Zavorth can continue in read-only mode.';
 
     return {
       required,
@@ -301,7 +308,11 @@ export class ZavorthSensitiveActionFlowService {
     policy: SecurityPolicyBrokerDecision;
     sandboxReady: boolean;
   }): ZavorthSensitiveActionExecution {
-    const mutating = input.preview.filesChanged > 0 || input.preview.commands > 0 || input.preview.networkCalls > 0 || input.preview.messages > 0;
+    const mutating = input.preview.filesChanged > 0
+      || input.preview.commands > 0
+      || input.preview.networkCalls > 0
+      || input.preview.messages > 0
+      || input.preview.actionKinds.includes('unknown');
     if (!input.policy.allowed && !input.policy.requiresUserConfirmation) {
       return {
         mode: 'blocked',
@@ -445,6 +456,49 @@ function resolveStatus(input: {
   if (input.execution.mode === 'sandbox_after_approval') return 'approved_ready';
   return input.preview.filesChanged > 0 ? 'preview_ready' : 'read_only_ready';
 }
+
+/**
+ * Deterministic action classification for the safety preview.
+ *
+ * This is deliberately conservative and separate from the model-owned natural
+ * invocation router: a missing signal must not turn an unknown request into
+ * read-only work. If no signal matches, the request stays `unknown` and the
+ * flow keeps approval in the path.
+ */
+function classifyActionKinds(request: string): ZavorthSensitiveActionKind[] {
+  const text = request.toLowerCase();
+  const kinds = new Set<ZavorthSensitiveActionKind>();
+  for (const signal of ACTION_SIGNALS) {
+    if (signal.pattern.test(text)) kinds.add(signal.kind);
+  }
+  if (kinds.size === 0) kinds.add('unknown');
+  return Array.from(kinds);
+}
+
+const ACTION_SIGNALS: Array<{ kind: ZavorthSensitiveActionKind; pattern: RegExp }> = [
+  { kind: 'delete', pattern: /\b(?:delete|remove|erase|drop|destroy|uninstall|rm)\b/u },
+  { kind: 'move', pattern: /\b(?:move|rename|relocate)\b/u },
+  {
+    kind: 'command',
+    pattern: /\b(?:run|execute|exec|shell|terminal|command|npm|pnpm|yarn|npx|node|bash|powershell|git|tsc|jest|install|deploy)\b/u,
+  },
+  {
+    kind: 'message',
+    pattern: /\b(?:send|post|publish|email|e-mail|message|notify|reply|dm|tweet|telegram|slack|discord|whatsapp)\b/u,
+  },
+  {
+    kind: 'network',
+    pattern: /(?:\b(?:fetch|download|upload|curl|wget|browse|scrape|crawl)\b|https?:\/\/)/u,
+  },
+  {
+    kind: 'write',
+    pattern: /\b(?:edit|write|create|update|modify|change|patch|refactor|fix|add|insert|append|replace|save|commit|merge|revert|configure|set|apply)\b/u,
+  },
+  {
+    kind: 'read',
+    pattern: /\b(?:review|inspect|read|summari[sz]e|explain|analy[sz]e|describe|list|show|status|report|audit|compare|find|search|look|check|verify|validate)\b/u,
+  },
+];
 
 function resolveSurface(preview: ZavorthSensitiveActionPreview): SecurityPolicyBrokerSurface {
   if (preview.actionKinds.includes('network')) return 'web-fetch';

@@ -25,6 +25,21 @@ function makeTempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-authoring-approval-'));
 }
 
+const SANDBOX_DECLARATION = {
+  sandboxProfile: 'networked',
+  permissions: [],
+};
+
+function writeCandidate(authoringRoot: string, manifest: Record<string, unknown>): void {
+  fs.mkdirSync(authoringRoot, { recursive: true });
+  fs.writeFileSync(
+    path.join(authoringRoot, 'manifest.json'),
+    JSON.stringify({ ...SANDBOX_DECLARATION, ...manifest }),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(authoringRoot, 'index.cjs'), '// candidate\n', 'utf8');
+}
+
 describe('provider authoring approval lifecycle', () => {
   const originalHome = process.env.ZAVORTH_HOME;
 
@@ -44,13 +59,7 @@ describe('provider authoring approval lifecycle', () => {
     const providersRoot = path.join(root, '.zavorth', 'plugins', 'providers');
     const pluginDir = path.join(providersRoot, 'my-api');
     const authoringRoot = path.join(providersRoot, '.authoring', 'my-api', 'candidate');
-    fs.mkdirSync(authoringRoot, { recursive: true });
-    fs.writeFileSync(
-      path.join(authoringRoot, 'manifest.json'),
-      JSON.stringify({ id: 'my-api', main: 'index.cjs', baseUrl: 'https://api.example.com' }),
-      'utf8',
-    );
-    fs.writeFileSync(path.join(authoringRoot, 'index.cjs'), '// candidate\n', 'utf8');
+    writeCandidate(authoringRoot, { id: 'my-api', main: 'index.cjs', baseUrl: 'https://api.example.com' });
 
     const port = createProviderAuthoringApprovalPort();
     const unbind = bindProviderAuthoringApprovalListener({
@@ -89,9 +98,7 @@ describe('provider authoring approval lifecycle', () => {
     const providersRoot = path.join(root, '.zavorth', 'plugins', 'providers');
     const pluginDir = path.join(providersRoot, 'my-api');
     const authoringRoot = path.join(providersRoot, '.authoring', 'my-api', 'candidate');
-    fs.mkdirSync(authoringRoot, { recursive: true });
-    fs.writeFileSync(path.join(authoringRoot, 'manifest.json'), JSON.stringify({ id: 'my-api' }), 'utf8');
-    fs.writeFileSync(path.join(authoringRoot, 'index.cjs'), '// candidate\n', 'utf8');
+    writeCandidate(authoringRoot, { id: 'my-api' });
 
     const port = createProviderAuthoringApprovalPort();
     const unbind = bindProviderAuthoringApprovalListener({

@@ -138,7 +138,6 @@ export async function handleRoomSend(input: {
   };
   /** Resolves the mayAddress list for a session id (from the persona registry). */
   getAgentMayAddress?: (sessionId: string) => Promise<readonly string[]>;
-  routing?: GatewayRoomRoutingService;
   sendEvent?: GatewayRoomEventSender;
 }): Promise<GatewayRoomSendOutcome> {
   const groupId = String(input.params.groupId ?? input.params.id ?? '').trim();
@@ -567,9 +566,13 @@ async function resolveFinalRouting(
     decision.source === 'rule' &&
     decision.mentionedSessionIds.length === 0
   ) {
-    const members: GatewayRoomMember[] = group.sessionIds.map((sessionId) => ({
-      sessionId,
-    }));
+    const members: GatewayRoomMember[] = group.members?.length
+      ? group.members.map((member) => ({
+        sessionId: member.sessionId,
+        ...(member.name ? { name: member.name } : {}),
+        ...(member.role ? { role: member.role } : {}),
+      }))
+      : group.sessionIds.map((sessionId) => ({ sessionId }));
     const resolved = await input.contentRouter.route(message, members);
     if (resolved?.sessionId) {
       return {

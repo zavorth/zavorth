@@ -219,6 +219,8 @@ export class SharedSurfaceBotCommandPack {
         modelProfile: compiled.modelPreference,
         isolationMode: compiled.isolationMode,
         mayAddress: compiled.mayAddress,
+        allowedTools: compiled.allowedTools,
+        systemPrompt: compiled.systemPrompt,
       });
       this.invalidateAgentCache();
 
@@ -227,11 +229,11 @@ export class SharedSurfaceBotCommandPack {
         name: agent.name,
         role: agent.role,
         avatar: '🤖',
-        systemPrompt: `You are ${agent.name}. ${agent.role || ''}`.trim(),
+        systemPrompt: compiled.systemPrompt || `You are ${agent.name}. ${agent.role || ''}`.trim(),
         modelPreference: agent.modelProfile,
         isolationMode: agent.isolationMode as 'direct' | 'docker',
         posture: { caution: 0.5, directness: 0.8 },
-        allowedTools: [],
+        allowedTools: [...(compiled.allowedTools ?? [])],
         mayAddress: agent.mayAddress,
         passiveInspectionEnabled: false,
         allowedDomains: [],

@@ -649,7 +649,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   type="button"
                   disabled={!activeTab.isDirty}
                   onClick={() => {
-                    saveStudioTab(activeTab.id);
+                    saveStudioTab(activeTab.id).catch(() => undefined);
                     setIsToolsMenuOpen(false);
                   }}
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover disabled:opacity-40 cursor-pointer"

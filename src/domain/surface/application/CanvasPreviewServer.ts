@@ -504,17 +504,21 @@ export class CanvasPreviewServer {
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     response.setHeader('Content-Security-Policy', [
-      "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
-      "connect-src 'self' https: wss:",
-      "img-src 'self' data: blob: https:",
-      "media-src 'self' data: blob: https:",
-      "style-src 'self' 'unsafe-inline' https:",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:",
-      "font-src 'self' data: https:",
+      // Air-gapped preview: no external origin is ever a valid source. The
+      // injected importmap, guard, selection bridge and HMR client are inline,
+      // and user artifacts may embed data/blob assets, so only those local
+      // sources are allowed on top of the preview server's own origin.
+      "default-src 'none'",
+      "connect-src 'self' ws://127.0.0.1:* ws://localhost:*",
+      "img-src 'self' data: blob:",
+      "media-src 'self' data: blob:",
+      "style-src 'self' 'unsafe-inline'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+      "font-src 'self' data:",
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
-      "frame-src 'self' https: blob:",
+      "frame-src 'self' blob: data:",
       "frame-ancestors 'self' http://127.0.0.1:* http://localhost:*",
     ].join('; '));
 

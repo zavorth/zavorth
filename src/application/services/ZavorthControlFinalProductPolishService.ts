@@ -45,7 +45,7 @@ export class ZavorthControlFinalProductPolishService {
     const passed = entries.filter((entry) => entry.status === 'passed').length;
     const attention = entries.filter((entry) => entry.status === 'attention').length;
     const blocked = entries.filter((entry) => entry.status === 'blocked').length;
-    const zavorthControlOfficial = files.indexHtml.includes('ControlPageClient')
+    const zavorthControlOfficial = files.indexHtml.includes('ZavorthControlShell')
       && !files.indexHtml.includes('/zavorth-control/index.html')
       && files.pagesJs.includes('ZavorthControlChatSurface');
 
@@ -221,7 +221,7 @@ export class ZavorthControlFinalProductPolishService {
         id: 'zavorth-control.display-only-safety',
         label: 'Zavorth Control remains display/request only',
         kind: 'safety',
-        passed: files.indexHtml.includes('ControlPageClient')
+        passed: files.indexHtml.includes('ZavorthControlShell')
           && files.runtimeBridgeJs.includes('fetchJson')
           && files.runtimeBridgeJs.includes('/api/gateway-control')
           && !files.runtimeBridgeJs.includes('shell.exec'),

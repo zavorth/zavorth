@@ -1,74 +1,111 @@
-import type { MessageContentEvaluator } from '../../../../packages/gateway-client-core/src/MessageRouter.js';
+import type { GatewaySessionGroupCatalogService } from '../../../../src/domain/gateway/application/GatewaySessionGroupCatalogService.js';
 import {
-  GatewayRoomRoutingService,
-  type GatewayRoomGroup,
-} from '../../../../src/domain/gateway/application/GatewayRoomRoutingService.js';
+  GatewayRoomContentRoutingService,
+  type ContentRouterLlm,
+} from '../../../../src/domain/gateway/application/GatewayRoomContentRoutingService.js';
+import { handleRoomSend } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketRoom.js';
 
-function semanticEvaluator(
-  scores: readonly [number, number],
-): MessageContentEvaluator {
+/**
+ * The deterministic rule lives in GatewayRoomRoutingService and only reads
+ * session ids; the member profiles are consumed by the content router, which
+ * asks the model to pick the best-suited member. These tests cover that real
+ * seam: profile-aware prompt, honest null on failure, and the deterministic
+ * leader fallback when the model cannot decide.
+ */
+
+const members = [
+  {
+    sessionId: 'session-database',
+    name: 'Database Expert',
+    role: 'SQL queries, schema migrations and database performance',
+  },
+  {
+    sessionId: 'session-security',
+    name: 'Security Auditor',
+    role: 'Security reviews, permissions and threat analysis',
+  },
+] as const;
+
+function fakeLlm(
+  reply: string,
+  capture?: { systemPrompt?: string; userContent?: string },
+): ContentRouterLlm {
   return {
-    evaluate: async ({ candidates }) => candidates.map((candidate, index) => ({
-      candidate,
-      score: scores[index] ?? 0,
-      matchedTerms: [],
-      rationale: index === 0
-        ? 'The request concerns database behavior.'
-        : 'The request does not concern a security review.',
-    })),
+    getPreferredProviderName: () => 'test-model',
+    synthesize: async (systemPrompt, userContent) => {
+      if (capture) {
+        capture.systemPrompt = systemPrompt;
+        capture.userContent = userContent;
+      }
+      return { content: reply };
+    },
   };
 }
 
-describe('GatewayRoomRoutingService semantic auto routing', () => {
-  const group: GatewayRoomGroup = {
-    id: 'group-semantic',
-    routing: 'auto',
-    sessionIds: ['session-database', 'session-security'],
-    leaderSessionId: null,
-    members: [
-      {
-        sessionId: 'session-database',
-        agentId: 'database-expert',
-        name: 'Database Expert',
-        role: 'SQL queries, schema migrations and database performance',
-      },
-      {
-        sessionId: 'session-security',
-        agentId: 'security-auditor',
-        name: 'Security Auditor',
-        role: 'Security reviews, permissions and threat analysis',
-      },
-    ],
-  };
+describe('GatewayRoomContentRoutingService', () => {
+  it('uses host-owned member profiles and the model choice to select the relevant agent', async () => {
+    const capture: { systemPrompt?: string; userContent?: string } = {};
+    const router = new GatewayRoomContentRoutingService(fakeLlm('session-database', capture));
 
-  it('uses host-owned member profiles and model scores to select the relevant agent', async () => {
-    let receivedCandidates: readonly string[] = [];
-    const evaluator = semanticEvaluator([0.94, 0.06]);
-    const routing = new GatewayRoomRoutingService({
-      evaluate: async (input) => {
-        receivedCandidates = input.candidates.map((candidate) => candidate.role ?? '');
-        return evaluator.evaluate(input);
-      },
-    });
+    const decision = await router.route('Who can tune our indexing?', members);
 
-    const decision = await routing.resolve(group, 'Who can tune our indexing?');
-
-    expect(decision.recipientSessionIds).toEqual(['session-database']);
-    expect(decision.strategy).toBe('content');
-    expect(decision.reason).toContain('content=session-database');
-    expect(receivedCandidates).toEqual(group.members?.map((member) => member.role));
+    expect(decision).toEqual(expect.objectContaining({
+      sessionId: 'session-database',
+      source: 'content',
+    }));
+    expect(capture.systemPrompt).toContain('Database Expert');
+    expect(capture.systemPrompt).toContain('SQL queries, schema migrations and database performance');
+    expect(capture.systemPrompt).toContain('Security Auditor');
+    expect(capture.userContent).toContain('Who can tune our indexing?');
   });
 
-  it('retains the explicit leader fallback when semantic scores are inconclusive', async () => {
-    const routing = new GatewayRoomRoutingService(semanticEvaluator([0, 0]));
+  it('returns null when the model cannot decide, is unavailable or names a non-member', async () => {
+    expect(await new GatewayRoomContentRoutingService(fakeLlm('NONE')).route('status', members))
+      .toBeNull();
 
-    const decision = await routing.resolve(
-      { ...group, leaderSessionId: 'session-security' },
-      'Give me a general status update',
-    );
+    const failing: ContentRouterLlm = {
+      getPreferredProviderName: () => 'test-model',
+      synthesize: async () => {
+        throw new Error('provider offline');
+      },
+    };
+    expect(await new GatewayRoomContentRoutingService(failing).route('status', members))
+      .toBeNull();
 
-    expect(decision.recipientSessionIds).toEqual(['session-security']);
-    expect(decision.strategy).toBe('leader');
-    expect(decision.reason).toBe('policy=auto; fallback=leader');
+    expect(await new GatewayRoomContentRoutingService(fakeLlm('session-ghost')).route('status', members))
+      .toBeNull();
+    expect(await new GatewayRoomContentRoutingService(fakeLlm('session-database')).route('status', []))
+      .toBeNull();
+  });
+
+  it('retains the explicit leader fallback when semantic routing is inconclusive', async () => {
+    const group = {
+      id: 'group-semantic',
+      name: 'Semantic Team',
+      routing: 'auto' as const,
+      sessionIds: ['session-database', 'session-security'],
+      leaderSessionId: 'session-security',
+      members,
+      createdAt: '2026-12-03T00:00:00.000Z',
+      updatedAt: '2026-12-03T00:00:00.000Z',
+    };
+    const delivered: string[] = [];
+
+    const outcome = await handleRoomSend({
+      params: { groupId: group.id, message: 'Give me a general status update' },
+      catalog: {
+        find: () => group,
+      } as unknown as GatewaySessionGroupCatalogService,
+      processChatSend: async (body: Record<string, unknown>) => {
+        delivered.push(String(body.sessionId));
+        return {};
+      },
+      contentRouter: { route: async () => null },
+    });
+
+    expect(delivered).toEqual(['session-security']);
+    expect(outcome.source).toBe('rule');
+    expect(outcome.reason).toBe('policy=auto; fallback=leader');
+    expect(outcome.recipients).toEqual(['session-security']);
   });
 });

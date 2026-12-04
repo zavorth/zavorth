@@ -7,7 +7,7 @@ describe('ZavorthPerceptionDeviceControlCompletionService Intent model0', () => 
     });
     const snapshot = await service.buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-10-perception-device-control-completion');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-10-perception-device-control-completion');
     expect(snapshot.status).toBe('passed');
     expect(snapshot.summary.pcScreenshotReadOnlyReady).toBe(true);
     expect(snapshot.summary.browserViewReady).toBe(true);

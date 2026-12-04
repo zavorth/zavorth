@@ -2,6 +2,7 @@ import {
   NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION,
   NaturalCapabilityDiscoveryService,
 } from '../../../src/runtime/agent/index.js';
+import { TIER_0_INTRINSIC_META_TOOLS } from '../../../src/domain/execution/infrastructure/agent/IntrinsicMetaTools.js';
 
 describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
   it('discovers mutation and shell tools from requestedTools (not free-text NLU)', () => {
@@ -115,16 +116,7 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
           (entry) => !entry.id.startsWith('intrinsic:'),
         );
         expect(governed).toEqual([]);
-        expect(snapshot.recommendedToolNames).toEqual([
-          'system_introspect',
-          'system_config',
-          'ui_extension',
-          'subagent_spawn',
-          'selfmod',
-          'knowledge_recall',
-          'remember_fact',
-          'conversation_recall',
-        ]);
+        expect(snapshot.recommendedToolNames).toEqual([...TIER_0_INTRINSIC_META_TOOLS]);
       }
     });
 

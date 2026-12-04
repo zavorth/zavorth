@@ -1283,7 +1283,7 @@ function buildCliProductizationContractSnapshot(
       controlPlane: {
         preferredTransport: 'ws',
         availableTransports: ['http', 'sse', 'ws'],
-        websocketPath: '/api/web/gateway/ws',
+        websocketPath: '/api/domain/surface/web/gateway/ws',
         ssePath: '/api/web/events',
         statePath: '/api/web/state',
         historyPath: '/api/web/gateway/sessions/history',

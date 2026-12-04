@@ -1,4 +1,5 @@
 import { AgentRunService } from '../../../src/runtime/agent/index.js';
+import { TIER_0_INTRINSIC_META_TOOLS } from '../../../src/domain/execution/infrastructure/agent/IntrinsicMetaTools.js';
 
 function createIdFactory() {
   let index = 0;
@@ -41,11 +42,7 @@ describe('WhatsApp group tool exposure boundary', () => {
       channelUserIdAllowed: false,
     }));
     // Intrinsic meta-tools are always exposed regardless of channel policy
-    const intrinsicToolIds = new Set([
-      'system_introspect', 'system_config', 'ui_extension',
-      'subagent_spawn', 'selfmod', 'knowledge_recall',
-      'remember_fact', 'conversation_recall',
-    ]);
+    const intrinsicToolIds = new Set(TIER_0_INTRINSIC_META_TOOLS);
     const exposedNonIntrinsic = result.run.toolExposure.tools
       .map(t => t.id)
       .filter(id => !intrinsicToolIds.has(id));

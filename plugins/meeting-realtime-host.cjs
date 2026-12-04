@@ -36,8 +36,8 @@ function requireTypeScriptModule(modulePath, moduleName) {
  * actionable message when neither artifact is available.
  */
 function loadMeetingModule(moduleName) {
-  const built = path.resolve(__dirname, `../dist/src/domain/meeting/${moduleName}.js`);
-  const source = path.resolve(__dirname, `../src/domain/meeting/${moduleName}.ts`);
+  const built = path.resolve(__dirname, `../dist/src/adapters/providers/openai/${moduleName}.js`);
+  const source = path.resolve(__dirname, `../src/adapters/providers/openai/${moduleName}.ts`);
   const preferSource = process.env.NODE_ENV === 'test' || process.env.ZAVORTH_MEETING_ADAPTER_SOURCE === '1';
 
   if (preferSource && fs.existsSync(source)) {
@@ -50,7 +50,7 @@ function loadMeetingModule(moduleName) {
     return requireTypeScriptModule(source, moduleName);
   }
   throw new Error(
-    `The canonical Meeting realtime module "${moduleName}" is missing. Build Zavorth (npm run runtime:build) to emit dist/src/domain/meeting/${moduleName}.js, or install the dev dependencies so the TypeScript source can be loaded.`,
+    `The canonical Meeting realtime module "${moduleName}" is missing. Build Zavorth (npm run runtime:build) to emit dist/src/adapters/providers/openai/${moduleName}.js, or install the dev dependencies so the TypeScript source can be loaded.`,
   );
 }
 

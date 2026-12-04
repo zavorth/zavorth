@@ -553,7 +553,7 @@ describe('ZavorthControlService integration hub', () => {
           }),
         },
       }),
-      fetchZavorthControlJson(baseUrl, '/api/operations/integrations/actions', { token: 'zavorthControl-ops-secret', init: {
+      fetchZavorthControlJson(baseUrl, '/api/operations/integrations/actions', { token, init: {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

@@ -176,8 +176,8 @@ export class ZavorthProductExcellenceService {
     const scripts = this.packageScripts();
     const evidenceRootFound = Boolean(this.evidenceRoot && fs.existsSync(this.evidenceRoot));
     const nativeCertificationReady = Boolean(scripts['qa:zavorth-native-capability-certification'])
-      && this.exists('src/services/ZavorthNativeCapabilityCertificationService.ts')
-      && this.exists('tests/services/ZavorthNativeCapabilityCertificationService.test.ts');
+      && this.exists('src/domain/ecosystem/application/ZavorthNativeCapabilityCertificationService.ts')
+      && this.exists('tests/domain/ecosystem/application/ZavorthNativeCapabilityCertificationService.test.ts');
     const longGoalLoopReady = this.exists('src/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.ts')
       && this.exists('src/domain/execution/application/services/GoalLoopWorkerService.ts')
       && this.exists('tests/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.test.ts')
@@ -192,7 +192,7 @@ export class ZavorthProductExcellenceService {
           : 'Native capability certification wiring is incomplete.',
         [
           `evidenceRootFound=${evidenceRootFound}`,
-          `service=${this.exists('src/services/ZavorthNativeCapabilityCertificationService.ts')}`,
+          `service=${this.exists('src/domain/ecosystem/application/ZavorthNativeCapabilityCertificationService.ts')}`,
           'npm run qa:zavorth-native-capability-certification --silent',
         ],
         nativeCertificationReady ? [] : ['Run zavorth certify native-capability --json and inspect partial checks.'],
@@ -331,9 +331,9 @@ export class ZavorthProductExcellenceService {
     const snapshot = service.readSnapshot('product-excellence-canvas');
     const surface = snapshot.surfaces[0];
     const streamBefore = service.readStream('product-excellence-canvas', 10);
-    const routeFilesReady = this.exists('src/services/ZavorthControlPlatformRoutes.ts')
-      && this.hasMarker('src/services/ZavorthControlPlatformRoutes.ts', '/api/v2/a2ui/action')
-      && this.exists('src/services/ZavorthA2UIService.ts');
+    const routeFilesReady = this.exists('src/domain/gateway/application/ZavorthControlPlatformRoutes.ts')
+      && this.hasMarker('src/domain/gateway/application/ZavorthControlPlatformRoutes.ts', '/api/v2/a2ui/action')
+      && this.exists('src/application/services/ZavorthA2UIService.ts');
     const blockedUnsafe = !JSON.stringify(surface.components).includes('blocked-script');
     const ready = routeFilesReady
       && blockedUnsafe
@@ -451,7 +451,7 @@ export class ZavorthProductExcellenceService {
         && home.migration.writesPerformed === false
         && home.safety.noAutomaticMigration
         && Boolean(scripts['zavorth:home-clean-install:check'])
-        && this.exists('src/presentation/presentation/cli/setup-studio/ZavorthSetupStudioCommand.ts');
+        && this.exists('src/presentation/cli/setup-studio/ZavorthSetupStudioCommand.ts');
       return this.gate(
         'clean-install-ready',
         'Clean install and isolated home',

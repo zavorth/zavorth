@@ -170,11 +170,11 @@ export class ZavorthProductHardeningService {
       && this.exists('src/presentation/cli/ZavorthSetupStudioService.ts');
     const setupStudio = this.hasMarker('src/presentation/cli//ZavorthSetupStudioService.ts', 'skillsGovernanceMode')
       && this.hasMarker('src/presentation/cli//ZavorthProviderChannelWizardService.ts', 'wakeDetector');
-    const homeCommands = this.exists('src/services/ZavorthHomePathService.ts')
-      && this.exists('src/presentation/cli//home/ZavorthCliHomeCommand.ts')
-      && this.hasMarker('src/services/ZavorthHomePathService.ts', 'migratePreviewCommand');
-    const wakeCommands = this.exists('src/services/VoiceWakeRuntimeService.ts')
-      && this.exists('src/services/VoiceWakeDetectorSetupService.ts')
+    const homeCommands = this.exists('src/application/services/ZavorthHomePathService.ts')
+      && this.exists('src/presentation/cli/home/ZavorthCliHomeCommand.ts')
+      && this.hasMarker('src/application/services/ZavorthHomePathService.ts', 'migratePreviewCommand');
+    const wakeCommands = this.exists('src/domain/channels/application/VoiceWakeRuntimeService.ts')
+      && this.exists('src/domain/channels/application/VoiceWakeDetectorSetupService.ts')
       && this.hasMarker('src/presentation/cli/launcher/ZavorthCliLauncherOpsCommands.ts', 'runZavorthEchoWakeCommand');
     const gates = [
       this.gate('setup-entrypoint', 'Setup entrypoint', setupScript ? 'ready' : 'blocked', setupScript ? 'Main setup is exposed through the setup studio.'
@@ -240,19 +240,19 @@ export class ZavorthProductHardeningService {
   }
 
   private async certification(): Promise<ZavorthProductHardeningArea> {
-    const convergenceReady = this.exists('src/services/ZavorthNativeConvergenceService.ts')
-      && this.exists('tests/services/ZavorthNativeConvergenceService.test.ts')
+    const convergenceReady = this.exists('src/domain/platform-ecosystem/application/ZavorthNativeConvergenceService.ts')
+      && this.exists('tests/domain/platform-ecosystem/application/ZavorthNativeConvergenceService.test.ts')
       && this.exists('scripts/ai-gateway-native-convergence-check.mjs');
-    const refinementReady = this.exists('src/services/ZavorthOperationalRefinementService.ts')
-      && this.exists('tests/services/ZavorthOperationalRefinementService.test.ts')
+    const refinementReady = this.exists('src/application/services/ZavorthOperationalRefinementService.ts')
+      && this.exists('tests/application/services/ZavorthOperationalRefinementService.test.ts')
       && this.exists('scripts/operational-maturity-check.mjs');
     const gates = [
       this.gate('native-convergence', 'Native convergence', convergenceReady ? 'ready' : 'blocked',
         convergenceReady ? 'Native convergence certification is wired as a repeatable check.'
           : 'Native convergence certification is not fully wired.', {
           evidence: [
-            'src/services/ZavorthNativeConvergenceService.ts',
-            'tests/services/ZavorthNativeConvergenceService.test.ts',
+            'src/domain/platform-ecosystem/application/ZavorthNativeConvergenceService.ts',
+            'tests/domain/platform-ecosystem/application/ZavorthNativeConvergenceService.test.ts',
             'scripts/ai-gateway-native-convergence-check.mjs',
           ],
           nextActions: convergenceReady ? [] : ['wire native convergence service, tests and package script'],
@@ -261,8 +261,8 @@ export class ZavorthProductHardeningService {
         refinementReady ? 'Operational refinement certification is wired as a repeatable check.'
           : 'Operational refinement certification is partially wired.', {
           evidence: [
-            'src/services/ZavorthOperationalRefinementService.ts',
-            'tests/services/ZavorthOperationalRefinementService.test.ts',
+            'src/application/services/ZavorthOperationalRefinementService.ts',
+            'tests/application/services/ZavorthOperationalRefinementService.test.ts',
             'scripts/operational-maturity-check.mjs',
           ],
           nextActions: refinementReady ? [] : ['wire operational refinement service, tests and package script'],
@@ -279,10 +279,10 @@ export class ZavorthProductHardeningService {
   private repoHygiene(): ZavorthProductHardeningArea {
     const newHardeningFiles = [
       'src/contracts/release/ZavorthProductHardeningContract.ts',
-      'src/services/ZavorthProductHardeningService.ts',
+      'src/application/services/ZavorthProductHardeningService.ts',
       'scripts/zavorth-product-hardening.ts',
       'scripts/zavorth-product-hardening-check.mjs',
-      'tests/services/ZavorthProductHardeningService.test.ts',
+      'tests/application/services/ZavorthProductHardeningService.test.ts',
     ];
     const filesExist = newHardeningFiles.every((file) => this.exists(file));
     const noSecretMarkers = newHardeningFiles

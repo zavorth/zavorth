@@ -7,6 +7,8 @@ import { DomainScopedBrowserProfileService } from '../../src/domain/ecosystem/to
 import { PersonaRegistryService } from '../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import { DynamicPersonaCompilerService } from '../../src/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
 import { SharedSurfaceBotCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.js';
+import type { UniversalGatewayClient } from '../../src/domain/surface/presentation/shared-surface/UniversalGatewayClient.js';
+import { GatewayAgentDirectoryService } from '../../src/domain/gateway/application/GatewayAgentDirectoryService.js';
 import { PeerReviewAdvisoryService } from '../../src/domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 import { SmartDecisionAdvisor } from '../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { SlackChannelAdapter } from '../../src/domain/channels/infrastructure/plugins/slack/SlackChannelAdapter.js';
@@ -107,7 +109,11 @@ describe('Autonomous User Experience End-to-End Simulation', () => {
       const storageDir = path.join(testDir, 'bots');
       const registry = new PersonaRegistryService({ storageDir });
       const compiler = new DynamicPersonaCompilerService();
+      // The pack is gateway-backed: the directory is the same persona registry
+      // the host exposes, so creation, listing and inspection share one roster.
+      const agentDirectory = new GatewayAgentDirectoryService({ registry });
       const botPack = new SharedSurfaceBotCommandPack({
+        gatewayClient: { agents: agentDirectory } as unknown as UniversalGatewayClient,
         personaRegistryService: registry,
         dynamicCompilerService: compiler,
       });
@@ -117,7 +123,11 @@ describe('Autonomous User Experience End-to-End Simulation', () => {
       const createHandled = await botPack.maybeHandle(createMsg.ctx, '/bot', 'create Senior PostgreSQL DBA specializing in query explain and indexes');
       expect(createHandled).toBe(true);
       expect(createMsg.replies[0]).toContain('Persona Created: @database-specialist');
-      expect(createMsg.replies[0]).toContain('database_query');
+      expect(createMsg.replies[0]).toContain('Database Performance, SQL & Schema Specialist');
+      const createdPersona = registry.listPersonas().find((persona) => persona.id === 'database-specialist');
+      expect(createdPersona?.allowedTools).toEqual(
+        expect.arrayContaining(['database_query', 'database_explain']),
+      );
 
       // Step 2: User types /bot list
       const listMsg = createSimulatedUserMessage('telegram', '/bot list');
@@ -136,7 +146,7 @@ describe('Autonomous User Experience End-to-End Simulation', () => {
       const inspectMsg = createSimulatedUserMessage('telegram', '/bot inspect database-specialist');
       await botPack.maybeHandle(inspectMsg.ctx, '/bot', 'inspect database-specialist');
       expect(inspectMsg.replies[0]).toContain('Persona Details: @database-specialist');
-      expect(inspectMsg.replies[0]).toContain('database_explain');
+      expect(inspectMsg.replies[0]).toContain('Database Performance, SQL & Schema Specialist');
     });
   });
 

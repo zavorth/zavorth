@@ -1,11 +1,33 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { SessionPersistenceService } from '../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import { SessionPickerModal } from '../../src/presentation/cli/presentation/SessionPickerModal.js';
 import { stripCliAnsi } from '../../src/presentation/cli/ZavorthCliVisualTheme.js';
+import { SessionEventJournal } from '../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import { SessionJournalProjection } from '../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
+import { SessionForkService } from '../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
+import { bindSessionForkRuntime } from '../../src/shared/infrastructure/storage/SessionForkRuntime.js';
 
 describe('SessionPersistenceService & SessionPickerModal', () => {
+  let journalDir: string;
+  let journal: SessionEventJournal;
+
   beforeEach(() => {
     SessionPersistenceService.resetForTesting();
+    // Forking is owned by the process-wide runtime. Bind the same
+    // journal-backed owner the CLI boots so the record store exercises the
+    // real lineage path instead of failing closed.
+    journalDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-session-fork-'));
+    journal = new SessionEventJournal({ dbPath: path.join(journalDir, 'events.db') });
+    bindSessionForkRuntime(new SessionForkService(journal, new SessionJournalProjection(journal)));
+  });
+
+  afterEach(() => {
+    bindSessionForkRuntime(null);
+    journal.close();
+    fs.rmSync(journalDir, { recursive: true, force: true });
   });
 
   it('should create and retrieve a session record', () => {

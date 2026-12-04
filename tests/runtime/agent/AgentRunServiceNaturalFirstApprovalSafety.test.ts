@@ -1,5 +1,6 @@
 import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import { NATURAL_FIRST_APPROVAL_SAFETY_CONTRACT_VERSION } from '../../../src/domain/execution/infrastructure/agent/NaturalFirstApprovalSafetyService.js';
+import { TIER_0_INTRINSIC_META_TOOLS } from '../../../src/domain/execution/infrastructure/agent/IntrinsicMetaTools.js';
 import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createIdFactory() {
@@ -41,11 +42,7 @@ describe('AgentRunService Natural First Approval Safety Surface controls', () =>
       }),
     );
     // Intrinsic meta-tools are always exposed (safe governance surface)
-    const intrinsicToolIds = new Set([
-      'system_introspect', 'system_config', 'ui_extension',
-      'subagent_spawn', 'selfmod', 'knowledge_recall',
-      'remember_fact', 'conversation_recall',
-    ]);
+    const intrinsicToolIds = new Set(TIER_0_INTRINSIC_META_TOOLS);
     const exposedIds = result.run.toolExposure.tools.map(t => t.id);
     const nonIntrinsic = exposedIds.filter(id => !intrinsicToolIds.has(id));
     expect(nonIntrinsic).toEqual([]);

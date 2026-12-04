@@ -10,7 +10,10 @@ jest.mock('../../../../../src/domain/providers/application/services/ProviderConf
   return {
     ProviderConfigService: {
       getInstance: jest.fn().mockReturnValue({
-        getProviders: jest.fn()
+        getProviders: jest.fn(),
+        // The runtime factory resolves the secret pointer through getProvider;
+        // a mock that only knows getProviders would hide that path.
+        getProvider: jest.fn(),
       })
     }
   };
@@ -51,8 +54,7 @@ describe('ProviderRuntimeSecretLeak Check', () => {
   });
 
   it('proves that the marker does not leak into audit, logs, or resolved objects', async () => {
-    const mockGetProviders = ProviderConfigService.getInstance().getProviders as jest.Mock;
-    mockGetProviders.mockResolvedValue([{
+    const providerConfig = {
       providerId: 'p-leak-test',
       type: 'openai-compatible',
       displayName: 'Leak Test',
@@ -60,8 +62,12 @@ describe('ProviderRuntimeSecretLeak Check', () => {
       requiresApiKey: true,
       baseUrl: 'https://api.test/v1',
       secretRef: 'internal-ref-never-leak',
-      defaultModel: 'test-model'
-    }]);
+      defaultModel: 'test-model',
+    };
+    const mockGetProviders = ProviderConfigService.getInstance().getProviders as jest.Mock;
+    mockGetProviders.mockResolvedValue([providerConfig]);
+    const mockGetProvider = ProviderConfigService.getInstance().getProvider as jest.Mock;
+    mockGetProvider.mockResolvedValue(providerConfig);
 
     const mockGetSecret = LocalEncryptedProviderSecretStore.getInstance().getSecret as jest.Mock;
     mockGetSecret.mockResolvedValue(LEAK_MARKER); // THIS IS THE ONLY PLACE IT CAN EXIST

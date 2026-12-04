@@ -343,8 +343,8 @@ export async function buildSharedSurfaceCommandServiceAssembly(
     if (!registry.hasTransport('shared-surface')) {
       const wsUrl =
         typeof window !== 'undefined' && window.location
-          ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/web/gateway/ws`
-          : 'ws://127.0.0.1:18789/api/web/gateway/ws';
+          ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/domain/surface/web/gateway/ws`
+          : 'ws://127.0.0.1:18789/api/domain/surface/web/gateway/ws';
       const wsTransport = new WebSocketGatewayTransport({
         url: wsUrl,
         getToken: () => '',

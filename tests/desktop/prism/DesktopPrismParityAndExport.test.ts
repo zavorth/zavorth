@@ -6,7 +6,7 @@
  * 2. Export engine (JSON state snapshot, standalone self-contained HTML bundle, filename sanitization)
  * 3. Bidirectional bridge message contracts and type guards
  * 4. Offline standalone runtime completeness
- * 5. Template compilation across all macro-templates (3D, Canvas Studio, Streaming, Choice, etc.)
+ * 5. Native Prism block-tree compilation for streaming, canvas, media, choice and custom surfaces
  */
 
 import {
@@ -23,8 +23,12 @@ import {
 } from '../../../apps/zavorth-desktop/src/core/prism/export.js';
 
 import {
-  compileWidgetContent,
-} from '../../../apps/zavorth-desktop/src/presentation/zones/workspace/prism/DesktopPrismWidgetHost.js';
+  evaluatePrismFormula,
+  parsePrismBlockTree,
+} from '../../../apps/zavorth-desktop/src/core/prism/prismBlockSchema.js';
+
+import { isNativePrismTemplate } from '../../../apps/zavorth-desktop/src/presentation/zones/workspace/prism/NativePrismWidget.js';
+import { PrismWidgetSurface } from '../../../apps/zavorth-desktop/src/presentation/zones/workspace/prism/PrismWidgetSurface.js';
 
 describe('Desktop PrismUI - Protocol Channels & Security Hardening', () => {
   it('enforces 512 KB maximum safe payload boundary', () => {
@@ -108,11 +112,12 @@ describe('Desktop PrismUI - Standalone Self-Contained Bundle Engine', () => {
   `;
 
   it('generates a valid, self-contained HTML5 offline bundle without external network scripts', () => {
-    const bundle = generateStandaloneWidgetBundle(sampleSpec, sampleInnerHtml, true);
+    const bundle = generateStandaloneWidgetBundle(sampleSpec, sampleInnerHtml, true, 'en');
 
     expect(bundle).toContain('<!DOCTYPE html>');
     expect(bundle).toContain('<html lang="en" data-theme="dark">');
-    expect(bundle).toContain('<title>Cluster Health Monitor - Zavorth Standalone Export</title>');
+    expect(bundle).toContain('<title>Cluster Health Monitor</title>');
+    expect(bundle).toContain('<main id="prism-root">');
 
     // Embedded CSS Variables
     expect(bundle).toContain('--zv-canvas: #090a0f;');
@@ -130,102 +135,150 @@ describe('Desktop PrismUI - Standalone Self-Contained Bundle Engine', () => {
     expect(bundle).toContain('Live Cluster Data');
     expect(bundle).toContain('chart-canvas');
 
-    // Standalone export branding header
-    expect(bundle).toContain('Zavorth PrismUI Standalone Export');
+    // No external network dependencies: the bundle is offline-complete.
+    expect(bundle).not.toMatch(/<script[^>]+\bsrc=/iu);
+    expect(bundle).not.toMatch(/<link[^>]+\bhref=/iu);
   });
 
   it('supports light theme standalone export', () => {
-    const lightBundle = generateStandaloneWidgetBundle(sampleSpec, sampleInnerHtml, false);
+    const lightBundle = generateStandaloneWidgetBundle(sampleSpec, sampleInnerHtml, false, 'en');
     expect(lightBundle).toContain('<html lang="en" data-theme="light">');
     expect(lightBundle).toContain('--zv-canvas: #f8fafc;');
     expect(lightBundle).toContain('--text-heading: #09090b;');
   });
 });
 
-describe('Desktop PrismUI - Living Surface Template Compilation Parity', () => {
-  it('compiles streaming-chart template with real-time ticker and canvas', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'stream_1',
-      title: 'Active Throughput Stream',
-      template: 'streaming-chart',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('stream-canvas');
-    expect(html).toContain('Active Throughput Stream');
-    expect(html).toContain('Real-Time Rolling Telemetry');
-    expect(html).toContain('stream-rate');
+describe('Desktop PrismUI - Native Block Tree Parity', () => {
+  it('parses a streaming chart spec with a bound metric formula and slider state', () => {
+    const doc = parsePrismBlockTree({
+      blocks: [
+        { type: 'heading', text: 'Active Throughput Stream', subtitle: 'Real-Time Rolling Telemetry' },
+        { type: 'metric', label: 'Requests per minute', formula: 'ratePerSecond * 60', decimals: 0 },
+        { type: 'slider', stateKey: 'ratePerSecond', label: 'Ingest rate', min: 0, max: 100, defaultValue: 12 },
+      ],
+    });
+
+    expect(doc.blocks.map((block) => block.type)).toEqual(['heading', 'metric', 'slider']);
+    expect(doc.blocks[0]).toMatchObject({
+      type: 'heading',
+      text: 'Active Throughput Stream',
+      subtitle: 'Real-Time Rolling Telemetry',
+    });
+    expect(doc.initialState).toEqual({ ratePerSecond: 12 });
+    expect(evaluatePrismFormula('ratePerSecond * 60', doc.initialState)).toBe(720);
+    // Division by zero and unknown identifiers fail closed instead of producing Infinity/NaN.
+    expect(evaluatePrismFormula('ratePerSecond / 0', doc.initialState)).toBeNull();
+    expect(evaluatePrismFormula('unknownKey + 1', doc.initialState)).toBeNull();
   });
 
-  it('compiles 3d-model / threejs template with interactive viewport and wireframe math', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'model_1',
-      title: 'Neural Matrix 3D Mesh',
-      template: '3d-model',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('three-canvas');
-    expect(html).toContain('Neural Matrix 3D Mesh');
-    expect(html).toContain('Interactive 3D Mesh');
-    expect(html).toContain('Torus Wireframe');
+  it('composes a canvas topology grid with bound nodes and file items', () => {
+    const doc = parsePrismBlockTree({
+      blocks: [
+        {
+          type: 'grid',
+          columns: 3,
+          children: [
+            { type: 'heading', text: 'Swarm Orchestration Map' },
+            { type: 'badge', text: 'Gateway Node', tone: 'success' },
+            { type: 'file-item', title: 'Vault Guard', filePath: 'src/security/VaultGuard.ts', badge: 'active' },
+            {
+              type: 'stack',
+              direction: 'vertical',
+              children: [
+                { type: 'text', content: 'Vector Store', tone: 'muted' },
+                { type: 'badge', text: 'Vector Store', tone: 'accent' },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const grid = doc.blocks[0];
+    expect(grid).toMatchObject({ type: 'grid', columns: 3 });
+    if (!grid || grid.type !== 'grid') throw new Error('Expected a grid block');
+    expect(grid.children).toHaveLength(4);
+    expect(grid.children[1]).toMatchObject({ type: 'badge', text: 'Gateway Node', tone: 'success' });
+    expect(grid.children[2]).toMatchObject({
+      type: 'file-item',
+      title: 'Vault Guard',
+      fileName: 'VaultGuard.ts',
+      badge: 'active',
+    });
+    expect(grid.children[3]).toMatchObject({ type: 'stack', direction: 'vertical' });
   });
 
-  it('compiles canvas-studio template with active topology mesh and node coordinates', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'canvas_1',
-      title: 'Swarm Orchestration Map',
-      template: 'canvas-studio',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('canvas-board');
-    expect(html).toContain('Swarm Orchestration Map');
-    expect(html).toContain('Gateway Node');
-    expect(html).toContain('Vault Guard');
-    expect(html).toContain('Vector Store');
-  });
+  it('keeps media embeds on http(s) sources and drops unsafe links', () => {
+    const doc = parsePrismBlockTree({
+      blocks: [
+        {
+          type: 'media-gallery',
+          items: [
+            {
+              src: 'https://cdn.example.com/walkthrough.png',
+              title: 'Execution Video Walkthrough',
+              sourceUrl: 'https://example.com/videos/1',
+            },
+            {
+              src: 'https://cdn.example.com/thumb.png',
+              title: 'Thumbnail',
+              sourceUrl: 'javascript:alert(1)',
+            },
+          ],
+        },
+        { type: 'link', label: 'Unsafe link', url: 'javascript:alert(1)' },
+      ],
+    });
 
-  it('compiles media-embed template with responsive player controls', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'media_1',
+    const gallery = doc.blocks[0];
+    expect(gallery).toMatchObject({ type: 'media-gallery' });
+    if (!gallery || gallery.type !== 'media-gallery') throw new Error('Expected a media gallery');
+    expect(gallery.items).toHaveLength(2);
+    expect(gallery.items[0]).toMatchObject({
       title: 'Execution Video Walkthrough',
-      template: 'media-embed',
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('Execution Video Walkthrough');
-    expect(html).toContain('1080p 60fps');
+      sourceUrl: 'https://example.com/videos/1',
+    });
+    expect(gallery.items[1]?.sourceUrl).toBeUndefined();
+    // A link with a non-http(s) protocol never reaches the tree.
+    expect(doc.blocks).toHaveLength(1);
   });
 
-  it('compiles interactive-choice template with option badges and selection handlers', () => {
-    const spec: DesktopWidgetSpec = {
-      id: 'choice_1',
-      title: 'Approve Migration Path',
-      template: 'interactive-choice',
-      report: {
-        question: 'Confirm Deployment Strategy',
-        options: [
-          { id: 'blue', title: 'Blue-Green Deployment', sub: 'Zero downtime' },
-          { id: 'canary', title: 'Canary Release', sub: '5% initial rollout' },
-        ],
-      },
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('Confirm Deployment Strategy');
-    expect(html).toContain('Blue-Green Deployment');
-    expect(html).toContain('Canary Release');
-    expect(html).toContain('btn-done');
+  it('compiles interactive choice into a radio group with intent buttons', () => {
+    const doc = parsePrismBlockTree({
+      blocks: [
+        { type: 'heading', text: 'Confirm Deployment Strategy' },
+        {
+          type: 'radio-group',
+          stateKey: 'strategy',
+          label: 'Deployment strategy',
+          layout: 'stack',
+          options: [
+            { id: 'blue', label: 'Blue-Green Deployment' },
+            { id: 'canary', title: 'Canary Release' },
+          ],
+        },
+        { type: 'button', label: 'Apply strategy', intentPrompt: 'Apply the selected deployment strategy' },
+      ],
+    });
+
+    expect(doc.blocks.map((block) => block.type)).toEqual(['heading', 'radio-group', 'button']);
+    const radio = doc.blocks[1];
+    if (!radio || radio.type !== 'radio-group') throw new Error('Expected a radio group');
+    expect(radio.options).toEqual([
+      { id: 'blue', label: 'Blue-Green Deployment' },
+      { id: 'canary', label: 'Canary Release' },
+    ]);
+    expect(radio.layout).toBe('stack');
+    expect(doc.blocks[2]).toMatchObject({
+      type: 'button',
+      variant: 'primary',
+      intentPrompt: 'Apply the selected deployment strategy',
+    });
+    expect(isNativePrismTemplate('interactive-choice')).toBe(true);
   });
 
-  it('compiles custom widget code when provided', () => {
-    const spec: DesktopWidgetSpec = {
+  it('routes custom widget code to the sandbox host and unknown templates to an explicit unsupported state', () => {
+    const custom: DesktopWidgetSpec = {
       id: 'custom_1',
       title: 'Custom User Living Surface',
       template: 'custom',
@@ -233,8 +286,36 @@ describe('Desktop PrismUI - Living Surface Template Compilation Parity', () => {
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
-    const html = compileWidgetContent(spec);
-    expect(html).toContain('my-custom-matrix');
-    expect(html).toContain('Custom Sovereign Surface');
+    const customSurface = PrismWidgetSurface({ widget: custom }) as unknown as {
+      props: { spec: DesktopWidgetSpec };
+      type: { render?: unknown };
+    };
+    expect(customSurface.props.spec).toBe(custom);
+    expect(typeof customSurface.type.render).toBe('function');
+
+    const metricWidget: DesktopWidgetSpec = {
+      id: 'metric_1',
+      title: 'Cluster Health',
+      template: 'metric-card',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    const nativeSurface = PrismWidgetSurface({ widget: metricWidget }) as unknown as {
+      type: { name?: string };
+    };
+    expect(nativeSurface.type.name).toBe('NativePrismWidget');
+    expect(isNativePrismTemplate('metric-card')).toBe(true);
+
+    const unsupportedSurface = PrismWidgetSurface({
+      widget: {
+        id: 'legacy_1',
+        title: 'Legacy HTML Surface',
+        template: 'threejs',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+    }) as unknown as { type: { name?: string } };
+    expect(isNativePrismTemplate('threejs')).toBe(false);
+    expect(unsupportedSurface.type.name).toBe('UnsupportedWidgetState');
   });
 });

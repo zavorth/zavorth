@@ -116,6 +116,7 @@ function buildCard(source: ZavorthSensitiveActionFlowSnapshot): ZavorthSensitive
     steps: buildSteps(source),
     actions: buildActions(source),
     safety: {
+      dashboardCanExecute: false,
       zavorthControlCanExecute: false,
       policyBrokerRequired: true,
       previewBeforeApply: true,

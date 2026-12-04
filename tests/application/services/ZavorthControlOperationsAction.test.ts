@@ -24,6 +24,7 @@ describe('ZavorthControlService operations actions', () => {
   });
 
   it('starts an operational action for local requests', async () => {
+    config.zavorthWebAuthToken = 'zavorthControl-ops-secret';
     const actionService = {
       execute: jest.fn(() => ({
         id: 'maintenance',

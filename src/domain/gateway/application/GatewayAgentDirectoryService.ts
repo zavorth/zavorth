@@ -39,6 +39,10 @@ export type GatewayAgentCreateInput = {
   readonly isolationMode?: string | null;
   /** Which other agents this agent may hand off work to. */
   readonly mayAddress?: readonly string[] | null;
+  /** Tools the compiler granted to this persona. */
+  readonly allowedTools?: readonly string[] | null;
+  /** Instruction set authored by the compiler, when one exists. */
+  readonly systemPrompt?: string | null;
 };
 
 export type GatewayAgentUpdateInput = {
@@ -84,11 +88,24 @@ function mapPersona(persona: Persona): GatewayAgentSummary {
   };
 }
 
+/**
+ * Composition seam for the directory. A caller that already owns a registry
+ * (the host runtime, or a test with an isolated storage root) can inject it so
+ * every surface shares one roster instead of opening a second one.
+ */
+export type GatewayAgentDirectoryOptions = {
+  readonly storageDir?: string;
+  readonly registry?: PersonaRegistryService;
+};
+
 export class GatewayAgentDirectoryService {
   private readonly registry: PersonaRegistryService;
 
-  constructor(storageDir?: string) {
-    this.registry = new PersonaRegistryService({ storageDir });
+  constructor(storageDirOrOptions?: string | GatewayAgentDirectoryOptions) {
+    const options = typeof storageDirOrOptions === 'string'
+      ? { storageDir: storageDirOrOptions }
+      : (storageDirOrOptions ?? {});
+    this.registry = options.registry ?? new PersonaRegistryService({ storageDir: options.storageDir });
   }
 
   /** Loads the registry from disk and returns every persona on the wire shape. */
@@ -114,10 +131,12 @@ export class GatewayAgentDirectoryService {
       id,
       name,
       role: normalizeOptional(input.role) ?? name,
-      systemPrompt: `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
+      systemPrompt: normalizeOptional(input.systemPrompt)
+        ?? `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
       modelPreference: normalizeOptional(input.modelProfile),
       isolationMode: toIsolationMode(input.isolationMode),
       mayAddress: input.mayAddress ?? null,
+      allowedTools: input.allowedTools ? [...input.allowedTools] : [],
     });
     return mapPersona(persona);
   }

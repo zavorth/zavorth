@@ -13,6 +13,7 @@ interface Step {
 interface Job {
   'timeout-minutes': number;
   if?: string;
+  needs?: string | string[];
   steps: Step[];
 }
 
@@ -33,58 +34,48 @@ function readWorkflow(name: string) {
   ) as Workflow;
 }
 
-const ci = readWorkflow('ci.yml');
+const ci = readWorkflow('ci.yml') as unknown as {
+  jobs: Record<string, { needs?: string[]; steps: Step[] }>;
+};
 const nightly = readWorkflow('test-governance.yml');
 
 describe('test governance workflows', () => {
-  it('runs ownership and quarantine governance before the build tests', () => {
-    expect(ci.env?.ZAVORTH_JEST_REPORT_DIR).toBe('coverage/test-time');
-    const runs = ci.jobs.build.steps.map((step) => step.run || '');
-    expect(runs).toContain('node scripts/check-flaky-test-registry.mjs');
-    expect(runs).toContain('node scripts/audit-jest-group-coverage.mjs');
-  });
-
-  it('publishes timing artifacts after every Jest job, including failures', () => {
-    for (const jobId of [
+  it('keeps the pull-request CI focused on the build and test lanes', () => {
+    expect(Object.keys(ci.jobs)).toEqual(expect.arrayContaining([
+      'build',
       'test-core',
-      'test-sharded',
       'monorepo-suite',
       'test-surfaces',
       'test-platform',
-    ]) {
-      expect(ci.jobs[jobId].steps.some((step) => (
-        step.uses === 'actions/upload-artifact@v4'
-        && step.if === 'always()'
-        && String(step.with?.name).startsWith('jest-metrics-')
-      ))).toBe(true);
-    }
-    expect(ci.jobs['test-sharded'].steps.some((step) => (
-      step.run === 'node scripts/test-time-ratchet.mjs --report=coverage/test-time/${{ matrix.group }}-shard-${{ matrix.shard }}-of-2.json'
-    ))).toBe(true);
-  });
-
-  it('aggregates downloaded metrics without replacing the original test gates', () => {
-    const job = ci.jobs['test-metrics'];
-    expect(job.if).toBe("always() && needs.build.result == 'success'");
-    expect(job.steps.some((step) => (
-      step.uses === 'actions/download-artifact@v4'
-      && step.with?.pattern === 'jest-metrics-*'
-    ))).toBe(true);
-    expect(job.steps.some((step) => step.run?.includes('scripts/test-metrics.mjs'))).toBe(true);
-    expect(ci.jobs['release-check'].steps.every((step) => !step.run?.includes('test-metrics'))).toBe(true);
+      'release-check',
+    ]));
+    expect(ci.jobs['release-check'].needs).toEqual(
+      expect.arrayContaining(['test-core', 'test-surfaces', 'test-platform']),
+    );
   });
 
   it('schedules a full nightly run with budgets and retained evidence', () => {
     expect(nightly.on.schedule).toHaveLength(1);
     expect(nightly.on.workflow_dispatch).toBeDefined();
     expect(nightly.concurrency?.['cancel-in-progress']).toBe(false);
+    expect(nightly.env?.ZAVORTH_JEST_REPORT_DIR).toBe('coverage/test-time');
     expect(nightly.jobs['nightly-suite']['timeout-minutes']).toBe(240);
 
     const steps = nightly.jobs['nightly-suite'].steps;
+    expect(steps.some((step) => step.run === 'node scripts/check-flaky-test-registry.mjs')).toBe(true);
+    expect(steps.some((step) => step.run === 'node scripts/audit-jest-group-coverage.mjs')).toBe(true);
     expect(steps.some((step) => step.run === 'npm run test:ci --silent -- --timeout-ms=600000')).toBe(true);
-    expect(steps.some((step) => step.run?.includes('test-time-ratchet.mjs'))).toBe(true);
-    expect(steps.some((step) => step.run?.includes('test-metrics.mjs'))).toBe(true);
+    expect(steps.some((step) => (
+      step.run === 'node scripts/test-time-ratchet.mjs --report=coverage/test-time/jest-groups.json'
+    ))).toBe(true);
+    expect(steps.some((step) => step.run?.includes('scripts/test-metrics.mjs'))).toBe(true);
     expect(steps.some((step) => step.with?.['retention-days'] === 90)).toBe(true);
+  });
+
+  it('keeps the nightly governance additive instead of replacing the release gate', () => {
+    const releaseRuns = ci.jobs['release-check'].steps.map((step) => step.run || '').join('\n');
+    expect(releaseRuns).not.toContain('test-metrics');
+    expect(releaseRuns).not.toContain('test-time-ratchet');
   });
 
   it('keeps every new workflow step executable', () => {

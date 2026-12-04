@@ -38,7 +38,7 @@ import { GatewayMcpControlHandler } from './controlSocketMcpManage.js';
 import { GatewayOAuthControlHandler } from './controlSocketOAuthManage.js';
 import { GatewayOpsControlHandler } from './controlSocketOpsManage.js';
 import { GatewayCockpitControlHandler } from './controlSocketCockpitManage.js';
-import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
+import { GatewayRoomSendError, handleRoomSend, type GatewayRoomMember } from './controlSocketRoom.js';
 import {
   GatewayConversationError,
   GatewayConversationService,
@@ -104,7 +104,7 @@ function readRoutingPolicy(value: unknown): GatewayRoomRoutingPolicy | undefined
   throw new Error('routing must be one of everyone, lead or auto.');
 }
 
-function readRoomMembers(value: unknown): readonly { readonly sessionId: string; readonly name?: string }[] | undefined {
+function readRoomMembers(value: unknown): readonly GatewayRoomMember[] | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }
@@ -116,10 +116,12 @@ function readRoomMembers(value: unknown): readonly { readonly sessionId: string;
       return { sessionId: entry };
     }
     if (entry && typeof entry === 'object' && 'sessionId' in entry) {
-      const record = entry as { sessionId?: unknown; name?: unknown };
+      const record = entry as { sessionId?: unknown; name?: unknown; role?: unknown; agentId?: unknown };
       return {
         sessionId: String(record.sessionId ?? ''),
         ...(typeof record.name === 'string' ? { name: record.name } : {}),
+        ...(typeof record.role === 'string' ? { role: record.role } : {}),
+        ...(typeof record.agentId === 'string' ? { agentId: record.agentId } : {}),
       };
     }
     throw new Error('Each room member must be a string or an object with sessionId.');
@@ -1392,14 +1394,13 @@ export async function handleGatewayControlSocketMessage(input: {
           transcript: resolveGatewayRoomTranscriptService(),
           processChatSend: input.deps.processChatSend,
           subscribeRealtime: input.deps.subscribeRealtime,
-          contentRouter: roomContentRouter,
+          contentRouter: input.deps.roomContentRouter ?? roomContentRouter,
           handoffService: roomHandoffService,
           getAgentMayAddress: async (sessionId: string) => {
             const agent = await resolveGatewayAgentDirectory().get(sessionId);
             return agent?.mayAddress ?? [];
           },
           sendEvent: input.sendEvent,
-          routing: input.deps.roomRouting,
         });
         if (clientId) {
           const authCtx = resolveConversationAuthContext(input.deps);
@@ -2206,7 +2207,7 @@ async function executeApprovedConversationActionWithDeps(
         },
         catalog: resolveGatewaySessionGroupCatalog(),
         processChatSend: deps.processChatSend,
-        routing: deps.roomRouting,
+        contentRouter: deps.roomContentRouter ?? roomContentRouter,
       });
       assertCanonicalActionOutcome(record.action, outcome as Record<string, unknown>);
       return;

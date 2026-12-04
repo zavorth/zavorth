@@ -12,7 +12,9 @@ describe('Jest CI group coverage', () => {
   });
 
   it('assigns every configured Jest root to a group without overlapping source ownership', () => {
-    expect(source).toContain("paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps', 'src/ai-gateway']");
+    // src/ai-gateway ships Vitest-only suites for the standalone Next.js app;
+    // the Jest groups intentionally leave it to that runner.
+    expect(source).toContain("paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps']");
     expect(source).toContain("paths: ['tests/domain', 'tests/application', 'tests/presentation', 'tests/surface', 'src/domain']");
     expect(source).toContain("'devtools',");
     expect(source).toContain("'src',");

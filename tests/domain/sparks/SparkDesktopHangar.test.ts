@@ -7,6 +7,8 @@ import { WebAppRuntimeExternalAgentRouteService } from '../../../src/domain/surf
 import { WebAppRuntimeStateRouteService } from '../../../src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.js';
 import type { WebAppRuntimeRouteDeps } from '../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 import { SharedSurfaceBotCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.js';
+import type { UniversalGatewayClient } from '../../../src/domain/surface/presentation/shared-surface/UniversalGatewayClient.js';
+import type { GatewayAgentSummary } from '../../../src/domain/gateway/application/GatewayAgentDirectoryService.js';
 import { PersonaRegistryService } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import type { IMessageContext } from '../../../src/contracts/core/IMessageBroker.js';
 
@@ -19,7 +21,26 @@ describe('Marco 4: Desktop UI & Channel Unification (Zavorth Spark Hangar & Shar
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparks-hangar-test-'));
     personaRegistry = new PersonaRegistryService({ storageDir: path.join(tempDir, 'bots') });
+    // The pack resolves @mentions through the gateway persona directory; the
+    // roster below is the same shape the host's agents.list serves.
+    const architect: GatewayAgentSummary = {
+      id: 'architect',
+      name: 'Principal System Architect',
+      role: 'System Design and Refactoring Specialist',
+      modelProfile: null,
+      isolationMode: 'direct',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      mayAddress: [],
+    };
+    const gatewayClient = {
+      agents: {
+        list: async () => [architect],
+        get: async (agentId: string) => (agentId.toLowerCase() === 'architect' ? architect : null),
+      },
+    } as unknown as UniversalGatewayClient;
     commandPack = new SharedSurfaceBotCommandPack({
+      gatewayClient,
       personaRegistryService: personaRegistry,
     });
     // U2 TODO (sparks lane): the sparks REST surface used to receive a

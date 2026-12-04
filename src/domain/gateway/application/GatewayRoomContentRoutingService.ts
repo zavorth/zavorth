@@ -47,7 +47,7 @@ export class GatewayRoomContentRoutingService {
    */
   async route(
     message: string,
-    members: readonly { readonly sessionId: string; readonly name?: string }[],
+    members: readonly { readonly sessionId: string; readonly name?: string; readonly role?: string }[],
   ): Promise<ContentRoutingDecision | null> {
     if (members.length === 0) {
       return null;
@@ -59,7 +59,10 @@ export class GatewayRoomContentRoutingService {
     }
 
     const memberList = members
-      .map((m) => `- ${m.sessionId}${m.name ? ` (${m.name})` : ''}`)
+      .map((m) => {
+        const profile = [m.name, m.role].filter(Boolean).join(' — ');
+        return `- ${m.sessionId}${profile ? ` (${profile})` : ''}`;
+      })
       .join('\n');
 
     // The user's message never enters the system prompt: it is passed as user

@@ -16,6 +16,7 @@ import crypto from 'node:crypto';
 import { StackAwarePersonaEngine, type TailoredSpecialist } from './swarm/StackAwarePersonaEngine.js';
 import { SwarmTreeRenderer, type SwarmTreeNode } from '../../../presentation/cli/presentation/SwarmTreeRenderer.js';
 import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
+import { DynamicModelCatalogService } from '../../../domain/providers/catalog/DynamicModelCatalogService.js';
 
 export interface SwarmExecutionPlan {
   planId: string;
@@ -75,13 +76,7 @@ export class DynamicSwarmPlanner {
     const treeView = SwarmTreeRenderer.renderTree(rootNodes);
 
     const totalTokens = specialists.reduce((acc, s) => acc + s.maxTokensBudget, 0);
-    const estimatedCostUsd = DynamicCostEstimator.estimateCost('claude-3-7-sonnet-20250219', {
-      inputTokens: Math.floor(totalTokens * 0.7),
-      outputTokens: Math.floor(totalTokens * 0.3),
-      reasoningTokens: 0,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-    });
+    const estimatedCostUsd = this.estimatePlanCost(totalTokens);
 
     return {
       planId,
@@ -92,5 +87,37 @@ export class DynamicSwarmPlanner {
       estimatedCostUsd,
       note: 'Planning-only output. No specialist execution was performed.',
     };
+  }
+
+  /**
+   * Estimates the plan cost from the models the catalog actually prices.
+   *
+   * The planner is provider-agnostic: it never pins a vendor model id. When the
+   * catalog has no priced model (fresh install, CI without a synced cache), the
+   * honest answer is `null` instead of a fabricated zero.
+   */
+  private static estimatePlanCost(totalTokens: number): number | null {
+    const tokens = {
+      inputTokens: Math.floor(totalTokens * 0.7),
+      outputTokens: Math.floor(totalTokens * 0.3),
+      reasoningTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+    };
+
+    let pricedModelIds: string[];
+    try {
+      pricedModelIds = DynamicModelCatalogService.getAllModels()
+        .filter((model) => model.cost !== undefined)
+        .map((model) => model.id);
+    } catch {
+      return null;
+    }
+
+    for (const modelId of pricedModelIds) {
+      const cost = DynamicCostEstimator.estimateCost(modelId, tokens);
+      if (cost !== null) return cost;
+    }
+    return null;
   }
 }

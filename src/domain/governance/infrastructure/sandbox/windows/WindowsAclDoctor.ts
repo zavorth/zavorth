@@ -1116,12 +1116,19 @@ export function assertDisjointSandboxPaths(writableDirs: readonly string[] | str
 
 /**
  * Identifies high-risk system or user roots that must never receive sandbox DACL mutations.
+ *
+ * The predicate is pure and host-independent: a Windows path supplied on a
+ * POSIX runner is still evaluated with Windows semantics, and the OS-owned
+ * directories of the target drive are recognized even when the process has no
+ * Windows environment variables (CI, cross-platform diagnostics).
  */
 export function isDangerousWindowsRoot(targetPath: string, env: NodeJS.ProcessEnv = process.env): string | null {
-  const normalized = path.resolve(targetPath).replace(/[\\/]+$/u, '').toLowerCase();
-  if (/^[a-z]:$/u.test(normalized) || normalized === '') {
+  const normalized = normalizeRootForComparison(targetPath);
+  const drivePrefix = /^[a-z]:/u.exec(normalized)?.[0];
+  if (normalized === drivePrefix) {
     return 'drive root';
   }
+
   const protectedEntries: Array<{ value: string | undefined; label: string }> = [
     { value: env.USERPROFILE, label: 'user profile root' },
     { value: env.WINDIR || env.SystemRoot, label: 'Windows system directory' },
@@ -1129,27 +1136,60 @@ export function isDangerousWindowsRoot(targetPath: string, env: NodeJS.ProcessEn
     { value: env['ProgramFiles(x86)'], label: 'Program Files (x86) root' },
     { value: env.ProgramW6432, label: 'Program Files W6432 root' },
   ];
+  if (drivePrefix) {
+    protectedEntries.push(
+      { value: `${drivePrefix}\\Windows`, label: 'Windows system directory' },
+      { value: `${drivePrefix}\\Program Files`, label: 'Program Files root' },
+      { value: `${drivePrefix}\\Program Files (x86)`, label: 'Program Files (x86) root' },
+    );
+  }
   for (const entry of protectedEntries) {
     if (!entry.value) continue;
-    const candidate = path.resolve(entry.value).replace(/[\\/]+$/u, '').toLowerCase();
-    if (normalized === candidate) {
+    if (normalized === normalizeRootForComparison(entry.value)) {
       return entry.label;
     }
   }
+
   const managedSubtrees: Array<{ base: string | undefined; child: string; label: string }> = [
     { base: env.WINDIR || env.SystemRoot, child: 'System32', label: 'Windows System32 tree' },
     { base: env.LOCALAPPDATA, child: 'Packages', label: 'managed AppContainer Packages tree' },
     { base: env.ProgramFiles, child: 'WindowsApps', label: 'managed WindowsApps tree' },
     { base: env.ProgramW6432, child: 'WindowsApps', label: 'managed WindowsApps tree' },
   ];
+  if (drivePrefix) {
+    managedSubtrees.push(
+      { base: `${drivePrefix}\\Windows`, child: 'System32', label: 'Windows System32 tree' },
+      { base: `${drivePrefix}\\Program Files`, child: 'WindowsApps', label: 'managed WindowsApps tree' },
+      { base: `${drivePrefix}\\Program Files (x86)`, child: 'WindowsApps', label: 'managed WindowsApps tree' },
+    );
+  }
   for (const subtree of managedSubtrees) {
     if (!subtree.base) continue;
-    const baseFull = path.resolve(subtree.base, subtree.child).toLowerCase();
-    if (normalized === baseFull || normalized.startsWith(`${baseFull}${path.sep}`)) {
+    const baseFull = normalizeRootForComparison(path.join(subtree.base, subtree.child));
+    if (isSameOrDescendant(normalized, baseFull)) {
       return subtree.label;
     }
   }
   return null;
+}
+
+function isWindowsAbsolutePath(value: string): boolean {
+  return /^[a-zA-Z]:[\\/]/u.test(value) || /^\\\\[^\\]/u.test(value);
+}
+
+function normalizeRootForComparison(value: string): string {
+  const resolved = isWindowsAbsolutePath(value)
+    ? path.win32.resolve(value)
+    : path.resolve(value);
+  return resolved.replace(/[\\/]+$/u, '').toLowerCase();
+}
+
+function isSameOrDescendant(candidate: string, base: string): boolean {
+  if (candidate === base) {
+    return true;
+  }
+  const separator = base.includes('\\') ? '\\' : '/';
+  return candidate.startsWith(`${base}${separator}`);
 }
 
 function extractForeignPackageSids(sddl: string): string[] {

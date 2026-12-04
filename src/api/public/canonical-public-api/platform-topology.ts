@@ -270,6 +270,12 @@ export async function readArtifacts(
   const sessionId = support.normalizeValue(input.sessionId);
   const chatId = support.normalizeValue(input.chatId);
 
+  // Artifacts belong to a conversation scope. An unscoped request has nothing
+  // to project, so it stays empty instead of querying every session's memory.
+  if (!sessionId && !chatId) {
+    return { data: [] };
+  }
+
   const gateway = runtime.getGateway?.();
   if (!gateway) {
     return { data: [] };
@@ -282,7 +288,7 @@ export async function readArtifacts(
   });
 
   return {
-    data: (snapshot.memoryPlane.artifacts.recent || []).map((artifact) => ({
+    data: (snapshot?.memoryPlane?.artifacts?.recent ?? []).map((artifact) => ({
       id: artifact.id,
       sessionId: sessionId || chatId || 'unscoped',
       type: artifact.kind || 'artifact',

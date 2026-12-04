@@ -10,7 +10,7 @@ describe('ZavorthSensitiveActionFlowService', () => {
       request: 'Edit src/index.ts to change the boot message.',
     });
 
-    expect(snapshot.contractVersion).toBe('2026-05-13.checkpoint-3');
+    expect(snapshot.contractVersion).toBe('2026-05-13.gate-3');
     expect(snapshot.status).toBe('needs_approval');
     expect(snapshot.risk).toBe('medium');
     expect(snapshot.preview.filesChanged).toBe(1);
@@ -18,7 +18,7 @@ describe('ZavorthSensitiveActionFlowService', () => {
     expect(snapshot.execution.mode).toBe('dry_run');
     expect(snapshot.rollback.available).toBe(true);
     expect(snapshot.receipt.redaction.rawSecretsPresent).toBe(false);
-    expect(snapshot.dashboardProjection.executionAuthority).toBe(false);
+    expect(snapshot.zavorthControlProjection.executionAuthority).toBe(false);
   });
 
   it('keeps read-only requests approval-free', () => {

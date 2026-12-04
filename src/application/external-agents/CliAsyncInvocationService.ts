@@ -227,6 +227,12 @@ export class CliAsyncInvocationService {
 
     // Feed standard input if provided
     if (options.inputText && child.stdin) {
+      // The child may exit before consuming stdin (short-lived CLIs, `echo` in
+      // probes). EPIPE is delivered as a stream 'error' event, not a throw, so
+      // it needs a listener or it would become an unhandled exception.
+      child.stdin.on('error', (stdinErr: unknown) => {
+        logger.warn('[CliAsyncInvocationService] Error writing to child stdin', stdinErr);
+      });
       try {
         child.stdin.write(options.inputText);
         child.stdin.end();
