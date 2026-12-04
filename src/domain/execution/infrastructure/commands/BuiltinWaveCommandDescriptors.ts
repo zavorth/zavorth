@@ -558,10 +558,12 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         required: ['action'],
       },
       execute: async (args: Record<string, unknown>) => {
-        const { PersonaRegistryService } = await import('../agent/roster/PersonaRegistryService.js');
         const { DynamicPersonaCompilerService } = await import('../agent/roster/DynamicPersonaCompilerService.js');
-        const registry = new PersonaRegistryService();
-        await registry.initialize();
+        const { createPersonasRuntime } = await import('../../../../infrastructure/personas/createPersonasRuntime.js');
+        const runtime = createPersonasRuntime({ defaultPersonaId: 'executor', taskRunner: null });
+        await runtime.personaStore.initialize();
+        await runtime.circleStore.initialize();
+        const registry = runtime.personas;
         const action = String(args.action || 'list').toLowerCase();
         const target = String(args.target || '').trim();
 
@@ -578,83 +580,77 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         }
 
         if (action === 'create') {
+          const { legacyCreateToCanonical } = await import('../../../../infrastructure/personas/LegacyPersonaAdapter.js');
           const compiler = new DynamicPersonaCompilerService();
           const compiled = await compiler.compileFromIntent({ userIntent: target });
-          const persona = await registry.registerPersona(compiled);
+          const persona = await registry.bringIntoBeing(legacyCreateToCanonical(compiled));
           return {
             success: true,
-            message: `Created persona @${persona.id} (${persona.name}) with isolation: ${persona.isolationMode}`,
+            message: `Created persona @${persona.id} (${persona.displayName}) with isolation: ${persona.isolationMode}`,
             data: persona,
-            formattedOutput: `[Bot] Created persona @${persona.id} (${persona.name})\nRole: ${persona.role}\nMode: ${persona.isolationMode}`,
+            formattedOutput: `[Bot] Created persona @${persona.id} (${persona.displayName})\nRole: ${persona.vocation}\nMode: ${persona.isolationMode}`,
           };
         }
 
         if (action === 'inspect') {
-          const persona = registry.getPersona(target);
-          if (!persona) {
-            return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` };
-          }
+          let persona;
+          try { persona = await registry.describe(target.replace(/^@+/, '').toLowerCase()); } catch { return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` }; }
           return {
             success: true,
             message: `Persona @${persona.id} details retrieved.`,
             data: persona,
-            formattedOutput: `[Bot: @${persona.id}] ${persona.name}\nRole: ${persona.role}\nMode: ${persona.isolationMode}\nTools: ${persona.allowedTools?.join(', ') || 'all'}`,
+            formattedOutput: `[Bot: @${persona.id}] ${persona.displayName}\nRole: ${persona.vocation}\nMode: ${persona.isolationMode}\nTools: ${persona.allowedTools?.join(', ') || 'all'}`,
           };
         }
 
         if (action === 'delete') {
-          const deleted = await registry.deletePersona(target);
-          return {
-            success: deleted,
-            message: deleted ? `Deleted @${target}` : `Failed to delete @${target}`,
-            formattedOutput: deleted ? `[Bot] Deleted persona @${target}` : `[Bot] Failed to delete @${target}`,
-          };
+          try {
+            await registry.dismiss(target.replace(/^@+/, '').toLowerCase());
+            return { success: true, message: `Deleted @${target}`, formattedOutput: `[Bot] Deleted persona @${target}` };
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            return { success: false, message: `Failed to delete @${target}: ${message}`, formattedOutput: `[Bot] Failed to delete @${target}: ${message}` };
+          }
         }
 
         if (action === 'chat') {
           const { EnsemblePersonaTaskRunner } = await import('../agent/roster/EnsemblePersonaTaskRunner.js');
           const { getRuntimeCompositionRoot } = await import('../agent/RuntimeCompositionRoot.js');
-          const persona = registry.getPersona(target);
-          if (!persona) {
-            return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` };
-          }
+          const { createPersonasRuntime: createRuntime } = await import('../../../../infrastructure/personas/createPersonasRuntime.js');
+          let persona;
+          try { persona = await registry.describe(target.replace(/^@+/, '').toLowerCase()); } catch { return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` }; }
           const runner = new EnsemblePersonaTaskRunner(null, getRuntimeCompositionRoot('cli').getLlmRuntimeService());
           const prompt = String(args.prompt || target || 'status check');
-          const res = await runner.runPersonaTask({
-            persona,
-            prompt,
-          });
+          const canonical = createRuntime({ defaultPersonaId: 'executor', taskRunner: runner });
+          const result = await canonical.personas.invokePersona(persona.id, prompt);
           return {
-            success: res.ok,
-            message: res.ok ? `Persona @${persona.id} response received.` : `Persona dispatch failed.`,
-            data: res,
-            formattedOutput: `[Bot: @${persona.id}]\n${res.output}`,
-            error: res.error ?? undefined,
+            success: true,
+            message: `Persona @${persona.id} response received.`,
+            data: result,
+            formattedOutput: `[Bot: @${persona.id}]\n${result.output}`,
           };
         }
 
         if (action === 'posture') {
           const { LivingPersonaEntity } = await import('../agent/roster/LivingPersonaEntity.js');
           const { PersonaDiskMemoryProvider } = await import('../agent/roster/PersonaMemoryProvider.js');
-          const persona = registry.getPersona(target);
-          if (!persona) {
-            return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` };
-          }
-          const memoryProvider = new PersonaDiskMemoryProvider((registry as any).storageDir);
+          let persona;
+          try { persona = await registry.describe(target.replace(/^@+/, '').toLowerCase()); } catch { return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` }; }
+          const memoryProvider = new PersonaDiskMemoryProvider((runtime.personaStore as unknown as { personasDir: string }).personasDir);
           const entity = new LivingPersonaEntity(
             {
               id: persona.id,
-              name: persona.name,
-              posture: persona.posture || { caution: 0.5, directness: 0.8 },
+              name: persona.displayName,
+              posture: persona.posture && Object.keys(persona.posture).length > 0 ? { ...persona.posture } : { caution: 0.5, directness: 0.8 },
               memoryNamespace: `persona:${persona.id}`,
-              isolationMode: persona.isolationMode || 'direct',
-              allowedTools: persona.allowedTools || [],
+              isolationMode: (persona.isolationMode === 'desktop' || persona.isolationMode === 'microvm' ? 'direct' : persona.isolationMode) as 'direct',
+              allowedTools: persona.allowedTools ? [...persona.allowedTools] : [],
             },
             memoryProvider,
           );
           if (args.delta && typeof args.delta === 'object') {
             entity.updatePosture(args.delta as Record<string, number>);
-            await registry.updatePersona(persona.id, { posture: entity.getPosture() });
+            await registry.revise(persona.id, { posture: entity.getPosture() });
           }
           const currentPosture = entity.getPosture();
           return {
@@ -668,19 +664,17 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         if (action === 'memory') {
           const { LivingPersonaEntity } = await import('../agent/roster/LivingPersonaEntity.js');
           const { PersonaDiskMemoryProvider } = await import('../agent/roster/PersonaMemoryProvider.js');
-          const persona = registry.getPersona(target);
-          if (!persona) {
-            return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` };
-          }
-          const memoryProvider = new PersonaDiskMemoryProvider((registry as any).storageDir);
+          let persona;
+          try { persona = await registry.describe(target.replace(/^@+/, '').toLowerCase()); } catch { return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` }; }
+          const memoryProvider = new PersonaDiskMemoryProvider((runtime.personaStore as unknown as { personasDir: string }).personasDir);
           const entity = new LivingPersonaEntity(
             {
               id: persona.id,
-              name: persona.name,
-              posture: persona.posture || { caution: 0.5, directness: 0.8 },
+              name: persona.displayName,
+              posture: persona.posture && Object.keys(persona.posture).length > 0 ? { ...persona.posture } : { caution: 0.5, directness: 0.8 },
               memoryNamespace: `persona:${persona.id}`,
-              isolationMode: persona.isolationMode || 'direct',
-              allowedTools: persona.allowedTools || [],
+              isolationMode: (persona.isolationMode === 'desktop' || persona.isolationMode === 'microvm' ? 'direct' : persona.isolationMode) as 'direct',
+              allowedTools: persona.allowedTools ? [...persona.allowedTools] : [],
             },
             memoryProvider,
           );
@@ -706,16 +700,16 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         }
 
         if (action === 'pipeline') {
-          const { PersonaPipelineExecutor } = await import('../agent/roster/PersonaPipelineExecutor.js');
           const { EnsemblePersonaTaskRunner } = await import('../agent/roster/EnsemblePersonaTaskRunner.js');
           const { getRuntimeCompositionRoot } = await import('../agent/RuntimeCompositionRoot.js');
+          const { createPersonasRuntime: createRuntime2 } = await import('../../../../infrastructure/personas/createPersonasRuntime.js');
           const runner = new EnsemblePersonaTaskRunner(null, getRuntimeCompositionRoot('cli').getLlmRuntimeService());
-          const pipelineExecutor = new PersonaPipelineExecutor(registry, runner);
+          const pipelineExecutor = createRuntime2({ defaultPersonaId: 'executor', taskRunner: runner }).pipeline!;
           const chainParts = target.split(/\s*->\s*/).map((s) => s.replace(/^@+/, '').trim()).filter(Boolean);
           if (chainParts.length < 2) {
             return { success: false, message: 'Pipeline requires at least two stages connected with ->', error: 'Invalid pipeline' };
           }
-          const res = await pipelineExecutor.executePipeline({
+          const res = await pipelineExecutor.execute({
             chain: chainParts,
             initialPrompt: String(args.prompt || 'Execute pipeline'),
           });
@@ -728,8 +722,8 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
           };
         }
 
-        const personas = registry.listPersonas();
-        const summary = personas.map((p) => `• @${p.id} (${p.name}) - ${p.role} [${p.isolationMode}]`).join('\n');
+        const personas = await registry.listPersonas();
+        const summary = personas.map((p) => `• @${p.id} (${p.displayName}) - ${p.vocation} [${p.isolationMode}]`).join('\n');
         return {
           success: true,
           message: `Roster has ${personas.length} registered persona(s).`,

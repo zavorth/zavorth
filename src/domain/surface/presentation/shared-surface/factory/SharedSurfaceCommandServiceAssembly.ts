@@ -39,6 +39,7 @@ import { PeerReviewAdvisoryService } from '../../../../execution/infrastructure/
 import { LlmSemanticReviewEvaluator } from '../../../../execution/infrastructure/agent/advisory/LlmSemanticReviewEvaluator.js';
 import { LivingPersonaEntity } from '../../../../execution/infrastructure/agent/roster/LivingPersonaEntity.js';
 import { PersonaDiskMemoryProvider } from '../../../../execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
+import { createPersonasRuntime } from '../../../../../infrastructure/personas/createPersonasRuntime.js';
 import type { IMessageContext } from '../../../../../contracts/core/IMessageBroker.js';
 import type { SurfaceControllerContext } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { SharedSurfaceCommandServiceDeps } from './SharedSurfaceCommandServiceDeps.js';
@@ -368,12 +369,16 @@ export async function buildSharedSurfaceCommandServiceAssembly(
   const peerReviewService = new PeerReviewAdvisoryService({
     semanticEvaluator,
   });
+  const personaRunner = new EnsemblePersonaTaskRunner(null, llmRuntime);
+  const canonicalRuntime = createPersonasRuntime({ defaultPersonaId: 'executor', taskRunner: personaRunner });
 
   const botCommandPack = new SharedSurfaceBotCommandPack({
     gatewayClient,
+    personaService: canonicalRuntime.personas,
+    personaPipeline: canonicalRuntime.pipeline,
     dynamicCompilerService: compiler,
     peerReviewService,
-    personaRunner: new EnsemblePersonaTaskRunner(null, llmRuntime),
+    personaRunner,
     livingPersonaEntities: livingEntitiesMap,
   });
   const resolver = new ConnectionTargetResolver({

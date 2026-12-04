@@ -375,6 +375,8 @@ export type GatewayControlSocketDeps = {
   /** Lifecycle-owned store/cleanup callbacks closed on socket service shutdown. */
   conversationStore?: { close(): void };
   onShutdown?: () => void;
+  getPersonasService?: () => import('../../../application/personas/PersonaService.js').PersonaService | null | undefined;
+  getForgeService?: () => import('../../../application/personas/ForgeService.js').ForgeService | null | undefined;
   heartbeatIntervalMs?: number;
 };
 

@@ -21,6 +21,9 @@ import type { ZavorthLocalizationService } from '@zavorth/i18n/localization/Zavo
 export interface SharedSurfaceBotCommandPackDeps {
   gatewayClient?: SurfaceAgentGatewayClient;
   personaRegistryService?: PersonaRegistryService;
+  personaService?: import('../../../../application/personas/PersonaService.js').PersonaService;
+  personaPipeline?: import('../../../../application/personas/PersonaPipelineService.js').PersonaPipelineService | null;
+  personasDir?: string;
   dynamicCompilerService?: DynamicPersonaCompilerService;
   peerReviewService?: PeerReviewAdvisoryService;
   personaRunner?: PersonaTaskRunner | null;
@@ -34,6 +37,9 @@ export interface SharedSurfaceBotCommandPackDeps {
 export class SharedSurfaceBotCommandPack {
   private readonly gatewayClient: SurfaceAgentGatewayClient;
   private readonly personaRegistry: PersonaRegistryService | null;
+  private readonly personas: import('../../../../application/personas/PersonaService.js').PersonaService | null;
+  private readonly canonicalPipelineService: import('../../../../application/personas/PersonaPipelineService.js').PersonaPipelineService | null;
+  private readonly personasDir: string | null;
   private readonly compiler: DynamicPersonaCompilerService;
   private readonly peerReviewService: PeerReviewAdvisoryService;
   private readonly personaRunner: PersonaTaskRunner | null;
@@ -46,13 +52,17 @@ export class SharedSurfaceBotCommandPack {
   private readonly CACHE_TTL = 30000;
 
   constructor(deps: SharedSurfaceBotCommandPackDeps) {
+    const resolvedRegistry = deps.personaRegistryService ?? (deps.gatewayClient ? null : new PersonaRegistryService());
     const gatewayClient = deps.gatewayClient
-      ?? (deps.personaRegistryService ? new PersonaRegistryAgentClient(deps.personaRegistryService) : null);
+      ?? (resolvedRegistry ? new PersonaRegistryAgentClient(resolvedRegistry) : null);
     if (!gatewayClient) {
       throw new Error('SharedSurfaceBotCommandPack requires a gatewayClient or a personaRegistryService.');
     }
     this.gatewayClient = gatewayClient;
-    this.personaRegistry = deps.personaRegistryService ?? null;
+    this.personaRegistry = resolvedRegistry;
+    this.personas = deps.personaService ?? null;
+    this.canonicalPipelineService = deps.personaPipeline ?? null;
+    this.personasDir = deps.personasDir ?? null;
     this.compiler = deps.dynamicCompilerService || new DynamicPersonaCompilerService();
     this.peerReviewService = deps.peerReviewService || new PeerReviewAdvisoryService();
     this.personaRunner = deps.personaRunner || null;
@@ -125,6 +135,10 @@ export class SharedSurfaceBotCommandPack {
   }
 
   public async maybeHandle(ctx: IMessageContext, commandType: string, args: string): Promise<boolean> {
+    if (this.personas) {
+      const canonical = await this.handleCanonical(ctx, commandType, args);
+      if (canonical !== undefined) return canonical;
+    }
     if (commandType === '/review') {
       await this.handleReview(ctx, String(args || '').trim());
       return true;
@@ -181,6 +195,303 @@ export class SharedSurfaceBotCommandPack {
         await this.handleHelp(ctx);
         return true;
     }
+  }
+
+  private async handleCanonical(ctx: IMessageContext, commandType: string, args: string): Promise<boolean | undefined> {
+    const personas = this.personas;
+    if (!personas) return undefined;
+    if (commandType !== '/bot' && !commandType.startsWith('@') && commandType !== '/persona' && commandType !== '/bots' && commandType !== '/circle') {
+      if (commandType === '/review') {
+        await this.handleReview(ctx, String(args || '').trim());
+        return true;
+      }
+      return undefined;
+    }
+    const cleanArgs = String(args || '').trim();
+    if (commandType.startsWith('@')) {
+      return this.handleCanonicalMention(ctx, `${commandType} ${cleanArgs}`.trim());
+    }
+    if (commandType === '/circle') {
+      return this.canonicalCircle(ctx, personas, cleanArgs);
+    }
+    const parts = cleanArgs.split(/\s+/).filter(Boolean);
+    const sub = (parts[0] || 'list').toLowerCase();
+    const subArgs = parts.slice(1).join(' ').trim();
+    switch (sub) {
+      case 'list':
+      case '':
+        return this.canonicalList(ctx, personas);
+      case 'create':
+        return this.canonicalCreate(ctx, personas, subArgs);
+      case 'inspect':
+        return this.canonicalInspect(ctx, personas, subArgs);
+      case 'delete':
+        return this.canonicalDelete(ctx, personas, subArgs);
+      case 'chat':
+        return this.canonicalChat(ctx, personas, subArgs);
+      case 'review':
+        await this.handleReview(ctx, subArgs);
+        return true;
+      case 'posture':
+      case 'tone':
+        return this.canonicalPosture(ctx, personas, subArgs);
+      case 'memory':
+        return this.canonicalMemory(ctx, personas, subArgs);
+      case 'memory-clear':
+        return this.canonicalMemory(ctx, personas, `${subArgs} clear`);
+      case 'pipeline':
+        return this.canonicalPipeline(ctx, personas, subArgs);
+      default:
+        await this.handleHelp(ctx);
+        return true;
+    }
+  }
+
+  private async canonicalCircle(ctx: IMessageContext, personas: NonNullable<typeof this.personas>, args: string): Promise<boolean> {
+    const parts = String(args || '').trim().split(/\s+/).filter(Boolean);
+    const sub = (parts[0] || 'list').toLowerCase();
+    if (sub === 'create') {
+      const seats = parts.slice(1).map((part) => part.replace(/^@+/, '').toLowerCase()).filter(Boolean);
+      if (seats.length < 2) {
+        await ctx.reply('Usage: `/circle create @a @b`');
+        return true;
+      }
+      try {
+        const circle = await personas.createCircle({ id: `circle-${Date.now().toString(36)}`, displayName: seats.join(' + '), seatPersonaIds: seats });
+        await ctx.reply(`✅ **Circle created: ${circle.displayName}** (${circle.seatPersonaIds.map((id) => `@${id}`).join(', ')})`);
+      } catch (error: unknown) {
+        await ctx.reply(`❌ Circle could not be created: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      return true;
+    }
+    if (sub === 'deliberate') {
+      const circleId = (parts[1] || '').trim();
+      const topic = parts.slice(2).join(' ').trim();
+      if (!circleId || !topic) {
+        await ctx.reply('Usage: `/circle deliberate <id> <topic>`');
+        return true;
+      }
+      try {
+        const result = await personas.deliberateCircle(circleId, { topic });
+        await ctx.reply(result.needsHuman ? `⏸️ **Circle paused for you** (${result.receipts.length} turns)` : `✅ **Circle deliberated** (${result.receipts.length} turns, settled=${result.settled})`);
+      } catch (error: unknown) {
+        await ctx.reply(`❌ Circle could not deliberate: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      return true;
+    }
+    const circles = await personas.listCircles();
+    if (circles.length === 0) {
+      await ctx.reply('No circles yet. Create one with `/circle create @a @b`.');
+      return true;
+    }
+    await ctx.reply(`⭕ **Circles**\n\n${circles.map((circle) => `• **${circle.displayName}** (${circle.id}) — ${circle.seatPersonaIds.map((id) => `@${id}`).join(', ')}`).join('\n')}`);
+    return true;
+  }
+
+  private async canonicalList(ctx: IMessageContext, personas: NonNullable<typeof this.personas>): Promise<boolean> {
+    const roster = await personas.listPersonas();
+    if (roster.length === 0) {
+      await ctx.reply('No personas currently registered. Create one using `/bot create <description>`.');
+      return true;
+    }
+    const lines = [
+      '📋 **Zavorth Autonomous Personas Roster**',
+      '',
+      ...roster.map((p) => `• **@${p.id}** (${p.displayName}) — _${p.vocation}_\n  Mode: \`${p.isolationMode}\` | Tools: ${p.allowedTools?.length ?? 'all'}`),
+      '',
+      'Use `/bot inspect <id>` for details or mention `@<id>` to invoke.',
+    ];
+    await ctx.reply(lines.join('\n'));
+    return true;
+  }
+
+  private async canonicalCreate(ctx: IMessageContext, personas: NonNullable<typeof this.personas>, intent: string): Promise<boolean> {
+    if (!intent) {
+      await ctx.reply('Usage: `/bot create <description>`');
+      return true;
+    }
+    try {
+      const { legacyCreateToCanonical } = await import('../../../../infrastructure/personas/LegacyPersonaAdapter.js');
+      const compiled = await this.compiler.compileFromIntent({ userIntent: intent });
+      const persona = await personas.bringIntoBeing(legacyCreateToCanonical(compiled));
+      await ctx.reply(`✨ **Persona Created: @${persona.id}**\n\n- **Name**: ${persona.displayName}\n- **Role**: ${persona.vocation}\n- **Isolation Mode**: \`${persona.isolationMode}\``);
+    } catch (error: unknown) {
+      await ctx.reply(`❌ Failed to create persona: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return true;
+  }
+
+  private async canonicalInspect(ctx: IMessageContext, personas: NonNullable<typeof this.personas>, rawId: string): Promise<boolean> {
+    if (!rawId) {
+      await ctx.reply('Usage: `/bot inspect <id>`');
+      return true;
+    }
+    try {
+      const persona = await personas.describe(rawId.replace(/^@+/, '').toLowerCase());
+      await ctx.reply(`🔍- **Persona Details: @${persona.id}**\n\n- **Name**: ${persona.displayName}\n- **Role**: ${persona.vocation}\n- **Isolation Mode**: \`${persona.isolationMode}\`\n\n**System Prompt Instructions:**\n\`\`\`markdown\n${persona.systemPrompt}\n\`\`\``);
+    } catch {
+      await ctx.reply(`❌ Persona @${rawId} not found in the roster.`);
+    }
+    return true;
+  }
+
+  private async canonicalDelete(ctx: IMessageContext, personas: NonNullable<typeof this.personas>, rawId: string): Promise<boolean> {
+    if (!rawId) {
+      await ctx.reply('Usage: `/bot delete <id>`');
+      return true;
+    }
+    try {
+      await personas.dismiss(rawId.replace(/^@+/, '').toLowerCase());
+      await ctx.reply(`✅ Persona @${rawId} successfully deleted.`);
+    } catch (error: unknown) {
+      await ctx.reply(`❌ Persona @${rawId} could not be deleted: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return true;
+  }
+
+  private async canonicalChat(ctx: IMessageContext, personas: NonNullable<typeof this.personas>, args: string): Promise<boolean> {
+    const parts = args.split(/\s+/).filter(Boolean);
+    const targetId = (parts[0] || '').replace(/^@+/, '').toLowerCase();
+    const prompt = parts.slice(1).join(' ').trim();
+    if (!targetId || !prompt) {
+      await ctx.reply('Usage: `/bot chat <id> <prompt>`');
+      return true;
+    }
+    try {
+      const result = await personas.invokePersona(targetId, prompt);
+      await ctx.reply(`✅- [Persona: **@${result.personaId}**]\n${result.output}`);
+    } catch (error: unknown) {
+      await ctx.reply(`❌ Persona @${targetId} failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return true;
+  }
+
+  private async canonicalPosture(ctx: IMessageContext, personas: NonNullable<typeof this.personas>, subArgs: string): Promise<boolean> {
+    const parts = subArgs.trim().split(/\s+/).filter(Boolean);
+    if (parts.length < 2) {
+      await ctx.reply('Usage: `/bot posture <id> <trait> <value>`');
+      return true;
+    }
+    const id = (parts[0] || '').replace(/^@+/, '').toLowerCase();
+    const persona = await personas.describe(id).catch(() => null);
+    if (!persona) {
+      await ctx.reply(this.t('bot.personaNotFound', { id: parts[0] || '' }, ctx.locale));
+      return true;
+    }
+    const entity = new LivingPersonaEntity(
+      { id: persona.id, name: persona.displayName, posture: persona.posture && Object.keys(persona.posture).length > 0 ? { ...persona.posture } : { caution: 0.5, directness: 0.8 }, memoryNamespace: `persona:${persona.id}`, isolationMode: (persona.isolationMode === 'desktop' || persona.isolationMode === 'microvm' ? 'direct' : persona.isolationMode) as 'direct', allowedTools: persona.allowedTools ? [...persona.allowedTools] : [] },
+      new PersonaDiskMemoryProvider(this.personasDir ?? undefined),
+    );
+    const trait = parts[1] || '';
+    const value = Number(parts[2] || '');
+    if (!trait || Number.isNaN(value)) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return true;
+    }
+    entity.updatePosture({ [trait]: value });
+    await personas.revise(id, { posture: entity.getPosture() });
+    await ctx.reply(this.t('bot.toneUpdated', { id: parts[0] || '' }, ctx.locale));
+    return true;
+  }
+
+  private async canonicalMemory(ctx: IMessageContext, personas: NonNullable<typeof this.personas>, subArgs: string): Promise<boolean> {
+    const trimmed = subArgs.trim();
+    if (!trimmed) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return true;
+    }
+    const parts = trimmed.split(/\s+/).filter(Boolean);
+    const id = (parts[0] || '').replace(/^@+/, '').toLowerCase();
+    const action = (parts[1] || '').toLowerCase();
+    const persona = await personas.describe(id).catch(() => null);
+    if (!persona) {
+      await ctx.reply(this.t('bot.personaNotFound', { id: parts[0] || '' }, ctx.locale));
+      return true;
+    }
+    const provider = new PersonaDiskMemoryProvider(this.personasDir ?? undefined);
+    if (action === 'clear') {
+      await provider.clear(`persona:${id}`);
+      await ctx.reply(this.t('bot.memoryCleared', { id: parts[0] || '' }, ctx.locale));
+      return true;
+    }
+    const query = parts.slice(1).join(' ');
+    if (action === 'store' && query) {
+      await provider.store(`persona:${id}`, query);
+    }
+    const matches = await provider.query(`persona:${id}`, action === 'query' || action === 'search' ? query : '', 10);
+    await ctx.reply(this.t('bot.memoryInspected', { id: parts[0] || '', count: matches.length }, ctx.locale));
+    return true;
+  }
+
+  private async canonicalPipeline(ctx: IMessageContext, personas: NonNullable<typeof this.personas>, subArgs: string): Promise<boolean> {
+    if (!subArgs.trim()) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return true;
+    }
+    const validIds = new Set((await personas.listPersonas()).map((p) => p.id.toLowerCase()));
+    const parsedStages = parsePipelineChainWithPrompts(subArgs);
+    const chain = parsedStages ? parsedStages.map((s) => s.personaId) : parsePipelineCommand(subArgs);
+    if (!chain || chain.length < 2) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return true;
+    }
+    for (const segment of chain) {
+      if (!validIds.has(segment.toLowerCase())) {
+        await ctx.reply(this.t('bot.personaNotFound', { id: segment }, ctx.locale));
+        return true;
+      }
+    }
+    const formatted = chain.join(' -> ');
+    await ctx.reply(this.t('bot.pipelineStarted', { chain: formatted }, ctx.locale));
+    if (this.canonicalPipelineService) {
+      const result = await this.canonicalPipelineService.execute({ chain: parsedStages ?? chain, initialPrompt: 'Execute pipeline sequence' });
+      await ctx.reply(result.ok ? `✅ **Pipeline Completed** (${formatted})\n\n${result.finalOutput}` : `❌ **Pipeline Failed** (${formatted})\n\n${result.error || 'Execution failed'}`);
+    }
+    return true;
+  }
+
+  private async handleCanonicalMention(ctx: IMessageContext, fullText: string): Promise<boolean> {
+    const personas = this.personas;
+    if (!personas) return false;
+    const roster = await personas.listPersonas();
+    const validIds = new Set(roster.map((p) => p.id.toLowerCase()));
+    for (const key of this.livingEntities.keys()) validIds.add(key.toLowerCase());
+    const pipelineStages = parsePipelineChainWithPrompts(fullText, validIds);
+    if (pipelineStages && pipelineStages.length >= 2) {
+      const formatted = pipelineStages.map((s) => `@${s.personaId}`).join(' -> ');
+      await ctx.reply(this.t('bot.pipelineStarted', { chain: formatted }, ctx.locale));
+      if (this.canonicalPipelineService) {
+        const result = await this.canonicalPipelineService.execute({ chain: pipelineStages });
+        await ctx.reply(result.ok ? `✅ **Pipeline Completed** (${formatted})\n\n${result.finalOutput}` : `❌ **Pipeline Failed** (${formatted})\n\n${result.error || 'Execution failed'}`);
+      }
+      return true;
+    }
+    if (this.sparkRegistry) {
+      const sparkMention = this.sparkRegistry.resolveMention(fullText);
+      if (sparkMention) {
+        const executor = await createSparkExecutor();
+        const result = await executor.executeSparkTask(sparkMention.spark.id, sparkMention.spark.name, sparkMention.spark.isolationMode, sparkMention.strippedPrompt || 'Continue the task.', { allowedTools: sparkMention.spark.allowedTools, allowedDomains: sparkMention.spark.allowedDomains, timeoutMs: 300000, allowMutatingTools: true });
+        await ctx.reply(result.error ? `❌ [Spark @${sparkMention.spark.id} error: ${result.error}]` : result.output);
+        return true;
+      }
+    }
+    const atIndex = fullText.indexOf('@');
+    if (atIndex === -1) return false;
+    const rest = fullText.slice(atIndex + 1).trim();
+    const candidate = rest.split(/\s+/)[0]?.replace(/^@+/, '').toLowerCase() || '';
+    const prompt = rest.split(/\s+/).slice(1).join(' ').trim();
+    if (!validIds.has(candidate)) return false;
+    if (!prompt) {
+      await ctx.reply(`Usage: @${candidate} <prompt>`);
+      return true;
+    }
+    try {
+      const result = await personas.invokePersona(candidate, prompt);
+      await ctx.reply(result.output);
+    } catch (error: unknown) {
+      await ctx.reply(`❌ [Persona @${candidate}] ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return true;
   }
 
   private async handleList(ctx: IMessageContext): Promise<void> {

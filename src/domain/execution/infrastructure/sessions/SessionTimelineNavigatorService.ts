@@ -37,8 +37,7 @@ export interface ForkFromTurnResult {
 /**
  * Non-destructive retry: rewinds by FORKING, never by truncation. The original
  * session stays intact and browsable; the fork retains the context before the
- * retried user turn and hands the user text back for re-sending. This is the
- * hermes `retry_last` gesture reborn without its data loss.
+ * retried user turn and hands the user text back for re-sending.
  */
 export interface RetryFromTurnResult {
   readonly success: boolean;

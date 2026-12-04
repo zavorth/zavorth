@@ -38,6 +38,7 @@ import { GatewayMcpControlHandler } from './controlSocketMcpManage.js';
 import { GatewayOAuthControlHandler } from './controlSocketOAuthManage.js';
 import { GatewayOpsControlHandler } from './controlSocketOpsManage.js';
 import { GatewayCockpitControlHandler } from './controlSocketCockpitManage.js';
+import { handlePersonasMethod, isPersonasMethod } from './controlSocketPersonasDispatch.js';
 import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
 import {
   GatewayConversationError,
@@ -1519,8 +1520,23 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (isPersonasMethod(method)) {
+      const payload = await handlePersonasMethod(method, params, {
+        personas: input.deps.getPersonasService?.() ?? null,
+        forge: input.deps.getForgeService?.() ?? null,
+      });
+      if (payload.success === false) {
+        const code = String(payload.code || 'request_failed');
+        const message = String(payload.error || 'Personas request failed.');
+        input.sendError(requestId, code, message);
+        return;
+      }
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
     // -------------------------------------------------------------------------
-    // screen.* — Bot Screen (hermes desktop parity)
+    // screen.* — Bot Screen (native desktop parity)
     // -------------------------------------------------------------------------
 
     if (method === 'screen.status') {
