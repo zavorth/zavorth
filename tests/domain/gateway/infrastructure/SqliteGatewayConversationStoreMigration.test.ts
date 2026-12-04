@@ -258,8 +258,8 @@ function inspectDatabase(dbPath: string): {
   }
 }
 
-describe('SqliteGatewayConversationStore schema migration (v1 -> v3)', () => {
-  it('migrates a genuine v1 database to v3, preserves all v1 rows, and supports new v2/v3 reads/writes', () => {
+describe('SqliteGatewayConversationStore schema migration (v1 -> v4)', () => {
+  it('migrates a genuine v1 database to v4, preserves all v1 rows, and supports new v2/v3 reads/writes', () => {
     const dbPath = createTempDbPath();
     seedGenuineV1Database(dbPath, 1);
 
@@ -419,7 +419,7 @@ describe('SqliteGatewayConversationStore schema migration (v1 -> v3)', () => {
     store.close();
 
     const meta = inspectDatabase(dbPath);
-    expect(meta.userVersion).toBe(3);
+    expect(meta.userVersion).toBe(4);
     expect(meta.submissionsCols).toContain('error_message');
     expect(meta.submissionsSql).toContain("'indeterminate'");
     expect(meta.approvalsCols).toContain('execution_status');
@@ -428,9 +428,10 @@ describe('SqliteGatewayConversationStore schema migration (v1 -> v3)', () => {
       'host_channel_reads',
       'host_thread_reads',
       'host_presence',
+      'host_conversation_event_seq',
     ]));
 
-    // Verify reopening a migrated v3 database is idempotent and preserves v2 writes.
+    // Verify reopening a migrated v4 database is idempotent and preserves v2 writes.
     const reopened = new SqliteGatewayConversationStore(dbPath);
     openStores.push(reopened);
     expect(reopened.getSubmission(orgId, userId, 'client-v1-inflight' as ClientId)).toMatchObject({
@@ -443,7 +444,7 @@ describe('SqliteGatewayConversationStore schema migration (v1 -> v3)', () => {
     });
   });
 
-  it('migrates an unversioned legacy database (user_version = 0 with v1 tables) to v3', () => {
+  it('migrates an unversioned legacy database (user_version = 0 with v1 tables) to v4', () => {
     const dbPath = createTempDbPath();
     seedGenuineV1Database(dbPath, 0);
 
@@ -466,17 +467,17 @@ describe('SqliteGatewayConversationStore schema migration (v1 -> v3)', () => {
     expect(store.getApproval('apr-v1-executed')?.executionStatus).toBe('succeeded');
     store.close();
 
-    expect(inspectDatabase(dbPath).userVersion).toBe(3);
+    expect(inspectDatabase(dbPath).userVersion).toBe(4);
   });
 
-  it('initializes a brand-new database directly at user_version = 3', () => {
+  it('initializes a brand-new database directly at user_version = 4', () => {
     const dbPath = createTempDbPath();
     const store = new SqliteGatewayConversationStore(dbPath);
     openStores.push(store);
     store.close();
 
     const meta = inspectDatabase(dbPath);
-    expect(meta.userVersion).toBe(3);
+    expect(meta.userVersion).toBe(4);
     expect(meta.submissionsCols).toContain('error_message');
     expect(meta.approvalsCols).toContain('execution_status');
     expect(meta.approvalsCols).toContain('execution_error');
@@ -484,6 +485,7 @@ describe('SqliteGatewayConversationStore schema migration (v1 -> v3)', () => {
       'host_channel_reads',
       'host_thread_reads',
       'host_presence',
+      'host_conversation_event_seq',
     ]));
   });
 

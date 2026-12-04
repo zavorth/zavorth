@@ -77,6 +77,12 @@ export interface ServerMessageRecord {
   readonly mentionedUserIds?: readonly string[];
 }
 
+/** Durable per-organization realtime event sequence checkpoint. */
+export interface ConversationEventSeq {
+  readonly orgId: OrgId;
+  readonly seq: number;
+}
+
 /** Durable subset of realtime state owned by the host store. */
 export interface ConversationRealtimePersistence {
   saveChannelRead(read: ChannelReads): void;
@@ -85,6 +91,8 @@ export interface ConversationRealtimePersistence {
   listAllThreadReads(): readonly ThreadReads[];
   savePresence(presence: Presence): void;
   listAllPresence(): readonly Presence[];
+  saveEventSeq(orgId: OrgId, seq: number): void;
+  listAllEventSeqs(): readonly ConversationEventSeq[];
 }
 
 export interface GatewayConversationRealtimeOptions {
@@ -186,6 +194,11 @@ export class GatewayConversationRealtimeService {
         presence,
       );
     }
+    for (const checkpoint of this.#persistence.listAllEventSeqs()) {
+      if (checkpoint.seq > (this.#orgSeq.get(checkpoint.orgId) ?? 0)) {
+        this.#orgSeq.set(checkpoint.orgId, checkpoint.seq);
+      }
+    }
   }
 
   connect(ctx: ConversationAuthContext, listener: RealtimeSubscriber): string {
@@ -238,6 +251,7 @@ export class GatewayConversationRealtimeService {
   }): ConversationRealtimeEvent {
     const nextSeq = (this.#orgSeq.get(input.orgId) ?? 0) + 1;
     this.#orgSeq.set(input.orgId, nextSeq);
+    this.#persistence?.saveEventSeq(input.orgId, nextSeq);
 
     const event: ConversationRealtimeEvent = {
       id: `evt-${input.orgId}-${nextSeq}`,

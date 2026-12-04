@@ -23,8 +23,9 @@ import type {
   ConversationApprovalRecord,
   ConversationApprovalStatus,
 } from '../application/GatewayConversationApprovalService.js';
+import type { ConversationEventSeq } from '../application/GatewayConversationRealtimeService.js';
 
-const CURRENT_SCHEMA_VERSION = 3;
+const CURRENT_SCHEMA_VERSION = 4;
 
 const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   org_id TEXT NOT NULL,
@@ -177,6 +178,11 @@ export class SqliteGatewayConversationStore {
         last_seen_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         PRIMARY KEY (org_id, subject_type, subject_id)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_conversation_event_seq (
+        org_id TEXT NOT NULL PRIMARY KEY,
+        seq INTEGER NOT NULL
       ) STRICT;
 
       CREATE TABLE IF NOT EXISTS host_submissions (${HOST_SUBMISSIONS_V2_COLUMNS_DDL}) STRICT;
@@ -502,6 +508,23 @@ export class SqliteGatewayConversationStore {
       .prepare('SELECT * FROM host_presence ORDER BY updated_at DESC, subject_type ASC, subject_id ASC;')
       .all() as unknown as Record<string, unknown>[];
     return rows.map(presenceFromRow);
+  }
+
+  saveEventSeq(orgId: OrgId, seq: number): void {
+    this.#db.prepare(`
+      INSERT INTO host_conversation_event_seq (org_id, seq) VALUES (?, ?)
+      ON CONFLICT (org_id) DO UPDATE SET seq = MAX(host_conversation_event_seq.seq, excluded.seq);
+    `).run(orgId, seq);
+  }
+
+  listAllEventSeqs(): readonly ConversationEventSeq[] {
+    const rows = this.#db
+      .prepare('SELECT org_id, seq FROM host_conversation_event_seq ORDER BY org_id ASC;')
+      .all() as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      orgId: String(row.org_id) as OrgId,
+      seq: Number(row.seq),
+    }));
   }
 
   getSubmission(orgId: OrgId, userId: UserId, clientId: ClientId): HostStoredSubmission | null {

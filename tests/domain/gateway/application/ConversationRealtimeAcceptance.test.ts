@@ -455,6 +455,41 @@ describe('Phase 3 — Realtime and presence acceptance', () => {
     now += 1;
   });
 
+  it('keeps the org event sequence monotonic across host restarts', () => {
+    const dbPath = tempDbPath();
+    const store1 = new SqliteGatewayConversationStore(dbPath);
+    stores.push(store1);
+    const realtime1 = new GatewayConversationRealtimeService(
+      new GatewayConversationService({ store: store1 }),
+      { persistence: store1 },
+    );
+    const orgId = 'org-realtime' as OrgId;
+
+    expect(realtime1.publishEvent({
+      orgId,
+      type: 'conversation.created',
+      payload: { conversationId: 'channel-1' },
+    }).seq).toBe(1);
+    expect(realtime1.publishEvent({
+      orgId,
+      type: 'conversation.created',
+      payload: { conversationId: 'channel-2' },
+    }).seq).toBe(2);
+    store1.close();
+
+    const store2 = new SqliteGatewayConversationStore(dbPath);
+    stores.push(store2);
+    const realtime2 = new GatewayConversationRealtimeService(
+      new GatewayConversationService({ store: store2 }),
+      { persistence: store2 },
+    );
+    expect(realtime2.publishEvent({
+      orgId,
+      type: 'conversation.created',
+      payload: { conversationId: 'channel-3' },
+    }).seq).toBe(3);
+  });
+
   it('tracks thread unread independently through the thread.read frame', async () => {
     const store = new SqliteGatewayConversationStore(tempDbPath());
     stores.push(store);
