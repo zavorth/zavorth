@@ -151,6 +151,11 @@ export const WorkspaceShell: React.FC = () => {
     const openedFromLink = openOnboardingFromLink();
     if (openedFromLink) {
       setSidebarOpen(false);
+    } else if (
+      typeof window !== 'undefined' &&
+      new URLSearchParams(initialSearch).get('surface') === 'conversations'
+    ) {
+      openSurface('conversations');
     }
 
     // First-run goes straight to onboarding; the Intro film is explicit-only.
