@@ -1,4 +1,5 @@
-export const ZAVORTH_UNIVERSAL_SKILL_INTAKE_CONTRACT_VERSION = '2026-05-10.gate-1' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_UNIVERSAL_SKILL_INTAKE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIVERSAL_SKILL_INTAKE;
 
 export type ZavorthUniversalSkillIntakeStatus = 'pass' | 'warn' | 'fail';
 

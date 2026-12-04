@@ -1,10 +1,16 @@
 /**
  * Mid-session model route + per-model usage ledger.
  * Extends the intent of LLMModelSwitcherService for durable session overrides.
+ * 
+ * Usage data now comes from ADR-010 canonical provider events (source of truth).
+ * Route override data remains in local JSON for session-scoped model pinning.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { TelemetryLedgerService } from '../../governance/infrastructure/telemetry/TelemetryLedgerService.js';
+import type { CanonicalProviderEvent } from '../../../contracts/runtime/model/index.js';
+import type { Database as SQLiteDatabase } from 'better-sqlite3';
 
 export type SessionModelRoute = {
   sessionId: string;
@@ -40,17 +46,20 @@ export type SessionModelLedger = {
 type Runtime = {
   storageDir?: string;
   now?: () => Date;
+  rawDb?: SQLiteDatabase;
 };
 
 export class SessionModelRouteService {
   private static instance: SessionModelRouteService | null = null;
   private readonly storageDir: string;
   private readonly now: () => Date;
+  private readonly canonicalLedger: TelemetryLedgerService;
 
   public constructor(runtime: Runtime = {}) {
     this.storageDir = runtime.storageDir
       || path.join(process.cwd(), 'data', 'runtime', 'session-model-routes');
     this.now = runtime.now || (() => new Date());
+    this.canonicalLedger = new TelemetryLedgerService({ rawDb: runtime.rawDb });
     if (!fs.existsSync(this.storageDir)) {
       fs.mkdirSync(this.storageDir, { recursive: true });
     }
@@ -99,6 +108,11 @@ export class SessionModelRouteService {
     return this.readLedger(normalizeId(sessionId)).route;
   }
 
+  /**
+   * @deprecated Usage is now recorded via ADR-010 canonical provider events.
+   * This method is kept for backward compatibility during cutover.
+   * It writes to the local JSON ledger but does NOT create canonical events.
+   */
   public recordUsage(input: {
     sessionId: string;
     modelName: string;
@@ -141,8 +155,74 @@ export class SessionModelRouteService {
     return ledger;
   }
 
-  public getLedger(sessionId: string): SessionModelLedger {
-    return this.readLedger(normalizeId(sessionId));
+  /**
+   * Get the session ledger with usage projected from canonical provider events.
+   * This replaces the local JSON usage data with authoritative canonical data.
+   */
+  public async getLedger(sessionId: string): Promise<SessionModelLedger> {
+    const localLedger = this.readLedger(normalizeId(sessionId));
+    
+    // Fetch canonical events for this session
+    const canonicalEvents = await this.canonicalLedger.getCanonicalEventsBySession(sessionId);
+    
+    // Project canonical events into usage entries
+    const usage: SessionModelUsageEntry[] = canonicalEvents
+      .filter((e) => e.status === 'succeeded') // Only completed successful attempts
+      .map((event) => ({
+        at: event.completedAt || event.startedAt,
+        providerName: event.providerName,
+        modelName: event.modelName || 'unknown',
+        inputTokens: event.tokens.input.count,
+        outputTokens: event.tokens.output.count,
+        estimatedCostUsd: event.cost.totalMicroUsd / 1_000_000,
+        note: `canonical:${event.attemptKind}`,
+      }));
+    
+    // Compute totals from canonical events
+    const totalsByModel: Record<string, { calls: number; inputTokens: number; outputTokens: number; estimatedCostUsd: number }> = {};
+    for (const event of canonicalEvents) {
+      if (event.status !== 'succeeded') continue;
+      const key = `${event.providerName}/${event.modelName || 'unknown'}`;
+      const totals = totalsByModel[key] || {
+        calls: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        estimatedCostUsd: 0,
+      };
+      totals.calls += 1;
+      totals.inputTokens += event.tokens.input.count;
+      totals.outputTokens += event.tokens.output.count;
+      totals.estimatedCostUsd += event.cost.totalMicroUsd / 1_000_000;
+      totalsByModel[key] = totals;
+    }
+    
+    // Merge local usage with canonical usage (canonical takes precedence for overlapping keys)
+    const mergedUsage = [...usage];
+    for (const localEntry of localLedger.usage) {
+      const localKey = `${localEntry.providerName || 'any'}/${localEntry.modelName}`;
+      const hasCanonical = canonicalEvents.some(
+        (e) => e.status === 'succeeded' && 
+        `${e.providerName}/${e.modelName || 'unknown'}` === localKey
+      );
+      if (!hasCanonical) {
+        mergedUsage.push(localEntry);
+      }
+    }
+    
+    // Merge totalsByModel (canonical takes precedence)
+    const mergedTotalsByModel = { ...totalsByModel };
+    for (const [key, localTotals] of Object.entries(localLedger.totalsByModel)) {
+      if (!(key in mergedTotalsByModel)) {
+        mergedTotalsByModel[key] = localTotals;
+      }
+    }
+    
+    return {
+      ...localLedger,
+      usage: mergedUsage,
+      totalsByModel: mergedTotalsByModel,
+      updatedAt: this.now().toISOString(),
+    };
   }
 
   private readLedger(sessionId: string): SessionModelLedger {

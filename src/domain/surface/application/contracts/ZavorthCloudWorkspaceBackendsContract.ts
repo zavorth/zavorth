@@ -1,5 +1,5 @@
-export const ZAVORTH_CLOUD_WORKSPACE_BACKENDS_CONTRACT_VERSION =
-  '2026-06-02.zavorth.cloud-workspace-backends.v1' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_CLOUD_WORKSPACE_BACKENDS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CLOUD_WORKSPACE_BACKENDS;
 
 export type ZavorthCloudWorkspaceBackendId =
   | 'cloud-function'

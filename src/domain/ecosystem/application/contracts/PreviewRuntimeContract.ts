@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { CanvasFileSnapshot, CanvasSessionSnapshot } from '../../../../contracts/runtime/ExecutionEngineContract.js';
 
 /**
@@ -9,7 +10,7 @@ import type { CanvasFileSnapshot, CanvasSessionSnapshot } from '../../../../cont
  * to 'sandbox-process' or 'web-container' is an explicit, auditable policy
  * decision gated by the execution engine policy — never a silent fallback.
  */
-export const ZAVORTH_PREVIEW_RUNTIME_CONTRACT_VERSION = '2026-10-17.z-preview-1' as const;
+export const ZAVORTH_PREVIEW_RUNTIME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PREVIEW_RUNTIME;
 
 export type PreviewRuntimeKind =
   | 'static-html'

@@ -14,7 +14,7 @@ import type {
 import { ZavorthHiddenCapabilitySpineService } from '../../../../ecosystem/application/ZavorthHiddenCapabilitySpineService.js';
 
 import { UniversalSkillExpansionService } from '../../../../ecosystem/application/services/UniversalSkillExpansionService.js';
-import { ZavorthExternalAgentGatewayService } from '../../../application/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../../../application/ExternalAgentGatewayCompositionRoot.js';
 import { UniversalCapabilityFabricService } from '../../../../ecosystem/application/UniversalCapabilitySubsystemService.js';
 import { UniversalWorkspaceImportService } from '../../../../workspace/application/UniversalWorkspaceImportService.js';
 import type { CapabilityFabricKind } from '../../../../../contracts/capability/UniversalCapabilityFabricContract.js';const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
@@ -347,7 +347,7 @@ function workspaceImport(input: ZavorthActionHandlerInput): ZavorthActionResult 
 }
 
 function externalAgentsList(input: ZavorthActionHandlerInput): ZavorthActionResult {
-  const gateway = new ZavorthExternalAgentGatewayService({ projectRoot: input.root });
+  const gateway = getSharedExternalAgentGateway({ projectRoot: input.root });
   const snapshot = gateway.buildRegistrySnapshot();
   return result({
     ok: true,
@@ -364,7 +364,7 @@ async function externalAgentInvoke(input: ZavorthActionHandlerInput): Promise<Za
   const profileId = text(input.args.profileId || input.args.id);
   const prompt = text(input.args.prompt || input.args.task);
   if (!profileId || !prompt) return block(input, 'Missing external agent profileId or prompt.', ['Provide args.profileId and args.prompt.']);
-  const gateway = new ZavorthExternalAgentGatewayService({ projectRoot: input.root });
+  const gateway = getSharedExternalAgentGateway({ projectRoot: input.root });
   const dryRun = input.operation !== 'action.apply';
   const receipt = await gateway.invoke({
     profileId,

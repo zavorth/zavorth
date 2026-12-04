@@ -5,7 +5,8 @@
  * Composes with autonomy slider + trusted operator; does not replace them.
  */
 
-export const RISK_BUDGET_CONTRACT_VERSION = '2026-07-11.trust-loop-risk-budget-v1' as const;
+import { CONTRACTS } from '../../../../../../contracts/registry.js';
+export const RISK_BUDGET_CONTRACT_VERSION = CONTRACTS.RISK_BUDGET;
 
 export type RiskBudgetMode = 'observer' | 'operator' | 'autopilot';
 

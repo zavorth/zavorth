@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type { NormalizedInboundMessage } from '../../domain/execution/infrastructure/agent/contracts/index.js';
 import type {
   RuntimeAdapterApprovalEnvelope,
@@ -10,8 +11,7 @@ import type {
   SourceAgentRuntimeToolPolicyDoctorSnapshot,
 } from './SourceAgentRuntimeBridgeContract.js';
 
-export const ZAVORTH_ACP_GENERIC_CHANNEL_ADAPTER_CONTRACT_VERSION =
-  'zavorth-acp-generic-channel-adapter/1' as const;
+export const ZAVORTH_ACP_GENERIC_CHANNEL_ADAPTER_CONTRACT_VERSION = CONTRACTS.ZAVORTH_ACP_GENERIC_CHANNEL_ADAPTER;
 
 export type AcpGenericChannelFrameKind =
   | 'handshake'

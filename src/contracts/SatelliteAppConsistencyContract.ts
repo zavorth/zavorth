@@ -1,7 +1,8 @@
+import { CONTRACTS } from './registry.js';
 import type { NodeMeshCapabilityId } from './core/NodeMeshContract.js';
 import type { ZavorthPluginManifest } from './core/PluginManifestContract.js';
 
-export const ZAVORTH_SATELLITE_APP_CONSISTENCY_CONTRACT_VERSION = '2026-05-04.checkpoint-6';
+export const ZAVORTH_SATELLITE_APP_CONSISTENCY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SATELLITE_APP_CONSISTENCY;
 
 export type SatelliteAppConsistencySurface =
   | 'pwa-shell'

@@ -4,12 +4,20 @@
  */
 
 import type { ContextDisciplineSnapshot } from '../../../../contracts/capability/UniversalPowerFabricContract.js';
+import type { SkillDisclosureIndexEntry } from '../../../ecosystem/skills/CanonicalSkillLoader.js';
 
 export type ContextDisciplineInput = {
   visibleToolCount?: number;
   skillBytesInPrompt?: number;
   maxVisibleTools?: number;
   maxSkillBytesInPrompt?: number;
+};
+
+export type SkillDisciplineInput = {
+  skillEntries: SkillDisclosureIndexEntry[];
+  maxSkillBytesInPrompt?: number;
+  alwaysInclude?: string[];
+  hinted?: string[];
 };
 
 const DEFAULT_MAX_TOOLS = 24;
@@ -82,6 +90,84 @@ export class ContextDisciplineService {
       deferred,
       reason: deferred.length ? `${deferred.length} tool(s) deferred for progressive disclosure.`
         : 'All tools fit the visible budget.',
+    };
+  }
+
+  /**
+   * Select skills for the current turn based on byte budget and progressive disclosure.
+   * Uses canonical skill metadata (from disclosure index) to estimate prompt size.
+   */
+  public selectSkillsForTurn(input: SkillDisciplineInput): {
+    selected: SkillDisclosureIndexEntry[];
+    deferred: SkillDisclosureIndexEntry[];
+    reason: string;
+    estimatedBytes: number;
+  } {
+    const maxSkillBytes = Math.max(2000, Number(input.maxSkillBytesInPrompt || DEFAULT_MAX_SKILL_BYTES));
+    const alwaysInclude = new Set((input.alwaysInclude || []).filter(Boolean));
+    const hinted = new Set((input.hinted || []).filter(Boolean));
+
+    // Estimate bytes per skill entry in the prompt (compact metadata only)
+    const estimateSkillEntryBytes = (entry: SkillDisclosureIndexEntry): number => {
+      let bytes = 0;
+      bytes += entry.name.length;
+      bytes += entry.description?.length || 0;
+      bytes += entry.sourceId?.length || 0;
+      bytes += entry.bundleTags?.join(', ').length || 0;
+      bytes += 100; // overhead for formatting (trust state, prefix, etc.)
+      return bytes;
+    };
+
+    const allEntries = [...input.skillEntries];
+    const selected: SkillDisclosureIndexEntry[] = [];
+    let currentBytes = 0;
+
+    // First pass: always include
+    for (const entry of allEntries) {
+      if (alwaysInclude.has(entry.name)) {
+        const entryBytes = estimateSkillEntryBytes(entry);
+        if (currentBytes + entryBytes <= maxSkillBytes) {
+          selected.push(entry);
+          currentBytes += entryBytes;
+        }
+      }
+    }
+
+    // Second pass: hinted skills
+    for (const entry of allEntries) {
+      if (selected.includes(entry)) continue;
+      if (hinted.has(entry.name)) {
+        const entryBytes = estimateSkillEntryBytes(entry);
+        if (currentBytes + entryBytes <= maxSkillBytes) {
+          selected.push(entry);
+          currentBytes += entryBytes;
+        }
+      }
+    }
+
+    // Third pass: remaining skills by source trust priority (trusted first)
+    const trustPriority: Record<string, number> = { trusted: 0, review: 1, blocked: 2 };
+    const sortedRemaining = allEntries
+      .filter((entry) => !selected.includes(entry))
+      .sort((a, b) => (trustPriority[a.sourceTrust || 'review'] ?? 1) - (trustPriority[b.sourceTrust || 'review'] ?? 1));
+
+    for (const entry of sortedRemaining) {
+      const entryBytes = estimateSkillEntryBytes(entry);
+      if (currentBytes + entryBytes <= maxSkillBytes) {
+        selected.push(entry);
+        currentBytes += entryBytes;
+      }
+    }
+
+    const deferred = allEntries.filter((entry) => !selected.includes(entry));
+
+    return {
+      selected,
+      deferred,
+      reason: deferred.length
+        ? `${deferred.length} skill(s) deferred for progressive disclosure (byte budget: ${maxSkillBytes}B).`
+        : `All ${selected.length} skill(s) fit the skill byte budget (${currentBytes}B / ${maxSkillBytes}B).`,
+      estimatedBytes: currentBytes,
     };
   }
 }

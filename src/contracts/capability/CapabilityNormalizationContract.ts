@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthPluginManifest,
   ZavorthPluginModuleKind,
   ZavorthPluginPermission,
 } from '../core/PluginManifestContract.js';
 
-export const ZAVORTH_CAPABILITY_NORMALIZATION_CONTRACT_VERSION = '2026-05-04.gate-3';
+export const ZAVORTH_CAPABILITY_NORMALIZATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_NORMALIZATION;
 
 export type CapabilityNormalizationFamily =
   | 'agent'

@@ -1,5 +1,5 @@
-export const ZAVORTH_BATCH_WORKLOAD_CONTRACT_VERSION =
-  '2026-06-02.zavorth.batch-workload.v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_BATCH_WORKLOAD_CONTRACT_VERSION = CONTRACTS.ZAVORTH_BATCH_WORKLOAD;
 
 export type ZavorthBatchWorkloadStatus =
   | 'empty'

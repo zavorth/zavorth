@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthEffortControlSnapshot } from './ZavorthEffortControlContract.js';
 
-export const ZAVORTH_RUNTIME_STATE_BUS_CONTRACT_VERSION = 'zavorth-runtime-state-bus/1' as const;
+export const ZAVORTH_RUNTIME_STATE_BUS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RUNTIME_STATE_BUS;
 
 export type ZavorthRuntimeStateDomain =
   | 'gateway'

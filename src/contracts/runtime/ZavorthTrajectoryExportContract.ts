@@ -1,5 +1,5 @@
-export const ZAVORTH_TRAJECTORY_EXPORT_CONTRACT_VERSION =
-  '2026-06-02.zavorth.trajectory-export.v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_TRAJECTORY_EXPORT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRAJECTORY_EXPORT;
 
 export type ZavorthTrajectoryExportFormat = 'jsonl' | 'sharegpt' | 'alpaca';
 

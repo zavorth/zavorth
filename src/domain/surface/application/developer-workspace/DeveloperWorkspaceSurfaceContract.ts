@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ProjectManifestHealthCheck,
   ProjectManifestMode,
@@ -6,7 +7,7 @@ import type {
 } from '../../../workspace/project/ProjectManifestContract.js';
 import type { ProjectLogWatchEventStatus } from '../../../workspace/project/ProjectLogWatchService.js';
 
-export const DEVELOPER_WORKSPACE_SURFACE_CONTRACT_VERSION = 'developer-workspace-surface/v1' as const;
+export const DEVELOPER_WORKSPACE_SURFACE_CONTRACT_VERSION = CONTRACTS.DEVELOPER_WORKSPACE_SURFACE;
 
 export type DeveloperWorkspaceSurfaceProcessStatus =
   | 'idle'

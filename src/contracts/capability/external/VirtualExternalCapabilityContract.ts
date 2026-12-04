@@ -10,11 +10,12 @@
  * - /codigo-limpo: Explicit descriptive names, structured outcomes.
  */
 
+import { CONTRACTS } from '../../registry.js';
 import { z } from 'zod';
 import type { CapabilityFabricKind, CapabilityFabricRiskLevel } from '../UniversalCapabilityFabricContract.js';
 import type { SecurityPolicyBrokerReceipt } from '../../../domain/security/SecurityPolicyBroker.js';
 
-export const VIRTUAL_EXTERNAL_CAPABILITY_CONTRACT_VERSION = 'zavorth-virtual-capability/v1' as const;
+export const VIRTUAL_EXTERNAL_CAPABILITY_CONTRACT_VERSION = CONTRACTS.VIRTUAL_EXTERNAL_CAPABILITY;
 
 export const SandboxIsolationTierSchema = z.enum([
   'local-jail',

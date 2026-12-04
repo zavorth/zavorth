@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   DocumentExtractionKind,
   MemoryKnowledgeBackendId,
@@ -6,7 +7,7 @@ import type {
   SourceMemoryDocumentTerminalPackageName,
 } from './SourceMemoryDocumentTerminalPackContract.js';
 
-export const ZAVORTH_SEMANTIC_MEMORY_DOCUMENT_TERMINAL_CERTIFICATION_CONTRACT_VERSION = '2026-05-05.semantic-s5' as const;
+export const ZAVORTH_SEMANTIC_MEMORY_DOCUMENT_TERMINAL_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SEMANTIC_MEMORY_DOCUMENT_TERMINAL_CERTIFICATION;
 
 export type ZavorthSemanticMemoryDocumentTerminalCertificationStatus =
   | 'passed'

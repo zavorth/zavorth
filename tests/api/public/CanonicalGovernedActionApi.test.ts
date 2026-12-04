@@ -177,6 +177,69 @@ describe('Canonical governed action API', () => {
     }));
   });
 
+  it('cancels universal runs through the dedicated agent gateway adapter', async () => {
+    const agentGateway = {
+      cancelRun: jest.fn(async () => ({
+        ok: true,
+        outcome: 'cancelled',
+        run: { id: 'run-1', status: 'cancelled' },
+        abortedExecutions: 1,
+        error: null,
+      })),
+    };
+    const supervisedGateway = { cancelAction: jest.fn() };
+    const service = new CanonicalPublicApiService(baseRuntime({
+      getAgentGateway: () => agentGateway,
+      getSupervisedExecutionGateway: () => supervisedGateway,
+    }));
+
+    const result = await service.cancelRun({
+      runId: 'run-1',
+      requestedBy: 'user-1',
+      reason: 'Stop this turn.',
+    });
+
+    expect(agentGateway.cancelRun).toHaveBeenCalledWith('run-1', {
+      requestedBy: 'user-1',
+      reason: 'Stop this turn.',
+    });
+    expect(supervisedGateway.cancelAction).not.toHaveBeenCalled();
+    expect(result).toEqual(expect.objectContaining({
+      action: 'run.cancel',
+      target: 'run-1',
+      ok: true,
+      status: 'applied',
+      result: expect.objectContaining({ outcome: 'cancelled' }),
+    }));
+  });
+
+  it.each([
+    ['already_terminal', 'already_terminal'],
+    ['conflict', 'conflict'],
+    ['not_found', 'not_found'],
+  ])('preserves universal run cancellation outcome %s', async (outcome, status) => {
+    const agentGateway = {
+      cancelRun: jest.fn(async () => ({
+        ok: false,
+        outcome,
+        run: null,
+        abortedExecutions: 0,
+        error: `Durable cancellation returned ${outcome}.`,
+      })),
+    };
+    const service = new CanonicalPublicApiService(baseRuntime({
+      getAgentGateway: () => agentGateway,
+    }));
+
+    const result = await service.cancelRun({ runId: 'run-2' });
+
+    expect(result).toEqual(expect.objectContaining({
+      ok: false,
+      status,
+      result: expect.objectContaining({ outcome, abortedExecutions: 0 }),
+    }));
+  });
+
   it('cancels missions only through the supervised execution gateway', async () => {
     const gateway = {
       cancelAction: jest.fn(async () => ({

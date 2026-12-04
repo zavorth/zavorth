@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   SourceAgentRuntimeBridgePackSnapshot,
   SourceAgentRuntimeBridgeStatus,
@@ -7,7 +8,7 @@ import type {
   SourceAgentRuntimeUsageKind,
 } from './SourceAgentRuntimeBridgeContract.js';
 
-export const ZAVORTH_SEMANTIC_AGENT_RUNTIME_CERTIFICATION_CONTRACT_VERSION = '2026-05-05.semantic-s2' as const;
+export const ZAVORTH_SEMANTIC_AGENT_RUNTIME_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SEMANTIC_AGENT_RUNTIME_CERTIFICATION;
 
 export type ZavorthSemanticAgentRuntimeCertificationStatus =
   | 'passed'

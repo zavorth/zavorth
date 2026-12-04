@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthCapabilityUsageActionSummary } from './ZavorthCapabilityUsageSignalsContract.js';
 
-export const ZAVORTH_CAPABILITY_LIFECYCLE_CONTRACT_VERSION = '2026-06-02.capability-lifecycle.v1' as const;
+export const ZAVORTH_CAPABILITY_LIFECYCLE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_LIFECYCLE;
 
 export type ZavorthCapabilityLifecycleDecisionKind = 'promote' | 'archive' | 'inspect' | 'keep';
 

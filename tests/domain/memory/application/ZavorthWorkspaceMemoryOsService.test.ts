@@ -278,6 +278,12 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
             reason: expect.any(String),
           }),
         },
+        // The write carries the evidence of the correction itself.
+        citation: {
+          origin: 'owner',
+          eventIds: ['workspace-memory-os:alice'],
+          references: ['workspace-memory-os:idioma_preferido'],
+        },
       },
     );
     expect(blocked.ok).toBe(false);

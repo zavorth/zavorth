@@ -1,10 +1,10 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthVisionControlPlaneSnapshot,
   ZavorthVisionPolicyDecision,
 } from './ZavorthVisionControlPlaneContract.js';
 
-export const ZAVORTH_BROWSER_VISION_BRIDGE_CONTRACT_VERSION =
-  '2026-05-11.browser-vision-gate-2' as const;
+export const ZAVORTH_BROWSER_VISION_BRIDGE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_BROWSER_VISION_BRIDGE;
 
 export type ZavorthBrowserVisionAction =
   | 'browser.status'

@@ -5,7 +5,8 @@
  * agent run evidence, AI-first runtime ledger, etc.). Does not replace them.
  */
 
-export const PROOF_LEDGER_CONTRACT_VERSION = '2026-07-11.trust-loop-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const PROOF_LEDGER_CONTRACT_VERSION = CONTRACTS.PROOF_LEDGER;
 
 export type ProofRiskLevel = 'none' | 'low' | 'medium' | 'high' | 'critical';
 

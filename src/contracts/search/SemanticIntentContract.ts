@@ -13,7 +13,8 @@
  * @author Zavorth Core Team
  */
 
-export const SEMANTIC_INTENT_CONTRACT_VERSION = 'zavorth-semantic-intent/v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const SEMANTIC_INTENT_CONTRACT_VERSION = CONTRACTS.SEMANTIC_INTENT;
 
 export type SemanticTopic =
   | 'general'

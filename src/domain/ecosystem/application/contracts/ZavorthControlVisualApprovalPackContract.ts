@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthControlProviderCockpitProjection } from './ZavorthControlProviderDashboardContract.js';
 
-export const ZAVORTH_ZAVORTH_CONTROL_VISUAL_APPROVAL_PACK_CONTRACT_VERSION = '2026-05-13.gate-7' as const;
+export const ZAVORTH_ZAVORTH_CONTROL_VISUAL_APPROVAL_PACK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_ZAVORTH_CONTROL_VISUAL_APPROVAL_PACK;
 
 export type ZavorthControlVisualApprovalPackStatus = 'ready_for_review' | 'blocked';
 

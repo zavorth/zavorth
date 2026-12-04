@@ -7,6 +7,7 @@ import type { ZavorthLayeredMemoryService, LayeredMemoryProcedureSnapshot } from
 import type { ZavorthLearningPlaneService, LearningPlaneSnapshot } from '../../../application/services/ZavorthLearningPlaneService.js';
 import type { ZavorthTaskOperatingSystemService, ZavorthTaskOsSnapshot } from '../../execution/application/ZavorthTaskOperatingSystemService.js';
 import type { MemoryEntry, MemoryService } from '../infrastructure/persistence/MemoryService.js';
+import { createMemoryCitation } from '../domain/MemoryCitation.js';
 import { memoryScopeProvider } from './scope/MemoryScopeProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
@@ -493,6 +494,17 @@ export class ZavorthWorkspaceMemoryOsService {
           await this.memoryService.remember(userId, key, this.redactText(value, 240), input.category || 'preference', {
             scopeId: decision.scopeId,
             metadata: { scopeDecision: decision },
+            // The operator corrected the fact in this session: the session is
+            // the evidence, and the reviewed key is the reference.
+            citation: createMemoryCitation({
+              origin: 'owner',
+              eventIds: [String(input.sessionId || '').trim() || `workspace-memory-os:${input.chatId || userId}`],
+              references: [
+                `workspace-memory-os:${key}`,
+                ...(input.platform ? [`platform:${input.platform}`] : []),
+                ...(input.chatId ? [`chat:${input.chatId}`] : []),
+              ],
+            }),
           });
           ok = true;
           status = 'applied';

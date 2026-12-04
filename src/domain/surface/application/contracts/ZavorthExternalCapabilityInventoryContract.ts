@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZAVORTH_EXTERNAL_RUNTIME_BRIDGE_CONTRACT_VERSION,
   ZavorthExternalRuntimeBridgePhase,
@@ -11,8 +12,7 @@ export type ZavorthExternalCapabilityInventoryProbeRuntimeId =
   | ZavorthExternalRuntimeSourceRuntimeId
   | 'acp-compatibility-fixture';
 
-export const ZAVORTH_EXTERNAL_CAPABILITY_INVENTORY_CONTRACT_VERSION =
-  'zavorth-external-capability-inventory/0' as const;
+export const ZAVORTH_EXTERNAL_CAPABILITY_INVENTORY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_EXTERNAL_CAPABILITY_INVENTORY;
 
 export type ZavorthExternalCapabilityInventoryStatus =
   | 'inventory-ready'

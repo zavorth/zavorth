@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ChannelMeshConsistencySnapshot } from '../../../../contracts/channel/ChannelMeshConsistencyContract.js';
 import type { ProviderMeshReadinessSnapshot } from './ProviderMeshReadinessContract.js';
 
-export const ZAVORTH_PROVIDER_CHANNEL_SMOKE_PROOF_CONTRACT_VERSION = '2026-05-04.worker-5' as const;
+export const ZAVORTH_PROVIDER_CHANNEL_SMOKE_PROOF_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_CHANNEL_SMOKE_PROOF;
 
 export type ProviderChannelSmokeProofStatus =
   | 'closed'

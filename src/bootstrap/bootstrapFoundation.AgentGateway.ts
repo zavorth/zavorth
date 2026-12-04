@@ -15,6 +15,7 @@ import { ArchitecturalGuardianService } from '../domain/execution/application/Ar
 import { loadGuardianSettings } from '../shared/config/guardianGate.js';
 import { DecisionCausalityService } from '../domain/memory/application/DecisionCausalityService.js';
 import { loadCausalitySettings } from '../shared/config/causalityGate.js';
+import { bindCoreControlRunCancellation } from './bootstrapToolRuntime.Core.Control.js';
 
 /**
  * The Zavorth agent gateway: provider/model labels resolved from config,
@@ -64,6 +65,7 @@ export function createFoundationAgentGateway(toolRuntime: ToolRuntimeService): Z
     workflowQueueStore: createDefaultAgentWorkflowQueueStore(),
     learnedKnowledgePlaneService: new LearnedKnowledgePlaneService({ projectRoot: config.projectRoot }),
   });
+  bindCoreControlRunCancellation((input) => agentGateway.cancelRun(input.runId, input));
   agentGateway.addRuntimeEventBus(new ChannelProgressRuntimeBridgeService());
   agentGateway.addRuntimeEventBus(new ChatStreamRuntimeBridgeService());
   return agentGateway;

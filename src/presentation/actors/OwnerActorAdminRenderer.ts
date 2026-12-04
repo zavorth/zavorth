@@ -16,7 +16,8 @@ export class OwnerActorAdminRenderer {
         { key: 'actorId', label: 'Actor ID' },
         { key: 'displayName', label: 'Name' },
         { key: 'surface', label: 'Surface' },
-        { key: 'kind', label: 'Role' },
+        { key: 'kind', label: 'Kind' },
+        { key: 'role', label: 'Role' },
         { key: 'status', label: 'Status' },
       ],
       rows: actors.map((a) => ({
@@ -24,6 +25,7 @@ export class OwnerActorAdminRenderer {
         displayName: a.displayName,
         surface: a.surface,
         kind: a.kind,
+        role: a.role,
         status: a.status,
       })),
       emptyText: 'No actors currently registered in this instance.',

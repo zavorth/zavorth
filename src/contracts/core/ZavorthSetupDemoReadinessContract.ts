@@ -1,4 +1,5 @@
-export const ZAVORTH_SETUP_DEMO_READINESS_CONTRACT_VERSION = '2026-05-16.phase-d.setup-demo' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_SETUP_DEMO_READINESS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SETUP_DEMO_READINESS;
 
 export type ZavorthSetupDemoReadinessStatus = 'ready' | 'blocked';
 

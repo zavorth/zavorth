@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   AiFirstRoutePlanIntent,
   AiFirstRoutePlanRisk,
 } from './AiFirstRoutePlanContract.js';
 import type { AiFirstShadowBatchReadiness } from './AiFirstShadowBatchRecorderContract.js';
 
-export const AI_FIRST_PROMOTION_CANDIDATE_REGISTRY_CONTRACT_VERSION = '2026-05-06.gate-5' as const;
+export const AI_FIRST_PROMOTION_CANDIDATE_REGISTRY_CONTRACT_VERSION = CONTRACTS.AI_FIRST_PROMOTION_CANDIDATE_REGISTRY;
 
 export type AiFirstPromotionCandidateStatus = 'eligible' | 'watch' | 'blocked';
 

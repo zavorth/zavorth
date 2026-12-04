@@ -1,4 +1,5 @@
-export const ZAVORTH_DYNAMIC_WORKFLOW_CONTRACT_VERSION = 'zavorth-dynamic-workflows/1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_DYNAMIC_WORKFLOW_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DYNAMIC_WORKFLOW;
 
 export type ZavorthDynamicWorkflowStatus = 'preview' | 'needs-approval' | 'blocked';
 

@@ -1,4 +1,5 @@
-export const DISK_MUTATION_GATE_CONTRACT_VERSION = 'zavorth-disk-mutation-gate/v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const DISK_MUTATION_GATE_CONTRACT_VERSION = CONTRACTS.DISK_MUTATION_GATE;
 
 export type DiskMutationGateOperationKind = 'write_file' | 'append_file' | 'delete_file' | 'mkdir';
 

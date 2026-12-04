@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   CapabilityNormalizationFamily,
   CapabilityPrimitiveRuntimeStatus,
 } from '../capability/CapabilityNormalizationContract.js';
 
-export const ZAVORTH_RUNTIME_FAMILY_CLOSURE_CONTRACT_VERSION = '2026-05-04.worker-6' as const;
+export const ZAVORTH_RUNTIME_FAMILY_CLOSURE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RUNTIME_FAMILY_CLOSURE;
 
 export type RuntimeFamilyClosureStatus =
   | 'closed'

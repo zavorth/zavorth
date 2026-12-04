@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
-import { ZavorthExternalAgentGatewayService } from '../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../src/domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import type { ZavorthExternalAgentAdapterKind } from '../src/contracts/external/ZavorthExternalAgentGatewayContract.js';
 
 type DiscoveredAgent = {
@@ -226,7 +226,7 @@ async function main(): Promise<void> {
   const jsonOutput = args.includes('--json');
   const target = args.find((a) => !a.startsWith('--')) || '';
 
-  const service = new ZavorthExternalAgentGatewayService();
+  const service = getSharedExternalAgentGateway();
   const existingProfiles = service.buildRegistrySnapshot().profiles;
   const existingIds = new Set(existingProfiles.map((p) => p.id));
 

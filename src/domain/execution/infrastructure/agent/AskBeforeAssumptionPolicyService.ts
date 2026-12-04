@@ -1,8 +1,9 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import type { UniversalAgentRun, UniversalToolExposure } from './UniversalAgentRuntimeTypes.js';
 import { isIntrinsicMetaTool } from './IntrinsicMetaTools.js';
 
-export const ASK_BEFORE_ASSUMPTION_POLICY_CONTRACT_VERSION = '2026-05-03.track-42' as const;
+export const ASK_BEFORE_ASSUMPTION_POLICY_CONTRACT_VERSION = CONTRACTS.ASK_BEFORE_ASSUMPTION_POLICY;
 
 export type AskBeforeAssumptionPolicyStatus = 'clear' | 'needs-question' | 'blocked';
 

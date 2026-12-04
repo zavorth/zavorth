@@ -278,13 +278,17 @@ function recordSessionTokenUsage(
   const sessionId = String(request.metadata.sessionId || '').trim();
   if (!sessionId) return;
   const tokens = response.tokens;
-  if (!tokens || (tokens.input <= 0 && tokens.output <= 0)) return;
+  const inputTokens = tokens?.input.count ?? 0;
+  const outputTokens = tokens?.output.count ?? 0;
+  const cacheReadTokens = tokens?.cacheRead?.count ?? 0;
+  const cacheWriteTokens = tokens?.cacheWrite?.count ?? 0;
+  if (!tokens || (inputTokens <= 0 && outputTokens <= 0)) return;
   ctx.tokenMeter.record({
     sessionId,
-    inputTokens: tokens.input || 0,
-    outputTokens: tokens.output || 0,
-    ...(tokens.cacheRead ? { cacheReadTokens: tokens.cacheRead } : {}),
-    ...(tokens.cacheWrite ? { cacheWriteTokens: tokens.cacheWrite } : {}),
+    inputTokens,
+    outputTokens,
+    ...(cacheReadTokens > 0 ? { cacheReadTokens } : {}),
+    ...(cacheWriteTokens > 0 ? { cacheWriteTokens } : {}),
     providerName: route.providerId,
     modelId: route.modelId,
     surface: request.metadata.surface || null,
@@ -303,8 +307,8 @@ function recordLlmContextPressure(
   response: CanonicalModelRuntimeResult['response'],
 ): ContextPressureSnapshot | null {
   const sessionId = String(request.metadata.sessionId || '').trim();
-  const inputTokens = response.tokens?.input || 0;
-  const outputTokens = response.tokens?.output || 0;
+  const inputTokens = response.tokens?.input.count ?? 0;
+  const outputTokens = response.tokens?.output.count ?? 0;
   if (!sessionId || (inputTokens <= 0 && outputTokens <= 0)) {
     return null;
   }

@@ -1,4 +1,5 @@
-export const HYBRID_MEMORY_CONTRACT_VERSION = 'hybrid-memory-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const HYBRID_MEMORY_CONTRACT_VERSION = CONTRACTS.HYBRID_MEMORY;
 
 export const HYBRID_MEMORY_DEFAULT_TOP_K = 8;
 export const HYBRID_MEMORY_DEFAULT_CONTEXT_TOKEN_BUDGET = 2000;

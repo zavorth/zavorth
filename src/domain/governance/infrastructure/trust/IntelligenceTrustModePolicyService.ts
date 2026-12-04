@@ -5,6 +5,7 @@ import type {
 } from '../../../../contracts/native/IntelligenceFabricContract.js';
 import { IntelligenceRiskGateService } from '../../../security/application/IntelligenceRiskGateService.js';
 import { resolveSurfaceProfileForChannel } from '../../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import { isOwnerRole } from '../../domain/actors/OwnerAuthority.js';
 
 export type IntelligenceTrustModePolicyInput = {
   requestedTrustMode?: unknown;
@@ -144,7 +145,7 @@ function readSurfaceOverride(surface: string): string | null {
 
 function isLocalOwner(userRole: string | null | undefined, surface: string): boolean {
   const role = String(userRole || '').trim().toLowerCase();
-  if (role === 'owner' || role === 'operator' || role === 'local_owner' || role === 'local-owner') {
+  if (isOwnerRole(role, 'surface')) {
     return true;
   }
   return !role && (surface === 'cli' || surface === 'web' || surface === 'conversation' || surface === 'unknown');

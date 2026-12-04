@@ -6,8 +6,8 @@
  * for UI surfaces and emits Trust Loop events via ProofLedgerService.
  */
 
-export const APPROVAL_PRESENTATION_CONTRACT_VERSION =
-  '2026-07-11.trust-loop-approval-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const APPROVAL_PRESENTATION_CONTRACT_VERSION = CONTRACTS.APPROVAL_PRESENTATION;
 
 export type ApprovalLifecycleStage =
   | 'request'

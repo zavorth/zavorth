@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import type {
   SwarmOrchestrator,
   SwarmRole,
@@ -7,7 +8,7 @@ import type { SubagentBudgetInput } from '../infrastructure/agent/subagents/Suba
 import type { SubagentResultReceipt } from '../infrastructure/agent/subagents/SubagentResultReceipt.js';
 ;
 
-export const ZAVORTH_ENSEMBLE_OFFICIAL_CONTRACT_VERSION = '2026-05-17.official-zavorth-ensemble' as const;
+export const ZAVORTH_ENSEMBLE_OFFICIAL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_ENSEMBLE_OFFICIAL;
 
 export type ZavorthEnsembleIsolationMode = 'direct' | 'temp-worktree' | 'docker' | 'wsl' | 'external-sandbox';
 

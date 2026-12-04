@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthVisionControlPlaneSnapshot,
   ZavorthVisionPolicyDecision,
 } from './ZavorthVisionControlPlaneContract.js';
 
-export const ZAVORTH_ANDROID_ADB_BRIDGE_CONTRACT_VERSION = '2026-05-11.android-adb-bridge-gate-4' as const;
+export const ZAVORTH_ANDROID_ADB_BRIDGE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_ANDROID_ADB_BRIDGE;
 
 export type ZavorthAndroidAdbAction =
   | 'device.status'

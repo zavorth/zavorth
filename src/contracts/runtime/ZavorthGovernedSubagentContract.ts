@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type { SecurityPolicyBrokerReceipt, SecurityPolicyBrokerSurface } from '../../domain/security/SecurityPolicyBroker.js';
 import type { SubagentResultReceipt, SubagentScopeMode } from '../../domain/execution/infrastructure/agent/subagents/index.js';
 import type {
@@ -6,8 +7,7 @@ import type {
 } from '../native/ZavorthNativeIntelligencePackContract.js';
 import type { ZavorthUniversalSkillPermissionProfileId } from '../skill/ZavorthUniversalSkillIntakeContract.js';
 
-export const ZAVORTH_GOVERNED_SUBAGENT_CONTRACT_VERSION =
-  '2026-05-10.governed-subagent-gate-2' as const;
+export const ZAVORTH_GOVERNED_SUBAGENT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_GOVERNED_SUBAGENT;
 
 export type ZavorthGovernedSubagentStatus =
   | 'passed'

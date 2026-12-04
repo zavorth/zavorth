@@ -1,9 +1,9 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 type ScheduledTask = import('../../../../shared/infrastructure/storage/SchedulerRepository.js').ScheduledTask;
 import type { ZavorthScheduledTaskOperationalGuardSnapshot } from './ZavorthScheduledTaskOperationalGuardContract.js';
 import type { ZavorthScheduledTaskRuntimeSnapshot } from './ZavorthScheduledTaskRuntimeContract.js';
 
-export const ZAVORTH_SCHEDULED_TASK_LIVE_TICK_CERTIFICATION_CONTRACT_VERSION =
-  '2026-05-12.scheduled-task-live-tick-certification-gate-6' as const;
+export const ZAVORTH_SCHEDULED_TASK_LIVE_TICK_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SCHEDULED_TASK_LIVE_TICK_CERTIFICATION;
 
 export type ZavorthScheduledTaskLiveTickCertificationStatus =
   | 'passed'

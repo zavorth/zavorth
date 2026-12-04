@@ -1,5 +1,5 @@
-export const ZAVORTH_SUBAGENT_SKILL_LIVE_COMPLETION_CONTRACT_VERSION =
-  '2026-05-14.gate-6-subagent-skill-live-completion' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_SUBAGENT_SKILL_LIVE_COMPLETION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SUBAGENT_SKILL_LIVE_COMPLETION;
 
 export type ZavorthSubagentSkillCompletionStatus = 'passed' | 'attention' | 'blocked';
 

@@ -1,13 +1,15 @@
-// Mixin host contracts: flow modules attach new methods to the agent run
-// service prototype and read its members with concrete types.
-// - AgentRunFlowHost: the typed `this` inside installed flow methods.
-// - AgentRunFlowTarget: the mutable prototype surface flows write to.
-// Type-only import keeps the compiler cycle safe.
+/**
+ * Typed host contracts and utilities for specialized flow classes.
+ * Flow instances receive the host (AgentRunService) via constructor
+ * and access host services and runtime state with concrete types.
+ */
 import type { UniversalAgentRequest } from '../UniversalAgentRuntimeTypes.js';
 import type { AgentRunService } from '../AgentRunService.js';
+import { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
 
 export type AgentRunFlowHost = AgentRunService;
-export type AgentRunFlowTarget = Record<string, unknown>;
+
+export { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
 
 export type SelfModificationActionOperation = 'apply' | 'rollback';
 export type SelfModificationActionRequest = {
@@ -27,11 +29,6 @@ export type WatchModeVisualRequest = {
   policySource: string;
 };
 
-export function normalizeText(value: unknown, fallback = ''): string {
-  const text = String(value ?? '').trim();
-  return text || fallback;
-}
-
 export function normalizeStringList(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return [];
@@ -39,14 +36,9 @@ export function normalizeStringList(value: unknown): string[] {
   return Array.from(new Set(value.map((item) => normalizeText(item)).filter(Boolean)));
 }
 
-export function recordOrNull(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
-}
-
 export function hasRequestedTool(input: Pick<UniversalAgentRequest, 'requestedTools'>, toolId: string): boolean {
   const normalized = normalizeText(toolId).toLowerCase();
   return Array.isArray(input.requestedTools)
     && input.requestedTools.some((tool) => normalizeText(tool).toLowerCase() === normalized);
 }
+

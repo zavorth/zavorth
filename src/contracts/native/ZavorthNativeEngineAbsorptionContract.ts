@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthExternalContractLayerStatus,
 } from '../external/ZavorthExternalContractLayerContract.js';
@@ -5,8 +6,7 @@ import type {
   ZavorthExternalRuntimeNaturalFirstRoute,
 } from '../external/ZavorthExternalRuntimeBridgeContract.js';
 
-export const ZAVORTH_NATIVE_ENGINE_ABSORPTION_CONTRACT_VERSION =
-  'zavorth-native-engine-absorption/2' as const;
+export const ZAVORTH_NATIVE_ENGINE_ABSORPTION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATIVE_ENGINE_ABSORPTION;
 
 export type ZavorthNativeEngineAbsorptionStatus =
   | 'native-engine-ready'

@@ -35,6 +35,12 @@ import { MemoryScopeProvider, memoryScopeProvider } from './scope/MemoryScopePro
 import { MemoryScopeResolver } from './scope/MemoryScopeResolver.js';
 import { resolveMemoryOrigin } from './origin/MemoryOrigin.js';
 import {
+  createMemoryCitation,
+  MissingMemoryCitationError,
+  validateMemoryCitation,
+  type MemoryCitation,
+} from '../domain/MemoryCitation.js';
+import {
   createConfiguredVectorSearch,
   rankMemoryRows,
   type VectorSearchSeam,
@@ -82,6 +88,12 @@ type RememberInput = {
   risk?: ZavorthLearningMemoryRisk;
   ttlMs?: number | null;
   metadata?: Record<string, unknown>;
+  /**
+   * The provenance evidence of the write, when the caller owns evidence the
+   * loop cannot see. Absent: the loop cites the session or the source it
+   * received, and refuses the write when it owns neither.
+   */
+  citation?: MemoryCitation;
   /**
    * The scope of a fact that already exists, when the write continues it.
    * A scope that does not hold the fact is ignored: the write then falls back
@@ -165,6 +177,40 @@ export class ZavorthMemoryLearningLoopService {
   }
 
   /**
+   * The provenance evidence of the write. The caller may cite evidence the
+   * loop cannot see; otherwise the loop cites the session or the source it
+   * received. A write it can name neither is refused: a fact without evidence
+   * is a fact nobody can audit.
+   */
+  private resolveCitation(
+    input: RememberInput,
+    scopeId: string,
+    originClass: MemoryOriginClass,
+  ): MemoryCitation {
+    if (input.citation) {
+      return validateMemoryCitation(input.citation);
+    }
+    const sessionId = String(input.sessionId || '').trim();
+    const source = String(input.source || '').trim();
+    const eventId = sessionId || source;
+    if (!eventId) {
+      throw new MissingMemoryCitationError(
+        'Memory write requires a provenance citation: the learning loop received neither a session nor a source to name.',
+      );
+    }
+    return createMemoryCitation({
+      origin: originClass,
+      eventIds: [eventId],
+      references: [
+        ...(source ? [`source:${source}`] : []),
+        ...(sessionId ? [`session:${sessionId}`] : []),
+        `scope:${scopeId}`,
+        `key:${input.key}`,
+      ],
+    });
+  }
+
+  /**
    * Learns a fact.
    *
    * The gate runs first: a write that carries a prompt injection never
@@ -208,6 +254,7 @@ export class ZavorthMemoryLearningLoopService {
       ? new Date(this.now().getTime() + this.normalizeSessionTtl(input.ttlMs)).toISOString()
       : null;
     const originClass = resolveMemoryOrigin(input);
+    const citation = this.resolveCitation(input, scope.scopeId, originClass);
     const metadata = {
       ...this.sanitizeMetadata(input.metadata || {}),
       rawTranscriptPersisted: false,
@@ -227,6 +274,7 @@ export class ZavorthMemoryLearningLoopService {
       layer,
       expiresAt,
       metadata,
+      citation,
       // The seam that answers the query is the seam that vectors the fact:
       // one capability, one space, one comparable vector.
       embedding: await this.embedContent(content),

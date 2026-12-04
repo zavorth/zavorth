@@ -2,10 +2,11 @@ import {
   DynamicHierarchySwarmService,
   type DynamicHierarchyLaunchResult,
 } from '../DynamicHierarchySwarmService.js';
-import type {
-  SwarmScaleExecutionMode,
-  SwarmScalePlannerMode,
-  SwarmScaleSnapshot,
+import {
+  SwarmScalePlaneService,
+  type SwarmScaleExecutionMode,
+  type SwarmScalePlannerMode,
+  type SwarmScaleSnapshot,
 } from '../SwarmScalePlaneService.js';
 import type { ExecutionEscalationDecision } from './ExecutionEscalationPolicy.js';
 import { assessSwarmWorkload, type SwarmWorkloadAssessment } from './SwarmWorkloadAssessmentService.js';
@@ -17,7 +18,6 @@ import type {
 } from './UniversalAgentRuntimeTypes.js';
 import {
   type AgentRunFlowHost,
-  type AgentRunFlowTarget,
   hasRequestedTool,
   normalizeStringList,
   normalizeText,
@@ -37,19 +37,84 @@ export type SwarmScalePlan = {
   assessment: SwarmWorkloadAssessment;
 };
 
-export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
-  const proto = AgentRunServiceClass.prototype;
+export interface IAgentRunSwarmFlows {
+  createSwarmEscalationProposalIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null;
 
-  proto.createSwarmEscalationProposalIfNeeded = function (
-    this: AgentRunFlowHost,
+  resolveSwarmScalePlan(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+  ): SwarmScalePlan;
+
+  shouldUseSwarmScalePlane(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+    assessment?: SwarmWorkloadAssessment,
+  ): boolean;
+
+  buildSwarmScaleProposalReply(
+    decision: ExecutionEscalationDecision,
+    approvalId: string,
+    scalePlan: SwarmScalePlan,
+  ): string;
+
+  resolveSuggestedSubagents(
+    metadata?: Record<string, unknown>,
+  ): string[];
+
+  buildSwarmEscalationReply(
+    decision: ExecutionEscalationDecision,
+    _approvalId: string,
+  ): string;
+
+  executeApprovedSwarmProposalIfNeeded(
+    run: UniversalAgentRun,
+    request: UniversalAgentRequest,
+  ): Promise<UniversalAgentRunResult | null>;
+
+  executeApprovedSwarmScaleProposal(
+    run: UniversalAgentRun,
+    request: UniversalAgentRequest,
+    proposal: Record<string, unknown>,
+  ): Promise<UniversalAgentRunResult | null>;
+
+  serializeSwarmScaleSnapshot(
+    snapshot: SwarmScaleSnapshot,
+  ): Record<string, unknown>;
+
+  buildSwarmScaleExecutionReply(
+    snapshot: SwarmScaleSnapshot,
+    summary: string,
+  ): string;
+
+  serializeSwarmLaunchResult(
+    launchResult: DynamicHierarchyLaunchResult,
+  ): Record<string, unknown>;
+
+  buildSwarmExecutionReply(
+    launchResult: DynamicHierarchyLaunchResult,
+    summary: string,
+  ): string;
+}
+
+export class AgentRunSwarmFlows implements IAgentRunSwarmFlows {
+  private readonly host: AgentRunFlowHost;
+
+  public constructor(host: AgentRunFlowHost) {
+    this.host = host;
+  }
+
+  public createSwarmEscalationProposalIfNeeded(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
   ): UniversalAgentRunResult | null {
-    if (!this.shouldProposeSwarmEscalation(input, run)) {
+    if (!this.host.shouldProposeSwarmEscalation(input, run)) {
       return null;
     }
 
-    const decision = this.executionEscalationPolicy.resolve({
+    const decision = this.host.executionEscalationPolicy.resolve({
       complexObjective: true,
       taskGoal: normalizeText(input.text, run.input),
       suggestedSubagents: this.resolveSuggestedSubagents(input.metadata),
@@ -58,181 +123,198 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
         responseDecision: input.metadata?.responseDecision || null,
       },
     });
-    if (!decision.shouldEscalate || decision.target !== 'swarm') {
+
+    if (!decision.shouldEscalate) {
       return null;
     }
 
     const scalePlan = this.resolveSwarmScalePlan(input, run);
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const approval: UniversalApprovalRequest = {
-      id: this.idFactory('approval'),
+      id: this.host.idFactory('approval'),
       runId: run.id,
-      title: scalePlan.enabled ? 'Approve Swarm Scale Plane' : 'Approve structured swarm',
-      reason: scalePlan.enabled ? 'Natural request asked for massive scale; approval is required before opening the Swarm Scale Plane.'
-        : 'Natural request generated a subagent proposal; approval is required before executing the Swarm.',
+      title: 'Swarm escalation approval requested',
+      reason: scalePlan.enabled
+        ? `Approval to scale execution via Swarm Scale Plane (${scalePlan.desiredAgents} desired agents, mode ${scalePlan.executionMode}).`
+        : `Approval to delegate execution to a ${decision.subagentReceipts.length}-agent dynamic hierarchy.`,
       risk: 'attention',
       status: 'pending',
       createdAt: now,
     };
 
     run.status = 'waiting_approval';
-    run.summary = 'Structured swarm proposal waiting for approval.';
+    run.summary = scalePlan.enabled
+      ? `Waiting for approval to launch Swarm Scale Plane (${scalePlan.desiredAgents} agent(s)).`
+      : `Waiting for approval to launch a ${decision.subagentReceipts.length}-agent dynamic hierarchy.`;
     run.updatedAt = now;
+    run.approvals.push(approval);
+    run.events.push({
+      id: this.host.idFactory('agent-event'),
+      runId: run.id,
+      kind: 'approval',
+      title: 'Swarm escalation approval requested',
+      detail: run.summary,
+      status: 'pending',
+      createdAt: now,
+      metadata: {
+        approvalId: approval.id,
+        target: decision.target,
+        subagentCount: decision.subagentReceipts.length,
+        scalePlanEnabled: scalePlan.enabled,
+      },
+    });
+
     run.metadata = {
       ...run.metadata,
       executionEscalation: decision,
       swarmEscalationProposal: {
         source: 'AgentRunService',
-        target: decision.target,
+        target: 'swarm',
         kind: scalePlan.enabled ? 'scale-plane' : 'dynamic-hierarchy',
-        reason: decision.reason,
-        subagentReceiptCount: decision.subagentReceipts.length,
         approvalId: approval.id,
-        launchServiceCalled: false,
-        scalePlan: scalePlan.enabled ? scalePlan : null,
+        decision,
+        scalePlan,
+        createdAt: now,
       },
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
-      kind: 'planning',
-      title: 'Proposta de swarm estruturada',
-      detail: `Escalaction para swarm planejada com ${decision.subagentReceipts.length} subagente(s).`,
-      status: 'pending',
+      kind: 'tool',
+      title: scalePlan.enabled ? 'SwarmScalePlaneService' : 'DynamicHierarchySwarmService',
+      detail: scalePlan.enabled
+        ? `Proposal prepared: scale plane planned with ${scalePlan.desiredAgents} agents (${scalePlan.rationale}).`
+        : `Proposal prepared: hierarchy planned with ${decision.subagentReceipts.length} subagents.`,
+      status: 'failed',
       createdAt: now,
       metadata: {
-        target: decision.target,
-        kind: scalePlan.enabled ? 'scale-plane' : 'dynamic-hierarchy',
-        reason: decision.reason,
-        subagentReceiptCount: decision.subagentReceipts.length,
-        launchServiceCalled: false,
-        scalePlan: scalePlan.enabled ? scalePlan : null,
-      },
-    });
-    run.approvals.push(approval);
-    run.events.push({
-      id: this.idFactory('agent-event'),
-      runId: run.id,
-      kind: 'approval',
-      title: approval.title,
-      detail: approval.reason,
-      status: 'pending',
-      createdAt: now,
-      metadata: {
+        source: scalePlan.enabled ? 'SwarmScalePlaneService' : 'DynamicHierarchySwarmService',
+        operation: 'escalation-proposal',
         approvalId: approval.id,
-        target: 'swarm',
-        kind: scalePlan.enabled ? 'scale-plane' : 'dynamic-hierarchy',
-        subagentReceiptCount: decision.subagentReceipts.length,
+        subagentCount: decision.subagentReceipts.length,
+        scalePlan,
       },
     });
 
-    this.applyCapabilityLoopGovernance(run, input);
-    const narrative = this.applySafetyNarrative(run, now);
-    return decorateResultWithWaitingApprovalCard(
-      this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, input);
+    const narrative = this.host.applySafetyNarrative(run, now);
+    const result =
+      this.host.replyPipeline.buildResult({
         run,
         text: [
+          narrative,
           scalePlan.enabled
             ? this.buildSwarmScaleProposalReply(decision, approval.id, scalePlan)
             : this.buildSwarmEscalationReply(decision, approval.id),
-          '',
-          narrative.userMessage,
-        ].join('\n'),
-      }),
-      approval,
-      run.channel,
-    );
-  };
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
+      }) || {
+        text: '',
+        run,
+      };
 
-  proto.resolveSwarmScalePlan = function (
-    this: AgentRunFlowHost,
+    return decorateResultWithWaitingApprovalCard(result, approval, run.channel);
+  }
+
+  public resolveSwarmScalePlan(
     input: UniversalAgentRequest,
     run?: UniversalAgentRun | null,
   ): SwarmScalePlan {
-    const metadata = recordOrNull(input.metadata) || {};
-    const responseDecision = recordOrNull(metadata.responseDecision);
-    const text = normalizeText(input.text, run?.input);
+    const responseDecision = recordOrNull(input.metadata?.responseDecision);
+    const metaScale = recordOrNull(input.metadata?.swarmScale)
+      || recordOrNull(input.metadata?.scalePlane)
+      || recordOrNull(responseDecision?.swarmScale)
+      || recordOrNull(responseDecision?.scalePlane);
+    const explicitDesired = firstFiniteNumber(
+      input.metadata?.desiredAgents,
+      metaScale?.desiredAgents,
+      metaScale?.agents,
+      responseDecision?.desiredAgents,
+    );
+    const explicitMax = firstFiniteNumber(
+      input.metadata?.maxAgents,
+      metaScale?.maxAgents,
+      responseDecision?.maxAgents,
+    );
+    const explicitSteps = firstFiniteNumber(
+      input.metadata?.maxSteps,
+      metaScale?.maxSteps,
+      responseDecision?.maxSteps,
+    );
+    const explicitConcurrency = firstFiniteNumber(
+      input.metadata?.maxConcurrency,
+      metaScale?.maxConcurrency,
+      responseDecision?.maxConcurrency,
+    );
     const assessment = assessSwarmWorkload({
-      text,
-      requestedTools: input.requestedTools || [],
+      text: normalizeText(input.text, run?.input),
       metadata: {
-        ...metadata,
-        ...(responseDecision || {}),
+        ...(run?.metadata || {}),
+        ...(input.metadata || {}),
       },
     });
-    const explicitAgents = firstFiniteNumber(
-      metadata.desiredAgents,
-      metadata.agentCount,
-      metadata.swarmAgents,
-      metadata.swarmScaleAgents,
-      responseDecision?.desiredAgents,
-      responseDecision?.agentCount,
-    );
-    const desiredAgents = clampInteger(explicitAgents || assessment.recommendedAgents, 1, 4000, 20);
     const explicitScale = this.shouldUseSwarmScalePlane(input, run, assessment);
-    const maxAgents = clampInteger(firstFiniteNumber(metadata.maxAgents, metadata.swarmScaleMaxAgents), 1, 4000, 4000);
-    const maxSteps = clampInteger(
-      firstFiniteNumber(metadata.maxSteps, metadata.swarmScaleMaxSteps),
-      Math.max(1, desiredAgents),
-      4000,
-      assessment.recommendedMaxSteps,
-    );
-    const maxConcurrency = clampInteger(
-      firstFiniteNumber(metadata.maxConcurrency, metadata.swarmScaleConcurrency),
-      1,
-      4000,
-      assessment.recommendedMaxConcurrency,
-    );
-    const hasLlm = Boolean(this.llmRuntimeExecutor?.isAvailable?.());
-    const requestedExecutionMode = normalizeScaleExecutionMode(
-      metadata.executionMode || metadata.swarmScaleExecutionMode,
-    );
-    const requestedPlannerMode = normalizeScalePlannerMode(metadata.plannerMode || metadata.swarmScalePlannerMode);
-    const wantsLive =
-      requestedExecutionMode === 'llm-live' ||
-      hasRequestedTool(input, 'swarm.scale.live') ||
-      metadata.swarmScaleLive === true;
+    const enabled = explicitScale || assessment.shouldUseScalePlane;
+    const desiredAgents = explicitDesired
+      || (enabled ? assessment.recommendedAgents : 1);
+    const maxAgents = explicitMax
+      || Math.max(desiredAgents, enabled ? Math.min(4000, desiredAgents * 2) : 20);
+    const maxSteps = explicitSteps || Math.max(100, desiredAgents * 10);
+    const maxConcurrency = explicitConcurrency || Math.min(30, desiredAgents);
+    const plannerMode: SwarmScalePlannerMode =
+      normalizeScalePlannerMode(metaScale?.plannerMode)
+      || (assessment.score >= 5 ? 'heuristic' : 'heuristic');
+    const hasLlm = Boolean(this.host.llmRuntimeExecutor?.isAvailable?.());
+    const executionMode: SwarmScaleExecutionMode =
+      normalizeScaleExecutionMode(metaScale?.executionMode)
+      || (hasLlm ? 'deterministic' : 'deterministic');
+
     return {
-      enabled: explicitScale,
-      desiredAgents,
-      maxAgents,
-      maxSteps,
-      maxConcurrency,
-      plannerMode: requestedPlannerMode || (hasLlm ? 'llm' : 'heuristic'),
-      executionMode:
-        requestedExecutionMode || (hasLlm && (wantsLive || desiredAgents <= 8) ? 'llm-live' : 'deterministic'),
-      rationale: explicitScale ? `Scale plane selected from Zavorth workload assessment: ${assessment.reasons.join('; ')}.`
-        : 'Dynamic hierarchy swarm remains sufficient for this request.',
+      enabled,
+      desiredAgents: clampInteger(desiredAgents, 1, 4000, 20),
+      maxAgents: clampInteger(maxAgents, 1, 4000, 4000),
+      maxSteps: clampInteger(maxSteps, 1, 4000, 4000),
+      maxConcurrency: clampInteger(maxConcurrency, 1, 4000, 30),
+      plannerMode,
+      executionMode,
+      rationale: assessment.reasons.join('; ') || 'Scale workload heuristic.',
       assessment,
     };
-  };
+  }
 
-  proto.shouldUseSwarmScalePlane = function (
-    this: AgentRunFlowHost,
+  public shouldUseSwarmScalePlane(
     input: UniversalAgentRequest,
     run?: UniversalAgentRun | null,
     assessment?: SwarmWorkloadAssessment,
   ): boolean {
-    const metadata = recordOrNull(input.metadata) || {};
-    const workload =
-      assessment ||
-      assessSwarmWorkload({
-        text: normalizeText(input.text, run?.input),
-        requestedTools: input.requestedTools || [],
-        metadata,
-      });
-    return (
-      hasRequestedTool(input, 'swarm.scale') ||
-      hasRequestedTool(input, 'swarm.massive') ||
-      hasRequestedTool(input, 'swarm.scale.live') ||
-      metadata.swarmScale === true ||
-      metadata.massiveSwarm === true ||
-      workload.shouldUseScalePlane
-    );
-  };
+    const responseDecision = recordOrNull(input.metadata?.responseDecision);
+    const metaScale = recordOrNull(input.metadata?.swarmScale)
+      || recordOrNull(input.metadata?.scalePlane)
+      || recordOrNull(responseDecision?.swarmScale)
+      || recordOrNull(responseDecision?.scalePlane);
+    if (metaScale?.enabled === true) {
+      return true;
+    }
+    if (hasRequestedTool(input, 'swarm.scale') || hasRequestedTool(input, 'swarm_scale')) {
+      return true;
+    }
+    const combinedText = [
+      input.text,
+      run?.input,
+      input.metadata?.title,
+      run?.title,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    if (combinedText.includes('scale-plane') || combinedText.includes('scale plane')) {
+      return true;
+    }
+    return Boolean(assessment?.shouldUseScalePlane);
+  }
 
-  proto.buildSwarmScaleProposalReply = function (
-    this: AgentRunFlowHost,
+  public buildSwarmScaleProposalReply(
     decision: ExecutionEscalationDecision,
     approvalId: string,
     scalePlan: SwarmScalePlan,
@@ -241,18 +323,15 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
       'Swarm Scale Plane proposal prepared.',
       '',
       `Objective: ${decision.taskGoal || 'objective not provided'}`,
-      `Agentes planejados: ${scalePlan.desiredAgents}.`,
-      `Ledger global: ${scalePlan.maxSteps} step(s).`,
-      `Concorrencia: ${scalePlan.maxConcurrency}.`,
-      `Planner: ${scalePlan.plannerMode}.`,
-      `Execution: ${scalePlan.executionMode}.`,
-      `Decision: ${scalePlan.assessment.band} score=${scalePlan.assessment.score}.`,
-      'Waiting for approval before starting the massive mesh.',
-      'Approval: waiting — tap Approve/Reject or /approve / /reject',
+      `Planned scale: ${scalePlan.desiredAgents} desired agent(s) (cap ${scalePlan.maxAgents}, concurrency ${scalePlan.maxConcurrency}).`,
+      `Execution mode: ${scalePlan.executionMode} | Planner: ${scalePlan.plannerMode}`,
+      `Workload assessment: score ${scalePlan.assessment.score}/10 (${scalePlan.rationale}).`,
+      'Waiting for approval before opening the Swarm Scale Plane.',
+      `Approval: ${approvalId}`,
     ].join('\n');
-  };
+  }
 
-  proto.resolveSuggestedSubagents = function (this: AgentRunFlowHost, metadata?: Record<string, unknown>): string[] {
+  public resolveSuggestedSubagents(metadata?: Record<string, unknown>): string[] {
     const responseDecision = recordOrNull(metadata?.responseDecision);
     return Array.from(
       new Set([
@@ -261,10 +340,9 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
         ...normalizeStringList(responseDecision?.suggestedSubagents),
       ]),
     ).slice(0, 8);
-  };
+  }
 
-  proto.buildSwarmEscalationReply = function (
-    this: AgentRunFlowHost,
+  public buildSwarmEscalationReply(
     decision: ExecutionEscalationDecision,
     _approvalId: string,
   ): string {
@@ -276,24 +354,23 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
       'Waiting for approval before running subagents or opening the Swarm.',
       'Approval: waiting — tap Approve/Reject or /approve / /reject',
     ].join('\n');
-  };
+  }
 
-  proto.executeApprovedSwarmProposalIfNeeded = async function (
-    this: AgentRunFlowHost,
+  public async executeApprovedSwarmProposalIfNeeded(
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
   ): Promise<UniversalAgentRunResult | null> {
     const proposal = recordOrNull(run.metadata?.swarmEscalationProposal);
     const escalation = recordOrNull(run.metadata?.executionEscalation);
     const target = normalizeText(proposal?.target, normalizeText(escalation?.target));
-    if (target !== 'swarm' && !this.shouldProposeSwarmEscalation(request, run)) {
+    if (target !== 'swarm' && !this.host.shouldProposeSwarmEscalation(request, run)) {
       return null;
     }
     if (normalizeText(proposal?.kind) === 'scale-plane' && proposal) {
       return this.executeApprovedSwarmScaleProposal(run, request, proposal);
     }
 
-    const swarmHierarchyService = this.swarmHierarchyService || new DynamicHierarchySwarmService();
+    const swarmHierarchyService = this.host.swarmHierarchyService || new DynamicHierarchySwarmService();
     const launchInput = {
       hierarchyId: run.id,
       objective: normalizeText(request.text, run.input),
@@ -308,7 +385,7 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
         ? launchHierarchyAndWait(launchInput)
         : swarmHierarchyService.launchHierarchy(launchInput),
     );
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const snapshot = launchResult.snapshot;
     const completed = snapshot.status === 'completed';
     const failed = snapshot.status === 'failed' || snapshot.status === 'cancelled' || snapshot.status === 'timed_out';
@@ -334,7 +411,7 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
       },
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'tool',
       title: 'DynamicHierarchySwarmService',
@@ -351,21 +428,20 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
       },
     });
 
-    this.applyCapabilityLoopGovernance(run, request);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, request);
+    return this.host.replyPipeline.buildResult({
       run,
       text: this.buildSwarmExecutionReply(launchResult, summary),
     });
-  };
+  }
 
-  proto.executeApprovedSwarmScaleProposal = async function (
-    this: AgentRunFlowHost,
+  public async executeApprovedSwarmScaleProposal(
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
     proposal: Record<string, unknown>,
   ): Promise<UniversalAgentRunResult | null> {
     const scalePlan = recordOrNull(proposal.scalePlan) || this.resolveSwarmScalePlan(request, run);
-    const service = this.swarmScalePlaneService;
+    const service = this.host.swarmScalePlaneService;
     if (!service?.launch) {
       throw new Error('Swarm Scale Plane runtime unavailable.');
     }
@@ -381,7 +457,7 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
       persistState: true,
       approvalId: normalizeText(proposal.approvalId),
     });
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const failed = launchResult.status === 'failed' || launchResult.status === 'cancelled';
     const completed = launchResult.status === 'completed';
     const summary = completed ? `Swarm Scale Plane approved and completed with ${launchResult.metrics.completedAgents}/${launchResult.planner.plannedAgents} agent(s).`
@@ -400,7 +476,7 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
       swarmScaleExecutionResult: this.serializeSwarmScaleSnapshot(launchResult),
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'tool',
       title: 'SwarmScalePlaneService',
@@ -421,15 +497,14 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
       },
     });
 
-    this.applyCapabilityLoopGovernance(run, request);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, request);
+    return this.host.replyPipeline.buildResult({
       run,
       text: this.buildSwarmScaleExecutionReply(launchResult, summary),
     });
-  };
+  }
 
-  proto.serializeSwarmScaleSnapshot = function (
-    this: AgentRunFlowHost,
+  public serializeSwarmScaleSnapshot(
     snapshot: SwarmScaleSnapshot,
   ): Record<string, unknown> {
     return {
@@ -454,10 +529,9 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
         summary: agent.summary,
       })),
     };
-  };
+  }
 
-  proto.buildSwarmScaleExecutionReply = function (
-    this: AgentRunFlowHost,
+  public buildSwarmScaleExecutionReply(
     snapshot: SwarmScaleSnapshot,
     summary: string,
   ): string {
@@ -474,10 +548,9 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
     ]
       .filter(Boolean)
       .join('\n');
-  };
+  }
 
-  proto.serializeSwarmLaunchResult = function (
-    this: AgentRunFlowHost,
+  public serializeSwarmLaunchResult(
     launchResult: DynamicHierarchyLaunchResult,
   ): Record<string, unknown> {
     return {
@@ -493,10 +566,9 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
       traceId: launchResult.snapshot.traceId || launchResult.plan.traceId,
       runId: launchResult.snapshot.runId || launchResult.plan.runId,
     };
-  };
+  }
 
-  proto.buildSwarmExecutionReply = function (
-    this: AgentRunFlowHost,
+  public buildSwarmExecutionReply(
     launchResult: DynamicHierarchyLaunchResult,
     summary: string,
   ): string {
@@ -512,7 +584,7 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
     ]
       .filter(Boolean)
       .join('\n');
-  };
+  }
 }
 
 function firstFiniteNumber(...values: unknown[]): number | null {

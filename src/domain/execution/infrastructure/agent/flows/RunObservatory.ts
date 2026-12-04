@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../../contracts/registry.js';
 import type {
   UniversalAgentEvent,
   UniversalAgentRun,
@@ -18,7 +19,7 @@ import {
 
 
 
-export const RUN_OBSERVATORY_CONTRACT_VERSION = '2026-05-03.run-observatory' as const;
+export const RUN_OBSERVATORY_CONTRACT_VERSION = CONTRACTS.RUN_OBSERVATORY;
 
 export type UniversalAgentRunObservatoryQuery = {
   runId?: string | null;

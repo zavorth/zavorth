@@ -1,4 +1,5 @@
-export const MIGRATION_CONTRACT_VERSION = 'migration-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const MIGRATION_CONTRACT_VERSION = CONTRACTS.MIGRATION;
 export const MIGRATION_IMPORT_CAPABILITY_ID = 'migration.import' as const;
 
 export type MigrationImportSource = {

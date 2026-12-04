@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   CapabilityHubItem,
   CapabilityHubItemKind,
   CapabilityHubRiskLevel,
 } from '../capability/CapabilityHubContract.js';
 
-export const GOVERNANCE_RECIPE_CONTRACT_VERSION = 'zavorth-governance-recipes/v1';
+export const GOVERNANCE_RECIPE_CONTRACT_VERSION = CONTRACTS.GOVERNANCE_RECIPE;
 
 export type GovernanceRecipeStatus = 'ready' | 'needs_setup' | 'approval_required' | 'blocked';
 export type GovernanceRecipeExecutionStatus =

@@ -1,8 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthScheduledTaskLiveTickCertificationSnapshot } from './ZavorthScheduledTaskLiveTickCertificationContract.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_SCHEDULED_TASK_DAILY_OPS_READINESS_CONTRACT_VERSION =
-  '2026-05-12.scheduled-task-daily-ops-readiness-gate-7' as const;
+export const ZAVORTH_SCHEDULED_TASK_DAILY_OPS_READINESS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SCHEDULED_TASK_DAILY_OPS_READINESS;
 
 export type ZavorthScheduledTaskDailyOpsReadinessStatus =
   | 'ready'

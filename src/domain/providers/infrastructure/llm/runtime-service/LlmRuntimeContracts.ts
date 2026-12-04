@@ -18,6 +18,10 @@ import type {
 import type {
   CanonicalModelRuntime,
   NormalizedModelRequest,
+  CanonicalProviderEvent,
+  CanonicalEventQuery,
+  CanonicalEventAggregation,
+  ProviderAttemptKind,
 } from '../../../../../contracts/runtime/model/index.js';
 import { NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION } from '../../../../../contracts/runtime/model/index.js';
 import type { MiddlewareChainPort } from '../../../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
@@ -200,6 +204,12 @@ export type LlmRuntimeServiceDeps = {
   defaultAllowFallback?: boolean;
   /** Optional governed middleware chain; receives a stage event before the provider hop. */
   middlewareChain?: MiddlewareChainPort;
+  /**
+   * Canonical provider event capture — ADR-010 single authority.
+   * When provided, every real provider attempt is captured as a canonical event.
+   * Circuit/availability skips do not create events.
+   */
+  canonicalEventCapture?: CanonicalEventCapturePort;
 };
 
 /** Input shape of the provider-facing chat dispatch (host seam). */
@@ -222,6 +232,26 @@ export type LlmRuntimeExecutionHost = {
   isProviderAvailable(name: string): boolean;
   createProvider(name: string): ILlmProvider;
   chatProvider(input: LlmRuntimeProviderChatInput): Promise<LlmResponse>;
+};
+
+/**
+ * Canonical provider event capture port — ADR-010 single authority.
+ * Captures every real outbound provider attempt as a canonical event.
+ * Circuit/availability skips are NOT provider requests and do not create events.
+ */
+export type CanonicalEventCapturePort = {
+  /** Capture a provider attempt as a canonical event. Returns the event ID. */
+  captureEvent(event: Omit<CanonicalProviderEvent, 'sourceEventId'>): Promise<string>;
+  /** Update an in-flight event when the provider responds (success or failure). */
+  completeEvent(sourceEventId: string, update: {
+    status: 'succeeded' | 'failed';
+    providerRequestId?: string;
+    tokens?: CanonicalProviderEvent['tokens'];
+    cost?: CanonicalProviderEvent['cost'];
+    completedAt: string;
+    durationMs: number;
+    error?: string;
+  }): Promise<void>;
 };
 
 /**
@@ -248,6 +278,12 @@ export type LlmRuntimeExecutionContext = LlmRuntimeExecutionHost & {
    * sole retry and fallback authority.
    */
   readonly fabricResilience?: FabricResilienceRuntime;
+  /**
+   * Canonical provider event capture — ADR-010 single authority.
+   * When present, every real provider attempt is captured as a canonical event.
+   * Circuit/availability skips do not create events.
+   */
+  readonly canonicalEventCapture?: CanonicalEventCapturePort;
 };
 
 /** Runtime-shape check for the canonical normalized model request. */
@@ -272,4 +308,15 @@ export function toLegacyRunOptions(request: NormalizedModelRequest): LlmRunOptio
   };
 }
 
-export type { CanonicalModelRuntime, ChatMessage, ILlmProvider, LlmResponse, ProviderChatOptions, ToolDefinition };
+export type {
+  CanonicalModelRuntime,
+  ChatMessage,
+  ILlmProvider,
+  LlmResponse,
+  ProviderChatOptions,
+  ToolDefinition,
+  CanonicalProviderEvent,
+  CanonicalEventQuery,
+  CanonicalEventAggregation,
+  ProviderAttemptKind,
+};

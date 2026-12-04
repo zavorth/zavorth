@@ -4,6 +4,7 @@
  * High-risk: does not auto-apply approve; requires explicit confirmation.
  */
 
+import { CONTRACTS } from '../../../../../contracts/registry.js';
 import type { AgentPermissionChoice } from '../../../../../contracts/permission/AgentPermissionContract.js';
 import type { SurfaceProfile } from '../../surface-affordance/index.js';
 import { isSurfaceAffordanceEnabled } from '../../surface-affordance/index.js';
@@ -15,7 +16,7 @@ import {
 import { MessageActionRegistry } from '../../surface-response/MessageActionRegistry.js';
 import type { MessageActionRegistration } from '../../surface-response/MessageActionContract.js';
 
-export const SURFACE_REACTION_CONTRACT_VERSION = 'surface-reactions/v1' as const;
+export const SURFACE_REACTION_CONTRACT_VERSION = CONTRACTS.SURFACE_REACTION;
 
 export type SurfaceReactionMapping = {
   /** Canonical emoji (display). */

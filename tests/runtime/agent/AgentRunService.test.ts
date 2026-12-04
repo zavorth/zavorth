@@ -373,6 +373,33 @@ describe('AgentRunService', () => {
     );
   });
 
+  it('revalidates durable authority before invoking the configured executor', async () => {
+    const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
+      status: 'completed',
+      summary: 'Must not execute.',
+    }));
+    const service = new AgentRunService({
+      now: () => new Date('2026-04-27T12:00:00.000Z'),
+      idFactory: createIdFactory(),
+      executor,
+    });
+
+    const result = await service.run({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-stale-authority',
+      text: 'execute only with current authority',
+      requestedTools: [],
+    }, {
+      authority: { revalidate: () => false },
+    });
+
+    expect(executor).not.toHaveBeenCalled();
+    expect(result.ok).toBe(false);
+    expect(result.run.status).toBe('failed');
+    expect(result.run.summary).toContain('authority is no longer current');
+  });
+
   it('routes light chat through the governed runtime instead of a canned lightweight reply', async () => {
     const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
       status: 'completed',
@@ -1409,6 +1436,7 @@ describe('AgentRunService', () => {
           governedBy: 'ToolExposurePolicy',
         }),
       }),
+      expect.objectContaining({ idempotencyKey: `${pending.run.id}:echo_hands`, attempt: 1 }),
     );
     expect(result.run.status).toBe('completed');
     expect(result.run.summary).toBe('Echo Hands executed via governed tool runtime.');

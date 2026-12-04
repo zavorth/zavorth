@@ -1,5 +1,5 @@
-export const ZAVORTH_CAPABILITY_MESH_CONTRACT_VERSION =
-  'zavorth-capability-mesh/1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_CAPABILITY_MESH_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_MESH;
 
 export type ZavorthCapabilityMeshStatus =
   | 'ready'

@@ -1,11 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type {
   ZavorthOperationalRolloutEvalInput,
   ZavorthOperationalRolloutEvalSnapshot,
 } from './ZavorthOperationalRolloutEvalContract.js';
 
-export const ZAVORTH_UX_ROLLOUT_EVIDENCE_CANARY_CONTRACT_VERSION =
-  '2026-05-11.ux-rollout-evidence-canary-checkpoint-7' as const;
+export const ZAVORTH_UX_ROLLOUT_EVIDENCE_CANARY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UX_ROLLOUT_EVIDENCE_CANARY;
 
 export type ZavorthUxRolloutEvidenceCanaryStatus =
   | 'ready-for-dry-run-canary'

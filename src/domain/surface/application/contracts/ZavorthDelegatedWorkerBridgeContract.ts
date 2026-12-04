@@ -1,9 +1,9 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthSessionMemoryContinuationStatus,
 } from '../../../../contracts/memory/ZavorthSessionMemoryContinuationContract.js';
 
-export const ZAVORTH_DELEGATED_WORKER_BRIDGE_CONTRACT_VERSION =
-  'zavorth-delegated-worker-bridge/7' as const;
+export const ZAVORTH_DELEGATED_WORKER_BRIDGE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DELEGATED_WORKER_BRIDGE;
 
 export type ZavorthDelegatedWorkerBridgeStatus =
   | 'delegated-worker-bridge-ready'

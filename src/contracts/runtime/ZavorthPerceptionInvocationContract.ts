@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthAndroidAdbInput } from '../external/ZavorthAndroidAdbBridgeContract.js';
 import type { ZavorthBrowserVisionInput } from '../external/ZavorthBrowserVisionBridgeContract.js';
 import type { ZavorthComputerControlInput } from '../external/ZavorthComputerControlPlaneContract.js';
 import type { ZavorthVisionControlPlaneInput } from '../external/ZavorthVisionControlPlaneContract.js';
 import type { ZavorthGovernedSubagentProfileId } from './ZavorthGovernedSubagentContract.js';
 
-export const ZAVORTH_PERCEPTION_INVOCATION_CONTRACT_VERSION = '2026-05-11.perception-invocation-gate-5' as const;
+export const ZAVORTH_PERCEPTION_INVOCATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PERCEPTION_INVOCATION;
 
 export type ZavorthPerceptionRouteKind =
   | 'vision'

@@ -14,10 +14,11 @@
  * The extractor never reads the workspace and never mutates: it only parses.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { z } from 'zod';
 import type { GovernedReviewFinding } from './GovernedReviewTypes.js';
 
-export const COUNCIL_REVIEWER_FINDINGS_EXTRACTOR_CONTRACT_VERSION = 'council-reviewer-findings/1' as const;
+export const COUNCIL_REVIEWER_FINDINGS_EXTRACTOR_CONTRACT_VERSION = CONTRACTS.COUNCIL_REVIEWER_FINDINGS_EXTRACTOR;
 
 const severitySchema = z.enum(['critical', 'high', 'medium', 'low', 'info']);
 

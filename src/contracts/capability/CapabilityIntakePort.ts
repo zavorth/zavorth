@@ -9,6 +9,7 @@
  * - /ub-mode: Model domain to make illegal states impossible.
  */
 
+import { CONTRACTS } from '../registry.js';
 import { z } from 'zod';
 import type {
   CapabilityFabricCandidate,
@@ -24,7 +25,7 @@ import {
   type SourceTransportConfig,
 } from './source/SourceTransportContract.js';
 
-export const CAPABILITY_INTAKE_PORT_CONTRACT_VERSION = 'zavorth-capability-intake-port/v3' as const;
+export const CAPABILITY_INTAKE_PORT_CONTRACT_VERSION = CONTRACTS.CAPABILITY_INTAKE_PORT;
 
 export const TrustPolicyKindSchema = z.enum([
   'strict',

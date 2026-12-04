@@ -12,6 +12,13 @@ import {
 } from '../../../../../src/domain/memory/domain/services/ScopedMemoryBackendAdapter';
 import { LocalMemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/LocalMemoryBackend';
 import { Mem0MemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/Mem0MemoryBackend';
+import { createMemoryCitation } from '../../../../../src/domain/memory/domain/MemoryCitation.js';
+
+const CITATION = createMemoryCitation({
+  origin: 'owner',
+  eventIds: ['test-event'],
+  references: ['test:memory'],
+});
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -102,6 +109,7 @@ describe('ScopedMemoryBackendAdapter', () => {
       metadata: { category: 'preference', tags: ['food'], key: 'likes_coffee' },
       key: 'likes_coffee',
       scopeId: SCOPE_ID,
+      citation: CITATION,
     });
     expect(record.metadata.category).toBe('preference');
     expect(record.metadata.tags).toEqual(['food']);
@@ -129,6 +137,7 @@ describe('ScopedMemoryBackendAdapter', () => {
     await scoped.addMemoryRecord('u1', 'usuario gosta de cafe', {
       key: 'likes_coffee',
       scopeId: SCOPE_ID,
+      citation: CITATION,
     });
 
     const foreign = await scoped.listMemoryRecords('u1', {
@@ -179,8 +188,8 @@ describe('LocalMemoryBackend scoped (mocked MemoryService)', () => {
       listRelevant: jest.fn(async () =>
         [...rows.values()].filter((r) => !r.deleted_at),
       ),
-      listAll: jest.fn(async (_userId: string, opts?: { includeDeleted?: boolean }) =>
-        [...rows.values()].filter((r) => (opts?.includeDeleted ? true : !r.deleted_at)),
+      listAll: jest.fn(async (_userId: string, options?: { includeDeleted?: boolean }) =>
+        [...rows.values()].filter((r) => options?.includeDeleted || !r.deleted_at),
       ),
       softDelete: jest.fn(async (userId: string, key: string, scopeId?: string) => {
         const row = rows.get(`${userId}:${key}`);
@@ -214,6 +223,7 @@ describe('LocalMemoryBackend scoped (mocked MemoryService)', () => {
       key: 'pref_short',
       scopeId: SCOPE_ID,
       metadata: { category: 'preference', tags: ['style'], source: 'test' },
+      citation: CITATION,
     });
     expect(record.metadata.tags).toEqual(['style']);
     expect(record.scopeId).toBe(SCOPE_ID);
@@ -262,6 +272,7 @@ describe('Mem0MemoryBackend scoped', () => {
     const record = await backend.addMemoryRecord('u1', 'usuario prefere respostas curtas', {
       scopeId: SCOPE_ID,
       metadata: { category: 'preference', tags: ['style'] },
+      citation: CITATION,
     });
     expect(record.id).toBe('remote-1');
     expect(record.scopeId).toBe(SCOPE_ID);

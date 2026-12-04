@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ChannelAdapterStatus,
   ChannelFeatureSet,
@@ -5,7 +6,7 @@ import type {
 import type { CapabilitySourceMapping } from '../capability/CapabilityNormalizationContract.js';
 import type { ZavorthPluginManifest } from '../core/PluginManifestContract.js';
 
-export const ZAVORTH_CHANNEL_MESH_CONSISTENCY_CONTRACT_VERSION = '2026-05-04.gate-5';
+export const ZAVORTH_CHANNEL_MESH_CONSISTENCY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CHANNEL_MESH_CONSISTENCY;
 
 export type ChannelMeshConsistencyStatus =
   | 'native'

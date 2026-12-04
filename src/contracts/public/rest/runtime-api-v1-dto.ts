@@ -195,6 +195,8 @@ export type CanonicalGovernedActionStatus =
   | 'needs_approval'
   | 'blocked'
   | 'not_found'
+  | 'already_terminal'
+  | 'conflict'
   | 'runtime_unavailable';
 
 export type CanonicalGovernedActionReceiptDTO = {
@@ -241,6 +243,8 @@ export type CanonicalGovernedActionResultDTO<T = unknown> = {
 export type CanonicalApprovalDecisionResultDTO = CanonicalGovernedActionResultDTO<PermissionRequest>;
 
 export type CanonicalMissionCancelResultDTO = CanonicalGovernedActionResultDTO<unknown>;
+
+export type CanonicalRunCancelResultDTO = CanonicalGovernedActionResultDTO<unknown>;
 
 export type CanonicalProviderTestResultDTO = CanonicalGovernedActionResultDTO<ZavorthProviderReadinessMatrixSnapshot>;
 

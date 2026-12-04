@@ -1,5 +1,5 @@
-export const ZAVORTH_TERMINAL_BACKENDS_CONTRACT_VERSION =
-  '2026-05-24.terminal-backends-phase-7' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_TERMINAL_BACKENDS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TERMINAL_BACKENDS;
 
 export type ZavorthTerminalBackendId =
   | 'local'

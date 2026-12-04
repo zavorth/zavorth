@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthLearningMemoryEntry,
   ZavorthLearningMemoryReceipt,
@@ -6,8 +7,7 @@ import type {
 } from '../memory/ZavorthMemoryLearningLoopContract.js';
 import type { ZavorthAdaptiveSemanticClassification } from './ZavorthAdaptiveLearningSemanticContract.js';
 
-export const ZAVORTH_ADAPTIVE_LEARNING_OS_CONTRACT_VERSION =
-  '2026-06-04.adaptive-learning-os.v1' as const;
+export const ZAVORTH_ADAPTIVE_LEARNING_OS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_ADAPTIVE_LEARNING_OS;
 
 export type ZavorthAdaptiveLearningLaneId = 'green' | 'yellow' | 'red';
 

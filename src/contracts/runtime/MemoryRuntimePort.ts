@@ -21,6 +21,7 @@ import type {
   AgentMemoryWriteInput,
 } from './AgentRuntimeGovernanceContract.js';
 import type { WorkflowRunSnapshot } from '../workflow/WorkflowRunTypesContract.js';
+import type { MemoryCitation } from '../../domain/memory/domain/MemoryCitation.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */
 export class MemoryRuntimePortUnavailableError extends Error {
@@ -65,6 +66,8 @@ export type MemoryRememberOptionsMirror = {
   scopeIdentity?: string | null;
   /** Display label of the scope. */
   scopeLabel?: string | null;
+  /** The provenance evidence that justifies the memory. Required. */
+  citation: MemoryCitation;
 };
 
 export type MemoryListOptionsMirror = {
@@ -102,6 +105,8 @@ export type MemoryWriteRequestMirror = {
     scopeIdentity?: string | null;
     /** Display label of the scope. */
     scopeLabel?: string | null;
+    /** The provenance evidence that justifies the memory. Required. */
+    citation: MemoryCitation;
   };
 };
 

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ChannelPackStatus,
   ChannelRuntimeAction,
@@ -7,7 +8,7 @@ import type {
   SourceChannelMeshPackageName,
 } from '../channel/SourceChannelMeshExpansionContract.js';
 
-export const ZAVORTH_SEMANTIC_CHANNEL_MESH_CERTIFICATION_CONTRACT_VERSION = '2026-05-05.semantic-s4' as const;
+export const ZAVORTH_SEMANTIC_CHANNEL_MESH_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SEMANTIC_CHANNEL_MESH_CERTIFICATION;
 
 export type ZavorthSemanticChannelMeshCertificationStatus =
   | 'passed'

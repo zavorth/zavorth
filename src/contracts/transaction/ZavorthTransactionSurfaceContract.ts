@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthTransactionIntentCondition,
   ZavorthTransactionIntentKind,
@@ -11,7 +12,7 @@ import type {
 } from './ZavorthTransactionRuntimeContract.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_TRANSACTION_SURFACE_CONTRACT_VERSION = 'zavorth-transaction-surface/gate-7' as const;
+export const ZAVORTH_TRANSACTION_SURFACE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_SURFACE;
 
 export type ZavorthTransactionSurfaceKind = 'web' | 'cli' | typeof CHANNEL_IDS.telegram | 'api' | 'natural-first';
 

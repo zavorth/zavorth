@@ -428,13 +428,49 @@ export class WebAppGatewayControlService {
     ]);
     const tasks = deps.runtime.taskManager.getRecentTasksByChat(chatId, 25) || [];
     const activeTask = tasks.find((task: LooseRecord) => activeStatuses.has(String(task?.status || '').trim().toLowerCase())) || null;
+    const taskMetadata = asRecordLike(activeTask?.metadata) || {};
+    const taskRunId = [
+      activeTask?.runId,
+      activeTask?.agentRunId,
+      taskMetadata.runId,
+      taskMetadata.agentRunId,
+    ]
+      .map((value) => String(value || '').trim())
+      .find(Boolean) || null;
+    const supportsDurableCancellation = typeof deps.agentGateway?.cancelRun === 'function';
+    let targetRunId = taskRunId;
+    if (!targetRunId && deps.agentGateway?.queryRuns) {
+      const activeRuns = deps.agentGateway.queryRuns({
+        sessionId,
+        status: ['queued', 'thinking', 'running', 'waiting_approval'],
+        limit: 1,
+      });
+      targetRunId = activeRuns.runs[0]?.run.id || null;
+    }
+    if (targetRunId && deps.agentGateway?.cancelRun) {
+      const cancellation = await deps.agentGateway.cancelRun(targetRunId, {
+        reason: `Operator requested chat.abort for session ${sessionId}.`,
+        requestedBy: String(input.requestedBy || deps.runtime.webUserId || 'web-operator').trim(),
+      });
+      await deps.realtime.captureBaseline(sessionId);
+      return {
+        ok: cancellation.ok,
+        sessionId,
+        runId: targetRunId,
+        status: cancellation.outcome,
+        supported: true,
+        abortedExecutions: cancellation.abortedExecutions,
+        run: cancellation.run,
+        error: cancellation.error,
+      };
+    }
     if (!activeTask) {
       return {
         ok: true,
         sessionId,
         status: 'idle',
-        supported: false,
-        message: 'No active task found to abort in this session.',
+        supported: supportsDurableCancellation,
+        message: 'No active durable agent run or task found to abort in this session.',
       };
     }
 

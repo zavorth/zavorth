@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthVisualReceiptUxSnapshot } from './ZavorthVisualReceiptUxContract.js';
 
-export const ZAVORTH_VISUAL_RECEIPTS_V2_CONTRACT_VERSION = '2026-05-15.experience-layer.gate-9' as const;
+export const ZAVORTH_VISUAL_RECEIPTS_V2_CONTRACT_VERSION = CONTRACTS.ZAVORTH_VISUAL_RECEIPTS_V2;
 
 export type ZavorthVisualReceiptV2Tone = 'calm' | 'attention' | 'risk' | 'blocked';
 

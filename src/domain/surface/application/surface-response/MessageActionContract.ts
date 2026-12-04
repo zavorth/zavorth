@@ -10,10 +10,11 @@
  * Strictly typed (Zero any), English-First, and single-owner.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { SurfaceAffordanceId } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
 import type { RiskPolicyCategoryId } from '../../../../domain/security/RiskPolicyEngine.js';
 
-export const MESSAGE_ACTION_CONTRACT_VERSION = 'message-action/v1' as const;
+export const MESSAGE_ACTION_CONTRACT_VERSION = CONTRACTS.MESSAGE_ACTION;
 
 export const CORE_MESSAGE_ACTION_NAMES = [
   'approve',

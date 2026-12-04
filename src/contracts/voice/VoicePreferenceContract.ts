@@ -3,11 +3,12 @@
  * No product-level "good enough" model defaults: unconfigured means refuse, not cascade.
  */
 
+import { CONTRACTS } from '../registry.js';
 import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 
 
-export const ZAVORTH_VOICE_PREFERENCE_CONTRACT_VERSION = 'voice-preference/v1' as const;
+export const ZAVORTH_VOICE_PREFERENCE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_VOICE_PREFERENCE;
 
 export type VoiceSttProviderId =
   | 'none'

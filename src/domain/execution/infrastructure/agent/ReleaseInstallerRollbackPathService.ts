@@ -1,8 +1,9 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { PublicReleaseBundleContractSnapshot } from '../../../../contracts/release/PublicReleaseBundleContract.js';
 import type { ProductEntryRuntimeSnapshot } from './ProductEntryRuntimeService.js';
 import type { ProductizationEvidenceSnapshot } from './ProductizationEvidenceService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
-export const RELEASE_INSTALLER_ROLLBACK_PATH_CONTRACT_VERSION = '2026-05-04.release-rollback' as const;
+export const RELEASE_INSTALLER_ROLLBACK_PATH_CONTRACT_VERSION = CONTRACTS.RELEASE_INSTALLER_ROLLBACK_PATH;
 export const RELEASE_INSTALLER_ROLLBACK_PATH_METADATA_KEY = 'releaseInstallerRollbackPath' as const;
 
 export type ReleaseInstallerRollbackPathStatus =

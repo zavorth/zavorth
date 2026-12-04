@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -13,8 +14,7 @@ import {
   type SemanticCard,
 } from '../../../surface/application/surface-projection/SemanticControlContract.js';
 
-export const ZAVORTH_PERSISTENT_APPROVAL_POLICY_CONTRACT_VERSION =
-  'zavorth-persistent-approval-policy/1' as const;
+export const ZAVORTH_PERSISTENT_APPROVAL_POLICY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PERSISTENT_APPROVAL_POLICY;
 
 export type ZavorthPersistentApprovalRisk = 'none' | 'low' | 'medium' | 'high' | 'critical';
 

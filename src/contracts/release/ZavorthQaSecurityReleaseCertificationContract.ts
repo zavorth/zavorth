@@ -1,4 +1,5 @@
-export const ZAVORTH_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION = '2026-05-05.gate-7' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_QA_SECURITY_RELEASE_CERTIFICATION;
 
 export type ZavorthQaSecurityReleaseFamilyId =
   | 'qa-scenarios'

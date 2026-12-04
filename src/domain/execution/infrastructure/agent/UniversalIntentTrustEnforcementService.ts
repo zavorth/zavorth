@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {
   UniversalIntentService,
@@ -23,7 +24,7 @@ import type {
   UniversalAgentRun,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const UNIVERSAL_INTENT_TRUST_ENFORCEMENT_CONTRACT_VERSION = '2026-05-04.trust-enforcement' as const;
+export const UNIVERSAL_INTENT_TRUST_ENFORCEMENT_CONTRACT_VERSION = CONTRACTS.UNIVERSAL_INTENT_TRUST_ENFORCEMENT;
 
 export type UniversalIntentTrustEnforcementStatus =
   | 'allow'

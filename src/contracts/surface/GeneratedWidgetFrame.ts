@@ -10,6 +10,7 @@
  * channel name: the caller decides what a surface receives.
  */
 
+import { CONTRACTS } from '../registry.js';
 import type { WidgetCspPolicy } from '../../domain/surface/contracts/DynamicWidgetContract.js';
 
 export type GeneratedWidgetFrameInput = {
@@ -27,7 +28,7 @@ export type GeneratedWidgetFrameInput = {
   readonly csp?: WidgetCspPolicy;
 };
 
-export const GENERATED_WIDGET_FRAME_CONTRACT_VERSION = 'generated-widget-frame/v1' as const;
+export const GENERATED_WIDGET_FRAME_CONTRACT_VERSION = CONTRACTS.GENERATED_WIDGET_FRAME;
 
 const BASE_STYLES = [
   ':root{color-scheme:light dark}',

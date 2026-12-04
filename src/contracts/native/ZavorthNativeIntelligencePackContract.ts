@@ -1,10 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthUniversalSkillCapabilityTag,
   ZavorthUniversalSkillPermissionProfileId,
 } from '../skill/ZavorthUniversalSkillIntakeContract.js';
 
-export const ZAVORTH_NATIVE_INTELLIGENCE_PACK_CONTRACT_VERSION =
-  '2026-05-10.native-intelligence-gate-1' as const;
+export const ZAVORTH_NATIVE_INTELLIGENCE_PACK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATIVE_INTELLIGENCE_PACK;
 
 export type ZavorthNativeIntelligencePackStatus =
   | 'passed'

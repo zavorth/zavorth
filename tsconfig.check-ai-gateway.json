@@ -64,7 +64,9 @@
       "@zavorth/hardware/*.js": ["./src/hardware/*.ts", "./src/hardware/*.tsx"],
       "@zavorth/hardware/*": ["./src/hardware/*"],
       "@zavorth/agents/*.js": ["./src/agents/*.ts", "./src/agents/*.tsx"],
-      "@zavorth/agents/*": ["./src/agents/*"]
+      "@zavorth/agents/*": ["./src/agents/*"],
+      "@zavorth/plugin-sdk": ["./packages/plugin-sdk/dist/index.js"],
+      "@zavorth/plugin-sdk/*": ["./packages/plugin-sdk/dist/*"]
     },
     "types": ["node", "jest"]
   },

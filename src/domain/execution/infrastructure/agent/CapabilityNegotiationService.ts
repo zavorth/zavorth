@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { isIntrinsicMetaTool } from './IntrinsicMetaTools.js';
 import type {
@@ -6,7 +7,7 @@ import type {
   UniversalToolRiskLevel,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const CAPABILITY_NEGOTIATION_CONTRACT_VERSION = '2026-05-03.capability-negotiation' as const;
+export const CAPABILITY_NEGOTIATION_CONTRACT_VERSION = CONTRACTS.CAPABILITY_NEGOTIATION;
 
 export type CapabilityNegotiationStatus =
   | 'not-needed'

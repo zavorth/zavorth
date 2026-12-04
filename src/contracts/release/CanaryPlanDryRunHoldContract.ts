@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ReleaseCertificationGateStatus } from './ReleaseCertificationContract.js';
 import type { PreCanaryGoNoGoAlignmentSnapshot } from './PreCanaryGoNoGoAlignmentContract.js';
 
-export const ZAVORTH_CANARY_PLAN_DRY_RUN_HOLD_CONTRACT_VERSION = '2026-05-04.gate-19';
+export const ZAVORTH_CANARY_PLAN_DRY_RUN_HOLD_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CANARY_PLAN_DRY_RUN_HOLD;
 
 export type CanaryPlanDryRunHoldStatus = 'dry-run-ready' | 'attention' | 'blocked';
 

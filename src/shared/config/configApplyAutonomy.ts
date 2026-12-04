@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -14,7 +15,7 @@ import { ConfigAuditLedger } from './configAuditLedger.js';
  * concession or remain conversational-blocked.
  */
 
-export const CONFIG_AUTONOMY_CONTRACT_VERSION = 'config-autonomy/v1' as const;
+export const CONFIG_AUTONOMY_CONTRACT_VERSION = CONTRACTS.CONFIG_AUTONOMY;
 
 export type ConfigAutonomyGrant = {
   contractVersion: typeof CONFIG_AUTONOMY_CONTRACT_VERSION;

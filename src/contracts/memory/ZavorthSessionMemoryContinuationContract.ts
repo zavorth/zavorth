@@ -1,9 +1,9 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthChannelMessagingBridgeStatus,
 } from '../channel/ZavorthChannelMessagingBridgeContract.js';
 
-export const ZAVORTH_SESSION_MEMORY_CONTINUATION_CONTRACT_VERSION =
-  'zavorth-session-memory-continuation/6' as const;
+export const ZAVORTH_SESSION_MEMORY_CONTINUATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SESSION_MEMORY_CONTINUATION;
 
 export type ZavorthSessionMemoryContinuationStatus =
   | 'session-memory-continuation-ready'

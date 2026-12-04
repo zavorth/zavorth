@@ -18,9 +18,10 @@
  * guessed. Everything here fails closed with the offending token named.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { z } from 'zod';
 
-export const ZAVORTH_DESIGN_TOKEN_CONTRACT_VERSION = '2026-10-24.design-token-v1' as const;
+export const ZAVORTH_DESIGN_TOKEN_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DESIGN_TOKEN;
 
 /** Token names are kebab-case and become CSS custom properties verbatim. */
 export const DESIGN_TOKEN_NAME_PATTERN = /^[a-z][a-z0-9-]*$/;

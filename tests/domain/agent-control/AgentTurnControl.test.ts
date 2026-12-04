@@ -5,11 +5,11 @@
  * persistence. All tests run against in-memory SQLite for isolation.
  */
 
-import { beforeEach, describe, expect, it } from '@jest/globals';
 import { AgentActionBarrier } from '../../../src/domain/agent-control/AgentActionBarrier.js';
 import { AgentControlEventBus } from '../../../src/domain/agent-control/AgentControlEventBus.js';
 import { AgentControlEventTypes, AgentTurnControl } from '../../../src/domain/agent-control/AgentTurnControl.js';
 import { ApprovalSigner } from '../../../src/domain/agent-control/ApprovalSigner.js';
+import { ActionCompensator } from '../../../src/domain/agent-control/ActionCompensator.js';
 import { SqliteTurnControlStore } from '../../../src/domain/agent-control/SqliteTurnControlStore.js';
 import type { AgentActionDescriptor, TurnControlStore } from '../../../src/domain/agent-control/types.js';
 
@@ -375,6 +375,72 @@ describe('Take the Wheel — active preemption with hierarchical AbortController
     expect(first?.signal.aborted).toBe(true);
     expect(second?.signal.aborted).toBe(true);
     expect(result.scopes).toEqual(['all']);
+  });
+
+  it('commits targeted run cancellation before local preemption', async () => {
+    const order: string[] = [];
+    const cancelRun = jest.fn(async () => {
+      order.push('durable-cancel');
+      return { outcome: 'cancelled' as const, error: null };
+    });
+    control.setRunCancellation(cancelRun);
+    jest.spyOn(control.barrier, 'preempt').mockImplementation(() => {
+      order.push('local-preempt');
+      return 0;
+    });
+
+    await control.takeWheel({
+      runId: 'run-durable-takeover',
+      reason: 'operator takeover',
+    });
+
+    expect(order).toEqual(['durable-cancel', 'local-preempt']);
+    expect(cancelRun).toHaveBeenCalledWith({
+      runId: 'run-durable-takeover',
+      reason: 'operator takeover',
+      requestedBy: 'human-operator',
+    });
+  });
+
+  it('does not preempt locally when durable cancellation conflicts', async () => {
+    control.setRunCancellation(async () => ({ outcome: 'conflict', error: 'stale run authority' }));
+    const preempt = jest.spyOn(control.barrier, 'preempt');
+
+    await expect(control.takeWheel({ runId: 'run-conflict' })).rejects.toThrow('stale run authority');
+    expect(preempt).not.toHaveBeenCalled();
+  });
+
+  it('compensates effects without changing the terminal run decision', async () => {
+    let terminalStatus = 'running';
+    const compensator = new ActionCompensator();
+    const compensateLast = jest.spyOn(compensator, 'compensateLast').mockImplementation(async () => {
+      expect(terminalStatus).toBe('cancelled');
+      return {
+        record: {
+          sessionId: 'default',
+          kind: 'modify',
+          absolutePath: 'C:/workspace/result.txt',
+          snapshot: { existed: true, isDirectory: false, content: Buffer.from('before') },
+          recordedAt: '2026-04-26T14:00:00.000Z',
+        },
+        action: 'restored-content',
+      };
+    });
+    const controlWithCompensation = new AgentTurnControl(store, {
+      compensator,
+      cancelRun: async () => {
+        terminalStatus = 'cancelled';
+        return { outcome: 'cancelled', error: null };
+      },
+    });
+
+    await controlWithCompensation.takeWheel({
+      runId: 'run-compensated',
+      rollbackLastAction: true,
+    });
+
+    expect(compensateLast).toHaveBeenCalledWith('default');
+    expect(terminalStatus).toBe('cancelled');
   });
 
   it('records the takeover on the event bus with reason and preempted count', async () => {

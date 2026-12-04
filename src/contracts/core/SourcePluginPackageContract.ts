@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthPluginManifest,
   ZavorthPluginReceipt,
 } from './PluginManifestContract.js';
 
-export const ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION = '2026-05-05.gate-1' as const;
+export const ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION;
 
 export const SOURCE_INTERNAL_PLUGIN_PACKAGES = [
   '@source/memory-host-sdk',

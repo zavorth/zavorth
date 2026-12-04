@@ -1,5 +1,5 @@
-export const ZAVORTH_CHANNEL_DEEPENING_CONTRACT_VERSION =
-  '2026-05-24.channel-live-readiness' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_CHANNEL_DEEPENING_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CHANNEL_DEEPENING;
 
 export type ZavorthChannelDeepeningStatus =
   | 'live_ready'

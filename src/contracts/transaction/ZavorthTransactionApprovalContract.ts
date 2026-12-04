@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthTransactionConnectorKind,
   ZavorthTransactionPreview,
@@ -10,7 +11,7 @@ import type {
   ZavorthTransactionRiskLevel,
 } from './ZavorthTransactionPlaneContract.js';
 
-export const ZAVORTH_TRANSACTION_APPROVAL_CONTRACT_VERSION = 'zavorth-transaction-approval/gate-3' as const;
+export const ZAVORTH_TRANSACTION_APPROVAL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_APPROVAL;
 
 export type ZavorthTransactionApprovalDecision = 'approved' | 'rejected';
 

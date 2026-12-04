@@ -3,10 +3,10 @@
  * Transport-agnostic (cli | http | acp | mcp); no product brand enums.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthExternalAgentAdapterKind } from '../../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 
-export const ZAVORTH_EXTERNAL_AGENT_CAPABILITY_IMPORT_CONTRACT_VERSION =
-  'zavorth-external-agent-capability-import/1' as const;
+export const ZAVORTH_EXTERNAL_AGENT_CAPABILITY_IMPORT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_EXTERNAL_AGENT_CAPABILITY_IMPORT;
 
 /** Generic declared capability from an external runtime profile. */
 export type ExternalAgentCapabilityDescriptor = {

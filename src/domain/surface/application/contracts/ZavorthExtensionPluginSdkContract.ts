@@ -1,5 +1,5 @@
-export const ZAVORTH_EXTENSION_PLUGIN_SDK_CONTRACT_VERSION =
-  '2026-05-24.extension-plugin-sdk-phase-8' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_EXTENSION_PLUGIN_SDK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_EXTENSION_PLUGIN_SDK;
 
 export type ZavorthExtensionPluginSdkAction =
   | 'sdk.status'

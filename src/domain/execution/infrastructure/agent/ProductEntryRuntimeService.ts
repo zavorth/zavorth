@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   FirstRunOnboardingContractSnapshot,
 } from '../../../../contracts/core/FirstRunOnboardingContract.js';
@@ -19,7 +20,7 @@ import type {
   UniversalAgentChannel,
   UniversalAgentRun,
 } from './UniversalAgentRuntimeTypes.js';
-export const PRODUCT_ENTRY_RUNTIME_CONTRACT_VERSION = '2026-05-04.product-entry' as const;
+export const PRODUCT_ENTRY_RUNTIME_CONTRACT_VERSION = CONTRACTS.PRODUCT_ENTRY_RUNTIME;
 
 export type ProductEntryRuntimeStatus =
   | 'ready'

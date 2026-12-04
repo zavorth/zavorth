@@ -9,6 +9,7 @@
  *   end()
  */
 
+import { CONTRACTS } from '../../../contracts/registry.js';
 import { randomUUID } from 'node:crypto';
 import {
   getVoiceDictationIngress,
@@ -28,7 +29,7 @@ import {
   type VoiceDuplexSessionStore,
 } from './VoiceDuplexSessionStore.js';
 
-export const VOICE_DUPLEX_CONTRACT_VERSION = 'voice-duplex/v1' as const;
+export const VOICE_DUPLEX_CONTRACT_VERSION = CONTRACTS.VOICE_DUPLEX;
 
 export type VoiceDuplexPhase =
   | 'idle'

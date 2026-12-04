@@ -2,8 +2,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { logger } from '@/shared/utils/logger';export const runtime = "nodejs";
+import { logger } from '@/shared/utils/logger';
+import { createDefaultAgentRunStore } from "@zavorth/domain/execution/infrastructure/agent/AgentRuntimeStoreFactory.js";
+import {
+  getAgentRunCursor,
+  type AgentRunCursor,
+  type AgentRunStore,
+} from "@zavorth/domain/execution/infrastructure/agent/flows/AgentRunStore.js";
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const UNIVERSAL_RUN_PAGE_SIZE = 100;
+const MAX_UNIVERSAL_RUN_CANDIDATES = 40;
 
 type RunLike = {
   id?: string;
@@ -55,11 +65,44 @@ function readLearningState(root: string): LearningState {
   );
 }
 
-function readRuns(root: string): RunLike[] {
-  const universal = readJson<{ runs?: RunLike[] }>(
-    path.join(root, "data", "runtime", "universal-agent-runs.json"),
-    { runs: [] },
-  ).runs || [];
+function runIdentity(run: RunLike): string {
+  return String(run.workflow_run_id || run.id || run.requestId || "").trim();
+}
+
+function isEligibleRun(run: RunLike, workspace: string): boolean {
+  return (!workspace || String(run.workspace || "") === workspace)
+    && ["completed", "approval_pending", "blocked"].includes(String(run.status || "completed"));
+}
+
+function readUniversalRuns(
+  runStore: Pick<AgentRunStore, "listRuns">,
+  workspace: string,
+  overriddenIds: ReadonlySet<string>,
+): RunLike[] {
+  const runs = new Map<string, RunLike>();
+  let cursor: AgentRunCursor | undefined;
+
+  while (runs.size < MAX_UNIVERSAL_RUN_CANDIDATES) {
+    const page = runStore.listRuns({ limit: UNIVERSAL_RUN_PAGE_SIZE, cursor });
+    for (const run of page) {
+      const id = runIdentity(run);
+      if (id && !overriddenIds.has(id) && isEligibleRun(run, workspace)) {
+        runs.set(id, run);
+        if (runs.size >= MAX_UNIVERSAL_RUN_CANDIDATES) break;
+      }
+    }
+    if (page.length < UNIVERSAL_RUN_PAGE_SIZE) break;
+    cursor = getAgentRunCursor(page[page.length - 1]);
+  }
+
+  return Array.from(runs.values());
+}
+
+export function readRuns(
+  root: string,
+  workspace = "",
+  runStore: Pick<AgentRunStore, "listRuns"> = createDefaultAgentRunStore(),
+): RunLike[] {
   const workflowDir = path.join(root, "data", "runtime", "workflow-runs");
   const workflowRuns = fs.existsSync(workflowDir)
     ? fs.readdirSync(workflowDir)
@@ -68,10 +111,12 @@ function readRuns(root: string): RunLike[] {
       .map((entry) => readJson<RunLike | null>(path.join(workflowDir, entry), null))
       .filter((entry): entry is RunLike => Boolean(entry))
     : [];
+  const workflowIds = new Set(workflowRuns.map(runIdentity).filter(Boolean));
+  const universal = readUniversalRuns(runStore, workspace, workflowIds);
 
   const merged = new Map<string, RunLike>();
   for (const run of [...universal, ...workflowRuns]) {
-    const id = String(run.workflow_run_id || run.id || run.requestId || "").trim();
+    const id = runIdentity(run);
     if (id) merged.set(id, run);
   }
   return Array.from(merged.values());
@@ -132,9 +177,8 @@ export async function GET(request: Request) {
   const workspace = String(url.searchParams.get("workspace") || "").trim();
   const root = projectRoot();
   const state = readLearningState(root);
-  const candidates = readRuns(root)
-    .filter((run) => !workspace || String(run.workspace || "") === workspace)
-    .filter((run) => ["completed", "approval_pending", "blocked"].includes(String(run.status || "completed")))
+  const candidates = readRuns(root, workspace)
+    .filter((run) => isEligibleRun(run, workspace))
     .sort((left, right) => String(right.updated_at || right.updatedAt || "").localeCompare(String(left.updated_at || left.updatedAt || "")))
     .slice(0, 40)
     .map((run) => {

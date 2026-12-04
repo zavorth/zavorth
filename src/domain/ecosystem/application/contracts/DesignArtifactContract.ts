@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { CanvasFileSnapshot } from '../../../../contracts/runtime/ExecutionEngineContract.js';
 
-export const ZAVORTH_DESIGN_CONTRACT_VERSION = '2026-05-12.z-design-1' as const;
+export const ZAVORTH_DESIGN_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DESIGN;
 
 export type DesignArtifactKind =
   | 'design.screen'

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthCapabilityStoreCard,
   ZavorthCapabilityStoreCategoryId,
@@ -7,7 +8,7 @@ import type {
   ZavorthExperienceProfileId,
 } from './ZavorthExperienceProfileContract.js';
 
-export const ZAVORTH_TRUST_PANEL_CONTRACT_VERSION = '2026-05-15.experience-layer.gate-6' as const;
+export const ZAVORTH_TRUST_PANEL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRUST_PANEL;
 
 export type ZavorthTrustPanelBucketId =
   | 'can_do_alone'

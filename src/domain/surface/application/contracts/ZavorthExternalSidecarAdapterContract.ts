@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthNativeEngineAbsorptionStatus,
 } from '../../../../contracts/native/ZavorthNativeEngineAbsorptionContract.js';
@@ -6,8 +7,7 @@ import type {
 } from './ZavorthExternalRuntimeBridgeContract.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_EXTERNAL_SIDECAR_ADAPTER_CONTRACT_VERSION =
-  'zavorth-external-sidecar-adapter/3' as const;
+export const ZAVORTH_EXTERNAL_SIDECAR_ADAPTER_CONTRACT_VERSION = CONTRACTS.ZAVORTH_EXTERNAL_SIDECAR_ADAPTER;
 
 export type ZavorthExternalSidecarAdapterStatus =
   | 'sidecar-adapter-ready'

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   AccessRouteCatalogEntry,
   AccessRouteClass,
@@ -7,7 +8,7 @@ import type {
   ProviderRouteKind,
 } from './ModelPickerContract.js';
 
-export const ZAVORTH_PROVIDER_READINESS_MATRIX_CONTRACT_VERSION = '2026-05-14.gate-3-live-completion' as const;
+export const ZAVORTH_PROVIDER_READINESS_MATRIX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_READINESS_MATRIX;
 
 export type ZavorthProviderReadinessStatus =
   | 'ready'

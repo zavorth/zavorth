@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { AiFirstFinalActivationGateSnapshot } from './AiFirstFinalActivationGateContract.js';
 
-export const AI_FIRST_OWNER_CONTROLLED_DEFAULT_ACTIVATION_CONTRACT_VERSION = '2026-05-06.owner-controlled-default-activation' as const;
+export const AI_FIRST_OWNER_CONTROLLED_DEFAULT_ACTIVATION_CONTRACT_VERSION = CONTRACTS.AI_FIRST_OWNER_CONTROLLED_DEFAULT_ACTIVATION;
 
 export type AiFirstOwnerControlledDefaultOperation =
   | 'plan'

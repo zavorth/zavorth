@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { PluginRegistrySnapshot } from '../../domain/ecosystem/application/PluginRegistryService.js';
 import type { ZavorthPluginManifest } from './PluginManifestContract.js';
 
-export const ZAVORTH_OPERATIONAL_READINESS_TOOLING_CONTRACT_VERSION = '2026-05-04.gate-8';
+export const ZAVORTH_OPERATIONAL_READINESS_TOOLING_CONTRACT_VERSION = CONTRACTS.ZAVORTH_OPERATIONAL_READINESS_TOOLING;
 
 export type OperationalReadinessPhaseId =
   | 'gate-1-consistency-matrix'

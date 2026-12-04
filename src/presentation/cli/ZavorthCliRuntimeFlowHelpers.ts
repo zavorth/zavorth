@@ -226,9 +226,12 @@ export async function executeCliUniversalAgentRuntime(
     explicitExecution,
   });
   const requestedTools = responseDecision.requestedTools;
-  const executorOptions = responseDecision.responsePath === 'fast-chat'
-    ? {}
-    : { executor: createCliUniversalExecutor(runtime, trimmed, flags) };
+  const executorOptions = {
+    ...(responseDecision.responsePath === 'fast-chat'
+      ? {}
+      : { executor: createCliUniversalExecutor(runtime, trimmed, flags) }),
+    signal: flags.terminalAbortSignal || null,
+  };
   const legacyUnifiedGatewayAvailable = Boolean(runtime.legacyUnifiedGateway);
   const modelProfile = resolveCliUniversalModelProfile({
     routingPolicy: resolveCliLegacyUnifiedGateway(runtime) ? 'gateway' : 'fallback',
@@ -242,6 +245,20 @@ export async function executeCliUniversalAgentRuntime(
   if (showSpinner) {
     globalSpinner.start('Zavorth is thinking...');
   }
+  const cancelActiveRunOnTerminalAbort = () => {
+    const activeRun = agentGateway.queryRuns?.({
+      sessionId: flags.sessionId,
+      status: ['queued', 'thinking', 'running', 'waiting_approval'],
+      limit: 1,
+    }).runs[0]?.run;
+    if (activeRun && agentGateway.cancelRun) {
+      agentGateway.cancelRun(activeRun.id, {
+        reason: 'Terminal operator interrupted the active CLI turn.',
+        requestedBy: flags.userId || 'cli-operator',
+      });
+    }
+  };
+  flags.terminalAbortSignal?.addEventListener('abort', cancelActiveRunOnTerminalAbort, { once: true });
 
   try {
     const result = await agentGateway.handle({
@@ -266,7 +283,9 @@ export async function executeCliUniversalAgentRuntime(
       return {
         ok: false,
         handled: true,
-        output: ['Request interrupted safely. No terminal result was applied.'],
+        output: [result.run.status === 'cancelled'
+          ? 'Request interrupted and the active run was cancelled.'
+          : 'Request interrupted safely. No terminal result was applied.'],
         error: 'interrupted',
       };
     }
@@ -368,6 +387,7 @@ export async function executeCliUniversalAgentRuntime(
       error: message,
     };
   } finally {
+    flags.terminalAbortSignal?.removeEventListener('abort', cancelActiveRunOnTerminalAbort);
     if (terminalStreamBus && typeof agentGateway.removeRuntimeEventBus === 'function') {
       agentGateway.removeRuntimeEventBus(terminalStreamBus);
     }

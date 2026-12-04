@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import {
   CapabilityLoopGovernanceService,
 } from './CapabilityLoopGovernanceService.js';
@@ -18,7 +19,7 @@ import type { ToolDeclarativeMetadata } from '../../../../domain/ecosystem/tools
 import { resolveToolDeclarativeMetadata } from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
 import { TIER_0_INTRINSIC_META_TOOLS } from './IntrinsicMetaTools.js';
 
-export const NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION = '2026-05-03.capability-discovery' as const;
+export const NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION = CONTRACTS.NATURAL_CAPABILITY_DISCOVERY;
 
 /**
  * Tier-0 intrinsic meta-tool ids — always exposed, never request-scoped.

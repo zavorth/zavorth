@@ -38,7 +38,7 @@ describe('AgentRunNativeToolLoopService emulated tool calling track', () => {
     expect(executeTool).toHaveBeenCalledTimes(1);
     expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({
       path: 'a.txt',
-    }));
+    }), expect.objectContaining({ attempt: 1 }));
     expect(result.stats.emulatedExtracted).toBe(1);
     expect(result.stats.emulatedExecuted).toBe(1);
     expect(result.stats.executed).toBe(1);
@@ -75,7 +75,7 @@ describe('AgentRunNativeToolLoopService emulated tool calling track', () => {
     expect(executeTool).toHaveBeenCalledTimes(1);
     expect(executeTool).toHaveBeenLastCalledWith('get_datetime', expect.objectContaining({
       timezone: 'local',
-    }));
+    }), expect.objectContaining({ attempt: 1 }));
     expect(result.stats.emulatedExtracted).toBe(1);
     expect(result.stats.emulatedExecuted).toBe(1);
   });
@@ -174,7 +174,7 @@ describe('AgentRunNativeToolLoopService emulated tool calling track', () => {
     });
 
     expect(executeTool).toHaveBeenCalledTimes(1);
-    expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({ path: 'a.txt' }));
+    expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({ path: 'a.txt' }), expect.objectContaining({ attempt: 1 }));
     expect(result.stats.emulatedDropped).toBe(1);
     expect(result.events.some((event) => event.title === 'llm.emulated_tool_calls_dropped')).toBe(true);
     const nextCompletionMessages = llmRuntime.chatDetailed.mock.calls[0][0] as Array<{ role: string; content?: string }>;
@@ -214,7 +214,7 @@ describe('AgentRunNativeToolLoopService emulated tool calling track', () => {
     expect(result.stats.emulatedDropped).toBe(1);
     expect(result.stats.emulatedReflectionNudges).toBe(1);
     expect(executeTool).toHaveBeenCalledTimes(1);
-    expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({ path: 'b.txt' }));
+    expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({ path: 'b.txt' }), expect.objectContaining({ attempt: 1 }));
     const nudgeMessages = llmRuntime.chatDetailed.mock.calls[0][0] as Array<{ role: string; content?: string }>;
     const nudge = nudgeMessages.find(
       (message) => message.role === 'user' && (message.content || '').includes('ghost_tool'),
@@ -247,7 +247,7 @@ describe('AgentRunNativeToolLoopService emulated tool calling track', () => {
       request: request('read c.txt'),
     });
 
-    expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({ path: 'c.txt' }));
+    expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({ path: 'c.txt' }), expect.objectContaining({ attempt: 1 }));
     expect(result.stats.emulatedNameRepaired).toBe(1);
     expect(result.stats.emulatedDropped).toBe(0);
   });

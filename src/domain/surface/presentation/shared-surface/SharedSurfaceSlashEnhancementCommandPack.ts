@@ -627,7 +627,7 @@ export class SharedSurfaceSlashEnhancementCommandPack {
         head.startsWith('strong-on-fail')
       ) {
         if (head === 'status' || head === 'show' || !raw) {
-          const sessionBlock = this.formatSessionModelStatus(ctx);
+          const sessionBlock = await this.formatSessionModelStatus(ctx);
           await ctx.reply([roleHandled.text, '', sessionBlock].join('\n'));
           return;
         }
@@ -640,7 +640,7 @@ export class SharedSurfaceSlashEnhancementCommandPack {
     const service = SessionModelRouteService.getInstance();
 
     if (tokens.length === 0 || head === 'status' || head === 'usage' || head === 'show') {
-      await ctx.reply([this.roleCommands.formatStatus(roleCtx), '', this.formatSessionModelStatus(ctx)].join('\n'));
+      await ctx.reply([this.roleCommands.formatStatus(roleCtx), '', await this.formatSessionModelStatus(ctx)].join('\n'));
       return;
     }
 
@@ -687,10 +687,10 @@ export class SharedSurfaceSlashEnhancementCommandPack {
     }
   }
 
-  private formatSessionModelStatus(ctx: IMessageContext): string {
+  private async formatSessionModelStatus(ctx: IMessageContext): Promise<string> {
     const sessionId = this.resolveSessionId(ctx);
     const service = SessionModelRouteService.getInstance();
-    const ledger = service.getLedger(sessionId);
+    const ledger = await service.getLedger(sessionId);
     const lines = [
       tService('slash.session_model_route'),
       `${tService('slash.session')}: ${sessionId}`,

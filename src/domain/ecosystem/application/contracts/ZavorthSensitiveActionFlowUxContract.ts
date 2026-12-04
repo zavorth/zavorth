@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthSensitiveActionFlowSnapshot,
   ZavorthSensitiveActionFlowStatus,
 } from '../../../../contracts/core/ZavorthSensitiveActionFlowContract.js';
 import type { ZavorthMissionRiskLevel } from '../../../../contracts/runtime/ZavorthMissionContract.js';
 
-export const ZAVORTH_SENSITIVE_ACTION_FLOW_UX_CONTRACT_VERSION = '2026-05-13.gate-15';
+export const ZAVORTH_SENSITIVE_ACTION_FLOW_UX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SENSITIVE_ACTION_FLOW_UX;
 
 export type ZavorthSensitiveActionFlowUxTone = 'ok' | 'info' | 'warn' | 'danger';
 

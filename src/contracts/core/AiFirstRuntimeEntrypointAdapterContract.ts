@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   AiFirstLimitedCanaryDecisionStatus,
   AiFirstLimitedCanaryFallbackReason,
@@ -9,7 +10,7 @@ import type {
   ZavorthResponseDecisionTarget,
 } from '../runtime/ZavorthResponseDecisionContract.js';
 
-export const AI_FIRST_RUNTIME_ENTRYPOINT_ADAPTER_CONTRACT_VERSION = '2026-05-06.gate-7' as const;
+export const AI_FIRST_RUNTIME_ENTRYPOINT_ADAPTER_CONTRACT_VERSION = CONTRACTS.AI_FIRST_RUNTIME_ENTRYPOINT_ADAPTER;
 
 export type AiFirstRuntimeEntrypointSelectedPath = 'ai-first-canary' | 'current-runtime';
 

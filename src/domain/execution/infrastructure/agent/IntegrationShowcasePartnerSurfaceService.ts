@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { IntegrationShowcaseSnapshot } from '../../../../contracts/core/IntegrationShowcaseContract.js';
 import type { PublicAdoptionPilotLoopSnapshot } from './PublicAdoptionPilotLoopService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
-export const INTEGRATION_SHOWCASE_PARTNER_SURFACE_CONTRACT_VERSION = '2026-05-04.integration-showcase' as const;
+export const INTEGRATION_SHOWCASE_PARTNER_SURFACE_CONTRACT_VERSION = CONTRACTS.INTEGRATION_SHOWCASE_PARTNER_SURFACE;
 export const INTEGRATION_SHOWCASE_PARTNER_SURFACE_METADATA_KEY = 'integrationShowcasePartnerSurface' as const;
 
 export type IntegrationShowcasePartnerSurfaceStatus =

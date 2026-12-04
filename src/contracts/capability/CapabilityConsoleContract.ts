@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityHubSnapshot } from './CapabilityHubContract.js';
 import type {
   CapabilityPackReadinessInput,
@@ -13,7 +14,7 @@ import type {
 } from './CapabilitySetupQueueContract.js';
 import type { CapabilitySetupExecutorSnapshot } from './CapabilitySetupExecutorContract.js';
 
-export const CAPABILITY_CONSOLE_CONTRACT_VERSION = 'zavorth-capability-console/v1';
+export const CAPABILITY_CONSOLE_CONTRACT_VERSION = CONTRACTS.CAPABILITY_CONSOLE;
 
 export type CapabilityConsoleView =
   | 'overview'

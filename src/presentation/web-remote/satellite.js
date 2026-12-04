@@ -732,6 +732,8 @@
         pushCompletedInvocation({
           invocationId,
           ok: true,
+          version: assignment.version,
+          fencingToken: assignment.fencingToken,
           resultSummary: `${assignment.capabilityId} executed in Satellite.`,
           stdout: JSON.stringify(data, null, 2),
           stderr: null,
@@ -742,6 +744,8 @@
         pushCompletedInvocation({
           invocationId,
           ok: false,
+          version: assignment.version,
+          fencingToken: assignment.fencingToken,
           resultSummary: `Failed to execute ${assignment.capabilityId} in Satellite.`,
           stdout: null,
           stderr: error?.message || String(error),

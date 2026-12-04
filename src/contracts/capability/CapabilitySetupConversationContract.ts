@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   CapabilityActivationFlowInput,
   CapabilityActivationFlowSnapshot,
 } from './CapabilityActivationFlowContract.js';
 import type { CapabilityPackReadinessCheckKind } from './CapabilityPackReadinessContract.js';
 
-export const CAPABILITY_SETUP_CONVERSATION_CONTRACT_VERSION = 'zavorth-capability-setup-conversation/v1';
+export const CAPABILITY_SETUP_CONVERSATION_CONTRACT_VERSION = CONTRACTS.CAPABILITY_SETUP_CONVERSATION;
 
 export type CapabilitySetupAudience = 'everyday' | 'technical' | 'owner';
 

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   CapabilityNormalizationSnapshot,
   CapabilityPrimitiveDefinition,
@@ -5,7 +6,7 @@ import type {
 } from '../capability/CapabilityNormalizationContract.js';
 import type { ReleaseCertificationSnapshot } from '../release/ReleaseCertificationContract.js';
 
-export const ZAVORTH_NATIVE_CAPABILITY_CLOSURE_CONTRACT_VERSION = '2026-05-04.gate-12';
+export const ZAVORTH_NATIVE_CAPABILITY_CLOSURE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATIVE_CAPABILITY_CLOSURE;
 
 export type NativeCapabilityClosureStatus = 'closed' | 'attention';
 

@@ -1,4 +1,5 @@
-export const CAPABILITY_HUB_CONTRACT_VERSION = 'zavorth-capability-hub/v1';
+import { CONTRACTS } from '../registry.js';
+export const CAPABILITY_HUB_CONTRACT_VERSION = CONTRACTS.CAPABILITY_HUB;
 
 export type CapabilityHubItemKind =
   | 'runtime-capability'

@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { LiveReadinessStatus } from '../core/LiveReadinessContract.js';
 
-export const ZAVORTH_MEMORY_ARTIFACTS_RUNTIME_LIVE_CLOSURE_CONTRACT_VERSION = '2026-05-05.live-gate-12' as const;
+export const ZAVORTH_MEMORY_ARTIFACTS_RUNTIME_LIVE_CLOSURE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_MEMORY_ARTIFACTS_RUNTIME_LIVE_CLOSURE;
 
 export type MemoryArtifactsRuntimeLiveTargetId =
   | 'memory-core'

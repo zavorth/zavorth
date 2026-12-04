@@ -1,5 +1,8 @@
 import type {
+  NodeInvocationCancellationInput,
+  NodeInvocationCancellationResult,
   NodeInvocationCompletion,
+  NodeInvocationCompletionResult,
   NodeInvocationPolicyDecision,
   NodeInvocationRecord,
   NodeInvocationRequest,
@@ -74,8 +77,15 @@ export class NodeInvokeService {
   public completeInvocation(
     nodeId: string | null | undefined,
     completion: NodeInvocationCompletion,
-  ): NodeInvocationRecord | null {
+  ): NodeInvocationCompletionResult {
     return this.invocationStoreService.complete(nodeId, completion);
+  }
+
+  public cancelInvocation(
+    nodeId: string | null | undefined,
+    input: NodeInvocationCancellationInput,
+  ): NodeInvocationCancellationResult {
+    return this.invocationStoreService.cancelInvocation(nodeId, input);
   }
 
   public listRecent(nodeId?: string | null, limit = 12): NodeInvocationRecord[] {

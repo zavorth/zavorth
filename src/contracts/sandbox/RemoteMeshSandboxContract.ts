@@ -1,5 +1,5 @@
-export const ZAVORTH_REMOTE_MESH_SANDBOX_R1_CONTRACT_VERSION =
-  '2026-05-05.remote-mesh-sandbox-r1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_REMOTE_MESH_SANDBOX_R1_CONTRACT_VERSION = CONTRACTS.ZAVORTH_REMOTE_MESH_SANDBOX_R1;
 
 export type RemoteMeshJson =
   | null

@@ -3,6 +3,7 @@ import { MemoryService } from '../../../../../../../src/domain/memory/infrastruc
 import { SnippetService } from '../../../../../../application/services/SnippetService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { memoryScopeProvider } from '../../../../../../../src/domain/memory/application/scope/MemoryScopeProvider.js';
+import { createMemoryCitation } from '../../../../../../../src/domain/memory/domain/MemoryCitation.js';
 
 export class TelegramKnowledgeController {
   constructor(
@@ -75,6 +76,17 @@ export class TelegramKnowledgeController {
     await this.memoryService.remember(userId, key, value, 'general', {
       scopeId: decision.scopeId,
       metadata: { scopeDecision: decision },
+      // The operator typed this fact in a chat: the message, or the
+      // conversation when the transport does not expose a message id.
+      citation: createMemoryCitation({
+        origin: 'owner',
+        eventIds: [
+          ctx.msgId != null
+            ? `telegram-message:${ctx.msgId}`
+            : `telegram-chat:${ctx.chat?.id ?? userId}`,
+        ],
+        references: [`telegram-chat:${ctx.chat?.id ?? userId}`, `user:${userId}`],
+      }),
     });
     await ctx.reply(`Remembered: ${key} = ${value}`);
   }

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type { SecurityPolicyBrokerReceipt } from '../../domain/security/SecurityPolicyBroker.js';
 import type {
   ZavorthGovernedSubagentProfileId,
@@ -12,8 +13,7 @@ import type {
   ZavorthUniversalSkillSourceKind,
 } from '../skill/ZavorthUniversalSkillIntakeContract.js';
 
-export const ZAVORTH_LARGE_SKILL_ABSORPTION_CONTRACT_VERSION =
-  '2026-05-10.large-skill-absorption-gate-3' as const;
+export const ZAVORTH_LARGE_SKILL_ABSORPTION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_LARGE_SKILL_ABSORPTION;
 
 export type ZavorthLargeSkillAbsorptionStatus =
   | 'passed'

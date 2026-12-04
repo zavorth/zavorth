@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthUniversalSkillExpansionSnapshot } from './ZavorthUniversalSkillExpansionContract.js';
 
-export const ZAVORTH_UNIVERSAL_SKILL_EXPANSION_QA_CONTRACT_VERSION =
-  '2026-05-10.gate-7' as const;
+export const ZAVORTH_UNIVERSAL_SKILL_EXPANSION_QA_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIVERSAL_SKILL_EXPANSION_QA;
 
 export type ZavorthUniversalSkillExpansionQaStatus =
   | 'passed'

@@ -1,4 +1,5 @@
-export const ZAVORTH_NATIVE_CONVERGENCE_CONTRACT_VERSION = '2026-06-01.zavorth-native-convergence' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_NATIVE_CONVERGENCE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATIVE_CONVERGENCE;
 
 export type ConvergencePillarId =
   | 'action-harness'

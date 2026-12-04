@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthExperienceProfileContract,
   ZavorthExperienceProfileId,
 } from './ZavorthExperienceProfileContract.js';
 
-export const ZAVORTH_CONVERSATIONAL_SETUP_CONTRACT_VERSION = '2026-05-15.experience-layer.gate-2' as const;
+export const ZAVORTH_CONVERSATIONAL_SETUP_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CONVERSATIONAL_SETUP;
 
 export type ZavorthConversationalSetupLanguage = string;
 

@@ -1,5 +1,6 @@
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import type { Database as SQLiteDatabase } from 'better-sqlite3';
+import { randomUUID } from 'crypto';
 import {
   ActivityInsights,
   ActorSpendSummary,
@@ -10,6 +11,16 @@ import {
   ToolUsageStat,
   UsageActivityDashboardPayload,
 } from '../../../../contracts/telemetry/TelemetryLedgerContract.js';
+import type {
+  CanonicalProviderEvent,
+  CanonicalTokenUsage,
+  CostBreakdown,
+  PricingSnapshot,
+  ProviderAttemptKind,
+  CanonicalRouteReceipt,
+  CanonicalEventQuery,
+  CanonicalEventAggregation,
+} from '../../../../contracts/runtime/model/index.js';
 import { resolveCategoryFromCapabilities } from './ToolCategoryResolver.js';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../../security/AgentToolSecurityCatalog.js';
 import { logger } from '../../../../logger.js';
@@ -18,6 +29,20 @@ interface TelemetryDbClient {
   run(sql: string, params?: unknown[]): void;
   get<T = Record<string, unknown>>(sql: string, params?: unknown[]): T | undefined;
   all<T = Record<string, unknown>>(sql: string, params?: unknown[]): T[];
+}
+
+/** Canonical provider event capture port implementation — ADR-010. */
+export interface CanonicalEventCapturePort {
+  captureEvent(event: Omit<CanonicalProviderEvent, 'sourceEventId'>): Promise<string>;
+  completeEvent(sourceEventId: string, update: {
+    status: 'succeeded' | 'failed';
+    providerRequestId?: string;
+    tokens?: CanonicalTokenUsage;
+    cost?: CostBreakdown;
+    completedAt: string;
+    durationMs: number;
+    error?: string;
+  }): Promise<void>;
 }
 
 export interface TelemetryLedgerOptions {
@@ -101,6 +126,63 @@ export class TelemetryLedgerService {
     }
     db.run('CREATE INDEX IF NOT EXISTS idx_telemetry_created_at ON zavorth_telemetry_ledger(created_at);');
     db.run('CREATE INDEX IF NOT EXISTS idx_telemetry_session_id ON zavorth_telemetry_ledger(session_id);');
+    
+    // ADR-010: Canonical provider events table
+    db.run(`
+      CREATE TABLE IF NOT EXISTS zavorth_canonical_provider_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        contract_version TEXT NOT NULL,
+        source TEXT NOT NULL,
+        source_event_id TEXT NOT NULL,
+        provider_name TEXT NOT NULL,
+        model_name TEXT,
+        attempt_kind TEXT NOT NULL,
+        attempt_number INTEGER NOT NULL,
+        fallback INTEGER NOT NULL DEFAULT 0,
+        route_receipt_json TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        run_id TEXT,
+        session_id TEXT,
+        turn_id TEXT,
+        provider_request_id TEXT,
+        tokens_input_count INTEGER NOT NULL DEFAULT 0,
+        tokens_input_origin TEXT NOT NULL,
+        tokens_output_count INTEGER NOT NULL DEFAULT 0,
+        tokens_output_origin TEXT NOT NULL,
+        tokens_cache_read_count INTEGER,
+        tokens_cache_read_origin TEXT,
+        tokens_cache_write_count INTEGER,
+        tokens_cache_write_origin TEXT,
+        tokens_reasoning_count INTEGER,
+        tokens_reasoning_origin TEXT,
+        cost_input_micro_usd INTEGER NOT NULL DEFAULT 0,
+        cost_output_micro_usd INTEGER NOT NULL DEFAULT 0,
+        cost_cache_read_micro_usd INTEGER,
+        cost_cache_write_micro_usd INTEGER,
+        cost_reasoning_micro_usd INTEGER,
+        cost_total_micro_usd INTEGER NOT NULL DEFAULT 0,
+        pricing_state TEXT NOT NULL,
+        pricing_snapshot_json TEXT NOT NULL,
+        started_at TEXT NOT NULL,
+        completed_at TEXT,
+        duration_ms INTEGER,
+        status TEXT NOT NULL,
+        error TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+    `);
+    // Unique constraint on (source, source_event_id) for idempotency
+    db.run(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_canonical_events_source_event_id 
+      ON zavorth_canonical_provider_events(source, source_event_id);
+    `);
+    // Indexes for common queries
+    db.run('CREATE INDEX IF NOT EXISTS idx_canonical_events_provider ON zavorth_canonical_provider_events(provider_name);');
+    db.run('CREATE INDEX IF NOT EXISTS idx_canonical_events_session ON zavorth_canonical_provider_events(session_id);');
+    db.run('CREATE INDEX IF NOT EXISTS idx_canonical_events_started ON zavorth_canonical_provider_events(started_at);');
+    db.run('CREATE INDEX IF NOT EXISTS idx_canonical_events_status ON zavorth_canonical_provider_events(status);');
+    db.run('CREATE INDEX IF NOT EXISTS idx_canonical_events_attempt_kind ON zavorth_canonical_provider_events(attempt_kind);');
+    
     this.initialized = true;
   }
 
@@ -147,6 +229,195 @@ export class TelemetryLedgerService {
     ];
     db.run(sql, params);
     this.emitRecordedTurn(db, stored);
+  }
+
+  /**
+   * Capture a canonical provider event (in-flight) — ADR-010.
+   * Returns the sourceEventId for correlation.
+   * Uses INSERT OR IGNORE for idempotency on (source, sourceEventId).
+   */
+  public async captureEvent(
+    event: Omit<CanonicalProviderEvent, 'sourceEventId'>
+  ): Promise<string> {
+    await this.initialize();
+    const db = await this.getDb();
+    
+    const sourceEventId = randomUUID();
+    const now = new Date().toISOString();
+    
+    const sql = `
+      INSERT OR IGNORE INTO zavorth_canonical_provider_events (
+        contract_version, source, source_event_id, provider_name, model_name,
+        attempt_kind, attempt_number, fallback, route_receipt_json,
+        request_id, run_id, session_id, turn_id,
+        tokens_input_count, tokens_input_origin,
+        tokens_output_count, tokens_output_origin,
+        tokens_cache_read_count, tokens_cache_read_origin,
+        tokens_cache_write_count, tokens_cache_write_origin,
+        tokens_reasoning_count, tokens_reasoning_origin,
+        cost_input_micro_usd, cost_output_micro_usd,
+        cost_cache_read_micro_usd, cost_cache_write_micro_usd,
+        cost_reasoning_micro_usd, cost_total_micro_usd,
+        pricing_state, pricing_snapshot_json,
+        started_at, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+    
+    const params = [
+      event.contractVersion,
+      event.source,
+      sourceEventId,
+      event.providerName,
+      event.modelName ?? null,
+      event.attemptKind,
+      event.attemptNumber,
+      event.fallback ? 1 : 0,
+      JSON.stringify(event.routeReceipt),
+      event.requestId,
+      event.runId ?? null,
+      event.sessionId ?? null,
+      event.turnId ?? null,
+      event.tokens.input.count,
+      event.tokens.input.origin,
+      event.tokens.output.count,
+      event.tokens.output.origin,
+      event.tokens.cacheRead?.count ?? null,
+      event.tokens.cacheRead?.origin ?? null,
+      event.tokens.cacheWrite?.count ?? null,
+      event.tokens.cacheWrite?.origin ?? null,
+      event.tokens.reasoning?.count ?? null,
+      event.tokens.reasoning?.origin ?? null,
+      event.cost.inputCost,
+      event.cost.outputCost,
+      event.cost.cacheReadCost ?? null,
+      event.cost.cacheWriteCost ?? null,
+      event.cost.reasoningCost ?? null,
+      event.cost.totalMicroUsd,
+      event.cost.pricingState,
+      JSON.stringify(event.cost.pricingSnapshot),
+      event.startedAt,
+      event.status,
+      now,
+    ];
+    
+    db.run(sql, params);
+    
+    // Verify the insert happened (idempotency check)
+    const row = db.get<{ id: number }>(
+      'SELECT id FROM zavorth_canonical_provider_events WHERE source = ? AND source_event_id = ?',
+      [event.source, sourceEventId]
+    );
+    
+    if (!row) {
+      throw new Error(`Failed to capture canonical event: idempotency conflict for ${event.source}/${sourceEventId}`);
+    }
+    
+    return sourceEventId;
+  }
+
+  /**
+   * Complete a canonical provider event after provider responds.
+   * Updates tokens, cost, status, and completion metadata.
+   */
+  public async completeEvent(
+    sourceEventId: string,
+    update: {
+      status: 'succeeded' | 'failed';
+      providerRequestId?: string;
+      tokens?: CanonicalTokenUsage;
+      cost?: CostBreakdown;
+      completedAt: string;
+      durationMs: number;
+      error?: string;
+    }
+  ): Promise<void> {
+    await this.initialize();
+    const db = await this.getDb();
+    
+    const setParts: string[] = [
+      'status = ?',
+      'completed_at = ?',
+      'duration_ms = ?',
+    ];
+    const params: unknown[] = [update.status, update.completedAt, update.durationMs];
+    
+    if (update.providerRequestId !== undefined) {
+      setParts.push('provider_request_id = ?');
+      params.push(update.providerRequestId);
+    }
+    
+    if (update.tokens) {
+      setParts.push(
+        'tokens_input_count = ?',
+        'tokens_input_origin = ?',
+        'tokens_output_count = ?',
+        'tokens_output_origin = ?'
+      );
+      params.push(
+        update.tokens.input.count,
+        update.tokens.input.origin,
+        update.tokens.output.count,
+        update.tokens.output.origin
+      );
+      
+      if (update.tokens.cacheRead) {
+        setParts.push('tokens_cache_read_count = ?', 'tokens_cache_read_origin = ?');
+        params.push(update.tokens.cacheRead.count, update.tokens.cacheRead.origin);
+      }
+      if (update.tokens.cacheWrite) {
+        setParts.push('tokens_cache_write_count = ?', 'tokens_cache_write_origin = ?');
+        params.push(update.tokens.cacheWrite.count, update.tokens.cacheWrite.origin);
+      }
+      if (update.tokens.reasoning) {
+        setParts.push('tokens_reasoning_count = ?', 'tokens_reasoning_origin = ?');
+        params.push(update.tokens.reasoning.count, update.tokens.reasoning.origin);
+      }
+    }
+    
+    if (update.cost) {
+      setParts.push(
+        'cost_input_micro_usd = ?',
+        'cost_output_micro_usd = ?',
+        'cost_total_micro_usd = ?',
+        'pricing_state = ?',
+        'pricing_snapshot_json = ?'
+      );
+      params.push(
+        update.cost.inputCost,
+        update.cost.outputCost,
+        update.cost.totalMicroUsd,
+        update.cost.pricingState,
+        JSON.stringify(update.cost.pricingSnapshot)
+      );
+      
+      if (update.cost.cacheReadCost !== undefined) {
+        setParts.push('cost_cache_read_micro_usd = ?');
+        params.push(update.cost.cacheReadCost);
+      }
+      if (update.cost.cacheWriteCost !== undefined) {
+        setParts.push('cost_cache_write_micro_usd = ?');
+        params.push(update.cost.cacheWriteCost);
+      }
+      if (update.cost.reasoningCost !== undefined) {
+        setParts.push('cost_reasoning_micro_usd = ?');
+        params.push(update.cost.reasoningCost);
+      }
+    }
+    
+    if (update.error !== undefined) {
+      setParts.push('error = ?');
+      params.push(update.error);
+    }
+    
+    params.push(sourceEventId);
+    
+    const sql = `
+      UPDATE zavorth_canonical_provider_events
+      SET ${setParts.join(', ')}
+      WHERE source_event_id = ?
+    `;
+    
+    db.run(sql, params);
   }
 
   /**
@@ -337,6 +608,85 @@ export class TelemetryLedgerService {
     };
   }
 
+  /**
+ * Get canonical provider events for a session — used by SessionModelRouteService projection.
+ * Returns completed events only (excludes in-flight).
+ */
+public async getCanonicalEventsBySession(sessionId: string): Promise<CanonicalProviderEvent[]> {
+    await this.initialize();
+    const db = await this.getDb();
+    
+    const rows = db.all<any>(`
+      SELECT * FROM zavorth_canonical_provider_events
+      WHERE session_id = ? AND status != 'in-flight'
+      ORDER BY started_at ASC
+    `, [sessionId]);
+    
+    return rows.map((row) => this.mapRowToCanonicalEvent(row));
+  }
+
+  /**
+   * Map database row to CanonicalProviderEvent.
+   */
+  private mapRowToCanonicalEvent(row: any): CanonicalProviderEvent {
+    const tokens: CanonicalTokenUsage = {
+      input: { count: row.tokens_input_count, origin: row.tokens_input_origin },
+      output: { count: row.tokens_output_count, origin: row.tokens_output_origin },
+    };
+    
+    if (row.tokens_cache_read_count !== null && row.tokens_cache_read_count !== undefined) {
+      tokens.cacheRead = { count: row.tokens_cache_read_count, origin: row.tokens_cache_read_origin };
+    }
+    if (row.tokens_cache_write_count !== null && row.tokens_cache_write_count !== undefined) {
+      tokens.cacheWrite = { count: row.tokens_cache_write_count, origin: row.tokens_cache_write_origin };
+    }
+    if (row.tokens_reasoning_count !== null && row.tokens_reasoning_count !== undefined) {
+      tokens.reasoning = { count: row.tokens_reasoning_count, origin: row.tokens_reasoning_origin };
+    }
+    
+    const cost: CostBreakdown = {
+      inputCost: row.cost_input_micro_usd,
+      outputCost: row.cost_output_micro_usd,
+      totalMicroUsd: row.cost_total_micro_usd,
+      pricingState: row.pricing_state,
+      pricingSnapshot: JSON.parse(row.pricing_snapshot_json),
+    };
+    
+    if (row.cost_cache_read_micro_usd !== null && row.cost_cache_read_micro_usd !== undefined) {
+      cost.cacheReadCost = row.cost_cache_read_micro_usd;
+    }
+    if (row.cost_cache_write_micro_usd !== null && row.cost_cache_write_micro_usd !== undefined) {
+      cost.cacheWriteCost = row.cost_cache_write_micro_usd;
+    }
+    if (row.cost_reasoning_micro_usd !== null && row.cost_reasoning_micro_usd !== undefined) {
+      cost.reasoningCost = row.cost_reasoning_micro_usd;
+    }
+    
+    return {
+      contractVersion: row.contract_version,
+      source: row.source,
+      sourceEventId: row.source_event_id,
+      providerName: row.provider_name,
+      modelName: row.model_name,
+      attemptKind: row.attempt_kind,
+      attemptNumber: row.attempt_number,
+      fallback: Boolean(row.fallback),
+      routeReceipt: JSON.parse(row.route_receipt_json),
+      requestId: row.request_id,
+      runId: row.run_id,
+      sessionId: row.session_id,
+      turnId: row.turn_id,
+      providerRequestId: row.provider_request_id,
+      tokens,
+      cost,
+      startedAt: row.started_at,
+      completedAt: row.completed_at,
+      durationMs: row.duration_ms,
+      status: row.status,
+      error: row.error,
+    };
+  }
+
   public async getActivityInsights(): Promise<ActivityInsights> {
     await this.initialize();
     const db = await this.getDb();
@@ -430,6 +780,165 @@ export class TelemetryLedgerService {
       .sort((a, b) => b.executions - a.executions);
 
     return sorted.slice(0, limit);
+  }
+
+  /**
+ * Get aggregation from canonical provider events — ADR-010.
+ * Used for budget checks and dashboards. Computed in SQL, no full loads.
+ */
+public async getCanonicalEventAggregation(query: CanonicalEventQuery = {}): Promise<CanonicalEventAggregation> {
+    await this.initialize();
+    const db = await this.getDb();
+    
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+    
+    if (query.since) {
+      conditions.push('started_at >= ?');
+      params.push(query.since);
+    }
+    if (query.until) {
+      conditions.push('started_at <= ?');
+      params.push(query.until);
+    }
+    if (query.providerName) {
+      conditions.push('provider_name = ?');
+      params.push(query.providerName);
+    }
+    if (query.modelName) {
+      conditions.push('model_name = ?');
+      params.push(query.modelName);
+    }
+    if (query.sessionId) {
+      conditions.push('session_id = ?');
+      params.push(query.sessionId);
+    }
+    if (query.runId) {
+      conditions.push('run_id = ?');
+      params.push(query.runId);
+    }
+    if (query.status) {
+      conditions.push('status = ?');
+      params.push(query.status);
+    }
+    if (query.attemptKind) {
+      conditions.push('attempt_kind = ?');
+      params.push(query.attemptKind);
+    }
+    
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    
+    // Total events
+    const totalRow = db.get<{ count: number }>(
+      `SELECT COUNT(*) AS count FROM zavorth_canonical_provider_events ${whereClause}`,
+      params
+    );
+    const totalEvents = totalRow?.count ?? 0;
+    
+    // Total tokens by class
+    const tokensRow = db.get<{
+      input: number;
+      output: number;
+      cacheRead: number;
+      cacheWrite: number;
+      reasoning: number;
+    }>(`
+      SELECT 
+        COALESCE(SUM(tokens_input_count), 0) AS input,
+        COALESCE(SUM(tokens_output_count), 0) AS output,
+        COALESCE(SUM(tokens_cache_read_count), 0) AS cacheRead,
+        COALESCE(SUM(tokens_cache_write_count), 0) AS cacheWrite,
+        COALESCE(SUM(tokens_reasoning_count), 0) AS reasoning
+      FROM zavorth_canonical_provider_events ${whereClause}
+    `, params);
+    
+    // Total cost
+    const costRow = db.get<{ totalCostMicroUsd: number }>(`
+      SELECT COALESCE(SUM(cost_total_micro_usd), 0) AS totalCostMicroUsd
+      FROM zavorth_canonical_provider_events ${whereClause}
+    `, params);
+    const totalCostMicroUsd = costRow?.totalCostMicroUsd ?? 0;
+    
+    // By provider
+    const providerRows = db.all<{ provider_name: string; events: number; tokens: number; costMicroUsd: number }>(`
+      SELECT 
+        provider_name,
+        COUNT(*) AS events,
+        COALESCE(SUM(tokens_input_count + tokens_output_count + COALESCE(tokens_cache_read_count, 0) + COALESCE(tokens_cache_write_count, 0) + COALESCE(tokens_reasoning_count, 0)), 0) AS tokens,
+        COALESCE(SUM(cost_total_micro_usd), 0) AS costMicroUsd
+      FROM zavorth_canonical_provider_events ${whereClause}
+      GROUP BY provider_name
+    `, params);
+    
+    const byProvider: Record<string, { events: number; tokens: number; costMicroUsd: number }> = {};
+    for (const row of providerRows) {
+      byProvider[row.provider_name] = {
+        events: Number(row.events),
+        tokens: Number(row.tokens),
+        costMicroUsd: Number(row.costMicroUsd),
+      };
+    }
+    
+    // By model
+    const modelRows = db.all<{ model_name: string; events: number; tokens: number; costMicroUsd: number }>(`
+      SELECT 
+        model_name,
+        COUNT(*) AS events,
+        COALESCE(SUM(tokens_input_count + tokens_output_count + COALESCE(tokens_cache_read_count, 0) + COALESCE(tokens_cache_write_count, 0) + COALESCE(tokens_reasoning_count, 0)), 0) AS tokens,
+        COALESCE(SUM(cost_total_micro_usd), 0) AS costMicroUsd
+      FROM zavorth_canonical_provider_events ${whereClause}
+      GROUP BY model_name
+    `, params);
+    
+    const byModel: Record<string, { events: number; tokens: number; costMicroUsd: number }> = {};
+    for (const row of modelRows) {
+      byModel[row.model_name ?? 'unknown'] = {
+        events: Number(row.events),
+        tokens: Number(row.tokens),
+        costMicroUsd: Number(row.costMicroUsd),
+      };
+    }
+    
+    // By pricing state
+    const pricingRows = db.all<{ pricing_state: string; events: number; costMicroUsd: number }>(`
+      SELECT 
+        pricing_state,
+        COUNT(*) AS events,
+        COALESCE(SUM(cost_total_micro_usd), 0) AS costMicroUsd
+      FROM zavorth_canonical_provider_events ${whereClause}
+      GROUP BY pricing_state
+    `, params);
+    
+    const byPricingState: Record<string, { events: number; costMicroUsd: number }> = {};
+    for (const row of pricingRows) {
+      byPricingState[row.pricing_state] = {
+        events: Number(row.events),
+        costMicroUsd: Number(row.costMicroUsd),
+      };
+    }
+    
+    // Ensure all pricing states are present
+    const allPricingStates: ('provider-reported' | 'estimated' | 'unpriced')[] = ['provider-reported', 'estimated', 'unpriced'];
+    for (const state of allPricingStates) {
+      if (!byPricingState[state]) {
+        byPricingState[state] = { events: 0, costMicroUsd: 0 };
+      }
+    }
+    
+    return {
+      totalEvents,
+      totalTokens: {
+        input: tokensRow?.input ?? 0,
+        output: tokensRow?.output ?? 0,
+        cacheRead: tokensRow?.cacheRead ?? 0,
+        cacheWrite: tokensRow?.cacheWrite ?? 0,
+        reasoning: tokensRow?.reasoning ?? 0,
+      },
+      totalCostMicroUsd,
+      byProvider,
+      byModel,
+      byPricingState: byPricingState as Record<'provider-reported' | 'estimated' | 'unpriced', { events: number; costMicroUsd: number }>,
+    };
   }
 
   public async getDashboardPayload(referenceDate: Date = new Date()): Promise<UsageActivityDashboardPayload> {

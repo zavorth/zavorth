@@ -503,6 +503,41 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
 
+  verify-full:
+    name: Full Architecture & Invariants Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: build
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Rebuild native modules
+        run: |
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+
+      - name: Run Full Invariants and Ratchets Gate
+        run: npm run verify:full
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+
   test-metrics:
     name: Test Metrics Summary
     runs-on: ubuntu-latest
@@ -545,7 +580,7 @@ jobs:
     name: Release Readiness
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [test-core, test-sharded, test-surfaces, test-platform, test-apps]
+    needs: [test-core, test-sharded, test-surfaces, test-platform, test-apps, verify-full]
 
     steps:
       - name: Checkout

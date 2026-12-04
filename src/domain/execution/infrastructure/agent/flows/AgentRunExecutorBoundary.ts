@@ -8,6 +8,7 @@ import {
   type UniversalAgentToolRuntime,
 } from './AgentRunEchoHandsExecutor.js';
 import type {
+  UniversalAgentExecutionAuthority,
   UniversalAgentExecutor,
   UniversalAgentExecutorResult,
   UniversalAgentRequest,
@@ -26,6 +27,8 @@ export type AgentRunExecutorBoundaryInput = {
   request: UniversalAgentRequest;
   executorOverride?: UniversalAgentExecutor | null;
   toolRuntimeOverride?: UniversalAgentToolRuntime | null;
+  signal?: AbortSignal | null;
+  authority?: UniversalAgentExecutionAuthority | null;
 };
 
 export class AgentRunExecutorBoundary {
@@ -46,19 +49,29 @@ export class AgentRunExecutorBoundary {
   public async execute(input: AgentRunExecutorBoundaryInput): Promise<UniversalAgentExecutorResult> {
     const executor = input.executorOverride ?? this.executor;
     if (executor) {
-      return this.withBoundaryReceipt(await executor({ request: input.request, run: input.run }), 'custom-executor');
+      return this.withBoundaryReceipt(await executor({
+        request: input.request,
+        run: input.run,
+        signal: input.signal,
+        authority: input.authority,
+      }), 'custom-executor');
     }
 
     const echoHandsResult = await this.echoHandsExecutor.executeIfRequested(
       input.run,
       input.request,
       input.toolRuntimeOverride ?? this.toolRuntime,
+      { signal: input.signal, authority: input.authority },
     );
     if (echoHandsResult) {
       return this.withBoundaryReceipt(echoHandsResult, 'tool-runtime');
     }
 
-    const llmRuntimeResult = await this.llmRuntimeExecutor.executeIfAvailable(input.run, input.request);
+    const llmRuntimeResult = await this.llmRuntimeExecutor.executeIfAvailable(
+      input.run,
+      input.request,
+      { signal: input.signal, authority: input.authority },
+    );
     if (llmRuntimeResult) {
       return this.withBoundaryReceipt(llmRuntimeResult, 'llm-runtime');
     }

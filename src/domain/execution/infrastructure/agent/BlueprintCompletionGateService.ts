@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { CapabilityAutopilotCanaryPromotionSnapshot } from '../../../ecosystem/application/CapabilityAutopilotCanaryMonitoringPromotionGateService.js';
 import type { CapabilityAutopilotReleaseDecisionSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseDecisionService.js';
 import type { CapabilityAutopilotReleaseExecutionSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseExecutionGateService.js';
@@ -5,7 +6,7 @@ import type { CapabilityAutopilotReleaseRolloutPlanSnapshot } from '../../../../
 import type { ReleaseCandidatePreCanaryGateSnapshot } from './ReleaseCandidatePreCanaryGateService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 
-export const BLUEPRINT_COMPLETION_GATE_CONTRACT_VERSION = '2026-05-04.blueprint-complete' as const;
+export const BLUEPRINT_COMPLETION_GATE_CONTRACT_VERSION = CONTRACTS.BLUEPRINT_COMPLETION_GATE;
 export const BLUEPRINT_COMPLETION_GATE_METADATA_KEY = 'blueprintCompletionGate' as const;
 
 export type BlueprintCompletionGateStatus =

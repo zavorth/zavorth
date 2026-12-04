@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_CAPABILITY_CERTIFICATION_PACK_CONTRACT_VERSION =
-  'zavorth-capability-certification-pack/1' as const;
+export const ZAVORTH_CAPABILITY_CERTIFICATION_PACK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_CERTIFICATION_PACK;
 
 export type ZavorthCapabilityCertificationStatus = 'passed' | 'attention' | 'blocked';
 

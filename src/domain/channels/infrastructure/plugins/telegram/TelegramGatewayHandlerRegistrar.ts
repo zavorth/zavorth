@@ -6,6 +6,7 @@ import { parseTelegramCommand } from './BotGatewayHelpers.js';
 import { TelegramChannelContractService } from './TelegramChannelContractService.js';
 import { DndService } from '../../../../../application/services/DndService.js';
 import { HostIdentityService } from '../../../../../application/services/HostIdentityService.js';
+import { isOwnerIdentity } from '../../../../governance/domain/actors/OwnerAuthority.js';
 
 interface TelegramPayloadWithMarkup {
   reply_markup?: InlineKeyboardMarkup | InlineKeyboard;
@@ -104,7 +105,7 @@ export class TelegramGatewayHandlerRegistrar {
 
   public registerMiddlewares(): void {
     this.dependencies.bot.use(async (ctx, next) => {
-      if (ctx.from?.id && config.allowedUserIds.includes(ctx.from.id.toString())) {
+      if (ctx.from?.id && isOwnerIdentity(ctx.from.id, config.allowedUserIds)) {
         DndService.markUserActive();
       }
       return next();

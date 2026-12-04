@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   SalesChannelPlatform,
   SalesPackConversationResult,
   SalesPackMode,
 } from './SalesPackContract.js';
 
-export const ZAVORTH_SALES_PACK_CHANNEL_IO_CONTRACT_VERSION = '2026-05-09.sales-pack-channel-io' as const;
+export const ZAVORTH_SALES_PACK_CHANNEL_IO_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SALES_PACK_CHANNEL_IO;
 
 export type SalesPackChannelIoProvider = 'local-outbox' | 'whatsapp-cloud-api' | 'generic-webhook';
 

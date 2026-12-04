@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthGatewaySnapshot } from '../../domain/gateway/application/ZavorthGatewayService.js';
 import type {
   ZavorthSessionPlaneSnapshot,
@@ -19,7 +20,7 @@ import type { ModeEscalationSnapshot } from '../core/ModeEscalationContract.js';
 import type { HybridMemoryRecallResult } from '../memory/HybridMemoryContract.js';
 import type { ZavorthAgentGatewaySnapshot } from '../../domain/execution/infrastructure/agent/index.js';
 
-export const GATEWAY_CONTRACT_VERSION = 'v1' as const;
+export const GATEWAY_CONTRACT_VERSION = CONTRACTS.GATEWAY;
 export const GATEWAY_WS_PROTOCOL_VERSION = 'zavorth-gateway-ws/1' as const;
 
 export const GATEWAY_SESSION_ROUTE_PATHS = {

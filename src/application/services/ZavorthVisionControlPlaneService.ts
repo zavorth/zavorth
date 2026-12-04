@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { wrapUntrustedContent } from '../../domain/security/UntrustedContent.js';
 import {
   ZAVORTH_VISION_CONTROL_PLANE_CONTRACT_VERSION,
   type ZavorthVisionArtifactRef,
@@ -40,7 +41,6 @@ type PromptInjectionRule = {
 };
 
 const DEFAULT_RETENTION_TTL_MS = 15 * 60 * 1000;
-const UNTRUSTED_TAG = 'untrusted_visual_evidence';
 
 const REDACTION_RULES: RedactionRule[] = [
   {
@@ -102,7 +102,7 @@ export class ZavorthVisionControlPlaneService {
     const rawEvidence = joinEvidence(input.observationText, input.ocrText);
     const redacted = redactText(rawEvidence || defaultEvidenceFor(action, targetKind));
     const promptInjectionDetected = detectsPromptInjection(rawEvidence);
-    const wrappedEvidence = wrapUntrusted(redacted.text);
+    const wrappedEvidence = wrapUntrustedContent('untrusted_visual_evidence', redacted.text);
     const sensitivity = inferSensitivity(redacted, promptInjectionDetected);
     const policyDecision = decidePolicy(redacted, promptInjectionDetected);
     const artifact = this.buildArtifactRef(input, targetKind, wrappedEvidence, retentionTtlMs);
@@ -328,7 +328,8 @@ export class ZavorthVisionControlPlaneService {
       observations.push({
         id: 'vision-observation-risk',
         kind: 'risk',
-        text: wrapUntrusted(
+        text: wrapUntrustedContent(
+          'untrusted_visual_evidence',
           `Risk text was quarantined. redactions=${options.redaction.count}; categories=${options.redaction.categories.join(', ') || 'none'}.`,
         ),
         untrustedContentWrapped: true,
@@ -488,10 +489,6 @@ function detectsPromptInjection(value: string): boolean {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
   return PROMPT_INJECTION_RULES.some((rule) => rule.terms.some((term) => normalized.includes(term)));
-}
-
-function wrapUntrusted(value: string): string {
-  return `<${UNTRUSTED_TAG}>${String(value || '').trim()}</${UNTRUSTED_TAG}>`;
 }
 
 function inferSensitivity(

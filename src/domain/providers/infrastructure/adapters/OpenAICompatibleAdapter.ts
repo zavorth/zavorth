@@ -26,14 +26,24 @@ export interface OpenAiUsage {
 }
 
 /**
- * Maps an OpenAI-style usage payload to TokenUsage. Missing fields become 0;
- * cacheRead is present only when the provider reported cached prompt tokens.
+ * Normalizes provider usage into the canonical token shape.
+ * Preserves all token classes: input, output, cacheRead, cacheWrite, reasoning.
+ * OpenAI includes cached tokens in prompt_tokens; cache_read is separate.
+ * reasoning_tokens is in completion_tokens_details.
  */
 export function parseOpenAiUsage(usage: OpenAiUsage | undefined): TokenUsage {
   const input = usage?.prompt_tokens ?? 0;
   const output = usage?.completion_tokens ?? 0;
   const cached = usage?.prompt_tokens_details?.cached_tokens;
-  return cached === undefined ? { input, output } : { input, output, cacheRead: cached };
+  const cacheWrite = usage?.prompt_tokens_details?.cached_tokens; // OpenAI doesn't separate cache_write
+  const reasoning = usage?.completion_tokens_details?.reasoning_tokens;
+  return {
+    input,
+    output,
+    ...(cached !== undefined && cached > 0 ? { cacheRead: cached } : {}),
+    ...(cacheWrite !== undefined && cacheWrite > 0 ? { cacheWrite } : {}),
+    ...(reasoning !== undefined && reasoning > 0 ? { reasoning } : {}),
+  };
 }
 
 interface OpenAIChatMessage {
@@ -74,6 +84,7 @@ interface OpenAIChoice {
 }
 
 interface OpenAIChatResponse {
+  id?: string;
   choices?: OpenAIChoice[];
   usage?: OpenAiUsage;
 }
@@ -179,6 +190,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
         ...(data.usage?.completion_tokens_details?.reasoning_tokens !== undefined
           ? { reasoningTokens: data.usage.completion_tokens_details.reasoning_tokens }
           : {}),
+        ...(data.id ? { providerRequestId: data.id } : {}),
         provider: 'openai-compatible',
         timestamp: new Date().toISOString()
       }

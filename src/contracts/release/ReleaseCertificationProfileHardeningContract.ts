@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ReleaseCertificationGateStatus,
   ReleaseCertificationProfile,
   ReleaseCertificationSnapshot,
 } from './ReleaseCertificationContract.js';
 
-export const ZAVORTH_RELEASE_CERTIFICATION_PROFILE_HARDENING_CONTRACT_VERSION = '2026-05-04.gate-14';
+export const ZAVORTH_RELEASE_CERTIFICATION_PROFILE_HARDENING_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RELEASE_CERTIFICATION_PROFILE_HARDENING;
 
 export const RELEASE_CERTIFICATION_HARDENED_PROFILES = [
   'private-absorption',

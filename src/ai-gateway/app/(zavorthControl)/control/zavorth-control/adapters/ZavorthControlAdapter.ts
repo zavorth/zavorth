@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../../../contracts/registry.js';
 import { buildNexusWorkbench } from './ZavorthControlOperatorWorkbenchAdapter';
 import { mapZavorthControlRunObservatory } from './ZavorthControlRunObservatory';
 import { redactSecretValue } from '../../../../../../domain/security/SecretRedactionService.js';
@@ -5,7 +6,7 @@ import type {
   ZavorthControlAgentTeamCompilerSnapshot,
 } from '../contracts/ZavorthControlContracts';
 
-export const ZAVORTH_CONTROL_RUNTIME_CONTRACT_VERSION = 'zavorthControl-runtime-contract/v1' as const;
+export const ZAVORTH_CONTROL_RUNTIME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CONTROL_RUNTIME;
 
 type AnyRecord = Record<string, unknown>;
 

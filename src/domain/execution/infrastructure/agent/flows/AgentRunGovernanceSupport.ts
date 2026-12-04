@@ -9,6 +9,7 @@ import { resolveExternalAgentGateway } from '../../executors/resolveExternalAgen
 import type {  UniversalAgentExecutorResult, UniversalAgentRequest, UniversalAgentRun, UniversalAgentRunResult, UniversalApprovalRequest } from '../UniversalAgentRuntimeTypes.js';
 import type { AgentRunExecutionOptions, AgentRunService } from '../AgentRunService.js';
 import { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
+import { revalidateAgentRunExecutionAuthority } from './AgentRunExecutionAuthority.js';
 
 export class AgentRunGovernanceSupport {
   public constructor(private readonly owner: AgentRunService) {}
@@ -119,6 +120,7 @@ export class AgentRunGovernanceSupport {
   }
 
   public async resumeApprovedRun(run: UniversalAgentRun, request: UniversalAgentRequest, options: AgentRunExecutionOptions = {}): Promise<UniversalAgentRunResult> {
+    await revalidateAgentRunExecutionAuthority(run, options);
     run.status = 'running';
     run.summary = 'Approval received. Execution resumed safely.';
     run.updatedAt = this.owner.now().toISOString();
@@ -136,6 +138,7 @@ export class AgentRunGovernanceSupport {
     this.owner.applyDefenseReview(run, 'resume', run.metadata, run.updatedAt);
 
     try {
+      await revalidateAgentRunExecutionAuthority(run, options);
       const swarmResult = await this.owner.executeApprovedSwarmProposalIfNeeded(run, request);
       if (swarmResult) {
         return swarmResult as UniversalAgentRunResult;
@@ -145,6 +148,7 @@ export class AgentRunGovernanceSupport {
     }
 
     try {
+      await revalidateAgentRunExecutionAuthority(run, options);
       const selfModificationActionResult = await this.owner.acknowledgeApprovedSelfModificationActionProposalIfNeeded(run, request);
       if (selfModificationActionResult) {
         return selfModificationActionResult as UniversalAgentRunResult;
@@ -154,6 +158,7 @@ export class AgentRunGovernanceSupport {
     }
 
     try {
+      await revalidateAgentRunExecutionAuthority(run, options);
       const watchModeVisualResult = await this.owner.acknowledgeApprovedWatchModeVisualProposalIfNeeded(run, request);
       if (watchModeVisualResult) {
         return watchModeVisualResult as UniversalAgentRunResult;
@@ -168,11 +173,12 @@ export class AgentRunGovernanceSupport {
       return toolRehearsalProposal as UniversalAgentRunResult;
     }
 
-    const agenticManagedAgentResult = await this.owner.executeApprovedAgenticManagedAgentIfNeeded(run, request);
+    const agenticManagedAgentResult = await this.owner.executeApprovedAgenticManagedAgentIfNeeded(run, request, options);
     if (agenticManagedAgentResult) {
       return agenticManagedAgentResult as UniversalAgentRunResult;
     }
 
+    await revalidateAgentRunExecutionAuthority(run, options);
     await this.owner.applyAutomaticSkillInvocationIfNeeded(run, request);
 
     let executorResult: UniversalAgentExecutorResult;
@@ -238,7 +244,12 @@ export class AgentRunGovernanceSupport {
     });
   }
 
-  public async executeApprovedAgenticManagedAgentIfNeeded(run: UniversalAgentRun, request: UniversalAgentRequest): Promise<UniversalAgentRunResult | null> {
+  public async executeApprovedAgenticManagedAgentIfNeeded(
+    run: UniversalAgentRun,
+    request: UniversalAgentRequest,
+    options: AgentRunExecutionOptions = {},
+  ): Promise<UniversalAgentRunResult | null> {
+    await revalidateAgentRunExecutionAuthority(run, options);
     const agenticRoute = recordOrNull(run.metadata.agenticRoute);
     if (normalizeText(agenticRoute?.selectedRoute) !== 'remote-agent-preview') {
       return null;
@@ -258,8 +269,9 @@ export class AgentRunGovernanceSupport {
       gateway: agentGateway,
       executorName: 'gemini_managed_agent',
     });
+    const idempotencyKey = `${run.id}:${approval.id}:gemini-managed-agent`;
     const execution = await executor.execute({
-      execution_id: this.owner.idFactory('execution'),
+      execution_id: idempotencyKey,
       task_id: run.id,
       executor: 'gemini_managed_agent',
       workspace: normalizeText(request.workspace || run.workspace, 'workspace-not-declared'),
@@ -278,6 +290,7 @@ export class AgentRunGovernanceSupport {
         store: false,
         source_run_id: run.id,
         trace_id: run.traceId,
+        idempotency_key: idempotencyKey,
       },
     });
     const now = this.owner.now().toISOString();
@@ -307,6 +320,7 @@ export class AgentRunGovernanceSupport {
           source: 'AgentRunService',
           providerRoute: normalizeText(agenticRoute?.providerRoute, 'gemini-managed-agent'),
           executionId: execution.execution_id,
+          idempotencyKey,
           success,
           errorCode: execution.error_code,
           metadata: execution.metadata,

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { ChannelGatewayFactory } from '../../infrastructure/gateway/ChannelGatewayFactory.js';
 import type {
   ChannelGatewayCompletenessReport,
@@ -10,7 +11,7 @@ import { GatewayEventBus } from '../../../../infrastructure/gateway/src/gateways
 import { ChannelPolicyManager } from '../policies/ChannelPolicyManager.js';
 import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
 
-export const CHANNEL_COMPLETENESS_CONTRACT_VERSION = 'channel-completeness/1' as const;
+export const CHANNEL_COMPLETENESS_CONTRACT_VERSION = CONTRACTS.CHANNEL_COMPLETENESS;
 
 export type ChannelCompletenessMember = {
   id: string;

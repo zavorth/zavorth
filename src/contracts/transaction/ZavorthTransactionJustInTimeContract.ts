@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthTransactionActionKind,
   ZavorthTransactionRiskLevel,
@@ -6,7 +7,7 @@ import type { ZavorthTransactionPreview } from './ZavorthTransactionPreviewContr
 import type { ZavorthTransactionIntentCondition, ZavorthTransactionIntentKind, ZavorthTransactionIntentTargetKind } from './ZavorthTransactionIntentContract.js';
 import type { PaymentConnectorMode } from './ZavorthPaymentConnectorContract.js';
 
-export const ZAVORTH_TRANSACTION_JUST_IN_TIME_CONTRACT_VERSION = 'zavorth-transaction-just-in-time/gate-1' as const;
+export const ZAVORTH_TRANSACTION_JUST_IN_TIME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_JUST_IN_TIME;
 
 /**
  * Just-in-time progressive escalation contract.

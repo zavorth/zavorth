@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityNaturalOperatorResult } from './CapabilityNaturalOperatorContract.js';
 
-export const CAPABILITY_HUB_COMPLETION_CONTRACT_VERSION = 'zavorth-capability-hub-completion/v1';
+export const CAPABILITY_HUB_COMPLETION_CONTRACT_VERSION = CONTRACTS.CAPABILITY_HUB_COMPLETION;
 
 export type CapabilityHubCompletionStatus = 'passed' | 'failed';
 

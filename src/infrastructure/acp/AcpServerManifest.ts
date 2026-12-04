@@ -1,4 +1,5 @@
-export const ZAVORTH_ACP_SERVER_CONTRACT_VERSION = '2026-06-25.acp-server/1' as const;
+import { CONTRACTS } from '../../contracts/registry.js';
+export const ZAVORTH_ACP_SERVER_CONTRACT_VERSION = CONTRACTS.ZAVORTH_ACP_SERVER;
 
 export type AcpServerCapability =
   | 'chat'

@@ -6,11 +6,11 @@
  * consume these classes — never raw provider error strings — so behavior is
  * identical across providers.
  */
+import { CONTRACTS } from '../../registry.js';
 import type { ProviderProtocol } from './ProviderProtocol.js';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
 
-export const RUNTIME_FAILURE_TAXONOMY_CONTRACT_VERSION =
-  'runtime-failure-taxonomy/v1' as const;
+export const RUNTIME_FAILURE_TAXONOMY_CONTRACT_VERSION = CONTRACTS.RUNTIME_FAILURE_TAXONOMY;
 
 export type RuntimeFailureClass =
   /** Authentication rejected (401, invalid api key). Never retried, never silently switched away from. */

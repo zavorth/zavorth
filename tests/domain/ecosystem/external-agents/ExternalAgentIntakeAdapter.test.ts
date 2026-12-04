@@ -9,7 +9,7 @@ import type {
   AcpIntrospectionReport,
   CliManifestReport,
   McpIntrospectionReport,
-} from '../../../../contracts/capability/external/ExternalAgentIntrospectionContract.js';
+} from '../../../../src/contracts/capability/external/ExternalAgentIntrospectionContract.js';
 
 describe('ExternalAgentIntakeAdapter (Hexagonal Bridge to CapabilityIntakePort)', () => {
   let root: string;

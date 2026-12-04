@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { LiveReadinessStatus } from './LiveReadinessContract.js';
 
-export const ZAVORTH_LIVE_READINESS_CERTIFICATION_CONTRACT_VERSION = '2026-05-05.live-gate-13' as const;
+export const ZAVORTH_LIVE_READINESS_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_LIVE_READINESS_CERTIFICATION;
 
 export type LiveReadinessCertificationProfile =
   | 'staging-live'

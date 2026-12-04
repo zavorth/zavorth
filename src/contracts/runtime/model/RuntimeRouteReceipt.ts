@@ -5,11 +5,11 @@
  * form safe for persistence, logs and diagnostics. Receipts must never
  * contain secrets, prompt content or tool results.
  */
+import { CONTRACTS } from '../../registry.js';
 import type { ProviderProtocol } from './ProviderProtocol.js';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
 
-export const RUNTIME_ROUTE_RECEIPT_CONTRACT_VERSION =
-  'runtime-route-receipt/v1' as const;
+export const RUNTIME_ROUTE_RECEIPT_CONTRACT_VERSION = CONTRACTS.RUNTIME_ROUTE_RECEIPT;
 
 export type RouteAttemptStatus =
   | 'skipped_unavailable'

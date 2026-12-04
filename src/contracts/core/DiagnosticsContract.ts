@@ -1,4 +1,5 @@
-export const DIAGNOSTICS_CONTRACT_VERSION = 'diagnostics-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const DIAGNOSTICS_CONTRACT_VERSION = CONTRACTS.DIAGNOSTICS;
 export const DIAGNOSTICS_TRACE_CAPABILITY_ID = 'diagnostics.trace' as const;
 
 export type DiagnosticsSignalKind = 'trace' | 'metric' | 'log' | 'health';

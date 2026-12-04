@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { normalizeChannelId } from '../../../channels/domain/normalizeChannelId.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { queryUniversalAgentRuns } from './flows/RunObservatory.js';
@@ -8,7 +9,7 @@ import type {
 } from './UniversalAgentRuntimeTypes.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
-export const CROSS_CHANNEL_CONTINUITY_CONTRACT_VERSION = '2026-05-03.cross-channel' as const;
+export const CROSS_CHANNEL_CONTINUITY_CONTRACT_VERSION = CONTRACTS.CROSS_CHANNEL_CONTINUITY;
 
 export type CrossChannelContinuityStatus =
   | 'single-channel'

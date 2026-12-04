@@ -711,6 +711,26 @@ export class Database {
     `);
     this.run(`CREATE INDEX IF NOT EXISTS idx_trust_ledger_receipts_entity ON trust_ledger_receipts(entity_id)`);
 
+    this.run(`
+      CREATE TABLE IF NOT EXISTS eval_history_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        generated_at TEXT NOT NULL,
+        captured_at TEXT NOT NULL,
+        posture TEXT NOT NULL CHECK(posture IN ('healthy', 'attention', 'critical', 'unknown')),
+        scorecards INTEGER NOT NULL DEFAULT 0,
+        datasets INTEGER NOT NULL DEFAULT 0,
+        regressions INTEGER NOT NULL DEFAULT 0,
+        telemetry_signals INTEGER NOT NULL DEFAULT 0,
+        trace_count INTEGER NOT NULL DEFAULT 0,
+        failure_events INTEGER NOT NULL DEFAULT 0,
+        headline TEXT,
+        window_hours INTEGER NOT NULL DEFAULT 0,
+        manifest_hash TEXT NOT NULL
+      )
+    `);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_eval_history_entries_generated_at ON eval_history_entries(generated_at DESC)`);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_eval_history_entries_captured_at ON eval_history_entries(captured_at DESC)`);
+
       if (!isInsideTransaction) {
         this.db.exec('COMMIT;');
       }

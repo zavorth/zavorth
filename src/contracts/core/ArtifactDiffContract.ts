@@ -1,4 +1,5 @@
-export const ARTIFACT_DIFF_CONTRACT_VERSION = 'artifact-diff-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ARTIFACT_DIFF_CONTRACT_VERSION = CONTRACTS.ARTIFACT_DIFF;
 export const ARTIFACT_DIFF_CAPABILITY_ID = 'artifact.diff' as const;
 
 export type ArtifactDiffSourceKind = 'workspace-path' | 'artifact-ref' | 'inline-text';

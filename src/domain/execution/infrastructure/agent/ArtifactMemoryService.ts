@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {
   queryUniversalAgentRuns,
@@ -8,7 +9,7 @@ import type {
   UniversalArtifactSummary,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const ARTIFACT_MEMORY_CONTRACT_VERSION = '2026-05-03.artifact-memory' as const;
+export const ARTIFACT_MEMORY_CONTRACT_VERSION = CONTRACTS.ARTIFACT_MEMORY;
 
 export type ArtifactMemoryStatus = 'ready' | 'needs-index' | 'empty' | 'blocked';
 

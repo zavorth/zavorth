@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { FeedbackTelemetryContractSnapshot } from '../../../../contracts/ui/FeedbackTelemetryContract.js';
 import type { PublicSiteDocsDemoSyncSnapshot } from './PublicSiteDocsDemoSyncService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
-export const FEEDBACK_TELEMETRY_PRODUCT_LOOP_CONTRACT_VERSION = '2026-05-04.feedback-telemetry' as const;
+export const FEEDBACK_TELEMETRY_PRODUCT_LOOP_CONTRACT_VERSION = CONTRACTS.FEEDBACK_TELEMETRY_PRODUCT_LOOP;
 export const FEEDBACK_TELEMETRY_PRODUCT_LOOP_METADATA_KEY = 'feedbackTelemetryProductLoop' as const;
 
 export type FeedbackTelemetryProductLoopStatus =

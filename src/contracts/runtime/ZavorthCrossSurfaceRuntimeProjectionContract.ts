@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthToolOrchestrationVerificationInput,
   ZavorthToolOrchestrationVerificationSnapshot,
@@ -6,8 +7,7 @@ import type {
 } from './ZavorthToolOrchestrationVerificationContract.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_CROSS_SURFACE_RUNTIME_PROJECTION_CONTRACT_VERSION =
-  '2026-05-11.cross-surface-runtime-projection-checkpoint-5' as const;
+export const ZAVORTH_CROSS_SURFACE_RUNTIME_PROJECTION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CROSS_SURFACE_RUNTIME_PROJECTION;
 
 export type ZavorthCrossSurfaceProjectionSurface =
   | 'cli'

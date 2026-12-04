@@ -37,8 +37,14 @@ import type {
   LlmRuntimeResult,
   LlmRunOptions,
   ToolDefinition,
+  CanonicalProviderEvent,
+  ProviderAttemptKind,
+  CanonicalEventCapturePort,
 } from './LlmRuntimeContracts.js';
 import type { FabricResilienceRuntime } from '../../fabric/FabricResilienceRuntime.js';
+import { randomUUID } from 'crypto';
+import { CONTRACTS } from '../../../../../contracts/registry.js';
+import type { LlmResponse } from '../../../domain/ports/ILanguageModelProvider.js';
 import {
   getLlmPreferredProviderName,
   isLlmClaudeAgentSdkProvider,
@@ -101,6 +107,181 @@ function proposeFabricFailover(
     excludeKey: fabric.breaker.key(input.providerName, input.fabricAdapterId),
     ...(input.retryAfterMs !== undefined ? { retryAfterMs: input.retryAfterMs } : {}),
   });
+}
+
+/**
+ * Build a minimal CanonicalRouteReceipt from the execution loop's receipt.
+ */
+function buildCanonicalRouteReceipt(receipt: ReturnType<typeof buildLlmRuntimeRouteReceipt>): CanonicalProviderEvent['routeReceipt'] {
+  return {
+    requestedProviderName: receipt.requestedProviderName,
+    primaryProviderName: receipt.primaryProviderName,
+    providerName: receipt.providerName,
+    modelName: receipt.modelName,
+    fallbackAllowed: receipt.fallbackAllowed,
+    fallbackUsed: receipt.fallbackUsed,
+    providerChain: receipt.providerChain,
+    attempts: receipt.attempts.map((a) => ({
+      providerName: a.providerName,
+      modelName: a.modelName,
+      status: a.status,
+      fallback: a.fallback,
+      durationMs: a.durationMs,
+      error: a.error,
+    })),
+  };
+}
+
+/**
+ * Determine the attempt kind for a provider attempt.
+ * - live: first attempt on primary provider
+ * - fallback: attempt on a fallback provider/model
+ * - retry: retry of the same provider/model after a failure
+ * - repair: JSON/schema repair request
+ * - multimodal-rollback: retry with reduced modality
+ * - key-rotation: retry after API key rotation
+ * - sdk-internal: SDK-internal retry not visible to caller
+ */
+function determineAttemptKind(
+  modelIndex: number,
+  providerIndex: number,
+  attempts: LlmRuntimeProviderAttempt[],
+  isClaudeAgentSdk: boolean,
+  responseMetadata?: Record<string, unknown>,
+): ProviderAttemptKind {
+  // Check for SDK-internal retry from response metadata
+  if (responseMetadata?.sdkInternalRetry === true) {
+    return 'sdk-internal';
+  }
+  // Check for repair from response metadata
+  if (responseMetadata?.repair === true) {
+    return 'repair';
+  }
+  // Check for multimodal rollback from response metadata
+  if (responseMetadata?.multimodalRollback === true) {
+    return 'multimodal-rollback';
+  }
+  // Check for key rotation from response metadata
+  if (responseMetadata?.keyRotation === true) {
+    return 'key-rotation';
+  }
+  
+  // If this is a fallback provider (not primary) or using secondary model
+  const isFallbackProvider = providerIndex > 0;
+  const isSecondaryModel = attempts.some(a => a.fallback && a.providerName === attempts[providerIndex]?.providerName);
+  
+  if (isFallbackProvider || isSecondaryModel) {
+    return 'fallback';
+  }
+  
+  // If this is a retry (same provider, previous attempt failed)
+  const previousAttempts = attempts.filter(a => a.providerName === attempts[providerIndex]?.providerName);
+  if (previousAttempts.length > 0 && previousAttempts.some(a => a.status === 'failed')) {
+    return 'retry';
+  }
+  
+  // First attempt on primary provider
+  return 'live';
+}
+
+/**
+ * Capture a canonical provider event before the provider call (in-flight).
+ * Returns the event ID if capture is enabled, undefined otherwise.
+ */
+async function captureCanonicalEventInFlight(
+  capture: CanonicalEventCapturePort | undefined,
+  eventData: Omit<CanonicalProviderEvent, 'sourceEventId' | 'completedAt' | 'durationMs' | 'status'> & { status: 'in-flight' },
+): Promise<string | undefined> {
+  if (!capture) return undefined;
+  return capture.captureEvent(eventData);
+}
+
+/**
+ * Complete a canonical provider event after the provider responds.
+ */
+async function completeCanonicalEvent(
+  capture: CanonicalEventCapturePort | undefined,
+  sourceEventId: string,
+  update: {
+    status: 'succeeded' | 'failed';
+    providerRequestId?: string;
+    tokens?: CanonicalProviderEvent['tokens'];
+    cost?: CanonicalProviderEvent['cost'];
+    completedAt: string;
+    durationMs: number;
+    error?: string;
+  },
+): Promise<void> {
+  if (!capture || !sourceEventId) return;
+  await capture.completeEvent(sourceEventId, update);
+}
+
+/**
+ * Extract canonical tokens and cost from provider response.
+ */
+function extractCanonicalDataFromResponse(
+  response: LlmResponse,
+  providerName: string,
+): { tokens: CanonicalProviderEvent['tokens']; cost: CanonicalProviderEvent['cost'] | undefined; providerRequestId?: string } {
+  // Get tokens from response
+  const tokens = response.tokens || { input: 0, output: 0 };
+  
+  // Determine origin
+  let origin: 'provider-reported' | 'estimated' | 'unpriced' = 'unpriced';
+  if (response.metadata?.providerUsage) {
+    origin = 'provider-reported';
+  } else if (tokens.input > 0 || tokens.output > 0) {
+    origin = 'estimated';
+  }
+  
+  // Build canonical tokens
+  const canonicalTokens: CanonicalProviderEvent['tokens'] = {
+    input: { count: tokens.input || 0, origin },
+    output: { count: tokens.output || 0, origin },
+  };
+  
+  if (tokens.cacheRead !== undefined && tokens.cacheRead > 0) {
+    canonicalTokens.cacheRead = { count: tokens.cacheRead, origin };
+  }
+  if (tokens.cacheWrite !== undefined && tokens.cacheWrite > 0) {
+    canonicalTokens.cacheWrite = { count: tokens.cacheWrite, origin };
+  }
+  if (tokens.reasoning !== undefined && tokens.reasoning > 0) {
+    canonicalTokens.reasoning = { count: tokens.reasoning, origin };
+  }
+  
+  // Extract cost if available (provider-reported)
+  let cost: CanonicalProviderEvent['cost'] | undefined;
+  let providerRequestId: string | undefined;
+  
+  if (typeof response.metadata?.totalCostUsd === 'number') {
+    const totalMicroUsd = Math.round(response.metadata.totalCostUsd * 1_000_000);
+    cost = {
+      inputCost: 0, // We don't have breakdown, just total
+      outputCost: 0,
+      totalMicroUsd,
+      pricingState: 'provider-reported',
+      pricingSnapshot: {
+        version: 'provider-reported',
+        inputPerMillion: 0,
+        outputPerMillion: 0,
+        source: 'provider-reported',
+      },
+    };
+  }
+  
+  // Extract provider request ID
+  const anthropicMeta = response.metadata?.anthropic as { id?: unknown } | undefined;
+  const openaiMeta = response.metadata?.openai as { id?: unknown } | undefined;
+  if (response.metadata?.providerRequestId) {
+    providerRequestId = String(response.metadata.providerRequestId);
+  } else if (anthropicMeta?.id) {
+    providerRequestId = String(anthropicMeta.id);
+  } else if (openaiMeta?.id) {
+    providerRequestId = String(openaiMeta.id);
+  }
+  
+  return { tokens: canonicalTokens, cost, providerRequestId };
 }
 
 export async function executeLlmRuntimeDetailed(
@@ -248,6 +429,7 @@ export async function executeLlmRuntimeDetailed(
       const usingSecondary = Boolean(
         secondaryModelId && modelName && modelName === secondaryModelId,
       );
+      let canonicalEventId: string | undefined;
       try {
         // Prompt-cache optimization happens on the prompt build path BEFORE
         // the adapter call (H7): strategy choice is data-driven from the
@@ -261,6 +443,65 @@ export async function executeLlmRuntimeDetailed(
           modelName,
           redactLlmErrorMessage,
         );
+        
+        // Build route receipt for canonical event
+        const routeReceipt = buildLlmRuntimeRouteReceipt({
+          messages: promptCachePlan.messages,
+          tools: promptCachePlan.tools,
+          requestedProviderName,
+          primaryProviderName,
+          providerName,
+          modelName,
+          fallbackAllowed,
+          providerChain,
+          attempts,
+        });
+        const canonicalRouteReceipt = buildCanonicalRouteReceipt(routeReceipt);
+        
+        // Determine attempt kind
+        const attemptKind = determineAttemptKind(
+          modelIndex,
+          providerChain.indexOf(providerName),
+          attempts,
+          isLlmClaudeAgentSdkProvider(providerName),
+        );
+        
+        // Capture in-flight canonical event BEFORE provider call
+        canonicalEventId = await captureCanonicalEventInFlight(ctx.canonicalEventCapture, {
+          contractVersion: CONTRACTS.CANONICAL_PROVIDER_EVENT,
+          source: 'LlmRuntimeService',
+          providerName,
+          modelName,
+          attemptKind,
+          attemptNumber: attempts.length + 1,
+          fallback: providerName !== primaryProviderName || usingSecondary,
+          routeReceipt: canonicalRouteReceipt,
+          requestId: options?.telemetry?.traceId ?? randomUUID(),
+          runId: options?.telemetry?.runId ?? undefined,
+          sessionId: options?.telemetry?.sessionId ?? undefined,
+          tokens: {
+            input: { count: 0, origin: 'unpriced' },
+            output: { count: 0, origin: 'unpriced' },
+          },
+          cost: {
+            inputCost: 0,
+            outputCost: 0,
+            totalMicroUsd: 0,
+            pricingState: 'unpriced',
+            pricingSnapshot: {
+              version: 'pending',
+              inputPerMillion: 0,
+              outputPerMillion: 0,
+              source: 'catalog',
+            },
+          },
+          startedAt: new Date(modelAttemptStartedAt).toISOString(),
+          status: 'in-flight',
+        });
+        
+        let response: LlmResponse;
+        let resultMetadata: Record<string, unknown> | undefined;
+        
         if (isLlmClaudeAgentSdkProvider(providerName)) {
           const adapter = createClaudeAgentSdkRuntimeFromEnv();
           const result = await adapter.chatDetailed(promptCachePlan.messages, promptCachePlan.tools, {
@@ -271,6 +512,8 @@ export async function executeLlmRuntimeDetailed(
             ...(options?.toolPolicy ? { toolPolicy: options.toolPolicy } : {}),
             ...(options?.stream ? { stream: options.stream } : {}),
           });
+          response = result.response;
+          resultMetadata = result.metadata;
           void circuit.recordSuccess(providerName);
           fabric.breaker.recordSuccess(providerName, fabricAdapterId);
           recordLlmRuntimeAttempt(attempts, {
@@ -305,18 +548,31 @@ export async function executeLlmRuntimeDetailed(
                 fabricCircuits: fabric.breaker.snapshots(),
               },
             ),
-            route: buildLlmRuntimeRouteReceipt({
-              messages: promptCachePlan.messages,
-              tools: promptCachePlan.tools,
-              requestedProviderName,
-              primaryProviderName,
-              providerName,
-              modelName,
-              fallbackAllowed,
-              providerChain,
-              attempts,
-            }),
+            route: routeReceipt,
           };
+          
+          // Complete canonical event on success
+          if (canonicalEventId) {
+            const { tokens, cost, providerRequestId } = extractCanonicalDataFromResponse(response, providerName);
+            // Merge result metadata for attempt kind detection
+            const mergedMetadata = { ...response.metadata, ...resultMetadata };
+            const finalAttemptKind = determineAttemptKind(
+              modelIndex,
+              providerChain.indexOf(providerName),
+              attempts,
+              true,
+              mergedMetadata,
+            );
+            await completeCanonicalEvent(ctx.canonicalEventCapture, canonicalEventId, {
+              status: 'succeeded',
+              providerRequestId,
+              tokens,
+              cost,
+              completedAt: new Date().toISOString(),
+              durationMs: Date.now() - modelAttemptStartedAt,
+            });
+          }
+          
           await runPluginOsHook({
             event: 'llm.after_request',
             workspace: options?.workspace ?? null,
@@ -344,7 +600,7 @@ export async function executeLlmRuntimeDetailed(
           },
           options,
         });
-        let response = rawResponse;
+        response = rawResponse;
         if (
           (!rawResponse.toolCalls || rawResponse.toolCalls.length === 0) &&
           typeof rawResponse.content === 'string' &&
@@ -387,6 +643,26 @@ export async function executeLlmRuntimeDetailed(
             };
           }
         }
+
+        if (canonicalEventId) {
+          const { tokens, cost, providerRequestId } = extractCanonicalDataFromResponse(response, providerName);
+          const finalAttemptKind = determineAttemptKind(
+            modelIndex,
+            providerChain.indexOf(providerName),
+            attempts,
+            false,
+            response.metadata,
+          );
+          void finalAttemptKind;
+          await completeCanonicalEvent(ctx.canonicalEventCapture, canonicalEventId, {
+            status: 'succeeded',
+            providerRequestId,
+            tokens,
+            cost,
+            completedAt: new Date().toISOString(),
+            durationMs: Date.now() - modelAttemptStartedAt,
+          });
+        }
         void circuit.recordSuccess(providerName);
         fabric.breaker.recordSuccess(providerName, fabricAdapterId);
         recordLlmRuntimeAttempt(attempts, {
@@ -423,17 +699,7 @@ export async function executeLlmRuntimeDetailed(
               fabricCircuits: fabric.breaker.snapshots(),
             },
           ),
-          route: buildLlmRuntimeRouteReceipt({
-            messages: promptCachePlan.messages,
-            tools: promptCachePlan.tools,
-            requestedProviderName,
-            primaryProviderName,
-            providerName,
-            modelName,
-            fallbackAllowed,
-            providerChain,
-            attempts,
-          }),
+          route: routeReceipt,
         };
         await runPluginOsHook({
           event: 'llm.after_request',
@@ -448,6 +714,18 @@ export async function executeLlmRuntimeDetailed(
         return providerResult;
       } catch (error: unknown) {
         lastError = error;
+        
+        // Complete canonical event on failure
+        if (canonicalEventId) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          await completeCanonicalEvent(ctx.canonicalEventCapture, canonicalEventId, {
+            status: 'failed',
+            completedAt: new Date().toISOString(),
+            durationMs: Date.now() - modelAttemptStartedAt,
+            error: errorMessage,
+          });
+        }
+        
         if (isAbortError(error, options?.signal)) {
           recordLlmRuntimeAttempt(attempts, {
             providerName,

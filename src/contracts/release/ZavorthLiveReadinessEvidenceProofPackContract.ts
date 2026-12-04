@@ -1,10 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type { ChannelMeshSnapshot } from '../channel/ChannelMeshContract.js';
 import type { ProviderChannelSmokeProofSnapshot } from '../provider/ProviderChannelSmokeProofContract.js';
 import type { ZavorthTerminalBackendSnapshot } from '../runtime/ZavorthTerminalBackendsContract.js';
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../provider/ZavorthProviderReadinessMatrixContract.js';
 
-export const ZAVORTH_LIVE_READINESS_EVIDENCE_PROOF_PACK_CONTRACT_VERSION =
-  '2026-05-14.gate-9-live-readiness-evidence-proof-pack' as const;
+export const ZAVORTH_LIVE_READINESS_EVIDENCE_PROOF_PACK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_LIVE_READINESS_EVIDENCE_PROOF_PACK;
 
 export type ZavorthLiveReadinessEvidenceStatus = 'passed' | 'attention' | 'blocked';
 

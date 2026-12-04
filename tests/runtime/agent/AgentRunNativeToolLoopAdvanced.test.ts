@@ -45,6 +45,13 @@ describe('AgentRunNativeToolLoopService advanced harness', () => {
         sourceSurface: 'agent-native-tool-loop',
         toolCallId: 'call-1',
       }),
+    }), expect.objectContaining({
+      idempotencyKey: 'run-native-tool-loop-advanced:call-1',
+      attempt: 2,
+    }));
+    expect(executeTool.mock.calls[0][2]).toEqual(expect.objectContaining({
+      idempotencyKey: 'run-native-tool-loop-advanced:call-1',
+      attempt: 1,
     }));
     expect(result.stats).toEqual(expect.objectContaining({
       requested: 1,
@@ -53,6 +60,45 @@ describe('AgentRunNativeToolLoopService advanced harness', () => {
       retriedToolCalls: 1,
       successfulRetries: 1,
     }));
+  });
+
+  it('does not retry a tool effect after durable authority is lost', async () => {
+    const llmRuntime = {
+      chatDetailed: jest.fn(async () => runtimeResult('Must not be reached.', [], 'stop')),
+    };
+    const executeTool = jest.fn().mockRejectedValue(new Error('timeout while reading file'));
+    const authority = {
+      revalidate: jest.fn()
+        .mockReturnValueOnce(true)
+        .mockReturnValueOnce(false),
+    };
+    const service = buildService({
+      llmRuntime,
+      toolRuntime: {
+        getToolDefinitions: () => [tool('read_file')],
+        hasTool: (name: string) => name === 'read_file',
+        isAvailable: () => true,
+        executeTool,
+      },
+    });
+
+    await expect(service.run({
+      messages: [{ role: 'user', content: 'read the file' }],
+      initialResult: runtimeResult('', [{
+        id: 'call-authority-loss',
+        name: 'read_file',
+        arguments: { filePath: 'result.txt' },
+      }], 'tool_calls'),
+      tools: [tool('read_file')],
+      options: {},
+      run: run(),
+      request: request('read the file'),
+      authority,
+    })).rejects.toMatchObject({ name: 'AbortError' });
+
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(authority.revalidate).toHaveBeenCalledTimes(2);
+    expect(llmRuntime.chatDetailed).not.toHaveBeenCalled();
   });
 
   it('uses the compact tool catalog to materialize a hidden safe tool for the next round', async () => {
@@ -108,7 +154,7 @@ describe('AgentRunNativeToolLoopService advanced harness', () => {
       request: activeRequest,
     });
 
-    expect(executeTool).toHaveBeenCalledWith('memory.read', expect.objectContaining({ query: 'long-term memory' }));
+    expect(executeTool).toHaveBeenCalledWith('memory.read', expect.objectContaining({ query: 'long-term memory' }), expect.objectContaining({ idempotencyKey: expect.any(String), attempt: 1 }));
     expect(result.stats).toEqual(expect.objectContaining({
       catalogSearches: 1,
       catalogMaterializedTools: 1,
@@ -173,7 +219,7 @@ describe('AgentRunNativeToolLoopService advanced harness', () => {
     });
 
     // The activated tool became callable in the very next native round.
-    expect(executeTool).toHaveBeenCalledWith('memory.read', expect.objectContaining({ query: 'long-term memory' }));
+    expect(executeTool).toHaveBeenCalledWith('memory.read', expect.objectContaining({ query: 'long-term memory' }), expect.objectContaining({ idempotencyKey: expect.any(String), attempt: 1 }));
     expect(result.stats).toEqual(expect.objectContaining({
       catalogSearches: 1,
       catalogMaterializedTools: 1,

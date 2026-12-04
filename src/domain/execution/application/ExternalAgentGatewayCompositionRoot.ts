@@ -15,6 +15,8 @@ import {
   ZavorthExternalAgentGatewayService,
   type ZavorthExternalAgentGatewayRuntime,
 } from './ZavorthExternalAgentGatewayService.js';
+import { createDefaultAgentWorkflowQueueStore } from '../infrastructure/agent/AgentRuntimeStoreFactory.js';
+import { ExternalAgentInvocationQueueAdapter } from '../../../shared/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
 
 let sharedGateway: ZavorthExternalAgentGatewayService | null = null;
 
@@ -22,7 +24,13 @@ export function getSharedExternalAgentGateway(
   runtime: ZavorthExternalAgentGatewayRuntime = {},
 ): ZavorthExternalAgentGatewayService {
   if (!sharedGateway) {
-    sharedGateway = new ZavorthExternalAgentGatewayService(runtime);
+    const queueAdapter = runtime.queueAdapter || (runtime.cliAsyncService
+      ? undefined
+      : new ExternalAgentInvocationQueueAdapter(createDefaultAgentWorkflowQueueStore()));
+    sharedGateway = new ZavorthExternalAgentGatewayService({
+      ...runtime,
+      queueAdapter,
+    });
   }
   return sharedGateway;
 }

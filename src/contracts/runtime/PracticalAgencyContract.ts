@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   IntelligenceCapabilityManifest,
   IntelligenceFabricSnapshot,
@@ -6,7 +7,7 @@ import type {
 } from '../native/IntelligenceFabricContract.js';
 import type { ProjectConstitutionImportedSourceSummary } from '../core/ProjectConstitutionImportContract.js';
 
-export const PRACTICAL_AGENCY_CONTRACT_VERSION = 'zavorth-practical-agency/v1' as const;
+export const PRACTICAL_AGENCY_CONTRACT_VERSION = CONTRACTS.PRACTICAL_AGENCY;
 
 export type PracticalAgencyPhaseStatus = 'passed' | 'warning' | 'blocked';
 

@@ -1,10 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthCapabilityProviderRegistryStatus,
 } from '../capability/ZavorthCapabilityProviderRegistryContract.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_CHANNEL_MESSAGING_BRIDGE_CONTRACT_VERSION =
-  'zavorth-channel-messaging-bridge/5' as const;
+export const ZAVORTH_CHANNEL_MESSAGING_BRIDGE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CHANNEL_MESSAGING_BRIDGE;
 
 export type ZavorthChannelMessagingBridgeStatus =
   | 'channel-messaging-bridge-ready'

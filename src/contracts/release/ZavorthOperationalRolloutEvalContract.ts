@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthCrossSurfaceProjectionSurface,
   ZavorthCrossSurfaceRuntimeProjectionInput,
@@ -5,8 +6,7 @@ import type {
 } from '../runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type { ZavorthToolOrchestrationVerificationStatus } from '../runtime/ZavorthToolOrchestrationVerificationContract.js';
 
-export const ZAVORTH_OPERATIONAL_ROLLOUT_EVAL_CONTRACT_VERSION =
-  '2026-05-11.operational-rollout-eval-checkpoint-6' as const;
+export const ZAVORTH_OPERATIONAL_ROLLOUT_EVAL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_OPERATIONAL_ROLLOUT_EVAL;
 
 export type ZavorthOperationalRolloutEvalStatus = 'passed' | 'attention' | 'blocked';
 

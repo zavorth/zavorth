@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +12,7 @@ import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { ZavorthProductHardeningService } from './ZavorthProductHardeningService.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
-export const ZAVORTH_PRODUCT_EXCELLENCE_CONTRACT_VERSION = 'zavorth-product-excellence/1' as const;
+export const ZAVORTH_PRODUCT_EXCELLENCE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PRODUCT_EXCELLENCE;
 
 export type ZavorthProductExcellenceStatus = 'ready' | 'attention' | 'blocked';
 

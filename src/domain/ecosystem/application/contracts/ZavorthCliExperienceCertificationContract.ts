@@ -1,4 +1,5 @@
-export const ZAVORTH_CLI_EXPERIENCE_CONSISTENCY_CONTRACT_VERSION = '2026-05-15.experience-layer.gate-13' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_CLI_EXPERIENCE_CONSISTENCY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CLI_EXPERIENCE_CONSISTENCY;
 
 export type ZavorthCliExperienceCertificationCommandKind =
   | 'home_area'

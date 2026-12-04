@@ -163,13 +163,13 @@ function runModelClear(args: string[]): number {
   return 0;
 }
 
-function runModelUsage(args: string[]): number {
+async function runModelUsage(args: string[]): Promise<number> {
   const sessionId = args.filter((a) => !a.startsWith('--'))[0] || readOption(args, '--session');
   if (!sessionId) {
     console.log('Usage: zavorth session model-usage <sessionId>');
     return 1;
   }
-  const ledger = SessionModelRouteService.getInstance().getLedger(sessionId);
+  const ledger = await SessionModelRouteService.getInstance().getLedger(sessionId);
   if (hasFlag(args, '--json')) {
     console.log(JSON.stringify(ledger, null, 2));
     return 0;

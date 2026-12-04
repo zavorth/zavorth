@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { LiveReadinessStatus } from './LiveReadinessContract.js';
 
-export const ZAVORTH_SPEECH_VOICE_LIVE_PLANE_CONTRACT_VERSION = '2026-05-04.live-gate-7' as const;
+export const ZAVORTH_SPEECH_VOICE_LIVE_PLANE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SPEECH_VOICE_LIVE_PLANE;
 
 export type SpeechVoiceLiveTargetId =
   | 'azure-speech'

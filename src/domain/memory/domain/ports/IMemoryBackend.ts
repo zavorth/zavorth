@@ -11,7 +11,9 @@
  *      docs/adr/0002-session-context-and-memory-scope.md.
  */
 
-export const MEMORY_BACKEND_CONTRACT_VERSION = 3 as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+import type { MemoryCitation } from '../MemoryCitation.js';
+export const MEMORY_BACKEND_CONTRACT_VERSION = CONTRACTS.MEMORY_BACKEND;
 
 export type MemoryBackendContractVersion = 1 | 2 | 3;
 
@@ -40,6 +42,11 @@ export type MemoryWriteOptions = {
   scopeIdentity?: string;
   /** Human-readable scope label, for display only. */
   scopeLabel?: string;
+  /**
+   * The provenance evidence that justifies the memory. Required: a backend
+   * refuses a write that names no evidence.
+   */
+  citation: MemoryCitation;
 };
 
 export type MemoryQueryFilter = {

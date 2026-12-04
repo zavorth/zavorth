@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { LiveReadinessStatus } from './LiveReadinessContract.js';
 
-export const ZAVORTH_DIAGNOSTICS_QA_MIGRATION_LIVE_PLANE_CONTRACT_VERSION = '2026-05-05.live-gate-10' as const;
+export const ZAVORTH_DIAGNOSTICS_QA_MIGRATION_LIVE_PLANE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DIAGNOSTICS_QA_MIGRATION_LIVE_PLANE;
 
 export type DiagnosticsQaMigrationLiveTargetId =
   | 'diagnostics-otel'

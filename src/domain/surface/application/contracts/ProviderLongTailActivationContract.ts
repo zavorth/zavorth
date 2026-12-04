@@ -1,8 +1,9 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { LiveReadinessStatus } from '../../../../contracts/core/LiveReadinessContract.js';
 type ProviderLongTailChatSmokeReceipt = import('../../../providers/infrastructure/adapters/ProviderLongTailLiveClients.js').ProviderLongTailChatSmokeReceipt;
 type ProviderLongTailEmbeddingSmokeReceipt = import('../../../providers/infrastructure/adapters/ProviderLongTailLiveClients.js').ProviderLongTailEmbeddingSmokeReceipt;
 
-export const ZAVORTH_PROVIDER_LONG_TAIL_ACTIVATION_CONTRACT_VERSION = '2026-05-04.live-gate-5' as const;
+export const ZAVORTH_PROVIDER_LONG_TAIL_ACTIVATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_LONG_TAIL_ACTIVATION;
 
 export type ProviderLongTailActivationId =
   | 'alibaba'

@@ -291,6 +291,17 @@ export function configureCanonicalPublicApi(
     }));
   }, { access: 'authenticated', authorization: { action: 'approvals.deny', effect: 'write', resource: { kind: 'approval', owner: 'tenant' } } });
 
+  router.register('POST', /^\/api\/v1\/runs\/[^/]+\/cancel$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const auth = PublicApiRouter.requireAuth(req);
+    const body = await readJsonBody(req);
+    sendEnvelope(res, await service.cancelRun({
+      runId: readPathId(url.pathname, /^\/api\/v1\/runs\/([^/]+)\/cancel$/),
+      requestedBy: auth.userId,
+      reason: (body.reason as string | null | undefined) || (body.note as string | null | undefined),
+    }));
+  }, { access: 'authenticated', authorization: { action: 'runs.cancel', effect: 'write', resource: { kind: 'run', owner: 'authenticated-principal' } } });
+
   router.register('POST', /^\/api\/v1\/missions\/[^/]+\/cancel$/, async (req, res) => {
     const url = resolveUrl(req);
     const auth = PublicApiRouter.requireAuth(req);

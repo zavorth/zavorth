@@ -1,4 +1,11 @@
 import { Mem0MemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/Mem0MemoryBackend';
+import { createMemoryCitation } from '../../../../../src/domain/memory/domain/MemoryCitation.js';
+
+const CITATION = createMemoryCitation({
+  origin: 'owner',
+  eventIds: ['test-event'],
+  references: ['test:memory'],
+});
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -19,7 +26,7 @@ describe('Mem0MemoryBackend', () => {
   it('loads the client dynamically when the SDK is available', async () => {
     const add = jest.fn().mockResolvedValue({ id: 'mem-1' });
     const search = jest.fn().mockResolvedValue([
-      { memory: 'usuario prefere respostas curtas', metadata: { scope_id: 'scope-1' } },
+      { id: 'mem-1', memory: 'usuario prefere respostas curtas', metadata: { scope_id: 'scope-1' } },
     ]);
     const importer = jest.fn().mockResolvedValue({
       MemoryClient: class {
@@ -30,7 +37,9 @@ describe('Mem0MemoryBackend', () => {
     const backend = new Mem0MemoryBackend('mem0-test-key', asPartial(importer));
 
     await expect(backend.isAvailable()).resolves.toBe(true);
-    await backend.addMemory('u1', 'fato importante', { scopeId: 'scope-1' });
+    await backend.addMemory('u1', 'fato importante', { scopeId: 'scope-1', citation: CITATION });
+    // A remote record is visible only to a caller that asks for its scope: the
+    // backend never serves a memory whose scope it cannot prove.
     await expect(backend.searchMemory('u1', 'respostas', { scopeIds: ['scope-1'] })).resolves.toEqual([
       'usuario prefere respostas curtas',
     ]);
@@ -38,7 +47,7 @@ describe('Mem0MemoryBackend', () => {
       'fato importante',
       expect.objectContaining({
         user_id: 'u1',
-        metadata: expect.objectContaining({ scope_id: 'scope-1' }),
+        metadata: expect.objectContaining({ scope_id: 'scope-1', citation_origin: 'owner' }),
       }),
     );
     expect(search).toHaveBeenCalledWith(

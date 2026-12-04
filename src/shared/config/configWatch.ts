@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -18,7 +19,7 @@ import { ConfigAuditLedger } from './configAuditLedger.js';
  * governance layer between writes.
  */
 
-export const CONFIG_WATCH_CONTRACT_VERSION = 'config-watch/v1' as const;
+export const CONFIG_WATCH_CONTRACT_VERSION = CONTRACTS.CONFIG_WATCH;
 
 export type ExternalConfigChange = {
   detected: boolean;

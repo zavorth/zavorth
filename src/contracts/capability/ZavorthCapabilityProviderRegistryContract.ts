@@ -1,10 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthExternalSidecarAdapterStatus,
   ZavorthExternalSidecarRisk,
 } from '../external/ZavorthExternalSidecarAdapterContract.js';
 
-export const ZAVORTH_CAPABILITY_PROVIDER_REGISTRY_CONTRACT_VERSION =
-  'zavorth-capability-provider-registry/4' as const;
+export const ZAVORTH_CAPABILITY_PROVIDER_REGISTRY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_PROVIDER_REGISTRY;
 
 export type ZavorthCapabilityProviderRegistryStatus =
   | 'capability-provider-registry-ready'

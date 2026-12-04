@@ -11,16 +11,32 @@ export type {
   MetaToolExecutionResult,
   ChatFirstMetaToolsBridgeDependencies,
 } from './ChatFirstMetaToolsBridgeService.js';
-export { MemoryAgentRunStore, JsonAgentRunStore, createDefaultAgentRunStore } from './flows/AgentRunStore.js';
-export type { AgentRunStore, JsonAgentRunStoreOptions } from './flows/AgentRunStore.js';
+export { MemoryAgentRunStore, JsonAgentRunStore, getAgentRunCursor } from './flows/AgentRunStore.js';
+export { SqliteAgentRunStore } from './flows/SqliteAgentRunStore.js';
+export type { SqliteAgentRunStoreOptions } from './flows/SqliteAgentRunStore.js';
+export type {
+  AgentRunCursor,
+  AgentRunListOptions,
+  AgentRunStore,
+  AgentRunUpsertOptions,
+  JsonAgentRunStoreOptions,
+} from './flows/AgentRunStore.js';
 export {
   MemoryAgentWorkflowQueueStore,
   JsonAgentWorkflowQueueStore,
-  createDefaultAgentWorkflowQueueStore,
+  getAgentWorkflowJobCursor,
 } from './AgentWorkflowQueueStore.js';
+export { SqliteAgentWorkflowQueueStore } from './SqliteAgentWorkflowQueueStore.js';
+export {
+  createDefaultAgentRunStore,
+  createDefaultAgentRuntimeStores,
+  createDefaultAgentWorkflowQueueStore,
+} from './AgentRuntimeStoreFactory.js';
+export { migrateAgentRuntimeJsonToSqlite } from './AgentRuntimeJsonMigration.js';
 export type {
   AgentWorkflowQueueAdapterKind,
   AgentWorkflowQueueClaimOptions,
+  AgentWorkflowQueueCursor,
   AgentWorkflowQueueHeartbeatOptions,
   AgentWorkflowQueueListOptions,
   AgentWorkflowQueueReleaseExpiredOptions,
@@ -30,6 +46,12 @@ export type {
   AgentWorkflowQueueUpsertOptions,
   JsonAgentWorkflowQueueStoreOptions,
 } from './AgentWorkflowQueueStore.js';
+export type { SqliteAgentWorkflowQueueStoreOptions } from './SqliteAgentWorkflowQueueStore.js';
+export type {
+  AgentRuntimeJsonMigrationOptions,
+  AgentRuntimeJsonMigrationReport,
+} from './AgentRuntimeJsonMigration.js';
+export type { DefaultAgentRuntimeStores } from './AgentRuntimeStoreFactory.js';
 export { resolveAgentGatewayTraceId, withAgentGatewayTraceMetadata } from './AgentGatewayTelemetry.js';
 export type { AgentGatewayTraceInput } from './AgentGatewayTelemetry.js';
 export { RUN_OBSERVATORY_CONTRACT_VERSION, queryUniversalAgentRuns } from './flows/RunObservatory.js';

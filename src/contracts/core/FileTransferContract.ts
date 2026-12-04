@@ -1,4 +1,5 @@
-export const FILE_TRANSFER_CONTRACT_VERSION = 'file-transfer-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const FILE_TRANSFER_CONTRACT_VERSION = CONTRACTS.FILE_TRANSFER;
 export const FILE_TRANSFER_CAPABILITY_ID = 'file.transfer' as const;
 
 export type FileTransferDirection = 'import' | 'export' | 'copy' | 'move';

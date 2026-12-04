@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthPluginManifest,
   ZavorthPluginPermissionKind,
@@ -5,7 +6,7 @@ import type {
   ZavorthPluginTrustLevel,
 } from './PluginManifestContract.js';
 
-export const ZAVORTH_PLUGIN_RUNTIME_CONTRACT_VERSION = '2026-07-12.plugin-runtime-v1' as const;
+export const ZAVORTH_PLUGIN_RUNTIME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PLUGIN_RUNTIME;
 
 export const ZAVORTH_PLUGIN_MANIFEST_FILENAMES = [
   'manifest.json',

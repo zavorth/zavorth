@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -16,7 +17,7 @@ import { ConfigAuditLedger } from './configAuditLedger.js';
  * Fields not listed default to "normal".
  */
 
-export const CONFIG_SENSITIVITY_CONTRACT_VERSION = 'config-sensitivity/v1' as const;
+export const CONFIG_SENSITIVITY_CONTRACT_VERSION = CONTRACTS.CONFIG_SENSITIVITY;
 
 export type ConfigSensitivity = 'normal' | 'sensitive' | 'critical';
 

@@ -1,4 +1,5 @@
-export const ZAVORTH_SKILL_MARKETPLACE_CONTRACT_VERSION = '2026-06-22.zavorth.skill-marketplace.v1' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_SKILL_MARKETPLACE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SKILL_MARKETPLACE;
 
 export type ZavorthMarketplaceSkillEntry = {
   id: string;

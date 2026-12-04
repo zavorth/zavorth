@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import { execFile, spawn } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -29,7 +30,7 @@ import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModel
 
 const execFileAsync = promisify(execFile);
 
-export const ZAVORTH_AGENT_REVIEW_CONTRACT_VERSION = 'zavorth-agent-review/1' as const;
+export const ZAVORTH_AGENT_REVIEW_CONTRACT_VERSION = CONTRACTS.ZAVORTH_AGENT_REVIEW;
 
 export type ZavorthAgentReviewTarget = 'workspace-diff' | 'github-pr' | 'provided';
 

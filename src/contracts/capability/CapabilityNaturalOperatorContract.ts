@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityConsoleSnapshot } from './CapabilityConsoleContract.js';
 import type { NaturalSetupAssistantSnapshot } from '../runtime/NaturalSetupAssistantContract.js';
 import type { CapabilitySetupQueueTicket } from './CapabilitySetupQueueContract.js';
 import type { CapabilitySetupExecutorResult } from './CapabilitySetupExecutorContract.js';
 
-export const CAPABILITY_NATURAL_OPERATOR_CONTRACT_VERSION = 'zavorth-capability-natural-operator/v1';
+export const CAPABILITY_NATURAL_OPERATOR_CONTRACT_VERSION = CONTRACTS.CAPABILITY_NATURAL_OPERATOR;
 
 export type CapabilityNaturalOperatorAction =
   | 'show_console'

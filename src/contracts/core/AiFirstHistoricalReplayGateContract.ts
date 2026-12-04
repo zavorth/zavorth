@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   AiFirstRuntimeEntrypointFallbackReason,
   AiFirstRuntimeEntrypointSelectedPath,
 } from './AiFirstRuntimeEntrypointAdapterContract.js';
 
-export const AI_FIRST_HISTORICAL_REPLAY_GATE_CONTRACT_VERSION = '2026-05-06.gate-9' as const;
+export const AI_FIRST_HISTORICAL_REPLAY_GATE_CONTRACT_VERSION = CONTRACTS.AI_FIRST_HISTORICAL_REPLAY_GATE;
 
 export type AiFirstHistoricalReplayGateStatus = 'go' | 'hold' | 'no-go';
 

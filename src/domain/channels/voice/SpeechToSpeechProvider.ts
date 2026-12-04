@@ -7,7 +7,8 @@
  * loop or TTS. Providers are optional, user-configured, never forced.
  */
 
-export const SPEECH_TO_SPEECH_CONTRACT_VERSION = 'speech-to-speech/v1' as const;
+import { CONTRACTS } from '../../../contracts/registry.js';
+export const SPEECH_TO_SPEECH_CONTRACT_VERSION = CONTRACTS.SPEECH_TO_SPEECH;
 
 export type SpeechToSpeechInput = {
   /** User utterance audio (WAV or provider-native container). */

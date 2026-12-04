@@ -7,14 +7,14 @@
  * concrete names, no vendor SDKs, no second competing interface —
  * extensions must remain compatible with this contract.
  */
+import { CONTRACTS } from '../../registry.js';
 import type { ChatMessage, ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ModelCapabilities } from './ModelCapabilities.js';
 import type { NormalizedModelRequest } from './NormalizedModelRequest.js';
 import type { NormalizedModelResponse } from './NormalizedModelResponse.js';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
 
-export const CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION =
-  'canonical-model-runtime/v1' as const;
+export const CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION = CONTRACTS.CANONICAL_MODEL_RUNTIME;
 
 /** Route resolution input — what the caller knows at call time. */
 export type RuntimeRouteInput = {

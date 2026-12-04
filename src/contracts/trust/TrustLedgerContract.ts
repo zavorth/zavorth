@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ApprovalPostureRiskLevel } from '../../domain/governance/posture/ApprovalPostureContract.js';
 
-export const TRUST_LEDGER_CONTRACT_VERSION = '2026-09-25.trust-ledger-v1' as const;
+export const TRUST_LEDGER_CONTRACT_VERSION = CONTRACTS.TRUST_LEDGER;
 
 export type TrustGraduationTier = 'base' | 'low' | 'medium' | 'high';
 

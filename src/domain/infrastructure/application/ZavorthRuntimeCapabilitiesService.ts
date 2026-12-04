@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import {
   type ZavorthRuntimeCapabilitiesProjection,
   type ZavorthRuntimeMcpTrustServer,
@@ -11,7 +12,7 @@ import {
 } from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import { ZavorthRuntimeStateBusService } from './ZavorthRuntimeStateBusService.js';
 
-export const ZAVORTH_RUNTIME_CAPABILITIES_CONTRACT_VERSION = 'zavorth-runtime-capabilities/1' as const;
+export const ZAVORTH_RUNTIME_CAPABILITIES_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RUNTIME_CAPABILITIES;
 
 export type ZavorthRuntimeCapabilitiesSnapshot = {
   contractVersion: typeof ZAVORTH_RUNTIME_CAPABILITIES_CONTRACT_VERSION;

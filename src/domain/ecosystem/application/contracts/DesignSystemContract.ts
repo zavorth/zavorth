@@ -15,6 +15,7 @@
  * token and tweak layers.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { z } from 'zod';
 import {
   designTokenSetSchema,
@@ -26,7 +27,7 @@ import {
   type DesignContrastCheck,
 } from './DesignTweakContract.js';
 
-export const ZAVORTH_DESIGN_SYSTEM_CONTRACT_VERSION = '2026-10-24.design-system-v1' as const;
+export const ZAVORTH_DESIGN_SYSTEM_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DESIGN_SYSTEM;
 
 /** One quality rule: a token pair that must hold a contrast minimum. */
 export const designSystemContrastRuleSchema = z.object({

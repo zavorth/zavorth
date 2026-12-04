@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 type SkillImportAuditReference = import('../../skills/SkillCatalogContract.js').SkillImportAuditReference;
 type SkillLicensePolicyDecision = import('../../skills/SkillCatalogContract.js').SkillLicensePolicyDecision;
 type SkillRiskAssessment = import('../../skills/SkillCatalogContract.js').SkillRiskAssessment;
@@ -6,7 +7,7 @@ import type {
   ZavorthUniversalSkillIntakePreview,
 } from './ZavorthUniversalSkillIntakeContract.js';
 
-export const ZAVORTH_UNIVERSAL_SKILL_IMPORT_CONTRACT_VERSION = '2026-05-10.gate-2' as const;
+export const ZAVORTH_UNIVERSAL_SKILL_IMPORT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIVERSAL_SKILL_IMPORT;
 
 export type ZavorthUniversalSkillImportStatus = 'passed' | 'blocked' | 'preview-only' | 'partial';
 

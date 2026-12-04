@@ -1,4 +1,5 @@
-export const ZAVORTH_CAPABILITY_USAGE_SIGNALS_CONTRACT_VERSION = '2026-06-02.capability-usage-signals.v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_CAPABILITY_USAGE_SIGNALS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_USAGE_SIGNALS;
 
 export type ZavorthCapabilityUsageEventKind =
   | 'shown'

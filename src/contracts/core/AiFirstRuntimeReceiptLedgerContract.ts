@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   AiFirstRuntimeEntrypointFallbackReason,
   AiFirstRuntimeEntrypointSelectedPath,
@@ -8,7 +9,7 @@ import type {
   ZavorthResponseDecisionPath,
 } from '../runtime/ZavorthResponseDecisionContract.js';
 
-export const AI_FIRST_RUNTIME_RECEIPT_LEDGER_CONTRACT_VERSION = '2026-05-06.gate-8' as const;
+export const AI_FIRST_RUNTIME_RECEIPT_LEDGER_CONTRACT_VERSION = CONTRACTS.AI_FIRST_RUNTIME_RECEIPT_LEDGER;
 
 export type AiFirstRuntimeReceiptLedgerPersistenceMode = 'memory-only' | 'jsonl-file';
 

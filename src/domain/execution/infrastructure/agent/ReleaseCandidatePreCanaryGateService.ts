@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { CapabilityAutopilotReleaseCandidateSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseCandidateGateService.js';
 import type { IntegrationShowcasePartnerSurfaceSnapshot } from './IntegrationShowcasePartnerSurfaceService.js';
 import type { ReleaseAdoptionReadinessSnapshot } from './ReleaseAdoptionReadinessService.js';
@@ -12,7 +13,7 @@ import {
   statusLevel,
 } from './ReleaseCandidatePreCanaryGateHelpers.js';
 
-export const RELEASE_CANDIDATE_PRE_CANARY_GATE_CONTRACT_VERSION = '2026-05-04.pre-canary' as const;
+export const RELEASE_CANDIDATE_PRE_CANARY_GATE_CONTRACT_VERSION = CONTRACTS.RELEASE_CANDIDATE_PRE_CANARY_GATE;
 export const RELEASE_CANDIDATE_PRE_CANARY_GATE_METADATA_KEY = 'releaseCandidatePreCanaryGate' as const;
 
 export type ReleaseCandidatePreCanaryGateStatus =

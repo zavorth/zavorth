@@ -195,6 +195,66 @@ describe('Zavorth CLI Terminal Shell Ink REPL bridge', () => {
     expect(runtime.agentGateway.handle).not.toHaveBeenCalled();
   });
 
+  test('commits durable run cancellation when terminal abort interrupts an active turn', async () => {
+    const abortController = new AbortController();
+    const flags = createFlags({
+      sessionId: 'session-cli-cancel',
+      userId: 'cli-test-operator',
+      terminalAbortSignal: abortController.signal,
+    } as Partial<ZavorthCliFlags>);
+    const cancelRun = jest.fn(() => ({
+      ok: true,
+      outcome: 'cancelled',
+      run: { id: 'run-cli-cancel', status: 'cancelled' },
+    }));
+    const handle = jest.fn(async (_request, options) => {
+      expect(options.signal).toBe(abortController.signal);
+      abortController.abort();
+      expect(cancelRun).toHaveBeenCalledTimes(1);
+      return {
+        ok: false,
+        replies: [],
+        run: {
+          id: 'run-cli-cancel',
+          requestId: 'request-cli-cancel',
+          sessionId: 'session-cli-cancel',
+          status: 'cancelled',
+          summary: 'Cancelled by terminal operator.',
+          approvals: [],
+          toolExposure: null,
+          metadata: {},
+        },
+      };
+    });
+    const runtime: unknown = {
+      agentGateway: {
+        handle,
+        queryRuns: jest.fn(() => ({
+          runs: [{ run: { id: 'run-cli-cancel', status: 'running' } }],
+        })),
+        cancelRun,
+      },
+      surfaceOperationalIntentService: {
+        decideResponse: async () => ({
+          responsePath: 'fast-chat',
+          requestedTools: [],
+          artifactPolicy: null,
+        }),
+      },
+    };
+
+    const result = await executeCliUniversalAgentRuntime(runtime, 'review workspace', flags, {
+      line: () => undefined,
+      error: () => undefined,
+    });
+
+    expect(result).toEqual(expect.objectContaining({ ok: false, error: 'interrupted' }));
+    expect(cancelRun).toHaveBeenCalledWith('run-cli-cancel', {
+      reason: 'Terminal operator interrupted the active CLI turn.',
+      requestedBy: 'cli-test-operator',
+    });
+  });
+
   test('runs selected approval shortcuts through the governed HUD command path', async () => {
     const calls: string[] = [];
     const result = await runTerminalShellCardDecision({

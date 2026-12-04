@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityActivationFlowStatus } from './CapabilityActivationFlowContract.js';
 import type { CapabilitySetupQueueTicket } from './CapabilitySetupQueueContract.js';
 
-export const CAPABILITY_SETUP_EXECUTOR_CONTRACT_VERSION = 'zavorth-capability-setup-executor/v1';
+export const CAPABILITY_SETUP_EXECUTOR_CONTRACT_VERSION = CONTRACTS.CAPABILITY_SETUP_EXECUTOR;
 
 export type CapabilitySetupExecutorStatus =
   | 'ticket_missing'

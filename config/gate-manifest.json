@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "description": "Zavorth Gate Manifest (ADR-002) - 3-tier gate architecture: product, architecture, and oneoff.",
+  "updatedAt": "2026-11-16T23:15:00.000Z",
+  "releaseRequirements": {
+    "mandatorySuites": [
+      "verify:full"
+    ],
+    "enforceInCi": true,
+    "description": "verify:full must be referenced in .github/workflows/ and executed before release"
+  },
+  "layers": {
+    "product": [
+      {
+        "id": "cli-commands:check",
+        "description": "Validates CLI subcommands and flag parsing surface integrity",
+        "command": "node scripts/check-cli-commands.mjs",
+        "tier": "fast",
+        "status": "active"
+      },
+      {
+        "id": "memory:schema:receipt",
+        "description": "Verifies memory schema and provenance receipt definitions",
+        "command": "node --import tsx scripts/check-memory-schema-receipt.ts",
+        "tier": "fast",
+        "status": "active"
+      },
+      {
+        "id": "zavorth:setup-playbooks:check",
+        "description": "Validates user onboarding and setup playbooks",
+        "command": "node scripts/check-setup-playbooks.mjs",
+        "tier": "fast",
+        "status": "active"
+      },
+      {
+        "id": "zavorth:channel-connection-playbook:check",
+        "description": "Validates multi-channel connection playbooks",
+        "command": "node scripts/check-channel-connection-playbook.mjs",
+        "tier": "fast",
+        "status": "active"
+      },
+      {
+        "id": "zavorth:provenance:check",
+        "description": "Verifies cryptographic receipts for provenance records",
+        "command": "node scripts/check-provenance-receipts.mjs",
+        "tier": "fast",
+        "status": "active"
+      },
+      {
+        "id": "test:parity",
+        "description": "Validates test parity across platforms and surfaces",
+        "command": "node scripts/check-test-parity.mjs",
+        "tier": "fast",
+        "status": "active"
+      },
+      {
+        "id": "dist:freshness",
+        "description": "Validates freshness of compiled distribution output",
+        "command": "node scripts/check-dist-freshness.mjs",
+        "tier": "full",
+        "status": "active"
+      }
+    ],
+    "architecture": [
+      {
+        "id": "check:gate-manifest",
+        "description": "Validates gate manifest schema and tier distribution",
+        "command": "node scripts/check-gate-manifest.mjs",
+        "tier": "arch",
+        "status": "active"
+      },
+      {
+        "id": "check:composition",
+        "description": "Enforces typed composition of AgentRunService and zero domain coupling",
+        "command": "node scripts/check-composition.mjs",
+        "tier": "arch",
+        "status": "active"
+      },
+      {
+        "id": "check:complexity",
+        "description": "Enforces complexity baseline monotonic ratchet (ADR-003)",
+        "command": "node scripts/check-complexity-baseline.mjs",
+        "tier": "arch",
+        "status": "active"
+      },
+      {
+        "id": "memory:legacy-purge:check",
+        "description": "Verifies purge boundaries for legacy memory models",
+        "command": "node --import tsx scripts/check-memory-legacy-purge.ts",
+        "tier": "arch",
+        "status": "active"
+      },
+      {
+        "id": "zavorth:tokens:check",
+        "description": "Checks model token budgets and cost allocations",
+        "command": "node scripts/check-token-budgets.mjs",
+        "tier": "arch",
+        "status": "active"
+      },
+      {
+        "id": "typecheck",
+        "description": "Full TypeScript type checking without emit",
+        "command": "node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit",
+        "tier": "full",
+        "status": "active"
+      },
+      {
+        "id": "typecheck:tests:ratchet",
+        "description": "Enforces test type checking ratchet",
+        "command": "node --import tsx scripts/typecheck-tests-ratchet.ts",
+        "tier": "full",
+        "status": "active"
+      },
+      {
+        "id": "check:ai-gateway",
+        "description": "Verifies AI gateway package boundaries and types",
+        "command": "node scripts/check-ai-gateway.mjs",
+        "tier": "full",
+        "status": "active"
+      },
+      {
+        "id": "i18n:all",
+        "description": "Complete internationalization coverage, ratchet, and safety",
+        "command": "npm run i18n:check && npm run i18n:ratchet && npm run i18n:coverage && npm run i18n:safety",
+        "tier": "full",
+        "status": "active"
+      }
+    ],
+    "oneoff": [
+      {
+        "id": "check-requires-variants",
+        "description": "Legacy require inspection variants (1-6)",
+        "command": "node scripts/check-requires.js",
+        "tier": "oneoff",
+        "status": "pending_removal"
+      },
+      {
+        "id": "build-virtual-variants",
+        "description": "Virtual build exploratory variants (2-3)",
+        "command": "node scripts/build-virtual2.mjs",
+        "tier": "oneoff",
+        "status": "pending_removal"
+      },
+      {
+        "id": "check-memory-variants",
+        "description": "Legacy standalone memory check scripts",
+        "command": "node scripts/check-memory.cjs",
+        "tier": "oneoff",
+        "status": "pending_removal"
+      },
+      {
+        "id": "check-bin-pkg-scratch",
+        "description": "Scratch checks for bin and pkg boundaries",
+        "command": "node scripts/check-bin.cjs",
+        "tier": "oneoff",
+        "status": "pending_removal"
+      }
+    ]
+  }
+}

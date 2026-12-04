@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ReleaseCertificationGateStatus } from './ReleaseCertificationContract.js';
 import type { CanaryPlanDryRunHoldSnapshot } from './CanaryPlanDryRunHoldContract.js';
 
-export const ZAVORTH_CANARY_EXECUTION_APPROVAL_LEDGER_CONTRACT_VERSION = '2026-05-04.gate-20';
+export const ZAVORTH_CANARY_EXECUTION_APPROVAL_LEDGER_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CANARY_EXECUTION_APPROVAL_LEDGER;
 
 export type CanaryExecutionApprovalLedgerStatus = 'ledger-ready' | 'attention' | 'blocked';
 

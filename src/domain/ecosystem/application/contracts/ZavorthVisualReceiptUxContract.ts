@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthMissionRiskLevel } from '../../../../contracts/runtime/ZavorthMissionContract.js';
 import type { ZavorthVisualReceiptContract } from './ZavorthVisualReceiptContract.js';
 
-export const ZAVORTH_VISUAL_RECEIPT_UX_CONTRACT_VERSION = '2026-05-13.gate-14';
+export const ZAVORTH_VISUAL_RECEIPT_UX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_VISUAL_RECEIPT_UX;
 
 export type ZavorthVisualReceiptUxTone = 'ok' | 'info' | 'warn' | 'danger';
 

@@ -1,5 +1,5 @@
-export const ZAVORTH_CAPABILITY_ATLAS_CONTRACT_VERSION =
-  '2026-09-27.capability-atlas.v2' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_CAPABILITY_ATLAS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_ATLAS;
 
 export type ZavorthCapabilityAtlasStatus = 'ready' | 'partial' | 'missing';
 

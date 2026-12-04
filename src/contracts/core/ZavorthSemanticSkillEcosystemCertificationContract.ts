@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthSkillCapabilityTag,
   ZavorthSkillEcosystemCheckStatus,
@@ -6,7 +7,7 @@ import type {
   ZavorthSkillPermissionProfileId,
 } from '../skill/ZavorthSkillEcosystemPackContract.js';
 
-export const ZAVORTH_SEMANTIC_SKILL_ECOSYSTEM_CERTIFICATION_CONTRACT_VERSION = '2026-05-05.semantic-s8' as const;
+export const ZAVORTH_SEMANTIC_SKILL_ECOSYSTEM_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SEMANTIC_SKILL_ECOSYSTEM_CERTIFICATION;
 
 export type ZavorthSemanticSkillEcosystemCertificationStatus =
   | 'passed'

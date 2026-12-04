@@ -84,6 +84,145 @@ describe('WebAppGatewayControlService', () => {
     }));
   });
 
+  it('cancels the canonical run identified by task metadata without dual-writing task cancellation', async () => {
+    const service = new WebAppGatewayControlService();
+    const cancelRun = jest.fn(async () => ({
+      ok: true,
+      outcome: 'cancelled',
+      run: { id: 'agent-run-1', status: 'cancelled' },
+      abortedExecutions: 1,
+      error: null,
+    }));
+    const saveTask = jest.fn();
+    const captureBaseline = jest.fn(async () => undefined);
+    const queryRuns = jest.fn();
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
+        webUserId: 'web-admin',
+        taskManager: {
+          getRecentTasksByChat: jest.fn(() => [{
+            task_id: 'task-1',
+            status: 'running',
+            metadata: { agentRunId: 'agent-run-1' },
+          }]),
+          saveTask,
+        },
+      }),
+      realtime: asPartial({
+        getChatId: jest.fn(() => 'web:session-web-1'),
+        captureBaseline,
+      }),
+      agentGateway: asPartial({ cancelRun, queryRuns }),
+    });
+
+    const result = await service.abortCanonicalChat({
+      sessionId: 'session-web-1',
+      requestedBy: 'operator-1',
+    }, deps);
+
+    expect(cancelRun).toHaveBeenCalledWith('agent-run-1', {
+      reason: 'Operator requested chat.abort for session session-web-1.',
+      requestedBy: 'operator-1',
+    });
+    expect(queryRuns).not.toHaveBeenCalled();
+    expect(saveTask).not.toHaveBeenCalled();
+    expect(captureBaseline).toHaveBeenCalledWith('session-web-1');
+    expect(result).toEqual(expect.objectContaining({
+      ok: true,
+      sessionId: 'session-web-1',
+      runId: 'agent-run-1',
+      status: 'cancelled',
+      supported: true,
+      abortedExecutions: 1,
+    }));
+  });
+
+  it.each(['already_terminal', 'conflict'])('maps durable chat.abort %s without a legacy task mutation', async (outcome) => {
+    const service = new WebAppGatewayControlService();
+    const cancelRun = jest.fn(async () => ({
+      ok: false,
+      outcome,
+      run: { id: 'agent-run-2', status: outcome === 'already_terminal' ? 'completed' : 'running' },
+      abortedExecutions: 0,
+      error: `Durable cancellation returned ${outcome}.`,
+    }));
+    const saveTask = jest.fn();
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
+        webUserId: 'web-admin',
+        taskManager: {
+          getRecentTasksByChat: jest.fn(() => []),
+          saveTask,
+        },
+      }),
+      realtime: asPartial({
+        getChatId: jest.fn(() => 'web:session-web-2'),
+        captureBaseline: jest.fn(async () => undefined),
+      }),
+      agentGateway: asPartial({
+        queryRuns: jest.fn(() => ({
+          runs: [{ run: { id: 'agent-run-2', status: 'running' } }],
+        })),
+        cancelRun,
+      }),
+    });
+
+    const result = await service.abortCanonicalChat({ sessionId: 'session-web-2' }, deps);
+
+    expect(cancelRun).toHaveBeenCalledWith('agent-run-2', expect.objectContaining({
+      requestedBy: 'web-admin',
+    }));
+    expect(saveTask).not.toHaveBeenCalled();
+    expect(result).toEqual(expect.objectContaining({
+      ok: false,
+      runId: 'agent-run-2',
+      status: outcome,
+      supported: true,
+      error: `Durable cancellation returned ${outcome}.`,
+    }));
+  });
+
+  it('keeps the legacy abort request explicit when durable cancellation is unavailable', async () => {
+    const service = new WebAppGatewayControlService();
+    const saveTask = jest.fn();
+    const activeTask = {
+      task_id: 'task-legacy',
+      status: 'running',
+      metadata: { existing: true },
+    };
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
+        webUserId: 'web-admin',
+        taskManager: {
+          getRecentTasksByChat: jest.fn(() => [activeTask]),
+          saveTask,
+        },
+      }),
+      realtime: asPartial({
+        getChatId: jest.fn(() => 'web:session-legacy'),
+        captureBaseline: jest.fn(async () => undefined),
+      }),
+      agentGateway: null,
+    });
+
+    const result = await service.abortCanonicalChat({ sessionId: 'session-legacy' }, deps);
+
+    expect(saveTask).toHaveBeenCalledWith(expect.objectContaining({
+      task_id: 'task-legacy',
+      metadata: expect.objectContaining({
+        existing: true,
+        gateway_abort_requested: true,
+        gateway_abort_requested_by: 'web-admin',
+      }),
+    }));
+    expect(result).toEqual(expect.objectContaining({
+      ok: true,
+      taskId: 'task-legacy',
+      status: 'abort_requested',
+      supported: false,
+    }));
+  });
+
   it('does not expose tool-run artifacts when the backend artifact policy blocks them', async () => {
     const service = new WebAppGatewayControlService();
     const deps: WebAppRuntimeRouteDeps = asPartial({

@@ -1,4 +1,5 @@
-export const ZAVORTH_AGENT_MESH_EXECUTION_CONTRACT_VERSION = '2026-05-09.agent-mesh-execution' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_AGENT_MESH_EXECUTION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_AGENT_MESH_EXECUTION;
 
 import type { AgentMeshPermission, AgentMeshPolicyDecision } from './AgentMeshConsentContract.js';
 

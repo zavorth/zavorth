@@ -1,4 +1,5 @@
-export const SPEECH_CONTRACT_VERSION = 'speech-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const SPEECH_CONTRACT_VERSION = CONTRACTS.SPEECH;
 
 export const SPEECH_TRANSCRIBE_CAPABILITY_ID = 'speech.transcribe' as const;
 export const SPEECH_SYNTHESIZE_CAPABILITY_ID = 'speech.synthesize' as const;

@@ -8,11 +8,11 @@
  * store entry. Routes may be persisted, logged or embedded in receipts, so
  * every field must be safe to serialize.
  */
+import { CONTRACTS } from '../../registry.js';
 import type { ModelCapabilities } from './ModelCapabilities.js';
 import type { ProviderProtocol } from './ProviderProtocol.js';
 
-export const RESOLVED_MODEL_ROUTE_CONTRACT_VERSION =
-  'resolved-model-route/v1' as const;
+export const RESOLVED_MODEL_ROUTE_CONTRACT_VERSION = CONTRACTS.RESOLVED_MODEL_ROUTE;
 
 /** How tool calling is expected to work on the resolved route. */
 export type ToolCallingMode = 'native' | 'emulated' | 'unknown';

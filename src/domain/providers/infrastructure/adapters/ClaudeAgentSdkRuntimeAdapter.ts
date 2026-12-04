@@ -335,6 +335,9 @@ export class ClaudeAgentSdkRuntimeAdapter {
       let messageCount = 0;
       let streamChunkIndex = 0;
       let sessionId: string | null = null;
+      let usage: { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number } | null = null;
+      let totalCostUsd: number | null = null;
+      let providerRequestId: string | null = null;
       const permissionDecisions: Array<Record<string, unknown>> = [];
       const effectiveAllowedTools = this.resolveEffectiveAllowedTools(options?.toolPolicy, tools);
       await this.emitStreamEvent(options, {
@@ -351,6 +354,24 @@ export class ClaudeAgentSdkRuntimeAdapter {
         messageCount += 1;
         if (isRecord(message) && typeof message.session_id === 'string') {
           sessionId = message.session_id;
+        }
+        // Capture usage, cost, and request ID from result message
+        if (isRecord(message) && message.type === 'result') {
+          if (typeof message.usage === 'object' && message.usage !== null) {
+            const u = message.usage as Record<string, unknown>;
+            usage = {
+              inputTokens: typeof u.input_tokens === 'number' ? u.input_tokens : undefined,
+              outputTokens: typeof u.output_tokens === 'number' ? u.output_tokens : undefined,
+              cacheReadTokens: typeof u.cache_read_input_tokens === 'number' ? u.cache_read_input_tokens : undefined,
+              cacheWriteTokens: typeof u.cache_creation_input_tokens === 'number' ? u.cache_creation_input_tokens : undefined,
+            };
+          }
+          if (typeof message.total_cost_usd === 'number') {
+            totalCostUsd = message.total_cost_usd;
+          }
+          if (typeof message.uuid === 'string') {
+            providerRequestId = message.uuid;
+          }
         }
         const text = extractMessageText(message);
         if (text) {
@@ -383,6 +404,13 @@ export class ClaudeAgentSdkRuntimeAdapter {
         content: finalText,
         toolCalls: [],
         finishReason,
+        // Include tokens for canonical event capture
+        tokens: usage ? {
+          input: usage.inputTokens ?? 0,
+          output: usage.outputTokens ?? 0,
+          cacheRead: usage.cacheReadTokens ?? 0,
+          cacheWrite: usage.cacheWriteTokens ?? 0,
+        } : undefined,
       };
       await this.emitStreamEvent(options, {
         type: 'done',
@@ -392,26 +420,45 @@ export class ClaudeAgentSdkRuntimeAdapter {
         metadata: this.buildStreamMetadata(modelName, sessionId),
       });
 
+      // Build metadata with provider-reported usage, cost, and request ID
+      const metadata: Record<string, unknown> = {
+        providerNativeTokenStreaming: Boolean(options?.stream?.onEvent),
+        providerNativeStreamSource: 'claude-agent-sdk-query',
+        claudeAgentSdk: {
+          credentialRoute: this.credentialRoute,
+          cwd: this.cwd,
+          toolPolicyMode: this.toolPolicyMode,
+          permissionMode: this.resolvePermissionMode(effectiveAllowedTools),
+          allowedTools: effectiveAllowedTools,
+          disallowedTools: this.disallowedTools,
+          requireApprovalForConfiguredTools: this.requireApprovalForConfiguredTools,
+          sessionId,
+          sdkMessageCount: messageCount,
+          permissionDecisions,
+        },
+      };
+      
+      // Add provider-reported usage and cost for canonical event capture
+      if (usage) {
+        metadata.providerUsage = {
+          inputTokens: usage.inputTokens ?? 0,
+          outputTokens: usage.outputTokens ?? 0,
+          cacheReadTokens: usage.cacheReadTokens ?? 0,
+          cacheWriteTokens: usage.cacheWriteTokens ?? 0,
+        };
+      }
+      if (totalCostUsd !== null) {
+        metadata.totalCostUsd = totalCostUsd;
+      }
+      if (providerRequestId) {
+        metadata.providerRequestId = providerRequestId;
+      }
+
       return {
         providerName: PROVIDER_NAME,
         modelName,
         response,
-        metadata: {
-          providerNativeTokenStreaming: Boolean(options?.stream?.onEvent),
-          providerNativeStreamSource: 'claude-agent-sdk-query',
-          claudeAgentSdk: {
-            credentialRoute: this.credentialRoute,
-            cwd: this.cwd,
-            toolPolicyMode: this.toolPolicyMode,
-            permissionMode: this.resolvePermissionMode(effectiveAllowedTools),
-            allowedTools: effectiveAllowedTools,
-            disallowedTools: this.disallowedTools,
-            requireApprovalForConfiguredTools: this.requireApprovalForConfiguredTools,
-            sessionId,
-            sdkMessageCount: messageCount,
-            permissionDecisions,
-          },
-        },
+        metadata,
         route: {
           source: 'LlmRuntimeService',
           requestedProviderName: normalizeText(options?.providerName, PROVIDER_NAME),

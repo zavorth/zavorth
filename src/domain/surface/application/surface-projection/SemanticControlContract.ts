@@ -1,6 +1,7 @@
 import type { SurfaceBlock } from '../../../../contracts/surface/SurfaceResponseContract.js';
+import { CONTRACTS } from '../../../../contracts/registry.js';
 
-export const SEMANTIC_CARD_CONTRACT_VERSION = 'semantic-card/v1' as const;
+export const SEMANTIC_CARD_CONTRACT_VERSION = CONTRACTS.SEMANTIC_CARD;
 
 export type SemanticControlStyle = 'primary' | 'secondary' | 'success' | 'danger';
 

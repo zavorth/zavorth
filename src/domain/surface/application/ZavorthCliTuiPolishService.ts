@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import { ZavorthReadyToGoService, type ZavorthReadyToGoSnapshot } from '../../../application/services/ZavorthReadyToGoService.js';
 import figlet from 'figlet';
 
@@ -14,7 +15,7 @@ import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_CLI_TUI_POLISH_CONTRACT_VERSION = 'zavorth-cli-tui-polish/1' as const;
+export const ZAVORTH_CLI_TUI_POLISH_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CLI_TUI_POLISH;
 
 export type ZavorthCliTuiPolishStatus = 'ready' | 'attention' | 'blocked';
 

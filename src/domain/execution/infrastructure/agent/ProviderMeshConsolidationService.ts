@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   AccessRouteCatalogEntry,
   AccessRouteClass,
@@ -51,7 +52,7 @@ import { asErrorLike } from '../../../../utils/errorLike.js';
 
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 
-export const PROVIDER_MESH_CONSOLIDATION_CONTRACT_VERSION = '2026-05-04.provider-mesh' as const;
+export const PROVIDER_MESH_CONSOLIDATION_CONTRACT_VERSION = CONTRACTS.PROVIDER_MESH_CONSOLIDATION;
 
 export type ProviderMeshConsolidationStatus = 'ready' | 'partial' | 'blocked';
 

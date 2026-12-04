@@ -6,7 +6,8 @@
  * Does not replace MnemosDreamCycleService or memory storage engines.
  */
 
-export const MEMORY_PRIVACY_CONTRACT_VERSION = '2026-07-11.trust-loop-memory-privacy-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const MEMORY_PRIVACY_CONTRACT_VERSION = CONTRACTS.MEMORY_PRIVACY;
 
 export type MemoryPrivacyOrigin =
   | 'conversation'

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { AgentMemoryRecord, AgentMemoryWriteInput } from '../../../contracts/runtime/AgentRuntimeGovernanceContract.js';
+import { validateMemoryCitation } from '../domain/MemoryCitation.js';
 
 type MemoryState = { version: 1; records: Record<string, AgentMemoryRecord> };
 
@@ -94,7 +95,11 @@ function validateInput(input: AgentMemoryWriteInput): void {
   if (!Number.isFinite(input.confidence) || input.confidence < 0 || input.confidence > 1) throw new TypeError('confidence must be between 0 and 1.');
   validateId(input.source.runtimeId, 'source.runtimeId');
   validateId(input.source.sessionId, 'source.sessionId');
-  if (input.source.eventIds.length === 0 || input.source.references.length === 0) throw new TypeError('Memory provenance requires event IDs and references.');
+  validateMemoryCitation({
+    origin: 'agent',
+    eventIds: input.source.eventIds,
+    references: input.source.references,
+  });
   if (input.expiresAt && !Number.isFinite(Date.parse(input.expiresAt))) throw new TypeError('expiresAt must be a valid timestamp.');
 }
 

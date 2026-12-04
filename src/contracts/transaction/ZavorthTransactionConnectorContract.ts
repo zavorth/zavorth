@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthTransactionApprovalLedgerEntry,
 } from './ZavorthTransactionApprovalContract.js';
@@ -12,7 +13,7 @@ import type {
   ZavorthTransactionPreview,
 } from './ZavorthTransactionPreviewContract.js';
 
-export const ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION = 'zavorth-transaction-connector/gate-4' as const;
+export const ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_CONNECTOR;
 
 export type ZavorthTransactionConnectorMode = 'dry-run' | 'sandbox' | 'paper' | 'live';
 

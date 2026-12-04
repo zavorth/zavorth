@@ -27,6 +27,8 @@ export interface AnthropicUsage {
 /**
  * Maps an Anthropic usage payload to TokenUsage. cacheRead/cacheWrite are present
  * only when the response reported prompt caching activity.
+ * Anthropic input_tokens excludes cache_read and cache_creation tokens.
+ * These are reported separately and must be added explicitly for pricing.
  */
 export function parseAnthropicUsage(usage: AnthropicUsage | undefined): TokenUsage {
   const input = usage?.input_tokens ?? 0;
@@ -36,8 +38,8 @@ export function parseAnthropicUsage(usage: AnthropicUsage | undefined): TokenUsa
   return {
     input,
     output,
-    ...(cacheRead !== undefined ? { cacheRead } : {}),
-    ...(cacheWrite !== undefined ? { cacheWrite } : {}),
+    ...(cacheRead !== undefined && cacheRead > 0 ? { cacheRead } : {}),
+    ...(cacheWrite !== undefined && cacheWrite > 0 ? { cacheWrite } : {}),
   };
 }
 
@@ -166,7 +168,7 @@ export class AnthropicAdapter implements ProtocolAdapter {
     return body;
   }
 
-  private parseResponse(data: AnthropicResponse): LlmResponse {
+  private parseResponse(data: AnthropicResponse & { id?: string }): LlmResponse {
     const blocks = data.content ?? [];
     const text = blocks
       .filter((block) => block.type === 'text')
@@ -189,6 +191,7 @@ export class AnthropicAdapter implements ProtocolAdapter {
       tokens: parseAnthropicUsage(data.usage),
       metadata: {
         ...(data.usage ? { usage: data.usage } : {}),
+        ...(data.id ? { providerRequestId: data.id } : {}),
         provider: 'anthropic',
         timestamp: new Date().toISOString()
       }

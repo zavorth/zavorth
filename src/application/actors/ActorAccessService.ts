@@ -6,6 +6,7 @@ import {
 import { AccessDecisionPolicy } from '../../domain/governance/domain/actors/policies/AccessDecisionPolicy.js';
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
 import type { ActorRegistryService } from './ActorRegistryService.js';
+import { isOwnerRole } from '../../domain/governance/domain/actors/OwnerAuthority.js';
 
 export interface EvaluateActorAccessInput {
   readonly surface: string;
@@ -41,7 +42,7 @@ export class ActorAccessService {
     if (this.store.isBlocked(platformActorRef, surface)) {
       return false;
     }
-    return actor.role === 'owner';
+    return isOwnerRole(actor.role, 'actor');
   }
 
   public evaluateAccess(input: EvaluateActorAccessInput): AccessPolicyDecision {
@@ -72,7 +73,7 @@ export class ActorAccessService {
       };
     }
 
-    if (actor.role === 'owner') {
+    if (isOwnerRole(actor.role, 'actor')) {
       return {
         decision: 'allow',
         actorId: actor.actorId,

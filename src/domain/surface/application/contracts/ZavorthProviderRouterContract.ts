@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
-export const ZAVORTH_PROVIDER_ROUTER_CONTRACT_VERSION = '2026-05-31.provider-router.v1' as const;
+export const ZAVORTH_PROVIDER_ROUTER_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_ROUTER;
 
 export type ZavorthProviderRouterStatus = 'ready' | 'degraded' | 'offline';
 

@@ -5,8 +5,8 @@
  * Complements UniversalCapabilityFabric without replacing its trust model.
  */
 
-export const ABSORB_RISK_REPORT_CONTRACT_VERSION =
-  '2026-07-11.trust-loop-absorb-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ABSORB_RISK_REPORT_CONTRACT_VERSION = CONTRACTS.ABSORB_RISK_REPORT;
 
 export type AbsorbRiskDimension =
   | 'files'

@@ -7,7 +7,8 @@
  * what vocabulary reaches the recognizer — is pure and lives beside this file.
  */
 
-export const VOICE_DICTATION_CONTRACT_VERSION = 'voice-dictation/v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const VOICE_DICTATION_CONTRACT_VERSION = CONTRACTS.VOICE_DICTATION;
 
 /**
  * The operator whose voice grants the island reads.

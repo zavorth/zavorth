@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import type { ProductObservabilitySnapshot } from '../../observability/application/ProductObservabilityService.js';
-import type { ZavorthEvalHistorySnapshot } from '../../workspace/application/ZavorthEvalHistoryFileService.js';
+import type { ZavorthEvalHistorySnapshot } from '../../workspace/application/ZavorthEvalHistorySqliteService.js';
 import type { ZavorthTelemetryLedgerSnapshot } from '../../observability/application/ZavorthTelemetryLedgerService.js';
 
 

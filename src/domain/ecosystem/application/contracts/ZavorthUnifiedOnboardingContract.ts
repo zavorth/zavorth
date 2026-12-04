@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthFirstRunProductJourneyContract,
   ZavorthGuidedMissionTemplate,
@@ -7,7 +8,7 @@ import type { ZavorthSandboxReadinessContract } from '../../../../contracts/sand
 import type { ZavorthConversationalSetupLanguage } from './ZavorthConversationalSetupContract.js';
 import type { ZavorthExperienceProfileId } from './ZavorthExperienceProfileContract.js';
 
-export const ZAVORTH_UNIFIED_ONBOARDING_CONTRACT_VERSION = '2026-05-13.gate-2' as const;
+export const ZAVORTH_UNIFIED_ONBOARDING_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIFIED_ONBOARDING;
 
 export type ZavorthUnifiedOnboardingStatus = 'ready' | 'needs_setup' | 'attention';
 

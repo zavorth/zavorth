@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { NaturalCapabilityDiscoverySnapshot } from './NaturalCapabilityDiscoveryService.js';
 import type {
   UniversalAgentChannel,
@@ -6,7 +7,7 @@ import type {
   UniversalToolRiskLevel,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const UNIVERSAL_PREVIEW_MODE_CONTRACT_VERSION = '2026-05-03.universal-preview' as const;
+export const UNIVERSAL_PREVIEW_MODE_CONTRACT_VERSION = CONTRACTS.UNIVERSAL_PREVIEW_MODE;
 
 export type UniversalPreviewModePlanStepKind =
   | 'read'

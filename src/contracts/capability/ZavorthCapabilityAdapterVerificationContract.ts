@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthCapabilityAdapterDraftRecord } from './ZavorthCapabilityAdapterDraftContract.js';
 
-export const ZAVORTH_CAPABILITY_ADAPTER_VERIFICATION_CONTRACT_VERSION = '2026-06-02.capability-adapter-verification.v1' as const;
+export const ZAVORTH_CAPABILITY_ADAPTER_VERIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_ADAPTER_VERIFICATION;
 
 export type ZavorthCapabilityAdapterVerificationCheckKind = 'eval' | 'canary' | 'security';
 

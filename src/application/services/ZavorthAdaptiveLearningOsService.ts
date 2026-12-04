@@ -25,6 +25,7 @@ import type {
   ZavorthLearningMemoryRisk,
 } from '../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import { ZavorthMemoryLearningLoopService } from '../../domain/memory/application/ZavorthMemoryLearningLoopService.js';
+import { createMemoryCitation } from '../../domain/memory/domain/MemoryCitation.js';
 import { hasRoutineSignal } from '../../domain/memory/application/skills/routineSignals.js';
 import { ZavorthAdaptiveMultilingualRecallService } from './ZavorthAdaptiveMultilingualRecallService.js';
 
@@ -157,6 +158,16 @@ export class ZavorthAdaptiveLearningOsService {
         source: input.sourceSurface || 'adaptive-learning-os',
         confidence: records[0].confidence,
         risk: 'low',
+        // The user-model record is the evidence of the claim: it carries the
+        // id of the record and the references that justified it.
+        citation: createMemoryCitation({
+          origin: 'agent',
+          eventIds: [records[0].id],
+          references: [
+            ...records[0].evidence,
+            ...(input.sessionId ? [`session:${input.sessionId}`] : []),
+          ],
+        }),
         metadata: {
           adaptiveLearningLane: 'green',
           usedFor: records[0].usedFor,

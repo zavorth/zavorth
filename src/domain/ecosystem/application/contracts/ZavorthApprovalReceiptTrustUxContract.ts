@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthApprovalActionCardsUxSnapshot } from './ZavorthApprovalActionCardsUxContract.js';
 import type { ZavorthVisualReceiptUxSnapshot } from './ZavorthVisualReceiptUxContract.js';
 
-export const ZAVORTH_APPROVAL_RECEIPT_TRUST_UX_CONTRACT_VERSION = '2026-05-14.gate-5-approval-receipt-trust-ux' as const;
+export const ZAVORTH_APPROVAL_RECEIPT_TRUST_UX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_APPROVAL_RECEIPT_TRUST_UX;
 
 export type ZavorthApprovalReceiptTrustUxSnapshot = {
   contractVersion: typeof ZAVORTH_APPROVAL_RECEIPT_TRUST_UX_CONTRACT_VERSION;

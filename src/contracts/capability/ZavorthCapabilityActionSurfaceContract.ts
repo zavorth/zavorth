@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthCapabilityActionExposureReceipt } from './ZavorthCapabilityActionExposureContract.js';
 
-export const ZAVORTH_CAPABILITY_ACTION_SURFACE_CONTRACT_VERSION = '2026-06-02.capability-action-surface.v1' as const;
+export const ZAVORTH_CAPABILITY_ACTION_SURFACE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_ACTION_SURFACE;
 
 export type ZavorthCapabilityActionSurfaceItem = {
   id: string;

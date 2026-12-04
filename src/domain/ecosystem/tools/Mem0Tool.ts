@@ -5,6 +5,7 @@ import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecution
 import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { MemoryRuntimeService } from '../../../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
 import { memoryScopeProvider } from '../../../domain/memory/application/scope/MemoryScopeProvider.js';
+import { createMemoryCitation } from '../../../domain/memory/domain/MemoryCitation.js';
 import { logger } from '../../../logger.js';
 
 /**
@@ -69,7 +70,19 @@ export class Mem0Tool extends BaseTool {
         });
         return this.memoryRuntime.addMemory(userId, content, {
           backend,
-          write: { scopeId: decision.scopeId, key, metadata: { scopeDecision: decision } },
+          write: {
+            scopeId: decision.scopeId,
+            key,
+            metadata: { scopeDecision: decision },
+            // The model chose this content in this turn. The executor exposes
+            // no turn id, so the write cites the exact fact it produced: the
+            // content hash is stable, unlike a clock reading.
+            citation: createMemoryCitation({
+              origin: 'agent',
+              eventIds: [`semantic_memory:${key}`],
+              references: [`tool:semantic_memory`, `user:${userId}`],
+            }),
+          },
         });
       }
 

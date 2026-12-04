@@ -13,10 +13,11 @@
  *   (never serializes raw secrets).
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthExternalAgentAdapterKind } from '../../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import type { ZavorthSkillIr, ZavorthSkillIrParserId } from './ZavorthSkillIrContract.js';
 
-export const ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION = '2026-07-14.skill-worker-mesh' as const;
+export const ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SKILL_WORKER_MESH;
 
 export type { ZavorthSkillIr, ZavorthSkillIrParserId } from './ZavorthSkillIrContract.js';
 export { ZAVORTH_SKILL_IR_CONTRACT_VERSION } from './ZavorthSkillIrContract.js';

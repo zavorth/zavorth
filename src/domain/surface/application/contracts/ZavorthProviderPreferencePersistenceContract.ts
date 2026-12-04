@@ -1,4 +1,5 @@
-export const ZAVORTH_PROVIDER_PREFERENCE_PERSISTENCE_CONTRACT_VERSION = '2026-05-13.gate-12';
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_PROVIDER_PREFERENCE_PERSISTENCE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_PREFERENCE_PERSISTENCE;
 
 export type ZavorthProviderPreferenceApprovalMode = 'approval_id' | 'explicit_confirm';
 

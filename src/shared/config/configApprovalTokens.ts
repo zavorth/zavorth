@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
@@ -20,7 +21,7 @@ import { ConfigAuditLedger } from './configAuditLedger.js';
  *   conversation only ever receives the token the OPERATOR pastes back.
  */
 
-export const CONFIG_APPROVAL_TOKEN_CONTRACT_VERSION = 'config-approval-token/v1' as const;
+export const CONFIG_APPROVAL_TOKEN_CONTRACT_VERSION = CONTRACTS.CONFIG_APPROVAL_TOKEN;
 
 export type ConfigApprovalTicket = {
   contractVersion: typeof CONFIG_APPROVAL_TOKEN_CONTRACT_VERSION;

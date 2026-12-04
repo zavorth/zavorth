@@ -1,4 +1,5 @@
-export const PROJECT_CONSTITUTION_IMPORT_CONTRACT_VERSION = 'zavorth-project-constitution-import/v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const PROJECT_CONSTITUTION_IMPORT_CONTRACT_VERSION = CONTRACTS.PROJECT_CONSTITUTION_IMPORT;
 
 export type ProjectConstitutionImportSourceKind = 'agents-md' | 'claude-md';
 

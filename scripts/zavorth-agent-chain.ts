@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { asErrorLike } from '../src/utils/errorLike';
 
-import { ZavorthExternalAgentGatewayService } from '../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../src/domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import { AgentChainBuilder } from '../src/domain/execution/agents/AgentChainBuilder.js';
 import { logger } from '../src/logger.js';
 
@@ -82,7 +82,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const service = new ZavorthExternalAgentGatewayService();
+  const service = getSharedExternalAgentGateway();
   const chainBuilder = new AgentChainBuilder({ externalAgentGateway: service, logger });
 
   const available = chainBuilder.listAvailableAgents();

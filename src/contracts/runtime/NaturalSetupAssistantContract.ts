@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityHubItem } from '../capability/CapabilityHubContract.js';
 import type { GovernanceRecipeExecutionReceipt, GovernanceRecipePlan } from '../core/GovernanceRecipeContract.js';
 
-export const NATURAL_SETUP_ASSISTANT_CONTRACT_VERSION = 'zavorth-natural-setup-assistant/v1';
+export const NATURAL_SETUP_ASSISTANT_CONTRACT_VERSION = CONTRACTS.NATURAL_SETUP_ASSISTANT;
 
 export type NaturalSetupIntentAction = 'connect' | 'configure' | 'validate' | 'inspect' | 'unknown';
 

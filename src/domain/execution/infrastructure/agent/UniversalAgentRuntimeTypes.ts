@@ -171,6 +171,8 @@ export type UniversalAgentSteeringEntry = {
 };
 
 export type UniversalAgentRun = {
+  /** Optimistic-concurrency version; legacy records start at 0 on their first write. */
+  version?: number;
   id: string;
   traceId: string;
   requestId: string;
@@ -216,6 +218,16 @@ export type UniversalAgentWorkflowJobKind =
   | 'resume_after_approval'
   | 'external_agent_invocation';
 
+export function normalizeAgentWorkflowJobKind(value: unknown): UniversalAgentWorkflowJobKind {
+  if (value === undefined || value === null || value === '') {
+    return 'resume_after_approval';
+  }
+  if (value === 'resume_after_approval' || value === 'external_agent_invocation') {
+    return value;
+  }
+  throw new Error(`Unsupported agent workflow job kind: ${String(value)}.`);
+}
+
 export type UniversalAgentWorkflowJobStatus =
   | 'waiting_approval'
   | 'queued'
@@ -225,6 +237,10 @@ export type UniversalAgentWorkflowJobStatus =
   | 'cancelled';
 
 export type UniversalAgentWorkflowJob = {
+  /** Optimistic-concurrency version; legacy records start at 0 on their first write. */
+  version?: number;
+  /** Monotonic attempt fence assigned by the store during each successful claim. */
+  fencingToken?: number;
   id: string;
   kind: UniversalAgentWorkflowJobKind;
   runId: string;
@@ -260,9 +276,22 @@ export type UniversalAgentApprovalDecisionResult = UniversalAgentRunResult & {
   error?: string | null;
 };
 
+export type UniversalAgentExecutionAuthority = {
+  revalidate: (run: UniversalAgentRun) => boolean | Promise<boolean>;
+};
+
+export type UniversalAgentToolExecutionContext = {
+  signal?: AbortSignal | null;
+  authority?: UniversalAgentExecutionAuthority | null;
+  idempotencyKey: string;
+  attempt: number;
+};
+
 export type UniversalAgentExecutorInput = {
   request: UniversalAgentRequest;
   run: UniversalAgentRun;
+  signal?: AbortSignal | null;
+  authority?: UniversalAgentExecutionAuthority | null;
 };
 
 export type UniversalAgentExecutorResult = {

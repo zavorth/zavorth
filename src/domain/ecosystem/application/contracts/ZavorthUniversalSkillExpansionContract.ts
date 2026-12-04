@@ -1,8 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthUniversalSkillImportSnapshot } from './ZavorthUniversalSkillImportContract.js';
 import type { ZavorthUniversalSkillBridgeRegistrySnapshot } from './ZavorthUniversalSkillBridgeRegistryContract.js';
 
-export const ZAVORTH_UNIVERSAL_SKILL_EXPANSION_CONTRACT_VERSION =
-  '2026-05-10.gate-6' as const;
+export const ZAVORTH_UNIVERSAL_SKILL_EXPANSION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIVERSAL_SKILL_EXPANSION;
 
 export type ZavorthUniversalSkillExpansionStatus =
   | 'preview-only'

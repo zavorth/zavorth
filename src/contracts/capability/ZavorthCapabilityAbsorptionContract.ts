@@ -1,5 +1,5 @@
-export const ZAVORTH_CAPABILITY_ABSORPTION_CONTRACT_VERSION =
-  '2026-05-24.capability-absorption-map' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_CAPABILITY_ABSORPTION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_ABSORPTION;
 
 export type ZavorthCapabilityAbsorptionStatus =
   | 'native'

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import { ZavorthProviderLiveProofStoreService } from '../../domain/providers/application/services/ZavorthProviderLiveProofStoreService.js';
 import { ZavorthProviderReadinessMatrixService } from '../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from '../../domain/infrastructure/application/ZavorthRuntimeGuidedFixesService.js';
@@ -7,7 +8,7 @@ import { renderCliScreen, type CliVisualPanel } from '../../presentation/cli/Zav
 import { paintCliTone } from '../../presentation/cli/ZavorthCliVisualTheme.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_READY_TO_GO_CONTRACT_VERSION = 'zavorth-ready-to-go/1' as const;
+export const ZAVORTH_READY_TO_GO_CONTRACT_VERSION = CONTRACTS.ZAVORTH_READY_TO_GO;
 
 export type ZavorthReadyToGoStatus = 'ready' | 'attention' | 'blocked';
 

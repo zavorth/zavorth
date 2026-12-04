@@ -1,10 +1,10 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthUniversalSkillBridgeRegistryAction,
   ZavorthUniversalSkillBridgeRegistrySnapshot,
 } from './ZavorthUniversalSkillBridgeRegistryContract.js';
 
-export const ZAVORTH_UNIVERSAL_SKILL_BRIDGE_ACTIVATION_CONTRACT_VERSION =
-  '2026-05-10.gate-5' as const;
+export const ZAVORTH_UNIVERSAL_SKILL_BRIDGE_ACTIVATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIVERSAL_SKILL_BRIDGE_ACTIVATION;
 
 export type ZavorthUniversalSkillBridgeActivationAction =
   | 'help'

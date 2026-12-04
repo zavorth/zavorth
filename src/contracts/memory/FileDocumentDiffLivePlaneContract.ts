@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { LiveReadinessStatus } from '../core/LiveReadinessContract.js';
 
-export const ZAVORTH_FILE_DOCUMENT_DIFF_LIVE_PLANE_CONTRACT_VERSION = '2026-05-04.live-gate-9' as const;
+export const ZAVORTH_FILE_DOCUMENT_DIFF_LIVE_PLANE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_FILE_DOCUMENT_DIFF_LIVE_PLANE;
 
 export type FileDocumentDiffLiveTargetId =
   | 'file-transfer'

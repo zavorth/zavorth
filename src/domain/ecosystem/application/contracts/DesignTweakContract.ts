@@ -16,6 +16,7 @@
  * the token layer and the direct-edit engine.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import {
   ZAVORTH_DESIGN_TOKEN_CONTRACT_VERSION,
   applyDesignTokenPatch,
@@ -27,7 +28,7 @@ import {
   type ResolvedDesignToken,
 } from './DesignTokenContract.js';
 
-export const ZAVORTH_DESIGN_TWEAK_CONTRACT_VERSION = '2026-10-24.design-tweak-v1' as const;
+export const ZAVORTH_DESIGN_TWEAK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DESIGN_TWEAK;
 
 /** The resolved side of a token resolution: the only side a panel consumes. */
 export type ResolvedDesignTokens = Extract<DesignTokenResolution, { ok: true }>;

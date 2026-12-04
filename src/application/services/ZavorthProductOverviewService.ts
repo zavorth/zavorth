@@ -2,7 +2,7 @@ import { config } from '../../shared/config/index.js';
 import { ZavorthHubControlPlaneService, type ZavorthHubControlPlaneSnapshot } from './ZavorthHubControlPlaneService.js';
 import { ZavorthEcosystemControlPlaneService, type ZavorthEcosystemControlPlaneSnapshot } from '../../domain/ecosystem/application/ZavorthEcosystemControlPlaneService.js';
 import { ZavorthEvalControlPlaneService, type ZavorthEvalControlPlaneSnapshot, type ZavorthEvalRegression, type ZavorthEvalSelfmodBinding } from '../../domain/governance/application/ZavorthEvalControlPlaneService.js';
-import type { ZavorthEvalHistorySnapshot } from '../../domain/workspace/application/ZavorthEvalHistoryFileService.js';
+import type { ZavorthEvalHistorySnapshot } from '../../domain/workspace/application/ZavorthEvalHistorySqliteService.js';
 import { ZavorthRolloutReadinessControlPlaneService, type ZavorthRolloutReadinessSnapshot } from '../../domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import {
   buildOverviewCard,

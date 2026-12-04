@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthCapabilityRunEnvelope } from '../runtime/ZavorthMutationPlaneContract.js';
 
-export const ZAVORTH_SANDBOX_LIFECYCLE_CONTRACT_VERSION =
-  '2026-05-14.sandbox-lifecycle-natural-control' as const;
+export const ZAVORTH_SANDBOX_LIFECYCLE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SANDBOX_LIFECYCLE;
 
 export type ZavorthSandboxLifecycleRuntimeId =
   | 'auto'

@@ -7,9 +7,10 @@
  * but the answer is deterministic and always traceable.
  */
 
+import { CONTRACTS } from '../registry.js';
 import { z } from 'zod';
 
-export const RECEIPT_AUDIT_CONTRACT_VERSION = '2026-09-27.audit-1' as const;
+export const RECEIPT_AUDIT_CONTRACT_VERSION = CONTRACTS.RECEIPT_AUDIT;
 
 export const ReceiptAuditQueryZod = z.object({
   /** ISO date or relative expression parsed by the caller (agent). */

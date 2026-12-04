@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 ﻿import type {
   ZavorthRuntimeReadinessCheck,
   ZavorthRuntimeReadinessCheckId,
@@ -6,7 +7,7 @@
 } from './ZavorthRuntimeReadinessService.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_RUNTIME_READINESS_UX_CONTRACT_VERSION = 'zavorth-runtime-readiness-ux/1' as const;
+export const ZAVORTH_RUNTIME_READINESS_UX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RUNTIME_READINESS_UX;
 
 export type ZavorthRuntimeReadinessUxTone = 'ready' | 'attention' | 'blocked';
 

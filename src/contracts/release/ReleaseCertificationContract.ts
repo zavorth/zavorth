@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   OperationalReadinessGate,
   OperationalReadinessGap,
   OperationalReadinessSnapshot,
 } from '../core/OperationalReadinessToolingContract.js';
 
-export const ZAVORTH_RELEASE_CERTIFICATION_CONTRACT_VERSION = '2026-05-04.gate-9';
+export const ZAVORTH_RELEASE_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RELEASE_CERTIFICATION;
 
 export type ReleaseCertificationProfile =
   | 'private-absorption'

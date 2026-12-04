@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -18,7 +19,7 @@ import { normalizeText } from '../../domain/execution/infrastructure/actions/Zav
  * Adding a setting is one entry in CONFIG_SETTINGS_REGISTRY. Nothing else.
  */
 
-export const CONFIG_SETTINGS_CONTRACT_VERSION = 'config-settings/v1' as const;
+export const CONFIG_SETTINGS_CONTRACT_VERSION = CONTRACTS.CONFIG_SETTINGS;
 
 export const CONFIG_SENSITIVITY_LEVELS = ['normal', 'sensitive'] as const;
 

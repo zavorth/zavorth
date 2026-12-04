@@ -28,6 +28,7 @@ import type {
 } from '../../channel-core/CentralChannelRuntimeContract.js';
 import type { AgentActionBarrier } from '../../../../agent-control/AgentActionBarrier.js';
 import type { ChannelRuntimeEventBusPort } from '../../../domain/ports/ChannelRuntimeEventBusPort.js';
+import { isOwnerIdentity } from '../../../../governance/domain/actors/OwnerAuthority.js';
 
 /** Canonical channel identity used across session ids, surfaces and events. */
 export const DISCORD_CHANNEL_ID = 'discord';
@@ -424,7 +425,7 @@ export class DiscordChannel {
     if (this.allowedUserIds === null) return true;
     const userId = resolveUserId(narrowInboundPayload(payload));
     if (!userId) return false;
-    return this.allowedUserIds.includes(userId);
+    return isOwnerIdentity(userId, this.allowedUserIds);
   }
 
   /** Resolves the canonical session id for a payload: `discord:${channelId}`. */

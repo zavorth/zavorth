@@ -3,6 +3,7 @@
  * Core stays semantic; each channel owns native payload shaping.
  */
 
+import { CONTRACTS } from '../../../../../contracts/registry.js';
 import type { SurfaceProfile } from '../../surface-affordance/index.js';
 import type {
   SurfaceRenderOptions,
@@ -11,7 +12,7 @@ import type {
 } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 import type { ProjectedSurfaceMessage } from '../projectSemanticCard.js';
 
-export const SURFACE_PROJECTOR_CONTRACT_VERSION = 'surface-projector/v1' as const;
+export const SURFACE_PROJECTOR_CONTRACT_VERSION = CONTRACTS.SURFACE_PROJECTOR;
 
 export type SurfaceProjectorInput = {
   response: SurfaceResponse;

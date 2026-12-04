@@ -6,8 +6,8 @@
  * behavioral observation. The existing `ModelToolCallingCapabilityTracker`
  * is the 'observed' evidence source for tool calling.
  */
-export const MODEL_CAPABILITIES_CONTRACT_VERSION =
-  'model-capabilities/v1' as const;
+import { CONTRACTS } from '../../registry.js';
+export const MODEL_CAPABILITIES_CONTRACT_VERSION = CONTRACTS.MODEL_CAPABILITIES;
 
 export type ModelCapabilities = {
   chat: boolean;

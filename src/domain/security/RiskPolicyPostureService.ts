@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -16,7 +17,7 @@ import { RiskPolicyAuditLedger } from './RiskPolicyAuditLedger.js';
  * protected categories is rejected at the engine level, not here.
  */
 
-export const RISK_POLICY_POSTURE_CONTRACT_VERSION = 'risk-policy-posture/v1' as const;
+export const RISK_POLICY_POSTURE_CONTRACT_VERSION = CONTRACTS.RISK_POLICY_POSTURE;
 
 export type RiskPolicyPostureOverride = {
   posture: RiskPolicyPosture;

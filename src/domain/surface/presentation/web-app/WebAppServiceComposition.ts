@@ -25,6 +25,7 @@ import {
   type UniversalAgentToolRuntime,
 } from '../../../../runtime/agent/index.js';
 import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
+import { bindCoreControlRunCancellation } from '../../../../bootstrap/bootstrapToolRuntime.Core.Control.js';
 import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
 import { RuntimeAccessManifestService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
 import { SessionV2Service } from '../../../sessions/application/SessionV2Service.js';
@@ -553,6 +554,7 @@ export function createWebAppServiceComposition(
     selfModificationService: selfModificationCommandService,
     swarmScalePlaneService: swarmScalePlane,
   });
+  bindCoreControlRunCancellation((input) => agentGateway.cancelRun(input.runId, input));
   const webBus = createWebAgentRunRuntimeEventBus(options.getRealtime);
   agentGateway.addRuntimeEventBus(webBus);
   ServiceRegistry.registerOrReplace(ServiceTokens.AgentRunRuntimeEventBus, webBus);
@@ -706,6 +708,7 @@ export function createWebAppServiceComposition(
     getRealtime: () => options.getRealtime(),
     getChannelActions: () => options.operations.channelActions,
     getSupervisedExecutionGateway: () => systemOverlordGateway,
+    getAgentGateway: () => agentGateway,
   });
   configureCanonicalPublicApi(publicApiRouter, publicApi);
   registerNativeHttpSessionRoutes(publicApiRouter, publicApiSecurityAuthority);

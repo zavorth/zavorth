@@ -3,6 +3,7 @@
  * Create a surface in minutes: preset + send path; polish with a custom projector later.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   RegisterSurfaceProfileInput,
   SurfaceChannelId,
@@ -28,7 +29,7 @@ import { PlainSurfaceProjector } from './projectors/PlainSurfaceProjector.js';
 import { FallbackMessagingSurfaceProjector } from './projectors/FallbackMessagingSurfaceProjector.js';
 import type { SurfaceRenderTarget } from '../../../../contracts/surface/SurfaceResponseContract.js';
 
-export const SURFACE_REGISTRATION_CONTRACT_VERSION = 'surface-registration/v1' as const;
+export const SURFACE_REGISTRATION_CONTRACT_VERSION = CONTRACTS.SURFACE_REGISTRATION;
 
 export type RegisterSurfaceInput = {
   /** Stable surface id (usually same as channel). */

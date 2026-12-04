@@ -1,4 +1,5 @@
-export const ZAVORTH_NATURAL_RUNTIME_QUESTIONS_CONTRACT_VERSION = '2026-05-24.experience-layer.gate-12' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_NATURAL_RUNTIME_QUESTIONS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATURAL_RUNTIME_QUESTIONS;
 
 export type ZavorthNaturalRuntimeQuestionIntent =
   | 'runtime_summary'

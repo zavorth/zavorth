@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   AiFirstPolicyGuardrailMismatchKind,
   AiFirstPolicyGuardrailStatus,
@@ -8,7 +9,7 @@ import type {
 } from './AiFirstRoutePlanContract.js';
 import type { UniversalIntentCategory } from '../../shared/runtime/uni/UniversalIntentContracts.js';
 
-export const AI_FIRST_SHADOW_BATCH_RECORDER_CONTRACT_VERSION = '2026-05-06.gate-4' as const;
+export const AI_FIRST_SHADOW_BATCH_RECORDER_CONTRACT_VERSION = CONTRACTS.AI_FIRST_SHADOW_BATCH_RECORDER;
 
 export type AiFirstShadowBatchReadiness = 'candidate' | 'needs-more-samples' | 'not-ready';
 

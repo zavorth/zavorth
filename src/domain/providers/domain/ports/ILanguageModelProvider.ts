@@ -80,7 +80,7 @@ export interface LlmResponse {
   finishReason: string;
   metadata?: Record<string, unknown>;
   /** Optional token usage reported by the provider response. Cache fields count cached prompt tokens. */
-  tokens?: { input: number; output: number; cacheRead?: number; cacheWrite?: number };
+  tokens?: { input: number; output: number; cacheRead?: number; cacheWrite?: number; reasoning?: number };
 }
 
 export type LlmStreamToolCallDelta = {

@@ -27,6 +27,7 @@ import type { MemoryEvidencePort } from '../../../src/domain/memory/application/
 import { MemoryService } from '../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { SqliteMemoryDatabase } from '../../../src/domain/memory/infrastructure/persistence/SqliteMemoryDatabase.js';
 import { MemoryEvidenceService } from '../../../src/domain/memory/infrastructure/workspace/MemoryEvidenceService.js';
+import { createMemoryCitation } from '../../../src/domain/memory/domain/MemoryCitation.js';
 
 jest.setTimeout(600_000);
 
@@ -91,8 +92,8 @@ describe('Memory plane scale benchmark (100k facts)', () => {
     const insert = db.raw.prepare(
       `INSERT INTO user_memory
          (user_id, scope_id, scope_identity, scope_label, key, value, category, layer,
-          expires_at, recall_count, last_recalled_at, embedding, metadata_json, created_at, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'general', 'persistent', NULL, 0, NULL, NULL, NULL, ?, ?, NULL)`,
+          expires_at, recall_count, last_recalled_at, embedding, metadata_json, citation_json, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'general', 'persistent', NULL, 0, NULL, NULL, NULL, ?, ?, ?, NULL)`,
     );
 
     const seed = db.raw.transaction(() => {
@@ -103,6 +104,15 @@ describe('Memory plane scale benchmark (100k facts)', () => {
       ];
 
       for (const scope of scopes) {
+        // The citation is built once per scope, outside the measured loop:
+        // the benchmark measures the plane, not the cost of proving it.
+        const citationJson = JSON.stringify(
+          createMemoryCitation({
+            origin: 'system',
+            eventIds: [`benchmark-scope:${scope.scopeId}`],
+            references: [`benchmark:scope/${scope.label}`],
+          }),
+        );
         for (let index = 0; index < scope.count; index += 1) {
           const key = `fact_${scope.label}_${index}`;
           const value = secureStorage.encryptString(valueOf(scope.scopeId, index)) ?? '';
@@ -114,6 +124,7 @@ describe('Memory plane scale benchmark (100k facts)', () => {
             scope.label,
             key,
             value,
+            citationJson,
             stamp,
             stamp,
           );

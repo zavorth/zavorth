@@ -1,5 +1,5 @@
-export const ZAVORTH_VISION_CONTROL_PLANE_CONTRACT_VERSION =
-  '2026-05-11.vision-control-plane-gate-1' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_VISION_CONTROL_PLANE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_VISION_CONTROL_PLANE;
 
 export type ZavorthVisionControlPlaneAction =
   | 'vision.status'

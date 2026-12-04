@@ -1,12 +1,11 @@
-import {
-  ExternalAgentProgressProjector,
-  type ExternalAgentSessionEvent,
-} from '../../../src/application/external-agents/ExternalAgentProgressProjector.js';
+import { ExternalAgentProgressProjector } from '../../../src/application/external-agents/ExternalAgentProgressProjector.js';
 import type { ExternalAgentInvocationState } from '../../../src/domain/ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
 import { SURFACE_RESPONSE_CONTRACT_VERSION } from '../../../src/contracts/surface/SurfaceResponseContract.js';
 import { ZavorthExternalAgentGatewayService } from '../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import { CliAsyncInvocationService } from '../../../src/application/external-agents/CliAsyncInvocationService.js';
 import { ZavorthProcessKillswitch } from '../../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
+import { ExternalAgentInvocationQueueAdapter } from '../../../src/shared/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
+import { MemoryAgentWorkflowQueueStore } from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
 import { EventEmitter } from 'node:events';
 import type { ChildProcess } from 'node:child_process';
 
@@ -220,6 +219,7 @@ describe('Gateway Async Rollout and Surface Integration (PLANO-5 U2)', () => {
       const cliAsyncService = new CliAsyncInvocationService({
         spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
         killswitch,
+        queueAdapter: new ExternalAgentInvocationQueueAdapter(new MemoryAgentWorkflowQueueStore()),
       });
 
       const gateway = new ZavorthExternalAgentGatewayService({

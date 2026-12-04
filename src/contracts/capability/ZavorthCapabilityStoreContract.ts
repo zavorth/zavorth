@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   CapabilityHubItem,
   CapabilityHubReadiness,
 } from './CapabilityHubContract.js';
 
-export const ZAVORTH_CAPABILITY_STORE_CONTRACT_VERSION = '2026-05-15.experience-layer.gate-4' as const;
+export const ZAVORTH_CAPABILITY_STORE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_STORE;
 
 export type ZavorthCapabilityStoreCategoryId =
   | 'communication'

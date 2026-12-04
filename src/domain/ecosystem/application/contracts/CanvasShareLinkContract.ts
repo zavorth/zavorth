@@ -1,4 +1,5 @@
-export const ZAVORTH_SHARE_LINK_CONTRACT_VERSION = '2026-05-12.z-share-1' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_SHARE_LINK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SHARE_LINK;
 
 export type CanvasSharePermission = 'view' | 'comment';
 

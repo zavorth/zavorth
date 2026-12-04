@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ZavorthToolAdapter } from '../domain/ecosystem/tools/ZavorthToolAdapter.js';
-import { AgentTurnControl } from '../domain/agent-control/AgentTurnControl.js';
+import { AgentTurnControl, type AgentRunCancellationPort } from '../domain/agent-control/AgentTurnControl.js';
 import { SqliteTurnControlStore } from '../domain/agent-control/SqliteTurnControlStore.js';
 import { AgentControlEventBus } from '../domain/agent-control/AgentControlEventBus.js';
 import { SqliteEventJournal } from '../domain/agent-control/SqliteEventJournal.js';
@@ -66,6 +66,10 @@ export function getCoreControlToolChain(): CoreControlToolChain {
 
   controlChain = { control, registry, preemptor, eventBus, journal, runtime };
   return controlChain;
+}
+
+export function bindCoreControlRunCancellation(cancelRun: AgentRunCancellationPort | null): void {
+  getCoreControlToolChain().control.setRunCancellation(cancelRun);
 }
 
 /** Resets the cached chain (test isolation helper; production never calls this). */

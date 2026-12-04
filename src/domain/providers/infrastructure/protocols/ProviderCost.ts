@@ -4,6 +4,7 @@ export interface TokenUsage {
   readonly output: number;
   readonly cacheRead?: number;
   readonly cacheWrite?: number;
+  readonly reasoning?: number;
 }
 
 /** Per-million-token USD prices for one provider. Cache fields price cache tokens separately. */

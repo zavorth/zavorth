@@ -1,4 +1,5 @@
-export const ZAVORTH_SOURCE_AGENT_RUNTIME_BRIDGE_CONTRACT_VERSION = '2026-05-05.gate-2' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_SOURCE_AGENT_RUNTIME_BRIDGE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SOURCE_AGENT_RUNTIME_BRIDGE;
 
 export type SourceAgentRuntimeToolPolicyMode =
   | 'disabled'

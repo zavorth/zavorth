@@ -1,8 +1,9 @@
+import { CONTRACTS } from '../registry.js';
 import type { IntelligenceCapabilityManifest } from '../native/IntelligenceFabricContract.js';
 import type { CapabilityLabSnapshot } from '../runtime/PracticalAgencyContract.js';
 import type { ZavorthCapabilityPrototypeRecord } from './ZavorthCapabilityPrototypeSandboxContract.js';
 
-export const ZAVORTH_CAPABILITY_ADAPTER_DRAFT_CONTRACT_VERSION = '2026-06-02.capability-adapter-draft.v1' as const;
+export const ZAVORTH_CAPABILITY_ADAPTER_DRAFT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_ADAPTER_DRAFT;
 
 export type ZavorthCapabilityAdapterDraftKind =
   | 'runtime-adapter'

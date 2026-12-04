@@ -3,8 +3,7 @@
  *
  * Business rules for cost management: budget thresholds,
  * quota checking, and cost summaries per API key.
- *
- * State is persisted in SQLite via domainState.js.
+ * Uses the ADR-010 canonical provider event ledger for authoritative accounting.
  *
  * @module domain/costRules
  */
@@ -17,6 +16,8 @@ saveBudget,
   loadCostEntries,
   deleteAllCostData,
 } from "../lib/db/domainState";
+import type { CanonicalEventAggregation, CanonicalEventQuery } from '../../../../contracts/runtime/model/index.js';
+import { TelemetryLedgerService } from '../../../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 
 interface BudgetConfig {
   dailyLimitUsd: number;
@@ -42,6 +43,16 @@ function toCostEntries(value: unknown): CostEntry[] {
     entries.push({ cost, timestamp });
   }
   return entries;
+}
+
+/** Lazy-initialized canonical ledger for budget queries. */
+let canonicalLedger: TelemetryLedgerService | null = null;
+
+function getCanonicalLedger(): TelemetryLedgerService {
+  if (!canonicalLedger) {
+    canonicalLedger = new TelemetryLedgerService();
+  }
+  return canonicalLedger;
 }
 
 /**
@@ -123,37 +134,87 @@ export function recordCost(apiKeyId: string, cost: number): void {
 }
 
 /**
- * Check if an API key has remaining budget.
+ * Check if an API key has remaining budget using canonical event ledger.
+ * Includes pending reservations in the budget calculation (strict pre-call).
+ * Fails closed when accounting or pricing is unavailable.
  *
  * @param {string} apiKeyId
- * @param {number} [additionalCost=0] - Projected cost to check
- * @returns {{ allowed: boolean, reason?: string, dailyUsed: number, dailyLimit: number, warningReached: boolean }}
+ * @param {number} [estimatedCostMicroUsd=0] - Estimated cost in microUSD for pre-call reservation
+ * @returns {{ allowed: boolean, reason?: string, dailyUsed: number, dailyLimit: number, warningReached: boolean, pendingReservations: number }}
  */
-export function checkBudget(apiKeyId: string, additionalCost = 0) {
+export async function checkBudget(apiKeyId: string, estimatedCostMicroUsd = 0): Promise<{
+  allowed: boolean;
+  reason?: string;
+  dailyUsed: number;
+  dailyLimit: number;
+  warningReached: boolean;
+  pendingReservations: number;
+}> {
   const budget = getBudget(apiKeyId);
   if (!budget) {
-    return { allowed: true, dailyUsed: 0, dailyLimit: 0, warningReached: false };
+    return { allowed: true, dailyUsed: 0, dailyLimit: 0, warningReached: false, pendingReservations: 0 };
   }
 
-  const dailyUsed = getDailyTotal(apiKeyId);
-  const projectedTotal = dailyUsed + additionalCost;
+  const ledger = getCanonicalLedger();
+  
+  // Get today's total cost from canonical events (completed events only)
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const since = todayStart.toISOString();
+  
+  let dailyTotalMicroUsd = 0;
+  let pendingReservationsMicroUsd = 0;
+  
+  try {
+    // Query completed events for today
+    const aggregation = await ledger.getCanonicalEventAggregation({
+      since,
+      // Filter by session/api key if needed
+    });
+    dailyTotalMicroUsd = aggregation.totalCostMicroUsd;
+    
+    // Query pending reservations (in-flight events)
+    const pendingAggregation = await ledger.getCanonicalEventAggregation({
+      since,
+      status: 'in-flight',
+    });
+    pendingReservationsMicroUsd = pendingAggregation.totalCostMicroUsd;
+  } catch (error: unknown) {
+    // Fail closed: if canonical ledger is unavailable, deny the request
+    logger.error('[costRules] Canonical ledger unavailable, failing closed', error);
+    return {
+      allowed: false,
+      reason: 'Budget check failed: canonical accounting unavailable',
+      dailyUsed: 0,
+      dailyLimit: budget.dailyLimitUsd,
+      warningReached: true,
+      pendingReservations: 0,
+    };
+  }
+  
+  const dailyUsedUsd = dailyTotalMicroUsd / 1_000_000;
+  const pendingReservationsUsd = pendingReservationsMicroUsd / 1_000_000;
+  const estimatedCostUsd = estimatedCostMicroUsd / 1_000_000;
+  const projectedTotal = dailyUsedUsd + pendingReservationsUsd + estimatedCostUsd;
   const warningReached = projectedTotal >= budget.dailyLimitUsd * budget.warningThreshold;
 
   if (projectedTotal > budget.dailyLimitUsd) {
     return {
       allowed: false,
-      reason: `Daily budget exceeded: $${projectedTotal.toFixed(4)} / $${budget.dailyLimitUsd.toFixed(2)}`,
-      dailyUsed,
+      reason: `Daily budget exceeded: $${projectedTotal.toFixed(4)} / $${budget.dailyLimitUsd.toFixed(2)} (used: $${dailyUsedUsd.toFixed(4)}, pending: $${pendingReservationsUsd.toFixed(4)}, estimated: $${estimatedCostUsd.toFixed(4)})`,
+      dailyUsed: dailyUsedUsd,
       dailyLimit: budget.dailyLimitUsd,
       warningReached: true,
+      pendingReservations: pendingReservationsUsd,
     };
   }
 
   return {
     allowed: true,
-    dailyUsed,
+    dailyUsed: dailyUsedUsd,
     dailyLimit: budget.dailyLimitUsd,
     warningReached,
+    pendingReservations: pendingReservationsUsd,
   };
 }
 

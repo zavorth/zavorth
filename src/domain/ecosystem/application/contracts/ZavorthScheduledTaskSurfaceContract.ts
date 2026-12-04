@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type {
   ZavorthScheduledTaskPersistenceAction,
@@ -5,8 +6,7 @@ import type {
 } from './ZavorthScheduledTaskPersistenceContract.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_SCHEDULED_TASK_SURFACE_CONTRACT_VERSION =
-  '2026-05-12.governed-scheduled-task-surfaces-gate-4' as const;
+export const ZAVORTH_SCHEDULED_TASK_SURFACE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SCHEDULED_TASK_SURFACE;
 
 export type ZavorthScheduledTaskSurfaceAction =
   | 'preview'

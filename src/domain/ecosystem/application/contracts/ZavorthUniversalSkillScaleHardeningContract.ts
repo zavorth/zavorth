@@ -1,11 +1,11 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthUniversalSkillExpansionQaSeverity,
   ZavorthUniversalSkillExpansionQaStatus,
 } from './ZavorthUniversalSkillExpansionQaContract.js';
 import type { ZavorthUniversalSkillRealSourceOnboardingSnapshot } from './ZavorthUniversalSkillRealSourceOnboardingContract.js';
 
-export const ZAVORTH_UNIVERSAL_SKILL_SCALE_HARDENING_CONTRACT_VERSION =
-  '2026-05-10.gate-9' as const;
+export const ZAVORTH_UNIVERSAL_SKILL_SCALE_HARDENING_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIVERSAL_SKILL_SCALE_HARDENING;
 
 export type ZavorthUniversalSkillScaleHardeningStatus =
   ZavorthUniversalSkillExpansionQaStatus;

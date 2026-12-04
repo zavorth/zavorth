@@ -1,4 +1,5 @@
-export const ZAVORTH_OPERATIONAL_REFINEMENT_CONTRACT_VERSION = 'zavorth-operational-refinement/1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_OPERATIONAL_REFINEMENT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_OPERATIONAL_REFINEMENT;
 
 export type ZavorthOperationalRefinementStatus = 'ready' | 'partial' | 'attention' | 'blocked';
 

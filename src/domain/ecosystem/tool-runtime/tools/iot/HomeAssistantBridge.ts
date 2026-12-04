@@ -30,6 +30,7 @@ HomeAssistantBridgeRuntime,
     HomeAssistantPhysicalEvent,
 } from './HomeAssistantBridgeTypes.js';
 import { PROVIDER_IDS } from '../../../../providers/catalog/ProviderIdentifiers.js';
+import { createMemoryCitation } from '../../../../memory/domain/MemoryCitation.js';
 
 interface HomeAssistantEntityState {
     state: string;
@@ -242,6 +243,20 @@ export class HomeAssistantBridge implements IZavorthTool {
         }
     }
 
+    /**
+     * The identifier of one state transition. Home Assistant stamps the state
+     * it reports; when the payload carries no stamp, the transition itself
+     * names the event.
+     */
+    private stateChangeEventId(
+        data: HomeAssistantStateChangedData,
+        oldState: string | undefined,
+        newState: string | undefined,
+    ): string {
+        const stamped = String(data.new_state?.last_updated || data.new_state?.last_changed || '').trim();
+        return stamped || `${oldState || 'none'}->${newState || 'none'}`;
+    }
+
     private async handlePhysicalEvent(data: HomeAssistantStateChangedData): Promise<void> {
         const entityId = data.entity_id;
         const newState = data.new_state?.state;
@@ -273,8 +288,16 @@ export class HomeAssistantBridge implements IZavorthTool {
               category: 'iot_feedback',
             });
             await this.memoryService.remember('system', insightKey, insightValue, 'iot_feedback', {
-              scopeId: decision.scopeId,
-              metadata: { scopeDecision: decision },
+                scopeId: decision.scopeId,
+                metadata: { scopeDecision: decision },
+                // The device state change is the evidence. The origin is
+                // untrusted: the observation arrives from outside the local
+                // boundary and the memory plane classifies it that way.
+                citation: createMemoryCitation({
+                    origin: 'untrusted',
+                    eventIds: [`home-assistant:${entityId}:${this.stateChangeEventId(data, oldState, newState)}`],
+                    references: [`home-assistant:${entityId}`, `transition:${oldState}->${newState}`],
+                }),
             });
             logger.info(`[Physical IoT -> Echo Memory] Recording episodic event: ${insightValue}`);
         }

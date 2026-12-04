@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthAutonomySliderLevel } from './ZavorthAutonomySliderContract.js';
 import type { ZavorthExperienceProfileId } from '../ui/ZavorthExperienceProfileContract.js';
 
-export const ZAVORTH_MODEL_COST_GUARD_CONTRACT_VERSION = '2026-05-15.experience-layer.gate-8' as const;
+export const ZAVORTH_MODEL_COST_GUARD_CONTRACT_VERSION = CONTRACTS.ZAVORTH_MODEL_COST_GUARD;
 
 export type ZavorthModelCostTier =
   | 'free_or_local'
