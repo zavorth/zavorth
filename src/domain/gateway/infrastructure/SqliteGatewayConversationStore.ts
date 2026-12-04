@@ -24,6 +24,10 @@ import type {
   ConversationApprovalStatus,
 } from '../application/GatewayConversationApprovalService.js';
 import type { ConversationEventSeq } from '../application/GatewayConversationRealtimeService.js';
+import type {
+  GatewayConversationStorePort,
+  HostStoredSubmission,
+} from '../application/GatewayConversationStorePort.js';
 
 const CURRENT_SCHEMA_VERSION = 4;
 
@@ -53,22 +57,13 @@ interface SqliteUserVersionRow {
   readonly user_version: number;
 }
 
-export interface HostStoredSubmission {
-  readonly orgId: OrgId;
-  readonly userId: UserId;
-  readonly clientId: ClientId;
-  readonly fingerprint: string;
-  readonly state: 'in_flight' | 'completed' | 'indeterminate';
-  readonly result?: unknown;
-  readonly errorMessage?: string | null;
-  readonly updatedAt: number;
-}
+export type { HostStoredSubmission } from '../application/GatewayConversationStorePort.js';
 
 /**
  * Durable SQLite store for host-side multi-tenant conversations, members,
  * idempotency receipts, audit logs, and approvals using Node's built-in node:sqlite.
  */
-export class SqliteGatewayConversationStore {
+export class SqliteGatewayConversationStore implements GatewayConversationStorePort {
   readonly databasePath: string;
   readonly #db: DatabaseSync;
   #closed = false;

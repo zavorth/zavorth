@@ -14,6 +14,7 @@ import {
   GatewayConversationRealtimeService,
   type ConversationRealtimeEvent,
 } from '../../../../src/domain/gateway/application/GatewayConversationRealtimeService.js';
+import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/infrastructure/SqliteGatewayConversationStore.js';
 import { createConversationRealtimeSocketServer } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/conversationRealtimeSocket.js';
 
 function ctx(userId: string, orgId: string): ConversationAuthContext {
@@ -27,7 +28,7 @@ function ctx(userId: string, orgId: string): ConversationAuthContext {
 
 describe('Phase 3 — Realtime, presence, reads, and device sync', () => {
   it('delivers events to two authorized clients in the same org and isolates other orgs', () => {
-    const conv = new GatewayConversationService();
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);
     const alice = ctx('alice', 'org-a');
     const bob = ctx('bob', 'org-a');
@@ -65,7 +66,7 @@ describe('Phase 3 — Realtime, presence, reads, and device sync', () => {
   });
 
   it('replays missed events on reconnect by device cursor without leaking unauthorized channels', () => {
-    const conv = new GatewayConversationService();
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);
     const alice = ctx('alice', 'org-a');
     const bob = ctx('bob', 'org-a');
@@ -104,7 +105,7 @@ describe('Phase 3 — Realtime, presence, reads, and device sync', () => {
 
   it('keeps hidden presence as offline to others, derives agent presence from real runs, and expires stale presence', () => {
     let now = 1_000;
-    const conv = new GatewayConversationService(() => now);
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:'), now: () => now });
     const realtime = new GatewayConversationRealtimeService(conv, () => now);
     const alice = ctx('alice', 'org-a');
     const bob = ctx('bob', 'org-a');
@@ -133,8 +134,8 @@ describe('Phase 3 — Realtime, presence, reads, and device sync', () => {
   });
 
   it('converges reads monotonically across devices and keeps channel/thread unread counts accurate', () => {
-    let now = 500;
-    const conv = new GatewayConversationService(() => now);
+    const now = 500;
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:'), now: () => now });
     const realtime = new GatewayConversationRealtimeService(conv, () => now);
     const alice = ctx('alice', 'org-a');
     const bob = ctx('bob', 'org-a');
@@ -191,7 +192,7 @@ describe('Phase 3 — Realtime, presence, reads, and device sync', () => {
   });
 
   it('streams real WebSocket frames between two authenticated clients', async () => {
-    const conv = new GatewayConversationService();
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);
     const alice = ctx('alice', 'org-ws');
     const bob = ctx('bob', 'org-ws');

@@ -14,7 +14,7 @@ import type {
   SessionId,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
-import { SqliteGatewayConversationStore } from '../infrastructure/SqliteGatewayConversationStore.js';
+import type { GatewayConversationStorePort } from './GatewayConversationStorePort.js';
 
 export type GatewayConversationErrorCode =
   | 'invalid_params'
@@ -134,27 +134,23 @@ export function buildDmKey(participants: readonly DmParticipant[]): string {
 
 /**
  * Server-side multi-tenant conversation, membership, authorization, audit,
- * and durable idempotency service backed by node:sqlite.
+ * and durable idempotency service. Persistence is injected through
+ * GatewayConversationStorePort so the application layer does not depend on a
+ * concrete database adapter.
  */
 export class GatewayConversationService {
-  readonly #store: SqliteGatewayConversationStore;
+  readonly #store: GatewayConversationStorePort;
   readonly #now: () => number;
 
-  constructor(
-    nowOrOptions:
-      | (() => number)
-      | { readonly now?: () => number; readonly store?: SqliteGatewayConversationStore } = () => Date.now(),
-  ) {
-    if (typeof nowOrOptions === 'function') {
-      this.#now = nowOrOptions;
-      this.#store = new SqliteGatewayConversationStore(':memory:');
-    } else {
-      this.#now = nowOrOptions.now ?? (() => Date.now());
-      this.#store = nowOrOptions.store ?? new SqliteGatewayConversationStore(':memory:');
-    }
+  constructor(options: {
+    readonly store: GatewayConversationStorePort;
+    readonly now?: () => number;
+  }) {
+    this.#now = options.now ?? (() => Date.now());
+    this.#store = options.store;
   }
 
-  get store(): SqliteGatewayConversationStore {
+  get store(): GatewayConversationStorePort {
     return this.#store;
   }
 

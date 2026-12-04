@@ -11,6 +11,7 @@ import {
   buildApprovalIdempotencyKey,
   GatewayConversationApprovalService,
 } from '../../../../src/domain/gateway/application/GatewayConversationApprovalService.js';
+import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/infrastructure/SqliteGatewayConversationStore.js';
 
 function ctx(userId: string, orgId: string, orgRole: 'owner' | 'admin' | 'member' = 'member'): ConversationAuthContext {
   return { userId: userId as UserId, orgId: orgId as OrgId, orgRole, roles: [] };
@@ -18,7 +19,7 @@ function ctx(userId: string, orgId: string, orgRole: 'owner' | 'admin' | 'member
 
 describe('Phase 5 — Approvals and human-wait state', () => {
   it('blocks sensitive action until approved, executes once on approval, and is idempotent on double decision', async () => {
-    const conv = new GatewayConversationService();
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);
     const approvals = new GatewayConversationApprovalService(conv, realtime);
 
@@ -74,7 +75,7 @@ describe('Phase 5 — Approvals and human-wait state', () => {
 
   it('never executes on rejection or expiry and preserves pending approvals across restart', async () => {
     let now = 1_000;
-    const conv = new GatewayConversationService(() => now);
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:'), now: () => now });
     const realtime = new GatewayConversationRealtimeService(conv, () => now);
     const approvals = new GatewayConversationApprovalService(conv, realtime, () => now);
 
@@ -125,7 +126,7 @@ describe('Phase 5 — Approvals and human-wait state', () => {
   });
 
   it('tracks ambiguous unknown execution outcomes, blocks blind retry, and supports idempotencyKey retry and reconciliation', async () => {
-    const conv = new GatewayConversationService();
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);
     const events: Array<{ type: string; payload: Readonly<Record<string, unknown>> }> = [];
     const alice = ctx('alice', 'org-a', 'owner');
@@ -213,7 +214,7 @@ describe('Phase 5 — Approvals and human-wait state', () => {
   });
 
   it('fails closed to unknown on generic timeout/Error after a side effect and blocks blind retry', async () => {
-    const conv = new GatewayConversationService();
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);
     const approvals = new GatewayConversationApprovalService(conv, realtime);
 
@@ -248,7 +249,7 @@ describe('Phase 5 — Approvals and human-wait state', () => {
   });
 
   it('keeps non-binary decisions out of every legacy approval path without deleting them from the decision core', async () => {
-    const conv = new GatewayConversationService();
+    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
     const realtime = new GatewayConversationRealtimeService(conv);
     const approvals = new GatewayConversationApprovalService(conv, realtime);
     const alice = ctx('alice', 'org-a', 'owner');
