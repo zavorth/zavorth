@@ -18,6 +18,7 @@ import {
 } from '@/core/conversation/ConversationStore';
 import { AccessContextPanel } from './AccessContextPanel';
 import { ActiveConversation } from './ActiveConversation';
+import { ChannelSettingsDialog, type AddMemberInput } from './ChannelSettingsDialog';
 import {
   ConversationList,
   type CreateChannelInput,
@@ -54,6 +55,9 @@ export interface ConversationsShellProps {
   readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
   readonly onCreateChannel?: (input: CreateChannelInput) => Promise<void> | void;
   readonly onCreateDm?: (input: CreateDmInput) => Promise<void> | void;
+  readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
+  readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
+  readonly onToggleAutoReply?: (memberId: string, nextAutoReply: boolean) => Promise<void> | void;
   readonly onLoadOlder?: () => void;
   readonly onOpenThread?: (message: Message) => void;
   readonly onCloseThread?: () => void;
@@ -113,6 +117,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onSelectThread,
   onCreateChannel,
   onCreateDm,
+  onAddMember,
+  onRemoveMember,
+  onToggleAutoReply,
   onLoadOlder,
   onOpenThread,
   onCloseThread,
@@ -128,6 +135,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   const selectedTarget = useStore(selectedConversationStore);
   const selectedChannel = channels.find((c) => c.id === selectedTarget?.id) ?? null;
   const [showContextPanel, setShowContextPanel] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const followedThreadIds = useMemo(
     () => new Set((followedThreads ?? []).map((item) => item.threadId)),
     [followedThreads],
@@ -177,6 +185,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         activeThreadRootId={activeThread?.rootMessage.id ?? null}
         memberCount={members.length}
         showContextPanel={!activeThread && showContextPanel}
+        onOpenSettings={selectedChannel ? () => setSettingsOpen(true) : undefined}
         onToggleContextPanel={() => {
           if (activeThread) {
             onCloseThread?.();
@@ -220,6 +229,17 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
           members={members}
           approvals={approvals}
           presenceBySubject={presenceBySubject}
+        />
+      ) : null}
+
+      {settingsOpen && selectedChannel ? (
+        <ChannelSettingsDialog
+          channel={selectedChannel}
+          members={members}
+          onAddMember={onAddMember}
+          onRemoveMember={onRemoveMember}
+          onToggleAutoReply={onToggleAutoReply}
+          onClose={() => setSettingsOpen(false)}
         />
       ) : null}
     </div>

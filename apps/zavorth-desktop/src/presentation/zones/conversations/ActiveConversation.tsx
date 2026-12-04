@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconCheck, IconCopy, IconMessageCircle } from '@tabler/icons-react';
+import { IconCheck, IconCopy, IconCornerUpLeft, IconMessageCircle } from '@tabler/icons-react';
+import type { ChatAttachment } from '@zavorth/ui/features/chat';
 import type {
   Channel,
   ConversationTarget,
@@ -10,7 +11,17 @@ import type {
 import type { ConversationApprovalItem } from '@/core/approval/ConversationApprovalContract';
 import type { ConversationService, ConversationServiceSendResult } from '@/core/conversation/ConversationService';
 import { botsStore } from '@/core/session/SessionBus';
-import { UnifiedComposer } from '../composer/UnifiedComposer';
+import {
+  openFileExternally,
+  openFileInSidePanel,
+  openMediaLightbox,
+  openSourcesInRightRail,
+  openUrlExternally,
+  openUrlInEmbeddedBrowser,
+  resolveFaviconDataUrl,
+} from '@/core/workspace/surfaceNavigationStore';
+import { UnifiedComposer, type QuotedComposerMessage } from '../composer/UnifiedComposer';
+import { MarkdownRenderer } from '../workspace/MarkdownRenderer';
 import { ApprovalCard } from './ApprovalCard';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
 import { ConversationHeader } from './ConversationHeader';
@@ -23,8 +34,26 @@ import {
 } from './ConversationStreamParts';
 import { useConversationText } from './conversationsI18n';
 import type { MentionOption } from './MentionAutocomplete';
+import { ReactionBar, ReactionPickerButton, type ReactionEntry } from './MessageReactions';
 import { PinButton } from './PinButton';
 import { TypingIndicator } from './TypingIndicator';
+
+function extractMessageWidgets(metadata: Readonly<Record<string, unknown>> | undefined): readonly string[] | undefined {
+  if (!metadata || !Array.isArray(metadata.widgetIds)) return undefined;
+  const ids = metadata.widgetIds.filter((item): item is string => typeof item === 'string' && item.length > 0);
+  return ids.length > 0 ? ids : undefined;
+}
+
+function extractMessageAttachments(
+  metadata: Readonly<Record<string, unknown>> | undefined,
+): readonly ChatAttachment[] | undefined {
+  if (!metadata || !Array.isArray(metadata.attachments)) return undefined;
+  const items = metadata.attachments.filter(
+    (item): item is ChatAttachment =>
+      typeof item === 'object' && item !== null && 'name' in item && 'mimeType' in item,
+  );
+  return items.length > 0 ? items : undefined;
+}
 
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 
@@ -38,6 +67,7 @@ export interface ActiveConversationProps {
   readonly memberCount?: number;
   readonly showContextPanel?: boolean;
   readonly onToggleContextPanel?: () => void;
+  readonly onOpenSettings?: () => void;
   readonly approvals?: readonly ConversationApprovalItem[];
   readonly busyApprovalIds?: ReadonlySet<string>;
   readonly typers?: readonly string[];
@@ -71,6 +101,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   memberCount = 0,
   showContextPanel = true,
   onToggleContextPanel,
+  onOpenSettings,
   approvals = [],
   busyApprovalIds = new Set(),
   typers = [],
@@ -94,7 +125,31 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showToLatest, setShowToLatest] = useState(false);
+  const [quotedMessage, setQuotedMessage] = useState<QuotedComposerMessage | null>(null);
+  const [reactionsByMessage, setReactionsByMessage] = useState<Record<string, readonly ReactionEntry[]>>({});
   const scrollerRef = useRef<HTMLDivElement>(null);
+
+  const toggleReaction = (messageId: MessageId, emoji: string): void => {
+    setReactionsByMessage((prev) => {
+      const current = prev[messageId] ?? [];
+      const existing = current.find((entry) => entry.emoji === emoji);
+      let next: ReactionEntry[];
+      if (existing) {
+        next = existing.reacted
+          ? current
+              .map((entry) =>
+                entry.emoji === emoji ? { ...entry, count: entry.count - 1, reacted: false } : entry,
+              )
+              .filter((entry) => entry.count > 0)
+          : current.map((entry) =>
+              entry.emoji === emoji ? { ...entry, count: entry.count + 1, reacted: true } : entry,
+            );
+      } else {
+        next = [...current, { emoji, count: 1, reacted: true }];
+      }
+      return { ...prev, [messageId]: next };
+    });
+  };
 
   const pendingApprovals = approvals.filter((a) => a.status === 'pending' && a.humanWaiting);
 
@@ -177,6 +232,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         onSearchChange={setSearchQuery}
         onJumpToMessage={handleJumpToMessage}
         onToggleContextPanel={onToggleContextPanel}
+        onOpenSettings={onOpenSettings}
       />
 
       {reconnecting ? (
@@ -197,7 +253,10 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
           onScroll={handleScroll}
           className="flex-1 overflow-y-auto px-6 py-5"
         >
-          <div className="mx-auto flex w-full max-w-[780px] flex-col">
+          <div
+            key={channel.id}
+            className="mx-auto flex w-full max-w-[780px] flex-col motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+          >
             {hasMore ? (
               <div className="flex justify-center pb-3">
                 <button
@@ -292,6 +351,20 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                             ) : null}
                           </div>
                           <div className="flex items-center gap-0.5 rounded-lg border border-zv-line bg-zv-canvas px-1 py-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                            <ReactionPickerButton onPick={(emoji) => toggleReaction(msg.id, emoji)} />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQuotedMessage({
+                                  authorName: author.displayName,
+                                  excerpt: msg.body.slice(0, 140),
+                                })
+                              }
+                              aria-label="Reply with quote"
+                              className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                            >
+                              <IconCornerUpLeft size={13} stroke={1.7} />
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleCopy(msg)}
@@ -321,6 +394,20 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                         </div>
                       ) : (
                         <div className="pointer-events-none absolute right-3 top-0.5 flex items-center gap-0.5 rounded-lg border border-zv-line bg-zv-canvas px-1 py-0.5 opacity-0 shadow-sm transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+                          <ReactionPickerButton onPick={(emoji) => toggleReaction(msg.id, emoji)} />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuotedMessage({
+                                authorName: author.displayName,
+                                excerpt: msg.body.slice(0, 140),
+                              })
+                            }
+                            aria-label="Reply with quote"
+                            className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                          >
+                            <IconCornerUpLeft size={13} stroke={1.7} />
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleCopy(msg)}
@@ -349,9 +436,25 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                         </div>
                       )}
 
-                      <div className={`${grouped ? '' : 'mt-0.5'} whitespace-pre-wrap break-words text-[14px] leading-[1.6] text-zv-primary`}>
-                        {msg.body}
+                      <div className={`${grouped ? '' : 'mt-0.5'} text-[14px] leading-[1.6] text-zv-primary`}>
+                        <MarkdownRenderer
+                          content={msg.body}
+                          attachments={extractMessageAttachments(msg.metadata)}
+                          widgetIds={extractMessageWidgets(msg.metadata)}
+                          onOpenLightbox={openMediaLightbox}
+                          onOpenInFiles={openFileInSidePanel}
+                          onOpenFileExternal={openFileExternally}
+                          onOpenUrl={openUrlInEmbeddedBrowser}
+                          onOpenExternalUrl={openUrlExternally}
+                          onOpenSources={openSourcesInRightRail}
+                          resolveFaviconUrl={resolveFaviconDataUrl}
+                        />
                       </div>
+
+                      <ReactionBar
+                        reactions={reactionsByMessage[msg.id] ?? []}
+                        onToggle={(emoji) => toggleReaction(msg.id, emoji)}
+                      />
 
                       {hasThreadLine && onOpenThread ? (
                         <MessageThreadLine
@@ -413,6 +516,8 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         service={service}
         target={target}
         mentionOptions={mentionOptions}
+        quotedMessage={quotedMessage}
+        onClearQuote={() => setQuotedMessage(null)}
         onSent={onSent}
       />
     </main>

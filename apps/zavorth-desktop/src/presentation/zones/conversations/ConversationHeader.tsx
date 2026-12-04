@@ -4,6 +4,7 @@ import {
   IconLock,
   IconPin,
   IconSearch,
+  IconSettings,
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
@@ -26,6 +27,7 @@ export interface ConversationHeaderProps {
   readonly onSearchChange: (value: string) => void;
   readonly onJumpToMessage?: (messageId: MessageId) => void;
   readonly onToggleContextPanel?: () => void;
+  readonly onOpenSettings?: () => void;
 }
 
 export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
@@ -41,6 +43,7 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   onSearchChange,
   onJumpToMessage,
   onToggleContextPanel,
+  onOpenSettings,
 }) => {
   const t = useConversationText();
   const [pinsOpen, setPinsOpen] = useState(false);
@@ -226,6 +229,18 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
             </div>
           ) : null}
         </div>
+
+        {onOpenSettings ? (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Channel settings"
+            title="Channel settings"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+          >
+            <IconSettings size={14.5} stroke={1.6} />
+          </button>
+        ) : null}
 
         {onToggleContextPanel ? (
           <button

@@ -2,6 +2,16 @@ import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
 import type { Message, MessageId } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
+import {
+  openFileExternally,
+  openFileInSidePanel,
+  openMediaLightbox,
+  openSourcesInRightRail,
+  openUrlExternally,
+  openUrlInEmbeddedBrowser,
+  resolveFaviconDataUrl,
+} from '@/core/workspace/surfaceNavigationStore';
+import { MarkdownRenderer } from '../workspace/MarkdownRenderer';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { UnreadCounter } from './UnreadCounter';
@@ -53,7 +63,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
     <aside
       data-testid="thread-panel"
       aria-label={t('conversations.threadTitle')}
-      className="flex w-[360px] shrink-0 flex-col border-l border-zv-line bg-zv-canvas text-zv-primary"
+      className="flex w-[360px] shrink-0 flex-col border-l border-zv-line bg-zv-canvas text-zv-primary motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-3 motion-safe:duration-200"
     >
       <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-zv-line px-4">
         <div className="flex items-center gap-2">
@@ -106,9 +116,18 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
                 </span>
               ) : null}
             </div>
-            <p className="mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-[1.55] text-zv-primary">
-              {rootMessage.body}
-            </p>
+            <div className="mt-1 text-[13.5px] leading-[1.55] text-zv-primary">
+              <MarkdownRenderer
+                content={rootMessage.body}
+                onOpenLightbox={openMediaLightbox}
+                onOpenInFiles={openFileInSidePanel}
+                onOpenFileExternal={openFileExternally}
+                onOpenUrl={openUrlInEmbeddedBrowser}
+                onOpenExternalUrl={openUrlExternally}
+                onOpenSources={openSourcesInRightRail}
+                resolveFaviconUrl={resolveFaviconDataUrl}
+              />
+            </div>
           </div>
         </div>
 
@@ -145,9 +164,18 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-[1.55] text-zv-primary">
-                    {reply.body}
-                  </p>
+                  <div className="mt-0.5 text-[13px] leading-[1.55] text-zv-primary">
+                    <MarkdownRenderer
+                      content={reply.body}
+                      onOpenLightbox={openMediaLightbox}
+                      onOpenInFiles={openFileInSidePanel}
+                      onOpenFileExternal={openFileExternally}
+                      onOpenUrl={openUrlInEmbeddedBrowser}
+                      onOpenExternalUrl={openUrlExternally}
+                      onOpenSources={openSourcesInRightRail}
+                      resolveFaviconUrl={resolveFaviconDataUrl}
+                    />
+                  </div>
                 </div>
               </article>
             );

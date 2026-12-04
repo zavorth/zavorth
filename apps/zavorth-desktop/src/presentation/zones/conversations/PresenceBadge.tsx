@@ -8,7 +8,7 @@ export interface PresenceBadgeProps {
 }
 
 const STATUS_DOT_CLASSES: Readonly<Record<PresenceStatus, string>> = {
-  online: 'bg-zv-success-solid',
+  online: 'bg-zv-success-solid motion-safe:animate-pulse',
   away: 'bg-zv-warning-solid opacity-80',
   busy: 'bg-zv-danger-solid',
   hidden: 'bg-zv-muted opacity-60',

@@ -27,6 +27,7 @@ import type { OutboxRecoveryService } from '@/core/conversation/OutboxRecoverySe
 import {
   LOCAL_USER_ID,
   PERSONAL_ORG_ID,
+  pendingBotDmStore,
   selectedConversationStore,
 } from '@/core/conversation/ConversationStore';
 import {
@@ -99,6 +100,24 @@ export interface ConversationHostRpcClient extends Pick<
     readonly participants: readonly { readonly type: 'person' | 'agent'; readonly id: string }[];
     readonly name?: string;
   }): Promise<{ readonly conversation: Channel }>;
+  addConversationMember?(params: {
+    readonly conversationId: string;
+    readonly memberType: 'person' | 'agent';
+    readonly memberId: string;
+    readonly role?: 'owner' | 'admin' | 'member';
+    readonly autoReply?: boolean;
+  }): Promise<unknown>;
+  removeConversationMember?(params: {
+    readonly conversationId: string;
+    readonly memberType: 'person' | 'agent';
+    readonly memberId: string;
+  }): Promise<unknown>;
+  updateConversationMember?(params: {
+    readonly conversationId: string;
+    readonly memberType: 'person' | 'agent';
+    readonly memberId: string;
+    readonly autoReply?: boolean;
+  }): Promise<unknown>;
   listConversationApprovals?(params: {
     readonly conversationId: string;
     readonly surface?: 'desktop';
@@ -1393,6 +1412,74 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     }
   };
 
+  const pendingBotDm = useStore(pendingBotDmStore);
+  useEffect(() => {
+    if (!pendingBotDm) return;
+    pendingBotDmStore.set(null);
+    void handleCreateDm({
+      participantType: 'agent',
+      participantId: pendingBotDm.botId,
+      name: pendingBotDm.botName,
+    });
+  }, [pendingBotDm]);
+
+  const handleAddMember = async (input: {
+    readonly memberType: 'person' | 'agent';
+    readonly memberId: string;
+    readonly autoReply?: boolean;
+  }): Promise<void> => {
+    const client = resolveClient();
+    if (!client || !activeChannel || !client.addConversationMember) return;
+    const hostId = await ensureHostConversationId(activeChannel, client);
+    await client.addConversationMember({
+      conversationId: hostId,
+      memberType: input.memberType,
+      memberId: input.memberId,
+      ...(input.autoReply !== undefined ? { autoReply: input.autoReply } : {}),
+    });
+    if (client.listConversations) {
+      const res = await client.listConversations();
+      setRemoteChannels(res.conversations);
+    }
+  };
+
+  const handleRemoveMember = async (
+    memberType: 'person' | 'agent',
+    memberId: string,
+  ): Promise<void> => {
+    const client = resolveClient();
+    if (!client || !activeChannel || !client.removeConversationMember) return;
+    const hostId = await ensureHostConversationId(activeChannel, client);
+    await client.removeConversationMember({
+      conversationId: hostId,
+      memberType,
+      memberId,
+    });
+    if (client.listConversations) {
+      const res = await client.listConversations();
+      setRemoteChannels(res.conversations);
+    }
+  };
+
+  const handleToggleAutoReply = async (
+    memberId: string,
+    nextAutoReply: boolean,
+  ): Promise<void> => {
+    const client = resolveClient();
+    if (!client || !activeChannel || !client.updateConversationMember) return;
+    const hostId = await ensureHostConversationId(activeChannel, client);
+    await client.updateConversationMember({
+      conversationId: hostId,
+      memberType: 'agent',
+      memberId,
+      autoReply: nextAutoReply,
+    });
+    if (client.listConversations) {
+      const res = await client.listConversations();
+      setRemoteChannels(res.conversations);
+    }
+  };
+
   return (
     <ConversationsShell
       channels={channels}
@@ -1414,6 +1501,9 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       reconnecting={realtimeState !== null && !realtimeState.connected}
       onCreateChannel={handleCreateChannel}
       onCreateDm={handleCreateDm}
+      onAddMember={handleAddMember}
+      onRemoveMember={handleRemoveMember}
+      onToggleAutoReply={handleToggleAutoReply}
       activeThread={
         activeThreadRoot
           ? {

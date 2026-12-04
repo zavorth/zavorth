@@ -46,6 +46,11 @@ export interface PendingSubmissionSnapshot {
   };
 }
 
+export interface QuotedComposerMessage {
+  readonly authorName: string;
+  readonly excerpt: string;
+}
+
 export interface UnifiedComposerProps {
   readonly service: Pick<ConversationService, 'send'>;
   readonly target: ConversationTarget | null;
@@ -56,6 +61,8 @@ export interface UnifiedComposerProps {
   readonly uploadClient?: UploadTransportClient | null;
   readonly disabled?: boolean;
   readonly placeholder?: string;
+  readonly quotedMessage?: QuotedComposerMessage | null;
+  readonly onClearQuote?: () => void;
   readonly onSent?: (result: ConversationServiceSendResult) => void;
 }
 
@@ -110,6 +117,8 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
   uploadClient,
   disabled = false,
   placeholder,
+  quotedMessage = null,
+  onClearQuote,
   onSent,
 }) => {
   const t = useConversationText();
@@ -320,6 +329,26 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
 
   return (
     <div data-testid="unified-composer" className="shrink-0 bg-zv-canvas">
+      {quotedMessage ? (
+        <div className="mx-auto flex w-full max-w-[780px] items-center justify-between gap-2 px-6 pt-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-zv-line/80 bg-zv-surface/70 px-3 py-1.5 text-xs">
+            <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-zv-primary/60" aria-hidden="true" />
+            <span className="shrink-0 font-semibold text-zv-primary">{quotedMessage.authorName}</span>
+            <span className="truncate text-zv-muted">{quotedMessage.excerpt}</span>
+          </div>
+          {onClearQuote ? (
+            <button
+              type="button"
+              onClick={onClearQuote}
+              aria-label="Cancel reply"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+            >
+              ×
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {draftAttachments.length > 0 || (statusError && hasPendingSnapshot) ? (
         <div className="mx-auto flex w-full max-w-[780px] flex-wrap items-center justify-between gap-2 px-6 pt-2">
           <div className="flex flex-wrap gap-1.5">
@@ -372,9 +401,16 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
           },
           onSend: async ({ text }) => {
             if (!target || sending || disabled) return false;
-            const snapshot = buildFrozenSnapshot(text);
+            const quotePrefix = quotedMessage
+              ? `> **${quotedMessage.authorName}:** ${quotedMessage.excerpt.replace(/\r?\n/g, ' ')}\n\n`
+              : '';
+            const snapshot = buildFrozenSnapshot(`${quotePrefix}${text}`);
             if (!snapshot) return false;
-            return submitSnapshot(snapshot);
+            const ok = await submitSnapshot(snapshot);
+            if (ok && quotedMessage) {
+              onClearQuote?.();
+            }
+            return ok;
           },
         }}
       />
