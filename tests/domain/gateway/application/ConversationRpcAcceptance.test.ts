@@ -441,7 +441,9 @@ describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
     const processChatSend = jest.fn(async (body: Record<string, unknown>) => (
       String(body.message) === 'without id'
         ? { ok: true }
-        : { ok: true, messageId: `host-real-${String(body.message)}` }
+        : String(body.message) === 'failed send'
+          ? { ok: false, messageId: 'host-failed' }
+          : { ok: true, messageId: `host-real-${String(body.message)}` }
     ));
     const deps = createDeps(service, alice, processChatSend, { realtimeService: realtime });
     const channel = createdChannel(await rpc(deps, 'conversation.create', {
@@ -472,6 +474,13 @@ describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
     });
     expect(missing.error).toBeUndefined();
 
+    const failed = await rpc(deps, 'conversation.send', {
+      conversationId: channel.id,
+      clientId: 'client-failed',
+      body: 'failed send',
+    });
+    expect(failed.error).toBeUndefined();
+
     const { events } = realtime.resumeFromCursor(alice, 'device-message-events', 0);
     const created = events.filter((event) => event.type === 'message.created');
     expect(created).toHaveLength(1);
@@ -482,6 +491,29 @@ describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
     });
     expect(JSON.stringify(created)).not.toContain('msg-client-real-id');
     expect(JSON.stringify(created)).not.toContain('msg-client-missing-id');
+    expect(JSON.stringify(created)).not.toContain('host-failed');
+  });
+
+  it('sanitizes unexpected storage errors instead of leaking SQL internals', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const deps = createDeps(service, alice);
+    const spy = jest.spyOn(store, 'saveChannel').mockImplementation(() => {
+      const error = new Error('UNIQUE constraint failed: host_channels.org_id, host_channels.id');
+      Object.assign(error, { code: 'ERR_SQLITE_ERROR', errcode: 1555, errstr: 'constraint failed' });
+      throw error;
+    });
+
+    const response = await rpc(deps, 'conversation.create', {
+      name: 'leaky',
+      visibility: 'public',
+    });
+
+    expect(response.error?.code).toBe('request_failed');
+    expect(response.error?.message).not.toContain('host_channels');
+    expect(response.error?.message).not.toContain('UNIQUE constraint');
+    spy.mockRestore();
   });
 
   it('publishes message.created when an approved conversation.send executes', async () => {

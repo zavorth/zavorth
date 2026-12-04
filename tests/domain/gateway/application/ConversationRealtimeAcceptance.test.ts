@@ -24,6 +24,7 @@ import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/i
 import { handleGatewayControlSocketMessage } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.js';
 import {
   createConversationRealtimeSocketServer,
+  type ConversationRealtimeSocketOptions,
   type ConversationRealtimeSocketServer,
 } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/conversationRealtimeSocket.js';
 import type { GatewayControlSocketDeps } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketTypes.js';
@@ -32,8 +33,16 @@ const tempDirs: string[] = [];
 const stores: SqliteGatewayConversationStore[] = [];
 const socketServers: ConversationRealtimeSocketServer[] = [];
 const httpServers: http.Server[] = [];
+const rawSockets: WebSocket[] = [];
 
 afterEach(async () => {
+  for (const ws of rawSockets.splice(0)) {
+    try {
+      ws.terminate();
+    } catch {
+      // The socket may already be closed.
+    }
+  }
   for (const socketServer of socketServers.splice(0)) {
     await socketServer.close().catch(() => undefined);
   }
@@ -66,6 +75,10 @@ function actor(
 async function startSocketServer(
   realtime: GatewayConversationRealtimeService,
   resolveUserId: (url: URL) => string,
+  extraOptions: Partial<Pick<
+    ConversationRealtimeSocketOptions,
+    'maxPayloadBytes' | 'messageRateLimitPerMinute' | 'pingIntervalMs'
+  >> = {},
 ): Promise<{ readonly port: number }> {
   const server = http.createServer();
   httpServers.push(server);
@@ -73,6 +86,7 @@ async function startSocketServer(
     realtime,
     presenceSweepIntervalMs: 0,
     authenticate: (_req, url) => actor(resolveUserId(url), 'org-realtime'),
+    ...extraOptions,
   });
   socketServers.push(socketServer);
   server.on('upgrade', (req, socket, head) => socketServer.handleUpgrade(req, socket, head));
@@ -141,6 +155,21 @@ function openRealtimeSocket(port: number, userId: string, deviceId: string): Pro
       };
       resolve(harness);
     });
+  });
+}
+
+function openRawRealtimeSocket(port: number, userId: string): Promise<{
+  readonly ws: WebSocket;
+  readonly closed: Promise<number>;
+}> {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/?user=${userId}&deviceId=raw`);
+    rawSockets.push(ws);
+    const closed = new Promise<number>((resolveClose) => {
+      ws.on('close', (code) => resolveClose(code));
+    });
+    ws.on('error', reject);
+    ws.on('open', () => resolve({ ws, closed }));
   });
 }
 
@@ -658,5 +687,51 @@ describe('Phase 3 — Realtime and presence acceptance', () => {
       orgId: 'org-other',
     });
     expect(result.error?.code).toBe('forbidden');
+  });
+
+  it('rejects frames above the configured payload limit', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const realtime = new GatewayConversationRealtimeService(service, { persistence: store });
+    const { port } = await startSocketServer(realtime, () => 'alice', { maxPayloadBytes: 64 });
+    const { ws, closed } = await openRawRealtimeSocket(port, 'alice');
+
+    ws.send(JSON.stringify({ type: 'heartbeat', padding: 'x'.repeat(256) }));
+
+    await expect(closed).resolves.toBe(1009);
+  });
+
+  it('closes a connection that exceeds the inbound frame budget', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const realtime = new GatewayConversationRealtimeService(service, { persistence: store });
+    const { port } = await startSocketServer(realtime, () => 'alice', {
+      messageRateLimitPerMinute: 2,
+    });
+    const { ws, closed } = await openRawRealtimeSocket(port, 'alice');
+
+    ws.send(JSON.stringify({ type: 'heartbeat' }));
+    ws.send(JSON.stringify({ type: 'heartbeat' }));
+    ws.send(JSON.stringify({ type: 'heartbeat' }));
+
+    await expect(closed).resolves.toBe(4008);
+  });
+
+  it('keeps a responsive client connected across ping intervals', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const realtime = new GatewayConversationRealtimeService(service, { persistence: store });
+    const { port } = await startSocketServer(realtime, () => 'alice', { pingIntervalMs: 50 });
+    const harness = await openRealtimeSocket(port, 'alice', 'ping-device');
+    await harness.waitFor((frame) => frame.type === 'ready');
+
+    await new Promise((resolve) => setTimeout(resolve, 160));
+    harness.send({ type: 'snapshot' });
+
+    await expect(harness.waitFor((frame) => frame.type === 'snapshot')).resolves.toBeDefined();
+    await harness.close();
   });
 });

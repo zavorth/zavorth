@@ -561,6 +561,21 @@ async function buildRuntimeForSession(
   });
 }
 
+/**
+ * Detects database adapter failures so their raw SQL/schema details never
+ * reach the client. Node's node:sqlite exposes ERR_SQLITE_ERROR plus errcode;
+ * better-sqlite3-compatible adapters expose SQLITE_* codes or sqlMessage.
+ */
+function isStorageError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const record = error as Record<string, unknown>;
+  const code = typeof record.code === 'string' ? record.code : '';
+  return code === 'ERR_SQLITE_ERROR'
+    || code.startsWith('SQLITE_')
+    || typeof record.errcode === 'number'
+    || typeof record.sqlMessage === 'string';
+}
+
 export async function handleGatewayControlSocketMessage(input: {
   rawMessage: string;
   state: GatewayConnectionState;
@@ -1699,6 +1714,14 @@ export async function handleGatewayControlSocketMessage(input: {
     );
   } catch (error: unknown) {
     const err = asErrorLike(error);
+    if (isStorageError(error)) {
+      input.sendError(
+        requestId,
+        'request_failed',
+        'The gateway could not complete the request.',
+      );
+      return;
+    }
     const message = error instanceof Error ? err.message : 'Failed to run o metodo do gateway.';
     input.sendError(
       requestId,
@@ -2307,6 +2330,8 @@ function publishConversationSendReceipt(
   const record = result && typeof result === 'object'
     ? (result as Record<string, unknown>)
     : {};
+  // A delivery that reports failure must never surface a ghost message.
+  if (record.ok === false) return;
   const messageId = typeof record.messageId === 'string' ? record.messageId.trim() : '';
   // Publication is only truthful when delivery reports the persisted message id;
   // never invent an id for the realtime event.
