@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
+import { useStore } from '@nanostores/react';
 import { Icon, useTranslator } from '@zavorth/ui';
+import { IconHash, IconLock } from '@tabler/icons-react';
 import type { Channel, ConversationId, MessageId, PresenceStatus } from '@zavorth/gateway-client-core';
+import { botsStore } from '@/core/session/SessionBus';
+import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { PresenceBadge } from './PresenceBadge';
 import { UnreadCounter } from './UnreadCounter';
@@ -49,6 +53,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
+  const bots = useStore(botsStore);
   const [creatingChannel, setCreatingChannel] = useState(false);
   const [channelName, setChannelName] = useState('');
   const [channelTopic, setChannelTopic] = useState('');
@@ -104,10 +109,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       <nav
         aria-label={t('conversations.navLabel')}
         data-testid="conversation-list"
-        className="flex h-full w-60 shrink-0 flex-col border-r border-zv-line bg-zv-surface/50 px-2.5 py-3 text-zv-secondary"
+        className="flex h-full w-60 shrink-0 flex-col border-r border-zv-line bg-zv-surface/40 px-2.5 py-3 text-zv-secondary"
       >
-        <div className="mb-4">
-          <div className="mb-1 flex items-center justify-between px-2">
+        <div className="mb-5">
+          <div className="mb-1.5 flex items-center justify-between px-2">
             <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
               {t('conversations.channels')}
             </h2>
@@ -138,20 +143,25 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onSelectConversation(channel)}
-                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${
+                    className={`flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] transition-all ${
                       active
-                        ? 'bg-zv-hover font-medium text-zv-primary'
-                        : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                        ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
+                        : unread > 0
+                          ? 'font-medium text-zv-primary hover:bg-zv-hover/70'
+                          : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
                     }`}
                   >
-                    <span className="flex min-w-0 items-center gap-1.5 truncate">
+                    <span className="flex min-w-0 items-center gap-2 truncate">
                       {isPrivate ? (
                         <>
-                          <IconLock size={12} className="shrink-0 text-zv-muted" aria-hidden="true" />
+                          <IconLock size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
                           <span className="sr-only">{'# '}</span>
                         </>
                       ) : (
-                        <span className="shrink-0 text-zv-muted">{'# '}</span>
+                        <>
+                          <IconHash size={13.5} stroke={1.7} className="shrink-0 text-zv-muted/80" aria-hidden="true" />
+                          <span className="sr-only">{'# '}</span>
+                        </>
                       )}
                       <span className="truncate">{channel.name}</span>
                     </span>
@@ -163,8 +173,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           </ul>
         </div>
 
-        <div className="mb-4">
-          <div className="mb-1 flex items-center justify-between px-2">
+        <div className="mb-5">
+          <div className="mb-1.5 flex items-center justify-between px-2">
             <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
               {t('conversations.directMessages')}
             </h2>
@@ -190,27 +200,40 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               const unread = unreadByConversation.get(dm.id) ?? 0;
               const subjectKey = dm.sessionId ? `agent:${dm.sessionId}` : `person:${dm.id}`;
               const status = presenceBySubject.get(subjectKey) ?? 'offline';
-              const initial = (dm.name.trim()[0] ?? '?').toUpperCase();
+              const dmBot = bots.find(
+                (b) =>
+                  (dm.sessionId && b.id === dm.sessionId) ||
+                  b.name.toLowerCase() === dm.name.toLowerCase(),
+              );
+              const displayName = dmBot?.name ?? dm.name;
+              const isAgentDm = Boolean(dm.sessionId || dmBot);
               return (
                 <li key={dm.id}>
                   <button
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onSelectConversation(dm)}
-                    className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors ${
+                    className={`flex h-9 w-full items-center justify-between rounded-lg px-2 text-left text-[13px] transition-all ${
                       active
-                        ? 'bg-zv-hover font-medium text-zv-primary'
-                        : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                        ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
+                        : unread > 0
+                          ? 'font-medium text-zv-primary hover:bg-zv-hover/70'
+                          : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zv-sunken text-[10px] font-semibold text-zv-primary">
-                        {initial}
+                      <span className="relative inline-flex shrink-0">
+                        <ConversationAvatar
+                          kind={isAgentDm ? 'agent' : 'person'}
+                          name={displayName}
+                          size={24}
+                          bot={dmBot}
+                        />
                         <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-zv-surface p-[1.5px]">
                           <PresenceBadge status={status} />
                         </span>
                       </span>
-                      <span className="truncate">{dm.name}</span>
+                      <span className="truncate">{displayName}</span>
                     </span>
                     <UnreadCounter count={unread} />
                   </button>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Icon, useTranslator } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 import type {
   ClientId,
   ConversationElementContext,
@@ -21,7 +21,8 @@ import { selectedConversationStore } from '@/core/conversation/ConversationStore
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import type { MessageRouteCandidate } from '@/core/conversation/MessageRouter';
 import { useConversationText } from '../conversations/conversationsI18n';
-import { MentionAutocomplete, type MentionOption } from '../conversations/MentionAutocomplete';
+import type { MentionOption } from '../conversations/MentionAutocomplete';
+import { TwoLineComposer } from './TwoLineComposer';
 
 export interface DraftComposerAttachment {
   readonly key: string;
@@ -57,14 +58,6 @@ export interface UnifiedComposerProps {
   readonly placeholder?: string;
   readonly onSent?: (result: ConversationServiceSendResult) => void;
 }
-
-const QUICK_EMOJIS = [
-  String.fromCodePoint(0x1f44d),
-  String.fromCodePoint(0x1f680),
-  String.fromCodePoint(0x2705),
-  String.fromCodePoint(0x1f440),
-  String.fromCodePoint(0x1f525),
-] as const;
 
 class ComposerUploadError extends Error {
   readonly kind: 'disconnected' | 'upload_failed';
@@ -102,10 +95,10 @@ function formatMessageBody(
 }
 
 /**
- * Unified conversation composer routed exclusively through ConversationService.
- * Freezes one immutable pending submission snapshot across Send, Enter, and Retry
- * so unresolved deliveries are never duplicated or silently mutated, and streams
- * non-inline attachments over `upload.start`/`upload.chunk`/`upload.complete`.
+ * Unified conversation composer backed by the real Zavorth Desktop TwoLineComposer.
+ * Routes all conversation sends through ConversationService with an immutable
+ * pending submission snapshot across Send and Retry, and streams non-inline
+ * attachments over `upload.start`/`upload.chunk`/`upload.complete`.
  */
 export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
   service,
@@ -121,11 +114,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
-  const [text, setText] = useState('');
   const [draftAttachments, setDraftAttachments] = useState<DraftComposerAttachment[]>([]);
-  const [showEmoji, setShowEmoji] = useState(false);
-  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
-  const [mentionIndex, setMentionIndex] = useState(0);
   const [sending, setSending] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -133,7 +122,6 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
 
   const pendingSnapshotRef = useRef<PendingSubmissionSnapshot | null>(null);
   const uploadedReceiptsRef = useRef<Map<string, ConversationAttachmentUploadReceipt>>(new Map());
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const clearPendingIntent = (): void => {
     pendingSnapshotRef.current = null;
@@ -155,18 +143,13 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
     }
   }, [target]);
 
-  const filteredMentions = mentionQuery === null
-    ? []
-    : mentionOptions.filter((option) =>
-        option.handle.toLowerCase().includes(mentionQuery.toLowerCase())
-        || option.label.toLowerCase().includes(mentionQuery.toLowerCase()),
-      );
-
-  const buildFrozenSnapshot = (): PendingSubmissionSnapshot | null => {
+  const buildFrozenSnapshot = (rawText: string): PendingSubmissionSnapshot | null => {
     if (!target) return null;
-    if (pendingSnapshotRef.current) return pendingSnapshotRef.current;
+    if (pendingSnapshotRef.current && pendingSnapshotRef.current.rawText === rawText) {
+      return pendingSnapshotRef.current;
+    }
 
-    const trimmed = text.trim();
+    const trimmed = rawText.trim();
     const hasInlineText = draftAttachments.some((entry) => entry.attachment.textContent !== undefined);
     const hasUploadFile = draftAttachments.some((entry) => entry.requiresUpload);
     if (!trimmed && !hasInlineText && !hasUploadFile && !elementContext) {
@@ -174,7 +157,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
     }
 
     const attachments = Object.freeze(draftAttachments.map((entry) => Object.freeze({ ...entry.attachment })));
-    const inlineBody = formatMessageBody(text, attachments);
+    const inlineBody = formatMessageBody(rawText, attachments);
     const derivedMentions: readonly MessageRouteCandidate[] = mentionCandidates
       ?? mentionOptions.map((option) => ({
         sessionId: option.id,
@@ -192,7 +175,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
       clientId: createConversationClientId(),
       target,
       body: inlineBody,
-      rawText: text,
+      rawText,
       attachments,
       draftAttachments: frozenDrafts,
       mentions: frozenMentions,
@@ -244,285 +227,168 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
     return resolved;
   };
 
-  const submitCurrentIntent = async (): Promise<void> => {
-    if (!target || sending || disabled) return;
-    const snapshot = buildFrozenSnapshot();
-    if (!snapshot) return;
-
+  const submitSnapshot = async (snapshot: PendingSubmissionSnapshot): Promise<boolean> => {
     setSending(true);
     setStatusError(null);
-    setStatusNotice(t('conversations.statusPending'));
-
+    setStatusNotice(null);
     try {
       const resolvedAttachments = await resolveSnapshotAttachments(snapshot);
       const finalBody = formatMessageBody(snapshot.rawText, resolvedAttachments);
-
       const result = await service.send({
         target: snapshot.target,
         message: finalBody,
         clientId: snapshot.clientId,
         ...(resolvedAttachments.length > 0 ? { attachments: resolvedAttachments } : {}),
-        ...(snapshot.mentions.length > 0 ? { mentionCandidates: snapshot.mentions } : {}),
-        ...(snapshot.routeInputs.activeAgentId ? { activeAgentId: snapshot.routeInputs.activeAgentId } : {}),
         ...(snapshot.elementContext ? { elementContext: snapshot.elementContext } : {}),
+        ...(snapshot.mentions.length > 0 ? { mentions: snapshot.mentions } : {}),
+        ...(snapshot.routeInputs.activeAgentId
+          ? { activeAgentId: snapshot.routeInputs.activeAgentId }
+          : {}),
       });
 
-      clearPendingIntent();
-      setText('');
-      setDraftAttachments([]);
-      setMentionQuery(null);
-      setStatusNotice(null);
-      onSent?.(result);
-    } catch (error: unknown) {
-      if (error instanceof ConversationServiceError) {
-        if (error.code === 'idempotency_conflict') {
-          setStatusError(t('conversations.statusConflict'));
-        } else if (error.code === 'idempotency_pending' || error.code === 'idempotency_unresolved') {
-          setStatusError(t('conversations.statusReconcile'));
-        } else {
-          setStatusError(error.message);
-        }
-      } else if (error instanceof ComposerUploadError) {
-        setStatusError(error.message || uiT('surface.error.uploadFailed'));
-      } else {
-        setStatusError(error instanceof Error && error.message.trim() ? error.message : uiT('common.error'));
+      if (result.status === 'accepted' || result.status === 'dispatched' || result.status === 'partial') {
+        clearPendingIntent();
+        setDraftAttachments([]);
+        onSent?.(result);
+        return true;
       }
-      setStatusNotice(null);
+      if (result.status === 'queued') {
+        clearPendingIntent();
+        setDraftAttachments([]);
+        setStatusNotice(t('conversations.queuedOffline'));
+        onSent?.(result);
+        return true;
+      }
+      if (result.status === 'failed' || result.status === 'rejected') {
+        setStatusError(result.error ?? t('conversations.sendFailed'));
+        return false;
+      }
+      setStatusNotice(t('conversations.deliveryUncertain'));
+      return false;
+    } catch (err) {
+      if (err instanceof ComposerUploadError) {
+        setStatusError(err.message);
+      } else if (err instanceof ConversationServiceError && err.code === 'UNSUPPORTED_BINARY_ATTACHMENT') {
+        setStatusError(t('conversations.unsupportedBinaryAttachment'));
+      } else {
+        setStatusError(err instanceof Error ? err.message : t('conversations.sendFailed'));
+      }
+      return false;
     } finally {
       setSending(false);
     }
   };
 
-  const applyMention = (option: MentionOption): void => {
+  const handleFilesSelected = async (fileList: readonly File[]): Promise<void> => {
+    if (fileList.length === 0) return;
     clearPendingIntent();
-    const replaced = text.replace(/@([^\s@]*)$/, `@${option.handle} `);
-    setText(replaced);
-    setMentionQuery(null);
-    setMentionIndex(0);
-  };
-
-  const handleTextChange = (next: string): void => {
-    if (next !== text) {
-      clearPendingIntent();
-    }
-    setText(next);
-    const match = /@([^\s@]*)$/.exec(next);
-    setMentionQuery(match ? match[1] ?? '' : null);
-    setMentionIndex(0);
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (filteredMentions.length > 0) {
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        setMentionIndex((idx) => (idx + 1) % filteredMentions.length);
-        return;
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        setMentionIndex((idx) => (idx - 1 + filteredMentions.length) % filteredMentions.length);
-        return;
-      }
-      if (event.key === 'Enter' || event.key === 'Tab') {
-        event.preventDefault();
-        applyMention(filteredMentions[mentionIndex] ?? filteredMentions[0]!);
-        return;
-      }
-      if (event.key === 'Escape') {
-        setMentionQuery(null);
-        return;
-      }
-    }
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      void submitCurrentIntent();
-    }
+    const parsed: DraftComposerAttachment[] = await Promise.all(
+      fileList.map(async (file) => {
+        const mimeType = file.type || 'application/octet-stream';
+        const isTextLike = mimeType.startsWith('text/') || /\.(md|txt|ts|tsx|js|json)$/i.test(file.name);
+        if (isTextLike && file.size <= 65_536) {
+          const textContent = await file.text();
+          return {
+            key: `${file.name}:${file.size}:${mimeType}`,
+            attachment: {
+              name: file.name,
+              mimeType,
+              size: file.size,
+              textContent,
+            },
+            requiresUpload: false,
+          };
+        }
+        const bytes = await readFileBytes(file);
+        return {
+          key: `${file.name}:${file.size}:${mimeType}`,
+          attachment: {
+            name: file.name,
+            mimeType,
+            size: file.size,
+          },
+          bytes,
+          requiresUpload: true,
+        };
+      }),
+    );
+    setDraftAttachments((prev) => {
+      const existingKeys = new Set(prev.map((item) => item.key));
+      return [...prev, ...parsed.filter((item) => !existingKeys.has(item.key))];
+    });
   };
 
   return (
-    <div className="px-6 pb-4 pt-2" data-testid="unified-composer">
-      <div className="mx-auto w-full max-w-3xl">
-        <MentionAutocomplete
-          options={filteredMentions}
-          activeIndex={mentionIndex}
-          onSelect={applyMention}
-        />
-
-        {draftAttachments.length > 0 ? (
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {draftAttachments.map((entry) => (
+    <div data-testid="unified-composer" className="shrink-0 bg-zv-canvas">
+      {draftAttachments.length > 0 || (statusError && hasPendingSnapshot) ? (
+        <div className="mx-auto flex w-full max-w-[780px] flex-wrap items-center justify-between gap-2 px-6 pt-2">
+          <div className="flex flex-wrap gap-1.5">
+            {draftAttachments.map((entry, idx) => (
               <span
-                key={entry.key}
-                className="inline-flex items-center gap-1 rounded-full border border-zv-line bg-zv-surface px-2.5 py-0.5 text-xs text-zv-primary"
+                key={`${entry.key}-${idx}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-surface px-2.5 py-0.5 text-xs text-zv-secondary"
               >
-                <span>{entry.attachment.name}</span>
+                <span className="max-w-[180px] truncate">{entry.attachment.name}</span>
                 <button
                   type="button"
-                  aria-label={`${uiT('action.dismiss')} ${entry.attachment.name}`}
                   onClick={() => {
                     clearPendingIntent();
-                    setDraftAttachments((prev) => prev.filter((item) => item.key !== entry.key));
+                    setDraftAttachments((prev) => prev.filter((_, i) => i !== idx));
                   }}
-                  className="inline-flex items-center text-zv-muted hover:text-zv-primary"
+                  aria-label={`${t('conversations.removeAttachment')} ${entry.attachment.name}`}
+                  className="text-zv-muted hover:text-zv-primary"
                 >
-                  <Icon name="chrome.x" size={12} />
+                  ×
                 </button>
               </span>
             ))}
           </div>
-        ) : null}
-
-        <div className="rounded-[22px] border border-zv-line bg-zv-surface px-3.5 py-2 shadow-[0_2px_12px_rgba(0,0,0,0.05)] transition-colors focus-within:border-zv-line-strong">
-          <div className="flex items-end gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={async (e) => {
-                const fileList = Array.from(e.target.files ?? []);
-                if (fileList.length === 0) return;
-                clearPendingIntent();
-                const parsed: DraftComposerAttachment[] = await Promise.all(
-                  fileList.map(async (file) => {
-                    const mimeType = file.type || 'application/octet-stream';
-                    const isTextLike = mimeType.startsWith('text/') || /\.(md|txt|ts|tsx|js|json)$/i.test(file.name);
-                    if (isTextLike && file.size <= 65_536) {
-                      const textContent = await file.text();
-                      return {
-                        key: `${file.name}:${file.size}:${mimeType}`,
-                        attachment: {
-                          name: file.name,
-                          mimeType,
-                          size: file.size,
-                          textContent,
-                        },
-                        requiresUpload: false,
-                      };
-                    }
-                    const bytes = await readFileBytes(file);
-                    return {
-                      key: `${file.name}:${file.size}:${mimeType}`,
-                      attachment: {
-                        name: file.name,
-                        mimeType,
-                        size: file.size,
-                      },
-                      bytes,
-                      requiresUpload: true,
-                    };
-                  }),
-                );
-                setDraftAttachments((prev) => {
-                  const existingKeys = new Set(prev.map((item) => item.key));
-                  return [...prev, ...parsed.filter((item) => !existingKeys.has(item.key))];
-                });
-              }}
-            />
-
+          {statusError && hasPendingSnapshot && pendingSnapshotRef.current ? (
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              aria-label={t('conversations.attach')}
-              className="mb-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+              disabled={sending}
+              onClick={() => {
+                if (pendingSnapshotRef.current) {
+                  void submitSnapshot(pendingSnapshotRef.current);
+                }
+              }}
+              className="rounded-full bg-zv-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:brightness-110 disabled:opacity-50"
             >
-              <Icon name="chrome.plus" size={16} />
+              {t('conversations.retrySameIntent')}
             </button>
-
-            <textarea
-              rows={1}
-              value={text}
-              disabled={!target || disabled || sending}
-              onChange={(e) => handleTextChange(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={placeholder ?? t('conversations.composerPlaceholder')}
-              aria-label={placeholder ?? t('conversations.composerPlaceholder')}
-              className="max-h-36 min-h-[28px] flex-1 resize-none bg-transparent py-1 text-[13.5px] leading-5 text-zv-primary placeholder:text-zv-muted focus:outline-none"
-            />
-
-            <div className="mb-0.5 flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={() => handleTextChange(`${text}@`)}
-                aria-label={t('conversations.mention')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-              >
-                @
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowEmoji((open) => !open)}
-                aria-label={t('conversations.emoji')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-              >
-                <Icon name="chrome.sparkles" size={14} />
-              </button>
-              {showEmoji ? (
-                <div className="flex items-center gap-1 rounded-full border border-zv-line bg-zv-canvas px-2 py-0.5 shadow-sm">
-                  {QUICK_EMOJIS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      onClick={() => {
-                        clearPendingIntent();
-                        setText((prev) => `${prev}${emoji}`);
-                        setShowEmoji(false);
-                      }}
-                      className="text-sm transition-transform hover:scale-110"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {statusError && hasPendingSnapshot ? (
-                <button
-                  type="button"
-                  disabled={sending}
-                  onClick={() => void submitCurrentIntent()}
-                  className="rounded-full bg-zv-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:brightness-110 disabled:opacity-50"
-                >
-                  {t('conversations.retrySameIntent')}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                disabled={!target || disabled || sending}
-                onClick={() => void submitCurrentIntent()}
-                aria-label={t('conversations.send')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zv-primary text-zv-canvas transition-opacity hover:opacity-90 disabled:opacity-35"
-              >
-                <svg
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 19V5" />
-                  <path d="m5 12 7-7 7 7" />
-                </svg>
-                <span className="sr-only">{t('conversations.send')}</span>
-              </button>
-            </div>
-          </div>
+          ) : null}
         </div>
+      ) : null}
 
-        {statusNotice ? (
-          <div role="status" className="mt-1.5 px-2 text-xs text-zv-muted">
-            {statusNotice}
-          </div>
-        ) : null}
-        {statusError ? (
-          <div role="alert" className="mt-1.5 px-2 text-xs text-zv-danger">
-            {t('conversations.errorPrefix')} {statusError}
-          </div>
-        ) : null}
-      </div>
+      <TwoLineComposer
+        conversationMode={{
+          placeholder: placeholder ?? t('conversations.composerPlaceholder'),
+          sendButtonSrLabel: t('conversations.send'),
+          disabled: !target || disabled || sending,
+          hasExternalAttachments: draftAttachments.length > 0 || Boolean(elementContext),
+          mentionOptions,
+          onFilesSelected: (files) => {
+            void handleFilesSelected(files);
+          },
+          onSend: async ({ text }) => {
+            if (!target || sending || disabled) return false;
+            const snapshot = buildFrozenSnapshot(text);
+            if (!snapshot) return false;
+            return submitSnapshot(snapshot);
+          },
+        }}
+      />
+
+      {statusNotice ? (
+        <div role="status" className="mx-auto w-full max-w-[780px] px-7 pb-2 text-xs text-zv-muted">
+          {statusNotice}
+        </div>
+      ) : null}
+      {statusError ? (
+        <div role="alert" className="mx-auto w-full max-w-[780px] px-7 pb-2 text-xs text-zv-danger">
+          {t('conversations.errorPrefix')} {statusError}
+        </div>
+      ) : null}
     </div>
   );
 };
