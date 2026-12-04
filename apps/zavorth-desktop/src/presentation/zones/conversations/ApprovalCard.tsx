@@ -75,7 +75,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       : null;
 
   const requesterLabel = approval.requestedByDisplayName ?? t('conversations.authorAgent');
-  const approverLabel = approval.requestedToDisplayName ?? t('conversations.authorHuman');
+  const approverLabel = approval.requestedToDisplayName ?? undefined;
 
   // Rejecting an approval that carries questions must still reach the host
   // reject handler whenever one is provided — the question flow keeps its own
