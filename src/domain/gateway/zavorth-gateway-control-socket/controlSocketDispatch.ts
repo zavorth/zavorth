@@ -2354,6 +2354,8 @@ function resolveThreadService(deps: GatewayControlSocketDeps): GatewayThreadPinF
     defaultGatewayThreadService = new GatewayThreadPinFollowService(
       resolveConversationService(deps),
       resolveRealtimeService(deps),
+      () => Date.now(),
+      resolveConversationStore(),
     );
   }
   return defaultGatewayThreadService;
