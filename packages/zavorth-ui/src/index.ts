@@ -509,7 +509,6 @@ export {
   parseAssistantAvatarValue,
 } from './features/avatar';
 export type {
-  AssistantAvatarImageOption,
   AssistantAvatarKind,
   AssistantAvatarPickerProps,
   AssistantAvatarProps,
