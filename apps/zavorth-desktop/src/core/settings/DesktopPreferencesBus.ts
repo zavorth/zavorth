@@ -2,11 +2,13 @@ import { atom } from 'nanostores';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 
 export type WindowMaterialOption = 'none' | 'mica' | 'acrylic';
+export type InterfaceModeOption = 'simple' | 'advanced';
 
 export interface DesktopPreferences {
   readonly windowMaterial: WindowMaterialOption;
   readonly backgroundNotifications: boolean;
   readonly confirmCloseWithActiveTasks: boolean;
+  readonly interfaceMode: InterfaceModeOption;
 }
 
 export const DESKTOP_PREFERENCES_STORAGE_KEY = 'zavorth.desktop.preferences.v1';
@@ -15,6 +17,7 @@ export const DEFAULT_DESKTOP_PREFERENCES: DesktopPreferences = {
   windowMaterial: 'none',
   backgroundNotifications: true,
   confirmCloseWithActiveTasks: true,
+  interfaceMode: 'advanced',
 };
 
 const WINDOW_SET_MATERIAL_CHANNEL = 'zavorth:window:set-material';
@@ -22,6 +25,10 @@ const WINDOW_SET_ACTIVE_TASKS_CHANNEL = 'zavorth:window:set-active-tasks';
 
 function isWindowMaterialOption(value: unknown): value is WindowMaterialOption {
   return value === 'none' || value === 'mica' || value === 'acrylic';
+}
+
+function isInterfaceModeOption(value: unknown): value is InterfaceModeOption {
+  return value === 'simple' || value === 'advanced';
 }
 
 export function readStoredDesktopPreferences(): DesktopPreferences {
@@ -51,6 +58,9 @@ export function readStoredDesktopPreferences(): DesktopPreferences {
         typeof record.confirmCloseWithActiveTasks === 'boolean'
           ? record.confirmCloseWithActiveTasks
           : DEFAULT_DESKTOP_PREFERENCES.confirmCloseWithActiveTasks,
+      interfaceMode: isInterfaceModeOption(record.interfaceMode)
+        ? record.interfaceMode
+        : DEFAULT_DESKTOP_PREFERENCES.interfaceMode,
     };
   } catch (error) {
     console.warn('[DesktopPreferencesBus] Failed to read stored desktop preferences:', error);
@@ -119,6 +129,8 @@ export function updateDesktopPreferences(
       patch.confirmCloseWithActiveTasks !== undefined
         ? patch.confirmCloseWithActiveTasks
         : current.confirmCloseWithActiveTasks,
+    interfaceMode:
+      patch.interfaceMode !== undefined ? patch.interfaceMode : current.interfaceMode,
   };
   desktopPreferencesStore.set(next);
   persistDesktopPreferences(next);

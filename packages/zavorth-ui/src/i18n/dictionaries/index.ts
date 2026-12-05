@@ -39,47 +39,61 @@ import { zh } from './zh';
 import { zhHant } from './zh-hant';
 
 /**
- * Every locale catalogue, keyed by locale.
- *
- * The map is the single place that knows which locales exist. A locale that
- * is not in this map does not exist as far as the product is concerned.
+ * Every locale catalogue exactly as the locale declares it, before English
+ * fills any gap. Runtime rendering uses `DICTIONARIES`; completeness tests use
+ * this map so a missing translation cannot hide behind the fallback.
  */
-export const DICTIONARIES: Readonly<Record<ZavorthLocale, LocaleDictionary>> = {
-  af: mergeDictionary(en, af),
-  ar: mergeDictionary(en, ar),
-  bg: mergeDictionary(en, bg),
-  bn: mergeDictionary(en, bn),
-  cs: mergeDictionary(en, cs),
-  da: mergeDictionary(en, da),
-  de: mergeDictionary(en, de),
-  el: mergeDictionary(en, el),
+export const RAW_DICTIONARIES: Readonly<Record<ZavorthLocale, LocaleDictionary>> = {
+  af,
+  ar,
+  bg,
+  bn,
+  cs,
+  da,
+  de,
+  el,
   en,
-  es: mergeDictionary(en, es),
-  fa: mergeDictionary(en, fa),
-  fi: mergeDictionary(en, fi),
-  fil: mergeDictionary(en, fil),
-  fr: mergeDictionary(en, fr),
-  ga: mergeDictionary(en, ga),
-  he: mergeDictionary(en, he),
-  hi: mergeDictionary(en, hi),
-  hu: mergeDictionary(en, hu),
-  id: mergeDictionary(en, id),
-  it: mergeDictionary(en, it),
-  ja: mergeDictionary(en, ja),
-  ko: mergeDictionary(en, ko),
-  ms: mergeDictionary(en, ms),
-  nl: mergeDictionary(en, nl),
-  no: mergeDictionary(en, no),
-  pl: mergeDictionary(en, pl),
-  pt: mergeDictionary(en, pt),
-  ro: mergeDictionary(en, ro),
-  ru: mergeDictionary(en, ru),
-  sk: mergeDictionary(en, sk),
-  sv: mergeDictionary(en, sv),
-  th: mergeDictionary(en, th),
-  tr: mergeDictionary(en, tr),
-  uk: mergeDictionary(en, uk),
-  vi: mergeDictionary(en, vi),
-  zh: mergeDictionary(en, zh),
-  'zh-hant': mergeDictionary(en, zhHant),
+  es,
+  fa,
+  fi,
+  fil,
+  fr,
+  ga,
+  he,
+  hi,
+  hu,
+  id,
+  it,
+  ja,
+  ko,
+  ms,
+  nl,
+  no,
+  pl,
+  pt,
+  ro,
+  ru,
+  sk,
+  sv,
+  th,
+  tr,
+  uk,
+  vi,
+  zh,
+  'zh-hant': zhHant,
 };
+
+/**
+ * Every locale catalogue, keyed by locale and completed with the English
+ * fallback. A locale that is not in this map does not exist as far as the
+ * product is concerned.
+ */
+export const DICTIONARIES: Readonly<Record<ZavorthLocale, LocaleDictionary>> =
+  Object.fromEntries(
+    (Object.keys(RAW_DICTIONARIES) as ZavorthLocale[]).map((locale) => [
+      locale,
+      locale === 'en'
+        ? en
+        : mergeDictionary(en, RAW_DICTIONARIES[locale]),
+    ]),
+  ) as Record<ZavorthLocale, LocaleDictionary>;

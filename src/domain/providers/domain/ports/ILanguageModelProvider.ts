@@ -2,6 +2,7 @@
  * Types and interface for LLM providers.
  */
 
+import type { TaskRouteEffort } from '../../../../contracts/runtime/TaskRouteContract.js';
 import type { ConstrainedDecodingRequest } from '../contracts/ConstrainedDecoding.js';
 
 export interface InlineData {
@@ -111,7 +112,7 @@ export interface ProviderChatOptions {
   sessionId?: string;
   multimodalFallbackRequired?: boolean;
   /** Optional provider reasoning_effort / thinking budget (when supported). */
-  reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh';
+  reasoningEffort?: TaskRouteEffort;
   /** Optional hard completion budget in tokens. When omitted the provider adapter derives one. */
   maxTokens?: number;
   /** Optional sampling temperature (providers whose protocol supports it apply it). */

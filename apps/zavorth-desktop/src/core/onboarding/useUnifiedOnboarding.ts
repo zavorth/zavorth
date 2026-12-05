@@ -94,7 +94,7 @@ export interface UseUnifiedOnboardingResult {
     missionId: string,
     receiptId: string,
   ) => Promise<OnboardingUnifiedActionResult | null>;
-  deferStep: (stepId: 'provider' | 'channels') => Promise<OnboardingUnifiedActionResult | null>;
+  deferStep: (stepId: OnboardingJourneyStepId) => Promise<OnboardingUnifiedActionResult | null>;
   skipChannels: () => Promise<OnboardingUnifiedActionResult | null>;
   resetJourney: () => Promise<OnboardingUnifiedActionResult | null>;
   retryPendingMutation: () => Promise<OnboardingUnifiedActionResult | null>;
@@ -565,7 +565,7 @@ export function useUnifiedOnboarding(
   );
 
   const deferStep = useCallback(
-    async (stepId: 'provider' | 'channels'): Promise<OnboardingUnifiedActionResult | null> => {
+    async (stepId: OnboardingJourneyStepId): Promise<OnboardingUnifiedActionResult | null> => {
       const envelope = buildEnvelope();
       return executeMutation({
         ...envelope,

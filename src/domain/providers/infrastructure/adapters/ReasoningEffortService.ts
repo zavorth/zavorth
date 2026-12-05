@@ -1,4 +1,4 @@
-export type ReasoningEffort = 'low' | 'medium' | 'high';
+export type ReasoningEffort = string;
 
 export interface ReasoningConfig {
   effort: ReasoningEffort;
@@ -131,10 +131,24 @@ export class ReasoningEffortService {
   }
 
   public getEffortDescription(effort: ReasoningEffort): string {
-    switch (effort) {
-      case 'low': return 'Fast, concise responses. No chain-of-thought. Good for simple tasks.';
-      case 'medium': return 'Balanced speed and quality. Some reasoning visible. Good for most tasks.';
-      case 'high': return 'Deep reasoning with chain-of-thought, self-reflection, and step-by-step. Slower but higher quality.';
+    switch (effort.trim().toLowerCase()) {
+      case 'none':
+      case 'off':
+        return 'Reasoning disabled for fastest direct responses.';
+      case 'minimal':
+      case 'low':
+        return 'Fast, concise responses with minimal or no chain-of-thought.';
+      case 'adaptive':
+      case 'enabled':
+      case 'medium':
+        return 'Balanced speed and quality with adaptive reasoning.';
+      case 'high':
+        return 'Deep reasoning with chain-of-thought, self-reflection, and step-by-step. Slower but higher quality.';
+      case 'xhigh':
+      case 'max':
+        return 'Maximum reasoning depth with extended thinking, self-reflection, and step-by-step analysis.';
+      default:
+        return `Dynamic reasoning effort level (${effort}).`;
     }
   }
 
@@ -163,13 +177,23 @@ export class ReasoningEffortService {
   }
 
   private getDefaultConfig(effort: ReasoningEffort): ReasoningConfig {
-    switch (effort) {
+    const normalized = effort.trim().toLowerCase();
+    switch (normalized) {
+      case 'none':
+      case 'off':
+      case 'minimal':
       case 'low':
-        return { effort: 'low', max_tokens: 2048, temperature: 0.7, top_p: 0.9, chain_of_thought: false, self_reflection: false, step_by_step: false, timeout_ms: 30000 };
-      case 'medium':
-        return { effort: 'medium', max_tokens: 4096, temperature: 0.5, top_p: 0.95, chain_of_thought: true, self_reflection: false, step_by_step: true, timeout_ms: 60000 };
+        return { effort, max_tokens: 2048, temperature: 0.7, top_p: 0.9, chain_of_thought: false, self_reflection: false, step_by_step: false, timeout_ms: 30000 };
       case 'high':
-        return { effort: 'high', max_tokens: 8192, temperature: 0.2, top_p: 0.95, chain_of_thought: true, self_reflection: true, step_by_step: true, timeout_ms: 120000 };
+        return { effort, max_tokens: 8192, temperature: 0.2, top_p: 0.95, chain_of_thought: true, self_reflection: true, step_by_step: true, timeout_ms: 120000 };
+      case 'xhigh':
+      case 'max':
+        return { effort, max_tokens: 16384, temperature: 0.2, top_p: 0.95, chain_of_thought: true, self_reflection: true, step_by_step: true, timeout_ms: 180000 };
+      case 'adaptive':
+      case 'enabled':
+      case 'medium':
+      default:
+        return { effort, max_tokens: 4096, temperature: 0.5, top_p: 0.95, chain_of_thought: true, self_reflection: false, step_by_step: true, timeout_ms: 60000 };
     }
   }
 }

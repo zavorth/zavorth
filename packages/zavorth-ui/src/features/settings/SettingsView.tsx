@@ -20,6 +20,13 @@ export interface SettingsExtraTab {
   readonly gapBefore?: boolean | undefined;
   readonly description?: string | undefined;
   readonly keywords?: readonly string[] | undefined;
+  /**
+   * A member of a group rather than a rail entry of its own.
+   *
+   * The rail hides it, but the search index still knows it: a host that
+   * groups its panels needs every panel to stay reachable by name.
+   */
+  readonly hidden?: boolean | undefined;
   readonly render: () => ReactElement;
 }
 
@@ -55,6 +62,8 @@ export interface SettingsViewProps {
   readonly onToggleAutoUpdates?: AboutPanelProps['onToggleAutoUpdates'];
   /** Optional host-specific controls rendered below the theme picker inside the appearance tab. */
   readonly appearanceExtra?: ReactNode | undefined;
+  /** Optional host-specific controls rendered below GeneralPanel inside the general tab. */
+  readonly generalExtra?: ReactNode | undefined;
 }
 
 interface SettingsSearchEntry {
@@ -171,6 +180,7 @@ export function SettingsView({
   onCheckUpdates,
   onToggleAutoUpdates,
   appearanceExtra,
+  generalExtra,
 }: SettingsViewProps): ReactElement {
   const t = useTranslator();
   const tr = useCallback(
@@ -449,7 +459,11 @@ export function SettingsView({
       return;
     }
     if (event.key === 'Enter') {
-      const firstMatchId = primaryTabs[0]?.id ?? visibleExtraTabs[0]?.id ?? aboutTabs[0]?.id;
+      const firstMatchId =
+        primaryTabs[0]?.id ??
+        visibleExtraTabs[0]?.id ??
+        matchingEntries[0]?.tabId ??
+        aboutTabs[0]?.id;
       if (firstMatchId) {
         event.preventDefault();
         handleRailTabClick(firstMatchId);
@@ -460,7 +474,8 @@ export function SettingsView({
   const primaryTabs = SETTINGS_TABS.filter(
     (tab) => tab.id !== 'about' && matchingTabIds.has(tab.id),
   );
-  const visibleExtraTabs = extraTabs?.filter((extra) => matchingTabIds.has(extra.id)) ?? [];
+  const visibleExtraTabs =
+    extraTabs?.filter((extra) => !extra.hidden && matchingTabIds.has(extra.id)) ?? [];
   const aboutTabs = SETTINGS_TABS.filter(
     (tab) => tab.id === 'about' && matchingTabIds.has(tab.id),
   );
@@ -674,7 +689,16 @@ export function SettingsView({
           </section>
         ) : (
           <div className="zv-settings__panel-host">
-            {currentTab === 'general' ? <GeneralPanel host={host} /> : null}
+            {currentTab === 'general' ? (
+              <>
+                <GeneralPanel host={host} />
+                {generalExtra ? (
+                  <div className="zv-settings__panel mt-6 pt-6 border-t border-zv-line-subtle">
+                    {generalExtra}
+                  </div>
+                ) : null}
+              </>
+            ) : null}
             {currentTab === 'appearance' ? (
               <>
                 <AppearancePanel />

@@ -178,7 +178,7 @@ export const StarmapPanel: React.FC<StarmapPanelProps> = ({ className = '' }) =>
               {t('starmap.title')} Nodes
             </h2>
             <span className="text-[11px] font-mono text-[var(--zv-alias-text-muted)]">
-              {filteredNodes.length} nodes
+              {filteredNodes.length} {t('starmap.nodesStat')}
             </span>
           </div>
 

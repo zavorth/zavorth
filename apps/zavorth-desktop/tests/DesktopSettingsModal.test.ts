@@ -76,7 +76,6 @@ describe('SettingsBus', () => {
       expect(parseDesktopSettingsTab(null)).toBeNull();
       expect(parseDesktopSettingsTab(undefined)).toBeNull();
       expect(parseDesktopSettingsTab('nonexistent')).toBeNull();
-      expect(parseDesktopSettingsTab('models')).toBeNull();
       expect(parseDesktopSettingsTab('fake-card')).toBeNull();
     });
 
@@ -86,7 +85,7 @@ describe('SettingsBus', () => {
       expect(parseDesktopSettingsTab('config:model')).toBe('model');
       expect(parseDesktopSettingsTab('config:chat')).toBe('chat');
       expect(parseDesktopSettingsTab('config:appearance')).toBe('appearance');
-      expect(parseDesktopSettingsTab('connections')).toBe('gateway');
+      expect(parseDesktopSettingsTab('connections')).toBe('connections');
       expect(parseDesktopSettingsTab('keys')).toBeNull();
       expect(parseDesktopSettingsTab('mcp')).toBe('toolset');
       expect(parseDesktopSettingsTab('folders')).toBeNull();
@@ -102,7 +101,10 @@ describe('SettingsBus', () => {
       expect(DESKTOP_SETTINGS_TABS).toContain('haptics');
       expect(DESKTOP_SETTINGS_TABS).toContain('about');
       expect(DESKTOP_SETTINGS_TABS).toContain('artifacts');
-      expect(DESKTOP_SETTINGS_TABS.length).toBe(29);
+      expect(DESKTOP_SETTINGS_TABS).toContain('models');
+      expect(DESKTOP_SETTINGS_TABS).toContain('connections-group');
+      expect(DESKTOP_SETTINGS_TABS).toContain('privacy');
+      expect(DESKTOP_SETTINGS_TABS.length).toBe(33);
     });
   });
 
@@ -284,7 +286,7 @@ describe('SettingsBus', () => {
   describe('Search filtering over settings panels', () => {
     it('returns all panels when query is empty', () => {
       const all = searchDesktopSettingsPanels('');
-      expect(all.length).toBe(29);
+      expect(all.length).toBe(33);
       expect(all.map((p) => p.id)).toEqual(
         expect.arrayContaining([
           'general',

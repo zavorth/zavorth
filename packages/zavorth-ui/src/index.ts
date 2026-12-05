@@ -494,6 +494,29 @@ export type {
 } from './features/bots';
 
 export {
+  ASSISTANT_AVATAR_PREFIXES,
+  AssistantAvatar,
+  AssistantAvatarPicker,
+  AVATAR_EMOJI,
+  AVATAR_PRESETS,
+  AVATAR_PRESET_IDS,
+  AVATAR_TONE_COUNT,
+  assistantAvatarInitials,
+  avatarToneIndex,
+  findAvatarPreset,
+  parseAssistantAvatarValue,
+} from './features/avatar';
+export type {
+  AssistantAvatarKind,
+  AssistantAvatarPickerProps,
+  AssistantAvatarProps,
+  AssistantAvatarSize,
+  AssistantAvatarTabId,
+  AvatarPreset,
+  ParsedAssistantAvatar,
+} from './features/avatar';
+
+export {
   DEFAULT_SETTINGS_TAB,
   isSettingsTabId,
   parseSettingsTab,

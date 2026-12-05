@@ -3,9 +3,14 @@ import path from 'path';
 import { config } from '../../shared/config/index.js';
 import { WakeWordSyncService } from './WakeWordSyncService.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import {
+  AssistantAvatarValidationError,
+  parseAssistantAvatarValue,
+} from '../../domain/avatar/AssistantAvatarValue.js';
 
 export type FirstRunPersonalizationAnswers = {
   agentName?: string | null;
+  avatar?: string | null;
   userName?: string | null;
   preferredAddress?: string | null;
   primaryLanguage?: string | null;
@@ -47,6 +52,15 @@ export type FirstRunPersonalizationApplyResult = {
   writtenFiles: string[];
   removedBootstrap: boolean;
   summary: string[];
+};
+
+/**
+ * The outcome of an avatar write. `previous` is the value that was stored
+ * before the change, so an undo is simply another apply of `previous`.
+ */
+export type FirstRunPersonalizationAvatarResult = {
+  previous: string | null;
+  current: string | null;
 };
 
 type NormalizedFirstRunPersonalizationAnswers = {
@@ -213,6 +227,54 @@ export class FirstRunPersonalizationService {
     };
   }
 
+  /** The avatar stored in the persona identity, or null when none was chosen. */
+  public getAvatar(): string | null {
+    const identityContent = this.readText(this.resolveFiles().identity, DEFAULT_IDENTITY);
+    return this.readMarkdownField(identityContent, 'Avatar') || null;
+  }
+
+  /**
+   * Applies a compact assistant avatar value to the persona identity, or
+   * removes the stored avatar when `value` is null.
+   *
+   * The value is validated before anything is written, so an illegal value
+   * leaves `IDENTITY.md` exactly as it was. The returned `previous` value is
+   * what an undo has to re-apply.
+   *
+   * @throws {AssistantAvatarValidationError} when the value is not a legal
+   * assistant avatar. Nothing is written in that case.
+   */
+  public setAvatar(value: string | null): FirstRunPersonalizationAvatarResult {
+    const files = this.resolveFiles();
+    const identityContent = this.readText(files.identity, DEFAULT_IDENTITY);
+    const previous = this.readMarkdownField(identityContent, 'Avatar') || null;
+
+    if (value === null) {
+      if (!this.hasMarkdownField(identityContent, 'Avatar')) {
+        return { previous, current: null };
+      }
+      const cleared = this.removeMarkdownField(identityContent, 'Avatar');
+      this.writeText(files.identity, cleared);
+      return { previous, current: null };
+    }
+
+    const normalized = parseAssistantAvatarValue(value);
+    if (!normalized) {
+      throw new AssistantAvatarValidationError(
+        `Unsupported avatar selection: "${String(value).slice(0, 64)}".`,
+      );
+    }
+
+    const updated = this.upsertMarkdownField(identityContent, 'Avatar', normalized);
+    this.writeText(files.identity, updated);
+    return { previous, current: normalized };
+  }
+
+  /** Removes the stored assistant avatar, keeping every other persona field. */
+  public clearAvatar(): FirstRunPersonalizationAvatarResult {
+    return this.setAvatar(null);
+  }
+
   public applyAnswers(
     answers: FirstRunPersonalizationAnswers,
     options: { completeBootstrap?: boolean } = {},
@@ -224,6 +286,7 @@ export class FirstRunPersonalizationService {
     const identity = this.personalizeIdentity(
       this.readText(files.identity, DEFAULT_IDENTITY),
       normalized.agentName || this.readMarkdownField(this.readText(files.identity, DEFAULT_IDENTITY), 'Primary name') || 'Zavorth',
+      normalized.avatar,
     );
     this.writeText(files.identity, identity);
     writtenFiles.push(files.identity);
@@ -296,6 +359,7 @@ export class FirstRunPersonalizationService {
     const preferredAddress = this.clean(answers.preferredAddress) || this.clean(answers.userName) || 'user';
     return {
       agentName: this.clean(answers.agentName) || 'Zavorth',
+      avatar: this.clean(answers.avatar) || '',
       userName: this.clean(answers.userName) || preferredAddress,
       preferredAddress,
       primaryLanguage: this.clean(answers.primaryLanguage) || 'en',
@@ -314,11 +378,14 @@ export class FirstRunPersonalizationService {
     };
   }
 
-  private personalizeIdentity(content: string, agentName: string): string {
+  private personalizeIdentity(content: string, agentName: string, avatar: string): string {
     let result = content || DEFAULT_IDENTITY;
     result = this.upsertMarkdownField(result, 'Primary name', agentName);
     result = this.upsertMarkdownField(result, 'Short name', agentName);
     result = this.upsertMarkdownField(result, 'How you introduce yourself', agentName);
+    if (avatar) {
+      result = this.upsertMarkdownField(result, 'Avatar', avatar);
+    }
     return this.ensureTrailingNewline(result);
   }
 
@@ -457,6 +524,12 @@ export class FirstRunPersonalizationService {
       return '';
     }
     return value;
+  }
+
+  /** True when the field exists in the document, even with an empty value. */
+  private hasMarkdownField(content: string, label: string): boolean {
+    const escaped = escapeRegExp(label);
+    return new RegExp(`^[ \\t]*-[ \\t]+\\*\\*${escaped}:\\*\\*`, 'm').test(content);
   }
 
   private readText(filePath: string, fallback: string): string {

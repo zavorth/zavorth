@@ -54,7 +54,7 @@ interface AnthropicRequest {
   messages: AnthropicMessage[];
   stream: boolean;
   temperature?: number;
-  thinking?: { type: 'enabled'; budget_tokens: number };
+  thinking?: { type: 'enabled'; budget_tokens: number } | { type: 'adaptive' };
   [key: string]: unknown;
 }
 
@@ -148,7 +148,8 @@ export class AnthropicAdapter implements ProtocolAdapter {
       // Anthropic contract: extended thinking needs a completion budget above
       // the thinking budget and a temperature pinned to 1.
       body.thinking = thinkingHint;
-      body.max_tokens = Math.max(body.max_tokens, thinkingHint.budget_tokens + 1024);
+      const thinkingBudget = thinkingHint.type === 'enabled' ? thinkingHint.budget_tokens : 4096;
+      body.max_tokens = Math.max(body.max_tokens, thinkingBudget + 1024);
       body.temperature = 1.0;
     }
     if (config.extra) {
