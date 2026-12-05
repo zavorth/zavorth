@@ -16,9 +16,19 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
-import type { Channel, ChannelViewMode, ConversationCategory, ConversationMember } from '@zavorth/gateway-client-core';
+import type {
+  Channel,
+  ChannelViewMode,
+  ConversationCategory,
+  ConversationMember,
+  PermissionFlag,
+  PermissionOverride,
+  PermissionScopeType,
+  PermissionTargetType,
+} from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
-import { CUSTOM_COLOR_SWATCHES, CUSTOM_ICON_KEYS, renderCustomGlyph } from './CategorySettingsDialog';
+import { CUSTOM_ICON_KEYS, CustomColorPickerRow, renderCustomGlyph } from './CategorySettingsDialog';
+import { PermissionOverrideEditor } from './PermissionOverrideEditor';
 import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 
@@ -47,6 +57,21 @@ export interface ChannelSettingsDialogProps {
   readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
   readonly onToggleAutoReply?: (memberId: string, nextAutoReply: boolean) => Promise<void> | void;
   readonly onLeaveChannel?: () => Promise<void> | void;
+  readonly onLoadPermissions?: (scopeType: PermissionScopeType, scopeId: string) => Promise<readonly PermissionOverride[]>;
+  readonly onSavePermission?: (params: {
+    readonly scopeType: PermissionScopeType;
+    readonly scopeId: string;
+    readonly targetType: PermissionTargetType;
+    readonly targetId: string;
+    readonly allow: readonly PermissionFlag[];
+    readonly deny: readonly PermissionFlag[];
+  }) => Promise<void>;
+  readonly onDeletePermission?: (params: {
+    readonly scopeType: PermissionScopeType;
+    readonly scopeId: string;
+    readonly targetType: PermissionTargetType;
+    readonly targetId: string;
+  }) => Promise<void>;
   readonly onClose: () => void;
 }
 
@@ -87,10 +112,15 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   onRemoveMember,
   onToggleAutoReply,
   onLeaveChannel,
+  onLoadPermissions,
+  onSavePermission,
+  onDeletePermission,
   onClose,
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
+  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const [settingsTab, setSettingsTab] = useState<'members' | 'permissions'>('members');
   const bots = useStore(botsStore);
   const [memberType, setMemberType] = useState<'agent' | 'person'>('agent');
   const [selectedBotId, setSelectedBotId] = useState('');
@@ -284,9 +314,9 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                   ))}
                 </select>
               ) : null}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1">
-                  {CUSTOM_ICON_KEYS.slice(0, 6).map((key) => {
+              <div className="space-y-2">
+                <div className="grid grid-cols-8 gap-1 rounded-lg border border-zv-line bg-zv-canvas p-1">
+                  {CUSTOM_ICON_KEYS.slice(0, 16).map((key) => {
                     const active = draftIcon === key;
                     return (
                       <button
@@ -294,10 +324,10 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                         type="button"
                         aria-label={key}
                         onClick={() => setDraftIcon(active ? null : key)}
-                        className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
+                        className={`inline-flex h-6 items-center justify-center rounded-md transition-colors ${
                           active
-                            ? 'border-zv-primary bg-zv-primary text-zv-canvas'
-                            : 'border-zv-line bg-zv-canvas text-zv-secondary hover:bg-zv-hover'
+                            ? 'bg-zv-primary text-zv-canvas'
+                            : 'text-zv-secondary hover:bg-zv-hover'
                         }`}
                       >
                         {renderCustomGlyph(key, 12.5, active ? undefined : draftColor)}
@@ -305,23 +335,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                     );
                   })}
                 </div>
-                <div className="flex items-center gap-1">
-                  {CUSTOM_COLOR_SWATCHES.slice(0, 6).map((swatch) => {
-                    const selected = draftColor === swatch.value;
-                    return (
-                      <button
-                        key={swatch.id}
-                        type="button"
-                        aria-label={swatch.label}
-                        onClick={() => setDraftColor(swatch.value)}
-                        className={`h-4 w-4 rounded-full border ${
-                          selected ? 'ring-2 ring-zv-primary ring-offset-1 ring-offset-zv-canvas' : 'border-zv-line'
-                        }`}
-                        style={{ backgroundColor: swatch.value ?? 'var(--zv-surface)' }}
-                      />
-                    );
-                  })}
-                </div>
+                <CustomColorPickerRow value={draftColor} onChange={setDraftColor} />
               </div>
               <div className="grid grid-cols-3 gap-1 rounded-lg border border-zv-line bg-zv-canvas p-0.5">
                 {(['stream', 'gallery', 'topics'] as const).map((view) => (
@@ -380,7 +394,49 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
           )}
         </div>
 
-        {/* Members List */}
+        {/* Members / Permissions Tabs */}
+        {channel.kind === 'channel' && onLoadPermissions && onSavePermission ? (
+          <div className="border-b border-zv-line/60 px-5 pt-3">
+            <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-zv-line bg-zv-surface p-0.5">
+              <button
+                type="button"
+                onClick={() => setSettingsTab('members')}
+                className={`rounded-lg py-1 text-xs font-medium transition-colors ${
+                  settingsTab === 'members'
+                    ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                    : 'text-zv-secondary hover:text-zv-primary'
+                }`}
+              >
+                {t('conversations.members')} ({members.length})
+              </button>
+              <button
+                type="button"
+                data-testid="channel-permissions-tab"
+                onClick={() => setSettingsTab('permissions')}
+                className={`rounded-lg py-1 text-xs font-medium transition-colors ${
+                  settingsTab === 'permissions'
+                    ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                    : 'text-zv-secondary hover:text-zv-primary'
+                }`}
+              >
+                {isPt ? 'Permissões' : 'Permissions'}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {settingsTab === 'permissions' && channel.kind === 'channel' && onLoadPermissions && onSavePermission ? (
+          <div className="px-5 py-4">
+            <PermissionOverrideEditor
+              scopeType="channel"
+              scopeId={channel.id}
+              loadOverrides={onLoadPermissions}
+              onSaveOverride={onSavePermission}
+              onDeleteOverride={onDeletePermission}
+            />
+          </div>
+        ) : (
+        <>
         <div className="px-5 pt-4">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
@@ -603,6 +659,8 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
             ) : null}
           </form>
         ) : null}
+        </>
+        )}
 
         {/* Footer */}
         {onLeaveChannel && channel.kind === 'channel' ? (

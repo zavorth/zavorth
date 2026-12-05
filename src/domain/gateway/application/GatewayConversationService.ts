@@ -13,6 +13,10 @@ import type {
   ConversationMemberType,
   HostSubmissionReconciliationResult,
   OrgId,
+  PermissionFlag,
+  PermissionOverride,
+  PermissionScopeType,
+  PermissionTargetType,
   SessionId,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
@@ -179,6 +183,7 @@ export class GatewayConversationService {
   readonly #store: GatewayConversationStorePort;
   readonly #now: () => number;
   readonly #fallbackCategories = new Map<string, ConversationCategory>();
+  readonly #fallbackPermissions = new Map<string, PermissionOverride>();
 
   constructor(options: {
     readonly store: GatewayConversationStorePort;
@@ -550,6 +555,90 @@ export class GatewayConversationService {
       }
     }
     return deleted;
+  }
+
+  listPermissionOverrides(
+    ctx: ConversationAuthContext,
+    scopeType: PermissionScopeType,
+    scopeId: string,
+  ): readonly PermissionOverride[] {
+    const cleanScopeId = scopeId.trim();
+    const readScope = (sType: PermissionScopeType, sId: string): readonly PermissionOverride[] => {
+      if (this.#store.listPermissionOverrides) {
+        return this.#store.listPermissionOverrides(ctx.orgId, sType, sId);
+      }
+      return [...this.#fallbackPermissions.values()].filter(
+        (item) => item.orgId === ctx.orgId && item.scopeType === sType && item.scopeId === sId,
+      );
+    };
+
+    const direct = readScope(scopeType, cleanScopeId);
+    if (scopeType === 'channel') {
+      const channel = this.#store.getChannel(ctx.orgId, cleanScopeId as ConversationId);
+      if (channel && channel.categoryId && channel.syncPermissions !== false) {
+        const directKeys = new Set(direct.map((o) => `${o.targetType}:${o.targetId}`));
+        const inherited = readScope('category', channel.categoryId)
+          .filter((o) => !directKeys.has(`${o.targetType}:${o.targetId}`))
+          .map((o) => ({ ...o, inheritedFromCategoryId: channel.categoryId }));
+        return [...inherited, ...direct];
+      }
+    }
+    return direct;
+  }
+
+  setPermissionOverride(
+    ctx: ConversationAuthContext,
+    input: {
+      readonly scopeType: PermissionScopeType;
+      readonly scopeId: string;
+      readonly targetType: PermissionTargetType;
+      readonly targetId: string;
+      readonly allow: readonly PermissionFlag[];
+      readonly deny: readonly PermissionFlag[];
+    },
+  ): PermissionOverride {
+    const scopeId = input.scopeId.trim();
+    const targetId = input.targetId.trim();
+    if (!scopeId || !targetId) {
+      throw new GatewayConversationError('invalid_params', 'scopeId and targetId are required.');
+    }
+    const allow = [...new Set(input.allow)];
+    const deny = [...new Set(input.deny.filter((f) => !allow.includes(f)))];
+    const override: PermissionOverride = {
+      id: `perm-${crypto.randomUUID()}`,
+      orgId: ctx.orgId,
+      scopeType: input.scopeType,
+      scopeId,
+      targetType: input.targetType,
+      targetId,
+      allow,
+      deny,
+      updatedAt: this.#now(),
+    };
+    if (this.#store.savePermissionOverride) {
+      this.#store.savePermissionOverride(override);
+    } else {
+      this.#fallbackPermissions.set(
+        `${ctx.orgId}:${input.scopeType}:${scopeId}:${input.targetType}:${targetId}`,
+        override,
+      );
+    }
+    return override;
+  }
+
+  deletePermissionOverride(
+    ctx: ConversationAuthContext,
+    scopeType: PermissionScopeType,
+    scopeId: string,
+    targetType: PermissionTargetType,
+    targetId: string,
+  ): boolean {
+    const sId = scopeId.trim();
+    const tId = targetId.trim();
+    if (this.#store.deletePermissionOverride) {
+      return this.#store.deletePermissionOverride(ctx.orgId, scopeType, sId, targetType, tId);
+    }
+    return this.#fallbackPermissions.delete(`${ctx.orgId}:${scopeType}:${sId}:${targetType}:${tId}`);
   }
 
   listMembers(ctx: ConversationAuthContext, conversationId: ConversationId): readonly ConversationMember[] {

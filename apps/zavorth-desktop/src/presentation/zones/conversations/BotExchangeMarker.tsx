@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconArrowRight, IconCheck, IconChevronDown, IconAlertCircle } from '@tabler/icons-react';
+import { IconAlertCircle, IconCheck, IconChevronDown, IconLoader2 } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
 import { ConversationAvatar } from './ConversationAvatar';
 
@@ -75,6 +75,10 @@ export interface BotExchangeMarkerProps {
   readonly onSelectBot?: (botId: string) => void;
 }
 
+/**
+ * OpenBot-style borderless inline action marker and collapsible vertical exchange list.
+ * Renders directly in the message stream without heavy card framing.
+ */
 export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
   exchange,
   bots,
@@ -98,133 +102,180 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
   const isFailed =
     exchange.status === 'failed' || exchange.targets.some((t) => t.status === 'failed');
 
-  const hasExpandable = Boolean(exchange.detail || exchange.summary || exchange.targets.some((t) => t.preview));
+  const hasExpandable = Boolean(
+    exchange.detail || exchange.summary || exchange.targets.length > 0,
+  );
   const timeLabel =
     exchange.timestamp && Number.isFinite(exchange.timestamp)
       ? new Date(exchange.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : null;
 
+  const targetSummaryLabel =
+    exchange.targets.length === 1
+      ? (primaryTargetBot?.name ?? primaryTarget?.name ?? '')
+      : isPt
+        ? `${exchange.targets.length} agentes`
+        : `${exchange.targets.length} agents`;
+
   return (
     <div
       data-testid="bot-exchange-marker"
-      className="zv-msg-enter mx-auto my-2 w-full max-w-[680px] px-3"
+      role="group"
+      aria-label={`${senderBot?.name ?? exchange.fromName} ${isPt ? 'enviou para' : 'messaged'} ${targetSummaryLabel}`}
+      className="zv-msg-enter my-1.5 px-3 py-1"
     >
-      <div className="rounded-xl border border-zv-line/80 bg-zv-surface/55 px-3 py-2 transition-colors hover:border-zv-line-strong/80">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-medium text-zv-primary">
-              <ConversationAvatar
-                kind="agent"
-                name={senderBot?.name ?? exchange.fromName}
-                size={24}
-                bot={senderBot}
-                motion={isRunning ? 'stage' : 'idle'}
-              />
-              <span className="truncate">{senderBot?.name ?? exchange.fromName}</span>
-            </span>
+      <div className="flex flex-wrap items-center gap-2 text-[12.5px] leading-snug text-zv-muted">
+        <span className="inline-flex items-center gap-1.5 font-medium text-zv-secondary">
+          <ConversationAvatar
+            kind="agent"
+            name={senderBot?.name ?? exchange.fromName}
+            size={20}
+            bot={senderBot}
+            motion={isRunning ? 'stage' : 'idle'}
+          />
+          <span>{senderBot?.name ?? exchange.fromName}</span>
+        </span>
 
-            <IconArrowRight size={12.5} stroke={1.8} className="shrink-0 text-zv-muted" aria-hidden="true" />
-            <span className="text-[11.5px] text-zv-muted">
-              {isPt ? 'enviou para' : 'sent to'}
-            </span>
+        <span className="text-[12px] text-zv-muted">
+          {isPt ? 'enviou para' : 'messaged'}
+        </span>
 
-            <div className="flex flex-wrap items-center gap-1">
-              {exchange.targets.slice(0, 3).map((target) => {
-                const targetBot = findBot(target.id, target.name);
-                const chipColor = targetBot?.color ?? tintColor;
-                return (
-                  <button
-                    key={target.id}
-                    type="button"
-                    onClick={() => onSelectBot?.(targetBot?.id ?? target.id)}
-                    style={{
-                      backgroundColor: `color-mix(in srgb, ${chipColor} 12%, transparent)`,
-                      borderColor: `color-mix(in srgb, ${chipColor} 28%, transparent)`,
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11.5px] font-medium text-zv-primary transition-opacity hover:opacity-85"
-                  >
-                    <ConversationAvatar
-                      kind="agent"
-                      name={targetBot?.name ?? target.name}
-                      size={24}
-                      bot={targetBot}
-                      motion={target.status === 'working' ? 'stage' : 'idle'}
-                      className="h-4 w-4 [&>*]:scale-75"
-                    />
-                    <span className="truncate">{targetBot?.name ?? target.name}</span>
-                  </button>
-                );
-              })}
-              {exchange.targets.length > 3 ? (
-                <span className="rounded-full border border-zv-line bg-zv-canvas px-1.5 py-0.5 text-[10.5px] font-medium text-zv-muted">
-                  +{exchange.targets.length - 3}
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {isRunning ? (
-              <span className="zv-activity-shine text-[11px] font-medium text-zv-secondary">
-                {isPt ? 'Trabalhando…' : 'Working…'}
-              </span>
-            ) : isFailed ? (
-              <IconAlertCircle size={13.5} stroke={1.8} className="text-zv-danger" aria-label="Failed" />
-            ) : (
-              <IconCheck size={13.5} stroke={1.8} className="text-emerald-600" aria-label="Completed" />
-            )}
-
-            {timeLabel ? (
-              <time className="text-[10.5px] tabular-nums text-zv-muted">{timeLabel}</time>
-            ) : null}
-
-            {hasExpandable ? (
-              <button
-                type="button"
-                onClick={() => setExpanded((v) => !v)}
-                aria-expanded={expanded}
-                aria-label={isPt ? 'Alternar detalhes da troca entre agentes' : 'Toggle bot exchange details'}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-              >
-                <IconChevronDown
-                  size={13}
-                  stroke={1.8}
-                  className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => hasExpandable && setExpanded((v) => !v)}
+          style={{
+            backgroundColor: `color-mix(in srgb, ${tintColor} 10%, transparent)`,
+          }}
+          className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium text-zv-primary transition-opacity hover:opacity-85"
+        >
+          <span className="flex -space-x-1.5" aria-hidden="true">
+            {exchange.targets.slice(0, 3).map((target) => {
+              const targetBot = findBot(target.id, target.name);
+              return (
+                <ConversationAvatar
+                  key={target.id}
+                  kind="agent"
+                  name={targetBot?.name ?? target.name}
+                  size={18}
+                  bot={targetBot}
+                  motion={target.status === 'working' ? 'stage' : 'idle'}
+                  className="ring-2 ring-zv-canvas"
                 />
-              </button>
-            ) : null}
-          </div>
-        </div>
+              );
+            })}
+          </span>
+          <span>{targetSummaryLabel}</span>
+          {hasExpandable ? (
+            <IconChevronDown
+              size={12}
+              stroke={2}
+              className={`text-zv-muted transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+            />
+          ) : null}
+        </button>
 
-        {exchange.summary && !expanded ? (
-          <p className="mt-1 truncate pl-7 text-[11.5px] text-zv-muted">{exchange.summary}</p>
-        ) : null}
+        {isRunning ? (
+          <span className="zv-activity-shine inline-flex items-center gap-1 text-[11.5px] font-medium text-zv-secondary">
+            <IconLoader2 size={11.5} className="animate-spin" aria-hidden="true" />
+            {isPt ? 'em andamento' : 'working'}
+          </span>
+        ) : isFailed ? (
+          <span className="inline-flex items-center gap-1 text-[11.5px] text-zv-danger">
+            <IconAlertCircle size={12} stroke={1.8} />
+            {isPt ? 'falhou' : 'failed'}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-0.5 text-[11.5px] text-zv-muted/80">
+            <IconCheck size={12} stroke={2} />
+          </span>
+        )}
 
-        {hasExpandable ? (
-          <div
-            className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out ${
-              expanded ? 'mt-2 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-            }`}
-          >
-            <div className="overflow-hidden">
-              <div className="space-y-1.5 border-t border-zv-line/70 pt-2 pl-7 text-xs leading-relaxed text-zv-secondary">
-                {exchange.detail ? <p className="whitespace-pre-wrap">{exchange.detail}</p> : null}
-                {exchange.targets
-                  .filter((t) => t.preview)
-                  .map((t) => (
-                    <div
-                      key={t.id}
-                      className="rounded-lg border border-zv-line/70 bg-zv-canvas/80 px-2.5 py-1.5"
-                    >
-                      <span className="font-medium text-zv-primary">{t.name}: </span>
-                      <span>{t.preview}</span>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          </div>
+        {timeLabel ? (
+          <time className="text-[11px] tabular-nums text-zv-muted/70">{timeLabel}</time>
         ) : null}
       </div>
+
+      {hasExpandable ? (
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+            expanded ? 'mt-2 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <ol
+              className="ml-2.5 space-y-2 border-l border-zv-line/90 pl-4 text-xs"
+              aria-label={isPt ? 'Histórico da troca entre agentes' : 'Agent exchange entries'}
+            >
+              {exchange.summary ? (
+                <li className="text-[12px] leading-relaxed text-zv-secondary">
+                  {exchange.summary}
+                </li>
+              ) : null}
+              {exchange.detail ? (
+                <li className="whitespace-pre-wrap text-[11.5px] leading-relaxed text-zv-muted">
+                  {exchange.detail}
+                </li>
+              ) : null}
+              {exchange.targets.map((target) => {
+                const targetBot = findBot(target.id, target.name);
+                const working = target.status === 'working' || target.status === 'queued';
+                return (
+                  <li key={target.id} className="flex items-start justify-between gap-3 py-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onSelectBot?.(targetBot?.id ?? target.id)}
+                      className="group flex min-w-0 items-start gap-2 text-left"
+                    >
+                      <ConversationAvatar
+                        kind="agent"
+                        name={targetBot?.name ?? target.name}
+                        size={18}
+                        bot={targetBot}
+                        motion={working ? 'stage' : 'idle'}
+                        className="mt-0.5"
+                      />
+                      <span className="min-w-0">
+                        <span className="font-medium text-zv-primary group-hover:underline">
+                          {targetBot?.name ?? target.name}
+                        </span>
+                        {target.preview ? (
+                          <span className="ml-1.5 text-zv-muted">{target.preview}</span>
+                        ) : null}
+                      </span>
+                    </button>
+                    <span
+                      className={`shrink-0 text-[11px] ${
+                        working
+                          ? 'zv-activity-shine font-medium text-zv-secondary'
+                          : target.status === 'failed'
+                            ? 'text-zv-danger'
+                            : 'text-zv-muted/75'
+                      }`}
+                    >
+                      {target.status === 'working'
+                        ? isPt
+                          ? 'pensando…'
+                          : 'thinking…'
+                        : target.status === 'queued'
+                          ? isPt
+                            ? 'na fila'
+                            : 'queued'
+                          : target.status === 'failed'
+                            ? isPt
+                              ? 'falhou'
+                              : 'failed'
+                            : isPt
+                              ? 'respondeu'
+                              : 'replied'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

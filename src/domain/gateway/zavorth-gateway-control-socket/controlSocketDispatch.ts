@@ -1510,6 +1510,7 @@ export async function handleGatewayControlSocketMessage(input: {
     if (
       method.startsWith('conversation.')
       || method.startsWith('category.')
+      || method.startsWith('permission.')
       || method.startsWith('message.')
       || method.startsWith('thread.')
       || method.startsWith('pin.')
@@ -2635,6 +2636,43 @@ async function handleConversationRpc(input: {
       }
       const ok = service.deleteCategory(ctx, categoryId);
       input.sendResponse(requestId, { ok, categoryId });
+      return true;
+    }
+    if (method === 'permission.list') {
+      const scopeType = params.scopeType === 'category' ? 'category' : 'channel';
+      const scopeId = String(params.scopeId ?? '').trim();
+      if (!scopeId) {
+        input.sendError(requestId, 'invalid_params', 'scopeId is required');
+        return true;
+      }
+      input.sendResponse(requestId, { overrides: service.listPermissionOverrides(ctx, scopeType, scopeId) });
+      return true;
+    }
+    if (method === 'permission.set') {
+      const scopeType = params.scopeType === 'category' ? 'category' : 'channel';
+      const targetType = params.targetType === 'role' || params.targetType === 'agent' ? params.targetType : 'member';
+      const override = service.setPermissionOverride(ctx, {
+        scopeType,
+        scopeId: String(params.scopeId ?? ''),
+        targetType,
+        targetId: String(params.targetId ?? ''),
+        allow: Array.isArray(params.allow) ? params.allow.map((f) => String(f) as import('../../../../packages/gateway-client-core/src/protocol.js').PermissionFlag) : [],
+        deny: Array.isArray(params.deny) ? params.deny.map((f) => String(f) as import('../../../../packages/gateway-client-core/src/protocol.js').PermissionFlag) : [],
+      });
+      input.sendResponse(requestId, { override });
+      return true;
+    }
+    if (method === 'permission.delete') {
+      const scopeType = params.scopeType === 'category' ? 'category' : 'channel';
+      const targetType = params.targetType === 'role' || params.targetType === 'agent' ? params.targetType : 'member';
+      const ok = service.deletePermissionOverride(
+        ctx,
+        scopeType,
+        String(params.scopeId ?? ''),
+        targetType,
+        String(params.targetId ?? ''),
+      );
+      input.sendResponse(requestId, { ok });
       return true;
     }
     if (method === 'conversation.create') {

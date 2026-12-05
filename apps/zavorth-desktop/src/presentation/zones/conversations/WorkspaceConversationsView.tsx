@@ -13,6 +13,10 @@ import type {
   Message,
   MessageId,
   OrgId,
+  PermissionFlag,
+  PermissionOverride,
+  PermissionScopeType,
+  PermissionTargetType,
   PresenceStatus,
   SessionId,
   UserId,
@@ -115,6 +119,24 @@ export interface ConversationHostRpcClient extends Pick<
     readonly defaultVisibility?: 'public' | 'private' | 'role_restricted' | 'user_only';
   }): Promise<{ readonly category: ConversationCategory }>;
   deleteCategory?(params: { readonly categoryId: string }): Promise<{ readonly ok: boolean; readonly categoryId: string }>;
+  listPermissionOverrides?(params: {
+    readonly scopeType: PermissionScopeType;
+    readonly scopeId: string;
+  }): Promise<{ readonly overrides: readonly PermissionOverride[] }>;
+  setPermissionOverride?(params: {
+    readonly scopeType: PermissionScopeType;
+    readonly scopeId: string;
+    readonly targetType: PermissionTargetType;
+    readonly targetId: string;
+    readonly allow: readonly PermissionFlag[];
+    readonly deny: readonly PermissionFlag[];
+  }): Promise<{ readonly override: PermissionOverride }>;
+  deletePermissionOverride?(params: {
+    readonly scopeType: PermissionScopeType;
+    readonly scopeId: string;
+    readonly targetType: PermissionTargetType;
+    readonly targetId: string;
+  }): Promise<{ readonly ok: boolean }>;
   createConversation?(params: {
     readonly id?: string;
     readonly name: string;
@@ -1632,6 +1654,61 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     }
   };
 
+  const handleLoadPermissions = useCallback(
+    async (scopeType: PermissionScopeType, scopeId: string): Promise<readonly PermissionOverride[]> => {
+      const client = resolveClient();
+      if (!client) return [];
+      const res = client.listPermissionOverrides
+        ? await client.listPermissionOverrides({ scopeType, scopeId })
+        : client.call
+          ? await client.call<{ readonly overrides?: readonly PermissionOverride[] }>('permission.list', {
+              scopeType,
+              scopeId,
+            })
+          : null;
+      return res?.overrides ?? [];
+    },
+    [resolveClient],
+  );
+
+  const handleSavePermission = useCallback(
+    async (params: {
+      readonly scopeType: PermissionScopeType;
+      readonly scopeId: string;
+      readonly targetType: PermissionTargetType;
+      readonly targetId: string;
+      readonly allow: readonly PermissionFlag[];
+      readonly deny: readonly PermissionFlag[];
+    }): Promise<void> => {
+      const client = resolveClient();
+      if (!client) return;
+      if (client.setPermissionOverride) {
+        await client.setPermissionOverride(params);
+      } else if (client.call) {
+        await client.call('permission.set', { ...params });
+      }
+    },
+    [resolveClient],
+  );
+
+  const handleDeletePermission = useCallback(
+    async (params: {
+      readonly scopeType: PermissionScopeType;
+      readonly scopeId: string;
+      readonly targetType: PermissionTargetType;
+      readonly targetId: string;
+    }): Promise<void> => {
+      const client = resolveClient();
+      if (!client) return;
+      if (client.deletePermissionOverride) {
+        await client.deletePermissionOverride(params);
+      } else if (client.call) {
+        await client.call('permission.delete', { ...params });
+      }
+    },
+    [resolveClient],
+  );
+
   const handleCreateDm = async (input: CreateDmInput): Promise<void> => {
     const client = resolveClient();
     if (!client) {
@@ -2089,6 +2166,9 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       onCreateCategory={handleCreateCategory}
       onUpdateCategory={handleUpdateCategory}
       onDeleteCategory={handleDeleteCategory}
+      onLoadPermissions={handleLoadPermissions}
+      onSavePermission={handleSavePermission}
+      onDeletePermission={handleDeletePermission}
       onUpdateChannel={handleUpdateChannel}
       onAddMember={handleAddMember}
       onRemoveMember={handleRemoveMember}

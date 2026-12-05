@@ -185,6 +185,12 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.updateCategory, request.method).call(client, params as OptionalParams<'updateCategory'>);
     case 'category.delete':
       return requireMethod(client.deleteCategory, request.method).call(client, params as OptionalParams<'deleteCategory'>);
+    case 'permission.list':
+      return requireMethod(client.listPermissionOverrides, request.method).call(client, params as OptionalParams<'listPermissionOverrides'>);
+    case 'permission.set':
+      return requireMethod(client.setPermissionOverride, request.method).call(client, params as OptionalParams<'setPermissionOverride'>);
+    case 'permission.delete':
+      return requireMethod(client.deletePermissionOverride, request.method).call(client, params as OptionalParams<'deletePermissionOverride'>);
     case 'conversation.dm':
       return client.createOrGetDm(params as Params<'createOrGetDm'>);
     case 'conversation.get':

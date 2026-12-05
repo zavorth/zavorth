@@ -7,6 +7,9 @@ import type {
   ConversationMember,
   ConversationMemberType,
   OrgId,
+  PermissionOverride,
+  PermissionScopeType,
+  PermissionTargetType,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import type {
@@ -42,6 +45,20 @@ export interface GatewayConversationStorePort extends ConversationRealtimePersis
   getCategory?(orgId: OrgId, id: string): ConversationCategory | null;
   saveCategory?(category: ConversationCategory): void;
   deleteCategory?(orgId: OrgId, id: string): boolean;
+
+  listPermissionOverrides?(
+    orgId: OrgId,
+    scopeType: PermissionScopeType,
+    scopeId: string,
+  ): readonly PermissionOverride[];
+  savePermissionOverride?(override: PermissionOverride): void;
+  deletePermissionOverride?(
+    orgId: OrgId,
+    scopeType: PermissionScopeType,
+    scopeId: string,
+    targetType: PermissionTargetType,
+    targetId: string,
+  ): boolean;
 
   getMember(
     orgId: OrgId,

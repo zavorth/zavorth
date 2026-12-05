@@ -1,7 +1,8 @@
 import React from 'react';
-import { IconArrowDown, IconChevronRight, IconCornerDownRight, IconHash, IconLock } from '@tabler/icons-react';
+import { IconArrowDown, IconChevronRight, IconCornerDownRight, IconHash, IconLock, IconSparkles, IconUsers } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
 import type { Channel } from '@zavorth/gateway-client-core';
+import { renderCustomGlyph } from './CategorySettingsDialog';
 import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 
@@ -52,54 +53,75 @@ export const ChannelWelcomeHero: React.FC<{
   readonly onOpenSettings?: () => void;
 }> = ({ channel, dmBot, onQuickPrompt, onOpenSettings }) => {
   const t = useConversationText();
+  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const isPrivate = channel.visibility === 'private';
-  const visLabel = channel.visibility;
-  const quickStarters = [
-    'Summarize the goal and next steps for this conversation',
-    '@Zavorth help plan the tasks for this channel',
-  ];
+  const accentColor = channel.color ?? null;
+  const quickStarters = isPt
+    ? [
+        'Resumir o objetivo e próximos passos desta sala',
+        '@Zavorth ajude a planejar as tarefas deste canal',
+      ]
+    : [
+        'Summarize the goal and next steps for this channel',
+        '@Zavorth help plan the tasks for this channel',
+      ];
 
   return (
-    <section className="my-6 rounded-2xl border border-zv-line/80 bg-zv-surface/40 p-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
-      <div className="flex items-center gap-3">
+    <section className="px-2 pb-6 pt-10 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
+      <div className="mb-3.5">
         {channel.kind === 'dm' ? (
           <ConversationAvatar
             kind={channel.sessionId || dmBot ? 'agent' : 'person'}
             name={dmBot?.name ?? channel.name}
-            size={36}
+            size={48}
             bot={dmBot}
           />
         ) : (
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zv-line bg-zv-canvas text-zv-secondary">
-            {isPrivate ? <IconLock size={18} stroke={1.7} /> : <IconHash size={20} stroke={1.7} />}
+          <span
+            className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-zv-surface text-zv-primary"
+            style={
+              accentColor
+                ? { backgroundColor: `${accentColor}16`, color: accentColor }
+                : undefined
+            }
+          >
+            {channel.icon ? (
+              renderCustomGlyph(channel.icon, 24, accentColor, 'hash')
+            ) : isPrivate ? (
+              <IconLock size={22} stroke={1.75} />
+            ) : (
+              <IconHash size={24} stroke={1.75} />
+            )}
           </span>
         )}
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="truncate text-base font-semibold tracking-tight text-zv-primary">
-              {channel.kind === 'channel' ? `# ${channel.name}` : (dmBot?.name ?? channel.name)}
-            </h2>
-            <span className="text-[11px] font-medium text-zv-muted">
-              · {visLabel}
-            </span>
-          </div>
-          {channel.topic ? (
-            <p className="mt-0.5 text-xs text-zv-secondary">{channel.topic}</p>
-          ) : null}
-        </div>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-zv-muted">{t('conversations.empty')}</p>
+
+      <h2 className="text-[22px] font-bold tracking-tight text-zv-primary">
+        {channel.kind === 'channel' ? channel.name : (dmBot?.name ?? channel.name)}
+      </h2>
+
+      <p className="mt-1 max-w-xl text-[13.5px] leading-relaxed text-zv-secondary">
+        {channel.topic
+          ? channel.topic
+          : channel.kind === 'channel'
+            ? isPt
+              ? `Este é o início da sala ${channel.name}. ${t('conversations.empty')}`
+              : `This is the start of ${channel.name}. ${t('conversations.empty')}`
+            : t('conversations.empty')}
+      </p>
+
       {(onQuickPrompt || (channel.kind === 'channel' && onOpenSettings)) ? (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap items-center gap-2">
           {onQuickPrompt
             ? quickStarters.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => onQuickPrompt(prompt)}
-                  className="rounded-xl border border-zv-line bg-zv-canvas px-3 py-1.5 text-left text-xs text-zv-secondary transition-colors hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-zv-line/80 bg-zv-surface/60 px-3 py-1.5 text-left text-xs text-zv-secondary transition-colors hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary"
                 >
-                  {prompt}
+                  <IconSparkles size={12.5} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
+                  <span>{prompt}</span>
                 </button>
               ))
             : null}
@@ -107,9 +129,10 @@ export const ChannelWelcomeHero: React.FC<{
             <button
               type="button"
               onClick={onOpenSettings}
-              className="rounded-xl border border-zv-line bg-zv-canvas px-3 py-1.5 text-xs font-medium text-zv-secondary transition-colors hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
             >
-              Manage members
+              <IconUsers size={13} stroke={1.7} aria-hidden="true" />
+              <span>{isPt ? 'Gerenciar membros' : 'Manage members'}</span>
             </button>
           ) : null}
         </div>

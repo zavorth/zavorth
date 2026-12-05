@@ -691,6 +691,24 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('category.delete', params);
   }
 
+  async listPermissionOverrides(
+    params: import('./protocol.js').PermissionListParams,
+  ): Promise<import('./protocol.js').PermissionListResult> {
+    return this.#transport.call('permission.list', params);
+  }
+
+  async setPermissionOverride(
+    params: import('./protocol.js').PermissionSetParams,
+  ): Promise<{ readonly override: import('./protocol.js').PermissionOverride }> {
+    return this.#transport.call('permission.set', params);
+  }
+
+  async deletePermissionOverride(
+    params: import('./protocol.js').PermissionDeleteParams,
+  ): Promise<{ readonly ok: boolean }> {
+    return this.#transport.call('permission.delete', params);
+  }
+
   async setConversationTyping(params: {
     readonly conversationId: string;
     readonly active: boolean;

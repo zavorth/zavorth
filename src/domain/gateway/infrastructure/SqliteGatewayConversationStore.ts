@@ -15,6 +15,10 @@ import type {
   ConversationMemberType,
   MessageId,
   OrgId,
+  PermissionFlag,
+  PermissionOverride,
+  PermissionScopeType,
+  PermissionTargetType,
   Presence,
   SessionId,
   ThreadReads,
@@ -31,7 +35,7 @@ import type {
   HostStoredSubmission,
 } from '../application/GatewayConversationStorePort.js';
 
-const CURRENT_SCHEMA_VERSION = 5;
+const CURRENT_SCHEMA_VERSION = 6;
 
 const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   org_id TEXT NOT NULL,
@@ -256,6 +260,19 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         emoji TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         PRIMARY KEY (org_id, conversation_id, message_id, user_id, emoji)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_permission_overrides (
+        id TEXT NOT NULL PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        scope_type TEXT NOT NULL CHECK (scope_type IN ('category', 'channel')),
+        scope_id TEXT NOT NULL,
+        target_type TEXT NOT NULL CHECK (target_type IN ('role', 'member', 'agent')),
+        target_id TEXT NOT NULL,
+        allow_json TEXT NOT NULL,
+        deny_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE (org_id, scope_type, scope_id, target_type, target_id)
       ) STRICT;
 
       CREATE TABLE IF NOT EXISTS host_pins (
@@ -512,9 +529,75 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
     this.#db
       .prepare('UPDATE host_channels SET category_id = NULL WHERE org_id = ? AND category_id = ?;')
       .run(orgId, id);
+    this.#db
+      .prepare("DELETE FROM host_permission_overrides WHERE org_id = ? AND scope_type = 'category' AND scope_id = ?;")
+      .run(orgId, id);
     const res = this.#db
       .prepare('DELETE FROM host_categories WHERE org_id = ? AND id = ?;')
       .run(orgId, id);
+    return Number(res.changes) > 0;
+  }
+
+  listPermissionOverrides(
+    orgId: OrgId,
+    scopeType: PermissionScopeType,
+    scopeId: string,
+  ): readonly PermissionOverride[] {
+    const rows = this.#db
+      .prepare(`
+        SELECT * FROM host_permission_overrides
+        WHERE org_id = ? AND scope_type = ? AND scope_id = ?
+        ORDER BY updated_at ASC;
+      `)
+      .all(orgId, scopeType, scopeId) as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      id: String(row.id),
+      orgId: String(row.org_id) as OrgId,
+      scopeType: String(row.scope_type) as PermissionScopeType,
+      scopeId: String(row.scope_id),
+      targetType: String(row.target_type) as PermissionTargetType,
+      targetId: String(row.target_id),
+      allow: JSON.parse(String(row.allow_json)) as readonly PermissionFlag[],
+      deny: JSON.parse(String(row.deny_json)) as readonly PermissionFlag[],
+      updatedAt: Number(row.updated_at),
+    }));
+  }
+
+  savePermissionOverride(override: PermissionOverride): void {
+    this.#db.prepare(`
+      INSERT INTO host_permission_overrides (
+        id, org_id, scope_type, scope_id, target_type, target_id, allow_json, deny_json, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (org_id, scope_type, scope_id, target_type, target_id) DO UPDATE SET
+        allow_json = excluded.allow_json,
+        deny_json = excluded.deny_json,
+        updated_at = excluded.updated_at;
+    `).run(
+      override.id,
+      override.orgId,
+      override.scopeType,
+      override.scopeId,
+      override.targetType,
+      override.targetId,
+      JSON.stringify(override.allow),
+      JSON.stringify(override.deny),
+      override.updatedAt,
+    );
+  }
+
+  deletePermissionOverride(
+    orgId: OrgId,
+    scopeType: PermissionScopeType,
+    scopeId: string,
+    targetType: PermissionTargetType,
+    targetId: string,
+  ): boolean {
+    const res = this.#db
+      .prepare(`
+        DELETE FROM host_permission_overrides
+        WHERE org_id = ? AND scope_type = ? AND scope_id = ? AND target_type = ? AND target_id = ?;
+      `)
+      .run(orgId, scopeType, scopeId, targetType, targetId);
     return Number(res.changes) > 0;
   }
 

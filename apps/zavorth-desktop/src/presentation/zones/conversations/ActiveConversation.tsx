@@ -1,13 +1,15 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconAlertCircle,
   IconCheck,
   IconChecks,
+  IconChevronDown,
   IconCopy,
   IconCornerUpLeft,
   IconMessageCircle,
   IconPencil,
+  IconPhoto,
   IconPlayerStop,
   IconTrash,
 } from '@tabler/icons-react';
@@ -18,6 +20,7 @@ import { ThinkingTimeline } from '../workspace/thinking/ThinkingTimeline';
 import type { ThinkingStep } from '../workspace/thinking/ThinkingStepNode';
 import type {
   Channel,
+  ChannelViewMode,
   ConversationTarget,
   Message,
   MessageId,
@@ -198,6 +201,11 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
     readonly isPinned: boolean;
   } | null>(null);
   const [showToLatest, setShowToLatest] = useState(false);
+  const [thinkingStepsExpanded, setThinkingStepsExpanded] = useState(false);
+  const [viewMode, setViewMode] = useState<ChannelViewMode>(channel?.defaultView ?? 'stream');
+  useEffect(() => {
+    setViewMode(channel?.defaultView ?? 'stream');
+  }, [channel?.id, channel?.defaultView]);
   const [lookMode, setLookMode] = useState<ChatLookMode>(() => {
     try {
       const saved = typeof window !== 'undefined' ? window.localStorage.getItem('zavorth.conversations.look') : null;
@@ -484,6 +492,8 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         searchMatchCount={visibleMessages.length}
         memberCount={memberCount}
         showContextPanel={showContextPanel}
+        viewMode={viewMode}
+        onChangeViewMode={channel.kind === 'channel' ? setViewMode : undefined}
         lookMode={lookMode}
         onChangeLookMode={handleChangeLookMode}
         onSearchChange={setSearchQuery}
@@ -542,7 +552,119 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
               />
             ) : null}
 
-            {visibleMessages.map((msg, index) => {
+            {viewMode === 'gallery' && visibleMessages.length > 0 ? (() => {
+              const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+              const mediaItems: {
+                readonly id: string;
+                readonly kind: 'image' | 'video';
+                readonly src: string;
+                readonly title: string;
+                readonly author: string;
+                readonly messageId: MessageId;
+              }[] = [];
+              for (const msg of visibleMessages) {
+                const author = resolveAuthorPresentation(msg, bots).displayName;
+                const atts = extractMessageAttachments(msg.metadata) ?? [];
+                for (const att of atts) {
+                  const src = att.dataUrl ?? att.url ?? '';
+                  if (!src) continue;
+                  if (att.mimeType.startsWith('image/')) {
+                    mediaItems.push({ id: `${msg.id}:${att.id}`, kind: 'image', src, title: att.name, author, messageId: msg.id });
+                  } else if (att.mimeType.startsWith('video/')) {
+                    mediaItems.push({ id: `${msg.id}:${att.id}`, kind: 'video', src, title: att.name, author, messageId: msg.id });
+                  }
+                }
+                const videoMatches = msg.body.matchAll(/!\[([^\]]*)\]\(([^)]+\.(?:webm|mp4|mov))\)/gi);
+                let idx = 0;
+                for (const m of videoMatches) {
+                  mediaItems.push({
+                    id: `${msg.id}:vid:${idx++}`,
+                    kind: 'video',
+                    src: m[2],
+                    title: m[1] || 'Video',
+                    author,
+                    messageId: msg.id,
+                  });
+                }
+              }
+              return (
+                <div data-testid="channel-gallery-view" className="py-2">
+                  {mediaItems.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-14 text-center text-zv-muted">
+                      <IconPhoto size={28} stroke={1.4} className="mb-2 opacity-60" />
+                      <p className="text-xs">{isPt ? 'Nenhuma mídia compartilhada nesta sala ainda.' : 'No media shared in this channel yet.'}</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {mediaItems.map((item) => (
+                        <div
+                          key={item.id}
+                          className="group overflow-hidden rounded-xl border border-zv-line/80 bg-zv-surface/50 transition-all hover:border-zv-line-strong hover:shadow-sm"
+                        >
+                          {item.kind === 'image' ? (
+                            <button
+                              type="button"
+                              onClick={() => openMediaLightbox({ kind: 'image', src: item.src, title: item.title })}
+                              className="block aspect-video w-full overflow-hidden bg-zv-sunken"
+                            >
+                              <img src={item.src} alt={item.title} className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
+                            </button>
+                          ) : (
+                            <div className="aspect-video w-full overflow-hidden bg-black">
+                              <video src={item.src} controls className="h-full w-full object-cover" />
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between gap-2 px-2.5 py-2 text-[11px]">
+                            <span className="truncate font-medium text-zv-primary">{item.title}</span>
+                            <span className="shrink-0 text-zv-muted">{item.author}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })() : null}
+
+            {viewMode === 'topics' && visibleMessages.length > 0 ? (() => {
+              const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+              const topicRoots = visibleMessages.filter((m) => !extractBotExchange(m.metadata));
+              return (
+                <div data-testid="channel-topics-view" className="space-y-2 py-2">
+                  {topicRoots.map((msg) => {
+                    const author = resolveAuthorPresentation(msg, bots);
+                    const replies = threadReplyCounts.get(msg.id) ?? 0;
+                    const firstLine = msg.body.split('\n')[0]?.replace(/[#*_`]/g, '').trim() || msg.body.slice(0, 80);
+                    return (
+                      <button
+                        key={msg.id}
+                        type="button"
+                        onClick={() => onOpenThread?.(msg)}
+                        className="flex w-full items-start justify-between gap-3 rounded-xl border border-zv-line/80 bg-zv-surface/35 px-4 py-3 text-left transition-colors hover:border-zv-line-strong hover:bg-zv-hover/50"
+                      >
+                        <div className="flex min-w-0 items-start gap-3">
+                          <ConversationAvatar kind={author.isAgent ? 'agent' : 'person'} name={author.displayName} size={28} bot={author.bot} className="mt-0.5" />
+                          <div className="min-w-0">
+                            <div className="truncate text-[13.5px] font-semibold text-zv-primary">{firstLine}</div>
+                            <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-zv-muted">
+                              <span>{author.displayName}</span>
+                              <span>·</span>
+                              <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zv-surface px-2.5 py-1 text-[11px] font-medium text-zv-secondary ring-1 ring-zv-line/70">
+                          <IconMessageCircle size={12} stroke={1.8} />
+                          <span>{replies > 0 ? `${replies} ${isPt ? (replies === 1 ? 'resposta' : 'respostas') : (replies === 1 ? 'reply' : 'replies')}` : isPt ? 'Abrir' : 'Open'}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })() : null}
+
+            {viewMode === 'stream' && visibleMessages.map((msg, index) => {
               const prev = index > 0 ? visibleMessages[index - 1] : null;
               const currentDay = Number.isFinite(msg.createdAt) ? formatDayKey(msg.createdAt) : null;
               const prevDay = prev && Number.isFinite(prev.createdAt) ? formatDayKey(prev.createdAt) : null;
@@ -816,74 +938,81 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
             {liveAgentRun ? (
               <div
                 data-testid="live-agent-run"
-                className="mt-3 flex items-start gap-3.5 rounded-xl px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+                className="group/thinking mt-2 px-3 py-1.5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
               >
-                <ConversationAvatar
-                  kind="agent"
-                  name={liveAgentRun.agentName}
-                  size={36}
-                  bot={liveAgentRun.bot}
-                  motion="stage"
-                  className="mt-0.5"
-                />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[13.5px] font-semibold tracking-tight text-zv-primary">
-                        {liveAgentRun.agentName}
-                      </span>
-                      {liveAgentRun.modelLabel ? (
-                        <span className="rounded-md border border-zv-line/80 bg-zv-surface px-1.5 py-[1px] font-mono text-[10px] text-zv-muted">
-                          {liveAgentRun.modelLabel}
-                        </span>
-                      ) : null}
-                      <span className="zv-activity-shine text-[11px] font-medium text-zv-secondary">
-                        {liveAgentRun.activeStatusText ?? translate('chat.thinking.active')}
-                      </span>
-                    </div>
-                    {onStopAgentRun ? (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <ConversationAvatar
+                      kind="agent"
+                      name={liveAgentRun.agentName}
+                      size={24}
+                      bot={liveAgentRun.bot}
+                      motion="stage"
+                    />
+                    <span className="zv-activity-shine truncate text-[13px] font-medium text-zv-secondary">
+                      {liveAgentRun.activeStatusText ?? translate('chat.thinking.active')}
+                    </span>
+                    {(liveAgentRun.thinkingText || (liveAgentRun.steps && liveAgentRun.steps.length > 0)) ? (
                       <button
                         type="button"
-                        onClick={() => onStopAgentRun(liveAgentRun.agentId)}
-                        className="inline-flex items-center gap-1 rounded-full border border-zv-line bg-zv-canvas px-2.5 py-0.5 text-[11px] font-medium text-zv-secondary transition-colors hover:border-zv-line-danger hover:bg-zv-danger-soft hover:text-zv-danger"
+                        aria-expanded={thinkingStepsExpanded}
+                        aria-label={thinkingStepsExpanded ? 'Hide thinking details' : 'Show thinking details'}
+                        onClick={() => setThinkingStepsExpanded((v) => !v)}
+                        className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
                       >
-                        <IconPlayerStop size={11.5} stroke={1.8} />
-                        <span>{translate('action.stop')}</span>
+                        <IconChevronDown
+                          size={12.5}
+                          stroke={2}
+                          className={`transition-transform duration-150 ${thinkingStepsExpanded ? 'rotate-180' : ''}`}
+                        />
                       </button>
                     ) : null}
                   </div>
-                  <ThinkingTimeline
-                    isCompleted={false}
-                    activeStatusText={liveAgentRun.activeStatusText ?? translate('chat.thinking.active')}
-                    thinkingText={liveAgentRun.thinkingText ?? ''}
-                    steps={liveAgentRun.steps ?? []}
-                    liveSteps={liveAgentRun.liveSteps ?? null}
-                  />
-                  {liveAgentRun.delegatedTo && liveAgentRun.delegatedTo.length > 0 ? (
-                    <div className="space-y-1 pl-1">
-                      {liveAgentRun.delegatedTo.map((sub) => (
-                        <div
-                          key={sub.id}
-                          className="inline-flex items-center gap-2 rounded-lg border border-zv-line/70 bg-zv-surface/65 px-2.5 py-1 text-xs text-zv-secondary"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              sub.status === 'running' || sub.status === 'spawning' || sub.status === 'in_progress'
-                                ? 'bg-zv-success-solid animate-pulse'
-                                : 'bg-zv-muted'
-                            }`}
-                          />
-                          <span className="font-medium text-zv-primary">{sub.name}</span>
-                          {sub.modelLabel ? (
-                            <span className="font-mono text-[10px] text-zv-muted">{sub.modelLabel}</span>
-                          ) : null}
-                          <span className="text-[11px] text-zv-muted">{sub.status}</span>
-                        </div>
-                      ))}
-                    </div>
+                  {onStopAgentRun ? (
+                    <button
+                      type="button"
+                      onClick={() => onStopAgentRun(liveAgentRun.agentId)}
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-zv-muted opacity-0 transition-all hover:bg-zv-danger-soft hover:text-zv-danger group-hover/thinking:opacity-100 focus-visible:opacity-100"
+                    >
+                      <IconPlayerStop size={11.5} stroke={1.8} />
+                      <span>{translate('action.stop')}</span>
+                    </button>
                   ) : null}
                 </div>
+
+                {thinkingStepsExpanded ? (
+                  <div className="ml-8 mt-2 border-l border-zv-line/80 pl-3">
+                    <ThinkingTimeline
+                      isCompleted={false}
+                      activeStatusText={liveAgentRun.activeStatusText ?? translate('chat.thinking.active')}
+                      thinkingText={liveAgentRun.thinkingText ?? ''}
+                      steps={liveAgentRun.steps ?? []}
+                      liveSteps={liveAgentRun.liveSteps ?? null}
+                    />
+                  </div>
+                ) : null}
+
+                {liveAgentRun.delegatedTo && liveAgentRun.delegatedTo.length > 0 ? (
+                  <ol className="ml-3 mt-1.5 space-y-1 border-l border-zv-line/80 pl-4">
+                    {liveAgentRun.delegatedTo.map((sub) => (
+                      <li
+                        key={sub.id}
+                        className="flex items-center gap-2 text-[12px] text-zv-secondary"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            sub.status === 'running' || sub.status === 'spawning' || sub.status === 'in_progress'
+                              ? 'bg-zv-success-solid animate-pulse'
+                              : 'bg-zv-muted'
+                          }`}
+                        />
+                        <span className="font-medium text-zv-primary">{sub.name}</span>
+                        <span className="zv-activity-shine text-[11.5px] text-zv-muted">{sub.status}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
               </div>
             ) : null}
           </div>

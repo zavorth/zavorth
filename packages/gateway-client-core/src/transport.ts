@@ -638,6 +638,9 @@ export interface GatewayClient {
   createCategory?(params: import('./protocol.js').CategoryCreateParams): Promise<{ readonly category: import('./protocol.js').ConversationCategory }>;
   updateCategory?(params: import('./protocol.js').CategoryUpdateParams): Promise<{ readonly category: import('./protocol.js').ConversationCategory }>;
   deleteCategory?(params: import('./protocol.js').CategoryDeleteParams): Promise<{ readonly ok: boolean; readonly categoryId: string }>;
+  listPermissionOverrides?(params: import('./protocol.js').PermissionListParams): Promise<import('./protocol.js').PermissionListResult>;
+  setPermissionOverride?(params: import('./protocol.js').PermissionSetParams): Promise<{ readonly override: import('./protocol.js').PermissionOverride }>;
+  deletePermissionOverride?(params: import('./protocol.js').PermissionDeleteParams): Promise<{ readonly ok: boolean }>;
   createOrGetDm(params: ConversationDmParams): Promise<ConversationDmResult>;
   getConversation(params: ConversationGetParams): Promise<ConversationGetResult>;
   joinConversation(params: ConversationJoinParams): Promise<ConversationJoinResult>;

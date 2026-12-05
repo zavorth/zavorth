@@ -268,6 +268,56 @@ export interface CategoryDeleteParams {
   readonly categoryId: string;
 }
 
+export type PermissionScopeType = 'category' | 'channel';
+export type PermissionTargetType = 'role' | 'member' | 'agent';
+export type PermissionFlag =
+  | 'view_channel'
+  | 'send_messages'
+  | 'manage_messages'
+  | 'manage_channel'
+  | 'invoke_agents'
+  | 'attach_media'
+  | 'create_threads'
+  | 'approve_actions';
+
+export interface PermissionOverride {
+  readonly id: string;
+  readonly orgId: OrgId;
+  readonly scopeType: PermissionScopeType;
+  readonly scopeId: string;
+  readonly targetType: PermissionTargetType;
+  readonly targetId: string;
+  readonly allow: readonly PermissionFlag[];
+  readonly deny: readonly PermissionFlag[];
+  readonly inheritedFromCategoryId?: string | null;
+  readonly updatedAt: number;
+}
+
+export interface PermissionListParams {
+  readonly scopeType: PermissionScopeType;
+  readonly scopeId: string;
+}
+
+export interface PermissionListResult {
+  readonly overrides: readonly PermissionOverride[];
+}
+
+export interface PermissionSetParams {
+  readonly scopeType: PermissionScopeType;
+  readonly scopeId: string;
+  readonly targetType: PermissionTargetType;
+  readonly targetId: string;
+  readonly allow: readonly PermissionFlag[];
+  readonly deny: readonly PermissionFlag[];
+}
+
+export interface PermissionDeleteParams {
+  readonly scopeType: PermissionScopeType;
+  readonly scopeId: string;
+  readonly targetType: PermissionTargetType;
+  readonly targetId: string;
+}
+
 export interface ConversationCreateResult {
   readonly conversation: Channel;
 }

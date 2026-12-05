@@ -19,13 +19,17 @@ import type {
   ConversationCategory,
   ConversationId,
   MessageId,
+  PermissionFlag,
+  PermissionOverride,
+  PermissionScopeType,
+  PermissionTargetType,
   PresenceStatus,
 } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
 import {
   CategorySettingsDialog,
-  CUSTOM_COLOR_SWATCHES,
   CUSTOM_ICON_KEYS,
+  CustomColorPickerRow,
   renderCustomGlyph,
   type SaveCategoryInput,
 } from './CategorySettingsDialog';
@@ -71,6 +75,21 @@ export interface ConversationListProps {
   readonly onCreateCategory?: (input: SaveCategoryInput) => Promise<void> | void;
   readonly onUpdateCategory?: (categoryId: string, input: SaveCategoryInput) => Promise<void> | void;
   readonly onDeleteCategory?: (categoryId: string) => Promise<void> | void;
+  readonly onLoadPermissions?: (scopeType: PermissionScopeType, scopeId: string) => Promise<readonly PermissionOverride[]>;
+  readonly onSavePermission?: (params: {
+    readonly scopeType: PermissionScopeType;
+    readonly scopeId: string;
+    readonly targetType: PermissionTargetType;
+    readonly targetId: string;
+    readonly allow: readonly PermissionFlag[];
+    readonly deny: readonly PermissionFlag[];
+  }) => Promise<void>;
+  readonly onDeletePermission?: (params: {
+    readonly scopeType: PermissionScopeType;
+    readonly scopeId: string;
+    readonly targetType: PermissionTargetType;
+    readonly targetId: string;
+  }) => Promise<void>;
 }
 
 export const ConversationList: React.FC<ConversationListProps> = ({
@@ -87,6 +106,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   onCreateCategory,
   onUpdateCategory,
   onDeleteCategory,
+  onLoadPermissions,
+  onSavePermission,
+  onDeletePermission,
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
@@ -224,7 +246,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           type="button"
           aria-current={active ? 'page' : undefined}
           onClick={() => onSelectConversation(channel)}
-          className={`group flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] transition-all ${
+          className={`group relative flex h-[34px] w-full items-center justify-between rounded-lg px-2.5 text-left text-[13.5px] transition-all ${
             active
               ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
               : unread > 0
@@ -232,20 +254,27 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
           }`}
         >
-          <span className="flex min-w-0 items-center gap-2 truncate">
+          {active ? (
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-zv-primary"
+              style={channel.color ? { backgroundColor: channel.color } : undefined}
+            />
+          ) : null}
+          <span className="flex min-w-0 items-center gap-2.5 truncate">
             {channel.icon ? (
               <>
-                {renderCustomGlyph(channel.icon, 13.5, channel.color, 'hash')}
+                {renderCustomGlyph(channel.icon, 14.5, channel.color, 'hash')}
                 <span className="sr-only">{'# '}</span>
               </>
             ) : isPrivate ? (
               <>
-                <IconLock size={13} stroke={1.7} className="shrink-0 text-zv-muted" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
+                <IconLock size={14} stroke={1.7} className="shrink-0 text-zv-muted" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
                 <span className="sr-only">{'# '}</span>
               </>
             ) : (
               <>
-                <IconHash size={13.5} stroke={1.7} className="shrink-0 text-zv-muted/80" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
+                <IconHash size={14.5} stroke={1.7} className="shrink-0 text-zv-muted/80" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
                 <span className="sr-only">{'# '}</span>
               </>
             )}
@@ -330,220 +359,226 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           </div>
         ) : null}
 
-        <div className="mb-4">
-          <div className="mb-1.5 flex items-center justify-between px-1.5">
-            <button
-              type="button"
-              onClick={() => setChannelsCollapsed((c) => !c)}
-              aria-expanded={!channelsCollapsed}
-              className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
-            >
-              <IconChevronDown
-                size={12}
-                stroke={2}
-                className={`transition-transform duration-150 ${channelsCollapsed ? '-rotate-90' : ''}`}
-                aria-hidden="true"
-              />
-              <h2>{t('conversations.channels')}</h2>
-            </button>
-            <div className="flex items-center gap-0.5">
-              {onCreateCategory ? (
+        <div className="mb-1 flex-1 space-y-5 overflow-y-auto pr-0.5">
+          <div>
+            <div className="mb-1.5 flex items-center justify-between px-1.5">
+              <button
+                type="button"
+                onClick={() => setChannelsCollapsed((c) => !c)}
+                aria-expanded={!channelsCollapsed}
+                className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
+              >
+                <IconChevronDown
+                  size={12}
+                  stroke={2}
+                  className={`transition-transform duration-150 ${channelsCollapsed ? '-rotate-90' : ''}`}
+                  aria-hidden="true"
+                />
+                <h2>{t('conversations.channels')}</h2>
+              </button>
+              <div className="flex items-center gap-0.5">
+                {onCreateCategory ? (
+                  <button
+                    type="button"
+                    data-testid="new-category-button"
+                    title={isPt ? 'Nova categoria' : 'New category'}
+                    aria-label={isPt ? 'Nova categoria' : 'New category'}
+                    onClick={() => setCategoryDialogState({ open: true, category: null })}
+                    className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                  >
+                    <IconFolderPlus size={13} stroke={1.8} />
+                  </button>
+                ) : null}
+                {onCreateChannel ? (
+                  <button
+                    type="button"
+                    data-testid="new-channel-button"
+                    aria-label={`${uiT('action.add')} ${t('conversations.channels')}`}
+                    onClick={() => openCreateChannelModal()}
+                    className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                  >
+                    <Icon name="chrome.plus" size={13} />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {!channelsCollapsed ? (
+              <ul className="space-y-1">
+                {groupChannels.map((channel) => renderChannelRow(channel))}
+              </ul>
+            ) : null}
+          </div>
+
+          {sortedCategories.length > 0 ? (
+            <div className="space-y-5 border-t border-zv-line/60 pt-4">
+              {sortedCategories.map((category) => {
+                const catChannels = channelsByCategory.get(category.id) ?? [];
+                const collapsed = collapsedCategories.has(category.id);
+                return (
+                  <div key={category.id} data-testid={`category-section-${category.id}`}>
+                    <div className="group/cat mb-1.5 flex items-center justify-between px-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleCategoryCollapse(category.id)}
+                        aria-expanded={!collapsed}
+                        className="flex min-w-0 items-center gap-1.5 rounded px-0.5 py-0.5 text-[11.5px] font-semibold tracking-tight text-zv-muted transition-colors hover:text-zv-primary"
+                      >
+                        {renderCustomGlyph(category.icon, 13, category.color, 'folder')}
+                        <span className="truncate">{category.name}</span>
+                        <IconChevronDown
+                          size={11}
+                          stroke={2}
+                          className={`shrink-0 opacity-70 transition-transform duration-150 ${collapsed ? '-rotate-90' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/cat:opacity-100 focus-within:opacity-100">
+                        {onUpdateCategory ? (
+                          <button
+                            type="button"
+                            data-testid={`category-settings-btn-${category.id}`}
+                            aria-label={isPt ? `Configurar ${category.name}` : `Configure ${category.name}`}
+                            onClick={() => setCategoryDialogState({ open: true, category })}
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                          >
+                            <IconSettings size={12.5} stroke={1.8} />
+                          </button>
+                        ) : null}
+                        {onCreateChannel ? (
+                          <button
+                            type="button"
+                            data-testid={`category-add-channel-btn-${category.id}`}
+                            aria-label={isPt ? `Nova sala em ${category.name}` : `New channel in ${category.name}`}
+                            onClick={() => openCreateChannelModal(category)}
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                          >
+                            <IconPlus size={13} stroke={2} />
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                    {!collapsed ? (
+                      catChannels.length > 0 ? (
+                        <ul className="space-y-1 pl-1">
+                          {catChannels.map((channel) => renderChannelRow(channel))}
+                        </ul>
+                      ) : (
+                        <div className="px-3 py-1 text-[11px] italic text-zv-muted/70">
+                          {isPt ? 'Nenhuma sala ainda' : 'No channels yet'}
+                        </div>
+                      )
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <div className="border-t border-zv-line/60 pt-4">
+            <div className="mb-1.5 flex items-center justify-between px-1.5">
+              <button
+                type="button"
+                onClick={() => setDmsCollapsed((c) => !c)}
+                aria-expanded={!dmsCollapsed}
+                className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
+              >
+                <IconChevronDown
+                  size={12}
+                  stroke={2}
+                  className={`transition-transform duration-150 ${dmsCollapsed ? '-rotate-90' : ''}`}
+                  aria-hidden="true"
+                />
+                <h2>{t('conversations.directMessages')}</h2>
+              </button>
+              {onCreateDm ? (
                 <button
                   type="button"
-                  data-testid="new-category-button"
-                  title={isPt ? 'Nova categoria' : 'New category'}
-                  aria-label={isPt ? 'Nova categoria' : 'New category'}
-                  onClick={() => setCategoryDialogState({ open: true, category: null })}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-                >
-                  <IconFolderPlus size={13} stroke={1.8} />
-                </button>
-              ) : null}
-              {onCreateChannel ? (
-                <button
-                  type="button"
-                  data-testid="new-channel-button"
-                  aria-label={`${uiT('action.add')} ${t('conversations.channels')}`}
-                  onClick={() => openCreateChannelModal()}
+                  data-testid="new-dm-button"
+                  aria-label={`${uiT('action.add')} ${t('conversations.directMessages')}`}
+                  onClick={() => {
+                    setCreatingDm(true);
+                    setCreatingChannel(false);
+                  }}
                   className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
                 >
                   <Icon name="chrome.plus" size={13} />
                 </button>
               ) : null}
             </div>
-          </div>
 
-          {!channelsCollapsed ? (
-            <ul className="space-y-0.5">
-              {groupChannels.map((channel) => renderChannelRow(channel))}
-            </ul>
-          ) : null}
-        </div>
-
-        {sortedCategories.map((category) => {
-          const catChannels = channelsByCategory.get(category.id) ?? [];
-          const collapsed = collapsedCategories.has(category.id);
-          return (
-            <div key={category.id} data-testid={`category-section-${category.id}`} className="mb-4">
-              <div className="group/cat mb-1.5 flex items-center justify-between px-1.5">
-                <button
-                  type="button"
-                  onClick={() => toggleCategoryCollapse(category.id)}
-                  aria-expanded={!collapsed}
-                  className="flex min-w-0 items-center gap-1.5 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
-                >
-                  <IconChevronDown
-                    size={11.5}
-                    stroke={2}
-                    className={`shrink-0 transition-transform duration-150 ${collapsed ? '-rotate-90' : ''}`}
-                    aria-hidden="true"
-                  />
-                  {renderCustomGlyph(category.icon, 12, category.color, 'folder')}
-                  <span className="truncate">{category.name}</span>
-                </button>
-                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/cat:opacity-100 focus-within:opacity-100">
-                  {onUpdateCategory ? (
-                    <button
-                      type="button"
-                      data-testid={`category-settings-btn-${category.id}`}
-                      aria-label={isPt ? `Configurar ${category.name}` : `Configure ${category.name}`}
-                      onClick={() => setCategoryDialogState({ open: true, category })}
-                      className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-                    >
-                      <IconSettings size={12} stroke={1.8} />
-                    </button>
-                  ) : null}
-                  {onCreateChannel ? (
-                    <button
-                      type="button"
-                      data-testid={`category-add-channel-btn-${category.id}`}
-                      aria-label={isPt ? `Nova sala em ${category.name}` : `New channel in ${category.name}`}
-                      onClick={() => openCreateChannelModal(category)}
-                      className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-                    >
-                      <IconPlus size={12.5} stroke={2} />
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-              {!collapsed ? (
-                catChannels.length > 0 ? (
-                  <ul className="space-y-0.5">
-                    {catChannels.map((channel) => renderChannelRow(channel))}
-                  </ul>
-                ) : (
-                  <div className="px-3 py-1 text-[11px] italic text-zv-muted/70">
-                    {isPt ? 'Nenhuma sala ainda' : 'No channels yet'}
-                  </div>
-                )
-              ) : null}
-            </div>
-          );
-        })}
-
-        <div className="mb-5">
-          <div className="mb-1.5 flex items-center justify-between px-1.5">
-            <button
-              type="button"
-              onClick={() => setDmsCollapsed((c) => !c)}
-              aria-expanded={!dmsCollapsed}
-              className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
-            >
-              <IconChevronDown
-                size={12}
-                stroke={2}
-                className={`transition-transform duration-150 ${dmsCollapsed ? '-rotate-90' : ''}`}
-                aria-hidden="true"
-              />
-              <h2>{t('conversations.directMessages')}</h2>
-            </button>
-            {onCreateDm ? (
-              <button
-                type="button"
-                data-testid="new-dm-button"
-                aria-label={`${uiT('action.add')} ${t('conversations.directMessages')}`}
-                onClick={() => {
-                  setCreatingDm(true);
-                  setCreatingChannel(false);
-                }}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-              >
-                <Icon name="chrome.plus" size={13} />
-              </button>
+            {!dmsCollapsed ? (
+              <ul className="space-y-1">
+                {dms.map((dm) => {
+                  const active = dm.id === selectedConversationId;
+                  const unread = unreadByConversation.get(dm.id) ?? 0;
+                  const subjectKey = dm.sessionId ? `agent:${dm.sessionId}` : `person:${dm.id}`;
+                  const status = presenceBySubject.get(subjectKey) ?? 'offline';
+                  const dmBot = bots.find(
+                    (b) =>
+                      (dm.sessionId && b.id === dm.sessionId) ||
+                      b.name.toLowerCase() === dm.name.toLowerCase(),
+                  );
+                  const displayName = dmBot?.name ?? dm.name;
+                  const isAgentDm = Boolean(dm.sessionId || dmBot);
+                  return (
+                    <li key={dm.id}>
+                      <button
+                        type="button"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => onSelectConversation(dm)}
+                        className={`flex h-9 w-full items-center justify-between rounded-lg px-2 text-left text-[13px] transition-all ${
+                          active
+                            ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
+                            : unread > 0
+                              ? 'font-medium text-zv-primary hover:bg-zv-hover/70'
+                              : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <ConversationAvatar
+                            kind={isAgentDm ? 'agent' : 'person'}
+                            name={displayName}
+                            size={24}
+                            bot={dmBot}
+                          />
+                          <span className="truncate">{displayName}</span>
+                          <PresenceBadge status={status} />
+                        </span>
+                        <UnreadCounter count={unread} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             ) : null}
           </div>
 
-          {!dmsCollapsed ? (
-          <ul className="space-y-0.5">
-            {dms.map((dm) => {
-              const active = dm.id === selectedConversationId;
-              const unread = unreadByConversation.get(dm.id) ?? 0;
-              const subjectKey = dm.sessionId ? `agent:${dm.sessionId}` : `person:${dm.id}`;
-              const status = presenceBySubject.get(subjectKey) ?? 'offline';
-              const dmBot = bots.find(
-                (b) =>
-                  (dm.sessionId && b.id === dm.sessionId) ||
-                  b.name.toLowerCase() === dm.name.toLowerCase(),
-              );
-              const displayName = dmBot?.name ?? dm.name;
-              const isAgentDm = Boolean(dm.sessionId || dmBot);
-              return (
-                <li key={dm.id}>
-                  <button
-                    type="button"
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => onSelectConversation(dm)}
-                    className={`flex h-9 w-full items-center justify-between rounded-lg px-2 text-left text-[13px] transition-all ${
-                      active
-                        ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
-                        : unread > 0
-                          ? 'font-medium text-zv-primary hover:bg-zv-hover/70'
-                          : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <ConversationAvatar
-                        kind={isAgentDm ? 'agent' : 'person'}
-                        name={displayName}
-                        size={24}
-                        bot={dmBot}
-                      />
-                      <span className="truncate">{displayName}</span>
-                      <PresenceBadge status={status} />
-                    </span>
-                    <UnreadCounter count={unread} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          {followedThreads.length > 0 ? (
+            <div className="border-t border-zv-line/60 pt-4">
+              <h2 className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
+                {t('conversations.followedThreads')}
+              </h2>
+              <ul className="space-y-0.5">
+                {followedThreads.map((thread) => (
+                  <li key={`${thread.conversationId}:${thread.threadId}`}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectThread?.(thread.conversationId, thread.threadId)}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <IconCornerDownRight size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
+                        <span className="truncate">{thread.title}</span>
+                      </span>
+                      <UnreadCounter count={thread.unreadCount} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
         </div>
-
-        {followedThreads.length > 0 ? (
-          <div>
-            <h2 className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
-              {t('conversations.followedThreads')}
-            </h2>
-            <ul className="space-y-0.5">
-              {followedThreads.map((thread) => (
-                <li key={`${thread.conversationId}:${thread.threadId}`}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectThread?.(thread.conversationId, thread.threadId)}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <IconCornerDownRight size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
-                      <span className="truncate">{thread.title}</span>
-                    </span>
-                    <UnreadCounter count={thread.unreadCount} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
       </nav>
 
       {creatingChannel ? (
@@ -559,14 +594,29 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             aria-label={t('conversations.channels')}
             data-testid="new-channel-form"
             onSubmit={(e) => void submitChannel(e)}
-            className="w-full max-w-md rounded-2xl border border-zv-line bg-zv-canvas p-5 shadow-2xl"
+            className="w-full max-w-[490px] rounded-2xl border border-zv-line bg-zv-canvas p-5 shadow-2xl"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-[15px] font-semibold text-zv-primary">
-                {(typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
-                  ? 'Nova sala'
-                  : 'New channel'}
-              </h3>
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zv-line bg-zv-surface text-zv-secondary"
+                  style={channelColor ? { borderColor: `${channelColor}45`, backgroundColor: `${channelColor}14` } : undefined}
+                >
+                  {renderCustomGlyph(channelIcon, 18, channelColor, 'hash')}
+                </span>
+                <div>
+                  <h3 className="text-[15.5px] font-semibold tracking-tight text-zv-primary">
+                    {isPt ? 'Nova sala' : 'New channel'}
+                  </h3>
+                  <p className="text-[11.5px] text-zv-muted">
+                    {channelName.trim()
+                      ? channelName.trim()
+                      : isPt
+                        ? 'Personalize categoria, ícone, cor e visualização.'
+                        : 'Customize category, icon, color, and initial view.'}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 aria-label={uiT('action.cancel')}
@@ -577,100 +627,127 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               </button>
             </div>
 
-            <div className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="zv-new-channel-name"
-                  className="mb-1.5 block text-xs font-medium text-zv-secondary"
-                >
-                  {(typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
-                    ? 'Nome'
-                    : 'Name'}
-                </label>
-                <div className="flex items-center rounded-xl border border-zv-line bg-zv-surface px-3 py-2 transition-shadow focus-within:border-zv-line-strong focus-within:ring-2 focus-within:ring-zv-primary/10">
-                  <span className="mr-1.5 text-sm font-medium text-zv-muted">#</span>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="zv-new-channel-name"
+                    className="mb-1.5 block text-xs font-medium text-zv-secondary"
+                  >
+                    {isPt ? 'Nome' : 'Name'}
+                  </label>
+                  <div className="flex items-center gap-1.5 rounded-xl border border-zv-line bg-zv-surface px-3 py-2 transition-shadow focus-within:border-zv-line-strong focus-within:ring-2 focus-within:ring-zv-primary/10">
+                    {renderCustomGlyph(channelIcon, 14, channelColor, 'hash')}
+                    <input
+                      id="zv-new-channel-name"
+                      type="text"
+                      autoFocus
+                      value={channelName}
+                      onChange={(e) => setChannelName(e.target.value)}
+                      placeholder="releases-v2"
+                      data-testid="new-channel-name-input"
+                      className="w-full bg-transparent text-[13.5px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="zv-new-channel-topic"
+                    className="mb-1.5 block text-xs font-medium text-zv-secondary"
+                  >
+                    {isPt ? 'Descrição (opcional)' : 'Topic (optional)'}
+                  </label>
                   <input
-                    id="zv-new-channel-name"
+                    id="zv-new-channel-topic"
                     type="text"
-                    autoFocus
-                    value={channelName}
-                    onChange={(e) => setChannelName(e.target.value)}
-                    placeholder="releases-v2"
-                    data-testid="new-channel-name-input"
-                    className="w-full bg-transparent text-[13.5px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
+                    value={channelTopic}
+                    onChange={(e) => setChannelTopic(e.target.value)}
+                    placeholder={isPt ? 'Coordenação, design, mídia...' : 'Coordination, design, media...'}
+                    data-testid="new-channel-topic-input"
+                    className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
                   />
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="zv-new-channel-topic"
-                  className="mb-1.5 block text-xs font-medium text-zv-secondary"
-                >
-                  Topic (optional)
-                </label>
-                <input
-                  id="zv-new-channel-topic"
-                  type="text"
-                  value={channelTopic}
-                  onChange={(e) => setChannelTopic(e.target.value)}
-                  placeholder="Release coordination, architecture, incidents..."
-                  data-testid="new-channel-topic-input"
-                  className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
-                />
-              </div>
-
               {sortedCategories.length > 0 ? (
                 <div>
-                  <label
-                    htmlFor="zv-new-channel-category"
-                    className="mb-1.5 block text-xs font-medium text-zv-secondary"
-                  >
-                    {isPt ? 'Categoria (opcional)' : 'Category (optional)'}
-                  </label>
-                  <select
-                    id="zv-new-channel-category"
-                    data-testid="new-channel-category-select"
-                    value={channelCategoryId ?? ''}
-                    onChange={(e) => setChannelCategoryId(e.target.value || null)}
-                    className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13px] text-zv-primary focus:border-zv-line-strong focus:outline-none"
-                  >
-                    <option value="">{isPt ? 'Sem categoria' : 'Uncategorized'}</option>
-                    {sortedCategories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : null}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
                   <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                    {isPt ? 'Ícone' : 'Icon'}
+                    {isPt ? 'Categoria' : 'Category'}
                   </div>
-                  <div className="flex flex-wrap gap-1 rounded-xl border border-zv-line bg-zv-surface p-1">
-                    {CUSTOM_ICON_KEYS.slice(0, 6).map((key) => {
-                      const active = channelIcon === key;
+                  <div
+                    data-testid="new-channel-category-pills"
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setChannelCategoryId(null)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                        channelCategoryId === null
+                          ? 'border-zv-primary bg-zv-primary text-zv-canvas'
+                          : 'border-zv-line bg-zv-surface text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary'
+                      }`}
+                    >
+                      <span>{isPt ? 'Sem categoria' : 'Uncategorized'}</span>
+                    </button>
+                    {sortedCategories.map((cat) => {
+                      const active = channelCategoryId === cat.id;
                       return (
                         <button
-                          key={key}
+                          key={cat.id}
                           type="button"
-                          aria-label={key}
-                          onClick={() => setChannelIcon(active ? null : key)}
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+                          data-testid={`new-channel-cat-pill-${cat.id}`}
+                          onClick={() => setChannelCategoryId(cat.id)}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                             active
-                              ? 'bg-zv-primary text-zv-canvas'
-                              : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                              ? 'border-zv-primary bg-zv-primary text-zv-canvas'
+                              : 'border-zv-line bg-zv-surface text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary'
                           }`}
                         >
-                          {renderCustomGlyph(key, 13.5, active ? undefined : channelColor)}
+                          {renderCustomGlyph(cat.icon, 12.5, active ? undefined : cat.color, 'folder')}
+                          <span>{cat.name}</span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
+              ) : null}
+
+              <div>
+                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
+                  {isPt ? 'Ícone' : 'Icon'}
+                </div>
+                <div className="grid grid-cols-8 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1.5">
+                  {CUSTOM_ICON_KEYS.map((key) => {
+                    const active = channelIcon === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-label={key}
+                        aria-pressed={active}
+                        onClick={() => setChannelIcon(active ? null : key)}
+                        className={`flex h-8 items-center justify-center rounded-lg transition-colors ${
+                          active
+                            ? 'bg-zv-primary text-zv-canvas shadow-xs'
+                            : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                        }`}
+                      >
+                        {renderCustomGlyph(key, 15, active ? undefined : channelColor)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
+                  {isPt ? 'Cor de destaque' : 'Accent color'}
+                </div>
+                <CustomColorPickerRow value={channelColor} onChange={setChannelColor} />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <div className="mb-1.5 text-xs font-medium text-zv-secondary">
                     {isPt ? 'Visualização inicial' : 'Initial view'}
@@ -695,7 +772,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                           onClick={() => setChannelDefaultView(view)}
                           className={`rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
                             active
-                              ? 'bg-zv-primary text-zv-canvas'
+                              ? 'bg-zv-primary text-zv-canvas shadow-xs'
                               : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
                           }`}
                         >
@@ -705,79 +782,53 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     })}
                   </div>
                 </div>
-              </div>
 
-              <div>
-                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                  {isPt ? 'Cor' : 'Color'}
+                <div>
+                  <div className="mb-1.5 text-xs font-medium text-zv-secondary">
+                    {t('conversations.visibility')}
+                  </div>
+                  <div
+                    role="radiogroup"
+                    aria-label={t('conversations.visibility')}
+                    className="grid grid-cols-3 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1"
+                  >
+                    {(['public', 'private', 'role_restricted'] as const).map((vis) => {
+                      const selected = channelVisibility === vis;
+                      const visLabel =
+                        vis === 'public'
+                          ? isPt
+                            ? 'Público'
+                            : 'Public'
+                          : vis === 'private'
+                            ? isPt
+                              ? 'Privado'
+                              : 'Private'
+                            : isPt
+                              ? 'Papel'
+                              : 'Role';
+                      return (
+                        <button
+                          key={vis}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => setChannelVisibility(vis)}
+                          className={`rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
+                            selected
+                              ? 'bg-zv-primary text-zv-canvas shadow-xs'
+                              : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                          }`}
+                        >
+                          {visLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  {CUSTOM_COLOR_SWATCHES.map((swatch) => {
-                    const selected = channelColor === swatch.value;
-                    return (
-                      <button
-                        key={swatch.id}
-                        type="button"
-                        aria-label={swatch.label}
-                        onClick={() => setChannelColor(swatch.value)}
-                        className={`flex h-5 w-5 items-center justify-center rounded-full border transition-transform hover:scale-105 ${
-                          selected ? 'ring-2 ring-zv-primary ring-offset-1 ring-offset-zv-canvas' : 'border-zv-line'
-                        }`}
-                        style={{ backgroundColor: swatch.value ?? 'var(--zv-surface)' }}
-                      >
-                        {swatch.value === null ? <span className="h-1.5 w-1.5 rounded-full bg-zv-muted/60" /> : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                  {t('conversations.visibility')}
-                </div>
-                <div
-                  role="radiogroup"
-                  aria-label={t('conversations.visibility')}
-                  className="grid grid-cols-3 gap-1.5 rounded-xl border border-zv-line bg-zv-surface p-1"
-                >
-                  {(['public', 'private', 'role_restricted'] as const).map((vis) => {
-                    const selected = channelVisibility === vis;
-                    const visLabel =
-                      vis === 'public'
-                        ? 'Public'
-                        : vis === 'private'
-                          ? 'Private'
-                          : 'Role-restricted';
-                    return (
-                      <button
-                        key={vis}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => setChannelVisibility(vis)}
-                        className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                          selected
-                            ? 'bg-zv-primary text-zv-canvas shadow-sm'
-                            : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                        }`}
-                      >
-                        {visLabel}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-1.5 text-[11px] text-zv-muted">
-                  {channelVisibility === 'private'
-                    ? 'Only invited people and agents can view and reply.'
-                    : channelVisibility === 'role_restricted'
-                      ? 'Visible to invited members and matching workspace roles.'
-                      : 'Everyone in the workspace can read and participate.'}
-                </p>
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-end gap-2">
+            <div className="mt-5 flex items-center justify-end gap-2 border-t border-zv-line/70 pt-4">
               <button
                 type="button"
                 onClick={() => setCreatingChannel(false)}
@@ -897,6 +948,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 }
               : undefined
           }
+          onLoadPermissions={onLoadPermissions}
+          onSavePermission={onSavePermission}
+          onDeletePermission={onDeletePermission}
           onClose={() => setCategoryDialogState({ open: false })}
         />
       ) : null}

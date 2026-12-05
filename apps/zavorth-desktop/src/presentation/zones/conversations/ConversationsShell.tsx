@@ -9,6 +9,10 @@ import type {
   ConversationTarget,
   Message,
   MessageId,
+  PermissionFlag,
+  PermissionOverride,
+  PermissionScopeType,
+  PermissionTargetType,
   PresenceStatus,
 } from '@zavorth/gateway-client-core';
 import type { ConversationApprovalItem } from '@/core/approval/ConversationApprovalContract';
@@ -79,6 +83,21 @@ export interface ConversationsShellProps {
   readonly onCreateCategory?: (input: SaveCategoryInput) => Promise<void> | void;
   readonly onUpdateCategory?: (categoryId: string, input: SaveCategoryInput) => Promise<void> | void;
   readonly onDeleteCategory?: (categoryId: string) => Promise<void> | void;
+  readonly onLoadPermissions?: (scopeType: PermissionScopeType, scopeId: string) => Promise<readonly PermissionOverride[]>;
+  readonly onSavePermission?: (params: {
+    readonly scopeType: PermissionScopeType;
+    readonly scopeId: string;
+    readonly targetType: PermissionTargetType;
+    readonly targetId: string;
+    readonly allow: readonly PermissionFlag[];
+    readonly deny: readonly PermissionFlag[];
+  }) => Promise<void>;
+  readonly onDeletePermission?: (params: {
+    readonly scopeType: PermissionScopeType;
+    readonly scopeId: string;
+    readonly targetType: PermissionTargetType;
+    readonly targetId: string;
+  }) => Promise<void>;
   readonly onUpdateChannel?: (patch: UpdateChannelInput) => Promise<void> | void;
   readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
   readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
@@ -159,6 +178,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onCreateCategory,
   onUpdateCategory,
   onDeleteCategory,
+  onLoadPermissions,
+  onSavePermission,
+  onDeletePermission,
   onUpdateChannel,
   onAddMember,
   onRemoveMember,
@@ -250,6 +272,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onCreateCategory={onCreateCategory}
         onUpdateCategory={onUpdateCategory}
         onDeleteCategory={onDeleteCategory}
+        onLoadPermissions={onLoadPermissions}
+        onSavePermission={onSavePermission}
+        onDeletePermission={onDeletePermission}
       />
 
       <ActiveConversation
@@ -330,6 +355,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
           onRemoveMember={onRemoveMember}
           onToggleAutoReply={onToggleAutoReply}
           onLeaveChannel={onLeaveChannel}
+          onLoadPermissions={onLoadPermissions}
+          onSavePermission={onSavePermission}
+          onDeletePermission={onDeletePermission}
           onClose={() => setSettingsOpen(false)}
         />
       ) : null}
