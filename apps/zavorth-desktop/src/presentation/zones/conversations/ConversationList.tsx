@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { Icon, useTranslator } from '@zavorth/ui';
-import { IconChevronDown, IconHash, IconLock, IconSearch, IconStar, IconStarFilled } from '@tabler/icons-react';
+import { IconChevronDown, IconCornerDownRight, IconHash, IconLock, IconSearch, IconStar, IconStarFilled } from '@tabler/icons-react';
 import type { Channel, ConversationId, MessageId, PresenceStatus } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
 import { ConversationAvatar } from './ConversationAvatar';
@@ -354,9 +354,12 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectThread?.(thread.conversationId, thread.threadId)}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
                   >
-                    <span className="truncate">{thread.title}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <IconCornerDownRight size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
+                      <span className="truncate">{thread.title}</span>
+                    </span>
                     <UnreadCounter count={thread.unreadCount} />
                   </button>
                 </li>
@@ -383,7 +386,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-[15px] font-semibold text-zv-primary">
-                {uiT('action.add')} {t('conversations.channels').toLowerCase()}
+                {(typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
+                  ? 'Nova sala'
+                  : 'New channel'}
               </h3>
               <button
                 type="button"
@@ -401,9 +406,11 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   htmlFor="zv-new-channel-name"
                   className="mb-1.5 block text-xs font-medium text-zv-secondary"
                 >
-                  {t('conversations.channels')}
+                  {(typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
+                    ? 'Nome'
+                    : 'Name'}
                 </label>
-                <div className="flex items-center rounded-xl border border-zv-line-strong bg-zv-surface px-3 py-2 focus-within:border-zv-primary">
+                <div className="flex items-center rounded-xl border border-zv-line bg-zv-surface px-3 py-2 transition-shadow focus-within:border-zv-line-strong focus-within:ring-2 focus-within:ring-zv-primary/10">
                   <span className="mr-1.5 text-sm font-medium text-zv-muted">#</span>
                   <input
                     id="zv-new-channel-name"
@@ -423,16 +430,22 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   htmlFor="zv-new-channel-topic"
                   className="mb-1.5 block text-xs font-medium text-zv-secondary"
                 >
-                  Topic
+                  {(typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
+                    ? 'Tópico (opcional)'
+                    : 'Topic (optional)'}
                 </label>
                 <input
                   id="zv-new-channel-topic"
                   type="text"
                   value={channelTopic}
                   onChange={(e) => setChannelTopic(e.target.value)}
-                  placeholder="Release coordination, architecture, incidents..."
+                  placeholder={
+                    (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
+                      ? 'Coordenação de releases, arquitetura, incidentes...'
+                      : 'Release coordination, architecture, incidents...'
+                  }
                   data-testid="new-channel-topic-input"
-                  className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted focus:border-zv-primary focus:outline-none"
+                  className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
                 />
               </div>
 
@@ -447,6 +460,20 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 >
                   {(['public', 'private', 'role_restricted'] as const).map((vis) => {
                     const selected = channelVisibility === vis;
+                    const isPt = (typeof navigator !== 'undefined' ? navigator.language : '')
+                      .toLowerCase()
+                      .startsWith('pt');
+                    const visLabel = isPt
+                      ? vis === 'public'
+                        ? 'Pública'
+                        : vis === 'private'
+                          ? 'Privada'
+                          : 'Por cargo'
+                      : vis === 'public'
+                        ? 'Public'
+                        : vis === 'private'
+                          ? 'Private'
+                          : 'Role-restricted';
                     return (
                       <button
                         key={vis}
@@ -460,11 +487,24 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                             : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
                         }`}
                       >
-                        {vis === 'public' ? 'Public' : vis === 'private' ? 'Private' : 'Role-restricted'}
+                        {visLabel}
                       </button>
                     );
                   })}
                 </div>
+                <p className="mt-1.5 text-[11px] text-zv-muted">
+                  {(typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
+                    ? channelVisibility === 'private'
+                      ? 'Apenas pessoas e agentes convidados podem ver e responder.'
+                      : channelVisibility === 'role_restricted'
+                        ? 'Visível para convidados e cargos autorizados do workspace.'
+                        : 'Todos os membros do workspace podem ler e participar.'
+                    : channelVisibility === 'private'
+                      ? 'Only invited people and agents can view and reply.'
+                      : channelVisibility === 'role_restricted'
+                        ? 'Visible to invited members and matching workspace roles.'
+                        : 'Everyone in the workspace can read and participate.'}
+                </p>
               </div>
             </div>
 

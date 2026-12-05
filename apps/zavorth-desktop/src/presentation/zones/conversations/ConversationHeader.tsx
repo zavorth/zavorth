@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   IconAt,
+  IconDots,
   IconHash,
-  IconLayoutList,
   IconLock,
   IconPin,
   IconSearch,
@@ -42,6 +42,7 @@ export interface ConversationHeaderProps {
   readonly onChangeLookMode?: (mode: ChatLookMode) => void;
   readonly onSearchChange: (value: string) => void;
   readonly onJumpToMessage?: (messageId: MessageId) => void;
+  readonly onJumpToApproval?: () => void;
   readonly onMarkMentionRead?: (notificationId: string) => void;
   readonly onToggleContextPanel?: () => void;
   readonly onOpenSettings?: () => void;
@@ -62,6 +63,7 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   onChangeLookMode,
   onSearchChange,
   onJumpToMessage,
+  onJumpToApproval,
   onMarkMentionRead,
   onToggleContextPanel,
   onOpenSettings,
@@ -69,30 +71,27 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   const t = useConversationText();
   const [pinsOpen, setPinsOpen] = useState(false);
   const [mentionsOpen, setMentionsOpen] = useState(false);
-  const [lookOpen, setLookOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const pinsRef = useRef<HTMLDivElement>(null);
-  const mentionsRef = useRef<HTMLDivElement>(null);
-  const lookRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const unreadMentions = mentions.filter((m) => !m.read);
 
   useEffect(() => {
-    if (!pinsOpen && !mentionsOpen && !lookOpen) return;
+    if (!pinsOpen && !moreOpen) return;
     const onPointerDown = (e: MouseEvent): void => {
       if (pinsOpen && pinsRef.current && !pinsRef.current.contains(e.target as Node)) {
         setPinsOpen(false);
       }
-      if (mentionsOpen && mentionsRef.current && !mentionsRef.current.contains(e.target as Node)) {
+      if (moreOpen && moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
         setMentionsOpen(false);
-      }
-      if (lookOpen && lookRef.current && !lookRef.current.contains(e.target as Node)) {
-        setLookOpen(false);
       }
     };
     document.addEventListener('mousedown', onPointerDown);
     return () => document.removeEventListener('mousedown', onPointerDown);
-  }, [pinsOpen, mentionsOpen, lookOpen]);
+  }, [pinsOpen, moreOpen]);
 
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const lookOptions: readonly { readonly id: ChatLookMode; readonly label: string }[] = [
@@ -150,7 +149,17 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
-        <HumanWaitIndicator pendingCount={pendingApprovalCount} />
+        {pendingApprovalCount > 0 && onJumpToApproval ? (
+          <button
+            type="button"
+            onClick={onJumpToApproval}
+            className="rounded-lg px-1.5 py-1 transition-colors hover:bg-zv-hover"
+          >
+            <HumanWaitIndicator pendingCount={pendingApprovalCount} />
+          </button>
+        ) : (
+          <HumanWaitIndicator pendingCount={pendingApprovalCount} />
+        )}
 
         {searchOpen ? (
           <div className="flex items-center gap-1 rounded-lg border border-zv-line bg-zv-surface px-2 py-1 text-xs transition-all motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
@@ -196,74 +205,6 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
             <IconSearch size={15} stroke={1.6} />
           </button>
         )}
-
-        <div className="relative" ref={mentionsRef}>
-          <button
-            type="button"
-            onClick={() => {
-              setMentionsOpen((open) => !open);
-              setPinsOpen(false);
-            }}
-            aria-expanded={mentionsOpen}
-            aria-label={t('conversations.mention')}
-            title={t('conversations.mention')}
-            className={`inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs transition-colors ${
-              mentionsOpen
-                ? 'bg-zv-hover text-zv-primary'
-                : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconAt size={14.5} stroke={1.7} />
-            {unreadMentions.length > 0 ? (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-zv-sunken px-1 text-[10px] font-semibold tabular-nums text-zv-primary">
-                {unreadMentions.length}
-              </span>
-            ) : null}
-          </button>
-
-          {mentionsOpen ? (
-            <div className="absolute right-0 top-full z-40 mt-1.5 w-80 rounded-xl border border-zv-line bg-zv-canvas p-2 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150">
-              <div className="flex items-center justify-between border-b border-zv-line px-2 pb-1.5 pt-0.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
-                  @{t('conversations.mention')} ({unreadMentions.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMentionsOpen(false)}
-                  className="rounded p-0.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
-                >
-                  <IconX size={13} />
-                </button>
-              </div>
-              {mentions.length === 0 ? (
-                <p className="px-2 py-4 text-center text-xs text-zv-muted">{t('conversations.empty')}</p>
-              ) : (
-                <ul className="mt-1.5 max-h-64 space-y-1 overflow-y-auto">
-                  {mentions.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onMarkMentionRead?.(item.id);
-                          onJumpToMessage?.(item.messageId);
-                          setMentionsOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg p-2 text-left text-xs transition-colors hover:bg-zv-hover/70 ${
-                          item.read ? 'text-zv-muted' : 'bg-zv-surface/60 font-medium text-zv-primary'
-                        }`}
-                      >
-                        <span className="truncate">@{item.authorId}</span>
-                        {!item.read ? (
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-zv-primary" aria-hidden="true" />
-                        ) : null}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : null}
-        </div>
 
         <div className="relative" ref={pinsRef}>
           <button
@@ -337,65 +278,6 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
           ) : null}
         </div>
 
-        {onChangeLookMode ? (
-          <div className="relative" ref={lookRef}>
-            <button
-              type="button"
-              onClick={() => {
-                setLookOpen((open) => !open);
-                setPinsOpen(false);
-                setMentionsOpen(false);
-              }}
-              aria-expanded={lookOpen}
-              aria-label={isPt ? 'Estilo da conversa' : 'Chat density'}
-              title={isPt ? 'Estilo da conversa' : 'Chat density'}
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
-                lookOpen
-                  ? 'bg-zv-hover text-zv-primary'
-                  : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
-              }`}
-            >
-              <IconLayoutList size={14.5} stroke={1.6} />
-            </button>
-            {lookOpen ? (
-              <div className="absolute right-0 top-full z-40 mt-1.5 w-36 rounded-xl border border-zv-line bg-zv-canvas p-1 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100">
-                {lookOptions.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      onChangeLookMode(opt.id);
-                      setLookOpen(false);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
-                      lookMode === opt.id
-                        ? 'bg-zv-hover font-medium text-zv-primary'
-                        : 'text-zv-secondary hover:bg-zv-hover/60 hover:text-zv-primary'
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                    {lookMode === opt.id ? (
-                      <span className="h-1.5 w-1.5 rounded-full bg-zv-accent" aria-hidden="true" />
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {onOpenSettings ? (
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Channel settings"
-            title="Channel settings"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-          >
-            <IconSettings size={14.5} stroke={1.6} />
-          </button>
-        ) : null}
-
         {onToggleContextPanel ? (
           <button
             type="button"
@@ -415,6 +297,124 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
             ) : null}
           </button>
         ) : null}
+
+        <div className="relative" ref={moreRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setMoreOpen((open) => !open);
+              setPinsOpen(false);
+            }}
+            aria-expanded={moreOpen}
+            aria-label={isPt ? 'Mais ações' : 'More actions'}
+            title={isPt ? 'Mais ações' : 'More actions'}
+            className={`relative inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+              moreOpen
+                ? 'bg-zv-hover text-zv-primary'
+                : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+          >
+            <IconDots size={15} stroke={1.7} />
+            {unreadMentions.length > 0 ? (
+              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-zv-accent" aria-hidden="true" />
+            ) : null}
+          </button>
+
+          {moreOpen ? (
+            <div className="absolute right-0 top-full z-40 mt-1.5 w-60 rounded-xl border border-zv-line bg-zv-canvas p-1.5 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100">
+              {onOpenSettings ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onOpenSettings();
+                  }}
+                  aria-label="Channel settings"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-zv-primary transition-colors hover:bg-zv-hover"
+                >
+                  <IconSettings size={14} stroke={1.6} className="text-zv-muted" />
+                  <span>{isPt ? 'Configurações da sala' : 'Channel settings'}</span>
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => setMentionsOpen((open) => !open)}
+                aria-label={t('conversations.mention')}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs text-zv-primary transition-colors hover:bg-zv-hover"
+              >
+                <span className="flex items-center gap-2">
+                  <IconAt size={14} stroke={1.6} className="text-zv-muted" />
+                  <span>@{t('conversations.mention')}</span>
+                </span>
+                {unreadMentions.length > 0 ? (
+                  <span className="tabular-nums text-[11px] font-semibold text-zv-accent">
+                    {unreadMentions.length}
+                  </span>
+                ) : null}
+              </button>
+
+              {mentionsOpen ? (
+                <div className="my-1 rounded-lg border border-zv-line/80 bg-zv-surface/50 p-1.5">
+                  {mentions.length === 0 ? (
+                    <p className="px-1.5 py-2 text-center text-[11px] text-zv-muted">{t('conversations.empty')}</p>
+                  ) : (
+                    <ul className="max-h-40 space-y-0.5 overflow-y-auto">
+                      {mentions.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onMarkMentionRead?.(item.id);
+                              onJumpToMessage?.(item.messageId);
+                              setMentionsOpen(false);
+                              setMoreOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-zv-hover ${
+                              item.read ? 'text-zv-muted' : 'font-medium text-zv-primary'
+                            }`}
+                          >
+                            <span className="truncate">@{item.authorId}</span>
+                            {!item.read ? (
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-zv-accent" aria-hidden="true" />
+                            ) : null}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ) : null}
+
+              {onChangeLookMode ? (
+                <div className="mt-1 border-t border-zv-line/70 pt-1.5">
+                  <div className="px-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-zv-muted">
+                    {isPt ? 'Estilo' : 'Density'}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 px-1">
+                    {lookOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          onChangeLookMode(opt.id);
+                          setMoreOpen(false);
+                        }}
+                        className={`rounded-md px-1.5 py-1 text-center text-[11px] transition-colors ${
+                          lookMode === opt.id
+                            ? 'bg-zv-hover font-medium text-zv-primary'
+                            : 'text-zv-secondary hover:bg-zv-hover/60 hover:text-zv-primary'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
     </header>
   );

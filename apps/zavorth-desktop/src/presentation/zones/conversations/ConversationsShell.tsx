@@ -158,7 +158,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
 }) => {
   const selectedTarget = useStore(selectedConversationStore);
   const selectedChannel = channels.find((c) => c.id === selectedTarget?.id) ?? null;
-  const [showContextPanel, setShowContextPanel] = useState(true);
+  const [showContextPanel, setShowContextPanel] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const followedThreadIds = useMemo(
     () => new Set((followedThreads ?? []).map((item) => item.threadId)),

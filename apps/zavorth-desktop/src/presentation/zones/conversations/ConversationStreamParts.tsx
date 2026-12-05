@@ -48,9 +48,28 @@ export const DayDivider: React.FC<{ readonly timestamp: number }> = ({ timestamp
 export const ChannelWelcomeHero: React.FC<{
   readonly channel: Channel;
   readonly dmBot?: BotSummary;
-}> = ({ channel, dmBot }) => {
+  readonly onQuickPrompt?: (text: string) => void;
+  readonly onOpenSettings?: () => void;
+}> = ({ channel, dmBot, onQuickPrompt, onOpenSettings }) => {
   const t = useConversationText();
   const isPrivate = channel.visibility === 'private';
+  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const visLabel = isPt
+    ? channel.visibility === 'private'
+      ? 'Privada'
+      : channel.visibility === 'role_restricted'
+        ? 'Por cargo'
+        : 'Pública'
+    : channel.visibility;
+  const quickStarters = isPt
+    ? [
+        'Resuma o objetivo e os próximos passos desta conversa',
+        '@Zavorth ajude a planejar as tarefas desta sala',
+      ]
+    : [
+        'Summarize the goal and next steps for this conversation',
+        '@Zavorth help plan the tasks for this channel',
+      ];
 
   return (
     <section className="my-6 rounded-2xl border border-zv-line/80 bg-zv-surface/40 p-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
@@ -72,8 +91,8 @@ export const ChannelWelcomeHero: React.FC<{
             <h2 className="truncate text-base font-semibold tracking-tight text-zv-primary">
               {channel.kind === 'channel' ? `# ${channel.name}` : (dmBot?.name ?? channel.name)}
             </h2>
-            <span className="rounded-md border border-zv-line bg-zv-canvas px-1.5 py-0.5 text-[10px] font-medium text-zv-muted">
-              {channel.visibility}
+            <span className="text-[11px] font-medium text-zv-muted">
+              · {visLabel}
             </span>
           </div>
           {channel.topic ? (
@@ -82,6 +101,31 @@ export const ChannelWelcomeHero: React.FC<{
         </div>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-zv-muted">{t('conversations.empty')}</p>
+      {(onQuickPrompt || (channel.kind === 'channel' && onOpenSettings)) ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {onQuickPrompt
+            ? quickStarters.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => onQuickPrompt(prompt)}
+                  className="rounded-xl border border-zv-line bg-zv-canvas px-3 py-1.5 text-left text-xs text-zv-secondary transition-colors hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary"
+                >
+                  {prompt}
+                </button>
+              ))
+            : null}
+          {channel.kind === 'channel' && onOpenSettings ? (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="rounded-xl border border-zv-line bg-zv-canvas px-3 py-1.5 text-xs font-medium text-zv-secondary transition-colors hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary"
+            >
+              {isPt ? 'Gerenciar participantes' : 'Manage members'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 };

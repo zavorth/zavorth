@@ -354,6 +354,11 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
     expect(rootEl.querySelector('[data-testid="active-conversation"]')).toBeTruthy();
 
     clickButtonByText(rootEl, '# engineering');
+    const membersToggle = rootEl.querySelector('button[aria-label="Members"]') as HTMLButtonElement | null;
+    expect(membersToggle).toBeTruthy();
+    act(() => {
+      membersToggle?.click();
+    });
     expect(rootEl.querySelector('[data-testid="access-context-panel"]')).toBeTruthy();
     expect(rootEl.querySelector('[data-testid="typing-indicator"]')?.textContent).toContain('agent-coder');
     expect(rootEl.querySelectorAll('[data-testid="unread-counter"]').length).toBeGreaterThanOrEqual(1);
@@ -515,6 +520,9 @@ describe('Phases 6-10 — ConversationsShell, UnifiedComposer, Realtime UI, Thre
     expect(main).toBeTruthy();
 
     clickButtonByText(rootEl, '# a11y');
+    act(() => {
+      (rootEl.querySelector('button[aria-label="Members"]') as HTMLButtonElement | null)?.click();
+    });
     expect(rootEl.querySelector('aside[aria-label]')).toBeTruthy();
 
     const textarea = rootEl.querySelector('textarea')!;

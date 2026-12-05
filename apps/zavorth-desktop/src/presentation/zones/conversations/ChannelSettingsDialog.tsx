@@ -92,6 +92,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   const [autoReply, setAutoReply] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   const [editingInfo, setEditingInfo] = useState(false);
   const [draftName, setDraftName] = useState(channel.name);
   const [draftTopic, setDraftTopic] = useState(channel.topic ?? '');
@@ -205,7 +206,15 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 ) : (
                   <IconWorld size={10} stroke={1.8} />
                 )}
-                <span>{channel.visibility}</span>
+                <span>
+                  {isPt
+                    ? channel.visibility === 'private'
+                      ? 'Privada'
+                      : channel.visibility === 'role_restricted'
+                        ? 'Por cargo'
+                        : 'Pública'
+                    : channel.visibility}
+                </span>
               </span>
             </div>
             {channel.topic ? (
@@ -226,32 +235,45 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
         <div className="border-b border-zv-line/70 bg-zv-surface/35 px-5 py-3">
           {editingInfo && channel.kind === 'channel' && onUpdateChannel ? (
             <form onSubmit={(e) => void handleSaveChannelInfo(e)} className="space-y-2.5">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input
-                  type="text"
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  placeholder={labels.channelNamePlaceholder}
-                  className="h-8 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary focus:outline-none focus:ring-1 focus:ring-zv-accent"
-                />
-                <select
-                  value={draftVisibility}
-                  onChange={(e) =>
-                    setDraftVisibility(e.target.value as 'public' | 'private' | 'role_restricted')
-                  }
-                  className="h-8 rounded-lg border border-zv-line bg-zv-canvas px-2 text-xs text-zv-primary focus:outline-none focus:ring-1 focus:ring-zv-accent"
-                >
-                  <option value="public">public</option>
-                  <option value="private">private</option>
-                  <option value="role_restricted">role_restricted</option>
-                </select>
+              <input
+                type="text"
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder={labels.channelNamePlaceholder}
+                className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
+              />
+              <div className="grid grid-cols-3 gap-1 rounded-lg border border-zv-line bg-zv-canvas p-0.5">
+                {(['public', 'private', 'role_restricted'] as const).map((vis) => (
+                  <button
+                    key={vis}
+                    type="button"
+                    onClick={() => setDraftVisibility(vis)}
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                      draftVisibility === vis
+                        ? 'bg-zv-primary text-zv-canvas'
+                        : 'text-zv-secondary hover:bg-zv-hover'
+                    }`}
+                  >
+                    {isPt
+                      ? vis === 'public'
+                        ? 'Pública'
+                        : vis === 'private'
+                          ? 'Privada'
+                          : 'Por cargo'
+                      : vis === 'public'
+                        ? 'Public'
+                        : vis === 'private'
+                          ? 'Private'
+                          : 'Role'}
+                  </button>
+                ))}
               </div>
               <input
                 type="text"
                 value={draftTopic}
                 onChange={(e) => setDraftTopic(e.target.value)}
                 placeholder={labels.channelTopicPlaceholder}
-                className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary focus:outline-none focus:ring-1 focus:ring-zv-accent"
+                className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
               />
               <div className="flex items-center justify-end gap-1.5">
                 <button
@@ -303,6 +325,16 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 {t('conversations.members')} ({members.length})
               </span>
             </h3>
+            {onAddMember && channel.kind === 'channel' ? (
+              <button
+                type="button"
+                onClick={() => setAddOpen((open) => !open)}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+              >
+                <IconPlus size={12.5} stroke={1.8} />
+                <span>{isPt ? (addOpen ? 'Fechar' : 'Adicionar participante') : (addOpen ? 'Hide' : 'Add participant')}</span>
+              </button>
+            ) : null}
           </div>
 
           <ul className="max-h-48 space-y-0.5 overflow-y-auto">
@@ -369,7 +401,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
         </div>
 
         {/* Add Member Section */}
-        {onAddMember && channel.kind === 'channel' ? (
+        {onAddMember && channel.kind === 'channel' && addOpen ? (
           <form onSubmit={(e) => void handleAdd(e)} className="mt-3 space-y-3 border-t border-zv-line/80 px-5 py-4">
             <div className="grid grid-cols-2 gap-1 rounded-xl border border-zv-line bg-zv-surface p-0.5 text-xs">
               <button
