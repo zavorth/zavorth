@@ -56,6 +56,7 @@ import { useConversationText } from './conversationsI18n';
 import type { MentionOption } from './MentionAutocomplete';
 import { ReactionBar, ReactionPickerButton, type ReactionEntry } from './MessageReactions';
 import { PinButton } from './PinButton';
+import { SideQuestionPanel } from './SideQuestionPanel';
 import { TypingIndicator } from './TypingIndicator';
 
 export function extractMessageWidgets(metadata: Readonly<Record<string, unknown>> | undefined): readonly string[] | undefined {
@@ -227,6 +228,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
     }
   };
   const [quotedMessage, setQuotedMessage] = useState<QuotedComposerMessage | null>(null);
+  const [sideQuestionsOpen, setSideQuestionsOpen] = useState(false);
   const [localReactions, setLocalReactions] = useState<Record<string, readonly ReactionEntry[]>>({});
   const reactionsByMessage = externalReactions ?? localReactions;
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -477,6 +479,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
       : undefined;
 
   return (
+    <div className="flex min-w-0 flex-1 overflow-hidden">
     <main
       data-testid="active-conversation"
       className="flex min-w-0 flex-1 flex-col bg-zv-canvas text-zv-primary"
@@ -492,6 +495,8 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         searchMatchCount={visibleMessages.length}
         memberCount={memberCount}
         showContextPanel={showContextPanel}
+        sideQuestionsOpen={sideQuestionsOpen}
+        onToggleSideQuestions={() => setSideQuestionsOpen((prev) => !prev)}
         viewMode={viewMode}
         onChangeViewMode={channel.kind === 'channel' ? setViewMode : undefined}
         lookMode={lookMode}
@@ -1152,5 +1157,12 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         onSent={onSent}
       />
     </main>
+    <SideQuestionPanel
+      open={sideQuestionsOpen}
+      channelName={channel.name}
+      agent={dmBot}
+      onClose={() => setSideQuestionsOpen(false)}
+    />
+    </div>
   );
 };

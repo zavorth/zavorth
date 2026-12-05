@@ -48,6 +48,8 @@ export interface ProceduralAvatarProps {
   readonly mood?: AvatarMood | undefined;
   /** Overlay the 3-ball hopping badge when the agent is actively working. */
   readonly showWorkingBadge?: boolean | undefined;
+  /** Overlay the amber circular waiting indicator when the agent needs user input. */
+  readonly showWaitingBadge?: boolean | undefined;
   /** Extra class names on the wrapper. */
   readonly className?: string | undefined;
   /** Accessible label. */
@@ -80,6 +82,7 @@ export function ProceduralAvatar({
   motion = 'none',
   mood = 'idle',
   showWorkingBadge = false,
+  showWaitingBadge = false,
   className = '',
   title,
 }: ProceduralAvatarProps): React.ReactElement {
@@ -201,10 +204,19 @@ export function ProceduralAvatar({
           </g>
         </g>
       </svg>
-      {showWorkingBadge || isBusyMood ? (
-        showWorkingBadge ? (
-          <SidebarWorkingBallsBadge className="pointer-events-none absolute -bottom-1 -right-1.5" />
-        ) : null
+      {showWorkingBadge ? (
+        <SidebarWorkingBallsBadge className="pointer-events-none absolute -bottom-0.5 -right-1" />
+      ) : showWaitingBadge ? (
+        <span
+          aria-hidden="true"
+          data-testid="avatar-waiting-badge"
+          className="zv-avatar-wait-badge pointer-events-none absolute -bottom-0.5 -right-0.5"
+        >
+          <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4.6 4.4a1.5 1.5 0 1 1 2.1 1.4c-.5.2-.7.6-.7 1.1" />
+            <circle cx="6" cy="9.2" r="0.5" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
       ) : null}
     </div>
   );

@@ -955,35 +955,36 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           if (needsAttentionList.length === 0) return null;
           const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
           return (
-            <div
+            <section
               data-testid="sidebar-needs-you-sessions"
-              className="flex flex-col gap-1 rounded-xl border border-amber-500/20 bg-amber-500/[0.05] p-1.5"
+              aria-label={isPt ? 'Precisa de você' : 'Needs you'}
+              className="flex flex-col gap-1 border-b border-zv-line pb-2.5"
             >
-              <div className="flex items-center gap-1.5 px-1.5 py-0.5 text-[11px] font-semibold text-zv-secondary">
+              <header className="flex items-center gap-2 px-2 py-0.5 text-[11.5px] font-normal text-zv-secondary">
                 <span>{isPt ? 'Precisa de você' : 'Needs you'}</span>
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
+                <span className="inline-grid h-4 min-w-4 place-items-center rounded-full bg-zv-warning-solid px-1 text-[10px] font-semibold leading-none text-white tabular-nums">
                   {needsAttentionList.length}
                 </span>
-              </div>
-              <div className="flex flex-col gap-0.5">
+              </header>
+              <div className="flex flex-col gap-1">
                 {needsAttentionList.map((session) => (
                   <button
                     key={`needs-you-${session.id}`}
                     type="button"
                     onClick={() => onSelectSession(session.id)}
-                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-zv-hover/80"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-zv-raised/55 px-2.5 py-2 text-left transition-colors hover:bg-zv-hover/85 cursor-pointer"
                   >
-                    <span className="truncate text-[12px] font-medium text-zv-primary">
+                    <span className="truncate text-[12.5px] font-medium text-zv-primary">
                       {session.title}
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">
-                      <IconMessageCircleQuestion size={11.5} stroke={2} />
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zv-warning-soft px-2 py-0.5 text-[10.5px] font-medium text-zv-warning">
+                      <IconMessageCircleQuestion size={11} stroke={2} />
                       <span>{isPt ? 'Responder' : 'Reply'}</span>
                     </span>
                   </button>
                 ))}
               </div>
-            </div>
+            </section>
           );
         })()}
         {pinnedSessions.length > 0 && (

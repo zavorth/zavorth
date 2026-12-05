@@ -11,6 +11,8 @@ import {
   type BotSummary,
 } from '@zavorth/ui';
 import { BotExchangeMarker } from '../src/presentation/zones/conversations/BotExchangeMarker';
+import { SideQuestionPanel } from '../src/presentation/zones/conversations/SideQuestionPanel';
+import { SidebarQuotaWidget } from '../src/presentation/zones/sidebar/SidebarQuotaWidget';
 
 describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, DecisionCard A/B/C/D + Timer, BotExchangeMarker', () => {
   let container: HTMLDivElement | null = null;
@@ -81,6 +83,7 @@ describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, Deci
     expect(timer?.textContent).toContain('Aguardando sua resposta');
 
     const card = el.querySelector('section')!;
+    expect(card.contains(timer)).toBe(false);
     act(() => {
       card.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true }));
     });
@@ -144,5 +147,49 @@ describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, Deci
     expect(markers).toHaveLength(2);
     expect(markers[0]?.textContent).toContain('CTO');
     expect(markers[1]?.textContent).toMatch(/2 (agentes|agents)/);
+  });
+
+  it('renders SidebarQuotaWidget only when real quota entries are present', () => {
+    const emptyEl = mount(<SidebarQuotaWidget initialEntries={[]} />);
+    expect(emptyEl.querySelector('[data-testid="sidebar-quota-widget"]')).toBeNull();
+
+    const populatedEl = mount(
+      <SidebarQuotaWidget
+        initialEntries={[
+          { id: 'openai:1', name: 'ChatGPT Plus', provider: 'openai', percentRemaining: 74, resetAt: null },
+        ]}
+      />,
+    );
+    const widget = populatedEl.querySelector('[data-testid="sidebar-quota-widget"]');
+    expect(widget?.textContent).toContain('ChatGPT Plus');
+    expect(widget?.textContent).toContain('74%');
+  });
+
+  it('submits isolated questions in SideQuestionPanel and renders the answer', async () => {
+    const onAsk = vi.fn().mockResolvedValue('Resposta isolada sem poluir o chat.');
+    const el = mount(
+      <SideQuestionPanel
+        open={true}
+        channelName="geral"
+        agent={{ id: 'cto', name: 'CTO', role: 'Tech', color: '#ef4444' }}
+        onClose={vi.fn()}
+        onAskQuestion={onAsk}
+      />,
+    );
+    const input = el.querySelector('[data-testid="side-question-input"]') as HTMLTextAreaElement;
+    const submit = el.querySelector('[data-testid="side-question-submit"]') as HTMLButtonElement;
+    expect(input).toBeTruthy();
+
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      setter?.call(input, 'Qual a arquitetura?');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      submit.click();
+    });
+
+    expect(onAsk).toHaveBeenCalledWith('Qual a arquitetura?');
+    expect(el.textContent).toContain('Resposta isolada sem poluir o chat.');
   });
 });

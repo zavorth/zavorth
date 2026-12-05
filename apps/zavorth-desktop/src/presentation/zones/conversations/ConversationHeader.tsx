@@ -7,6 +7,7 @@ import {
   IconListDetails,
   IconLock,
   IconMessage,
+  IconMessageCircleQuestion,
   IconPin,
   IconSearch,
   IconSettings,
@@ -52,6 +53,8 @@ export interface ConversationHeaderProps {
   readonly onJumpToApproval?: () => void;
   readonly onMarkMentionRead?: (notificationId: string) => void;
   readonly onToggleContextPanel?: () => void;
+  readonly sideQuestionsOpen?: boolean;
+  readonly onToggleSideQuestions?: () => void;
   readonly onOpenSettings?: () => void;
 }
 
@@ -75,6 +78,8 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   onJumpToApproval,
   onMarkMentionRead,
   onToggleContextPanel,
+  sideQuestionsOpen = false,
+  onToggleSideQuestions,
   onOpenSettings,
 }) => {
   const t = useConversationText();
@@ -195,6 +200,27 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
               );
             })}
           </div>
+        ) : null}
+
+        {onToggleSideQuestions ? (
+          <button
+            type="button"
+            onClick={onToggleSideQuestions}
+            aria-pressed={sideQuestionsOpen}
+            data-testid="conversation-side-questions-pill"
+            className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
+              sideQuestionsOpen
+                ? 'border-zv-line-accent bg-zv-accent-soft/70 text-zv-accent'
+                : 'border-zv-line bg-zv-surface/80 text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+          >
+            <IconMessageCircleQuestion size={13.5} stroke={1.8} aria-hidden="true" />
+            <span>
+              {(typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
+                ? 'Perguntas'
+                : 'Questions'}
+            </span>
+          </button>
         ) : null}
 
         {pendingApprovalCount > 0 && onJumpToApproval ? (

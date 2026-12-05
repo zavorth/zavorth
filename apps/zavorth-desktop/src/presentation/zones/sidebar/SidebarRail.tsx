@@ -13,6 +13,7 @@ import {
   type SidebarActiveFilterChip,
 } from '@zavorth/ui';
 import { useAssistantAvatar } from '@/core/personalization/useAssistantAvatar';
+import { SidebarQuotaWidget } from './SidebarQuotaWidget';
 import {
   sessionsStore,
   botSessionsStore,
@@ -776,6 +777,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               assistantName={assistantAvatar.name}
             />
           </div>
+          <SidebarQuotaWidget onOpenUsage={() => openSurface('usage')} />
         </aside>
 
         <div className="relative z-30 h-full w-0 shrink-0">

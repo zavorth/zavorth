@@ -315,14 +315,22 @@
 }
 
 @keyframes zvWorkingBallHop {
-  0%, 100% {
-    transform: translateY(0) scaleX(1.08) scaleY(0.92);
+  0%,
+  62%,
+  100% {
+    transform: translateY(0) scale(1, 1);
   }
-  42% {
-    transform: translateY(-5px) scaleX(0.92) scaleY(1.1);
+  8% {
+    transform: translateY(0) scale(1.1, 0.9);
   }
-  70% {
-    transform: translateY(0.5px) scaleX(1.12) scaleY(0.88);
+  26% {
+    transform: translateY(-2px) scale(0.94, 1.06);
+  }
+  44% {
+    transform: translateY(0) scale(1.08, 0.92);
+  }
+  54% {
+    transform: translateY(0) scale(0.98, 1.02);
   }
 }
 
@@ -370,39 +378,52 @@
   animation-play-state: paused !important;
 }
 
-/* 3-ball hopping sidebar working pill */
+/* Proportional 3-ball hopping sidebar working pill (OpenBot geometry) */
 .zv-working-balls {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  gap: 2.5px;
-  height: 15px;
-  padding: 0 5px;
+  gap: 1.5px;
+  height: 13px;
+  padding: 0 3.5px 3.5px;
   border-radius: 9999px;
-  background: var(--zv-alias-surface-canvas, #ffffff);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14), 0 0 0 1.5px var(--zv-alias-surface-raised, #f4f4f5);
+  background: var(--zv-alias-surface-raised, #f4f4f5);
+  box-shadow: 0 0 0 2px var(--zv-alias-surface-canvas, #ffffff), 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 .zv-working-balls__dot {
-  width: 5.5px;
-  height: 5.5px;
+  width: 4.5px;
+  height: 4.5px;
   border-radius: 9999px;
+  transform-origin: 50% 100%;
   animation: zvWorkingBallHop 960ms cubic-bezier(0.5, 0, 0.5, 1) infinite;
 }
 
 .zv-working-balls__dot--1 {
-  background: #b497ff;
+  background: radial-gradient(circle at 32% 28%, #e9dcff 0%, #b497ff 52%, #8b68e8 100%);
   animation-delay: 0ms;
 }
 
 .zv-working-balls__dot--2 {
-  background: #5ce1b8;
+  background: radial-gradient(circle at 32% 28%, #d4fff0 0%, #5ce1b8 52%, #2fb88e 100%);
   animation-delay: 130ms;
 }
 
 .zv-working-balls__dot--3 {
-  background: #ff8fb1;
+  background: radial-gradient(circle at 32% 28%, #ffe0ea 0%, #ff8fb1 52%, #e65f89 100%);
   animation-delay: 260ms;
+}
+
+.zv-avatar-wait-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, #f59e0b, #d97706);
+  color: #fffbeb;
+  box-shadow: 0 0 0 2px var(--zv-alias-surface-canvas, #ffffff);
 }
 
 @media (prefers-reduced-motion: reduce) {
