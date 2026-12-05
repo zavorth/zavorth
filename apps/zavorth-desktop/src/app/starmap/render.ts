@@ -1,11 +1,14 @@
 import { getCategoryStyle, rgba } from './color';
-import { clamp, nodeRadius } from './geometry';
+import { NODE_SHAPE } from './constants';
+import { clamp, nodeRadius, shapePath } from './geometry';
 import type {
   FadeBuckets,
   MemoryCard,
   Palette,
+  Rgb,
   Ring,
   RingLabelRect,
+  Shape,
   SimLink,
   SimNode,
   Viewport,
@@ -13,6 +16,7 @@ import type {
 
 export interface Scene {
   adjacency: Map<string, Set<string>>;
+  alwaysShowLabels?: boolean;
   byId: Map<string, SimNode>;
   ctx: CanvasRenderingContext2D;
   dpr: number;
@@ -29,7 +33,9 @@ export interface Scene {
   rings: Ring[];
   selectedRing: null | number;
   size: { h: number; w: number };
+  skipGeometry?: boolean;
   snapMotion?: boolean;
+  visibleIds?: ReadonlySet<string> | null;
   vp: Viewport;
 }
 
@@ -38,9 +44,37 @@ export interface DrawResult {
   ringLabelRects: RingLabelRect[];
 }
 
+const SPRITE_SIZE = 48;
+const SPRITE_RADIUS = 18;
+const spriteCache = new Map<string, HTMLCanvasElement>();
+
+function getNodeSprite(shape: Shape, color: Rgb): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${shape}:${color.r},${color.g},${color.b}`;
+  const cached = spriteCache.get(key);
+  if (cached) return cached;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = SPRITE_SIZE;
+  canvas.height = SPRITE_SIZE;
+  const sctx = canvas.getContext('2d');
+  if (!sctx) return null;
+
+  sctx.fillStyle = rgba(color, 1);
+  shapePath(sctx, shape, SPRITE_SIZE / 2, SPRITE_SIZE / 2, SPRITE_RADIUS);
+  sctx.fill();
+
+  if (spriteCache.size > 64) {
+    spriteCache.clear();
+  }
+  spriteCache.set(key, canvas);
+  return canvas;
+}
+
 export function drawScene(scene: Scene): DrawResult {
   const {
     adjacency,
+    alwaysShowLabels = false,
     byId,
     ctx,
     dpr,
@@ -50,7 +84,10 @@ export function drawScene(scene: Scene): DrawResult {
     links,
     nodes,
     palette,
+    reveal,
     size,
+    skipGeometry = false,
+    visibleIds,
     vp,
   } = scene;
 
@@ -59,6 +96,12 @@ export function drawScene(scene: Scene): DrawResult {
   let animating = false;
   const ringLabelRects: RingLabelRect[] = [];
   const canvasBg = darkTheme ? '#18181b' : '#fafafa';
+
+  const isNodeActive = (n: SimNode): boolean => {
+    if (visibleIds && !visibleIds.has(n.id)) return false;
+    if (reveal < 0.999 && n.rec > reveal) return false;
+    return true;
+  };
 
   const fadeAlpha = (
     bucket: Map<string, number>,
@@ -93,17 +136,19 @@ export function drawScene(scene: Scene): DrawResult {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  ctx.fillStyle = canvasBg;
-  ctx.fillRect(0, 0, w, h);
+  if (!skipGeometry) {
+    ctx.fillStyle = canvasBg;
+    ctx.fillRect(0, 0, w, h);
+  }
 
-  const focusNode = focusId ? (byId.get(focusId) ?? null) : null;
   const focusSet = focusId ? (adjacency.get(focusId) ?? new Set<string>()) : null;
-  const focusCatColor = focusNode ? getCategoryStyle(focusNode.category, focusNode.kind).color : null;
 
-  for (const link of links) {
+  if (!skipGeometry) {
+    for (const link of links) {
     const s = typeof link.source === 'object' ? link.source : byId.get(String(link.source));
     const t = typeof link.target === 'object' ? link.target : byId.get(String(link.target));
     if (!s || !t) continue;
+    if (!isNodeActive(s) || !isNodeActive(t)) continue;
 
     const key = `${s.id}->${t.id}`;
     const isDirectFocusLink = !!focusId && (s.id === focusId || t.id === focusId);
@@ -111,10 +156,9 @@ export function drawScene(scene: Scene): DrawResult {
       !!focusId && !isDirectFocusLink && !!focusSet && focusSet.has(s.id) && focusSet.has(t.id);
 
     const isHovered = key === hoverLink;
+    const weightBoost = typeof link.weight === 'number' ? clamp(link.weight, 0.35, 1) : 1;
     const targetAlpha = isDirectFocusLink
-      ? darkTheme
-        ? 0.55
-        : 0.42
+      ? (darkTheme ? 0.55 : 0.44) * (0.65 + 0.35 * weightBoost)
       : isClusterLink
         ? 0.14
         : isHovered
@@ -133,11 +177,15 @@ export function drawScene(scene: Scene): DrawResult {
     const x2 = projX(t.x);
     const y2 = projY(t.y);
 
+    ctx.save();
+    if (link.kind === 'semantic' && (isDirectFocusLink || isHovered)) {
+      ctx.setLineDash([3.5, 3]);
+    }
     if (isDirectFocusLink) {
       ctx.strokeStyle = darkTheme
         ? `rgba(228, 228, 231, ${linkAlpha})`
         : `rgba(82, 82, 91, ${linkAlpha})`;
-      ctx.lineWidth = 1.0;
+      ctx.lineWidth = link.kind === 'semantic' ? 0.95 : 1.05;
     } else {
       ctx.strokeStyle = darkTheme
         ? `rgba(161, 161, 170, ${linkAlpha})`
@@ -149,6 +197,8 @@ export function drawScene(scene: Scene): DrawResult {
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
+    ctx.restore();
+    }
   }
 
   interface ProjectedNode {
@@ -158,12 +208,14 @@ export function drawScene(scene: Scene): DrawResult {
     isNeighbor: boolean;
     n: SimNode;
     r: number;
+    shape: Shape;
     sx: number;
     sy: number;
   }
 
   const projectedNodes: ProjectedNode[] = [];
   for (const n of nodes) {
+    if (!isNodeActive(n)) continue;
     const isFocus = n.id === focusId;
     const isNeighbor = !!focusSet && focusSet.has(n.id);
     const isHighlighted = isFocus || isNeighbor;
@@ -175,62 +227,70 @@ export function drawScene(scene: Scene): DrawResult {
     const sx = projX(n.x);
     const sy = projY(n.y);
     const baseR = nodeRadius(n) * clamp(vp.k * 0.95, 0.75, 1.4);
-    const r = isFocus ? baseR * 1.25 : isNeighbor ? baseR * 1.06 : baseR;
-    projectedNodes.push({ alpha, isFocus, isHighlighted, isNeighbor, n, r, sx, sy });
+    const shape = NODE_SHAPE[n.kind] ?? 'circle';
+    const shapeScale = shape === 'diamond' ? 1.18 : 1;
+    const r = (isFocus ? baseR * 1.25 : isNeighbor ? baseR * 1.06 : baseR) * shapeScale;
+    projectedNodes.push({ alpha, isFocus, isHighlighted, isNeighbor, n, r, shape, sx, sy });
   }
 
+  const monoAccent: Rgb = darkTheme ? { r: 244, g: 244, b: 245 } : { r: 63, g: 63, b: 70 };
+  const neighborInk: Rgb = darkTheme ? { r: 212, g: 212, b: 216 } : { r: 113, g: 113, b: 122 };
+  const lightRestInk: Rgb = { r: 148, g: 163, b: 184 };
+
   for (const item of projectedNodes) {
-    const { alpha, isFocus, isNeighbor, n, r, sx, sy } = item;
+    const { alpha, isFocus, isNeighbor, n, r, shape, sx, sy } = item;
     if (sx + r < -20 || sx - r > w + 20 || sy + r < -20 || sy - r > h + 20) continue;
+    if (skipGeometry && !isFocus) continue;
 
     const catStyle = getCategoryStyle(n.category, n.kind);
-    const monoAccent = darkTheme ? { r: 244, g: 244, b: 245 } : { r: 63, g: 63, b: 70 };
     const dotColor = isFocus
       ? monoAccent
       : isNeighbor
-        ? (darkTheme ? { r: 212, g: 212, b: 216 } : { r: 113, g: 113, b: 122 })
+        ? neighborInk
         : darkTheme
           ? catStyle.color
-          : { r: 148, g: 163, b: 184 };
+          : lightRestInk;
 
     if (isFocus) {
-      // Soft ambient aura
       ctx.fillStyle = rgba(monoAccent, darkTheme ? 0.14 : 0.1);
-      ctx.beginPath();
-      ctx.arc(sx, sy, r + 6, 0, Math.PI * 2);
+      shapePath(ctx, shape, sx, sy, r + 6);
       ctx.fill();
 
-      // Gentle breathing ripple
       const pulseT = (performance.now() % 2000) / 2000;
       const pulseR = r + 3 + pulseT * 12;
       const pulseAlpha = (1 - pulseT) * (darkTheme ? 0.28 : 0.22);
       ctx.strokeStyle = rgba(monoAccent, pulseAlpha);
       ctx.lineWidth = 1.15;
-      ctx.beginPath();
-      ctx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+      shapePath(ctx, shape, sx, sy, pulseR);
       ctx.stroke();
 
       animating = true;
     }
 
-    // Clean canvas separator halo so links terminate cleanly at the node edge
     if (isFocus || isNeighbor) {
       ctx.fillStyle = canvasBg;
-      ctx.beginPath();
-      ctx.arc(sx, sy, r + 1.8, 0, Math.PI * 2);
+      shapePath(ctx, shape, sx, sy, r + 1.8);
       ctx.fill();
     }
 
-    ctx.fillStyle = rgba(dotColor, alpha);
-    ctx.beginPath();
-    ctx.arc(sx, sy, r, 0, Math.PI * 2);
-    ctx.fill();
+    // Offscreen sprite blit for high-FPS rendering
+    const sprite = getNodeSprite(shape, dotColor);
+    if (sprite) {
+      const drawSize = (SPRITE_SIZE / SPRITE_RADIUS) * r;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(sprite, sx - drawSize / 2, sy - drawSize / 2, drawSize, drawSize);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = rgba(dotColor, alpha);
+      shapePath(ctx, shape, sx, sy, r);
+      ctx.fill();
+    }
 
     if (isFocus) {
       ctx.strokeStyle = rgba(monoAccent, darkTheme ? 0.8 : 0.65);
       ctx.lineWidth = 1.35;
-      ctx.beginPath();
-      ctx.arc(sx, sy, r + 2.5, 0, Math.PI * 2);
+      shapePath(ctx, shape, sx, sy, r + 2.5);
       ctx.stroke();
     }
   }
@@ -280,8 +340,8 @@ export function drawScene(scene: Scene): DrawResult {
 
   const rightBoundary = focusId ? w - 388 : w - 16;
   const leftBoundary = 16;
-  const topBoundary = 48;
-  const bottomBoundary = h - 24;
+  const topBoundary = 52;
+  const bottomBoundary = h - 48;
 
   type Direction = 'bottom' | 'left' | 'right' | 'top';
   interface Cand {
@@ -299,7 +359,9 @@ export function drawScene(scene: Scene): DrawResult {
   for (const item of labelCandidates) {
     const { alpha, isFocus, isNeighbor, n, r, sx, sy } = item;
     const isMajor = Boolean(n.pinned || n.useCount >= 30 || item.isHighlighted);
-    const showLabel = focusId ? (isFocus || isNeighbor) : (vp.k > 0.65 || isMajor);
+    const showLabel = focusId
+      ? (isFocus || isNeighbor)
+      : (alwaysShowLabels || vp.k > 0.65 || isMajor);
     if (!showLabel) continue;
 
     const labelText = n.label;
@@ -404,8 +466,6 @@ export function drawScene(scene: Scene): DrawResult {
       break;
     }
 
-    // Only the focused node itself falls back to rendering if all 4 directions collide;
-    // colliding neighbor labels are cleanly omitted so text never overlaps.
     if (!chosen && isFocus) {
       chosen = cands[dirOrder[0]];
     }

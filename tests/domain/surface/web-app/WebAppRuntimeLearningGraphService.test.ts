@@ -4,10 +4,15 @@ import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   computeMemoryFingerprint,
+  computePageRank,
+  detectCommunities,
+  HybridVectorSimilarityProvider,
+  LocalFileGraphSnapshotStore,
   WebAppRuntimeLearningGraphService,
   type CachedSkillFile,
   type SemanticSimilarityProvider,
 } from '../../../../src/domain/surface/presentation/web-app/WebAppRuntimeLearningGraphService.js';
+import { LearningGraphSqliteStore } from '../../../../src/domain/surface/presentation/web-app/LearningGraphSqliteStore.js';
 
 describe('WebAppRuntimeLearningGraphService', () => {
   const createdDirs: string[] = [];
@@ -223,5 +228,110 @@ describe('WebAppRuntimeLearningGraphService', () => {
     const second = service.buildGraph([]);
     expect(second.stats.cacheHits).toBe(2);
     expect(second.stats.cacheMisses).toBe(0);
+  });
+
+  it('computes PageRank centrality, detects communities, and persists snapshots locally', () => {
+    const tmpRoot = makeTempDir();
+    const skillsRoot = path.join(tmpRoot, 'skills');
+    const usageFile = path.join(tmpRoot, '.usage.json');
+    const snapshotFile = path.join(tmpRoot, '.graph-snapshot.json');
+
+    writeSkill(skillsRoot, 'hub', '---\nname: Hub Skill\ncategory: arch\nrelated_skills: [leaf-a, leaf-b, leaf-c]\n---\nCore hub.');
+    writeSkill(skillsRoot, 'leaf-a', '---\nname: Leaf A\ncategory: arch\n---\nLeaf A.');
+    writeSkill(skillsRoot, 'leaf-b', '---\nname: Leaf B\ncategory: arch\n---\nLeaf B.');
+    writeSkill(skillsRoot, 'leaf-c', '---\nname: Leaf C\ncategory: arch\n---\nLeaf C.');
+    writeSkill(skillsRoot, 'island', '---\nname: Island\ncategory: other\n---\nIsolated node.');
+
+    const store = new LocalFileGraphSnapshotStore(snapshotFile);
+    const service = new WebAppRuntimeLearningGraphService({
+      skillRoots: [skillsRoot],
+      usageFilePath: usageFile,
+      snapshotStore: store,
+      skillCache: new Map<string, CachedSkillFile>(),
+    });
+
+    const graph = service.buildGraph([]);
+    const hub = graph.nodes.find((n) => n.id === 'hub');
+    const island = graph.nodes.find((n) => n.id === 'island');
+
+    expect(hub?.centrality).toBe(1);
+    expect((hub?.centrality ?? 0) > (island?.centrality ?? 1)).toBe(true);
+    expect(hub?.communityId).not.toBe(island?.communityId);
+
+    const loaded = service.loadLastSnapshot();
+    expect(loaded).not.toBeNull();
+    expect(loaded?.nodes.length).toBe(graph.nodes.length);
+
+    const pr = computePageRank(['a', 'b', 'c'], [
+      { source: 'a', target: 'b', weight: 1 },
+      { source: 'a', target: 'c', weight: 1 },
+    ]);
+    expect(pr.get('a')).toBe(1);
+
+    const comms = detectCommunities(['a', 'b', 'c', 'd'], [
+      { source: 'a', target: 'b', weight: 1 },
+      { source: 'c', target: 'd', weight: 1 },
+    ]);
+    expect(comms.get('a')).toBe(comms.get('b'));
+    expect(comms.get('c')).toBe(comms.get('d'));
+    expect(comms.get('a')).not.toBe(comms.get('c'));
+  });
+
+  it('persists snapshots and neural vectors in SQLite WAL store and supports cross-lingual cosine matching', async () => {
+    const tmpRoot = makeTempDir();
+    const skillsRoot = path.join(tmpRoot, 'skills');
+    const sqlitePath = path.join(tmpRoot, 'learning-graph.sqlite');
+
+    writeSkill(skillsRoot, 'clean-code', '---\nname: Clean Code\ncategory: architecture\n---\nStrict typing and zero any.');
+    writeSkill(skillsRoot, 'unrelated', '---\nname: Cooking\ncategory: other\n---\nPasta recipes.');
+
+    const sqliteStore = new LearningGraphSqliteStore(sqlitePath);
+    const hybrid = new HybridVectorSimilarityProvider({
+      vectorCache: sqliteStore,
+      embedder: {
+        async generate(text: string) {
+          // Simulate cross-lingual semantic alignment: Portuguese note & English Clean Code share vector direction
+          if (text.toLowerCase().includes('clean code') || text.toLowerCase().includes('código limpo')) {
+            return [0.95, 0.15, 0.05];
+          }
+          return [0.05, 0.1, 0.98];
+        },
+      },
+    });
+
+    const memText = 'Preferência: manter código limpo sem tipagem frouxa.';
+    await hybrid.warmEmbeddings([
+      { id: 'clean-code', text: 'Clean Code Strict typing and zero any.' },
+      { id: 'unrelated', text: 'Cooking Pasta recipes.' },
+      { id: 'mem-pt', text: memText },
+    ]);
+
+    const scores = hybrid.scorePairs(
+      [{ id: 'mem-pt', text: memText }],
+      [
+        { id: 'clean-code', text: 'Clean Code Strict typing and zero any.' },
+        { id: 'unrelated', text: 'Cooking Pasta recipes.' },
+      ],
+    );
+    const topMatch = scores.get('mem-pt')?.[0];
+    expect(topMatch?.targetId).toBe('clean-code');
+    expect((topMatch?.score ?? 0) > 0.9).toBe(true);
+
+    const service = new WebAppRuntimeLearningGraphService({
+      skillRoots: [skillsRoot],
+      usageFilePath: path.join(tmpRoot, '.usage.json'),
+      snapshotStore: sqliteStore,
+      similarityProvider: hybrid,
+      skillCache: new Map<string, CachedSkillFile>(),
+    });
+
+    const graph = service.buildGraph([]);
+    const restored = sqliteStore.loadSnapshot();
+    expect(restored?.nodes.length).toBe(graph.nodes.length);
+
+    const stopWatching = service.watchSkillRoots();
+    expect(typeof stopWatching).toBe('function');
+    stopWatching();
+    sqliteStore.close();
   });
 });

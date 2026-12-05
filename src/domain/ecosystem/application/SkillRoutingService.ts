@@ -120,6 +120,14 @@ export class SkillRoutingService {
       .catch((error) => {
         logger.warn(`[SkillRoutingService] error saving telemetry for skill ${skillId}:`, error);
       });
+
+    import('../../surface/presentation/web-app/WebAppRuntimeLearningGraphService.js')
+      .then(({ WebAppRuntimeLearningGraphService }) => {
+        new WebAppRuntimeLearningGraphService().recordSkillUsage(skillId);
+      })
+      .catch((error) => {
+        logger.warn(`[SkillRoutingService] error recording learning graph usage for ${skillId}:`, error);
+      });
   }
 
   private scoreSkill(entry: SkillCatalogEntry, input: RecommendSkillsInput): ScoredSkill {

@@ -10,6 +10,8 @@ export interface StarmapNode {
   readonly state: string;
   readonly createdBy: null | string;
   readonly pinned: boolean;
+  readonly centrality?: number;
+  readonly communityId?: number;
 }
 
 /** A link between two nodes (explicitly declared or semantically inferred). */

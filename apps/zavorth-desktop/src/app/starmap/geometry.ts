@@ -16,11 +16,12 @@ export function hash(input: string): number {
 }
 
 export function nodeRadius(n: StarmapNode): number {
+  const centralityBoost = typeof n.centrality === 'number' ? Math.max(0, Math.min(1, n.centrality)) * 2.2 : 0;
   if (n.kind === 'memory') {
-    return 4.2 + Math.min(3, Math.sqrt(Math.max(0, n.useCount)) * 0.35);
+    return 4.2 + Math.min(3, Math.sqrt(Math.max(0, n.useCount)) * 0.35) + centralityBoost * 0.6;
   }
   const base = n.state === 'archived' || n.state === 'stale' ? 3.2 : 4.2;
-  return base + Math.min(5.5, Math.sqrt(Math.max(0, n.useCount)) * 0.45) + (n.pinned ? 1.8 : 0);
+  return base + Math.min(5.5, Math.sqrt(Math.max(0, n.useCount)) * 0.45) + (n.pinned ? 1.8 : 0) + centralityBoost;
 }
 
 export function recencyInk(rec: number): number {

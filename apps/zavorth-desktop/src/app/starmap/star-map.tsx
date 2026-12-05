@@ -1,7 +1,18 @@
-import { type Simulation } from 'd3-force';
+import { forceLink, forceManyBody, type Simulation } from 'd3-force';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ZAVORTH_MODE_ATTRIBUTE, useTranslator } from '@zavorth/ui';
-import { IconFocus2, IconMinus, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
+import {
+  IconAdjustmentsHorizontal,
+  IconFocus2,
+  IconHistory,
+  IconMinus,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconPlus,
+  IconRotateClockwise,
+  IconSearch,
+  IconX,
+} from '@tabler/icons-react';
 import type { StarmapGraph, StarmapNode } from '@/core/starmap/StarmapContracts';
 import { computePalette } from './color';
 import { RING_OUTER, TILT, ZOOM_MAX, ZOOM_MIN } from './constants';
@@ -12,6 +23,7 @@ import { drawScene } from './render';
 import { ShareControls } from './share-controls';
 import { buildSimulation } from './simulation';
 import { createDoubleTapDetector, isSmartZoomWheel } from './trackpad-gestures';
+import { WebGlStarMapRenderer } from './webgl-renderer';
 import type { FadeBuckets, MemoryCard, Palette, Ring, SimLink, SimNode, Viewport } from './types';
 
 export function StarMap({
@@ -27,6 +39,8 @@ export function StarMap({
 }) {
   const t = useTranslator();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const webglCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const webglRendererRef = useRef<WebGlStarMapRenderer | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   const simRef = useRef<null | Simulation<SimNode, SimLink>>(null);
@@ -59,17 +73,34 @@ export function StarMap({
 
   const dragRef = useRef<{
     id: null | string;
-    mode: 'none' | 'pan';
+    mode: 'none' | 'node' | 'pan';
     moved: boolean;
+    node: null | SimNode;
     sx: number;
     sy: number;
     vp: Viewport;
-  }>({ id: null, mode: 'none', moved: false, sx: 0, sy: 0, vp: { k: 1, x: 0, y: 0 } });
+  }>({ id: null, mode: 'none', moved: false, node: null, sx: 0, sy: 0, vp: { k: 1, x: 0, y: 0 } });
 
   const [selectedId, setSelectedId] = useState<null | string>(null);
   const [menuTarget, setMenuTarget] = useState<NodeMenuTarget | null>(null);
   const [size, setSize] = useState({ h: 0, w: 0 });
   const [searchQuery, setSearchQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState<'all' | 'memory' | 'skill'>('all');
+  const [hideOrphans, setHideOrphans] = useState(false);
+  const [depthFilter, setDepthFilter] = useState<'all' | 1 | 2>('all');
+  const [showTimeline, setShowTimeline] = useState(false);
+  const [reveal, setReveal] = useState(1);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [showForces, setShowForces] = useState(false);
+  const [repulsion, setRepulsion] = useState(460);
+  const [linkDistance, setLinkDistance] = useState(150);
+  const [alwaysShowLabels, setAlwaysShowLabels] = useState(false);
+  const [webglEnabled, setWebglEnabled] = useState(() => graph.nodes.length >= 400);
+
+  const visibleIdsRef = useRef<ReadonlySet<string> | null>(null);
+  const revealRef = useRef(1);
+  const alwaysShowLabelsRef = useRef(false);
+  const webglEnabledRef = useRef(graph.nodes.length >= 400);
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -80,7 +111,12 @@ export function StarMap({
 
   const memById = useMemo(() => {
     const m = new Map<string, MemoryCard>();
-    graph.memory.forEach((card, i) => m.set(`memory:${card.source}:${i}`, card));
+    graph.memory.forEach((card, i) => {
+      m.set(`memory:${card.source}:${i}`, card);
+      if (card.fingerprint) {
+        m.set(`memory:${card.source}:${i}:${card.fingerprint}`, card);
+      }
+    });
     return m;
   }, [graph.memory]);
 
@@ -103,6 +139,116 @@ export function StarMap({
   useEffect(() => {
     adjacencyRef.current = adjacency;
   }, [adjacency]);
+
+  const visibleIds = useMemo<ReadonlySet<string> | null>(() => {
+    const useDepth = depthFilter !== 'all' && selectedId !== null;
+    if (kindFilter === 'all' && !hideOrphans && !useDepth) {
+      return null;
+    }
+
+    let hopSet: Set<string> | null = null;
+    if (useDepth && selectedId) {
+      hopSet = new Set<string>([selectedId]);
+      let frontier = [selectedId];
+      for (let hop = 0; hop < depthFilter; hop += 1) {
+        const nextFrontier: string[] = [];
+        for (const curr of frontier) {
+          const neighbors = adjacency.get(curr);
+          if (!neighbors) continue;
+          for (const nbr of neighbors) {
+            if (!hopSet.has(nbr)) {
+              hopSet.add(nbr);
+              nextFrontier.push(nbr);
+            }
+          }
+        }
+        frontier = nextFrontier;
+      }
+    }
+
+    const allowed = new Set<string>();
+    for (const n of graph.nodes) {
+      if (n.id === selectedId) {
+        allowed.add(n.id);
+        continue;
+      }
+      if (hopSet && !hopSet.has(n.id)) continue;
+      if (kindFilter !== 'all' && n.kind !== kindFilter) continue;
+      if (hideOrphans && (adjacency.get(n.id)?.size ?? 0) === 0) continue;
+      allowed.add(n.id);
+    }
+    return allowed;
+  }, [adjacency, depthFilter, graph.nodes, hideOrphans, kindFilter, selectedId]);
+
+  useEffect(() => {
+    visibleIdsRef.current = visibleIds;
+    invalidateRef.current();
+  }, [visibleIds]);
+
+  useEffect(() => {
+    revealRef.current = reveal;
+    invalidateRef.current();
+  }, [reveal]);
+
+  useEffect(() => {
+    alwaysShowLabelsRef.current = alwaysShowLabels;
+    invalidateRef.current();
+  }, [alwaysShowLabels]);
+
+  useEffect(() => {
+    webglEnabledRef.current = webglEnabled;
+    if (!webglEnabled && webglRendererRef.current) {
+      webglRendererRef.current.dispose();
+      webglRendererRef.current = null;
+    }
+    invalidateRef.current();
+  }, [webglEnabled]);
+
+  useEffect(() => {
+    if (graph.nodes.length >= 400) {
+      setWebglEnabled(true);
+    }
+  }, [graph.nodes.length]);
+
+  useEffect(() => {
+    const sim = simRef.current;
+    if (!sim) return;
+    sim.force(
+      'charge',
+      forceManyBody<SimNode>().strength(
+        (n) => -repulsion - Math.min(200, ((n as StarmapNode).useCount || 0) * 2),
+      ),
+    );
+    sim.force(
+      'link',
+      forceLink<SimNode, SimLink>(linksRef.current)
+        .id((n) => n.id)
+        .distance(linkDistance)
+        .strength(0.14),
+    );
+    sim.alpha(0.35).restart();
+    invalidateRef.current();
+  }, [linkDistance, repulsion]);
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    let raf = 0;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      setReveal((prev) => {
+        const next = Math.min(1, prev + dt * 0.18);
+        if (next >= 1) {
+          setIsPlaying(false);
+        }
+        return next;
+      });
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [isPlaying]);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -193,8 +339,33 @@ export function StarMap({
       if (!palette) return;
 
       if (dirtyRef.current) {
+        let usingWebgl = false;
+        if (webglEnabledRef.current && webglCanvasRef.current) {
+          if (!webglRendererRef.current) {
+            webglRendererRef.current = WebGlStarMapRenderer.create(webglCanvasRef.current);
+          }
+          if (webglRendererRef.current) {
+            webglRendererRef.current.draw({
+              adjacency: adjacencyRef.current,
+              byId: byIdRef.current,
+              dpr: dprRef.current,
+              focusId: selectedIdRef.current ?? hoverRef.current,
+              hoverLink: hoveredLinkRef.current,
+              links: linksRef.current,
+              nodes: nodesRef.current,
+              palette,
+              reveal: revealRef.current,
+              size: sizeRef.current,
+              visibleIds: visibleIdsRef.current,
+              vp: viewportRef.current,
+            });
+            usingWebgl = true;
+          }
+        }
+
         const { animating } = drawScene({
           adjacency: adjacencyRef.current,
+          alwaysShowLabels: alwaysShowLabelsRef.current,
           byId: byIdRef.current,
           ctx,
           dpr: dprRef.current,
@@ -207,11 +378,13 @@ export function StarMap({
           memById: memByIdRef.current,
           nodes: nodesRef.current,
           palette,
-          reveal: 1,
+          reveal: revealRef.current,
           rings: ringsRef.current,
           selectedRing: null,
           size: sizeRef.current,
+          skipGeometry: usingWebgl,
           snapMotion: false,
+          visibleIds: visibleIdsRef.current,
           vp: viewportRef.current,
         });
         dirtyRef.current = animating;
@@ -256,6 +429,13 @@ export function StarMap({
       canvas.style.width = `${size.w}px`;
       canvas.style.height = `${size.h}px`;
     }
+    const glCanvas = webglCanvasRef.current;
+    if (glCanvas && size.w > 0 && size.h > 0) {
+      glCanvas.width = Math.round(size.w * dprRef.current);
+      glCanvas.height = Math.round(size.h * dprRef.current);
+      glCanvas.style.width = `${size.w}px`;
+      glCanvas.style.height = `${size.h}px`;
+    }
     invalidate();
   }, [invalidate, size]);
 
@@ -266,6 +446,8 @@ export function StarMap({
     let bestD = Infinity;
 
     for (const n of nodesRef.current) {
+      if (visibleIdsRef.current && !visibleIdsRef.current.has(n.id)) continue;
+      if (revealRef.current < 0.999 && n.rec > revealRef.current) continue;
       const r = nodeRadius(n) * nodeK + 6;
       const sx = n.x * vp.k + vp.x;
       const sy = n.y * vp.k * TILT + vp.y;
@@ -360,11 +542,12 @@ export function StarMap({
   const onMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (e.button !== 0) return;
     const { x, y } = localXY(e);
-    const nodeId = pickNode(x, y)?.id ?? null;
+    const hitNode = pickNode(x, y);
     dragRef.current = {
-      id: nodeId,
-      mode: 'pan',
+      id: hitNode?.id ?? null,
+      mode: hitNode ? 'node' : 'pan',
       moved: false,
+      node: hitNode,
       sx: e.clientX,
       sy: e.clientY,
       vp: viewportRef.current,
@@ -390,6 +573,15 @@ export function StarMap({
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
       drag.moved = true;
     }
+    if (drag.mode === 'node' && drag.node && drag.moved) {
+      const { x, y } = localXY(e);
+      const vp = viewportRef.current;
+      drag.node.fx = (x - vp.x) / vp.k;
+      drag.node.fy = (y - vp.y) / (vp.k * TILT);
+      simRef.current?.alphaTarget(0.24).restart();
+      invalidate();
+      return;
+    }
     if (drag.mode === 'pan') {
       viewportRef.current = { ...drag.vp, x: drag.vp.x + dx, y: drag.vp.y + dy };
       invalidate();
@@ -398,10 +590,14 @@ export function StarMap({
 
   const endDrag = () => {
     const drag = dragRef.current;
-    if (drag.mode === 'pan' && !drag.moved) {
+    if (drag.mode === 'node' && drag.node && drag.moved) {
+      drag.node.fx = null;
+      drag.node.fy = null;
+      simRef.current?.alphaTarget(0);
+    } else if ((drag.mode === 'pan' || drag.mode === 'node') && !drag.moved) {
       if (doubleTapRef.current()) {
         resetView();
-        dragRef.current = { id: null, mode: 'none', moved: false, sx: 0, sy: 0, vp: viewportRef.current };
+        dragRef.current = { id: null, mode: 'none', moved: false, node: null, sx: 0, sy: 0, vp: viewportRef.current };
         return;
       }
 
@@ -417,7 +613,7 @@ export function StarMap({
       }
       invalidate();
     }
-    dragRef.current = { id: null, mode: 'none', moved: false, sx: 0, sy: 0, vp: viewportRef.current };
+    dragRef.current = { id: null, mode: 'none', moved: false, node: null, sx: 0, sy: 0, vp: viewportRef.current };
   };
 
   const onMouseLeave = () => {
@@ -526,7 +722,12 @@ export function StarMap({
   return (
     <div data-testid="starmap-canvas-wrap" className="relative min-h-0 flex-1 overflow-hidden" ref={wrapRef}>
       <canvas
-        className="block touch-none select-none text-zv-primary cursor-grab active:cursor-grabbing"
+        className={`pointer-events-none absolute inset-0 block ${webglEnabled ? '' : 'hidden'}`}
+        data-testid="starmap-webgl-canvas"
+        ref={webglCanvasRef}
+      />
+      <canvas
+        className="relative z-10 block touch-none select-none text-zv-primary cursor-grab active:cursor-grabbing"
         onContextMenu={onContextMenu}
         onDoubleClick={resetView}
         onMouseDown={onMouseDown}
@@ -546,12 +747,12 @@ export function StarMap({
         target={menuTarget}
       />
 
-      {/* Obsidian-Style Clean Top-Left Search */}
-      <div className="pointer-events-auto absolute top-3 left-3 z-20 flex items-center gap-2">
+      {/* Clean Top-Left Search & Quick Filters */}
+      <div className="pointer-events-auto absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2 max-w-[calc(100%-24px)]">
         <div className="flex items-center gap-2 rounded-xl border border-zv-line bg-zv-canvas/85 px-3 py-1.5 text-xs text-zv-primary shadow-sm backdrop-blur-md focus-within:border-zv-primary/40 transition-colors">
           <IconSearch size={13} className="text-zv-muted" />
           <input
-            className="w-36 bg-transparent text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none sm:w-48"
+            className="w-32 bg-transparent text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none sm:w-44"
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t('common.search')}
             type="text"
@@ -568,55 +769,294 @@ export function StarMap({
             </button>
           )}
         </div>
-      </div>
 
-      {/* Viewport Zoom & Fit Controls + ShareControls */}
-      <div className="pointer-events-auto absolute bottom-3 right-3 z-20 flex items-center gap-2">
-        <div className="flex items-center rounded-xl border border-zv-line bg-zv-canvas/85 p-0.5 shadow-sm backdrop-blur-md">
-          <button
-            aria-label={t('starmap.zoomIn')}
-            className="cursor-pointer rounded-lg p-1.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
-            onClick={onZoomIn}
-            title={t('starmap.zoomIn')}
-            type="button"
-          >
-            <IconPlus size={14} />
-          </button>
-          <button
-            aria-label={t('starmap.zoomOut')}
-            className="cursor-pointer rounded-lg p-1.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
-            onClick={onZoomOut}
-            title={t('starmap.zoomOut')}
-            type="button"
-          >
-            <IconMinus size={14} />
-          </button>
-          <div className="my-1 h-3.5 w-px bg-zv-line" />
-          <button
-            aria-label={t('starmap.resetView')}
-            className="cursor-pointer rounded-lg p-1.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
-            onClick={resetView}
-            title={t('starmap.resetView')}
-            type="button"
-          >
-            <IconFocus2 size={14} />
-          </button>
+        {/* Kind Filter Pills */}
+        <div className="inline-flex items-center gap-0.5 rounded-xl border border-zv-line bg-zv-canvas/85 p-0.5 text-[11px] shadow-sm backdrop-blur-md">
+          {(
+            [
+              { id: 'all', label: t('starmap.filterAll') },
+              { id: 'skill', label: t('starmap.filterSkills') },
+              { id: 'memory', label: t('starmap.filterMemories') },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`starmap-kind-${item.id}`}
+              onClick={() => setKindFilter(item.id)}
+              className={`px-2 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
+                kindFilter === item.id
+                  ? 'bg-zv-hover text-zv-primary'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
-        {onImport && onResetMap && (
-          <ShareControls
-            graph={graph}
-            imported={imported}
-            onImport={onImport}
-            onResetMap={onResetMap}
-          />
+
+        {/* Hide Orphans Toggle */}
+        <button
+          type="button"
+          data-testid="starmap-hide-orphans"
+          onClick={() => setHideOrphans((prev) => !prev)}
+          className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-medium shadow-sm backdrop-blur-md transition-colors cursor-pointer ${
+            hideOrphans
+              ? 'border-zv-primary/40 bg-zv-hover text-zv-primary'
+              : 'border-zv-line bg-zv-canvas/85 text-zv-muted hover:text-zv-primary'
+          }`}
+        >
+          {t('starmap.hideOrphans')}
+        </button>
+
+        {/* Local Depth Filter (1-hop / 2-hop / Global) when a node is focused */}
+        {selectedId && (
+          <div className="inline-flex items-center gap-0.5 rounded-xl border border-zv-line bg-zv-canvas/85 p-0.5 text-[11px] shadow-sm backdrop-blur-md">
+            {(
+              [
+                { id: 'all', label: t('starmap.depthGlobal') },
+                { id: 1, label: t('starmap.depth1Hop') },
+                { id: 2, label: t('starmap.depth2Hop') },
+              ] as const
+            ).map((item) => (
+              <button
+                key={String(item.id)}
+                type="button"
+                data-testid={`starmap-depth-${item.id}`}
+                onClick={() => setDepthFilter(item.id)}
+                className={`px-2 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
+                  depthFilter === item.id
+                    ? 'bg-zv-hover text-zv-primary'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
-      {/* Obsidian-Style Clean Note/Link Stats */}
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-canvas/90 px-3 py-1 text-xs font-medium text-zv-secondary tabular-nums shadow-sm backdrop-blur-md select-none">
-        <span>{graph.nodes.length} {t('starmap.nodesStat')}</span>
-        <span className="text-zv-muted">·</span>
-        <span>{graph.edges.length} {t('starmap.linksStat')}</span>
+      {/* Viewport Zoom, Forces Popover & Fit Controls + ShareControls */}
+      <div className="pointer-events-auto absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2">
+        {showForces && (
+          <div
+            data-testid="starmap-forces-popover"
+            className="w-60 rounded-2xl border border-zv-line bg-zv-canvas/95 p-3.5 shadow-lg backdrop-blur-xl space-y-3 text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-zv-primary">{t('starmap.forces.title')}</span>
+              <button
+                type="button"
+                onClick={() => setShowForces(false)}
+                aria-label={t('action.close')}
+                className="cursor-pointer rounded-md p-0.5 text-zv-muted hover:text-zv-primary"
+              >
+                <IconX size={13} />
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px] text-zv-secondary">
+                <span>{t('starmap.forces.repulsion')}</span>
+                <span className="tabular-nums text-zv-muted">{repulsion}</span>
+              </div>
+              <input
+                type="range"
+                data-testid="starmap-repulsion-slider"
+                min={150}
+                max={850}
+                step={10}
+                value={repulsion}
+                onChange={(e) => setRepulsion(Number(e.target.value))}
+                className="h-1 w-full accent-zv-primary cursor-pointer"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px] text-zv-secondary">
+                <span>{t('starmap.forces.linkDistance')}</span>
+                <span className="tabular-nums text-zv-muted">{linkDistance}px</span>
+              </div>
+              <input
+                type="range"
+                data-testid="starmap-link-distance-slider"
+                min={70}
+                max={260}
+                step={5}
+                value={linkDistance}
+                onChange={(e) => setLinkDistance(Number(e.target.value))}
+                className="h-1 w-full accent-zv-primary cursor-pointer"
+              />
+            </div>
+
+            <label className="flex items-center justify-between gap-2 pt-1 border-t border-zv-line/60 text-[11px] text-zv-secondary cursor-pointer select-none">
+              <span>{t('starmap.forces.alwaysLabels')}</span>
+              <input
+                type="checkbox"
+                data-testid="starmap-always-labels-toggle"
+                checked={alwaysShowLabels}
+                onChange={(e) => setAlwaysShowLabels(e.target.checked)}
+                className="accent-zv-primary cursor-pointer"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-2 text-[11px] text-zv-secondary cursor-pointer select-none">
+              <span>{t('starmap.forces.webglMode')}</span>
+              <input
+                type="checkbox"
+                data-testid="starmap-webgl-toggle"
+                checked={webglEnabled}
+                onChange={(e) => setWebglEnabled(e.target.checked)}
+                className="accent-zv-primary cursor-pointer"
+              />
+            </label>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-xl border border-zv-line bg-zv-canvas/85 p-0.5 shadow-sm backdrop-blur-md">
+            <button
+              aria-label={t('starmap.forces.title')}
+              data-testid="starmap-forces-toggle"
+              className={`cursor-pointer rounded-lg p-1.5 transition-colors ${
+                showForces
+                  ? 'bg-zv-hover text-zv-primary'
+                  : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+              }`}
+              onClick={() => setShowForces((prev) => !prev)}
+              title={t('starmap.forces.title')}
+              type="button"
+            >
+              <IconAdjustmentsHorizontal size={14} />
+            </button>
+            <div className="my-1 h-3.5 w-px bg-zv-line" />
+            <button
+              aria-label={t('starmap.zoomIn')}
+              className="cursor-pointer rounded-lg p-1.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
+              onClick={onZoomIn}
+              title={t('starmap.zoomIn')}
+              type="button"
+            >
+              <IconPlus size={14} />
+            </button>
+            <button
+              aria-label={t('starmap.zoomOut')}
+              className="cursor-pointer rounded-lg p-1.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
+              onClick={onZoomOut}
+              title={t('starmap.zoomOut')}
+              type="button"
+            >
+              <IconMinus size={14} />
+            </button>
+            <div className="my-1 h-3.5 w-px bg-zv-line" />
+            <button
+              aria-label={t('starmap.resetView')}
+              className="cursor-pointer rounded-lg p-1.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
+              onClick={resetView}
+              title={t('starmap.resetView')}
+              type="button"
+            >
+              <IconFocus2 size={14} />
+            </button>
+          </div>
+          {onImport && onResetMap && (
+            <ShareControls
+              graph={graph}
+              imported={imported}
+              onImport={onImport}
+              onResetMap={onResetMap}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* Clean Note/Link Stats + Timeline Toggle */}
+      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex items-center gap-2">
+        <div className="flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-canvas/90 px-3 py-1 text-xs font-medium text-zv-secondary tabular-nums shadow-sm backdrop-blur-md select-none">
+          <span>
+            {visibleIds ? visibleIds.size : graph.nodes.length} {t('starmap.nodesStat')}
+          </span>
+          <span className="text-zv-muted">·</span>
+          <span>{graph.edges.length} {t('starmap.linksStat')}</span>
+        </div>
+
+        <button
+          type="button"
+          data-testid="starmap-timeline-toggle"
+          onClick={() => {
+            setShowTimeline((prev) => {
+              const next = !prev;
+              if (!next) {
+                setIsPlaying(false);
+                setReveal(1);
+              }
+              return next;
+            });
+          }}
+          title={t('starmap.timelinePlay')}
+          aria-label={t('starmap.timelinePlay')}
+          className={`flex items-center justify-center rounded-full border p-1.5 shadow-sm backdrop-blur-md transition-colors cursor-pointer ${
+            showTimeline
+              ? 'border-zv-primary/40 bg-zv-hover text-zv-primary'
+              : 'border-zv-line bg-zv-canvas/90 text-zv-muted hover:text-zv-primary'
+          }`}
+        >
+          <IconHistory size={13} />
+        </button>
+
+        {showTimeline && (
+          <div
+            data-testid="starmap-timeline-bar"
+            className="flex items-center gap-2 rounded-full border border-zv-line bg-zv-canvas/92 px-2.5 py-1 shadow-sm backdrop-blur-md"
+          >
+            <button
+              type="button"
+              data-testid="starmap-timeline-play"
+              onClick={() => {
+                if (isPlaying) {
+                  setIsPlaying(false);
+                } else {
+                  if (reveal >= 0.99) setReveal(0);
+                  setIsPlaying(true);
+                }
+              }}
+              title={isPlaying ? t('starmap.timelinePause') : t('starmap.timelinePlay')}
+              aria-label={isPlaying ? t('starmap.timelinePause') : t('starmap.timelinePlay')}
+              className="cursor-pointer rounded-full p-1 text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors"
+            >
+              {isPlaying ? <IconPlayerPause size={12} /> : <IconPlayerPlay size={12} />}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={reveal}
+              onChange={(e) => {
+                setIsPlaying(false);
+                setReveal(Number(e.target.value));
+              }}
+              aria-label={t('starmap.timelinePlay')}
+              className="h-1 w-28 accent-zv-primary cursor-pointer"
+            />
+            <span className="text-[10.5px] font-medium tabular-nums text-zv-muted w-8 text-right">
+              {Math.round(reveal * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlaying(false);
+                setReveal(1);
+              }}
+              title={t('starmap.timelineReset')}
+              aria-label={t('starmap.timelineReset')}
+              className="cursor-pointer rounded-full p-1 text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
+            >
+              <IconRotateClockwise size={11} />
+            </button>
+          </div>
+        )}
       </div>
 
       <NodeInspector

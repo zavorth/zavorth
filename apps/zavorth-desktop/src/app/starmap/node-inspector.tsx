@@ -150,6 +150,14 @@ export function NodeInspector({
           </span>
           <span>·</span>
           <span className="capitalize text-zv-secondary">{node.state}</span>
+          {typeof node.centrality === 'number' && node.centrality > 0 && (
+            <>
+              <span>·</span>
+              <span className="tabular-nums text-zv-secondary" data-testid="starmap-inspector-centrality">
+                {t('starmap.inspector.centrality')} {Math.round(node.centrality * 100)}%
+              </span>
+            </>
+          )}
         </div>
       </div>
 

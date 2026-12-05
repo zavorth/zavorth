@@ -35,6 +35,8 @@ export interface SimNode extends StarmapNode, SimulationNodeDatum {
 export interface SimLink extends SimulationLinkDatum<SimNode> {
   source: SimNode | string;
   target: SimNode | string;
+  kind?: 'explicit' | 'semantic';
+  weight?: number;
 }
 
 export interface GraphParams {

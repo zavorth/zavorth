@@ -14,6 +14,8 @@ export interface LearningGraphNode {
   readonly state: string;
   readonly createdBy: string | null;
   readonly pinned: boolean;
+  readonly centrality?: number;
+  readonly communityId?: number;
 }
 
 export interface LearningGraphEdge {
@@ -92,10 +94,166 @@ export interface CachedSkillFile {
   readonly entry: ParsedSkillEntry;
 }
 
+function cosineSimilarity(a: readonly number[], b: readonly number[]): number {
+  const len = Math.min(a.length, b.length);
+  if (len === 0) return 0;
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < len; i += 1) {
+    const va = a[i] ?? 0;
+    const vb = b[i] ?? 0;
+    dot += va * vb;
+    normA += va * va;
+    normB += vb * vb;
+  }
+  const denom = Math.sqrt(normA) * Math.sqrt(normB);
+  return denom > 0 ? dot / denom : 0;
+}
+
+export interface VectorCacheBackend {
+  getCachedVector(docId: string, contentHash: string): number[] | null;
+  saveCachedVector(docId: string, contentHash: string, vector: readonly number[]): void;
+}
+
+export interface EmbeddingGenerator {
+  generate(text: string): Promise<number[]>;
+}
+
+/**
+ * Hybrid semantic similarity provider:
+ * uses cached neural vectors (from LocalEmbeddingService + SQLite) when available
+ * and seamlessly falls back to local TF-IDF cosine similarity for uncached documents.
+ */
+export class HybridVectorSimilarityProvider implements SemanticSimilarityProvider {
+  private readonly fallback = new LocalTfIdfSimilarityProvider();
+  private readonly vectorCache?: VectorCacheBackend;
+  private readonly embedder?: EmbeddingGenerator;
+
+  public constructor(options: { vectorCache?: VectorCacheBackend; embedder?: EmbeddingGenerator } = {}) {
+    this.vectorCache = options.vectorCache;
+    this.embedder = options.embedder;
+  }
+
+  public async warmEmbeddings(docs: readonly SemanticDocument[]): Promise<number> {
+    if (!this.embedder || !this.vectorCache) return 0;
+    let computed = 0;
+    for (const doc of docs) {
+      const hash = computeMemoryFingerprint(doc.text);
+      if (this.vectorCache.getCachedVector(doc.id, hash)) continue;
+      try {
+        const vec = await this.embedder.generate(doc.text);
+        if (Array.isArray(vec) && vec.length > 0) {
+          this.vectorCache.saveCachedVector(doc.id, hash, vec);
+          computed += 1;
+        }
+      } catch {
+        // Graceful degradation: leave doc on TF-IDF fallback
+      }
+    }
+    return computed;
+  }
+
+  public scorePairs(
+    sources: readonly SemanticDocument[],
+    targets: readonly SemanticDocument[],
+  ): ReadonlyMap<string, readonly SemanticNeighbor[]> {
+    if (!this.vectorCache) {
+      return this.fallback.scorePairs(sources, targets);
+    }
+
+    const srcVecs = new Map<string, number[]>();
+    const tgtVecs = new Map<string, number[]>();
+
+    for (const s of sources) {
+      const vec = this.vectorCache.getCachedVector(s.id, computeMemoryFingerprint(s.text));
+      if (vec) srcVecs.set(s.id, vec);
+    }
+    for (const t of targets) {
+      const vec = this.vectorCache.getCachedVector(t.id, computeMemoryFingerprint(t.text));
+      if (vec) tgtVecs.set(t.id, vec);
+    }
+
+    const fallbackScores = this.fallback.scorePairs(sources, targets);
+    const result = new Map<string, readonly SemanticNeighbor[]>();
+
+    for (const s of sources) {
+      const sv = srcVecs.get(s.id);
+      if (!sv) {
+        result.set(s.id, fallbackScores.get(s.id) ?? []);
+        continue;
+      }
+
+      const fallbackMap = new Map((fallbackScores.get(s.id) ?? []).map((n) => [n.targetId, n.score]));
+      const scored: SemanticNeighbor[] = [];
+      for (const t of targets) {
+        if (t.id === s.id) continue;
+        const tv = tgtVecs.get(t.id);
+        const sim = tv ? cosineSimilarity(sv, tv) : (fallbackMap.get(t.id) ?? 0);
+        if (sim > 0) {
+          scored.push({ targetId: t.id, score: sim });
+        }
+      }
+      scored.sort((a, b) => b.score - a.score || a.targetId.localeCompare(b.targetId));
+      result.set(s.id, scored);
+    }
+
+    return result;
+  }
+}
+
+export interface GraphSnapshotStore {
+  saveSnapshot(payload: LearningGraphPayload): void;
+  loadSnapshot(): LearningGraphPayload | null;
+}
+
+/**
+ * Local-first JSON-backed snapshot store with atomic writes.
+ * Pluggable so SQLite or other embedded stores can be swapped without touching graph logic.
+ */
+export class LocalFileGraphSnapshotStore implements GraphSnapshotStore {
+  private readonly filePath: string;
+
+  public constructor(filePath: string) {
+    this.filePath = filePath;
+  }
+
+  public saveSnapshot(payload: LearningGraphPayload): void {
+    try {
+      fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+      const tmpPath = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(payload), 'utf8');
+      fs.renameSync(tmpPath, this.filePath);
+    } catch {
+      // Non-fatal persistence failure: graph computation still succeeds in memory.
+    }
+  }
+
+  public loadSnapshot(): LearningGraphPayload | null {
+    if (!fs.existsSync(this.filePath)) return null;
+    try {
+      const raw = fs.readFileSync(this.filePath, 'utf8');
+      const parsed: unknown = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        Array.isArray((parsed as LearningGraphPayload).nodes) &&
+        Array.isArray((parsed as LearningGraphPayload).edges)
+      ) {
+        return parsed as LearningGraphPayload;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+}
+
 export interface LearningGraphServiceOptions {
   readonly skillRoots?: readonly string[];
   readonly usageFilePath?: string;
   readonly similarityProvider?: SemanticSimilarityProvider;
+  readonly snapshotStore?: GraphSnapshotStore;
   readonly skillCache?: Map<string, CachedSkillFile>;
   readonly nowMs?: () => number;
 }
@@ -118,6 +276,131 @@ function getDefaultSkillRoots(): readonly string[] {
 
 function getDefaultUsageFilePath(): string {
   return path.join(os.homedir(), '.zavorth', 'skills', '.usage.json');
+}
+
+function getDefaultSnapshotFilePath(): string {
+  return path.join(os.homedir(), '.zavorth', 'skills', '.graph-snapshot.json');
+}
+
+/** Iterative weighted PageRank returning normalized [0..1] centrality scores per node ID. */
+export function computePageRank(
+  nodeIds: readonly string[],
+  edges: readonly LearningGraphEdge[],
+  iterations = 18,
+  damping = 0.85,
+): Map<string, number> {
+  const n = nodeIds.length;
+  const scores = new Map<string, number>();
+  if (n === 0) return scores;
+
+  const adj = new Map<string, Array<{ target: string; weight: number }>>();
+  for (const id of nodeIds) {
+    scores.set(id, 1 / n);
+    adj.set(id, []);
+  }
+
+  for (const edge of edges) {
+    const w = typeof edge.weight === 'number' && edge.weight > 0 ? edge.weight : 1;
+    adj.get(edge.source)?.push({ target: edge.target, weight: w });
+    adj.get(edge.target)?.push({ target: edge.source, weight: w });
+  }
+
+  for (let iter = 0; iter < iterations; iter += 1) {
+    const next = new Map<string, number>();
+    const base = (1 - damping) / n;
+    for (const id of nodeIds) {
+      next.set(id, base);
+    }
+
+    for (const id of nodeIds) {
+      const rank = scores.get(id) ?? 0;
+      const neighbors = adj.get(id) ?? [];
+      if (neighbors.length === 0) continue;
+      let totalWeight = 0;
+      for (const nbr of neighbors) totalWeight += nbr.weight;
+      if (totalWeight <= 0) continue;
+      for (const nbr of neighbors) {
+        next.set(nbr.target, (next.get(nbr.target) ?? base) + damping * rank * (nbr.weight / totalWeight));
+      }
+    }
+
+    for (const [id, val] of next.entries()) {
+      scores.set(id, val);
+    }
+  }
+
+  let maxVal = 0;
+  for (const val of scores.values()) {
+    if (val > maxVal) maxVal = val;
+  }
+
+  const normalized = new Map<string, number>();
+  for (const [id, val] of scores.entries()) {
+    const norm = maxVal > 0 ? Math.round((val / maxVal) * 100) / 100 : 0;
+    normalized.set(id, norm);
+  }
+  return normalized;
+}
+
+/** Deterministic label-propagation community detection returning integer community IDs. */
+export function detectCommunities(
+  nodeIds: readonly string[],
+  edges: readonly LearningGraphEdge[],
+  iterations = 10,
+): Map<string, number> {
+  const labelById = new Map<string, number>();
+  const adj = new Map<string, Array<{ target: string; weight: number }>>();
+  nodeIds.forEach((id, idx) => {
+    labelById.set(id, idx);
+    adj.set(id, []);
+  });
+
+  for (const edge of edges) {
+    const w = typeof edge.weight === 'number' && edge.weight > 0 ? edge.weight : 1;
+    adj.get(edge.source)?.push({ target: edge.target, weight: w });
+    adj.get(edge.target)?.push({ target: edge.source, weight: w });
+  }
+
+  for (let iter = 0; iter < iterations; iter += 1) {
+    let changed = false;
+    for (const id of nodeIds) {
+      const neighbors = adj.get(id) ?? [];
+      if (neighbors.length === 0) continue;
+      const weightByLabel = new Map<number, number>();
+      for (const nbr of neighbors) {
+        const lbl = labelById.get(nbr.target);
+        if (lbl === undefined) continue;
+        weightByLabel.set(lbl, (weightByLabel.get(lbl) ?? 0) + nbr.weight);
+      }
+      let bestLabel = labelById.get(id) ?? 0;
+      let bestWeight = -1;
+      for (const [lbl, w] of weightByLabel.entries()) {
+        if (w > bestWeight || (w === bestWeight && lbl < bestLabel)) {
+          bestWeight = w;
+          bestLabel = lbl;
+        }
+      }
+      if (bestLabel !== labelById.get(id)) {
+        labelById.set(id, bestLabel);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+
+  // Remap community IDs to compact 0..K-1 indices
+  const compact = new Map<number, number>();
+  const result = new Map<string, number>();
+  let nextIdx = 0;
+  for (const id of nodeIds) {
+    const raw = labelById.get(id) ?? 0;
+    if (!compact.has(raw)) {
+      compact.set(raw, nextIdx);
+      nextIdx += 1;
+    }
+    result.set(id, compact.get(raw) ?? 0);
+  }
+  return result;
 }
 
 /** Generates a stable 12-char SHA-256 content fingerprint for a memory chunk. */
@@ -268,6 +551,7 @@ export class WebAppRuntimeLearningGraphService {
   private readonly skillRoots: readonly string[];
   private readonly usageFilePath: string;
   private readonly similarityProvider: SemanticSimilarityProvider;
+  private readonly snapshotStore: GraphSnapshotStore;
   private readonly skillCache: Map<string, CachedSkillFile>;
   private readonly nowMs: () => number;
 
@@ -275,8 +559,67 @@ export class WebAppRuntimeLearningGraphService {
     this.skillRoots = options.skillRoots ?? getDefaultSkillRoots();
     this.usageFilePath = options.usageFilePath ?? getDefaultUsageFilePath();
     this.similarityProvider = options.similarityProvider ?? new LocalTfIdfSimilarityProvider();
+    this.snapshotStore =
+      options.snapshotStore ?? new LocalFileGraphSnapshotStore(getDefaultSnapshotFilePath());
     this.skillCache = options.skillCache ?? sharedSkillFileCache;
     this.nowMs = options.nowMs ?? (() => Date.now());
+  }
+
+  public loadLastSnapshot(): LearningGraphPayload | null {
+    return this.snapshotStore.loadSnapshot();
+  }
+
+  /**
+   * Watches skill root directories for SKILL.md modifications and invalidates
+   * the incremental cache immediately on change.
+   */
+  public watchSkillRoots(onChange?: () => void): () => void {
+    const watchers: fs.FSWatcher[] = [];
+    let debounceTimer: NodeJS.Timeout | null = null;
+
+    const trigger = (root: string, filename?: string | Buffer | null) => {
+      if (filename) {
+        const fileStr = typeof filename === 'string' ? filename : filename.toString('utf8');
+        if (fileStr.includes('.usage.json') || fileStr.includes('.graph-snapshot')) {
+          return;
+        }
+        const resolved = path.join(root, fileStr);
+        this.skillCache.delete(resolved);
+      }
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        // Clear root entries on directory-level changes so next scan picks up additions/removals
+        for (const cachedPath of this.skillCache.keys()) {
+          if (cachedPath.startsWith(root)) {
+            this.skillCache.delete(cachedPath);
+          }
+        }
+        onChange?.();
+      }, 150);
+    };
+
+    for (const root of this.skillRoots) {
+      if (!fs.existsSync(root)) continue;
+      try {
+        const watcher = fs.watch(root, { recursive: true }, (_eventType, filename) => {
+          trigger(root, filename);
+        });
+        watchers.push(watcher);
+      } catch {
+        // Ignore watch errors on unsupported filesystems
+      }
+    }
+
+    return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      for (const w of watchers) {
+        try {
+          w.close();
+        } catch {
+          // Ignore close errors
+        }
+      }
+    };
   }
 
   public loadUsageStore(): Record<string, SkillUsageRecord> {
@@ -594,6 +937,15 @@ export class WebAppRuntimeLearningGraphService {
       edges.push(edge);
     }
 
+    const nodeIds = nodes.map((n) => n.id);
+    const centralityMap = computePageRank(nodeIds, edges);
+    const communityMap = detectCommunities(nodeIds, edges);
+    const enrichedNodes: LearningGraphNode[] = nodes.map((n) => ({
+      ...n,
+      centrality: centralityMap.get(n.id) ?? 0,
+      communityId: communityMap.get(n.id) ?? 0,
+    }));
+
     const linkedIds = new Set<string>();
     let explicitEdges = 0;
     let semanticEdges = 0;
@@ -604,12 +956,18 @@ export class WebAppRuntimeLearningGraphService {
       else semanticEdges += 1;
     }
 
+    const communityCount = new Set(communityMap.values()).size;
+    const topCentralNodes = [...enrichedNodes]
+      .sort((a, b) => (b.centrality ?? 0) - (a.centrality ?? 0))
+      .slice(0, 5)
+      .map((n) => ({ id: n.id, label: n.label, centrality: n.centrality ?? 0 }));
+
     const clusters: LearningGraphCluster[] = Array.from(clusterCounts.entries())
       .map(([category, count]) => ({ category, count }))
       .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
 
-    return {
-      nodes,
+    const payload: LearningGraphPayload = {
+      nodes: enrichedNodes,
       edges,
       clusters,
       memory,
@@ -618,11 +976,16 @@ export class WebAppRuntimeLearningGraphService {
         memoryCount: memory.length,
         explicitEdges,
         semanticEdges,
-        isolatedNodes: nodes.filter((n) => !linkedIds.has(n.id)).length,
+        isolatedNodes: enrichedNodes.filter((n) => !linkedIds.has(n.id)).length,
+        communitiesCount: communityCount,
+        topCentralNodes,
         cacheHits,
         cacheMisses,
       },
     };
+
+    this.snapshotStore.saveSnapshot(payload);
+    return payload;
   }
 
   public getNodeDetail(

@@ -152,6 +152,7 @@ export async function connectRemoteSpaceClient(
   const wsUrl = toWsUrl(record.endpoint);
   const httpBaseUrl = toHttpBaseUrl(record.endpoint);
   const transport = new WsTransport({
+    clientId: `remote-space-${record.nodeId || record.space.id}`,
     url: wsUrl,
     httpBaseUrl,
     ...(record.sharedSecret ? { token: record.sharedSecret } : {}),

@@ -55,15 +55,27 @@ export function buildSimulation(graph: StarmapGraph, onTick: () => void): BuiltS
     { label: null, r: 360, ratio: 1.0 },
   ];
 
-  const nodes: SimNode[] = graph.nodes.map((n) => {
+  const timestamps = graph.nodes
+    .map((n) => (typeof n.timestamp === 'number' && Number.isFinite(n.timestamp) ? (n.timestamp > 1e11 ? n.timestamp / 1000 : n.timestamp) : null));
+  const validTs = timestamps.filter((t): t is number => t !== null);
+  const minTs = validTs.length > 0 ? Math.min(...validTs) : 0;
+  const maxTs = validTs.length > 0 ? Math.max(...validTs) : 0;
+  const spanTs = Math.max(1, maxTs - minTs);
+  const totalCount = Math.max(1, graph.nodes.length - 1);
+
+  const nodes: SimNode[] = graph.nodes.map((n, index) => {
     const anchor = getClusterAnchor(n.category, n.kind);
     const jitterX = ((hash(`${n.id}:x`) % 100) - 50) * 0.9;
     const jitterY = ((hash(`${n.id}:y`) % 100) - 50) * 0.9;
+    const ts = timestamps[index];
+    const rec = ts !== null && validTs.length > 1
+      ? Math.max(0, Math.min(1, (ts - minTs) / spanTs))
+      : index / totalCount;
 
     return {
       ...n,
       outerRingIndex: 0,
-      rec: 1,
+      rec,
       tr: Math.hypot(anchor.x, anchor.y) || 120,
       vx: 0,
       vy: 0,
@@ -76,7 +88,12 @@ export function buildSimulation(graph: StarmapGraph, onTick: () => void): BuiltS
 
   const links: SimLink[] = graph.edges
     .filter((e) => byId.has(e.source) && byId.has(e.target))
-    .map((e) => ({ source: e.source, target: e.target }));
+    .map((e) => ({
+      source: e.source,
+      target: e.target,
+      ...(e.kind ? { kind: e.kind } : {}),
+      ...(typeof e.weight === 'number' ? { weight: e.weight } : {}),
+    }));
 
   const sim = forceSimulation(nodes)
     .alphaDecay(0.02)
