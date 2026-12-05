@@ -23,6 +23,7 @@ jest.mock('../../../src/application/services/FirstRunPersonalizationService.js',
 }));
 
 import { AssistantAvatarValidationError } from '../../../src/domain/avatar/AssistantAvatarValue.js';
+import { FirstRunPersonalizationService } from '../../../src/application/services/FirstRunPersonalizationService.js';
 import { GET, PATCH } from '../../../src/ai-gateway/app/api/onboarding/personalization/route.js';
 
 describe('onboarding personalization avatar HTTP contract', () => {
@@ -47,6 +48,14 @@ describe('onboarding personalization avatar HTTP contract', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(expect.objectContaining({ avatar: 'emoji:🦊' }));
+  });
+
+  it('resolves the canonical project root instead of the gateway cwd', async () => {
+    await GET(new NextRequest('http://localhost/api/onboarding/personalization'));
+
+    // No override: the service falls back to config.projectRoot, which walks
+    // up to the repository root even when the gateway runs from src/ai-gateway.
+    expect(jest.mocked(FirstRunPersonalizationService).mock.calls[0]).toEqual([]);
   });
 
   it('requires management authentication before applying an avatar', async () => {

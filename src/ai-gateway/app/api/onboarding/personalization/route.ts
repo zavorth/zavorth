@@ -9,7 +9,11 @@ import { AssistantAvatarValidationError } from '../../../../../domain/avatar/Ass
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 function createService() {
-  return new FirstRunPersonalizationService({ projectRoot: process.cwd() });
+  // Resolve the canonical project root (walking up from the gateway cwd) so
+  // the desktop, the engine and `avatar_set` read and write the same
+  // IDENTITY.md. Passing `process.cwd()` here would split the persona file
+  // when the gateway runs from src/ai-gateway.
+  return new FirstRunPersonalizationService();
 }
 
 export async function GET(request: Request) {
