@@ -662,6 +662,14 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('conversation.update', params);
   }
 
+  async setConversationTyping(params: {
+    readonly conversationId: string;
+    readonly active: boolean;
+    readonly threadId?: string | null;
+  }): Promise<{ readonly event: Record<string, unknown> }> {
+    return this.#transport.call('conversation.typing.set', params);
+  }
+
   async updateConversationMessage(params: {
     readonly conversationId: string;
     readonly messageId: string;

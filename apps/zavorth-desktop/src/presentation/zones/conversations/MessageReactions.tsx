@@ -28,13 +28,13 @@ export const ReactionPickerButton: React.FC<{
         onClick={() => setOpen((v) => !v)}
         aria-label="Add reaction"
         aria-expanded={open}
-        className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
       >
-        <IconMoodSmile size={13.5} stroke={1.7} />
+        <IconMoodSmile size={14} stroke={1.65} />
       </button>
 
       {open ? (
-        <div className="absolute bottom-full right-0 z-30 mb-1 flex items-center gap-0.5 rounded-full border border-zv-line bg-zv-canvas px-1.5 py-1 shadow-md motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100">
+        <div className="absolute bottom-full right-0 z-30 mb-1.5 flex items-center gap-0.5 rounded-xl border border-zv-line bg-zv-canvas/95 p-1 shadow-lg backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100">
           {REACTION_PALETTE.map((emoji) => (
             <button
               key={emoji}
@@ -43,7 +43,7 @@ export const ReactionPickerButton: React.FC<{
                 onPick(emoji);
                 setOpen(false);
               }}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-full text-sm transition-transform hover:scale-125 hover:bg-zv-hover"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[13.5px] leading-none transition-transform hover:scale-115 hover:bg-zv-hover"
             >
               {emoji}
             </button>
@@ -67,14 +67,14 @@ export const ReactionBar: React.FC<{
           type="button"
           onClick={() => onToggle(entry.emoji)}
           aria-pressed={entry.reacted}
-          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-all active:scale-95 ${
+          className={`inline-flex h-[22px] items-center gap-1 rounded-md border px-1.5 text-[11px] leading-none transition-all active:scale-95 ${
             entry.reacted
-              ? 'border-zv-line-strong bg-zv-hover font-medium text-zv-primary'
-              : 'border-zv-line/80 bg-zv-surface/70 text-zv-secondary hover:border-zv-line-strong hover:bg-zv-hover'
+              ? 'border-zv-accent/35 bg-zv-accent/10 font-medium text-zv-primary'
+              : 'border-zv-line/70 bg-zv-surface/60 text-zv-secondary hover:border-zv-line-strong hover:bg-zv-hover'
           }`}
         >
-          <span>{entry.emoji}</span>
-          <span className="tabular-nums text-[11px]">{entry.count}</span>
+          <span className="text-[12.5px] leading-none">{entry.emoji}</span>
+          <span className="tabular-nums text-[10.5px] leading-none">{entry.count}</span>
         </button>
       ))}
     </div>

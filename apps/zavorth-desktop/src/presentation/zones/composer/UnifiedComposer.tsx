@@ -63,6 +63,7 @@ export interface UnifiedComposerProps {
   readonly placeholder?: string;
   readonly quotedMessage?: QuotedComposerMessage | null;
   readonly onClearQuote?: () => void;
+  readonly onTypingChange?: (typing: boolean) => void;
   readonly onSent?: (result: ConversationServiceSendResult) => void;
 }
 
@@ -119,6 +120,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
   placeholder,
   quotedMessage = null,
   onClearQuote,
+  onTypingChange,
   onSent,
 }) => {
   const t = useConversationText();
@@ -131,6 +133,25 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
 
   const pendingSnapshotRef = useRef<PendingSubmissionSnapshot | null>(null);
   const uploadedReceiptsRef = useRef<Map<string, ConversationAttachmentUploadReceipt>>(new Map());
+  const typingActiveRef = useRef(false);
+  const typingTimerRef = useRef<number | null>(null);
+
+  const stopTyping = (): void => {
+    if (typingTimerRef.current !== null) {
+      window.clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+    if (typingActiveRef.current) {
+      typingActiveRef.current = false;
+      onTypingChange?.(false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopTyping();
+    };
+  }, [target?.id]);
 
   const clearPendingIntent = (): void => {
     pendingSnapshotRef.current = null;
@@ -399,8 +420,31 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
           onFilesSelected: (files) => {
             void handleFilesSelected(files);
           },
+          onPromptChange: (nextPrompt) => {
+            if (!onTypingChange || !target) return;
+            const hasText = nextPrompt.trim().length > 0;
+            if (!hasText) {
+              stopTyping();
+              return;
+            }
+            if (!typingActiveRef.current) {
+              typingActiveRef.current = true;
+              onTypingChange(true);
+            }
+            if (typingTimerRef.current !== null) {
+              window.clearTimeout(typingTimerRef.current);
+            }
+            typingTimerRef.current = window.setTimeout(() => {
+              typingTimerRef.current = null;
+              if (typingActiveRef.current) {
+                typingActiveRef.current = false;
+                onTypingChange(false);
+              }
+            }, 2500);
+          },
           onSend: async ({ text }) => {
             if (!target || sending || disabled) return false;
+            stopTyping();
             const quotePrefix = quotedMessage
               ? `> **${quotedMessage.authorName}:** ${quotedMessage.excerpt.replace(/\r?\n/g, ' ')}\n\n`
               : '';

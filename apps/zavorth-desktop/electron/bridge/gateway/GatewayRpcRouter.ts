@@ -199,6 +199,11 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return client.markConversationThreadRead(params as Params<'markConversationThreadRead'>);
     case 'conversation.presence.set':
       return client.setConversationPresence(params as Params<'setConversationPresence'>);
+    case 'conversation.typing.set':
+      return requireMethod(client.setConversationTyping, request.method).call(
+        client,
+        params as Params<'setConversationTyping'>,
+      );
     case 'conversation.reconcile':
       return requireMethod(client.reconcileConversationSubmission, request.method).call(client, params as Params<'reconcileConversationSubmission'>);
     case 'conversation.send':

@@ -1,8 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconCheck, IconCopy, IconCornerUpLeft, IconMessageCircle, IconPencil, IconTrash } from '@tabler/icons-react';
-import { useTranslator } from '@zavorth/ui';
+import { IconAlertCircle, IconCheck, IconChecks, IconCopy, IconCornerUpLeft, IconMessageCircle, IconPencil, IconTrash } from '@tabler/icons-react';
+import { useTranslator, type BotSummary } from '@zavorth/ui';
 import type { ChatAttachment } from '@zavorth/ui/features/chat';
+import type { SessionLiveSteps } from '@/core/session/sessionSliceStore';
+import { ThinkingTimeline } from '../workspace/thinking/ThinkingTimeline';
+import type { ThinkingStep } from '../workspace/thinking/ThinkingStepNode';
 import type {
   Channel,
   ConversationTarget,
@@ -58,6 +61,25 @@ function extractMessageAttachments(
 
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 
+export interface LiveDelegatedAgentStatus {
+  readonly id: string;
+  readonly name: string;
+  readonly status: string;
+  readonly modelLabel?: string | null;
+}
+
+export interface LiveConversationAgentRun {
+  readonly agentId: string;
+  readonly agentName: string;
+  readonly modelLabel?: string | null;
+  readonly bot?: BotSummary;
+  readonly thinkingText?: string;
+  readonly activeStatusText?: string;
+  readonly steps?: readonly ThinkingStep[];
+  readonly liveSteps?: SessionLiveSteps | null;
+  readonly delegatedTo?: readonly LiveDelegatedAgentStatus[];
+}
+
 export interface ActiveConversationProps {
   readonly channel: Channel | null;
   readonly target: ConversationTarget | null;
@@ -77,6 +99,7 @@ export interface ActiveConversationProps {
   readonly approvals?: readonly ConversationApprovalItem[];
   readonly busyApprovalIds?: ReadonlySet<string>;
   readonly typers?: readonly string[];
+  readonly liveAgentRun?: LiveConversationAgentRun | null;
   readonly mentionOptions?: readonly MentionOption[];
   readonly service: Pick<ConversationService, 'send'>;
   readonly loading?: boolean;
@@ -88,6 +111,7 @@ export interface ActiveConversationProps {
   readonly onTogglePin?: (messageId: MessageId) => void;
   readonly onEditMessage?: (messageId: MessageId, body: string) => Promise<void> | void;
   readonly onDeleteMessage?: (messageId: MessageId) => Promise<void> | void;
+  readonly onTypingChange?: (typing: boolean) => void;
   readonly onApprove?: (approvalId: string) => void;
   readonly onReject?: (approvalId: string) => void;
   readonly onAnswerDecision?: (
@@ -118,6 +142,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   approvals = [],
   busyApprovalIds = new Set(),
   typers = [],
+  liveAgentRun = null,
   mentionOptions = [],
   service,
   loading = false,
@@ -129,6 +154,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   onTogglePin,
   onEditMessage,
   onDeleteMessage,
+  onTypingChange,
   onApprove,
   onReject,
   onAnswerDecision,
@@ -480,6 +506,16 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                       )}
 
                       <div className={`${grouped ? '' : 'mt-0.5'} text-[14px] leading-[1.6] text-zv-primary`}>
+                        {author.isAgent &&
+                        (typeof msg.metadata?.thinking === 'string' || Boolean(msg.metadata?.liveSteps)) ? (
+                          <div className="mb-1.5">
+                            <ThinkingTimeline
+                              isCompleted={true}
+                              thinkingText={typeof msg.metadata?.thinking === 'string' ? msg.metadata.thinking : ''}
+                              liveSteps={(msg.metadata?.liveSteps as SessionLiveSteps | undefined) ?? null}
+                            />
+                          </div>
+                        ) : null}
                         {editingMessageId === msg.id ? (
                           <div className="space-y-2 rounded-lg border border-zv-line bg-zv-surface p-2">
                             <textarea
@@ -537,6 +573,30 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                         onToggle={(emoji) => toggleReaction(msg.id, emoji)}
                       />
 
+                      {msg.author.type === 'person' ? (
+                        (() => {
+                          const deliveryState =
+                            typeof msg.metadata?.deliveryState === 'string'
+                              ? msg.metadata.deliveryState
+                              : msg.metadata?.readAt
+                                ? 'read'
+                                : 'sent';
+                          return (
+                            <div className="mt-0.5 flex items-center gap-1 text-[10.5px] text-zv-muted/80 select-none">
+                              {deliveryState === 'failed' ? (
+                                <IconAlertCircle size={11.5} stroke={1.8} className="text-zv-danger" aria-label="Failed" />
+                              ) : deliveryState === 'sending' ? (
+                                <span className="inline-block h-1.5 w-1.5 rounded-full bg-zv-muted animate-pulse" aria-label="Sending" />
+                              ) : deliveryState === 'read' ? (
+                                <IconChecks size={12} stroke={1.8} className="text-zv-accent" aria-label="Read" />
+                              ) : (
+                                <IconCheck size={11.5} stroke={1.8} aria-label="Sent" />
+                              )}
+                            </div>
+                          );
+                        })()
+                      ) : null}
+
                       {hasThreadLine && onOpenThread ? (
                         <MessageThreadLine
                           active={activeThreadRootId === msg.id}
@@ -588,6 +648,65 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                 })}
               </div>
             ) : null}
+
+            {liveAgentRun ? (
+              <div
+                data-testid="live-agent-run"
+                className="mt-3 flex items-start gap-3.5 rounded-xl px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+              >
+                <ConversationAvatar
+                  kind="agent"
+                  name={liveAgentRun.agentName}
+                  size={36}
+                  bot={liveAgentRun.bot}
+                  motion="stage"
+                  className="mt-0.5"
+                />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[13.5px] font-semibold tracking-tight text-zv-primary">
+                      {liveAgentRun.agentName}
+                    </span>
+                    {liveAgentRun.modelLabel ? (
+                      <span className="rounded-md border border-zv-line/80 bg-zv-surface px-1.5 py-[1px] font-mono text-[10px] text-zv-muted">
+                        {liveAgentRun.modelLabel}
+                      </span>
+                    ) : null}
+                  </div>
+                  <ThinkingTimeline
+                    isCompleted={false}
+                    activeStatusText={liveAgentRun.activeStatusText ?? translate('chat.thinking.active')}
+                    thinkingText={liveAgentRun.thinkingText ?? ''}
+                    steps={liveAgentRun.steps ?? []}
+                    liveSteps={liveAgentRun.liveSteps ?? null}
+                  />
+                  {liveAgentRun.delegatedTo && liveAgentRun.delegatedTo.length > 0 ? (
+                    <div className="space-y-1 pl-1">
+                      {liveAgentRun.delegatedTo.map((sub) => (
+                        <div
+                          key={sub.id}
+                          className="inline-flex items-center gap-2 rounded-lg border border-zv-line/70 bg-zv-surface/65 px-2.5 py-1 text-xs text-zv-secondary"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              sub.status === 'running' || sub.status === 'spawning' || sub.status === 'in_progress'
+                                ? 'bg-emerald-500 animate-pulse'
+                                : 'bg-zv-muted'
+                            }`}
+                          />
+                          <span className="font-medium text-zv-primary">{sub.name}</span>
+                          {sub.modelLabel ? (
+                            <span className="font-mono text-[10px] text-zv-muted">{sub.modelLabel}</span>
+                          ) : null}
+                          <span className="text-[11px] text-zv-muted">{sub.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -602,6 +721,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         mentionOptions={mentionOptions}
         quotedMessage={quotedMessage}
         onClearQuote={() => setQuotedMessage(null)}
+        onTypingChange={onTypingChange}
         onSent={onSent}
       />
     </main>

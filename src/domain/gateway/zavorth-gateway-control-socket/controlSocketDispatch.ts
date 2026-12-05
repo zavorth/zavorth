@@ -2548,6 +2548,16 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { presence });
       return true;
     }
+    if (method === 'conversation.typing.set') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const event = resolveRealtimeService(deps).setTyping(ctx, {
+        conversationId: id,
+        active: Boolean(params.active),
+        threadId: parseOptionalMessageId(params.threadId, 'threadId'),
+      });
+      input.sendResponse(requestId, { event });
+      return true;
+    }
     if (method === 'conversation.get') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       input.sendResponse(requestId, {

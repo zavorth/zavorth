@@ -36,12 +36,14 @@ import {
   gatewayConnectionStateStore,
   gatewayGroupsStore,
   loadOlderGatewayMessages,
+  sessionSubagentsStore,
 } from '@/core/gateway/GatewayStores';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import {
   botSessionsStore,
   sessionsStore,
 } from '@/core/session/SessionBus';
+import { $sessionSlices } from '@/core/session/sessionSliceStore';
 import { gatewayStatusStore, refreshGatewayStatus } from '@/core/shell/LayoutBus';
 import { loadOlderSessionMessages } from '@/core/conversation/SessionConversationHistory';
 import type {
@@ -63,6 +65,8 @@ import {
   selectRoomConversation,
 } from '@/core/conversation/ConversationStore';
 import { ConversationsShell } from './ConversationsShell';
+import type { LiveConversationAgentRun, LiveDelegatedAgentStatus } from './ActiveConversation';
+import type { ThinkingStep } from '../workspace/thinking/ThinkingStepNode';
 import type { MentionInboxItem } from './ConversationHeader';
 import type { CreateChannelInput, CreateDmInput } from './ConversationList';
 import type { ReactionEntry } from './MessageReactions';
@@ -203,6 +207,11 @@ export interface ConversationHostRpcClient extends Pick<
     readonly conversationId: string;
     readonly messageId: string;
   }): Promise<{ readonly deleted: boolean; readonly messageId: string }>;
+  setConversationTyping?(params: {
+    readonly conversationId: string;
+    readonly active: boolean;
+    readonly threadId?: string | null;
+  }): Promise<unknown>;
   call?<T = unknown>(method: string, params: Record<string, unknown>): Promise<T>;
 }
 
@@ -276,6 +285,8 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const selected = useStore(selectedConversationStore);
   const gatewayConnectionState = useStore(gatewayConnectionStateStore);
   const gatewayStatus = useStore(gatewayStatusStore);
+  const sessionSlices = useStore($sessionSlices);
+  const sessionSubagents = useStore(sessionSubagentsStore);
 
   const [pinnedIds, setPinnedIds] = useState<Set<MessageId>>(() => new Set());
   const [reactionsByMessage, setReactionsByMessage] = useState<Record<string, readonly ReactionEntry[]>>({});
@@ -1663,6 +1674,69 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     }
   };
 
+  const handleTypingChange = (active: boolean): void => {
+    const client = resolveClient();
+    if (!client || !activeHostConversationId) return;
+    const call = client.setConversationTyping
+      ? client.setConversationTyping({ conversationId: activeHostConversationId, active })
+      : client.call
+        ? client.call('conversation.typing.set', { conversationId: activeHostConversationId, active })
+        : null;
+    if (call) {
+      void call.catch(() => {
+        // Non-fatal typing broadcast failure.
+      });
+    }
+  };
+
+  const liveAgentRun = useMemo<LiveConversationAgentRun | null>(() => {
+    if (!activeChannel) return null;
+    const candidateSessionIds = [
+      ...(activeChannel.sessionId ? [activeChannel.sessionId] : []),
+      ...(activeChannel.memberSessionIds ?? []),
+    ];
+    for (const sid of candidateSessionIds) {
+      const slice = sessionSlices[sid];
+      const subagents = sessionSubagents[sid] ?? slice?.subagents ?? [];
+      const hasInProgressStep = Boolean(slice?.liveSteps?.steps.some((s) => s.status === 'in_progress'));
+      const isActive = Boolean(slice && (slice.busy || slice.awaitingResponse || hasInProgressStep));
+      if (!isActive && subagents.every((sub) => sub.status !== 'running' && sub.status !== 'spawning')) {
+        continue;
+      }
+      const matchedBot =
+        bots.find((b) => b.id === sid || b.name.toLowerCase() === (activeChannel.name ?? '').toLowerCase()) ??
+        bots[0];
+      const steps: ThinkingStep[] = (slice?.toolCalls ?? []).map((tc, idx) => ({
+        id: tc.id ?? `tc-${idx}-${tc.toolName}`,
+        type: 'execute',
+        label: `Used ${tc.toolName}`,
+        shortName: tc.toolName,
+        output: tc.result,
+        status: tc.status === 'running' || tc.status === 'pending' ? 'running' : 'completed',
+      }));
+      const delegatedTo: LiveDelegatedAgentStatus[] = subagents
+        .filter((sub) => sub.status === 'running' || sub.status === 'spawning')
+        .map((sub) => ({
+          id: sub.id,
+          name: sub.label || sub.role || sub.agentName || sub.id,
+          status: sub.status,
+          modelLabel: sub.model ?? null,
+        }));
+      return {
+        agentId: matchedBot?.id ?? sid,
+        agentName: matchedBot?.name ?? activeChannel.name,
+        modelLabel: matchedBot?.modelPreference ?? (slice?.model || null),
+        bot: matchedBot,
+        thinkingText: slice?.thinking ?? '',
+        activeStatusText: slice?.statusMessage ?? undefined,
+        steps,
+        liveSteps: slice?.liveSteps ?? null,
+        delegatedTo,
+      };
+    }
+    return null;
+  }, [activeChannel, bots, sessionSlices, sessionSubagents]);
+
   const mergedReactionsByMessage = useMemo<Record<string, readonly ReactionEntry[]>>(() => {
     if (!realtimeState?.reactionsByMessage || realtimeState.reactionsByMessage.size === 0) {
       return reactionsByMessage;
@@ -1761,9 +1835,11 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           ? (realtimeState?.typingByConversation.get(activeHostConversationId) ?? [])
           : []
       }
+      liveAgentRun={liveAgentRun}
       mentionOptions={mentionOptions}
       error={errorMessage}
       reconnecting={realtimeState !== null && !realtimeState.connected}
+      onTypingChange={handleTypingChange}
       onCreateChannel={handleCreateChannel}
       onCreateDm={handleCreateDm}
       onAddMember={handleAddMember}

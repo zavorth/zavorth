@@ -39,6 +39,7 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'conversation.get',
   'conversation.create',
   'conversation.update',
+  'conversation.typing.set',
   'conversation.dm',
   'conversation.join',
   'conversation.leave',

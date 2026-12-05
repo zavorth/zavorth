@@ -17,7 +17,7 @@ import {
   selectRoomConversation,
 } from '@/core/conversation/ConversationStore';
 import { AccessContextPanel } from './AccessContextPanel';
-import { ActiveConversation } from './ActiveConversation';
+import { ActiveConversation, type LiveConversationAgentRun } from './ActiveConversation';
 import { ChannelSettingsDialog, type AddMemberInput } from './ChannelSettingsDialog';
 import type { MentionInboxItem } from './ConversationHeader';
 import type { ReactionEntry } from './MessageReactions';
@@ -44,7 +44,9 @@ export interface ConversationsShellProps {
   readonly unreadByConversation?: ReadonlyMap<ConversationId, number>;
   readonly presenceBySubject?: ReadonlyMap<string, PresenceStatus>;
   readonly typers?: readonly string[];
+  readonly liveAgentRun?: LiveConversationAgentRun | null;
   readonly mentionOptions?: readonly MentionOption[];
+  readonly onTypingChange?: (typing: boolean) => void;
   readonly activeThread?: {
     readonly rootMessage: Message;
     readonly replies: readonly Message[];
@@ -119,7 +121,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   unreadByConversation,
   presenceBySubject,
   typers,
+  liveAgentRun,
   mentionOptions,
+  onTypingChange,
   activeThread,
   service,
   loading,
@@ -245,7 +249,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         approvals={approvals}
         busyApprovalIds={busyApprovalIds}
         typers={typers}
+        liveAgentRun={liveAgentRun}
         mentionOptions={mentionOptions}
+        onTypingChange={onTypingChange}
         service={service}
         loading={loading}
         hasMore={hasMore}

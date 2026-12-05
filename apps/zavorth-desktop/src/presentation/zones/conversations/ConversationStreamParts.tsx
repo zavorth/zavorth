@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconArrowDown, IconChevronRight, IconHash, IconLock, IconMessageCircle } from '@tabler/icons-react';
+import { IconArrowDown, IconChevronRight, IconCornerDownRight, IconHash, IconLock } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
 import type { Channel } from '@zavorth/gateway-client-core';
 import { ConversationAvatar } from './ConversationAvatar';
@@ -92,21 +92,38 @@ export const MessageThreadLine: React.FC<{
   readonly onClick: () => void;
 }> = ({ active = false, replyCount = 0, onClick }) => {
   const t = useConversationText();
+  const locale = typeof navigator !== 'undefined' && navigator.language ? navigator.language.toLowerCase() : 'en';
+  const isPt = locale.startsWith('pt');
+  const label =
+    replyCount > 0
+      ? isPt
+        ? `${replyCount} ${replyCount === 1 ? 'resposta' : 'respostas'}`
+        : `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
+      : t('conversations.threadTitle');
+
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`mt-1.5 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all ${
+      className={`group/thread -ml-1.5 mt-1 inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium transition-colors ${
         active
-          ? 'border-zv-line-strong bg-zv-hover text-zv-primary'
-          : 'border-zv-line/80 bg-zv-surface/70 text-zv-secondary hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary'
+          ? 'bg-zv-hover text-zv-primary'
+          : 'text-zv-secondary hover:bg-zv-hover/75 hover:text-zv-primary'
       }`}
     >
-      <IconMessageCircle size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
-      <span>
-        {replyCount > 0 ? `${replyCount} · ${t('conversations.threadTitle')}` : t('conversations.threadTitle')}
-      </span>
-      <IconChevronRight size={12} stroke={1.8} className="shrink-0 text-zv-muted" aria-hidden="true" />
+      <IconCornerDownRight
+        size={13}
+        stroke={1.7}
+        className={`shrink-0 transition-colors ${active ? 'text-zv-accent' : 'text-zv-muted group-hover/thread:text-zv-accent'}`}
+        aria-hidden="true"
+      />
+      <span>{label}</span>
+      <IconChevronRight
+        size={11.5}
+        stroke={1.8}
+        className="shrink-0 text-zv-muted opacity-0 transition-all group-hover/thread:translate-x-0.5 group-hover/thread:opacity-100"
+        aria-hidden="true"
+      />
     </button>
   );
 };

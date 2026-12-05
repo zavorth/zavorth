@@ -80,6 +80,7 @@ export interface ConversationAvatarProps {
   readonly name: string;
   readonly size?: 24 | 28 | 32 | 36;
   readonly bot?: BotSummary;
+  readonly motion?: 'none' | 'idle' | 'stage';
   readonly className?: string;
 }
 
@@ -93,6 +94,7 @@ export const ConversationAvatar: React.FC<ConversationAvatarProps> = ({
   name,
   size = 32,
   bot,
+  motion = 'idle',
   className = '',
 }) => {
   if (kind === 'agent') {
@@ -107,7 +109,7 @@ export const ConversationAvatar: React.FC<ConversationAvatarProps> = ({
           name={bot?.name ?? name}
           shape={bot?.shape}
           color={bot?.color}
-          motion="idle"
+          motion={motion}
         />
       </span>
     );
