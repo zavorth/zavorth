@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { I18nProvider } from '@zavorth/ui';
+import { I18nProvider, ThemeProvider } from '@zavorth/ui';
 import { SURFACE_IPC_CHANNELS } from '../electron/bridge/IpcContracts';
 
 vi.mock('electron', () => ({
@@ -189,7 +189,9 @@ describe('Floating Surfaces Architecture (§15 F2 / ADR-007)', () => {
 
     const view = renderNode(
       <I18nProvider locale="en">
-        <FloatingSurfacesHost />
+        <ThemeProvider>
+          <FloatingSurfacesHost />
+        </ThemeProvider>
       </I18nProvider>,
     );
 
@@ -243,7 +245,9 @@ describe('Floating Surfaces Architecture (§15 F2 / ADR-007)', () => {
 
     const view = renderNode(
       <I18nProvider locale="en">
-        <FloatingSurfacesHost />
+        <ThemeProvider>
+          <FloatingSurfacesHost />
+        </ThemeProvider>
       </I18nProvider>,
     );
 
@@ -457,62 +461,84 @@ describe('Floating Surfaces Architecture (§15 F2 / ADR-007)', () => {
     window.zavorthDesktop = prevDesktop;
   });
 
-  it('renders 4-phase Companion spotlight surface with screen capture and streaming response without static card', async () => {
-    const {
-      companionAttachmentsStore,
-      companionPhaseStore,
-      companionResponseStore,
-      companionSurfaceStateStore,
-    } = await import('../src/core/surfaces/FloatingSurfaceBus');
+  it('renders the Companion spotlight surface with real capture and a streamed response', async () => {
+    const { companionSurfaceStateStore } = await import('../src/core/surfaces/FloatingSurfaceBus');
     const { DesktopCompanionSurface } = await import(
       '../src/presentation/surfaces/DesktopCompanionSurface'
     );
-    const { setRendererGatewayClient } = await import('../src/core/gateway/RendererGatewayClient');
-    const { chatMessagesStore, chatSessionIdStore } = await import('../src/core/gateway/GatewayStores');
-    const { executeSurfaceAction } = await import('../src/core/surfaces/SurfaceActionExecutor');
-    const { IPC_CHANNELS } = await import('../electron/bridge/IpcContracts');
 
     companionSurfaceStateStore.set('visible');
-    companionPhaseStore.set('composer');
-    companionAttachmentsStore.set([]);
-    companionResponseStore.set('');
-    chatMessagesStore.set([]);
-    chatSessionIdStore.set('session-comp-1');
 
-    const sendMessage = vi.fn(async () => ({ ok: true }));
-    setRendererGatewayClient({ sendMessage } as never);
+    let eventListener: ((event: unknown) => void) | null = null;
+    const dispatchPrompt = vi.fn(async () => ({ ok: true }));
+    const captureScreen = vi.fn(async () => ({
+      ok: true,
+      data: {
+        captureId: 'capture-1',
+        thumbnailDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+        byteSize: 42,
+      },
+    }));
 
     const prevDesktop = window.zavorthDesktop;
     window.zavorthDesktop = {
       platform: 'win32',
       version: 'test',
-      ipcInvoke: async (channel: string, ...args: unknown[]) => {
-        if (channel === SURFACE_IPC_CHANNELS.ACTION) {
-          return executeSurfaceAction(args[0] as never);
-        }
-        if (channel === IPC_CHANNELS.SYSTEM_CAPTURE_SCREEN) {
-          return { ok: true, thumbnailDataUrl: 'data:image/png;base64,iVBORw0KGgo=', byteSize: 42 };
-        }
-        return { ok: true };
-      },
+      ipcInvoke: async () => ({ ok: true }),
       ipcSend: async () => {},
       ipcOn: () => () => {},
       ipcOff: () => {},
-    };
+      companion: {
+        summon: vi.fn(),
+        dismiss: vi.fn(),
+        toggle: vi.fn(),
+        resize: vi.fn(),
+        getState: vi.fn(async () => ({ visible: true, bounds: null })),
+        dispatchPrompt,
+        reportDispatchResult: vi.fn(),
+        cancel: vi.fn(async () => ({ ok: true })),
+        captureScreen,
+        readCapture: vi.fn(),
+        getSettings: vi.fn(async () => ({
+          enabled: true,
+          shortcut: 'Alt+Space',
+          voiceMuted: false,
+        })),
+        updateSettings: vi.fn(),
+        setVoiceMuted: vi.fn(async () => ({
+          ok: true,
+          settings: { enabled: true, shortcut: 'Alt+Space', voiceMuted: false },
+        })),
+        openInZavorth: vi.fn(async () => ({ ok: true })),
+        pushEvent: vi.fn(),
+        onEvent: vi.fn((cb: (event: unknown) => void) => {
+          eventListener = cb;
+          return () => {
+            eventListener = null;
+          };
+        }),
+        onContext: vi.fn(() => () => {}),
+        onCancel: vi.fn(() => () => {}),
+        onVoiceMuted: vi.fn(() => () => {}),
+        onAction: vi.fn(() => () => {}),
+      },
+    } as unknown as Window['zavorthDesktop'];
 
     const view = renderNode(
       <I18nProvider locale="en">
-        <DesktopCompanionSurface standalone />
+        <ThemeProvider>
+          <DesktopCompanionSurface standalone />
+        </ThemeProvider>
       </I18nProvider>,
     );
 
     const root = view.container.querySelector('[data-testid="floating-surface-companion"]');
     expect(root).not.toBeNull();
-    expect(root?.getAttribute('data-phase')).toBe('composer');
+    const card = view.container.querySelector('[data-testid="companion-legacy-surface"]');
+    expect(card?.getAttribute('data-phase')).toBe('composer');
     expect(view.container.textContent).not.toContain('Review code');
     expect(view.container.textContent).not.toContain('Summarize turn');
 
-    // Open + attach popover and capture screen via real IPC
     await act(async () => {
       (view.container.querySelector('[data-testid="companion-attach-trigger"]') as HTMLButtonElement).click();
     });
@@ -520,9 +546,9 @@ describe('Floating Surfaces Architecture (§15 F2 / ADR-007)', () => {
       (view.container.querySelector('[data-testid="companion-capture-screen"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
-    expect(companionAttachmentsStore.get().length).toBe(1);
+    expect(captureScreen).toHaveBeenCalledTimes(1);
+    expect(card?.getAttribute('data-has-att')).toBe('true');
 
-    // Type prompt & submit -> thinking -> response phase
     const textarea = view.container.querySelector('[data-testid="companion-input"]') as HTMLTextAreaElement;
     const setTextareaValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     act(() => {
@@ -534,27 +560,25 @@ describe('Floating Surfaces Architecture (§15 F2 / ADR-007)', () => {
       await Promise.resolve();
     });
 
-    expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(companionPhaseStore.get()).toBe('thinking');
+    expect(dispatchPrompt).toHaveBeenCalledTimes(1);
+    expect(dispatchPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: 'Inspect visible screen',
+        attachments: [
+          expect.objectContaining({ captureId: 'capture-1', mimeType: 'image/png' }),
+        ],
+      }),
+    );
+    expect(card?.getAttribute('data-phase')).toBe('thinking');
 
     act(() => {
-      chatMessagesStore.set([
-        {
-          id: 'msg-assist-1',
-          role: 'assistant',
-          content: 'Companion live answer',
-          timestamp: Date.now(),
-        },
-      ]);
+      eventListener?.({ type: 'token', token: 'Companion live answer' });
     });
-    expect(companionPhaseStore.get()).toBe('response');
-    expect(view.container.querySelector('[data-testid="companion-response-body"]')?.textContent).toContain(
-      'Companion live answer',
-    );
+    expect(card?.getAttribute('data-phase')).toBe('response');
+    expect(
+      view.container.querySelector('[data-testid="companion-response-body"]')?.textContent,
+    ).toContain('Companion live answer');
 
-    setRendererGatewayClient(null);
-    companionAttachmentsStore.set([]);
-    companionPhaseStore.set('composer');
     window.zavorthDesktop = prevDesktop;
     view.unmount();
   });

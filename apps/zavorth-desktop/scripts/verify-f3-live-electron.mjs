@@ -40,13 +40,18 @@ const WebSocket = require('ws');
 
 const selfFilePath = fileURLToPath(import.meta.url);
 if (process.env.ZAVORTH_VERIFY_TSX_READY !== '1') {
+  const rootTsconfig = path.resolve(path.dirname(selfFilePath), '../../..', 'tsconfig.json');
   try {
     execFileSync(
       process.execPath,
       [...process.execArgv, '--import', 'tsx', selfFilePath, ...process.argv.slice(2)],
       {
         stdio: 'inherit',
-        env: { ...process.env, ZAVORTH_VERIFY_TSX_READY: '1' },
+        env: {
+          ...process.env,
+          ZAVORTH_VERIFY_TSX_READY: '1',
+          TSX_TSCONFIG_PATH: process.env.TSX_TSCONFIG_PATH || rootTsconfig,
+        },
       },
     );
     process.exit(0);

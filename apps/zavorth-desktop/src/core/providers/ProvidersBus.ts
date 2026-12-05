@@ -27,6 +27,15 @@ const FAVORITE_MODELS_STORAGE_KEY = 'zavorth:desktop:favorite-models:v1';
 
 /** Model representation exposed to composer selectors. */
 export type { ProviderRecord };
+
+const LOCAL_NO_KEY_PROVIDER_TYPES = new Set<string>(['ollama', 'vllm', 'lmstudio']);
+
+export function isProviderConfigured(provider: ProviderRecord): boolean {
+  if (!provider.enabled) return false;
+  if (typeof provider.apiKey === 'string' && provider.apiKey.trim().length > 0) return true;
+  if (LOCAL_NO_KEY_PROVIDER_TYPES.has(provider.type)) return true;
+  return provider.isCustom;
+}
 export interface ModelOption {
   readonly id: string;
   readonly name: string;

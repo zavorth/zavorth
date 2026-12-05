@@ -62,20 +62,50 @@
 
 /* Companion Liquid Glass Capsule */
 .zv-companion-glass {
+  position: relative;
+  overflow: hidden;
   background: var(--zv-specific-glass-bg);
-  border: 1px solid var(--zv-specific-glass-border);
-  box-shadow: var(--zv-specific-glass-shadow);
-  backdrop-filter: blur(50px) saturate(220%) brightness(108%);
-  -webkit-backdrop-filter: blur(50px) saturate(220%) brightness(108%);
+  border: 0.75px solid var(--zv-specific-glass-border);
+  box-shadow:
+    var(--zv-specific-glass-shadow),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
+    inset 0 -0.75px 0 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(42px) saturate(220%) contrast(1.04);
+  -webkit-backdrop-filter: blur(42px) saturate(220%) contrast(1.04);
   color: var(--zv-specific-capsule-foreground);
+  transition:
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zv-companion-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    130% 80% at 15% 0%,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 42%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.zv-companion-glass > * {
+  position: relative;
+  z-index: 1;
 }
 
 .zv-companion-glass--pill {
-  border-radius: 9999px;
+  border-radius: 17px;
 }
 
 .zv-companion-glass--card {
-  border-radius: 20px;
+  border-radius: 16px;
 }
 
 .zv-companion-send {
@@ -155,34 +185,8 @@
   -webkit-backdrop-filter: blur(28px);
 }
 
-/* Quick Entry Single-Row Spotlight Bar */
-.zv-quick-entry-bar {
-  background: var(--zv-specific-glass-bg);
-  border: 1px solid var(--zv-specific-glass-border);
-  border-radius: 14px;
-  box-shadow: var(--zv-specific-glass-shadow);
-  backdrop-filter: blur(40px) saturate(200%);
-  -webkit-backdrop-filter: blur(40px) saturate(200%);
-  color: var(--zv-specific-capsule-foreground);
-  overflow: hidden;
-}
-
-.zv-quick-entry-input {
-  background: transparent;
-  border: 0;
-  outline: none;
-  box-shadow: none;
-  color: var(--zv-specific-capsule-foreground);
-}
-
-.zv-quick-entry-input:focus,
 .zv-hud-input:focus,
 .zv-companion-input:focus {
   outline: none;
   box-shadow: none;
-}
-
-.zv-quick-entry-footer {
-  background: var(--zv-specific-capsule-sunken);
-  border-top: 1px solid var(--zv-specific-glass-divider);
 }

@@ -17,6 +17,7 @@ import {
   resetAllDesktopActions,
   resetDesktopAction,
 } from '@/core/keybinds/DesktopKeybindsBus';
+import { CompanionShortcutControl } from './CompanionShortcutControl';
 
 export const ShortcutsSettingsPanel: React.FC = () => {
   const t = useTranslator();
@@ -134,6 +135,8 @@ export const ShortcutsSettingsPanel: React.FC = () => {
           {conflictNotice}
         </div>
       )}
+
+      <CompanionShortcutControl onErrorNotice={setConflictNotice} />
 
       {/* Rebindable Actions */}
       <div className="flex flex-col gap-6">

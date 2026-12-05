@@ -193,7 +193,10 @@ export async function verifyApprovalCardStates(
 
   let cdp = null;
   try {
-    await mainPage.locator('[data-testid="workspace-conversations-toggle"]').click();
+    await mainPage
+      .locator('[data-testid="workspace-conversations-toggle"], [data-testid="nav-rooms"]')
+      .first()
+      .click();
     await activateConversation(mainPage, scenarios.mainConversationName);
 
     const pendingCard = mainPage.locator(`[data-testid="approval-card-${scenarios.pendingId}"]`);

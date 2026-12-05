@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
@@ -12,11 +12,16 @@ import { registerSurfaceWindowHandlers } from './surfaces/SurfaceWindowManager.j
 import { createIslandWindowController } from './surfaces/island-window-controller.js';
 import { registerIslandIpc } from './surfaces/island-ipc.js';
 import {
+  captureBrowserSelection,
+  COMPANION_IPC_CHANNELS,
   createCompanionShortcutController,
   createCompanionWindowController,
   DesktopScreenCaptureAdapter,
   readCompanionSettings,
   registerCompanionIpc,
+  sanitizeCompanionSettings,
+  writeCompanionSettings,
+  type ClipboardPort,
   type CompanionShortcutController,
   type CompanionWindowController,
 } from './surfaces/companion/index.js';
@@ -179,20 +184,107 @@ async function createMainWindow(): Promise<BrowserWindow> {
     preloadPath,
     rendererIndex: () => distHtmlPath,
   });
+  const isTrustedCompanionSender = (event: unknown, scope: 'app' | 'main'): boolean => {
+    const sender = (event as { sender?: { id?: unknown } } | null)?.sender;
+    const senderId = typeof sender?.id === 'number' ? sender.id : null;
+    if (senderId === null) return false;
+    if (
+      !window.isDestroyed() &&
+      !window.webContents.isDestroyed() &&
+      window.webContents.id === senderId
+    ) {
+      return true;
+    }
+    if (scope === 'main') return false;
+    const companionWindow = companionController?.getWindow();
+    return Boolean(
+      companionWindow &&
+        !companionWindow.isDestroyed() &&
+        !companionWindow.webContents.isDestroyed() &&
+        companionWindow.webContents.id === senderId,
+    );
+  };
   const screenCapturer = new DesktopScreenCaptureAdapter();
+  const sendToMain = (channel: string, payload: unknown): boolean => {
+    if (window.isDestroyed() || window.webContents.isDestroyed()) return false;
+    window.webContents.send(channel, payload);
+    return true;
+  };
   cleanupCompanionIpc = registerCompanionIpc({
     getWindowController: () => companionController!,
+    isTrustedSender: isTrustedCompanionSender,
+    sendToMain,
     onCaptureScreen: () => screenCapturer.captureActiveDisplay(),
-    onDispatchPrompt: async (prompt, attachmentIds) => {
-      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
-        window.webContents.send(IPC_CHANNELS.COMPANION_ACTION, { prompt, attachmentIds });
-        return { ok: true };
+    onGetSettings: () => readCompanionSettings(app.getPath('userData')),
+    onUpdateSettings: (patch) => {
+      const userDataDir = app.getPath('userData');
+      const current = readCompanionSettings(userDataDir);
+      const next = sanitizeCompanionSettings({
+        ...current,
+        ...(patch && typeof patch === 'object' ? patch : {}),
+      });
+      const persisted = writeCompanionSettings(userDataDir, next);
+      const applied = companionShortcut
+        ? companionShortcut.apply(next.shortcut, next.enabled)
+        : { registered: false, chord: next.shortcut, error: null };
+      return {
+        ok: persisted && (applied.registered || !next.enabled),
+        settings: next,
+        registered: applied.registered,
+        error: applied.error,
+      };
+    },
+    onSetVoiceMuted: (muted) => {
+      const userDataDir = app.getPath('userData');
+      const current = readCompanionSettings(userDataDir);
+      const next = sanitizeCompanionSettings({ ...current, voiceMuted: muted });
+      const persisted = writeCompanionSettings(userDataDir, next);
+      return {
+        ok: persisted,
+        settings: next,
+        ...(persisted ? {} : { error: 'settings.write_failed' }),
+      };
+    },
+    onOpenInZavorth: () => {
+      if (!window.isDestroyed()) {
+        if (window.isMinimized()) window.restore();
+        window.show();
+        window.focus();
       }
-      return { ok: false, error: 'Main window unavailable' };
     },
   });
+  let companionSummonInFlight = false;
+  const summonCompanionFromShortcut = async () => {
+    if (!companionController) return;
+    if (companionController.isVisible()) {
+      companionController.hide();
+      return;
+    }
+    if (companionSummonInFlight) return;
+    companionSummonInFlight = true;
+    try {
+      let selectedText: string | null = null;
+      try {
+        selectedText = await captureBrowserSelection({
+          clipboard: clipboard as unknown as ClipboardPort,
+          log: (message) => console.warn(`[companion-selection] ${message}`),
+        });
+      } catch (error) {
+        console.warn(
+          `[companion-selection] capture threw: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      if (!companionController) return;
+      companionController.showNearCursor();
+      companionController.sendEvent(COMPANION_IPC_CHANNELS.context, {
+        text: selectedText ?? '',
+      });
+    } finally {
+      companionSummonInFlight = false;
+    }
+  };
   companionShortcut = createCompanionShortcutController(globalShortcut, () => {
-    companionController?.toggle();
+    void summonCompanionFromShortcut();
   });
   const companionPrefs = readCompanionSettings(app.getPath('userData'));
   companionShortcut.apply(companionPrefs.shortcut, companionPrefs.enabled);

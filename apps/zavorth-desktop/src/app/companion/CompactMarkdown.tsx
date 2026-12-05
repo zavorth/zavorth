@@ -4,6 +4,22 @@ export interface CompactMarkdownProps {
   readonly text: string;
 }
 
+const MAX_COMPACT_CHARS = 380;
+const MAX_COMPACT_LINES = 8;
+
+/**
+ * Returns true when a response contains rich blocks (code fences, tables) or
+ * exceeds compact Companion dimensions and belongs in the main Zavorth view.
+ */
+export function isComplexCompanionResponse(text: string): boolean {
+  if (!text) return false;
+  if (/```[\s\S]*?```/.test(text)) return true;
+  if (/^\|.+\|\s*\n\|[\s:-]+\|/m.test(text)) return true;
+  if (text.length > MAX_COMPACT_CHARS) return true;
+  if (text.split(/\r?\n/).length > MAX_COMPACT_LINES) return true;
+  return false;
+}
+
 function renderInline(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
   const tokenRegex = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;
@@ -18,12 +34,9 @@ function renderInline(text: string): ReactNode[] {
     const token = match[0];
     if (token.startsWith('`') && token.endsWith('`')) {
       parts.push(
-        <code
-          key={`code-${keyIndex++}`}
-          className="rounded bg-white/10 px-1 py-0.5 font-mono text-[0.9em]"
-        >
+        <span key={`code-${keyIndex++}`} className="font-medium opacity-95">
           {token.slice(1, -1)}
-        </code>,
+        </span>,
       );
     } else if (token.startsWith('**') && token.endsWith('**')) {
       parts.push(<strong key={`strong-${keyIndex++}`}>{token.slice(2, -2)}</strong>);
@@ -41,41 +54,41 @@ function renderInline(text: string): ReactNode[] {
 }
 
 export const CompactMarkdown: FC<CompactMarkdownProps> = ({ text }) => {
-  const normalized = text.replace(/\r\n/g, '\n');
-  const blocks = normalized.split(/```([\w-]*)\n?([\s\S]*?)```/g);
-  const nodes: ReactNode[] = [];
+  const normalized = text
+    .replace(/\r\n/g, '\n')
+    .replace(/```[\w-]*\n?([\s\S]*?)```/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 
-  for (let i = 0; i < blocks.length; i += 3) {
-    const plain = blocks[i];
-    if (plain && plain.trim()) {
-      const paragraphs = plain.trim().split(/\n{2,}/);
-      for (let pIndex = 0; pIndex < paragraphs.length; pIndex++) {
-        const lines = paragraphs[pIndex].split('\n');
-        nodes.push(
-          <p key={`p-${i}-${pIndex}`} className="mb-2 last:mb-0 whitespace-pre-wrap break-words">
-            {lines.map((line, lIndex) => (
-              <span key={`l-${lIndex}`}>
-                {lIndex > 0 ? <br /> : null}
-                {renderInline(line)}
-              </span>
-            ))}
-          </p>,
-        );
-      }
-    }
+  if (!normalized) {
+    return <div className="companion-markdown" />;
+  }
 
-    const codeBody = blocks[i + 2];
-    if (typeof codeBody === 'string') {
-      nodes.push(
-        <pre
-          key={`pre-${i}`}
-          className="my-2 overflow-x-auto rounded-lg border border-white/10 bg-black/35 p-2.5 font-mono text-[11.5px] leading-relaxed"
-        >
-          <code>{codeBody.replace(/\n$/, '')}</code>
-        </pre>,
+  const blocks = normalized.split(/\n{2,}/);
+  const nodes: ReactNode[] = blocks.map((block, bIndex) => {
+    const lines = block.split('\n');
+    const isList = lines.every((line) => /^\s*[-*]\s+/.test(line));
+    if (isList) {
+      return (
+        <ul key={`ul-${bIndex}`}>
+          {lines.map((line, lIndex) => (
+            <li key={`li-${lIndex}`}>{renderInline(line.replace(/^\s*[-*]\s+/, ''))}</li>
+          ))}
+        </ul>
       );
     }
-  }
+
+    return (
+      <p key={`p-${bIndex}`} className="whitespace-pre-wrap break-words">
+        {lines.map((line, lIndex) => (
+          <span key={`l-${lIndex}`}>
+            {lIndex > 0 ? <br /> : null}
+            {renderInline(line)}
+          </span>
+        ))}
+      </p>
+    );
+  });
 
   return <div className="companion-markdown">{nodes}</div>;
 };

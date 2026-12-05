@@ -690,16 +690,22 @@ let activeChatHandlersCleanup: (() => void) | null = null;
 const activeTaskStatusItems = new Map<string, StatusStackItem>();
 const activeSubagentStatusItems = new Map<string, StatusStackItem>();
 
-function subscribeSessionOnClient(
+async function subscribeSessionOnClient(
   client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
   sessionId: string,
-): void {
+): Promise<void> {
   if (typeof client.subscribeSession !== 'function') return;
-  void client
-    .subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' })
-    .catch((error: unknown) => {
-      console.error('[GatewayStores] Failed to subscribe session:', error);
-    });
+  try {
+    await client.subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' });
+  } catch (error: unknown) {
+    console.error('[GatewayStores] Failed to subscribe session:', error);
+  }
+}
+
+export async function ensureChatSessionSubscription(sessionId: string): Promise<void> {
+  const client = getRendererGatewayClient();
+  if (!client || client.state !== 'connected') return;
+  await subscribeSessionOnClient(client, sessionId);
 }
 
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);

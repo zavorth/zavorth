@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EN_MESSAGES, I18nProvider } from '@zavorth/ui';
+import { EN_MESSAGES, I18nProvider, ThemeProvider } from '@zavorth/ui';
 import {
   IPC_CHANNELS,
   SURFACE_IPC_CHANNELS,
@@ -91,7 +91,9 @@ describe('Quick Entry renderer integration', () => {
   it('toggles the real surface when the native global shortcut activates', () => {
     render(
       <I18nProvider locale="en" catalog={EN_MESSAGES}>
-        <FloatingSurfacesHost />
+        <ThemeProvider>
+          <FloatingSurfacesHost />
+        </ThemeProvider>
       </I18nProvider>,
     );
 
@@ -106,7 +108,9 @@ describe('Quick Entry renderer integration', () => {
     nativeOwnedSurfacesStore.set(['quick-entry']);
     render(
       <I18nProvider locale="en" catalog={EN_MESSAGES}>
-        <FloatingSurfacesHost />
+        <ThemeProvider>
+          <FloatingSurfacesHost />
+        </ThemeProvider>
       </I18nProvider>,
     );
 
@@ -370,7 +374,9 @@ describe('Quick Entry renderer integration', () => {
   it('does not bypass native Quick Entry activation with a hard-coded local hotkey', () => {
     render(
       <I18nProvider locale="en" catalog={EN_MESSAGES}>
-        <FloatingSurfacesHost />
+        <ThemeProvider>
+          <FloatingSurfacesHost />
+        </ThemeProvider>
       </I18nProvider>,
     );
 

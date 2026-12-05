@@ -11,6 +11,26 @@ import {
   type QuickEntryHostStatus,
 } from './bridge/IpcContracts.js';
 
+export interface CompanionAttachmentPayload {
+  readonly id: string;
+  readonly name: string;
+  readonly thumbnailDataUrl?: string;
+  readonly byteSize?: number;
+  readonly mimeType?: string;
+  readonly dataUrl?: string;
+  readonly captureId?: string;
+  readonly kind?: 'image' | 'audio' | 'video' | 'file';
+  readonly durationMs?: number;
+  readonly width?: number;
+  readonly height?: number;
+}
+
+export interface CompanionSettingsPayload {
+  readonly enabled: boolean;
+  readonly shortcut: string;
+  readonly voiceMuted?: boolean;
+}
+
 export interface DesktopApi {
   readonly platform: string;
   readonly version: string;
@@ -56,10 +76,54 @@ export interface DesktopApi {
     readonly toggle: () => void;
     readonly resize: (dim: { width: number; height: number }) => void;
     readonly getState: () => Promise<{ visible: boolean; bounds: { x: number; y: number; width: number; height: number } | null }>;
-    readonly dispatchPrompt: (payload: { prompt: string; attachmentIds?: string[] }) => Promise<unknown>;
+    readonly dispatchPrompt: (payload: {
+      prompt: string;
+      attachmentIds?: string[];
+      attachments?: readonly CompanionAttachmentPayload[];
+    }) => Promise<{ ok: boolean; error?: string }>;
+    readonly reportDispatchResult: (
+      requestId: string,
+      result: { readonly ok: boolean; readonly error?: string },
+    ) => void;
+    readonly cancel: () => Promise<{ ok: boolean; error?: string }>;
     readonly captureScreen: () => Promise<unknown>;
+    readonly readCapture: (captureId: string) => Promise<{
+      ok: boolean;
+      data?: {
+        dataUrl: string;
+        mimeType: string;
+        byteSize: number;
+        width?: number;
+        height?: number;
+      };
+      error?: string;
+    }>;
+    readonly getSettings: () => Promise<CompanionSettingsPayload>;
+    readonly updateSettings: (patch: Partial<CompanionSettingsPayload>) => Promise<{
+      ok: boolean;
+      settings: CompanionSettingsPayload;
+      registered?: boolean;
+      error?: string | null;
+    }>;
+    readonly setVoiceMuted: (muted: boolean) => Promise<{
+      ok: boolean;
+      settings?: CompanionSettingsPayload;
+      error?: string;
+    }>;
+    readonly openInZavorth: () => Promise<{ ok: boolean }>;
+    readonly pushEvent: (payload: unknown) => void;
     readonly onEvent: (cb: (payload: unknown) => void) => () => void;
-    readonly onAction: (cb: (payload: { prompt: string; attachmentIds?: string[] }) => void) => () => void;
+    readonly onContext: (cb: (payload: { text: string }) => void) => () => void;
+    readonly onCancel: (cb: () => void) => () => void;
+    readonly onVoiceMuted: (cb: (payload: { muted: boolean }) => void) => () => void;
+    readonly onAction: (
+      cb: (payload: {
+        requestId?: string;
+        prompt: string;
+        attachmentIds?: string[];
+        attachments?: readonly CompanionAttachmentPayload[];
+      }) => void,
+    ) => () => void;
   };
   readonly petOverlay: {
     readonly open: (request: unknown) => Promise<{ ok: boolean; bounds?: { x: number; y: number; width: number; height: number } }>;
@@ -247,8 +311,22 @@ const desktopApi: DesktopApi = {
       bounds: { x: number; y: number; width: number; height: number } | null;
     }>,
     dispatchPrompt: (payload) => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_DISPATCH_PROMPT, payload),
+    reportDispatchResult: (requestId, result) =>
+      ipcRenderer.send(IPC_CHANNELS.COMPANION_DISPATCH_RESULT, { requestId, result }),
+    cancel: () => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_CANCEL),
     captureScreen: () => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_CAPTURE_SCREEN),
+    readCapture: (captureId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.COMPANION_READ_CAPTURE, { captureId }),
+    getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_GET_SETTINGS),
+    updateSettings: (patch) => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_UPDATE_SETTINGS, patch),
+    setVoiceMuted: (muted) =>
+      ipcRenderer.invoke(IPC_CHANNELS.COMPANION_SET_VOICE_MUTED, { muted }),
+    openInZavorth: () => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_OPEN_IN_ZAVORTH),
+    pushEvent: (payload) => ipcRenderer.send(IPC_CHANNELS.COMPANION_PUSH_EVENT, payload),
     onEvent: (cb) => desktopApi.ipcOn(IPC_CHANNELS.COMPANION_EVENT, cb as IpcListener),
+    onContext: (cb) => desktopApi.ipcOn(IPC_CHANNELS.COMPANION_CONTEXT, cb as IpcListener),
+    onCancel: (cb) => desktopApi.ipcOn(IPC_CHANNELS.COMPANION_CANCEL, cb as IpcListener),
+    onVoiceMuted: (cb) => desktopApi.ipcOn(IPC_CHANNELS.COMPANION_VOICE_MUTED, cb as IpcListener),
     onAction: (cb) => desktopApi.ipcOn(IPC_CHANNELS.COMPANION_ACTION, cb as IpcListener),
   },
   petOverlay: {

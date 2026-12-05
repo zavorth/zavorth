@@ -1,0 +1,266 @@
+/* ============================================================================
+   Companion Settings Panel — Modern, Calm, Tactile Settings Surface
+   ============================================================================ */
+
+.zv-cmp-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: zvCmpSettingsIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes zvCmpSettingsIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Minimalist Live Preview Stage */
+.zv-cmp-stage {
+  position: relative;
+  height: 118px;
+  border-radius: 12px;
+  background:
+    radial-gradient(280px 140px at 50% 45%, rgba(255, 255, 255, 0.045) 0%, transparent 72%),
+    var(--zv-alias-surface-sunken, #0f1014);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: border-color 180ms ease;
+}
+
+.zv-cmp-stage:hover {
+  border-color: rgba(255, 255, 255, 0.11);
+}
+
+[data-zv-mode='light'] .zv-cmp-stage {
+  background:
+    radial-gradient(280px 140px at 50% 45%, rgba(15, 23, 42, 0.04) 0%, transparent 72%),
+    rgba(15, 23, 42, 0.03);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+/* Miniature Liquid Glass Pill inside Preview Stage */
+.zv-cmp-preview-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 78%;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: linear-gradient(
+    155deg,
+    rgba(30, 33, 44, 0.78) 0%,
+    rgba(16, 18, 25, 0.86) 100%
+  );
+  border: 0.75px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 14px 32px -8px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.36);
+  color: #f4f5f7;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+
+[data-zv-mode='light'] .zv-cmp-preview-pill {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.92), rgba(245, 247, 252, 0.85));
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow:
+    0 12px 26px -8px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 0 #ffffff;
+  color: #141518;
+}
+
+.zv-cmp-preview-pill.is-scale-sm { transform: scale(0.92); }
+.zv-cmp-preview-pill.is-scale-md { transform: scale(1); }
+.zv-cmp-preview-pill.is-scale-lg { transform: scale(1.08); }
+
+.zv-cmp-preview-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+@keyframes zvCmpPreviewWave {
+  0%, 100% { transform: scaleY(0.32); opacity: 0.48; }
+  50% { transform: scaleY(1); opacity: 0.95; }
+}
+
+.zv-cmp-preview-bar {
+  width: 2px;
+  height: 12px;
+  border-radius: 999px;
+  background: currentColor;
+  animation: zvCmpPreviewWave 1.4s ease-in-out infinite;
+}
+
+.zv-cmp-preview-bar:nth-child(2) { animation-delay: 0.18s; animation-duration: 1.15s; }
+.zv-cmp-preview-bar:nth-child(3) { animation-delay: 0.34s; animation-duration: 1.05s; }
+.zv-cmp-preview-bar:nth-child(4) { animation-delay: 0.24s; animation-duration: 1.25s; }
+
+.zv-cmp-preview-text {
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zv-cmp-stage-action {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--zv-alias-text-muted, #9a9aa2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.zv-cmp-stage-action:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--zv-alias-text-primary, #f4f4f5);
+}
+
+.zv-cmp-stage-badge {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  font-size: 12px;
+  color: var(--zv-alias-text-muted, #8b8b94);
+  opacity: 0.72;
+  text-transform: capitalize;
+}
+
+/* Segmented Preset Control */
+.zv-cmp-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  gap: 2px;
+}
+
+[data-zv-mode='light'] .zv-cmp-segmented {
+  background: rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.07);
+}
+
+.zv-cmp-seg-btn {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--zv-alias-text-muted, #8b8b94);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.zv-cmp-seg-btn:hover {
+  color: var(--zv-alias-text-primary, #f4f4f5);
+}
+
+.zv-cmp-seg-btn:active {
+  transform: scale(0.97);
+}
+
+.zv-cmp-seg-btn.is-active {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--zv-alias-text-primary, #f4f4f5);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+[data-zv-mode='light'] .zv-cmp-seg-btn.is-active {
+  background: #ffffff;
+  color: #141518;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* Minimalist Custom Range Slider (replaces raw browser blue slider) */
+.zv-cmp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 92px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+  cursor: pointer;
+}
+
+[data-zv-mode='light'] .zv-cmp-range {
+  background: rgba(15, 23, 42, 0.15);
+}
+
+.zv-cmp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  transition: transform 120ms ease;
+}
+
+.zv-cmp-range::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+}
+
+[data-zv-mode='light'] .zv-cmp-range::-webkit-slider-thumb {
+  background: #141518;
+}
+
+.zv-cmp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.zv-cmp-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+  margin: 6px 0;
+}
+
+[data-zv-mode='light'] .zv-cmp-divider {
+  background: rgba(15, 23, 42, 0.07);
+}
+
+.zv-cmp-scope-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+  color: var(--zv-alias-text-muted, #8b8b94);
+  opacity: 0.72;
+  transition: opacity 160ms ease;
+}
+
+.zv-cmp-scope-footer:hover {
+  opacity: 1;
+}

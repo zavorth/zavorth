@@ -10,11 +10,13 @@ export { DEFAULT_COMPANION_SHORTCUT, normalizeAcceleratorChord };
 export interface CompanionSettings {
   readonly enabled: boolean;
   readonly shortcut: string;
+  readonly voiceMuted: boolean;
 }
 
 export const DEFAULT_COMPANION_SETTINGS: CompanionSettings = Object.freeze({
   enabled: true,
   shortcut: DEFAULT_COMPANION_SHORTCUT,
+  voiceMuted: false,
 });
 
 const SETTINGS_FILE_NAME = 'companion-settings.json';
@@ -29,8 +31,9 @@ export function sanitizeCompanionSettings(raw: unknown): CompanionSettings {
   const shortcutCandidate = typeof patch.shortcut === 'string' ? patch.shortcut.trim() : '';
   const normalized = normalizeAcceleratorChord(shortcutCandidate);
   const shortcut = normalized ?? (shortcutCandidate || DEFAULT_COMPANION_SHORTCUT);
+  const voiceMuted = patch.voiceMuted === true;
 
-  return { enabled, shortcut };
+  return { enabled, shortcut, voiceMuted };
 }
 
 export function readCompanionSettings(userDataDir: string): CompanionSettings {
@@ -49,12 +52,19 @@ export function readCompanionSettings(userDataDir: string): CompanionSettings {
 
 export function writeCompanionSettings(userDataDir: string, settings: CompanionSettings): boolean {
   const filePath = path.join(userDataDir, SETTINGS_FILE_NAME);
+  const tempPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
   try {
     fs.mkdirSync(userDataDir, { recursive: true });
     const payload = JSON.stringify(settings, null, 2);
-    fs.writeFileSync(filePath, payload, 'utf8');
+    fs.writeFileSync(tempPath, payload, 'utf8');
+    fs.renameSync(tempPath, filePath);
     return true;
   } catch {
+    try {
+      fs.rmSync(tempPath, { force: true });
+    } catch {
+      // A leftover temp file must never hide the failed settings write.
+    }
     return false;
   }
 }

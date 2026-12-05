@@ -12,7 +12,7 @@ import type {
 } from '../../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import BetterSqlite3 from 'better-sqlite3';
 import { asErrorLike } from '../../../../utils/errorLike.js';
-import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { vaultKey } from '../../../../shared/config/credentials.js';
 
 type SqliteStatement = {
   run(...params: unknown[]): { changes?: number };

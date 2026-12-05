@@ -20,6 +20,7 @@ export const MAX_PANE_WIDTH = 1040;
 
 export const MIN_SIDEBAR_WIDTH = 180;
 export const MAX_SIDEBAR_WIDTH = 420;
+export const DEFAULT_SIDEBAR_WIDTH = 248;
 
 export const MIN_FILES_TREE_WIDTH = 120;
 export const MAX_FILES_TREE_WIDTH = 360;
@@ -51,7 +52,7 @@ const DEFAULT_STATE: WorkspaceLayoutState = {
   rightPanelTab: 'terminal',
   secondaryRightPanelTab: null,
   rightPaneWidth: 420,
-  leftSidebarWidth: 248,
+  leftSidebarWidth: DEFAULT_SIDEBAR_WIDTH,
   filesTreeWidth: 175,
   splitRatio: 0.5,
   rightPaneSplitRatio: 0.55,
