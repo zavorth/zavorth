@@ -22,6 +22,7 @@ export interface ThreadMessage {
   readonly body: string;
   readonly mentions: readonly { readonly type: 'person' | 'agent'; readonly id: string }[];
   readonly createdAt: number;
+  readonly updatedAt?: number;
 }
 
 export interface PinRecord {
