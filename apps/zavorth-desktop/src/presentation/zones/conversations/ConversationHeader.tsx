@@ -134,7 +134,7 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
           <IconHash size={16} stroke={1.8} className="shrink-0 text-zv-muted" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
         )}
 
-        <h1 className="truncate text-[14px] font-semibold tracking-tight text-zv-primary">
+        <h1 className="shrink-0 truncate text-[14px] font-semibold tracking-tight text-zv-primary">
           {channel.kind === 'channel' ? (
             <>
               <span className="sr-only">{'# '}</span>
@@ -152,7 +152,7 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
         ) : null}
 
         {channel.topic ? (
-          <p className="hidden truncate border-l border-zv-line pl-2.5 text-xs text-zv-muted md:block">
+          <p className="hidden truncate border-l border-zv-line pl-2.5 text-xs text-zv-muted xl:block">
             {channel.topic}
           </p>
         ) : null}
@@ -188,8 +188,8 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
                       : 'text-zv-muted hover:text-zv-primary'
                   }`}
                 >
-                  <ViewIcon size={12} stroke={1.8} aria-hidden="true" />
-                  <span>{label}</span>
+                  <ViewIcon size={12.5} stroke={1.8} aria-hidden="true" />
+                  <span className="hidden lg:inline">{label}</span>
                 </button>
               );
             })}

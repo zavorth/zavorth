@@ -75,6 +75,8 @@ export interface ConversationListProps {
   readonly onCreateCategory?: (input: SaveCategoryInput) => Promise<void> | void;
   readonly onUpdateCategory?: (categoryId: string, input: SaveCategoryInput) => Promise<void> | void;
   readonly onDeleteCategory?: (categoryId: string) => Promise<void> | void;
+  readonly onMoveChannelToCategory?: (channelId: ConversationId, categoryId: string | null) => Promise<void> | void;
+  readonly onOpenQuickSwitcher?: () => void;
   readonly onLoadPermissions?: (scopeType: PermissionScopeType, scopeId: string) => Promise<readonly PermissionOverride[]>;
   readonly onSavePermission?: (params: {
     readonly scopeType: PermissionScopeType;
@@ -106,6 +108,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   onCreateCategory,
   onUpdateCategory,
   onDeleteCategory,
+  onMoveChannelToCategory,
+  onOpenQuickSwitcher,
   onLoadPermissions,
   onSavePermission,
   onDeletePermission,
@@ -122,6 +126,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const [channelsCollapsed, setChannelsCollapsed] = useState(false);
   const [collapsedCategories, setCollapsedCategories] = useState<ReadonlySet<string>>(() => new Set());
   const [dmsCollapsed, setDmsCollapsed] = useState(false);
+  const [draggingChannelId, setDraggingChannelId] = useState<ConversationId | null>(null);
+  const [dropTargetCategoryId, setDropTargetCategoryId] = useState<string | '__uncategorized__' | null>(null);
   const [filterQuery, setFilterQuery] = useState('');
   const [favoriteIds, setFavoriteIds] = useState<ReadonlySet<string>>(() => {
     try {
@@ -240,28 +246,41 @@ export const ConversationList: React.FC<ConversationListProps> = ({
     const active = channel.id === selectedConversationId;
     const unread = unreadByConversation.get(channel.id) ?? 0;
     const isPrivate = channel.visibility === 'private';
+    const isDragging = draggingChannelId === channel.id;
     return (
-      <li key={channel.id}>
+      <li
+        key={channel.id}
+        draggable={Boolean(onMoveChannelToCategory)}
+        onDragStart={(e) => {
+          if (!onMoveChannelToCategory) return;
+          setDraggingChannelId(channel.id);
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', channel.id);
+        }}
+        onDragEnd={() => {
+          setDraggingChannelId(null);
+          setDropTargetCategoryId(null);
+        }}
+        className={isDragging ? 'opacity-45' : ''}
+      >
         <button
           type="button"
           aria-current={active ? 'page' : undefined}
           onClick={() => onSelectConversation(channel)}
-          className={`group relative flex h-[34px] w-full items-center justify-between rounded-lg px-2.5 text-left text-[13.5px] transition-all ${
+          style={
+            active && channel.color
+              ? { backgroundColor: `color-mix(in srgb, ${channel.color} 10%, var(--zv-raised))` }
+              : undefined
+          }
+          className={`group flex h-[34px] w-full items-center justify-between rounded-lg px-2.5 text-left text-[13.5px] transition-colors ${
             active
-              ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
+              ? 'bg-zv-hover font-medium text-zv-primary'
               : unread > 0
-                ? 'font-medium text-zv-primary hover:bg-zv-hover/70'
-                : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+                ? 'font-medium text-zv-primary hover:bg-zv-hover/65'
+                : 'text-zv-secondary hover:bg-zv-hover/65 hover:text-zv-primary'
           }`}
         >
-          {active ? (
-            <span
-              aria-hidden="true"
-              className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-zv-primary"
-              style={channel.color ? { backgroundColor: channel.color } : undefined}
-            />
-          ) : null}
-          <span className="flex min-w-0 items-center gap-2.5 truncate">
+          <span className="flex min-w-0 items-center gap-2 truncate">
             {channel.icon ? (
               <>
                 {renderCustomGlyph(channel.icon, 14.5, channel.color, 'hash')}
@@ -274,7 +293,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               </>
             ) : (
               <>
-                <IconHash size={14.5} stroke={1.7} className="shrink-0 text-zv-muted/80" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
+                <IconHash size={14.5} stroke={1.7} className="shrink-0 text-zv-muted/85" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
                 <span className="sr-only">{'# '}</span>
               </>
             )}
@@ -355,26 +374,58 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 aria-label={uiT('common.search')}
                 className="min-w-0 flex-1 bg-transparent text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none"
               />
+              {onOpenQuickSwitcher ? (
+                <button
+                  type="button"
+                  data-testid="quick-switcher-trigger"
+                  onClick={onOpenQuickSwitcher}
+                  title={isPt ? 'Ir rápido (Ctrl+J)' : 'Quick jump (Ctrl+J)'}
+                  className="shrink-0 rounded border border-zv-line bg-zv-surface px-1 py-[1px] font-mono text-[9.5px] text-zv-muted transition-colors hover:border-zv-line-strong hover:text-zv-primary"
+                >
+                  ⌘J
+                </button>
+              ) : null}
             </div>
           </div>
         ) : null}
 
         <div className="mb-1 flex-1 space-y-5 overflow-y-auto pr-0.5">
-          <div>
+          <div
+            onDragOver={(e) => {
+              if (!onMoveChannelToCategory || !draggingChannelId) return;
+              e.preventDefault();
+              setDropTargetCategoryId('__uncategorized__');
+            }}
+            onDragLeave={() => {
+              if (dropTargetCategoryId === '__uncategorized__') setDropTargetCategoryId(null);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              const movedId = (e.dataTransfer.getData('text/plain') || draggingChannelId) as ConversationId | null;
+              setDropTargetCategoryId(null);
+              setDraggingChannelId(null);
+              if (movedId && onMoveChannelToCategory) {
+                void onMoveChannelToCategory(movedId, null);
+              }
+            }}
+            className={`rounded-xl transition-colors ${
+              dropTargetCategoryId === '__uncategorized__' ? 'bg-zv-hover/60 ring-1 ring-zv-primary/30' : ''
+            }`}
+          >
             <div className="mb-1.5 flex items-center justify-between px-1.5">
               <button
                 type="button"
                 onClick={() => setChannelsCollapsed((c) => !c)}
                 aria-expanded={!channelsCollapsed}
-                className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
+                className="group flex items-center gap-1 rounded px-0.5 py-0.5 text-[11.5px] font-semibold tracking-tight text-zv-muted transition-colors hover:text-zv-primary"
               >
+                <h2>{t('conversations.channels')}</h2>
                 <IconChevronDown
-                  size={12}
+                  size={11.5}
                   stroke={2}
-                  className={`transition-transform duration-150 ${channelsCollapsed ? '-rotate-90' : ''}`}
+                  className={`opacity-70 transition-transform duration-150 ${channelsCollapsed ? '-rotate-90' : ''}`}
                   aria-hidden="true"
                 />
-                <h2>{t('conversations.channels')}</h2>
               </button>
               <div className="flex items-center gap-0.5">
                 {onCreateCategory ? (
@@ -404,7 +455,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             </div>
 
             {!channelsCollapsed ? (
-              <ul className="space-y-1">
+              <ul className="space-y-0.5">
                 {groupChannels.map((channel) => renderChannelRow(channel))}
               </ul>
             ) : null}
@@ -415,8 +466,32 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               {sortedCategories.map((category) => {
                 const catChannels = channelsByCategory.get(category.id) ?? [];
                 const collapsed = collapsedCategories.has(category.id);
+                const isDropTarget = dropTargetCategoryId === category.id;
                 return (
-                  <div key={category.id} data-testid={`category-section-${category.id}`}>
+                  <div
+                    key={category.id}
+                    data-testid={`category-section-${category.id}`}
+                    onDragOver={(e) => {
+                      if (!onMoveChannelToCategory || !draggingChannelId) return;
+                      e.preventDefault();
+                      setDropTargetCategoryId(category.id);
+                    }}
+                    onDragLeave={() => {
+                      if (dropTargetCategoryId === category.id) setDropTargetCategoryId(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const movedId = (e.dataTransfer.getData('text/plain') || draggingChannelId) as ConversationId | null;
+                      setDropTargetCategoryId(null);
+                      setDraggingChannelId(null);
+                      if (movedId && onMoveChannelToCategory) {
+                        void onMoveChannelToCategory(movedId, category.id);
+                      }
+                    }}
+                    className={`rounded-xl transition-colors ${
+                      isDropTarget ? 'bg-zv-hover/60 ring-1 ring-zv-primary/30' : ''
+                    }`}
+                  >
                     <div className="group/cat mb-1.5 flex items-center justify-between px-1.5">
                       <button
                         type="button"
@@ -424,7 +499,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                         aria-expanded={!collapsed}
                         className="flex min-w-0 items-center gap-1.5 rounded px-0.5 py-0.5 text-[11.5px] font-semibold tracking-tight text-zv-muted transition-colors hover:text-zv-primary"
                       >
-                        {renderCustomGlyph(category.icon, 13, category.color, 'folder')}
+                        {category.icon ? renderCustomGlyph(category.icon, 13, category.color, 'folder') : null}
                         <span className="truncate">{category.name}</span>
                         <IconChevronDown
                           size={11}
@@ -460,12 +535,12 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     </div>
                     {!collapsed ? (
                       catChannels.length > 0 ? (
-                        <ul className="space-y-1 pl-1">
+                        <ul className="space-y-0.5">
                           {catChannels.map((channel) => renderChannelRow(channel))}
                         </ul>
                       ) : (
-                        <div className="px-3 py-1 text-[11px] italic text-zv-muted/70">
-                          {isPt ? 'Nenhuma sala ainda' : 'No channels yet'}
+                        <div className="px-2.5 py-1 text-[11px] italic text-zv-muted/70">
+                          {isPt ? 'Arraste uma sala ou clique em +' : 'Drag a channel here or click +'}
                         </div>
                       )
                     ) : null}

@@ -42,6 +42,7 @@ import {
   type FollowedThreadSummary,
 } from './ConversationList';
 import type { MentionOption } from './MentionAutocomplete';
+import { QuickChannelSwitcher } from './QuickChannelSwitcher';
 import { ThreadPanel } from './ThreadPanel';
 
 export interface ConversationsShellProps {
@@ -83,6 +84,7 @@ export interface ConversationsShellProps {
   readonly onCreateCategory?: (input: SaveCategoryInput) => Promise<void> | void;
   readonly onUpdateCategory?: (categoryId: string, input: SaveCategoryInput) => Promise<void> | void;
   readonly onDeleteCategory?: (categoryId: string) => Promise<void> | void;
+  readonly onMoveChannelToCategory?: (channelId: ConversationId, categoryId: string | null) => Promise<void> | void;
   readonly onLoadPermissions?: (scopeType: PermissionScopeType, scopeId: string) => Promise<readonly PermissionOverride[]>;
   readonly onSavePermission?: (params: {
     readonly scopeType: PermissionScopeType;
@@ -178,6 +180,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onCreateCategory,
   onUpdateCategory,
   onDeleteCategory,
+  onMoveChannelToCategory,
   onLoadPermissions,
   onSavePermission,
   onDeletePermission,
@@ -207,6 +210,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   const selectedChannel = channels.find((c) => c.id === selectedTarget?.id) ?? null;
   const [showContextPanel, setShowContextPanel] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false);
   const followedThreadIds = useMemo(
     () => new Set((followedThreads ?? []).map((item) => item.threadId)),
     [followedThreads],
@@ -232,8 +236,15 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'j') {
+        event.preventDefault();
+        setQuickSwitcherOpen((open) => !open);
+        return;
+      }
       if (event.key === 'Escape') {
-        if (settingsOpen) {
+        if (quickSwitcherOpen) {
+          setQuickSwitcherOpen(false);
+        } else if (settingsOpen) {
           setSettingsOpen(false);
         } else if (activeThread) {
           onCloseThread?.();
@@ -251,7 +262,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [channels, selectedTarget?.id, settingsOpen, activeThread, onCloseThread]);
+  }, [channels, selectedTarget?.id, quickSwitcherOpen, settingsOpen, activeThread, onCloseThread]);
 
   return (
     <div
@@ -272,6 +283,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onCreateCategory={onCreateCategory}
         onUpdateCategory={onUpdateCategory}
         onDeleteCategory={onDeleteCategory}
+        onMoveChannelToCategory={onMoveChannelToCategory}
+        onOpenQuickSwitcher={() => setQuickSwitcherOpen(true)}
         onLoadPermissions={onLoadPermissions}
         onSavePermission={onSavePermission}
         onDeletePermission={onDeletePermission}
@@ -361,6 +374,14 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
           onClose={() => setSettingsOpen(false)}
         />
       ) : null}
+
+      <QuickChannelSwitcher
+        open={quickSwitcherOpen}
+        channels={channels}
+        categories={categories ?? []}
+        onSelectChannel={handleSelect}
+        onClose={() => setQuickSwitcherOpen(false)}
+      />
 
       <MediaLightbox
         item={activeLightboxItem}

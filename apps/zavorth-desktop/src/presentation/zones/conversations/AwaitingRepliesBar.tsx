@@ -43,9 +43,9 @@ export const AwaitingRepliesBar: React.FC<AwaitingRepliesBarProps> = ({
   return (
     <div
       data-testid="awaiting-replies-bar"
-      className="mx-auto w-full max-w-[780px] px-6 pb-1.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
+      className="mx-auto w-full max-w-[780px] px-7 pb-0 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150"
     >
-      <div className="overflow-hidden rounded-2xl border border-zv-line/85 bg-zv-surface/85 shadow-[0_2px_10px_rgba(0,0,0,0.03)] backdrop-blur-sm">
+      <div className="overflow-hidden rounded-t-2xl border border-b-0 border-zv-line/80 bg-zv-surface/75 backdrop-blur-sm">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}

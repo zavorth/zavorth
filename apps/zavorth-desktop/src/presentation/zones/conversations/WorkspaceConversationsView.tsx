@@ -248,6 +248,7 @@ export interface ConversationHostRpcClient extends Pick<
     readonly icon?: string | null;
     readonly color?: string | null;
     readonly defaultView?: ChannelViewMode;
+    readonly slowmodeSeconds?: number;
   }): Promise<{ readonly conversation: Record<string, unknown> }>;
   updateConversationMessage?(params: {
     readonly conversationId: string;
@@ -1825,6 +1826,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     readonly icon?: string | null;
     readonly color?: string | null;
     readonly defaultView?: ChannelViewMode;
+    readonly slowmodeSeconds?: number;
   }): Promise<void> => {
     const client = resolveClient();
     if (!client || !activeChannel) {
@@ -1842,6 +1844,25 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       setRemoteChannels(res.conversations);
     }
     toast.success(patch.name?.trim() || activeChannel.name);
+  };
+
+  const handleMoveChannelToCategory = async (
+    channelId: ConversationId,
+    categoryId: string | null,
+  ): Promise<void> => {
+    const client = resolveClient();
+    const targetChannel = channels.find((c) => c.id === channelId);
+    if (!client || !targetChannel || targetChannel.kind !== 'channel') return;
+    const hostId = await ensureHostConversationId(targetChannel, client);
+    if (client.updateConversation) {
+      await client.updateConversation({ conversationId: hostId, categoryId });
+    } else if (client.call) {
+      await client.call('conversation.update', { conversationId: hostId, categoryId });
+    }
+    if (client.listConversations) {
+      const res = await client.listConversations();
+      setRemoteChannels(res.conversations);
+    }
   };
 
   const handleLeaveChannel = async (): Promise<void> => {
@@ -2166,6 +2187,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       onCreateCategory={handleCreateCategory}
       onUpdateCategory={handleUpdateCategory}
       onDeleteCategory={handleDeleteCategory}
+      onMoveChannelToCategory={handleMoveChannelToCategory}
       onLoadPermissions={handleLoadPermissions}
       onSavePermission={handleSavePermission}
       onDeletePermission={handleDeletePermission}

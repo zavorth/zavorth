@@ -46,6 +46,7 @@ export interface UpdateChannelInput {
   readonly icon?: string | null;
   readonly color?: string | null;
   readonly defaultView?: ChannelViewMode;
+  readonly slowmodeSeconds?: number;
 }
 
 export interface ChannelSettingsDialogProps {
@@ -140,28 +141,47 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   const [draftIcon, setDraftIcon] = useState<string | null>(channel.icon ?? null);
   const [draftColor, setDraftColor] = useState<string | null>(channel.color ?? null);
   const [draftDefaultView, setDraftDefaultView] = useState<ChannelViewMode>(channel.defaultView ?? 'stream');
+  const [draftSlowmode, setDraftSlowmode] = useState<number>(channel.slowmodeSeconds ?? 0);
 
   const memberIds = new Set(members.map((m) => `${m.memberType}:${m.memberId}`));
   const availableBots = bots.filter((b) => !memberIds.has(`agent:${b.id}`));
   const activeBot = availableBots.find((b) => b.id === selectedBotId) ?? availableBots[0];
 
   const labels = {
-    autoReply: 'Auto-reply',
-    leave: 'Leave channel',
+    autoReply: isPt ? 'Resposta automática' : 'Auto-reply',
+    leave: isPt ? 'Sair da sala' : 'Leave channel',
     addButton: uiT('action.add'),
-    noAgentsLeft: 'All agents already added',
-    personPlaceholder: 'User ID or handle...',
-    removeLabel: 'Remove',
-    whoSeesTitle: 'Who sees this channel',
+    noAgentsLeft: isPt ? 'Todos os agentes já estão nesta sala' : 'All agents already added',
+    personPlaceholder: isPt ? 'ID ou @usuário...' : 'User ID or handle...',
+    removeLabel: isPt ? 'Remover' : 'Remove',
+    whoSeesTitle: isPt ? 'Quem vê esta sala' : 'Who sees this channel',
     whoSeesDesc:
       channel.visibility === 'private'
-        ? `Private channel · Only the ${members.length} invited members can view and reply.`
+        ? isPt
+          ? `Sala privada · Apenas os ${members.length} membros convidados podem ver e responder.`
+          : `Private channel · Only the ${members.length} invited members can view and reply.`
         : channel.visibility === 'role_restricted'
-          ? 'Role-restricted · Visible to invited members and matching workspace roles.'
-          : 'Public channel · Everyone in the workspace can read and participate.',
-    editChannel: 'Edit channel',
-    channelNamePlaceholder: 'Channel name...',
-    channelTopicPlaceholder: 'Channel topic or purpose...',
+          ? isPt
+            ? 'Por papel · Visível para membros convidados e papéis autorizados.'
+            : 'Role-restricted · Visible to invited members and matching workspace roles.'
+          : isPt
+            ? 'Sala pública · Todos no workspace podem ler e participar.'
+            : 'Public channel · Everyone in the workspace can read and participate.',
+    editChannel: isPt ? 'Editar sala' : 'Edit channel',
+    channelNamePlaceholder: isPt ? 'Nome da sala...' : 'Channel name...',
+    channelTopicPlaceholder: isPt ? 'Descrição ou propósito da sala...' : 'Channel topic or purpose...',
+    visibilityLabel:
+      channel.visibility === 'private'
+        ? isPt
+          ? 'Privada'
+          : 'Private'
+        : channel.visibility === 'role_restricted'
+          ? isPt
+            ? 'Por papel'
+            : 'Role'
+          : isPt
+            ? 'Pública'
+            : 'Public',
   };
 
   const handleSaveChannelInfo = async (e: React.FormEvent): Promise<void> => {
@@ -180,6 +200,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
         icon: draftIcon,
         color: draftColor,
         defaultView: draftDefaultView,
+        slowmodeSeconds: draftSlowmode,
       });
       setEditingInfo(false);
     } catch (err) {
@@ -244,7 +265,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 ) : (
                   <IconWorld size={10} stroke={1.8} />
                 )}
-                <span>{channel.visibility}</span>
+                <span>{labels.visibilityLabel}</span>
               </span>
             </div>
             {channel.topic ? (
@@ -343,15 +364,30 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                     key={view}
                     type="button"
                     onClick={() => setDraftDefaultView(view)}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                       draftDefaultView === view
                         ? 'bg-zv-primary text-zv-canvas'
                         : 'text-zv-secondary hover:bg-zv-hover'
                     }`}
                   >
-                    {view}
+                    {view === 'stream' ? 'Stream' : view === 'gallery' ? (isPt ? 'Galeria' : 'Gallery') : isPt ? 'Tópicos' : 'Topics'}
                   </button>
                 ))}
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-xs">
+                <span className="text-zv-secondary">{isPt ? 'Modo lento' : 'Slowmode'}</span>
+                <select
+                  value={draftSlowmode}
+                  onChange={(e) => setDraftSlowmode(Number(e.target.value))}
+                  aria-label={isPt ? 'Modo lento' : 'Slowmode'}
+                  className="bg-transparent text-xs font-medium text-zv-primary focus:outline-none"
+                >
+                  <option value={0}>{isPt ? 'Desativado' : 'Off'}</option>
+                  <option value={5}>5s</option>
+                  <option value={15}>15s</option>
+                  <option value={30}>30s</option>
+                  <option value={60}>60s</option>
+                </select>
               </div>
               <div className="flex items-center justify-end gap-1.5">
                 <button
@@ -452,7 +488,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
               >
                 <IconPlus size={12.5} stroke={1.8} />
-                <span>{addOpen ? 'Hide' : 'Add participant'}</span>
+                <span>{addOpen ? (isPt ? 'Ocultar' : 'Hide') : isPt ? 'Adicionar participante' : 'Add participant'}</span>
               </button>
             ) : null}
           </div>

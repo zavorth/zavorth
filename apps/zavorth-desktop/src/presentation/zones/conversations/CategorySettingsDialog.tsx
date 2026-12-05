@@ -243,7 +243,7 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const [activeTab, setActiveTab] = useState<'general' | 'permissions'>('general');
   const [name, setName] = useState(category?.name ?? '');
-  const [icon, setIcon] = useState<string | null>(category?.icon ?? 'folder');
+  const [icon, setIcon] = useState<string | null>(category?.icon ?? null);
   const [color, setColor] = useState<string | null>(category?.color ?? null);
   const [defaultVisibility, setDefaultVisibility] = useState<'public' | 'private' | 'role_restricted'>(
     category?.defaultVisibility === 'private' || category?.defaultVisibility === 'role_restricted'
@@ -399,8 +399,17 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
               </div>
 
               <div>
-                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                  {isPt ? 'Ícone' : 'Icon'}
+                <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-zv-secondary">
+                  <span>{isPt ? 'Ícone (opcional)' : 'Icon (optional)'}</span>
+                  {icon ? (
+                    <button
+                      type="button"
+                      onClick={() => setIcon(null)}
+                      className="text-[11px] font-normal text-zv-muted hover:text-zv-primary"
+                    >
+                      {isPt ? 'Remover ícone' : 'Clear icon'}
+                    </button>
+                  ) : null}
                 </div>
                 <div className="grid grid-cols-8 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1.5">
                   {CUSTOM_ICON_KEYS.map((key) => {
@@ -411,7 +420,7 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
                         type="button"
                         aria-label={key}
                         aria-pressed={selected}
-                        onClick={() => setIcon(key)}
+                        onClick={() => setIcon(selected ? null : key)}
                         className={`flex h-8 items-center justify-center rounded-lg transition-colors ${
                           selected
                             ? 'bg-zv-primary text-zv-canvas shadow-xs'

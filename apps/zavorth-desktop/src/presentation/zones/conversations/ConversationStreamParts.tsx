@@ -1,5 +1,15 @@
 import React from 'react';
-import { IconArrowDown, IconChevronRight, IconCornerDownRight, IconHash, IconLock, IconSparkles, IconUsers } from '@tabler/icons-react';
+import {
+  IconAdjustmentsHorizontal,
+  IconArrowDown,
+  IconChevronRight,
+  IconCompass,
+  IconCornerDownRight,
+  IconHash,
+  IconLock,
+  IconSparkles,
+  IconUsers,
+} from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
 import type { Channel } from '@zavorth/gateway-client-core';
 import { renderCustomGlyph } from './CategorySettingsDialog';
@@ -52,89 +62,169 @@ export const ChannelWelcomeHero: React.FC<{
   readonly onQuickPrompt?: (text: string) => void;
   readonly onOpenSettings?: () => void;
 }> = ({ channel, dmBot, onQuickPrompt, onOpenSettings }) => {
-  const t = useConversationText();
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const isPrivate = channel.visibility === 'private';
   const accentColor = channel.color ?? null;
-  const quickStarters = isPt
-    ? [
-        'Resumir o objetivo e próximos passos desta sala',
-        '@Zavorth ajude a planejar as tarefas deste canal',
-      ]
-    : [
-        'Summarize the goal and next steps for this channel',
-        '@Zavorth help plan the tasks for this channel',
-      ];
+  const visibilityBadge =
+    channel.visibility === 'private'
+      ? isPt
+        ? 'Privada'
+        : 'Private'
+      : channel.visibility === 'role_restricted'
+        ? isPt
+          ? 'Por papel'
+          : 'Role-restricted'
+        : isPt
+          ? 'Pública'
+          : 'Public';
+
+  const starterCards = [
+    ...(onQuickPrompt
+      ? [
+          {
+            id: 'align',
+            icon: IconCompass,
+            title: isPt ? 'Alinhar objetivo' : 'Align on goals',
+            desc: isPt ? 'Resumir metas e próximos passos desta sala' : 'Summarize goals and next steps for this channel',
+            action: () =>
+              onQuickPrompt(
+                isPt
+                  ? 'Resuma o objetivo e os próximos passos prioritários desta sala.'
+                  : 'Summarize the goal and priority next steps for this channel.',
+              ),
+          },
+          {
+            id: 'plan',
+            icon: IconSparkles,
+            title: isPt ? 'Planejar com @Zavorth' : 'Plan with @Zavorth',
+            desc: isPt ? 'Estruturar tarefas e delegar para agentes' : 'Break down tasks and coordinate with agents',
+            action: () =>
+              onQuickPrompt(
+                isPt
+                  ? '@Zavorth ajude a planejar as tarefas e prioridades deste canal.'
+                  : '@Zavorth help plan the tasks and priorities for this channel.',
+              ),
+          },
+        ]
+      : []),
+    ...(channel.kind === 'channel' && onOpenSettings
+      ? [
+          {
+            id: 'members',
+            icon: IconUsers,
+            title: isPt ? 'Membros e agentes' : 'Members & agents',
+            desc: isPt ? 'Convidar pessoas, bots e ajustar auto-reply' : 'Invite people, bots, and configure auto-reply',
+            action: onOpenSettings,
+          },
+          {
+            id: 'customize',
+            icon: IconAdjustmentsHorizontal,
+            title: isPt ? 'Permissões e estilo' : 'Permissions & style',
+            desc: isPt ? 'Definir regras de acesso, ícone e visualização' : 'Configure access rules, icon, and default view',
+            action: onOpenSettings,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <section className="px-2 pb-6 pt-10 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
-      <div className="mb-3.5">
+    <section
+      data-testid="channel-welcome-hero"
+      className="relative flex min-h-[56vh] flex-col items-center justify-center px-4 py-12 text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl opacity-25"
+        style={{
+          background: accentColor
+            ? `radial-gradient(circle, ${accentColor} 0%, transparent 70%)`
+            : 'radial-gradient(circle, var(--zv-primary) 0%, transparent 72%)',
+        }}
+      />
+
+      <div className="mb-4 transition-transform duration-300 hover:-translate-y-0.5">
         {channel.kind === 'dm' ? (
           <ConversationAvatar
             kind={channel.sessionId || dmBot ? 'agent' : 'person'}
             name={dmBot?.name ?? channel.name}
-            size={48}
+            size={56}
             bot={dmBot}
           />
         ) : (
           <span
-            className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-zv-surface text-zv-primary"
+            className="inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-zv-line/80 bg-zv-canvas text-zv-primary shadow-[0_8px_24px_rgba(0,0,0,0.06)]"
             style={
               accentColor
-                ? { backgroundColor: `${accentColor}16`, color: accentColor }
+                ? {
+                    borderColor: `${accentColor}38`,
+                    backgroundColor: `${accentColor}12`,
+                    color: accentColor,
+                  }
                 : undefined
             }
           >
             {channel.icon ? (
-              renderCustomGlyph(channel.icon, 24, accentColor, 'hash')
+              renderCustomGlyph(channel.icon, 26, accentColor, 'hash')
             ) : isPrivate ? (
-              <IconLock size={22} stroke={1.75} />
+              <IconLock size={24} stroke={1.7} />
             ) : (
-              <IconHash size={24} stroke={1.75} />
+              <IconHash size={26} stroke={1.7} />
             )}
           </span>
         )}
       </div>
 
-      <h2 className="text-[22px] font-bold tracking-tight text-zv-primary">
-        {channel.kind === 'channel' ? channel.name : (dmBot?.name ?? channel.name)}
-      </h2>
+      <div className="flex items-center justify-center gap-2">
+        <h2 className="text-[24px] font-bold tracking-tight text-zv-primary">
+          {channel.kind === 'channel' ? channel.name : (dmBot?.name ?? channel.name)}
+        </h2>
+        {channel.kind === 'channel' ? (
+          <span className="rounded-full bg-zv-surface px-2 py-0.5 text-[10.5px] font-medium text-zv-muted ring-1 ring-zv-line/70">
+            {visibilityBadge}
+          </span>
+        ) : null}
+      </div>
 
-      <p className="mt-1 max-w-xl text-[13.5px] leading-relaxed text-zv-secondary">
+      <p className="mt-1.5 max-w-md text-[13.5px] leading-relaxed text-zv-secondary">
         {channel.topic
           ? channel.topic
           : channel.kind === 'channel'
             ? isPt
-              ? `Este é o início da sala ${channel.name}. ${t('conversations.empty')}`
-              : `This is the start of ${channel.name}. ${t('conversations.empty')}`
-            : t('conversations.empty')}
+              ? `Este é o início da sala ${channel.name}. Envie uma mensagem ou comece por uma das ações abaixo.`
+              : `This is the beginning of ${channel.name}. Send a message or pick a starter below.`
+            : isPt
+              ? `Comece uma conversa direta com ${dmBot?.name ?? channel.name}.`
+              : `Start a direct conversation with ${dmBot?.name ?? channel.name}.`}
       </p>
 
-      {(onQuickPrompt || (channel.kind === 'channel' && onOpenSettings)) ? (
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          {onQuickPrompt
-            ? quickStarters.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => onQuickPrompt(prompt)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-zv-line/80 bg-zv-surface/60 px-3 py-1.5 text-left text-xs text-zv-secondary transition-colors hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary"
+      {starterCards.length > 0 ? (
+        <div className="mt-7 grid w-full max-w-[540px] grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
+          {starterCards.map((card) => {
+            const CardIcon = card.icon;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={card.action}
+                className="group flex items-start gap-3 rounded-2xl border border-zv-line/80 bg-zv-surface/45 px-3.5 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-zv-line-strong hover:bg-zv-canvas hover:shadow-[0_6px_20px_rgba(0,0,0,0.05)]"
+              >
+                <span
+                  className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-zv-canvas text-zv-secondary ring-1 ring-zv-line/70 transition-colors group-hover:text-zv-primary"
+                  style={accentColor ? { color: accentColor } : undefined}
                 >
-                  <IconSparkles size={12.5} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
-                  <span>{prompt}</span>
-                </button>
-              ))
-            : null}
-          {channel.kind === 'channel' && onOpenSettings ? (
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-            >
-              <IconUsers size={13} stroke={1.7} aria-hidden="true" />
-              <span>{isPt ? 'Gerenciar membros' : 'Manage members'}</span>
-            </button>
-          ) : null}
+                  <CardIcon size={14.5} stroke={1.75} aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[12.5px] font-semibold text-zv-primary">
+                    {card.title}
+                  </span>
+                  <span className="mt-0.5 block text-[11.5px] leading-snug text-zv-muted">
+                    {card.desc}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       ) : null}
     </section>
