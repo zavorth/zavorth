@@ -12,6 +12,8 @@ import type {
   ConversationMemberRole,
   ConversationSpace,
   GatewayClient,
+  HostEndpointCandidate,
+  HostTransportAdapterKind,
   Message,
   MessageId,
   OrgId,
@@ -127,6 +129,7 @@ export interface ConversationHostRpcClient extends Pick<
     readonly allowExternalZavorthPeers?: boolean;
   }): Promise<{ readonly space: ConversationSpace }>;
   listSpaceMembers?(params?: { readonly spaceId?: string }): Promise<{ readonly members: readonly SpaceMember[] }>;
+  listTransportEndpoints?(params?: { readonly spaceId?: string; readonly customEndpoint?: string | null }): Promise<{ readonly endpoints: readonly HostEndpointCandidate[] }>;
   listSpaceInvites?(params?: { readonly spaceId?: string }): Promise<{ readonly invites: readonly SpaceInvite[] }>;
   createSpaceInvite?(params: {
     readonly spaceId?: string;
@@ -1861,6 +1864,8 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       readonly icon?: string | null;
       readonly color?: string | null;
       readonly allowExternalZavorthPeers?: boolean;
+      readonly transportAdapter?: HostTransportAdapterKind | null;
+      readonly hostEndpoint?: string | null;
     }): Promise<void> => {
       const client = resolveClient();
       if (!client) return;
@@ -1887,6 +1892,20 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           ? await client.call<{ readonly members?: readonly SpaceMember[] }>('space.members.list', { spaceId })
           : null;
       return res?.members ?? [];
+    },
+    [resolveClient],
+  );
+
+  const handleLoadTransportEndpoints = useCallback(
+    async (spaceId: string): Promise<readonly HostEndpointCandidate[]> => {
+      const client = resolveClient();
+      if (!client) return [];
+      const res = client.listTransportEndpoints
+        ? await client.listTransportEndpoints({ spaceId })
+        : client.call
+          ? await client.call<{ readonly endpoints?: readonly HostEndpointCandidate[] }>('transport.endpoints.list', { spaceId })
+          : null;
+      return res?.endpoints ?? [];
     },
     [resolveClient],
   );
@@ -2429,6 +2448,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       onCreateSpace={handleCreateSpace}
       onUpdateSpace={handleUpdateSpace}
       onLoadSpaceMembers={handleLoadSpaceMembers}
+      onLoadTransportEndpoints={handleLoadTransportEndpoints}
       onLoadSpaceInvites={handleLoadSpaceInvites}
       onCreateSpaceInvite={handleCreateSpaceInvite}
       onRevokeSpaceInvite={handleRevokeSpaceInvite}

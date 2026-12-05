@@ -77,6 +77,8 @@ export type {
   PermissionListResult,
   PermissionSetParams,
   PermissionDeleteParams,
+  HostTransportAdapterKind,
+  HostEndpointCandidate,
   ConversationSpace,
   SpaceInviteKind,
   SpaceInvite,

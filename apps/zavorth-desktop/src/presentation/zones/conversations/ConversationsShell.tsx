@@ -9,6 +9,8 @@ import type {
   ConversationMemberRole,
   ConversationSpace,
   ConversationTarget,
+  HostEndpointCandidate,
+  HostTransportAdapterKind,
   Message,
   MessageId,
   OrgId,
@@ -71,8 +73,11 @@ export interface ConversationsShellProps {
     readonly icon?: string | null;
     readonly color?: string | null;
     readonly allowExternalZavorthPeers?: boolean;
+    readonly transportAdapter?: HostTransportAdapterKind | null;
+    readonly hostEndpoint?: string | null;
   }) => Promise<void>;
   readonly onLoadSpaceMembers?: (spaceId: string) => Promise<readonly SpaceMember[]>;
+  readonly onLoadTransportEndpoints?: (spaceId: string) => Promise<readonly HostEndpointCandidate[]>;
   readonly onLoadSpaceInvites?: (spaceId: string) => Promise<readonly SpaceInvite[]>;
   readonly onCreateSpaceInvite?: (params: {
     readonly spaceId: string;
@@ -190,6 +195,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onCreateSpace,
   onUpdateSpace,
   onLoadSpaceMembers,
+  onLoadTransportEndpoints,
   onLoadSpaceInvites,
   onCreateSpaceInvite,
   onRevokeSpaceInvite,
@@ -323,6 +329,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onCreateSpace={onCreateSpace}
         onUpdateSpace={onUpdateSpace}
         onLoadSpaceMembers={onLoadSpaceMembers}
+        onLoadTransportEndpoints={onLoadTransportEndpoints}
         onLoadSpaceInvites={onLoadSpaceInvites}
         onCreateSpaceInvite={onCreateSpaceInvite}
         onRevokeSpaceInvite={onRevokeSpaceInvite}

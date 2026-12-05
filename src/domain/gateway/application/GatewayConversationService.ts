@@ -12,7 +12,9 @@ import type {
   ConversationMemberRole,
   ConversationMemberType,
   ConversationSpace,
+  HostEndpointCandidate,
   HostSubmissionReconciliationResult,
+  HostTransportAdapterKind,
   OrgId,
   PermissionFlag,
   PermissionOverride,
@@ -25,6 +27,10 @@ import type {
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import { NodePairingService } from '../../../application/services/NodePairingService.js';
+import {
+  defaultHostEndpointRegistry,
+  validateCustomHostEndpoint,
+} from './HostEndpointTransportRegistry.js';
 import type { GatewayConversationStorePort } from './GatewayConversationStorePort.js';
 
 export type GatewayConversationErrorCode =
@@ -747,6 +753,8 @@ export class GatewayConversationService {
       readonly icon?: string | null;
       readonly color?: string | null;
       readonly allowExternalZavorthPeers?: boolean;
+      readonly transportAdapter?: HostTransportAdapterKind | null;
+      readonly hostEndpoint?: string | null;
     },
   ): ConversationSpace {
     const id = spaceId.trim() as OrgId;
@@ -760,6 +768,17 @@ export class GatewayConversationService {
     if (!nextName) {
       throw new GatewayConversationError('invalid_params', 'Space name must not be empty.');
     }
+    let validatedEndpoint: string | null | undefined = existing.hostEndpoint ?? null;
+    if (patch.hostEndpoint !== undefined) {
+      try {
+        validatedEndpoint = patch.hostEndpoint ? validateCustomHostEndpoint(patch.hostEndpoint) : null;
+      } catch (err: unknown) {
+        throw new GatewayConversationError(
+          'invalid_params',
+          err instanceof Error ? err.message : 'Invalid hostEndpoint URL.',
+        );
+      }
+    }
     const updated: ConversationSpace = {
       ...existing,
       name: nextName,
@@ -770,11 +789,32 @@ export class GatewayConversationService {
         patch.allowExternalZavorthPeers !== undefined
           ? Boolean(patch.allowExternalZavorthPeers)
           : existing.allowExternalZavorthPeers,
+      transportAdapter:
+        patch.transportAdapter !== undefined ? patch.transportAdapter : (existing.transportAdapter ?? null),
+      hostEndpoint: validatedEndpoint ?? null,
       updatedAt: this.#now(),
     };
     if (this.#store.saveSpace) this.#store.saveSpace(updated);
     else this.#fallbackSpaces.set(updated.id, updated);
     return updated;
+  }
+
+  listTransportEndpoints(
+    ctx: ConversationAuthContext,
+    input?: {
+      readonly spaceId?: string;
+      readonly port?: number;
+      readonly customEndpoint?: string | null;
+    },
+  ): readonly HostEndpointCandidate[] {
+    const targetSpaceId = (input?.spaceId?.trim() || ctx.orgId) as OrgId;
+    const space = this.#store.getSpace
+      ? this.#store.getSpace(targetSpaceId)
+      : (this.#fallbackSpaces.get(targetSpaceId) ?? null);
+    const port = input?.port && Number.isFinite(input.port) ? Math.trunc(input.port) : 18789;
+    const customEndpoint =
+      input?.customEndpoint !== undefined ? input.customEndpoint : (space?.hostEndpoint ?? null);
+    return defaultHostEndpointRegistry.listEndpoints({ port, customEndpoint });
   }
 
   listSpaceMembers(ctx: ConversationAuthContext, spaceId?: string): readonly SpaceMember[] {
@@ -836,6 +876,11 @@ export class GatewayConversationService {
       }
     }
 
+    const parentSpace = this.#store.getSpace
+      ? this.#store.getSpace(spaceId)
+      : (this.#fallbackSpaces.get(spaceId) ?? null);
+    const resolvedEndpoint = input.hostEndpoint?.trim() || parentSpace?.hostEndpoint || null;
+
     const invite: SpaceInvite = {
       code,
       spaceId,
@@ -843,7 +888,7 @@ export class GatewayConversationService {
       role: input.role ? requireConversationMemberRole(input.role) : 'member',
       label: input.label?.trim() || null,
       nodeId,
-      hostEndpoint: input.hostEndpoint?.trim() || null,
+      hostEndpoint: resolvedEndpoint,
       maxUses: input.maxUses !== undefined && input.maxUses !== null && Number.isFinite(input.maxUses)
         ? Math.max(1, Math.trunc(input.maxUses))
         : null,

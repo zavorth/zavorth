@@ -322,6 +322,24 @@ export interface PermissionDeleteParams {
   readonly targetId: string;
 }
 
+export type HostTransportAdapterKind =
+  | 'local'
+  | 'lan'
+  | 'tailscale'
+  | 'wireguard'
+  | 'tunnel'
+  | 'custom_url';
+
+export interface HostEndpointCandidate {
+  readonly id: string;
+  readonly adapter: HostTransportAdapterKind;
+  readonly label: string;
+  readonly endpoint: string | null;
+  readonly available: boolean;
+  readonly scope: 'loopback' | 'private_network' | 'mesh_vpn' | 'public_internet';
+  readonly description: string;
+}
+
 export interface ConversationSpace {
   readonly id: OrgId;
   readonly name: string;
@@ -329,6 +347,8 @@ export interface ConversationSpace {
   readonly icon?: string | null;
   readonly color?: string | null;
   readonly allowExternalZavorthPeers?: boolean;
+  readonly transportAdapter?: HostTransportAdapterKind | null;
+  readonly hostEndpoint?: string | null;
   readonly createdByUserId: UserId;
   readonly createdAt: number;
   readonly updatedAt: number;
@@ -370,6 +390,8 @@ export interface SpaceUpdateParams {
   readonly icon?: string | null;
   readonly color?: string | null;
   readonly allowExternalZavorthPeers?: boolean;
+  readonly transportAdapter?: HostTransportAdapterKind | null;
+  readonly hostEndpoint?: string | null;
 }
 
 export interface SpaceCreateParams {
@@ -386,6 +408,7 @@ export interface SpaceInviteCreateParams {
   readonly kind: SpaceInviteKind;
   readonly role?: ConversationMemberRole;
   readonly label?: string | null;
+  readonly hostEndpoint?: string | null;
   readonly maxUses?: number | null;
   readonly expiresInHours?: number | null;
 }

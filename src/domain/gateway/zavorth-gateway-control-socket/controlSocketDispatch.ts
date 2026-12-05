@@ -1512,6 +1512,7 @@ export async function handleGatewayControlSocketMessage(input: {
       || method.startsWith('category.')
       || method.startsWith('permission.')
       || method.startsWith('space.')
+      || method.startsWith('transport.')
       || method.startsWith('invite.')
       || method.startsWith('message.')
       || method.startsWith('thread.')
@@ -2716,8 +2717,29 @@ async function handleConversationRpc(input: {
         ...(typeof params.allowExternalZavorthPeers === 'boolean'
           ? { allowExternalZavorthPeers: params.allowExternalZavorthPeers }
           : {}),
+        ...(typeof params.transportAdapter === 'string' || params.transportAdapter === null
+          ? {
+              transportAdapter: params.transportAdapter as
+                | import('../../../../packages/gateway-client-core/src/protocol.js').HostTransportAdapterKind
+                | null,
+            }
+          : {}),
+        ...(typeof params.hostEndpoint === 'string' || params.hostEndpoint === null
+          ? { hostEndpoint: params.hostEndpoint as string | null }
+          : {}),
       });
       input.sendResponse(requestId, { space });
+      return true;
+    }
+    if (method === 'transport.endpoints.list') {
+      input.sendResponse(requestId, {
+        endpoints: service.listTransportEndpoints(ctx, {
+          ...(typeof params.spaceId === 'string' ? { spaceId: params.spaceId } : {}),
+          ...(typeof params.customEndpoint === 'string' || params.customEndpoint === null
+            ? { customEndpoint: params.customEndpoint as string | null }
+            : {}),
+        }),
+      });
       return true;
     }
     if (method === 'space.update') {
@@ -2734,8 +2756,29 @@ async function handleConversationRpc(input: {
         ...(typeof params.allowExternalZavorthPeers === 'boolean'
           ? { allowExternalZavorthPeers: params.allowExternalZavorthPeers }
           : {}),
+        ...(typeof params.transportAdapter === 'string' || params.transportAdapter === null
+          ? {
+              transportAdapter: params.transportAdapter as
+                | import('../../../../packages/gateway-client-core/src/protocol.js').HostTransportAdapterKind
+                | null,
+            }
+          : {}),
+        ...(typeof params.hostEndpoint === 'string' || params.hostEndpoint === null
+          ? { hostEndpoint: params.hostEndpoint as string | null }
+          : {}),
       });
       input.sendResponse(requestId, { space });
+      return true;
+    }
+    if (method === 'transport.endpoints.list') {
+      input.sendResponse(requestId, {
+        endpoints: service.listTransportEndpoints(ctx, {
+          ...(typeof params.spaceId === 'string' ? { spaceId: params.spaceId } : {}),
+          ...(typeof params.customEndpoint === 'string' || params.customEndpoint === null
+            ? { customEndpoint: params.customEndpoint as string | null }
+            : {}),
+        }),
+      });
       return true;
     }
     if (method === 'space.members.list') {
@@ -2756,6 +2799,9 @@ async function handleConversationRpc(input: {
         kind: params.kind === 'zavorth_peer' ? 'zavorth_peer' : 'person',
         ...(typeof params.role === 'string' ? { role: params.role as ConversationMemberRole } : {}),
         ...(typeof params.label === 'string' || params.label === null ? { label: params.label as string | null } : {}),
+        ...(typeof params.hostEndpoint === 'string' || params.hostEndpoint === null
+          ? { hostEndpoint: params.hostEndpoint as string | null }
+          : {}),
         ...(typeof params.maxUses === 'number' || params.maxUses === null ? { maxUses: params.maxUses as number | null } : {}),
         ...(typeof params.expiresInHours === 'number' || params.expiresInHours === null
           ? { expiresInHours: params.expiresInHours as number | null }

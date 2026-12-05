@@ -732,6 +732,13 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('space.members.list', params ?? {});
   }
 
+  async listTransportEndpoints(params?: {
+    readonly spaceId?: string;
+    readonly customEndpoint?: string | null;
+  }): Promise<{ readonly endpoints: readonly import('./protocol.js').HostEndpointCandidate[] }> {
+    return this.#transport.call('transport.endpoints.list', params ?? {});
+  }
+
   async listSpaceInvites(params?: {
     readonly spaceId?: string;
   }): Promise<{ readonly invites: readonly import('./protocol.js').SpaceInvite[] }> {

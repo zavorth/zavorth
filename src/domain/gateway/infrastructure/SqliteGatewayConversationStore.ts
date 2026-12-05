@@ -39,7 +39,7 @@ import type {
   HostStoredSubmission,
 } from '../application/GatewayConversationStorePort.js';
 
-const CURRENT_SCHEMA_VERSION = 8;
+const CURRENT_SCHEMA_VERSION = 9;
 
 const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   org_id TEXT NOT NULL,
@@ -53,7 +53,7 @@ const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   PRIMARY KEY (org_id, user_id, client_id)
 `;
 
-type MigratableTableName = 'host_submissions' | 'host_approvals' | 'host_invites';
+type MigratableTableName = 'host_submissions' | 'host_approvals' | 'host_invites' | 'host_spaces';
 
 interface SqliteTableInfoRow {
   readonly name: string;
@@ -115,6 +115,7 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       this.#ensureBaseTables();
       this.#migrateHostChannelsColumns();
       this.#migrateHostInvitesColumns();
+      this.#migrateHostSpacesColumns();
       this.#migrateHostSubmissionsTable();
       this.#migrateHostApprovalsTable();
       this.#db.exec(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION};`);
@@ -287,6 +288,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         icon TEXT,
         color TEXT,
         allow_external_zavorth_peers INTEGER NOT NULL DEFAULT 1,
+        transport_adapter TEXT,
+        host_endpoint TEXT,
         created_by_user_id TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
@@ -407,6 +410,18 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
 
     if (!columns.has('host_endpoint')) {
       this.#db.exec('ALTER TABLE host_invites ADD COLUMN host_endpoint TEXT;');
+    }
+  }
+
+  #migrateHostSpacesColumns(): void {
+    const columns = this.#readTableColumns('host_spaces');
+
+    if (!columns.has('transport_adapter')) {
+      this.#db.exec('ALTER TABLE host_spaces ADD COLUMN transport_adapter TEXT;');
+    }
+
+    if (!columns.has('host_endpoint')) {
+      this.#db.exec('ALTER TABLE host_spaces ADD COLUMN host_endpoint TEXT;');
     }
   }
 
@@ -669,6 +684,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       icon: row.icon ? String(row.icon) : null,
       color: row.color ? String(row.color) : null,
       allowExternalZavorthPeers: Number(row.allow_external_zavorth_peers ?? 1) === 1,
+      transportAdapter: row.transport_adapter ? (String(row.transport_adapter) as ConversationSpace['transportAdapter']) : null,
+      hostEndpoint: row.host_endpoint ? String(row.host_endpoint) : null,
       createdByUserId: String(row.created_by_user_id) as UserId,
       createdAt: Number(row.created_at),
       updatedAt: Number(row.updated_at),
@@ -687,6 +704,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       icon: row.icon ? String(row.icon) : null,
       color: row.color ? String(row.color) : null,
       allowExternalZavorthPeers: Number(row.allow_external_zavorth_peers ?? 1) === 1,
+      transportAdapter: row.transport_adapter ? (String(row.transport_adapter) as ConversationSpace['transportAdapter']) : null,
+      hostEndpoint: row.host_endpoint ? String(row.host_endpoint) : null,
       createdByUserId: String(row.created_by_user_id) as UserId,
       createdAt: Number(row.created_at),
       updatedAt: Number(row.updated_at),
@@ -697,14 +716,16 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
     this.#db.prepare(`
       INSERT INTO host_spaces (
         id, name, description, icon, color, allow_external_zavorth_peers,
-        created_by_user_id, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        transport_adapter, host_endpoint, created_by_user_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (id) DO UPDATE SET
         name = excluded.name,
         description = excluded.description,
         icon = excluded.icon,
         color = excluded.color,
         allow_external_zavorth_peers = excluded.allow_external_zavorth_peers,
+        transport_adapter = excluded.transport_adapter,
+        host_endpoint = excluded.host_endpoint,
         updated_at = excluded.updated_at;
     `).run(
       space.id,
@@ -713,6 +734,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       space.icon ?? null,
       space.color ?? null,
       space.allowExternalZavorthPeers === false ? 0 : 1,
+      space.transportAdapter ?? null,
+      space.hostEndpoint ?? null,
       space.createdByUserId,
       space.createdAt,
       space.updatedAt,

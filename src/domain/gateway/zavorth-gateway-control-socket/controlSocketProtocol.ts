@@ -50,6 +50,7 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'space.create',
   'space.update',
   'space.members.list',
+  'transport.endpoints.list',
   'invite.list',
   'invite.create',
   'invite.revoke',

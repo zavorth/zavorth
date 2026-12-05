@@ -4,15 +4,19 @@ import {
   IconCopy,
   IconKey,
   IconLink,
+  IconNetwork,
   IconRobot,
   IconTrash,
   IconUserPlus,
+  IconWorld,
   IconX,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import type {
   ConversationMemberRole,
   ConversationSpace,
+  HostEndpointCandidate,
+  HostTransportAdapterKind,
   SpaceInvite,
   SpaceInviteKind,
   SpaceMember,
@@ -22,6 +26,7 @@ import { IconColorPickerTrigger } from './IconColorPickerPopover';
 export interface SpaceSettingsModalProps {
   readonly space: ConversationSpace;
   readonly loadMembers: (spaceId: string) => Promise<readonly SpaceMember[]>;
+  readonly loadTransportEndpoints?: (spaceId: string) => Promise<readonly HostEndpointCandidate[]>;
   readonly onUpdateSpace: (params: {
     readonly spaceId: string;
     readonly name?: string;
@@ -29,6 +34,8 @@ export interface SpaceSettingsModalProps {
     readonly icon?: string | null;
     readonly color?: string | null;
     readonly allowExternalZavorthPeers?: boolean;
+    readonly transportAdapter?: HostTransportAdapterKind | null;
+    readonly hostEndpoint?: string | null;
   }) => Promise<void>;
   readonly onClose: () => void;
 }
@@ -36,22 +43,35 @@ export interface SpaceSettingsModalProps {
 export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
   space,
   loadMembers,
+  loadTransportEndpoints,
   onUpdateSpace,
   onClose,
 }) => {
   const uiT = useTranslator();
-  const [tab, setTab] = useState<'general' | 'members'>('general');
+  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const [tab, setTab] = useState<'general' | 'members' | 'transport'>('general');
   const [name, setName] = useState(space.name);
   const [description, setDescription] = useState(space.description ?? '');
   const [icon, setIcon] = useState<string | null>(space.icon ?? null);
   const [color, setColor] = useState<string | null>(space.color ?? null);
   const [allowPeers, setAllowPeers] = useState(space.allowExternalZavorthPeers !== false);
+  const [transportAdapter, setTransportAdapter] = useState<HostTransportAdapterKind>(
+    space.transportAdapter ?? 'local',
+  );
+  const [hostEndpoint, setHostEndpoint] = useState(space.hostEndpoint ?? '');
+  const [endpoints, setEndpoints] = useState<readonly HostEndpointCandidate[]>([]);
+  const [transportError, setTransportError] = useState<string | null>(null);
   const [members, setMembers] = useState<readonly SpaceMember[]>([]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void loadMembers(space.id).then(setMembers);
   }, [space.id, loadMembers]);
+
+  useEffect(() => {
+    if (!loadTransportEndpoints) return;
+    void loadTransportEndpoints(space.id).then(setEndpoints);
+  }, [space.id, loadTransportEndpoints]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -66,6 +86,7 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
     const trimmed = name.trim();
     if (!trimmed || busy) return;
     setBusy(true);
+    setTransportError(null);
     try {
       await onUpdateSpace({
         spaceId: space.id,
@@ -74,8 +95,12 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
         icon,
         color,
         allowExternalZavorthPeers: allowPeers,
+        transportAdapter,
+        hostEndpoint: hostEndpoint.trim() || null,
       });
       onClose();
+    } catch (err: unknown) {
+      setTransportError(err instanceof Error ? err.message : 'Failed to save settings.');
     } finally {
       setBusy(false);
     }
@@ -112,7 +137,7 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
           </button>
         </div>
 
-        <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1">
+        <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1">
           <button
             type="button"
             onClick={() => setTab('general')}
@@ -130,11 +155,123 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
               tab === 'members' ? 'bg-zv-canvas text-zv-primary shadow-xs' : 'text-zv-secondary hover:text-zv-primary'
             }`}
           >
-            {isPt ? `Membros e Zavorths (${members.length})` : `Members & Peers (${members.length})`}
+            {isPt ? `Membros (${members.length})` : `Members (${members.length})`}
+          </button>
+          <button
+            type="button"
+            data-testid="space-transport-tab"
+            onClick={() => setTab('transport')}
+            className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${
+              tab === 'transport' ? 'bg-zv-canvas text-zv-primary shadow-xs' : 'text-zv-secondary hover:text-zv-primary'
+            }`}
+          >
+            {isPt ? 'Transporte' : 'Transport'}
           </button>
         </div>
 
-        {tab === 'members' ? (
+        {tab === 'transport' ? (
+          <form onSubmit={(e) => void handleSave(e)} className="space-y-3.5">
+            <p className="text-[11.5px] leading-relaxed text-zv-secondary">
+              {isPt
+                ? 'Escolha como outros dispositivos e Zavorths alcançam este espaço. Arquitetura agnóstica: LAN, Tailscale, WireGuard ou qualquer túnel/URL própria.'
+                : 'Choose how other devices and Zavorth peers reach this space. Transport-agnostic: LAN, Tailscale, WireGuard, or any custom tunnel/URL.'}
+            </p>
+            <div className="max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
+              {endpoints.map((ep) => {
+                const isSelected =
+                  transportAdapter === ep.adapter &&
+                  (ep.adapter === 'custom_url' || !ep.endpoint || hostEndpoint === ep.endpoint || (!hostEndpoint && ep.adapter === 'local'));
+                return (
+                  <button
+                    key={ep.id}
+                    type="button"
+                    data-testid={`transport-adapter-${ep.adapter}`}
+                    onClick={() => {
+                      setTransportAdapter(ep.adapter);
+                      if (ep.endpoint) {
+                        setHostEndpoint(ep.endpoint);
+                      } else if (ep.adapter === 'local') {
+                        setHostEndpoint('');
+                      }
+                    }}
+                    className={`flex w-full items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
+                      isSelected
+                        ? 'border-zv-primary bg-zv-surface text-zv-primary'
+                        : 'border-zv-line/80 bg-zv-canvas hover:bg-zv-hover/50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-zv-primary">
+                        {ep.scope === 'public_internet' ? (
+                          <IconWorld size={13.5} className="shrink-0 text-zv-muted" />
+                        ) : (
+                          <IconNetwork size={13.5} className="shrink-0 text-zv-muted" />
+                        )}
+                        <span className="truncate">{ep.label}</span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-zv-muted">{ep.description}</div>
+                      {ep.endpoint ? (
+                        <div className="mt-1 truncate font-mono text-[10.5px] text-zv-secondary">
+                          {ep.endpoint}
+                        </div>
+                      ) : null}
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                        ep.available
+                          ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-zv-surface text-zv-muted ring-1 ring-zv-line/80'
+                      }`}
+                    >
+                      {ep.available ? (isPt ? 'Ativo' : 'Ready') : isPt ? 'Opcional' : 'Optional'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-[11.5px] font-medium text-zv-secondary">
+                {isPt ? 'Endpoint customizado / Túnel (Cloudflare, Caddy, WireGuard, ngrok...)' : 'Custom Endpoint / Tunnel URL'}
+              </label>
+              <input
+                type="text"
+                data-testid="space-host-endpoint-input"
+                value={hostEndpoint}
+                onChange={(e) => {
+                  setHostEndpoint(e.target.value);
+                  if (e.target.value.trim().startsWith('wss://') || e.target.value.trim().startsWith('https://')) {
+                    setTransportAdapter('custom_url');
+                  }
+                }}
+                placeholder="wss://meu-zavorth.exemplo.com"
+                className="w-full rounded-xl border border-zv-line bg-zv-canvas px-3 py-2 font-mono text-xs text-zv-primary focus:border-zv-primary focus:outline-none"
+              />
+            </div>
+
+            {transportError ? (
+              <p className="text-xs text-zv-danger">{transportError}</p>
+            ) : null}
+
+            <div className="flex items-center justify-end gap-2 border-t border-zv-line/70 pt-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl px-3.5 py-2 text-xs font-medium text-zv-secondary hover:bg-zv-hover"
+              >
+                {uiT('action.cancel')}
+              </button>
+              <button
+                type="submit"
+                data-testid="save-space-transport-button"
+                disabled={busy}
+                className="rounded-xl bg-zv-primary px-4 py-2 text-xs font-semibold text-zv-canvas hover:opacity-90 disabled:opacity-40"
+              >
+                {uiT('action.save')}
+              </button>
+            </div>
+          </form>
+        ) : tab === 'members' ? (
           <div className="space-y-3">
             <ul className="max-h-56 divide-y divide-zv-line/60 overflow-y-auto rounded-xl border border-zv-line/80 bg-zv-surface/35">
               {members.map((m) => (
@@ -430,6 +567,7 @@ export const SpaceInviteDialog: React.FC<SpaceInviteDialogProps> = ({
   onClose,
 }) => {
   const uiT = useTranslator();
+  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const [tab, setTab] = useState<'person' | 'zavorth_peer' | 'join'>(initialTab);
   const [invites, setInvites] = useState<readonly SpaceInvite[]>([]);
   const [role, setRole] = useState<ConversationMemberRole>('member');
@@ -456,10 +594,15 @@ export const SpaceInviteDialog: React.FC<SpaceInviteDialogProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const formatInviteLink = (invite: SpaceInvite): string =>
-    invite.kind === 'zavorth_peer'
-      ? `zavorth://pair?code=${invite.code}${invite.nodeId ? `&node=${invite.nodeId}` : ''}`
+  const formatInviteLink = (invite: SpaceInvite): string => {
+    const epQuery = invite.hostEndpoint ? `&endpoint=${encodeURIComponent(invite.hostEndpoint)}` : '';
+    if (invite.kind === 'zavorth_peer') {
+      return `zavorth://pair?code=${invite.code}${invite.nodeId ? `&node=${invite.nodeId}` : ''}${epQuery}`;
+    }
+    return invite.hostEndpoint
+      ? `zavorth://join/${invite.code}?endpoint=${encodeURIComponent(invite.hostEndpoint)}`
       : `zavorth://join/${invite.code}`;
+  };
 
   const handleCopy = async (invite: SpaceInvite): Promise<void> => {
     const text = formatInviteLink(invite);
