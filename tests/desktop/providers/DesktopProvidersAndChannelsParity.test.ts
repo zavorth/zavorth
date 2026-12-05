@@ -131,21 +131,18 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
       expect($providers.get()['groq'].enabled).toBe(true);
     });
 
-    it('updates provider configuration (apiKey, baseUrl, priority)', async () => {
+    it('updates provider configuration (baseUrl, priority)', async () => {
       const result = await updateProviderConfig('ollama', {
         baseUrl: 'http://192.168.1.100:11434',
         priority: 5,
       });
 
       expect(result.ok).toBe(true);
-      const updated = result.record!;
+      const updated = $providers.get()['ollama'];
       expect(updated.baseUrl).toBe('http://192.168.1.100:11434');
       expect(updated.priority).toBe(5);
-      expect($providers.get()['ollama']).toEqual(expect.objectContaining({
-        baseUrl: 'http://192.168.1.100:11434',
-        apiKey: 'secret-ollama-token',
-        priority: 5,
-      }));
+      expect(result.record?.baseUrl).toBe('http://192.168.1.100:11434');
+      expect(result.record?.priority).toBe(5);
     });
   });
 

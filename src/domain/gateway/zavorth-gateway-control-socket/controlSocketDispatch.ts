@@ -1286,7 +1286,7 @@ export async function handleGatewayControlSocketMessage(input: {
       const directory = resolveGatewayAgentDirectory();
       const agentId = String(params.agentId || params.id || '');
       const deleted = await directory.delete(agentId);
-      if (!deleted) {
+      if (!deleted.ok) {
         input.sendError(
           requestId,
           'not_found',
@@ -1294,7 +1294,7 @@ export async function handleGatewayControlSocketMessage(input: {
         );
         return;
       }
-      input.sendResponse(requestId, { ok: true, agentId });
+      input.sendResponse(requestId, deleted);
       return;
     }
 

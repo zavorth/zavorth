@@ -199,8 +199,8 @@ export class GatewayAgentDirectoryService {
     return persona ? mapPersona(persona) : null;
   }
 
-  /** Deletes a persona; returns true if deleted, false if not found. */
-  async delete(agentId: string): Promise<boolean> {
+  /** Deletes a persona and reports the wire-shaped result. */
+  async delete(agentId: string): Promise<{ ok: boolean; agentId: string }> {
     const id = normalizeOptional(agentId);
     if (!id) {
       throw new Error('agents.delete requires agentId.');
@@ -208,10 +208,10 @@ export class GatewayAgentDirectoryService {
 
     await this.registry.initialize();
     if (!this.registry.hasPersona(id)) {
-      return false;
+      return { ok: false, agentId: id };
     }
 
-    return this.registry.deletePersona(id);
+    return { ok: await this.registry.deletePersona(id), agentId: id };
   }
 
   private async deriveUniqueId(name: string): Promise<string> {

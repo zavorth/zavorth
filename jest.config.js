@@ -155,9 +155,6 @@ module.exports = {
     '^react-dom$': '<rootDir>/node_modules/react-dom',
     '^react-dom/client$': '<rootDir>/node_modules/react-dom/client',
     '^electron$': '<rootDir>/tests/mocks/electron.cjs.js',
-    // sonner is a workspace-local dependency of @zavorth/ui; resolve its CJS
-    // entry explicitly so Jest also finds it outside the pnpm root hoist.
-    '^sonner$': '<rootDir>/packages/zavorth-ui/node_modules/sonner/dist/index.js',
     // Legacy absolute relative imports used by older desktop tests
     '^.*/apps/zavorth-desktop/node_modules/react$': '<rootDir>/node_modules/react',
     '^.*/apps/zavorth-desktop/node_modules/react-dom$': '<rootDir>/node_modules/react-dom',

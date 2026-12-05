@@ -117,9 +117,10 @@ describe('Chaos & Stress Suite — ArtifactAirGappedSandbox (PLANO-N Phase 2)', 
     // Verify CSP contains strict local-first directives
     const csp = htmlResponse.headers['content-security-policy'] as string;
     expect(csp).toBeTruthy();
-    expect(csp).toContain("default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:");
-    expect(csp).toContain("connect-src 'self' https: wss:");
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("connect-src 'self' ws://127.0.0.1:* ws://localhost:*");
     expect(csp).toContain("object-src 'none'");
+    expect(csp).not.toContain('https:');
 
     // Verify local importmap is injected
     expect(htmlResponse.body).toContain('<script type="importmap">');

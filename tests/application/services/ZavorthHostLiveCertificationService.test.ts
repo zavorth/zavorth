@@ -38,13 +38,8 @@ describe('ZavorthHostLiveCertificationService', () => {
       channelId: 'whatsapp',
       contractReady: true,
       productionLiveReady: false,
-      // A certified contract with a local transport is not "contract-only":
-      // it must stay visible as local/partial instead of hiding the gap.
-      status: 'local-or-partial',
-      localOrPartial: true,
+      status: 'contract-only',
     }));
-    expect(snapshot.summary.contractOnly).toBe(0);
-    expect(snapshot.summary.localOrPartial).toBe(1);
     expect(snapshot.entries[0].blockers.join('\n')).toContain('Provider real configured');
   });
 

@@ -42,8 +42,8 @@ export const GROUPS = [
     // Desktop visual suite is owned separately; keep monorepo green without apps/zavorth-desktop WIP.
     // M12.4: tests/ai-gateway restored to this group (the test:ci:ai-gateway script maps here).
     // src/ai-gateway ships Vitest-only suites for the standalone Next.js app;
-    // jest.config.js ignores them so they never run in the Jest harness.
-    paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps', 'src/ai-gateway'],
+    // jest.config.js ignores them, so no Jest group may claim ownership of them.
+    paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps'],
     exclude: ['tests/apps/zavorth-desktop'],
     timeoutMs: 900_000,
   },

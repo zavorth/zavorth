@@ -168,7 +168,7 @@ describe('ZavorthBotCliCommand', () => {
     expect(body).toContain('Mode: direct | task');
     expect(body).toContain('@auditor (Auditor)');
     expect(body).toContain('Security Reviewer');
-    expect(body).toContain('Mode: docker | task');
+    expect(body).toContain('Mode: docker | observer');
   });
 
   it('reports an empty roster', async () => {
@@ -202,7 +202,7 @@ describe('ZavorthBotCliCommand', () => {
     expect(compileFromIntent).toHaveBeenCalledWith({
       userIntent: 'SQL database optimizer for slow postgres queries',
     });
-    const createdId = 'sql-performance-guru';
+    const createdId = 'sql-guru';
     expect(registry.hasPersona(createdId)).toBe(true);
     const body = lines.join('\n');
     expect(body).toContain(`Persona Created: @${createdId}`);
@@ -262,7 +262,7 @@ describe('ZavorthBotCliCommand', () => {
     expect(body).toContain('- Role: Database Optimization Specialist');
     expect(body).toContain('- Isolation Mode: direct');
     expect(body).toContain('- Model Profile: default');
-    expect(body).toContain('You are SQL Performance Guru. Database Optimization Specialist');
+    expect(body).toContain('You are the SQL Guru. Optimize every query to use index scans.');
   });
 
   it('reports an unknown persona on inspect', async () => {

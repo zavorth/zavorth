@@ -45,11 +45,11 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.source).toBe('rule');
   });
 
-  it('fails honestly when the lead policy has no leader', () => {
-    expect(() => routing.resolve(group({ routing: 'lead' }), 'hello room')).toThrow(
+  it('fails honestly when the lead policy has no leader', async () => {
+    await expect(routing.resolve(group({ routing: 'lead' }), 'hello room')).rejects.toThrow(
       GatewayRoomRoutingError,
     );
-    expect(() => routing.resolve(group({ routing: 'lead' }), 'hello room')).toThrow(
+    await expect(routing.resolve(group({ routing: 'lead' }), 'hello room')).rejects.toThrow(
       /has no leader session/,
     );
   });
@@ -122,13 +122,13 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.source).toBe('rule');
   });
 
-  it('refuses to route a room without members', () => {
-    expect(() => routing.resolve(group({ routing: 'everyone', sessionIds: [] }), 'hello'))
-      .toThrow(/no member session/);
+  it('refuses to route a room without members', async () => {
+    await expect(routing.resolve(group({ routing: 'everyone', sessionIds: [] }), 'hello'))
+      .rejects.toThrow(/no member session/);
   });
 
-  it('refuses an unknown routing policy instead of guessing one', () => {
-    expect(() => routing.resolve(group({ routing: 'whatever' as GatewayRoomGroup['routing'] }), 'hello'))
-      .toThrow(/Unknown room routing policy/);
+  it('refuses an unknown routing policy instead of guessing one', async () => {
+    await expect(routing.resolve(group({ routing: 'whatever' as GatewayRoomGroup['routing'] }), 'hello'))
+      .rejects.toThrow(/Unknown room routing policy/);
   });
 });

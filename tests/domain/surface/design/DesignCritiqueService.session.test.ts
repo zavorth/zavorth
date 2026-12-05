@@ -35,6 +35,9 @@ function createTestContext(tempDir: string) {
   const screenshotService = new CanvasScreenshotService({
     sessionService,
     previewServer: asPartial<CanvasPreviewServer>(previewServer),
+    // The critique path only needs a deterministic artifact; booting a real
+    // headless browser here would make the unit test depend on Chromium.
+    screenshotRenderer: async () => Buffer.from('89504e470d0a1a0a', 'hex'),
   });
 
   const critiqueService = new DesignCritiqueService({

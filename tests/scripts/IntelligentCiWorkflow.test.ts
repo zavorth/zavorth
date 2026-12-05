@@ -13,6 +13,13 @@ interface WorkflowJob {
   name?: string;
   needs?: string | string[];
   if?: string;
+  strategy?: {
+    'fail-fast': boolean;
+    matrix: {
+      group: string[];
+      shard: number[];
+    };
+  };
   steps: WorkflowStep[];
 }
 
@@ -34,6 +41,10 @@ function jobRuns(job: WorkflowJob): string {
   return job.steps.map((step) => step.run || '').join('\n');
 }
 
+function cacheSteps(job: WorkflowJob) {
+  return job.steps.filter((step) => step.uses === 'actions/cache@v6');
+}
+
 describe('CI workflow structure', () => {
   it('runs the pull-request gate on every branch and the grouped suite on main', () => {
     expect(workflow.on.pull_request).toBeDefined();
@@ -43,25 +54,55 @@ describe('CI workflow structure', () => {
   });
 
   it('keeps every test lane behind the build and the release gate behind the lanes', () => {
-    for (const jobId of ['test-core', 'monorepo-suite', 'test-surfaces', 'test-platform']) {
+    for (const jobId of ['test-core', 'test-sharded', 'monorepo-suite', 'test-surfaces', 'test-platform']) {
       expect(workflow.jobs[jobId].needs).toBe('build');
     }
     expect(workflow.jobs['release-check'].needs).toEqual(
-      expect.arrayContaining(['test-core', 'test-surfaces', 'test-platform']),
+      expect.arrayContaining(['test-core', 'test-sharded', 'test-surfaces', 'test-platform']),
     );
   });
 
-  it('runs each Jest group in the lane that owns it', () => {
+  it('shards every heavy group twice and makes the release gate depend on all shards', () => {
+    const job = workflow.jobs['test-sharded'];
+    expect(job.strategy?.matrix.group).toEqual([
+      'runtime-agent',
+      'domain-services',
+      'zavorth-control',
+      'platform',
+    ]);
+    expect(job.strategy?.matrix.shard).toEqual([1, 2]);
+    expect(job.strategy?.['fail-fast']).toBe(false);
+    expect(job.steps.some((step) => (
+      step.run?.includes('--group=${{ matrix.group }}')
+      && step.run.includes('--shard=${{ matrix.shard }}/2')
+    ))).toBe(true);
+    expect(workflow.jobs['release-check'].needs).toContain('test-sharded');
+  });
+
+  it('does not run the sharded groups again in their former jobs', () => {
+    const formerCommands = new Map([
+      ['test-core', ['test:ci:runtime-agent', 'test:ci:domain-services']],
+      ['test-surfaces', ['test:ci:ai-gateway']],
+      ['test-platform', ['test:ci:platform']],
+    ]);
+
+    for (const [jobId, commands] of formerCommands) {
+      const runs = jobRuns(workflow.jobs[jobId]);
+      for (const command of commands) {
+        expect(runs).not.toContain(command);
+      }
+    }
+  });
+
+  it('runs each remaining Jest group in the lane that owns it', () => {
     const core = jobRuns(workflow.jobs['test-core']);
     for (const command of [
       'test:ci:security',
       'test:ci:services',
-      'test:ci:runtime-agent',
       'test:ci:runtime-sessions',
       'test:ci:runtime-other',
       'test:ci:channels',
       'test:ci:telegram',
-      'test:ci:domain-services',
       'test:ci:memory',
       'test:ci:memory-bench',
     ]) {
@@ -71,7 +112,6 @@ describe('CI workflow structure', () => {
     const surfaces = jobRuns(workflow.jobs['test-surfaces']);
     for (const command of [
       'test:ci:api',
-      'test:ci:ai-gateway',
       'test:ci:domain-zavorthControl',
       'test:ci:domain-web',
       'test:ci:domain-shared',
@@ -80,7 +120,6 @@ describe('CI workflow structure', () => {
     }
 
     const platform = jobRuns(workflow.jobs['test-platform']);
-    expect(platform).toContain('test:ci:platform');
     expect(platform).toContain('test:ci:integration');
 
     expect(jobRuns(workflow.jobs['monorepo-suite'])).toContain('npm run test:ci');
@@ -100,6 +139,23 @@ describe('CI workflow structure', () => {
       expect(checkout).toBeDefined();
       const node = job.steps.find((step) => step.uses === 'actions/setup-node@v4');
       expect(node?.with?.['node-version']).toBe(24);
+    }
+  });
+
+  it('restores a commit-versioned Jest cache in every Jest job', () => {
+    const jestJobIds = [
+      'test-core',
+      'test-sharded',
+      'monorepo-suite',
+      'test-surfaces',
+      'test-platform',
+    ];
+
+    for (const jobId of jestJobIds) {
+      const jestCache = cacheSteps(workflow.jobs[jobId])
+        .find((step) => step.with?.path === '.cache/jest');
+      expect(jestCache).toBeDefined();
+      expect(String(jestCache?.with?.key)).toContain('github.sha');
     }
   });
 
