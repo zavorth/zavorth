@@ -586,7 +586,84 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .zv-popover-enter {
-    animation: zv-popover-spring-in 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: zv-popover-spring-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transform-origin: bottom right;
     will-change: transform, opacity;
+  }
+
+  .zv-check-pop {
+    animation: zv-check-pop-in 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+}
+
+@keyframes zv-check-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.zv-popover-surface {
+  box-shadow:
+    0 20px 44px -12px rgba(0, 0, 0, 0.55),
+    0 4px 14px -2px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.zv-workflow-canvas-grid {
+  background-image: radial-gradient(
+    color-mix(in srgb, currentColor 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
+.zv-workflow-edge-track {
+  height: 2px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.zv-workflow-edge-track--active {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, currentColor 14%, transparent) 0%,
+    color-mix(in srgb, currentColor 52%, transparent) 50%,
+    color-mix(in srgb, currentColor 14%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: zv-workflow-edge-flow 2.4s linear infinite;
+}
+
+@keyframes zv-workflow-edge-flow {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes zv-msg-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.zv-msg-enter {
+  animation: zv-msg-enter 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-msg-enter {
+    animation: none;
   }
 }

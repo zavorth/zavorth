@@ -18,7 +18,7 @@ import {
 } from '@/core/conversation/ConversationStore';
 import { AccessContextPanel } from './AccessContextPanel';
 import { ActiveConversation, type LiveConversationAgentRun } from './ActiveConversation';
-import { ChannelSettingsDialog, type AddMemberInput } from './ChannelSettingsDialog';
+import { ChannelSettingsDialog, type AddMemberInput, type UpdateChannelInput } from './ChannelSettingsDialog';
 import type { MentionInboxItem } from './ConversationHeader';
 import type { ReactionEntry } from './MessageReactions';
 import {
@@ -62,6 +62,7 @@ export interface ConversationsShellProps {
   readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
   readonly onCreateChannel?: (input: CreateChannelInput) => Promise<void> | void;
   readonly onCreateDm?: (input: CreateDmInput) => Promise<void> | void;
+  readonly onUpdateChannel?: (patch: UpdateChannelInput) => Promise<void> | void;
   readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
   readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
   readonly onToggleAutoReply?: (memberId: string, nextAutoReply: boolean) => Promise<void> | void;
@@ -134,6 +135,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onSelectThread,
   onCreateChannel,
   onCreateDm,
+  onUpdateChannel,
   onAddMember,
   onRemoveMember,
   onToggleAutoReply,
@@ -290,6 +292,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         <ChannelSettingsDialog
           channel={selectedChannel}
           members={members}
+          onUpdateChannel={onUpdateChannel}
           onAddMember={onAddMember}
           onRemoveMember={onRemoveMember}
           onToggleAutoReply={onToggleAutoReply}

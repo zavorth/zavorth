@@ -1565,6 +1565,29 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     }
   };
 
+  const handleUpdateChannel = async (patch: {
+    readonly name?: string;
+    readonly topic?: string;
+    readonly visibility?: 'public' | 'private' | 'role_restricted';
+  }): Promise<void> => {
+    const client = resolveClient();
+    if (!client || !activeChannel) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    const hostId = await ensureHostConversationId(activeChannel, client);
+    if (client.updateConversation) {
+      await client.updateConversation({ conversationId: hostId, ...patch });
+    } else if (client.call) {
+      await client.call('conversation.update', { conversationId: hostId, ...patch });
+    }
+    if (client.listConversations) {
+      const res = await client.listConversations();
+      setRemoteChannels(res.conversations);
+    }
+    toast.success(patch.name?.trim() || activeChannel.name);
+  };
+
   const handleLeaveChannel = async (): Promise<void> => {
     const client = resolveClient();
     if (!client || !activeChannel || !client.leaveConversation) return;
@@ -1842,6 +1865,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       onTypingChange={handleTypingChange}
       onCreateChannel={handleCreateChannel}
       onCreateDm={handleCreateDm}
+      onUpdateChannel={handleUpdateChannel}
       onAddMember={handleAddMember}
       onRemoveMember={handleRemoveMember}
       onToggleAutoReply={handleToggleAutoReply}

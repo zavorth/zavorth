@@ -3,9 +3,11 @@ import { useStore } from '@nanostores/react';
 import {
   IconCheck,
   IconChevronDown,
+  IconEye,
   IconHash,
   IconLock,
   IconLogout,
+  IconPencil,
   IconPlus,
   IconTrash,
   IconUser,
@@ -25,9 +27,16 @@ export interface AddMemberInput {
   readonly autoReply?: boolean;
 }
 
+export interface UpdateChannelInput {
+  readonly name?: string;
+  readonly topic?: string;
+  readonly visibility?: 'public' | 'private' | 'role_restricted';
+}
+
 export interface ChannelSettingsDialogProps {
   readonly channel: Channel;
   readonly members: readonly ConversationMember[];
+  readonly onUpdateChannel?: (patch: UpdateChannelInput) => Promise<void> | void;
   readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
   readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
   readonly onToggleAutoReply?: (memberId: string, nextAutoReply: boolean) => Promise<void> | void;
@@ -66,6 +75,7 @@ const ToggleSwitch: React.FC<{
 export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   channel,
   members,
+  onUpdateChannel,
   onAddMember,
   onRemoveMember,
   onToggleAutoReply,
@@ -82,6 +92,12 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   const [autoReply, setAutoReply] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingInfo, setEditingInfo] = useState(false);
+  const [draftName, setDraftName] = useState(channel.name);
+  const [draftTopic, setDraftTopic] = useState(channel.topic ?? '');
+  const [draftVisibility, setDraftVisibility] = useState<'public' | 'private' | 'role_restricted'>(
+    channel.visibility === 'private' || channel.visibility === 'role_restricted' ? channel.visibility : 'public',
+  );
 
   const memberIds = new Set(members.map((m) => `${m.memberType}:${m.memberId}`));
   const availableBots = bots.filter((b) => !memberIds.has(`agent:${b.id}`));
@@ -95,6 +111,43 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
     noAgentsLeft: isPt ? 'Todos os agentes já participam' : 'All agents already added',
     personPlaceholder: isPt ? 'ID ou nome do usuário...' : 'User ID or handle...',
     removeLabel: isPt ? 'Remover' : 'Remove',
+    whoSeesTitle: isPt ? 'Quem enxerga esta sala' : 'Who sees this channel',
+    whoSeesDesc:
+      channel.visibility === 'private'
+        ? isPt
+          ? `Sala privada · Apenas os ${members.length} membros convidados têm acesso.`
+          : `Private channel · Only the ${members.length} invited members can view and reply.`
+        : channel.visibility === 'role_restricted'
+          ? isPt
+            ? 'Acesso por cargo · Visível para membros convidados e cargos autorizados.'
+            : 'Role-restricted · Visible to invited members and matching workspace roles.'
+          : isPt
+            ? 'Sala pública · Todos os membros do workspace podem ler e participar.'
+            : 'Public channel · Everyone in the workspace can read and participate.',
+    editChannel: isPt ? 'Editar sala' : 'Edit channel',
+    channelNamePlaceholder: isPt ? 'Nome da sala...' : 'Channel name...',
+    channelTopicPlaceholder: isPt ? 'Tópico ou objetivo da sala...' : 'Channel topic or purpose...',
+  };
+
+  const handleSaveChannelInfo = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (!onUpdateChannel || busy) return;
+    const cleanName = draftName.trim();
+    if (!cleanName) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onUpdateChannel({
+        name: cleanName,
+        topic: draftTopic.trim(),
+        visibility: draftVisibility,
+      });
+      setEditingInfo(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('conversations.sendFailed'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleAdd = async (e: React.FormEvent): Promise<void> => {
@@ -167,6 +220,78 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
           >
             <IconX size={15} stroke={1.8} />
           </button>
+        </div>
+
+        {/* WhoSees + Inline Channel Edit */}
+        <div className="border-b border-zv-line/70 bg-zv-surface/35 px-5 py-3">
+          {editingInfo && channel.kind === 'channel' && onUpdateChannel ? (
+            <form onSubmit={(e) => void handleSaveChannelInfo(e)} className="space-y-2.5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  placeholder={labels.channelNamePlaceholder}
+                  className="h-8 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary focus:outline-none focus:ring-1 focus:ring-zv-accent"
+                />
+                <select
+                  value={draftVisibility}
+                  onChange={(e) =>
+                    setDraftVisibility(e.target.value as 'public' | 'private' | 'role_restricted')
+                  }
+                  className="h-8 rounded-lg border border-zv-line bg-zv-canvas px-2 text-xs text-zv-primary focus:outline-none focus:ring-1 focus:ring-zv-accent"
+                >
+                  <option value="public">public</option>
+                  <option value="private">private</option>
+                  <option value="role_restricted">role_restricted</option>
+                </select>
+              </div>
+              <input
+                type="text"
+                value={draftTopic}
+                onChange={(e) => setDraftTopic(e.target.value)}
+                placeholder={labels.channelTopicPlaceholder}
+                className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary focus:outline-none focus:ring-1 focus:ring-zv-accent"
+              />
+              <div className="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setEditingInfo(false)}
+                  className="rounded-lg border border-zv-line px-2.5 py-1 text-xs font-medium text-zv-secondary hover:bg-zv-hover"
+                >
+                  {uiT('action.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || !draftName.trim()}
+                  className="rounded-lg bg-zv-primary px-2.5 py-1 text-xs font-medium text-zv-canvas hover:opacity-90 disabled:opacity-50"
+                >
+                  {uiT('action.save')}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 text-xs text-zv-secondary">
+                <IconEye size={14} stroke={1.7} className="mt-0.5 shrink-0 text-zv-muted" aria-hidden="true" />
+                <div>
+                  <span className="font-medium text-zv-primary">{labels.whoSeesTitle}: </span>
+                  <span>{labels.whoSeesDesc}</span>
+                </div>
+              </div>
+              {channel.kind === 'channel' && onUpdateChannel ? (
+                <button
+                  type="button"
+                  onClick={() => setEditingInfo(true)}
+                  aria-label={labels.editChannel}
+                  title={labels.editChannel}
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                >
+                  <IconPencil size={13} stroke={1.7} />
+                </button>
+              ) : null}
+            </div>
+          )}
         </div>
 
         {/* Members List */}

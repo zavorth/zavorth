@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   IconAt,
   IconHash,
+  IconLayoutList,
   IconLock,
   IconPin,
   IconSearch,
@@ -14,6 +15,8 @@ import type { Channel, Message, MessageId } from '@zavorth/gateway-client-core';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { HumanWaitIndicator } from './HumanWaitIndicator';
+
+export type ChatLookMode = 'comfortable' | 'compact' | 'bubbles';
 
 export interface MentionInboxItem {
   readonly id: string;
@@ -35,6 +38,8 @@ export interface ConversationHeaderProps {
   readonly searchMatchCount: number;
   readonly memberCount?: number;
   readonly showContextPanel?: boolean;
+  readonly lookMode?: ChatLookMode;
+  readonly onChangeLookMode?: (mode: ChatLookMode) => void;
   readonly onSearchChange: (value: string) => void;
   readonly onJumpToMessage?: (messageId: MessageId) => void;
   readonly onMarkMentionRead?: (notificationId: string) => void;
@@ -53,6 +58,8 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   searchMatchCount,
   memberCount = 0,
   showContextPanel = true,
+  lookMode = 'comfortable',
+  onChangeLookMode,
   onSearchChange,
   onJumpToMessage,
   onMarkMentionRead,
@@ -62,14 +69,16 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   const t = useConversationText();
   const [pinsOpen, setPinsOpen] = useState(false);
   const [mentionsOpen, setMentionsOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const pinsRef = useRef<HTMLDivElement>(null);
   const mentionsRef = useRef<HTMLDivElement>(null);
+  const lookRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const unreadMentions = mentions.filter((m) => !m.read);
 
   useEffect(() => {
-    if (!pinsOpen && !mentionsOpen) return;
+    if (!pinsOpen && !mentionsOpen && !lookOpen) return;
     const onPointerDown = (e: MouseEvent): void => {
       if (pinsOpen && pinsRef.current && !pinsRef.current.contains(e.target as Node)) {
         setPinsOpen(false);
@@ -77,10 +86,20 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
       if (mentionsOpen && mentionsRef.current && !mentionsRef.current.contains(e.target as Node)) {
         setMentionsOpen(false);
       }
+      if (lookOpen && lookRef.current && !lookRef.current.contains(e.target as Node)) {
+        setLookOpen(false);
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     return () => document.removeEventListener('mousedown', onPointerDown);
-  }, [pinsOpen, mentionsOpen]);
+  }, [pinsOpen, mentionsOpen, lookOpen]);
+
+  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const lookOptions: readonly { readonly id: ChatLookMode; readonly label: string }[] = [
+    { id: 'comfortable', label: isPt ? 'Confortável' : 'Comfortable' },
+    { id: 'compact', label: isPt ? 'Compacto' : 'Compact' },
+    { id: 'bubbles', label: isPt ? 'Bolhas' : 'Bubbles' },
+  ];
 
   useEffect(() => {
     if (searchOpen) {
@@ -317,6 +336,53 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
             </div>
           ) : null}
         </div>
+
+        {onChangeLookMode ? (
+          <div className="relative" ref={lookRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setLookOpen((open) => !open);
+                setPinsOpen(false);
+                setMentionsOpen(false);
+              }}
+              aria-expanded={lookOpen}
+              aria-label={isPt ? 'Estilo da conversa' : 'Chat density'}
+              title={isPt ? 'Estilo da conversa' : 'Chat density'}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+                lookOpen
+                  ? 'bg-zv-hover text-zv-primary'
+                  : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+              }`}
+            >
+              <IconLayoutList size={14.5} stroke={1.6} />
+            </button>
+            {lookOpen ? (
+              <div className="absolute right-0 top-full z-40 mt-1.5 w-36 rounded-xl border border-zv-line bg-zv-canvas p-1 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100">
+                {lookOptions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      onChangeLookMode(opt.id);
+                      setLookOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                      lookMode === opt.id
+                        ? 'bg-zv-hover font-medium text-zv-primary'
+                        : 'text-zv-secondary hover:bg-zv-hover/60 hover:text-zv-primary'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {lookMode === opt.id ? (
+                      <span className="h-1.5 w-1.5 rounded-full bg-zv-accent" aria-hidden="true" />
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {onOpenSettings ? (
           <button

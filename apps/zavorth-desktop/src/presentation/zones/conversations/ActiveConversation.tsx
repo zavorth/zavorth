@@ -28,7 +28,7 @@ import { UnifiedComposer, type QuotedComposerMessage } from '../composer/Unified
 import { MarkdownRenderer } from '../workspace/MarkdownRenderer';
 import { ApprovalCard } from './ApprovalCard';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
-import { ConversationHeader, type MentionInboxItem } from './ConversationHeader';
+import { ConversationHeader, type ChatLookMode, type MentionInboxItem } from './ConversationHeader';
 import {
   ChannelWelcomeHero,
   DayDivider,
@@ -170,6 +170,26 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   const [editingDraft, setEditingDraft] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [showToLatest, setShowToLatest] = useState(false);
+  const [lookMode, setLookMode] = useState<ChatLookMode>(() => {
+    try {
+      const saved = typeof window !== 'undefined' ? window.localStorage.getItem('zavorth.conversations.look') : null;
+      if (saved === 'compact' || saved === 'bubbles' || saved === 'comfortable') return saved;
+    } catch {
+      // Ignore storage read failure in restricted environments.
+    }
+    return 'comfortable';
+  });
+
+  const handleChangeLookMode = (mode: ChatLookMode): void => {
+    setLookMode(mode);
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('zavorth.conversations.look', mode);
+      }
+    } catch {
+      // Ignore storage write failure.
+    }
+  };
   const [quotedMessage, setQuotedMessage] = useState<QuotedComposerMessage | null>(null);
   const [localReactions, setLocalReactions] = useState<Record<string, readonly ReactionEntry[]>>({});
   const reactionsByMessage = externalReactions ?? localReactions;
@@ -257,7 +277,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
     <div
       className={`${
         floating ? 'pointer-events-none absolute right-3 top-0.5 group-hover:pointer-events-auto focus-within:pointer-events-auto ' : ''
-      }flex items-center gap-0.5 rounded-lg border border-zv-line bg-zv-canvas px-1 py-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100`}
+      }flex items-center gap-0.5 rounded-full border border-zv-line/90 bg-zv-canvas/95 px-1.5 py-0.5 opacity-0 shadow-[0_4px_14px_rgba(0,0,0,0.08)] backdrop-blur-md transition-all duration-150 group-hover:opacity-100 focus-within:opacity-100`}
     >
       <ReactionPickerButton onPick={(emoji) => toggleReaction(msg.id, emoji)} />
       <button
@@ -269,30 +289,36 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
           })
         }
         aria-label="Reply with quote"
-        className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+        title="Reply with quote"
+        className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
       >
-        <IconCornerUpLeft size={13} stroke={1.7} />
+        <IconCornerUpLeft size={13.5} stroke={1.7} />
       </button>
       <button
         type="button"
         onClick={() => handleCopy(msg)}
         aria-label="Copy message"
-        className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+        title="Copy message"
+        className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
       >
         {copiedId === msg.id ? (
-          <IconCheck size={13} stroke={2} className="text-emerald-600" />
+          <IconCheck size={13.5} stroke={2} className="text-emerald-600" />
         ) : (
-          <IconCopy size={13} stroke={1.7} />
+          <IconCopy size={13.5} stroke={1.7} />
         )}
       </button>
+      {msg.author.type === 'person' && (onEditMessage || onDeleteMessage) ? (
+        <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-zv-line/80" />
+      ) : null}
       {msg.author.type === 'person' && onEditMessage ? (
         <button
           type="button"
           onClick={() => handleStartEdit(msg)}
           aria-label={translate('bots.chat.edit')}
-          className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+          title={translate('bots.chat.edit')}
+          className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
         >
-          <IconPencil size={13} stroke={1.7} />
+          <IconPencil size={13.5} stroke={1.7} />
         </button>
       ) : null}
       {msg.author.type === 'person' && onDeleteMessage ? (
@@ -300,10 +326,14 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
           type="button"
           onClick={() => void onDeleteMessage(msg.id)}
           aria-label={translate('schedule.delete')}
-          className="inline-flex h-6 w-6 items-center justify-center rounded text-zv-muted transition-colors hover:bg-zv-danger-soft hover:text-zv-danger"
+          title={translate('schedule.delete')}
+          className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-danger-soft hover:text-zv-danger"
         >
-          <IconTrash size={13} stroke={1.7} />
+          <IconTrash size={13.5} stroke={1.7} />
         </button>
+      ) : null}
+      {(onTogglePin || onOpenThread) ? (
+        <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-zv-line/80" />
       ) : null}
       {onTogglePin ? (
         <PinButton pinned={isPinned} onToggle={() => onTogglePin(msg.id)} />
@@ -312,10 +342,12 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         <button
           type="button"
           onClick={() => onOpenThread(msg)}
-          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+          aria-label={t('conversations.threadTitle')}
+          title={t('conversations.threadTitle')}
+          className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
         >
-          <IconMessageCircle size={12.5} stroke={1.7} aria-hidden="true" />
-          <span>{t('conversations.threadTitle')}</span>
+          <IconMessageCircle size={13.5} stroke={1.7} aria-hidden="true" />
+          <span className="sr-only">{t('conversations.threadTitle')}</span>
         </button>
       ) : null}
     </div>
@@ -377,6 +409,8 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         searchMatchCount={visibleMessages.length}
         memberCount={memberCount}
         showContextPanel={showContextPanel}
+        lookMode={lookMode}
+        onChangeLookMode={handleChangeLookMode}
         onSearchChange={setSearchQuery}
         onJumpToMessage={handleJumpToMessage}
         onMarkMentionRead={onMarkMentionRead}
@@ -454,8 +488,14 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                   <article
                     data-message-id={msg.id}
                     data-author-type={msg.author.type}
-                    className={`group relative flex items-start gap-3.5 rounded-xl px-3 transition-colors hover:bg-zv-hover/45 ${
-                      grouped ? 'py-1' : 'mt-2.5 py-2 first:mt-0'
+                    className={`zv-msg-enter group relative flex items-start gap-3.5 rounded-xl px-3 transition-colors hover:bg-zv-hover/45 ${
+                      lookMode === 'compact'
+                        ? grouped
+                          ? 'py-0.5'
+                          : 'mt-1 py-1 first:mt-0'
+                        : grouped
+                          ? 'py-1'
+                          : 'mt-2.5 py-2 first:mt-0'
                     }`}
                   >
                     {grouped ? (
@@ -505,7 +545,15 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                         renderMessageHoverActions(msg, author.displayName, isPinned, true)
                       )}
 
-                      <div className={`${grouped ? '' : 'mt-0.5'} text-[14px] leading-[1.6] text-zv-primary`}>
+                      <div
+                        className={`${grouped ? '' : 'mt-0.5'} text-[14px] leading-[1.6] text-zv-primary ${
+                          lookMode === 'bubbles'
+                            ? msg.author.type === 'person'
+                              ? 'inline-block max-w-full rounded-2xl rounded-tl-[4px] border border-zv-line/75 bg-zv-surface/75 px-3.5 py-2'
+                              : 'inline-block max-w-full rounded-2xl rounded-tl-[4px] border border-zv-line/65 bg-zv-canvas px-3.5 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
+                            : ''
+                        }`}
+                      >
                         {author.isAgent &&
                         (typeof msg.metadata?.thinking === 'string' || Boolean(msg.metadata?.liveSteps)) ? (
                           <div className="mb-1.5">
@@ -633,7 +681,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                         bot={requesterBot}
                         className="mt-0.5"
                       />
-                      <div className="min-w-0 max-w-[540px] flex-1 [&>*]:!shadow-none [&>*]:!rounded-xl [&>*]:!rounded-bl-[4px] [&>*]:!border-zv-line [&>*]:!bg-zv-surface/80">
+                      <div className="min-w-0 max-w-[540px] flex-1 [&>*]:!rounded-2xl [&>*]:!rounded-tl-[4px] [&>*]:!border-zv-line/80 [&>*]:!bg-zv-surface/55 [&>*]:!shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
                         <ApprovalCard
                           approval={approval}
                           busy={busyApprovalIds.has(approval.id)}

@@ -5,7 +5,6 @@ import type { ConversationApprovalItem } from '@/core/approval/ConversationAppro
 import { botsStore } from '@/core/session/SessionBus';
 import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
-import { HumanWaitIndicator } from './HumanWaitIndicator';
 import { PresenceBadge } from './PresenceBadge';
 
 export interface AccessContextPanelProps {
@@ -95,10 +94,37 @@ export const AccessContextPanel: React.FC<AccessContextPanelProps> = ({
 
         {pendingApprovals.length > 0 ? (
           <section className="border-t border-zv-line pt-4">
-            <h3 className="mb-2 text-[11px] font-medium text-zv-muted">
-              {t('conversations.pendingApprovals')}
-            </h3>
-            <HumanWaitIndicator pendingCount={pendingApprovals.length} />
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h3 className="text-[11px] font-medium text-zv-muted">
+                {t('conversations.pendingApprovals')}
+              </h3>
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500/15 px-1.5 text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                {pendingApprovals.length}
+              </span>
+            </div>
+            <ul className="space-y-2">
+              {pendingApprovals.map((item) => (
+                <li
+                  key={item.id}
+                  className="rounded-xl border border-zv-line/80 bg-zv-canvas px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                >
+                  <div className="flex items-start gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 animate-pulse"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12px] font-medium leading-snug text-zv-primary">
+                        {item.action}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] text-zv-muted">
+                        {item.requestedByDisplayName ?? item.requestedBy}
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </section>
         ) : null}
       </div>
