@@ -11,6 +11,8 @@ import {
   IconChevronRight,
   IconGitFork,
   IconX,
+  IconGripVertical,
+  IconArrowBarToUp,
 } from '@tabler/icons-react';
 import { useTranslator } from '../../i18n';
 import type { ProjectSummary } from './types';
@@ -24,6 +26,8 @@ export interface ProjectsSidebarProps {
   readonly onOpenExplorer?: ((path: string) => void) | undefined;
   readonly onNewSessionInProject?: ((projectId: string) => void) | undefined;
   readonly onAddWorktree?: ((projectId: string) => void) | undefined;
+  readonly customProjectOrder?: readonly string[] | undefined;
+  readonly onMoveProject?: ((id: string, direction: 'up' | 'down', visibleIds: readonly string[]) => void) | undefined;
 }
 
 export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
@@ -35,9 +39,13 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
   onOpenExplorer,
   onNewSessionInProject,
   onAddWorktree,
+  customProjectOrder,
+  onMoveProject,
 }) => {
   const t = useTranslator();
   const [searchQuery, setSearchQuery] = useState('');
+  const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null);
+  const [dragOverProjectId, setDragOverProjectId] = useState<string | null>(null);
   const [openWorktreeSection, setOpenWorktreeSection] = useState<Record<string, boolean>>({
     'dev-workspace': true,
   });
@@ -50,15 +58,55 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
   };
 
   const filteredProjects = useMemo(() => {
-    if (!searchQuery.trim()) return projects;
-    const q = searchQuery.toLowerCase();
-    return projects.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.path.toLowerCase().includes(q) ||
-        (p.branch && p.branch.toLowerCase().includes(q))
-    );
-  }, [projects, searchQuery]);
+    const q = searchQuery.trim().toLowerCase();
+    const matched = q
+      ? projects.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.path.toLowerCase().includes(q) ||
+            (p.branch && p.branch.toLowerCase().includes(q)),
+        )
+      : projects;
+    if (!customProjectOrder || customProjectOrder.length === 0) {
+      return matched;
+    }
+    const orderMap = new Map(customProjectOrder.map((id, idx) => [id, idx]));
+    return [...matched].sort((a, b) => {
+      const ia = orderMap.get(a.id);
+      const ib = orderMap.get(b.id);
+      if (ia !== undefined && ib !== undefined) return ia - ib;
+      if (ia !== undefined) return -1;
+      if (ib !== undefined) return 1;
+      return 0;
+    });
+  }, [projects, searchQuery, customProjectOrder]);
+
+  const visibleProjectIds = useMemo(
+    () => filteredProjects.map((p) => p.id),
+    [filteredProjects],
+  );
+
+  const handleDropOnProject = (targetId: string) => {
+    if (!draggedProjectId || draggedProjectId === targetId || !onMoveProject) {
+      setDraggedProjectId(null);
+      setDragOverProjectId(null);
+      return;
+    }
+    const fromIdx = visibleProjectIds.indexOf(draggedProjectId);
+    const toIdx = visibleProjectIds.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) {
+      setDraggedProjectId(null);
+      setDragOverProjectId(null);
+      return;
+    }
+    const steps = Math.abs(toIdx - fromIdx);
+    const direction = toIdx < fromIdx ? 'up' : 'down';
+    for (let i = 0; i < steps; i += 1) {
+      onMoveProject(draggedProjectId, direction, visibleProjectIds);
+    }
+    setDraggedProjectId(null);
+    setDragOverProjectId(null);
+  };
 
   return (
     <div className="flex flex-col h-full select-none" data-testid="projects-sidebar">
@@ -109,8 +157,31 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
           return (
             <div
               key={project.id}
+              draggable={Boolean(onMoveProject)}
+              onDragStart={(e) => {
+                setDraggedProjectId(project.id);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', project.id);
+              }}
+              onDragOver={(e) => {
+                if (!draggedProjectId || draggedProjectId === project.id) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                setDragOverProjectId(project.id);
+              }}
+              onDragLeave={() => {
+                if (dragOverProjectId === project.id) setDragOverProjectId(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleDropOnProject(project.id);
+              }}
+              onDragEnd={() => {
+                setDraggedProjectId(null);
+                setDragOverProjectId(null);
+              }}
               onClick={() => onSelectProject?.(project.id)}
-              className={`p-2.5 rounded-lg border transition-all flex flex-col gap-2 text-left cursor-pointer ${
+              className={`group/proj p-2.5 rounded-lg border transition-all flex flex-col gap-2 text-left cursor-pointer ${draggedProjectId === project.id ? 'opacity-50' : ''} ${dragOverProjectId === project.id ? 'ring-1 ring-zv-primary/50 border-zv-primary/50' : ''} ${
                 isActive
                   ? 'bg-zv-overlay border-zv-line-violet shadow-zv-sm'
                   : 'bg-zv-raised/70 border-zv-line hover:border-zv-line-violet hover:bg-zv-hover'
@@ -120,6 +191,11 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
               {/* Project Header Row */}
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
+                  {onMoveProject && (
+                    <span className="text-zv-muted/50 group-hover/proj:text-zv-muted cursor-grab active:cursor-grabbing shrink-0 -ml-1" aria-hidden="true">
+                      <IconGripVertical size={13} />
+                    </span>
+                  )}
                   <div className="w-7 h-7 rounded-md bg-zv-canvas border border-zv-line flex items-center justify-center shrink-0">
                     <IconFolder size={15} className="text-zv-violet" />
                   </div>
@@ -133,13 +209,32 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
                   </div>
                 </div>
 
-                {/* Git branch & status badge */}
-                {project.branch && (
+                <div className="flex items-center gap-1 shrink-0">
+                  {onMoveProject && visibleProjectIds[0] !== project.id && (
+                    <button
+                      type="button"
+                      title={t('sidebar.pinToTop')}
+                      aria-label={t('sidebar.pinToTop')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const idx = visibleProjectIds.indexOf(project.id);
+                        for (let i = 0; i < idx; i += 1) {
+                          onMoveProject(project.id, 'up', visibleProjectIds);
+                        }
+                      }}
+                      className="opacity-0 group-hover/proj:opacity-100 p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-all cursor-pointer"
+                    >
+                      <IconArrowBarToUp size={12} />
+                    </button>
+                  )}
+                  {/* Git branch & status badge */}
+                  {project.branch && (
                   <div className="flex items-center gap-1 shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-zv-canvas text-zv-secondary border border-zv-line">
                     <IconGitBranch size={11} className="text-zv-accent" />
                     <span className="truncate max-w-[90px]">{project.branch}</span>
                   </div>
                 )}
+                </div>
               </div>
 
               {/* Status & Worktrees count */}

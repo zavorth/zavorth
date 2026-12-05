@@ -182,6 +182,46 @@ export const ContextRail: React.FC = () => {
           </div>
         </CardBody>
       </Card>
+
+      {/* Clean Flat Trajectory Strip (no extra card bloat) */}
+      <div className="pt-2 border-t border-zv-line/40 flex flex-col gap-2" data-testid="context-rail-trajectory">
+        <div className="flex items-center justify-between px-1">
+          <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-secondary">
+            <Icon name="chrome.clock" size={13} className="text-zv-muted" />
+            {t('context.trajectory')}
+          </span>
+          <span className="text-[10px] text-zv-muted tabular-nums">
+            {activeSession?.messages.length ?? 0}
+          </span>
+        </div>
+
+        {!activeSession || activeSession.messages.length === 0 ? (
+          <div className="px-1 text-[11px] text-zv-muted">{t('context.trajectoryEmpty')}</div>
+        ) : (
+          <div className="flex flex-col divide-y divide-zv-line/30">
+            {activeSession.messages.slice(-5).map((msg, idx) => (
+              <div
+                key={msg.id || idx}
+                className="py-1.5 px-1 flex items-start gap-2 transition-colors hover:bg-zv-hover/40 rounded-md"
+              >
+                <span
+                  className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
+                    msg.role === 'user' ? 'bg-zv-muted' : 'bg-zv-accent'
+                  }`}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-medium text-zv-primary truncate">
+                    {msg.role === 'user' ? t('context.trajectoryUser') : t('context.trajectoryAssistant')}
+                  </div>
+                  <div className="text-[10.5px] text-zv-muted truncate">
+                    {msg.content.slice(0, 72)}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </aside>
   );
 };

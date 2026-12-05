@@ -705,8 +705,48 @@
 @media (prefers-reduced-motion: reduce) {
   .zv-msg-enter,
   .zv-activity-shine,
-  .zv-reply-flash {
+  .zv-reply-flash,
+  .zv-chip-enter,
+  .zv-voice-ring {
     animation: none;
     -webkit-text-fill-color: currentColor;
   }
+}
+
+@keyframes zv-chip-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.zv-chip-enter {
+  animation: zv-chip-rise 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes zv-voice-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--zv-alias-danger, #ef4444) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.zv-voice-ring {
+  animation: zv-voice-ring 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.zv-tactile {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, opacity 140ms ease;
+}
+.zv-tactile:active:not(:disabled) {
+  transform: scale(0.94);
 }

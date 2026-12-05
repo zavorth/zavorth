@@ -33,6 +33,8 @@ import { HapticsSettingsPanel } from './panels/HapticsSettingsPanel';
 import { VaultSettingsPanel } from './panels/VaultSettingsPanel';
 import { InstructionsPanel } from './panels/InstructionsPanel';
 import { AppearancePanel } from './panels/AppearancePanel';
+import { ProfilesSettingsPanel } from './panels/ProfilesSettingsPanel';
+import { WebhooksAndHooksPanel } from './panels/WebhooksAndHooksPanel';
 import { UsageAndCostsView } from '../usage/UsageAndCostsView';
 import { ArtifactsLibraryView } from '../artifacts/ArtifactsLibraryView';
 import '@/core/settings/TypographySettingsBus';
@@ -264,6 +266,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         icon: 'chrome.volume',
         keywords: ['haptics', 'sound', 'audio', 'vibrate', 'vibration', 'tick', 'volume', 'sensory', 'mute'],
         render: () => <HapticsSettingsPanel />,
+      },
+      {
+        id: 'profiles',
+        label: t('settings.profiles.title'),
+        icon: 'chrome.shield',
+        keywords: ['profiles', 'perfis', 'workspace', 'switch', 'account'],
+        render: () => <ProfilesSettingsPanel />,
+      },
+      {
+        id: 'integrations',
+        label: t('settings.integrations.title'),
+        icon: 'chrome.terminal',
+        keywords: ['webhooks', 'hooks', 'integrations', 'automation', 'events', 'triggers'],
+        render: () => <WebhooksAndHooksPanel />,
       },
       ...(sessionsTab ? [sessionsTab] : []),
       {

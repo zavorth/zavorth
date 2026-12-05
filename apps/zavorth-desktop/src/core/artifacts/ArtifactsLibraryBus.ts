@@ -3,6 +3,9 @@ import { fetchGatewayHttpJson, resolveGatewayHttpOrigin } from '@/core/gateway/g
 import { sessionsStore } from '@/core/session/SessionBus';
 
 export type ArtifactCategory = 'image' | 'file' | 'link';
+export type ArtifactsLibraryFilter = 'all' | ArtifactCategory | 'graph';
+
+export const $artifactsLibraryFilter = atom<ArtifactsLibraryFilter>('all');
 
 export interface LibraryArtifactItem {
   readonly id: string;
@@ -10,6 +13,7 @@ export interface LibraryArtifactItem {
   readonly category: ArtifactCategory;
   readonly type: string;
   readonly sessionId: string;
+  readonly sessionTitle?: string;
   readonly contentUri: string;
   readonly previewUrl?: string;
   readonly summary?: string;
@@ -85,6 +89,7 @@ function collectSessionAttachmentsAsArtifacts(): readonly LibraryArtifactItem[] 
           category,
           type: att.mimeType || att.kind,
           sessionId: session.id,
+          sessionTitle: session.title,
           contentUri: uri,
           previewUrl: buildPreviewUrl(category, uri),
           summary: att.previewText,
@@ -96,6 +101,27 @@ function collectSessionAttachmentsAsArtifacts(): readonly LibraryArtifactItem[] 
   return results;
 }
 
+export async function loadArtifactPreviewText(contentUri: string): Promise<string | null> {
+  const cleanUri = contentUri.trim();
+  if (!cleanUri || /^https?:\/\//i.test(cleanUri) || cleanUri.startsWith('data:')) {
+    return null;
+  }
+  try {
+    const res = await fetch(
+      `${resolveGatewayHttpOrigin()}/api/web/file-asset?path=${encodeURIComponent(cleanUri)}`,
+    );
+    if (!res.ok) return null;
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.startsWith('image/') || contentType.startsWith('video/') || contentType.startsWith('audio/')) {
+      return null;
+    }
+    const text = await res.text();
+    return text.slice(0, 64_000);
+  } catch {
+    return null;
+  }
+}
+
 export async function loadArtifactsLibrary(): Promise<void> {
   const prev = $artifactsLibrary.get();
   $artifactsLibrary.set({ ...prev, loading: true, error: null });
@@ -103,25 +129,35 @@ export async function loadArtifactsLibrary(): Promise<void> {
   const res = await fetchGatewayHttpJson<RawArtifactsLibraryResponse>('/api/artifacts/library');
 
   const byId = new Map<string, LibraryArtifactItem>();
+  let rawEntries: readonly RawArtifactDto[] = [];
   if (res.ok && Array.isArray(res.data?.data)) {
-    for (const raw of res.data.data) {
-      const id = String(raw.id ?? '').trim();
-      if (!id) continue;
-      const uri = String(raw.contentUri ?? '');
-      const type = String(raw.type ?? 'artifact');
-      const category = classifyArtifact(type, uri);
-      byId.set(id, {
-        id,
-        title: String(raw.title ?? id),
-        category,
-        type,
-        sessionId: String(raw.sessionId ?? ''),
-        contentUri: uri,
-        previewUrl: buildPreviewUrl(category, uri),
-        summary: raw.metadata?.summary ?? undefined,
-        createdAt: String(raw.createdAt ?? ''),
-      });
+    rawEntries = res.data.data;
+  } else {
+    const webRes = await fetchGatewayHttpJson<{ readonly ok?: boolean; readonly artifacts?: readonly RawArtifactDto[] }>(
+      '/api/web/artifacts',
+    );
+    if (webRes.ok && Array.isArray(webRes.data?.artifacts)) {
+      rawEntries = webRes.data.artifacts;
     }
+  }
+
+  for (const raw of rawEntries) {
+    const id = String(raw.id ?? '').trim();
+    if (!id) continue;
+    const uri = String(raw.contentUri ?? '');
+    const type = String(raw.type ?? 'artifact');
+    const category = classifyArtifact(type, uri);
+    byId.set(id, {
+      id,
+      title: String(raw.title ?? id),
+      category,
+      type,
+      sessionId: String(raw.sessionId ?? ''),
+      contentUri: uri,
+      previewUrl: buildPreviewUrl(category, uri),
+      summary: raw.metadata?.summary ?? undefined,
+      createdAt: String(raw.createdAt ?? ''),
+    });
   }
 
   for (const localItem of collectSessionAttachmentsAsArtifacts()) {

@@ -11,6 +11,8 @@ import { NodeInspector } from './node-inspector';
 import { drawScene } from './render';
 import { ShareControls } from './share-controls';
 import { buildSimulation } from './simulation';
+import { buildTimeAxis, computeRecency } from './time-axis';
+import { Timeline, type RevealSignal } from './timeline';
 import { createDoubleTapDetector, isSmartZoomWheel } from './trackpad-gestures';
 import type { FadeBuckets, MemoryCard, Palette, Ring, SimLink, SimNode, Viewport } from './types';
 
@@ -70,6 +72,71 @@ export function StarMap({
   const [menuTarget, setMenuTarget] = useState<NodeMenuTarget | null>(null);
   const [size, setSize] = useState({ h: 0, w: 0 });
   const [searchQuery, setSearchQuery] = useState('');
+  const [reveal, setReveal] = useState(1);
+  const [playing, setPlaying] = useState(false);
+
+  const revealListenersRef = useRef(new Set<(value: number) => void>());
+  const revealValueRef = useRef(1);
+  const revealStore = useMemo<RevealSignal>(
+    () => ({
+      get: () => revealValueRef.current,
+      subscribe: (listener) => {
+        revealListenersRef.current.add(listener);
+        return () => revealListenersRef.current.delete(listener);
+      },
+    }),
+    [],
+  );
+
+  const updateReveal = useCallback((next: number) => {
+    const clamped = clamp(next, 0, 1);
+    revealValueRef.current = clamped;
+    setReveal(clamped);
+    for (const listener of revealListenersRef.current) {
+      listener(clamped);
+    }
+    invalidateRef.current();
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return;
+    let rafId = 0;
+    let lastTs = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+      const next = revealValueRef.current + dt * 0.18;
+      if (next >= 1) {
+        updateReveal(1);
+        setPlaying(false);
+        return;
+      }
+      updateReveal(next);
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [playing, updateReveal]);
+
+  const timeAxis = useMemo(() => buildTimeAxis(graph), [graph]);
+  const recency = useMemo(() => computeRecency(graph.nodes), [graph.nodes]);
+  const recencyRef = useRef(recency.rec);
+  useEffect(() => {
+    recencyRef.current = recency.rec;
+  }, [recency.rec]);
+
+  const activeGraph = useMemo<StarmapGraph>(() => {
+    if (reveal >= 0.995) return graph;
+    const visibleIds = new Set<string>();
+    const nodes = graph.nodes.filter((n) => {
+      const r = recency.rec.get(n.id) ?? 0;
+      const ok = r <= reveal;
+      if (ok) visibleIds.add(n.id);
+      return ok;
+    });
+    const edges = graph.edges.filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target));
+    return { ...graph, nodes, edges };
+  }, [graph, recency.rec, reveal]);
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -193,6 +260,20 @@ export function StarMap({
       if (!palette) return;
 
       if (dirtyRef.current) {
+        const curReveal = revealValueRef.current;
+        const visibleNodes =
+          curReveal >= 0.995
+            ? nodesRef.current
+            : nodesRef.current.filter((n) => (recencyRef.current.get(n.id) ?? 0) <= curReveal);
+        const visibleSet = curReveal >= 0.995 ? null : new Set(visibleNodes.map((n) => n.id));
+        const visibleLinks = visibleSet
+          ? linksRef.current.filter((l) => {
+              const s = typeof l.source === 'string' ? l.source : l.source.id;
+              const t = typeof l.target === 'string' ? l.target : l.target.id;
+              return visibleSet.has(s) && visibleSet.has(t);
+            })
+          : linksRef.current;
+
         const { animating } = drawScene({
           adjacency: adjacencyRef.current,
           byId: byIdRef.current,
@@ -203,11 +284,11 @@ export function StarMap({
           hoverId: hoverRef.current,
           hoverLink: hoveredLinkRef.current,
           hoverRing: null,
-          links: linksRef.current,
+          links: visibleLinks,
           memById: memByIdRef.current,
-          nodes: nodesRef.current,
+          nodes: visibleNodes,
           palette,
-          reveal: 1,
+          reveal: curReveal,
           rings: ringsRef.current,
           selectedRing: null,
           size: sizeRef.current,
@@ -614,10 +695,30 @@ export function StarMap({
 
       {/* Obsidian-Style Clean Note/Link Stats */}
       <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-canvas/90 px-3 py-1 text-xs font-medium text-zv-secondary tabular-nums shadow-sm backdrop-blur-md select-none">
-        <span>{graph.nodes.length} {t('starmap.nodesStat')}</span>
+        <span>{activeGraph.nodes.length} {t('starmap.nodesStat')}</span>
         <span className="text-zv-muted">·</span>
-        <span>{graph.edges.length} {t('starmap.linksStat')}</span>
+        <span>{activeGraph.edges.length} {t('starmap.linksStat')}</span>
       </div>
+
+      {graph.nodes.length > 0 && (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 hidden -translate-x-1/2 md:block">
+          <Timeline
+            axis={timeAxis}
+            onScrub={(next) => {
+              setPlaying(false);
+              updateReveal(next);
+            }}
+            onTogglePlay={() => {
+              if (!playing && revealValueRef.current >= 0.995) {
+                updateReveal(0.06);
+              }
+              setPlaying((prev) => !prev);
+            }}
+            playing={playing}
+            revealStore={revealStore}
+          />
+        </div>
+      )}
 
       <NodeInspector
         memoryCard={selectedMemory}

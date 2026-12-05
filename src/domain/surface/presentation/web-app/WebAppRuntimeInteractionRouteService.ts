@@ -20,6 +20,7 @@ import { WebAppRuntimeDecisionRouteService } from './WebAppRuntimeDecisionRouteS
 import { logger } from '../../../../logger';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { ZavorthMediaUnfurlPipeline } from '../../../../domain/channels/media/infrastructure/ZavorthMediaUnfurlPipeline.js';
+import { WebAppRuntimeDesktopModulesService } from './WebAppRuntimeDesktopModulesService.js';
 type LooseRecord = Record<string, unknown>;
 type LearningState = LooseRecord & {
   entries: Record<string, LooseRecord>;
@@ -166,6 +167,120 @@ export class WebAppRuntimeInteractionRouteService {
 
     if (pathname === '/api/web/artifacts' && req.method === 'GET') {
       return this.handleArtifactsRequest(res, url, deps);
+    }
+
+    if (pathname === '/api/artifacts/library' && req.method === 'GET') {
+      return this.handleArtifactsLibraryRequest(res, url, deps);
+    }
+
+    if (pathname === '/api/profiles' && (req.method === 'GET' || req.method === 'POST' || req.method === 'DELETE')) {
+      const svc = new WebAppRuntimeDesktopModulesService();
+      try {
+        if (req.method === 'GET') {
+          deps.writeJson(res, { ok: true, profiles: svc.listProfiles() }, 200);
+          return true;
+        }
+        const body = await deps.readJsonBody(req);
+        if (req.method === 'POST') {
+          const created = svc.createProfile(String(body?.name || ''), typeof body?.description === 'string' ? body.description : undefined);
+          deps.writeJson(res, { ok: true, profile: created, profiles: svc.listProfiles() }, 200);
+          return true;
+        }
+        const id = String(body?.id || url.searchParams.get('id') || '').trim();
+        deps.writeJson(res, { ok: true, profiles: svc.deleteProfile(id) }, 200);
+        return true;
+      } catch (err: unknown) {
+        deps.writeJson(res, { ok: false, error: err instanceof Error ? err.message : String(err) }, 400);
+        return true;
+      }
+    }
+
+    if (pathname === '/api/profiles/activate' && req.method === 'POST') {
+      const svc = new WebAppRuntimeDesktopModulesService();
+      try {
+        const body = await deps.readJsonBody(req);
+        const id = String(body?.id || '').trim();
+        deps.writeJson(res, { ok: true, profiles: svc.activateProfile(id) }, 200);
+        return true;
+      } catch (err: unknown) {
+        deps.writeJson(res, { ok: false, error: err instanceof Error ? err.message : String(err) }, 400);
+        return true;
+      }
+    }
+
+    if (pathname === '/api/webhooks' && (req.method === 'GET' || req.method === 'POST' || req.method === 'PATCH' || req.method === 'DELETE')) {
+      const svc = new WebAppRuntimeDesktopModulesService();
+      try {
+        if (req.method === 'GET') {
+          deps.writeJson(res, { ok: true, webhooks: svc.listWebhooks() }, 200);
+          return true;
+        }
+        const body = await deps.readJsonBody(req);
+        if (req.method === 'POST') {
+          const created = svc.createWebhook({
+            name: String(body?.name || ''),
+            deliver: String(body?.deliver || 'log'),
+            target: String(body?.target || ''),
+          });
+          deps.writeJson(res, { ok: true, webhook: created, webhooks: svc.listWebhooks() }, 200);
+          return true;
+        }
+        const id = String(body?.id || url.searchParams.get('id') || '').trim();
+        if (req.method === 'PATCH') {
+          deps.writeJson(res, { ok: true, webhooks: svc.toggleWebhook(id, Boolean(body?.enabled)) }, 200);
+          return true;
+        }
+        deps.writeJson(res, { ok: true, webhooks: svc.deleteWebhook(id) }, 200);
+        return true;
+      } catch (err: unknown) {
+        deps.writeJson(res, { ok: false, error: err instanceof Error ? err.message : String(err) }, 400);
+        return true;
+      }
+    }
+
+    if (pathname === '/api/hooks' && (req.method === 'GET' || req.method === 'POST' || req.method === 'PATCH' || req.method === 'DELETE')) {
+      const svc = new WebAppRuntimeDesktopModulesService();
+      try {
+        if (req.method === 'GET') {
+          deps.writeJson(res, { ok: true, hooks: svc.listHooks() }, 200);
+          return true;
+        }
+        const body = await deps.readJsonBody(req);
+        if (req.method === 'POST') {
+          const created = svc.createHook({
+            name: String(body?.name || ''),
+            event: String(body?.event || 'session.complete'),
+            command: String(body?.command || ''),
+          });
+          deps.writeJson(res, { ok: true, hook: created, hooks: svc.listHooks() }, 200);
+          return true;
+        }
+        const id = String(body?.id || url.searchParams.get('id') || '').trim();
+        if (req.method === 'PATCH') {
+          deps.writeJson(res, { ok: true, hooks: svc.toggleHook(id, Boolean(body?.enabled)) }, 200);
+          return true;
+        }
+        deps.writeJson(res, { ok: true, hooks: svc.deleteHook(id) }, 200);
+        return true;
+      } catch (err: unknown) {
+        deps.writeJson(res, { ok: false, error: err instanceof Error ? err.message : String(err) }, 400);
+        return true;
+      }
+    }
+
+    if (pathname === '/api/sessions/import' && req.method === 'POST') {
+      const svc = new WebAppRuntimeDesktopModulesService();
+      try {
+        const body = await deps.readJsonBody(req);
+        const rawText = String(body?.content || '');
+        const fallbackTitle = typeof body?.title === 'string' ? body.title : undefined;
+        const parsed = svc.parseImportedTranscript(rawText, fallbackTitle);
+        deps.writeJson(res, { ok: true, imported: parsed }, 200);
+        return true;
+      } catch (err: unknown) {
+        deps.writeJson(res, { ok: false, error: err instanceof Error ? err.message : String(err) }, 400);
+        return true;
+      }
     }
 
     if (pathname === '/api/web/zavorthControl/events' && req.method === 'GET') {
@@ -411,6 +526,67 @@ export class WebAppRuntimeInteractionRouteService {
         )),
         toolRuns,
         runs,
+      },
+      200,
+    );
+    return true;
+  }
+
+  private async handleArtifactsLibraryRequest(
+    res: http.ServerResponse,
+    url: URL,
+    deps: WebAppRuntimeRouteDeps,
+  ): Promise<boolean> {
+    const activeSessionId = deps.resolveSessionId(url);
+    const agentSnapshot = readAgentGatewaySnapshot(deps.agentGateway, {
+      activeSessionId,
+    }) as LooseRecord | null;
+    const runs = asLooseRecordArray(agentSnapshot?.runs);
+    const knownSessionIds = new Set<string>([activeSessionId]);
+    for (const sess of asLooseRecordArray(agentSnapshot?.sessions)) {
+      const id = String(sess?.id || sess?.sessionId || '').trim();
+      if (id) knownSessionIds.add(id);
+    }
+    for (const run of runs) {
+      const id = String(run?.sessionId || '').trim();
+      if (id) knownSessionIds.add(id);
+    }
+
+    const byKey = new Map<string, LooseRecord>();
+    for (const sid of knownSessionIds) {
+      const snapshot = await deps.realtime.getResolvedSnapshot(sid);
+      const toolRuns = asLooseRecordArray(asLooseRecord(snapshot)?.toolRuns);
+      const sessionRuns = runs.filter((run: LooseRecord) => !run?.sessionId || String(run.sessionId) === sid);
+      const entries = this.collectArtifactEntries({
+        sessionId: sid,
+        toolRuns,
+        runs: sessionRuns,
+      });
+      for (const entry of entries) {
+        const uri = String(entry?.path || entry?.contentUri || entry?.url || entry?.id || '').trim();
+        const title = String(entry?.title || entry?.name || entry?.label || uri || 'artifact');
+        const id = String(entry?.id || `${sid}:${uri || title}`);
+        if (byKey.has(id)) continue;
+        byKey.set(id, {
+          id,
+          sessionId: String(entry?.sessionId || sid),
+          type: String(entry?.type || entry?.kind || 'artifact'),
+          createdAt: String(entry?.createdAt || entry?.timestamp || new Date().toISOString()),
+          title,
+          contentUri: uri,
+          metadata: {
+            summary: typeof entry?.summary === 'string' ? entry.summary : null,
+          },
+        });
+      }
+    }
+
+    deps.writeJson(
+      res,
+      {
+        ok: true,
+        generatedAt: new Date().toISOString(),
+        data: Array.from(byKey.values()),
       },
       200,
     );

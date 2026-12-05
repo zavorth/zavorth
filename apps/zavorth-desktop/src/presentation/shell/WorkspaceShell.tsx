@@ -16,6 +16,7 @@ import { SwarmRoomsView } from '@/presentation/zones/rooms/SwarmRoomsView';
 import { WorkspaceConversationsView } from '@/presentation/zones/conversations/WorkspaceConversationsView';
 import { UsageAndCostsView } from '@/presentation/zones/usage/UsageAndCostsView';
 import { ArtifactsLibraryView } from '@/presentation/zones/artifacts/ArtifactsLibraryView';
+import { SessionImportModal } from '@/presentation/zones/session-import/SessionImportModal';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
 import { CommandPaletteModal } from './CommandPaletteModal';
@@ -447,6 +448,7 @@ export const WorkspaceShell: React.FC = () => {
       />
 
       <SettingsModal isOpen={activeSurface === 'settings'} onClose={closeSettings} />
+      <SessionImportModal />
       <FloatingSurfacesHost />
     </div>
   );

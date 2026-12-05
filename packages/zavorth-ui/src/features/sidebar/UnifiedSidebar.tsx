@@ -14,6 +14,7 @@ import {
   IconArrowLeft,
   IconClock,
   IconUsersGroup,
+  IconFiles,
 } from '@tabler/icons-react';
 import {
   DISPLAY_OPTIONS_POPOVER_ID,
@@ -102,6 +103,8 @@ export interface UnifiedSidebarProps {
   readonly isMarketplaceActive?: boolean | undefined;
   readonly onOpenScheduled?: (() => void) | undefined;
   readonly isScheduledActive?: boolean | undefined;
+  readonly onOpenArtifacts?: (() => void) | undefined;
+  readonly isArtifactsActive?: boolean | undefined;
   readonly onOpenRooms?: (() => void) | undefined;
   readonly isRoomsActive?: boolean | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
@@ -188,6 +191,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   isMarketplaceActive = false,
   onOpenScheduled,
   isScheduledActive = false,
+  onOpenArtifacts,
+  isArtifactsActive = false,
   onOpenRooms,
   isRoomsActive = false,
   onOpenSearch,
@@ -450,6 +455,30 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               </button>
             )}
 
+            {/* Artifacts Library Link (Hermes-style sidebar entry) */}
+            {onOpenArtifacts && (
+              <button
+                type="button"
+                onClick={onOpenArtifacts}
+                className={`h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer ${
+                  isArtifactsActive
+                    ? 'bg-zv-overlay text-zv-primary font-medium'
+                    : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
+                }`}
+                title={t('blocoC.artifacts.subtitle')}
+                data-testid="nav-artifacts"
+              >
+                <div className="flex items-center gap-2">
+                  <IconFiles
+                    size={14}
+                    className={isArtifactsActive ? 'text-zv-primary' : 'text-zv-muted'}
+                    aria-hidden="true"
+                  />
+                  <span>{t('sidebar.artifacts')}</span>
+                </div>
+              </button>
+            )}
+
             {/* Customize / Marketplace Link */}
             {onOpenMarketplace && (
               <button
@@ -506,6 +535,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             onOpenExplorer={onOpenExplorer}
             onNewSessionInProject={onNewSessionInProject}
             onAddWorktree={onAddWorktree}
+            customProjectOrder={customProjectOrder}
+            onMoveProject={onMoveProject}
           />
         ) : (
           <SessionsSidebar

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
+import { $artifactsLibraryFilter } from '@/core/artifacts/ArtifactsLibraryBus';
 import { IconActivity, IconBroadcast, IconFolderOpen, IconPuzzle } from '@tabler/icons-react';
 import {
   UnifiedSidebar,
@@ -763,6 +764,11 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               isMarketplaceActive={activeSurface === 'marketplace'}
               onOpenScheduled={() => openSurface('scheduled')}
               isScheduledActive={activeSurface === 'scheduled'}
+              onOpenArtifacts={() => {
+                $artifactsLibraryFilter.set('all');
+                openSurface('artifacts');
+              }}
+              isArtifactsActive={activeSurface === 'artifacts'}
               onOpenRooms={() => openSurface('conversations')}
               isRoomsActive={activeSurface === 'rooms' || activeSurface === 'conversations'}
               onOpenSettings={() => openSettings()}
@@ -784,6 +790,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             tabIndex={0}
             data-testid="left-sidebar-resize-handle"
             onMouseDown={handleSidebarResizeStart}
+            onDoubleClick={() => setLeftSidebarWidthAction(DEFAULT_SIDEBAR_WIDTH)}
             onKeyDown={handleSidebarResizeKeyDown}
             className="group absolute inset-y-0 -right-[3px] w-[6px] cursor-col-resize flex items-stretch justify-center z-30 select-none outline-none focus-visible:ring-1 focus-visible:ring-zv-primary/60"
           >

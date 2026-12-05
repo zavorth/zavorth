@@ -22,11 +22,24 @@ import {
   IconTerminal2,
   IconWorld,
   IconUpload,
+  IconPhoto,
+  IconVideo,
+  IconFileImport,
+  IconUserCircle,
+  IconWebhook,
+  IconLayoutColumns,
+  IconChartBar,
+  IconPlug,
+  IconDownload,
+  IconHistory,
+  IconSparkles,
 } from '@tabler/icons-react';
+import { desktopMarketplaceOperations } from '../../../core/marketplace/MarketplaceBus';
 import {
   buildSmartPasteAttachment,
   shouldConvertPasteToAttachment,
 } from '../../../core/composer/smartPasteAttachment';
+import { openSessionImportModal } from '../../../core/session-import/SessionImportBus';
 import { registerComposerFileAttachmentConsumer } from '../../../core/composer/ComposerFileAttachments';
 import type { NativePickedFile } from '../../../../electron/bridge/IpcContracts.js';
 import {
@@ -130,6 +143,7 @@ import { MentionPopover } from './MentionPopover';
 import { ProviderIcon } from './ProviderIcons';
 import { ComposerQueueTray } from './ComposerQueueTray';
 import { ComposerStatusStack } from './ComposerStatusStack';
+import { ContextualSuggestions } from './ContextualSuggestions';
 import { ApprovalDock, ValueRequestDock } from './ApprovalDock';
 import { ClarifyDock } from './ClarifyDock';
 import {
@@ -1168,15 +1182,54 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     });
   };
 
+  const [installedSkills, setInstalledSkills] = useState<
+    readonly { readonly id: string; readonly name: string; readonly description: string }[]
+  >([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void desktopMarketplaceOperations
+      .listSkills()
+      .then((skills) => {
+        if (cancelled) return;
+        setInstalledSkills(
+          skills
+            .filter((s) => s.installed)
+            .slice(0, 12)
+            .map((s) => ({
+              id: s.id,
+              name: s.name || s.id,
+              description: s.description || s.category || 'Skill',
+            })),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const slashCandidates = useMemo(
     () => [
-      { id: '/split', description: t('commandPalette.action.toggleSplit') },
-      { id: '/usage', description: t('blocoC.usage.title') },
-      { id: '/connectors', argsHint: '[name]', description: t('composer.commandMenu.mcpTools') },
-      { id: '/export', argsHint: '[json|md]', description: t('composer.commandMenu.exportZip') },
-      { id: '/rewind', argsHint: '[turn]', description: t('rewind.openButton') },
+      { id: '/image', label: 'image', argsHint: '[prompt]', icon: 'image' as const, description: t('composer.commandMenu.generateImage') },
+      { id: '/video', label: 'video', argsHint: '[prompt]', icon: 'video' as const, description: t('composer.commandMenu.generateVideo') },
+      { id: '/voice', label: 'voice', argsHint: '[text]', icon: 'voice' as const, description: t('composer.commandMenu.voiceStudio') },
+      { id: '/import', label: 'import', icon: 'import' as const, description: t('composer.commandMenu.importChat') },
+      { id: '/profiles', label: 'profiles', icon: 'profiles' as const, description: t('composer.commandMenu.profiles') },
+      { id: '/webhooks', label: 'webhooks', icon: 'webhooks' as const, description: t('composer.commandMenu.webhooks') },
+      { id: '/split', label: 'split', icon: 'split' as const, description: t('composer.commandMenu.split') },
+      { id: '/usage', label: 'usage', icon: 'usage' as const, description: t('composer.commandMenu.usage') },
+      { id: '/connectors', label: 'connectors', argsHint: '[name]', icon: 'connectors' as const, description: t('composer.commandMenu.connectorsDesc') },
+      { id: '/export', label: 'export', argsHint: '[json|md]', icon: 'export' as const, description: t('composer.commandMenu.exportDesc') },
+      { id: '/rewind', label: 'rewind', argsHint: '[turn]', icon: 'rewind' as const, description: t('composer.commandMenu.rewindDesc') },
+      ...installedSkills.map((sk) => ({
+        id: `/skill:${sk.id}`,
+        label: `skill:${sk.id}`,
+        icon: 'skill' as const,
+        description: sk.description,
+      })),
     ],
-    [t],
+    [installedSkills, t],
   );
 
   const slashQuery = useMemo(() => {
@@ -1240,7 +1293,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       const args = rawArgs.trim();
       setPrompt('');
       setSlashDismissed(false);
-      if (cmdId === '/split') {
+      if (cmdId.startsWith('/skill:')) {
+        const skillName = cmdId.slice('/skill:'.length);
+        setPrompt(`Use skill "${skillName}" `);
+        setSlashDismissed(true);
+      } else if (cmdId === '/image' || cmdId === '/video' || cmdId === '/voice') {
+        if (!args || !activeSessionId) {
+          setPrompt(`${cmdId} `);
+          setSlashDismissed(true);
+        } else {
+          void deliverPromptToBot(activeSessionId, `${cmdId} ${args}`);
+        }
+      } else if (cmdId === '/import') {
+        openSessionImportModal();
+      } else if (cmdId === '/profiles') {
+        openSettings('profiles');
+      } else if (cmdId === '/webhooks') {
+        openSettings('integrations');
+      } else if (cmdId === '/split') {
         setSplitSession(splitSessionIdStore.get() ? null : activeSessionId);
       } else if (cmdId === '/usage') {
         openSettings('usage');
@@ -1669,6 +1739,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             ))}
           </div>
         )}
+        {/* Follow-up suggestions rendered only when explicitly provided */}
+        <ContextualSuggestions
+          suggestions={undefined}
+          onPickSuggestion={(text) => {
+            setPrompt(text);
+            requestAnimationFrame(() => textareaRef.current?.focus());
+          }}
+        />
+
         {/* Status Stack above Queue Tray */}
         <ComposerStatusStack sessionId={activeSessionId} />
 
@@ -2129,10 +2208,26 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 <div
                   role="listbox"
                   data-testid="composer-slash-autocomplete"
-                  className="zv-popover-enter absolute bottom-full left-0 mb-2 z-50 w-[296px] max-w-full rounded-xl border border-zv-line/45 bg-zv-surface/95 backdrop-blur-xl p-1 shadow-zv-md flex flex-col gap-0.5"
+                  className="zv-popover-enter absolute bottom-full left-0 mb-2 z-50 w-full max-w-[540px] max-h-[192px] overflow-y-auto rounded-xl border border-zv-line/60 bg-zv-surface/95 backdrop-blur-xl p-1 shadow-zv-lg flex flex-col gap-0.5 scrollbar-thin"
                 >
                   {slashMatches.map((cmd, idx) => {
                     const active = idx === slashIndex;
+                    const renderSlashIcon = () => {
+                      switch (cmd.icon) {
+                        case 'image': return <IconPhoto size={14} className="text-zv-muted shrink-0" />;
+                        case 'video': return <IconVideo size={14} className="text-zv-muted shrink-0" />;
+                        case 'voice': return <IconMicrophone size={14} className="text-zv-muted shrink-0" />;
+                        case 'import': return <IconFileImport size={14} className="text-zv-muted shrink-0" />;
+                        case 'profiles': return <IconUserCircle size={14} className="text-zv-muted shrink-0" />;
+                        case 'webhooks': return <IconWebhook size={14} className="text-zv-muted shrink-0" />;
+                        case 'split': return <IconLayoutColumns size={14} className="text-zv-muted shrink-0" />;
+                        case 'usage': return <IconChartBar size={14} className="text-zv-muted shrink-0" />;
+                        case 'connectors': return <IconPlug size={14} className="text-zv-muted shrink-0" />;
+                        case 'export': return <IconDownload size={14} className="text-zv-muted shrink-0" />;
+                        case 'rewind': return <IconHistory size={14} className="text-zv-muted shrink-0" />;
+                        case 'skill': return <IconSparkles size={14} className="text-zv-accent shrink-0" />;
+                      }
+                    };
                     return (
                       <button
                         key={cmd.id}
@@ -2144,19 +2239,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                           e.preventDefault();
                           executeInlineSlashCommand(cmd.id);
                         }}
-                        className={`flex items-center justify-between gap-2.5 rounded-lg px-2 py-1 text-left text-[11.5px] transition-colors cursor-pointer ${
+                        className={`flex items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors cursor-pointer ${
                           active
-                            ? 'bg-zv-hover/85 text-zv-primary'
-                            : 'text-zv-secondary hover:bg-zv-hover/50 hover:text-zv-primary'
+                            ? 'bg-zv-hover text-zv-primary'
+                            : 'text-zv-secondary hover:bg-zv-hover/55 hover:text-zv-primary'
                         }`}
                       >
-                        <span className="flex items-center gap-1.5 font-mono text-[11.5px] shrink-0">
-                          <span className="font-medium text-zv-primary">{cmd.id}</span>
-                          {'argsHint' in cmd && cmd.argsHint && (
-                            <span className="text-[10.5px] text-zv-muted/70">{cmd.argsHint}</span>
-                          )}
+                        {renderSlashIcon()}
+                        <span className="text-[12px] font-medium text-zv-primary shrink-0">
+                          {cmd.label}
                         </span>
-                        <span className="text-[11px] text-zv-muted truncate">{cmd.description}</span>
+                        {'argsHint' in cmd && cmd.argsHint && (
+                          <span className="text-[10.5px] font-mono text-zv-muted/70 shrink-0">
+                            {cmd.argsHint}
+                          </span>
+                        )}
+                        <span className="text-[11.5px] text-zv-muted truncate flex-1 min-w-0">
+                          {cmd.description}
+                        </span>
                       </button>
                     );
                   })}
@@ -2235,9 +2335,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   onClick={handleToggleVoice}
                   aria-pressed={isRecordingVoice}
                   data-testid="composer-voice-btn"
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                  className={`zv-tactile w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
                     isRecordingVoice
-                      ? 'bg-zv-danger-soft text-zv-danger ring-1 ring-zv-line-danger animate-pulse'
+                      ? 'zv-voice-ring bg-zv-danger-soft text-zv-danger ring-1 ring-zv-line-danger'
                       : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
                   }`}
                   title={

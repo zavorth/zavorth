@@ -33,6 +33,8 @@ export type DesktopSettingsTabId =
   | 'sessions'
   | 'vault'
   | 'gateway'
+  | 'profiles'
+  | 'integrations'
   | 'endpoints'
   | 'local-models'
   | 'execution'

@@ -2,6 +2,7 @@ import * as http from 'http';
 
 import { ExperienceSkillLearningLoopService } from '../../../execution/application/ExperienceSkillLearningLoopService.js';
 import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId, isLearningWriteAllowed } from '../../../security/application/ZavorthLearningWriteAuth.js';
+import { WebAppRuntimeLearningGraphService } from './WebAppRuntimeLearningGraphService.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';
@@ -388,6 +389,54 @@ export class WebAppRuntimeLearningRouteService {
         limit: Number.isFinite(limitValue) ? limitValue : undefined,
       });
       deps.writeJson(res, recall, 200);
+      return true;
+    }
+
+    if (pathname === '/api/learning/graph' && req.method === 'GET') {
+      const graphService = new WebAppRuntimeLearningGraphService();
+      const graph = graphService.buildGraph();
+      deps.writeJson(res, graph, 200);
+      return true;
+    }
+
+    if (pathname === '/api/learning/node' && req.method === 'GET') {
+      const id = String(url.searchParams.get('id') || '').trim();
+      if (!id) {
+        deps.writeJson(res, { ok: false, kind: 'skill', label: '', content: '', message: 'id required' }, 400);
+        return true;
+      }
+      const graphService = new WebAppRuntimeLearningGraphService();
+      const detail = graphService.getNode(id);
+      deps.writeJson(res, detail, detail.ok ? 200 : 404);
+      return true;
+    }
+
+    if (pathname === '/api/learning/node' && (req.method === 'PUT' || req.method === 'DELETE')) {
+      const isLoopback = isLoopbackRemoteAddress(req.socket?.remoteAddress);
+      const authIdentity = deps.auth?.resolveAuthenticatedIdentity?.(req) || null;
+      const authUserId = authIdentity ? String(authIdentity.userId || '').trim() : '';
+      const writeAllowed = isLearningWriteAllowed({
+        allowLearningWrite: isLoopback || Boolean(authUserId) || null,
+      });
+      if (!writeAllowed) {
+        deps.writeJson(res, { ok: false, error: 'learning_write_denied' }, 403);
+        return true;
+      }
+      const body = await deps.readJsonBody(req);
+      const id = String(body?.id || url.searchParams.get('id') || '').trim();
+      if (!id) {
+        deps.writeJson(res, { ok: false, message: 'id required' }, 400);
+        return true;
+      }
+      const graphService = new WebAppRuntimeLearningGraphService();
+      if (req.method === 'PUT') {
+        const content = typeof body?.content === 'string' ? body.content : '';
+        const result = graphService.updateNode(id, content);
+        deps.writeJson(res, result, result.ok ? 200 : 404);
+        return true;
+      }
+      const result = graphService.deleteNode(id);
+      deps.writeJson(res, result, result.ok ? 200 : 404);
       return true;
     }
 

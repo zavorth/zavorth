@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
+import { $artifactsLibraryFilter } from '@/core/artifacts/ArtifactsLibraryBus';
+import { openSessionImportModal } from '@/core/session-import/SessionImportBus';
 import {
   IconSearch,
   IconPlus,
@@ -215,7 +217,8 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     subtitle: t('blocoC.artifacts.subtitle'),
     icon: <IconBox size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
-      openSettings('artifacts');
+      $artifactsLibraryFilter.set('all');
+      openSurface('artifacts');
     },
     keywords: ['artifacts', 'artefatos', 'library', 'files', 'exports', 'settings'],
   });
@@ -231,6 +234,19 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       openSurface('scheduled');
     },
     keywords: ['scheduled', 'cron', 'automation', 'tasks', 'timers'],
+  });
+
+  items.push({
+    id: 'action-import-session',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('sessionImport.title'),
+    subtitle: t('sessionImport.subtitle'),
+    icon: <IconFile size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      openSessionImportModal();
+    },
+    keywords: ['import', 'session', 'chatgpt', 'claude', 'transcript', 'markdown', 'json'],
   });
 
   // Tool Panel & Workspace Actions

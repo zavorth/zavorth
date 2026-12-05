@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react';
 import { defaultActionRegistry } from '@zavorth/core';
 import { Icon, useTranslator } from '@zavorth/ui';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { NeedsYouIndicator } from '@/presentation/zones/workspace/NeedsYouIndicator';
 import {
   activeSessionIdStore,
   activeWorkspaceStore,
@@ -89,6 +90,7 @@ export const Titlebar: React.FC = () => {
             </>
           )}
         </div>
+        <NeedsYouIndicator />
       </div>
 
       {/* Right: Find, Right Rail, HUD, Settings, Window Controls */}

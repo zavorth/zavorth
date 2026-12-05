@@ -23,6 +23,7 @@ import {
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import { InlineDiffCard } from './InlineDiffCard';
+import { InlineMediaPlayer } from './InlineMediaPlayer';
 import {
   sessionsStore,
   botSessionsStore,
@@ -1755,6 +1756,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               resolveFaviconUrl={resolveFaviconDataUrl}
                               onWidgetIntent={onReplyText}
                             />
+                            <InlineMediaPlayer attachments={msgAttachments} />
                           </div>
                         ) : null}
 
