@@ -21,7 +21,8 @@ const projectRoot = path.resolve(__dirname, '..');
 /** @type {Record<string, string>} */
 const ALIAS_ROOTS = {
   '@zavorth/logger': 'logger',
-  '@zavorth/config': 'config',
+  '@zavorth/config': 'shared/config',
+  '@zavorth/i18n': 'i18n',
   '@zavorth/services': 'services',
   '@zavorth/contracts': 'contracts',
   '@zavorth/runtime': 'runtime',
