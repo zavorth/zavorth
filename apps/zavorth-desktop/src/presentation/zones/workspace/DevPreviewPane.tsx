@@ -39,7 +39,9 @@ import { readScopedSetting } from '@/core/settings/ScopedSettingsStore';
 import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId, $desktopWidgets } from '@/core/prism/widgetsStore';
 import { PrismWidgetSurface } from './prism/PrismWidgetSurface';
-import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
+const ZavorthStudioPane = lazy(() =>
+  import('../studio/ZavorthStudioPane').then((m) => ({ default: m.ZavorthStudioPane })),
+);
 import { openFileInStudio } from '@/core/studio/StudioStore';
 import { SessionDetailsCard } from './SessionDetailsCard';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
@@ -1137,7 +1139,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       case 'terminal':
         return <TerminalPane isVisible={true} />;
       case 'studio':
-        return <ZavorthStudioPane />;
+        return (
+          <React.Suspense fallback={null}>
+            <ZavorthStudioPane />
+          </React.Suspense>
+        );
       case 'session':
         return (
           <SessionDetailsCard

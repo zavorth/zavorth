@@ -10,6 +10,7 @@ export type { AssistantAvatarProps, AssistantAvatarSize } from './AssistantAvata
 
 export { AssistantAvatarPicker } from './AssistantAvatarPicker';
 export type {
+  AssistantAvatarImageOption,
   AssistantAvatarPickerProps,
   AssistantAvatarTabId,
 } from './AssistantAvatarPicker';

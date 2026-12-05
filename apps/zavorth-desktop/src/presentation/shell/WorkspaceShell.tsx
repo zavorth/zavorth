@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   CommandPalette,
@@ -7,15 +7,31 @@ import {
   useKeybinding,
 } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
-import { CodexView } from '@/app/codex';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
 import { OnboardingSurface } from '@/presentation/zones/onboarding/OnboardingSurface';
 import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
-import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
-import { SwarmRoomsView } from '@/presentation/zones/rooms/SwarmRoomsView';
-import { WorkspaceConversationsView } from '@/presentation/zones/conversations/WorkspaceConversationsView';
-import { UsageAndCostsView } from '@/presentation/zones/usage/UsageAndCostsView';
-import { ArtifactsLibraryView } from '@/presentation/zones/artifacts/ArtifactsLibraryView';
+const CodexView = lazy(() => import('@/app/codex').then((m) => ({ default: m.CodexView })));
+const ScheduleView = lazy(() =>
+  import('@/presentation/zones/schedule/ScheduleView').then((m) => ({ default: m.ScheduleView })),
+);
+const SwarmRoomsView = lazy(() =>
+  import('@/presentation/zones/rooms/SwarmRoomsView').then((m) => ({ default: m.SwarmRoomsView })),
+);
+const WorkspaceConversationsView = lazy(() =>
+  import('@/presentation/zones/conversations/WorkspaceConversationsView').then((m) => ({
+    default: m.WorkspaceConversationsView,
+  })),
+);
+const UsageAndCostsView = lazy(() =>
+  import('@/presentation/zones/usage/UsageAndCostsView').then((m) => ({
+    default: m.UsageAndCostsView,
+  })),
+);
+const ArtifactsLibraryView = lazy(() =>
+  import('@/presentation/zones/artifacts/ArtifactsLibraryView').then((m) => ({
+    default: m.ArtifactsLibraryView,
+  })),
+);
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
 import { CommandPaletteModal } from './CommandPaletteModal';
@@ -419,17 +435,29 @@ export const WorkspaceShell: React.FC = () => {
               className="flex-1"
             />
           ) : activeSurface === 'scheduled' ? (
-            <ScheduleView onNavigateBack={closeSurface} className="flex-1" />
+            <Suspense fallback={null}>
+              <ScheduleView onNavigateBack={closeSurface} className="flex-1" />
+            </Suspense>
           ) : activeSurface === 'usage' ? (
-            <UsageAndCostsView onNavigateBack={closeSurface} className="flex-1" />
+            <Suspense fallback={null}>
+              <UsageAndCostsView onNavigateBack={closeSurface} className="flex-1" />
+            </Suspense>
           ) : activeSurface === 'artifacts' ? (
-            <ArtifactsLibraryView onNavigateBack={closeSurface} className="flex-1" />
+            <Suspense fallback={null}>
+              <ArtifactsLibraryView onNavigateBack={closeSurface} className="flex-1" />
+            </Suspense>
           ) : activeSurface === 'rooms' ? (
-            <SwarmRoomsView onNavigateBack={closeSurface} className="flex-1" />
+            <Suspense fallback={null}>
+              <SwarmRoomsView onNavigateBack={closeSurface} className="flex-1" />
+            </Suspense>
           ) : activeSurface === 'conversations' ? (
-            <WorkspaceConversationsView />
+            <Suspense fallback={null}>
+              <WorkspaceConversationsView />
+            </Suspense>
           ) : activeSurface === 'codex' ? (
-            <CodexView onNavigateBack={closeSurface} />
+            <Suspense fallback={null}>
+              <CodexView onNavigateBack={closeSurface} />
+            </Suspense>
           ) : (
             <UnifiedWorkspace />
           )}

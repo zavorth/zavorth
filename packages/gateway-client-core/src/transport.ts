@@ -674,10 +674,52 @@ export interface GatewayClient {
   reconcileConversationSubmission(params: { readonly clientId: string }): Promise<import('./protocol.js').HostSubmissionReconciliationResult>;
   sendConversationMessage(params: ConversationSendWireParams): Promise<ConversationSendWireResult>;
   listThreadMessages(params: { readonly conversationId: string; readonly rootMessageId: string }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
+  listConversationMessages?(params: { readonly conversationId: string }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
+  setConversationTyping?(params: {
+    readonly conversationId: string;
+    readonly active: boolean;
+    readonly threadId?: string | null;
+  }): Promise<{ readonly event: Record<string, unknown> }>;
+  updateConversationMessage?(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+    readonly body: string;
+  }): Promise<{ readonly message: Record<string, unknown> }>;
+  deleteConversationMessage?(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+  }): Promise<{ readonly deleted: boolean; readonly messageId: string }>;
   replyInThread(params: { readonly conversationId: string; readonly rootMessageId: string; readonly body: string }): Promise<{ readonly message: Record<string, unknown> }>;
   pinConversationMessage(params: { readonly conversationId: string; readonly messageId: string }): Promise<{ readonly pin: Record<string, unknown> }>;
   unpinConversationMessage(params: { readonly conversationId: string; readonly messageId: string }): Promise<{ readonly removed: boolean }>;
+  listPins?(params: { readonly conversationId: string }): Promise<{ readonly pins: readonly Record<string, unknown>[] }>;
+  toggleMessageReaction?(params: {
+    readonly conversationId: string;
+    readonly messageId: string;
+    readonly emoji: string;
+  }): Promise<{
+    readonly reacted: boolean;
+    readonly reactions: readonly {
+      readonly messageId: string;
+      readonly emoji: string;
+      readonly count: number;
+      readonly reacted: boolean;
+    }[];
+  }>;
+  listMessageReactions?(params: {
+    readonly conversationId: string;
+  }): Promise<{
+    readonly reactions: readonly {
+      readonly messageId: string;
+      readonly emoji: string;
+      readonly count: number;
+      readonly reacted: boolean;
+    }[];
+  }>;
   setConversationFollow(params: { readonly conversationId: string; readonly threadId?: string | null; readonly follow: boolean }): Promise<Record<string, unknown>>;
+  listFollowedThreads?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
+  listMentionNotifications?(params?: { readonly unreadOnly?: boolean }): Promise<{ readonly notifications: readonly Record<string, unknown>[] }>;
+  markMentionRead?(params: { readonly notificationId: string }): Promise<{ readonly ok: boolean; readonly notificationId: string }>;
   listConversationApprovals?(params: {
     readonly conversationId: string;
     readonly surface?: string;
@@ -691,6 +733,7 @@ export interface GatewayClient {
     readonly idempotencyKey?: string;
   }): Promise<{ readonly approval: Record<string, unknown> }>;
   reconcileConversationApproval?(params: { readonly approvalId: string; readonly outcome: 'succeeded' | 'failed'; readonly error?: string }): Promise<{ readonly approval: Record<string, unknown> }>;
+  listConversationApprovalAudit?(params: { readonly approvalId: string }): Promise<{ readonly audit: readonly Record<string, unknown>[] }>;
   listDecisions?(params?: { readonly conversationId?: string; readonly groupKey?: string }): Promise<{ readonly decisions: readonly Record<string, unknown>[] }>;
   answerDecision?(params: {
     readonly decisionId: string;

@@ -1,3 +1,4 @@
+import { atom } from 'nanostores';
 import {
   createGatewayClient,
   WsTransport,
@@ -5,6 +6,21 @@ import {
   type GatewayClient,
   type OrgId,
 } from '@zavorth/gateway-client-core';
+
+export type RemoteSpaceConnectionStatus =
+  | 'connected'
+  | 'connecting'
+  | 'reconnecting'
+  | 'disconnected';
+
+export const remoteSpaceStatusStore = atom<Readonly<Record<string, RemoteSpaceConnectionStatus>>>({});
+
+function setRemoteSpaceStatus(spaceId: string, status: RemoteSpaceConnectionStatus): void {
+  remoteSpaceStatusStore.set({
+    ...remoteSpaceStatusStore.get(),
+    [spaceId]: status,
+  });
+}
 
 const REMOTE_SPACES_STORAGE_KEY = 'zavorth:remote-spaces';
 
@@ -149,6 +165,7 @@ export async function connectRemoteSpaceClient(
   const existing = activeRemoteClients.get(record.space.id);
   if (existing) return existing;
 
+  setRemoteSpaceStatus(record.space.id, 'connecting');
   const wsUrl = toWsUrl(record.endpoint);
   const httpBaseUrl = toHttpBaseUrl(record.endpoint);
   const transport = new WsTransport({
@@ -156,15 +173,33 @@ export async function connectRemoteSpaceClient(
     url: wsUrl,
     httpBaseUrl,
     ...(record.sharedSecret ? { token: record.sharedSecret } : {}),
+    onStateChange: (nextState) => {
+      if (
+        nextState === 'connected' ||
+        nextState === 'connecting' ||
+        nextState === 'reconnecting' ||
+        nextState === 'disconnected'
+      ) {
+        setRemoteSpaceStatus(record.space.id, nextState);
+      }
+    },
   });
   const client = createGatewayClient(transport);
   activeRemoteClients.set(record.space.id, client);
   try {
     await client.connect();
+    setRemoteSpaceStatus(record.space.id, 'connected');
   } catch {
-    // Keep client registered so transport auto-reconnect handles transient drops.
+    setRemoteSpaceStatus(record.space.id, 'reconnecting');
   }
   return client;
+}
+
+export async function reconnectRemoteSpaceClient(spaceId: string): Promise<GatewayClient | null> {
+  await disconnectRemoteSpaceClient(spaceId);
+  const record = loadStoredRemoteSpaces().find((entry) => entry.space.id === spaceId);
+  if (!record) return null;
+  return connectRemoteSpaceClient(record);
 }
 
 export function getActiveRemoteSpaceClient(spaceId: string | null | undefined): GatewayClient | null {
@@ -174,8 +209,12 @@ export function getActiveRemoteSpaceClient(spaceId: string | null | undefined): 
 
 export async function disconnectRemoteSpaceClient(spaceId: string): Promise<void> {
   const client = activeRemoteClients.get(spaceId);
-  if (!client) return;
+  if (!client) {
+    setRemoteSpaceStatus(spaceId, 'disconnected');
+    return;
+  }
   activeRemoteClients.delete(spaceId);
+  setRemoteSpaceStatus(spaceId, 'disconnected');
   try {
     await client.disconnect();
   } catch {

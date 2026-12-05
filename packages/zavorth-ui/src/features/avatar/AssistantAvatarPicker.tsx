@@ -24,6 +24,13 @@ import { parseAssistantAvatarValue } from './avatarValue';
 /** The three sources the picker offers. */
 export type AssistantAvatarTabId = 'emoji' | 'presets' | 'image';
 
+/** An image artifact the operator can pick as the assistant's face. */
+export interface AssistantAvatarImageOption {
+  readonly artifactId: string;
+  readonly title: string;
+  readonly previewUrl?: string | undefined;
+}
+
 export interface AssistantAvatarPickerProps {
   /** The current compact value, or `null` when nothing was chosen. */
   readonly value: string | null;
@@ -35,6 +42,14 @@ export interface AssistantAvatarPickerProps {
   readonly onReset?: (() => void) | undefined;
   /** Resolves an `image:` artifact to a URL for the preview. */
   readonly resolveImage?: ((artifactId: string) => string | null | undefined) | undefined;
+  /** Image artifacts available to pick as the assistant face. */
+  readonly imageOptions?: readonly AssistantAvatarImageOption[] | undefined;
+  /** Called when the operator selects a local image file to upload. */
+  readonly onUploadImageFile?: ((file: File) => void | Promise<void>) | undefined;
+  /** Whether an image upload is currently in flight. */
+  readonly imageUploadBusy?: boolean | undefined;
+  /** Optional upload error message. */
+  readonly imageUploadError?: string | null | undefined;
   /** Whether the picker renders its own title and description. */
   readonly showHeader?: boolean | undefined;
   /** Extra class names on the wrapper. */
@@ -50,6 +65,10 @@ export function AssistantAvatarPicker({
   onChange,
   onReset,
   resolveImage,
+  imageOptions,
+  onUploadImageFile,
+  imageUploadBusy = false,
+  imageUploadError = null,
   showHeader = true,
   className = '',
 }: AssistantAvatarPickerProps): React.ReactElement {
@@ -57,9 +76,12 @@ export function AssistantAvatarPicker({
   const direction = useDirection();
   const baseId = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [activeTab, setActiveTab] = useState<AssistantAvatarTabId>('emoji');
+  const [showArtifactGrid, setShowArtifactGrid] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const parsedValue = parseAssistantAvatarValue(value);
   const imageArtifactId = parsedValue?.kind === 'image' ? parsedValue.payload : null;
+  const availableImages = imageOptions ?? [];
 
   const tabs = useMemo(
     () =>
@@ -261,15 +283,87 @@ export function AssistantAvatarPicker({
           </div>
 
           <div className="zv-avatar-picker__image-actions">
-            <button type="button" className="zv-avatar-picker__action" disabled>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              aria-hidden="true"
+              tabIndex={-1}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file && onUploadImageFile) {
+                  void onUploadImageFile(file);
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="zv-avatar-picker__action"
+              disabled={!onUploadImageFile || imageUploadBusy}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Icon name="chrome.upload" size={14} />
+              <span>{imageUploadBusy ? t('avatar.picker.saving') : t('avatar.tab.image')}</span>
+            </button>
+            <button
+              type="button"
+              className="zv-avatar-picker__action"
+              disabled={availableImages.length === 0}
+              aria-expanded={availableImages.length > 0 ? showArtifactGrid : undefined}
+              onClick={() => setShowArtifactGrid((prev) => !prev)}
+            >
               <Icon name="chrome.sparkles" size={14} />
               <span>{t('avatar.picker.choose')}</span>
             </button>
-            <button type="button" className="zv-avatar-picker__action" disabled>
-              <Icon name="chrome.upload" size={14} />
-              <span>{t('avatar.tab.image')}</span>
-            </button>
           </div>
+
+          {imageUploadError ? (
+            <p className="zv-avatar-picker__image-hint" role="alert">
+              {imageUploadError}
+            </p>
+          ) : null}
+
+          {showArtifactGrid && availableImages.length > 0 ? (
+            <div className="zv-avatar-picker__grid zv-avatar-picker__grid--presets" role="group" aria-label={t('avatar.picker.choose')}>
+              {availableImages.map((option) => {
+                const selected = imageArtifactId === option.artifactId;
+                const resolved = resolveImage?.(option.artifactId) ?? option.previewUrl ?? null;
+                return (
+                  <button
+                    key={option.artifactId}
+                    type="button"
+                    className={cx(
+                      'zv-avatar-picker__option',
+                      'zv-avatar-picker__option--preset',
+                      selected && 'is-selected',
+                    )}
+                    aria-pressed={selected}
+                    onClick={() => onChange(`image:${option.artifactId}`)}
+                  >
+                    <span className="zv-avatar-picker__option-art" aria-hidden="true">
+                      {resolved ? (
+                        <img
+                          src={resolved}
+                          alt={option.title}
+                          className="h-8 w-8 rounded-full object-cover"
+                        />
+                      ) : (
+                        <Icon name="chrome.photo" size={18} />
+                      )}
+                    </span>
+                    <span className="zv-avatar-picker__option-name">{option.title}</span>
+                    {selected ? (
+                      <span className="zv-avatar-picker__option-check" aria-hidden="true">
+                        <Icon name="chrome.check" size={11} stroke={2.4} />
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
 
           {imageArtifactId ? (
             <div className="zv-avatar-picker__current-image">

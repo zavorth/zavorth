@@ -141,6 +141,12 @@ export const AppearancePanel: React.FC = () => {
             onChange={(next) => void assistantAvatar.setAvatar(next)}
             onReset={() => void assistantAvatar.reset()}
             resolveImage={assistantAvatar.resolveImage}
+            imageOptions={assistantAvatar.imageOptions}
+            onUploadImageFile={(file) => {
+              void assistantAvatar.uploadImageFile(file);
+            }}
+            imageUploadBusy={assistantAvatar.imageUploadBusy}
+            imageUploadError={assistantAvatar.imageUploadError}
             showHeader={false}
           />
           {assistantAvatar.status === 'saving' ? (

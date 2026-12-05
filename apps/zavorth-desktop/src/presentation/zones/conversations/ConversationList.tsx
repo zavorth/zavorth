@@ -13,6 +13,7 @@ import {
   IconLayoutSidebarLeftExpand,
   IconLock,
   IconPlus,
+  IconRefresh,
   IconSearch,
   IconSettings,
   IconStar,
@@ -41,6 +42,10 @@ import type {
   SpaceMember,
 } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
+import {
+  reconnectRemoteSpaceClient,
+  remoteSpaceStatusStore,
+} from '@/core/conversation/RemoteSpaceConnectionService';
 import {
   CategorySettingsDialog,
   IconColorPickerTrigger,
@@ -196,6 +201,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const uiT = useTranslator();
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const bots = useStore(botsStore);
+  const remoteStatuses = useStore(remoteSpaceStatusStore);
   const [creatingChannel, setCreatingChannel] = useState(false);
   const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);
   const [createSpaceOpen, setCreateSpaceOpen] = useState(false);
@@ -510,19 +516,43 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                       {sp.hostEndpoint ? (
                         <span
                           aria-hidden="true"
-                          className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-zv-success ring-2 ring-zv-surface"
+                          className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-zv-surface ${
+                            remoteStatuses[sp.id] === 'connected'
+                              ? 'bg-zv-success'
+                              : remoteStatuses[sp.id] === 'connecting' || remoteStatuses[sp.id] === 'reconnecting'
+                                ? 'bg-zv-warning'
+                                : remoteStatuses[sp.id] === 'disconnected'
+                                  ? 'bg-zv-danger'
+                                  : 'bg-zv-success'
+                          }`}
                         />
                       ) : null}
                     </button>
                     <span
                       role="tooltip"
-                      className="pointer-events-none absolute left-[44px] z-50 flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1 text-[11.5px] font-medium text-zv-primary opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-opacity duration-150 group-hover/sp:opacity-100"
+                      className={`absolute left-[44px] z-50 flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1 text-[11.5px] font-medium text-zv-primary opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-opacity duration-150 group-hover/sp:opacity-100 ${
+                        sp.hostEndpoint ? 'pointer-events-none group-hover/sp:pointer-events-auto' : 'pointer-events-none'
+                      }`}
                     >
                       <span>{sp.name}</span>
                       {isPrimary ? (
                         <span className="rounded bg-zv-surface px-1 py-0.5 text-[9.5px] font-medium text-zv-muted">
-                          {isPt ? 'Principal' : 'Primary'}
+                          {uiT('common.default')}
                         </span>
+                      ) : null}
+                      {sp.hostEndpoint ? (
+                        <button
+                          type="button"
+                          title={remoteStatuses[sp.id] ?? 'connected'}
+                          aria-label={remoteStatuses[sp.id] ?? 'connected'}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void reconnectRemoteSpaceClient(sp.id);
+                          }}
+                          className="inline-flex h-4 w-4 items-center justify-center rounded text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+                        >
+                          <IconRefresh size={11} stroke={1.9} />
+                        </button>
                       ) : null}
                     </span>
                   </div>

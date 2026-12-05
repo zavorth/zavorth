@@ -198,6 +198,35 @@ describe('the avatar picker', () => {
     view.unmount();
   });
 
+  it('enables image artifact selection and upload when host callbacks are provided', async () => {
+    const onChange = vi.fn();
+    const onUpload = vi.fn();
+    const view = await render(
+      <AssistantAvatarPicker
+        value={null}
+        name="Nova"
+        onChange={onChange}
+        onUploadImageFile={onUpload}
+        imageOptions={[{ artifactId: 'art-42', title: 'Portrait 42' }]}
+      />,
+    );
+    const imageTab = view.container.querySelectorAll('[role="tab"]')[2];
+    await click(imageTab as Element);
+
+    const actions = [...view.container.querySelectorAll('.zv-avatar-picker__action')] as HTMLButtonElement[];
+    expect(actions.length).toBe(2);
+    expect(actions[0]?.disabled).toBe(false);
+    expect(actions[1]?.disabled).toBe(false);
+
+    await click(actions[1] as Element);
+    const imagePanel = view.container.querySelector('[id$="-panel-image"]');
+    const option = imagePanel?.querySelector('.zv-avatar-picker__option--preset') ?? null;
+    expect(option).not.toBeNull();
+    await click(option as Element);
+    expect(onChange).toHaveBeenCalledWith('image:art-42');
+    view.unmount();
+  });
+
   it('lets the operator clear the choice', async () => {
     const onReset = vi.fn();
     const view = await render(

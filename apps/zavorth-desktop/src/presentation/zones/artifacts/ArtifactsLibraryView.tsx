@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconArrowLeft,
@@ -23,7 +23,9 @@ import {
   openUrlInEmbeddedBrowser,
 } from '@/core/workspace/surfaceNavigationStore';
 import { openSurface } from '@/core/shell/SurfaceBus';
-import { StarmapView } from '@/app/starmap';
+const StarmapView = lazy(() =>
+  import('@/app/starmap').then((m) => ({ default: m.StarmapView })),
+);
 
 export interface ArtifactsLibraryViewProps {
   readonly onNavigateBack?: () => void;
@@ -188,7 +190,9 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
 
       {filter === 'graph' ? (
         <div className="flex-1 min-h-0 flex flex-col">
-          <StarmapView className="flex-1 min-h-0" />
+          <Suspense fallback={null}>
+            <StarmapView className="flex-1 min-h-0" />
+          </Suspense>
         </div>
       ) : (
         <div className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}>

@@ -1,15 +1,56 @@
 import * as http from 'http';
+import * as os from 'node:os';
+import * as path from 'node:path';
 
 import { ExperienceSkillLearningLoopService } from '../../../execution/application/ExperienceSkillLearningLoopService.js';
 import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId, isLearningWriteAllowed } from '../../../security/application/ZavorthLearningWriteAuth.js';
-import { WebAppRuntimeLearningGraphService } from './WebAppRuntimeLearningGraphService.js';
+import { LocalEmbeddingService } from '../../../memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import { LearningGraphSqliteStore } from './LearningGraphSqliteStore.js';
+import {
+  HybridVectorSimilarityProvider,
+  WebAppRuntimeLearningGraphService,
+  type SemanticDocument,
+} from './WebAppRuntimeLearningGraphService.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';
 import type { WebAppRuntimeStateRouteHelpers } from './WebAppRuntimeStateRouteSupport.js';
 
 export class WebAppRuntimeLearningRouteService {
+  private graphService: WebAppRuntimeLearningGraphService | null = null;
+  private sqliteStore: LearningGraphSqliteStore | null = null;
+  private similarityProvider: HybridVectorSimilarityProvider | null = null;
+  private stopWatching: (() => void) | null = null;
+
   public constructor(private readonly service: WebAppRuntimeStateRouteService) {}
+
+  private getGraphService(): WebAppRuntimeLearningGraphService {
+    if (this.graphService) return this.graphService;
+
+    const dbPath = path.join(os.homedir(), '.zavorth', 'skills', 'learning-graph.sqlite');
+    const sqliteStore = new LearningGraphSqliteStore(dbPath);
+    const similarityProvider = new HybridVectorSimilarityProvider({
+      vectorCache: sqliteStore,
+      embedder: new LocalEmbeddingService(),
+    });
+    const svc = new WebAppRuntimeLearningGraphService({
+      snapshotStore: sqliteStore,
+      similarityProvider,
+    });
+
+    this.sqliteStore = sqliteStore;
+    this.similarityProvider = similarityProvider;
+    this.stopWatching = svc.watchSkillRoots();
+    this.graphService = svc;
+    return svc;
+  }
+
+  public dispose(): void {
+    this.stopWatching?.();
+    this.stopWatching = null;
+    this.sqliteStore?.close();
+    this.sqliteStore = null;
+  }
 
   public async handleRequest(
     req: http.IncomingMessage,
@@ -411,8 +452,16 @@ export class WebAppRuntimeLearningRouteService {
           readonly timestamp?: number | null;
         }>;
       };
-      const graphService = new WebAppRuntimeLearningGraphService();
-      const graph = graphService.buildGraph(Array.isArray(memResult?.sources) ? memResult.sources : []);
+      const graphService = this.getGraphService();
+      const sources = Array.isArray(memResult?.sources) ? memResult.sources : [];
+      const graph = graphService.buildGraph(sources);
+      if (this.similarityProvider) {
+        const warmDocs: SemanticDocument[] = graph.nodes.map((n) => ({
+          id: n.id,
+          text: `${n.label} ${n.category}`,
+        }));
+        void this.similarityProvider.warmEmbeddings(warmDocs).catch(() => undefined);
+      }
       deps.writeJson(res, graph, 200);
       return true;
     }
@@ -432,7 +481,7 @@ export class WebAppRuntimeLearningRouteService {
           readonly snippet?: string;
         }>;
       };
-      const graphService = new WebAppRuntimeLearningGraphService();
+      const graphService = this.getGraphService();
       const detail = graphService.getNodeDetail(nodeId, Array.isArray(memResult?.sources) ? memResult.sources : []);
       if (!detail) {
         deps.writeJson(res, { ok: false, error: 'not_found' }, 404);
@@ -465,7 +514,7 @@ export class WebAppRuntimeLearningRouteService {
       }
       const body = await deps.readJsonBody(req);
       const nodeId = String(body?.id || '').trim();
-      const graphService = new WebAppRuntimeLearningGraphService();
+      const graphService = this.getGraphService();
       if (req.method === 'PUT') {
         const content = typeof body?.content === 'string' ? body.content : '';
         const result = graphService.editNode(nodeId, content);
@@ -484,7 +533,7 @@ export class WebAppRuntimeLearningRouteService {
         deps.writeJson(res, { ok: false, error: 'id required' }, 400);
         return true;
       }
-      const graphService = new WebAppRuntimeLearningGraphService();
+      const graphService = this.getGraphService();
       const record = graphService.recordSkillUsage(skillId);
       deps.writeJson(res, { ok: true, record }, 200);
       return true;

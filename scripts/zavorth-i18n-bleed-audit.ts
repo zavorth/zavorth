@@ -36,6 +36,7 @@ function isPaletteName(key: string): boolean {
 function isTechnicalLabel(key: string, value: string): boolean {
   if (isPaletteName(key)) return true;
   if (key === 'codex.studio.spatialMeta') return true;
+  if (key === 'starmap.depth1Hop' || key === 'starmap.depth2Hop') return true;
   if (key.startsWith('viewport.') || key.startsWith('workspace.viewport.')) return true;
   if (key.startsWith('studio.viewport.')) return true;
   if (key.startsWith('codex.customize.time')) return true;

@@ -102,4 +102,30 @@ export default defineConfig({
     port: 5174,
     strictPort: false,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('/node_modules/')) {
+            if (normalized.includes('/@tabler/icons-react/')) {
+              return 'vendor-icons';
+            }
+            if (normalized.includes('/xterm') || normalized.includes('/@xterm/')) {
+              return 'vendor-xterm';
+            }
+            if (
+              normalized.includes('/mermaid/') ||
+              normalized.includes('/katex/') ||
+              normalized.includes('/shiki/') ||
+              normalized.includes('/highlight.js/')
+            ) {
+              return 'vendor-renderers';
+            }
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 })

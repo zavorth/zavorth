@@ -486,6 +486,9 @@ function isTechnicalLabel(key: string, value: string): boolean {
   // A codec mode name travels with its acronyms; translating "Spatial" makes
   // the audio setting harder to match against the device documentation.
   if (key === 'codex.studio.spatialMeta') return true;
+  // A graph hop is a unit: the number and the term travel together, and the
+  // languages that borrow "hop" are not less clear for it.
+  if (key === 'starmap.depth1Hop' || key === 'starmap.depth2Hop') return true;
   if (key.startsWith('viewport.') || key.startsWith('workspace.viewport.')) return true;
   if (key.startsWith('studio.viewport.')) return true;
   if (key.startsWith('codex.customize.time')) return true;

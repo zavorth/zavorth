@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslator } from '@zavorth/ui';
 import {
   IconAlertCircle,
@@ -12,7 +12,9 @@ import {
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
-import { ScheduleWorkflowCanvas } from './ScheduleWorkflowCanvas';
+const ScheduleWorkflowCanvas = lazy(() =>
+  import('./ScheduleWorkflowCanvas').then((m) => ({ default: m.ScheduleWorkflowCanvas })),
+);
 import {
   listCronJobs,
   createCronJob,
@@ -373,19 +375,21 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
 
           {viewMode === 'workflows' ? (
-            <ScheduleWorkflowCanvas
-              jobs={filteredJobs}
-              totalJobsCount={jobs.length}
-              busyIds={busyIds}
-              formatCadence={(expr) => formatCadenceLabel(expr, t)}
-              onTrigger={(job) => void handleTrigger(job)}
-              onToggle={(job) => void handleTogglePause(job)}
-              onCreateNew={() => setIsCreateOpen(true)}
-              onClearFilters={() => {
-                setSearchQuery('');
-                setFilter('all');
-              }}
-            />
+            <Suspense fallback={null}>
+              <ScheduleWorkflowCanvas
+                jobs={filteredJobs}
+                totalJobsCount={jobs.length}
+                busyIds={busyIds}
+                formatCadence={(expr) => formatCadenceLabel(expr, t)}
+                onTrigger={(job) => void handleTrigger(job)}
+                onToggle={(job) => void handleTogglePause(job)}
+                onCreateNew={() => setIsCreateOpen(true)}
+                onClearFilters={() => {
+                  setSearchQuery('');
+                  setFilter('all');
+                }}
+              />
+            </Suspense>
           ) : isLoading ? (
             <div className="flex flex-col gap-2">
               {[0, 1, 2].map((idx) => (
