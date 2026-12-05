@@ -848,6 +848,23 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
                           ? 'agent'
                           : actorUserId;
                   const createdAt = typeof raw.createdAt === 'number' ? raw.createdAt : Date.now();
+                  const rawMeta =
+                    raw.metadata && typeof raw.metadata === 'object'
+                      ? { ...(raw.metadata as Record<string, unknown>) }
+                      : {};
+                  if (Array.isArray(raw.attachments) && rawMeta.attachments === undefined) {
+                    rawMeta.attachments = raw.attachments;
+                  }
+                  if (Array.isArray(raw.widgetIds) && rawMeta.widgetIds === undefined) {
+                    rawMeta.widgetIds = raw.widgetIds;
+                  }
+                  if (typeof raw.thoughts === 'string' && rawMeta.thinking === undefined) {
+                    rawMeta.thinking = raw.thoughts;
+                  }
+                  if (raw.liveSteps && rawMeta.liveSteps === undefined) {
+                    rawMeta.liveSteps = raw.liveSteps;
+                  }
+                  const hasMeta = Object.keys(rawMeta).length > 0;
                   return {
                     id: raw.id as MessageId,
                     orgId: (typeof raw.orgId === 'string' ? raw.orgId : activeChannel.orgId) as OrgId,
@@ -855,6 +872,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
                     author: { type: authorType, id: authorId },
                     role: authorType === 'agent' ? 'assistant' : authorType === 'system' ? 'system' : 'user',
                     body: typeof raw.body === 'string' ? raw.body : String(raw.content ?? ''),
+                    ...(hasMeta ? { metadata: rawMeta } : {}),
                     createdAt,
                     updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : createdAt,
                   };
@@ -1014,41 +1032,84 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const messages = useMemo<Message[]>(() => {
     if (!activeChannel) return [];
     const hostMsgs = hostMessagesByConversation.get(activeChannel.id) ?? [];
+    const buildLocalMetadata = (msg: {
+      readonly attachments?: readonly unknown[];
+      readonly widgetIds?: readonly string[];
+      readonly thoughts?: string;
+      readonly liveSteps?: unknown;
+      readonly deliveryStatus?: string;
+    }): Record<string, unknown> | undefined => {
+      const meta: Record<string, unknown> = {};
+      if (msg.attachments && msg.attachments.length > 0) meta.attachments = msg.attachments;
+      if (msg.widgetIds && msg.widgetIds.length > 0) meta.widgetIds = msg.widgetIds;
+      if (msg.thoughts) meta.thinking = msg.thoughts;
+      if (msg.liveSteps) meta.liveSteps = msg.liveSteps;
+      if (msg.deliveryStatus) meta.deliveryState = msg.deliveryStatus;
+      return Object.keys(meta).length > 0 ? meta : undefined;
+    };
     const localMsgs: Message[] =
       activeChannel.kind === 'channel'
-        ? gatewayMessages.map((msg) => ({
-            id: msg.id as MessageId,
-            orgId: activeChannel.orgId,
-            channelId: activeChannel.id,
-            author: {
-              type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
-              id: msg.role === 'user' ? actorUserId : msg.author ?? 'agent',
-            },
-            role: msg.role,
-            body: msg.content,
-            createdAt: msg.timestamp,
-            updatedAt: msg.timestamp,
-          }))
-        : (() => {
-            const localSession = [...sessions, ...botSessions].find((s) => s.id === activeChannel.id);
-            return (localSession?.messages ?? []).map((msg) => ({
+        ? gatewayMessages.map((msg) => {
+            const metadata = buildLocalMetadata(msg as {
+              readonly attachments?: readonly unknown[];
+              readonly widgetIds?: readonly string[];
+              readonly thoughts?: string;
+              readonly liveSteps?: unknown;
+              readonly deliveryStatus?: string;
+            });
+            return {
               id: msg.id as MessageId,
               orgId: activeChannel.orgId,
               channelId: activeChannel.id,
               author: {
                 type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
-                id: msg.role === 'user' ? actorUserId : localSession?.botId ?? activeChannel.id,
+                id: msg.role === 'user' ? actorUserId : msg.author ?? 'agent',
               },
               role: msg.role,
               body: msg.content,
+              ...(metadata ? { metadata } : {}),
               createdAt: msg.timestamp,
               updatedAt: msg.timestamp,
-            }));
+            };
+          })
+        : (() => {
+            const localSession = [...sessions, ...botSessions].find((s) => s.id === activeChannel.id);
+            return (localSession?.messages ?? []).map((msg) => {
+              const metadata = buildLocalMetadata(msg as {
+                readonly attachments?: readonly unknown[];
+                readonly widgetIds?: readonly string[];
+                readonly thoughts?: string;
+                readonly liveSteps?: unknown;
+                readonly deliveryStatus?: string;
+              });
+              return {
+                id: msg.id as MessageId,
+                orgId: activeChannel.orgId,
+                channelId: activeChannel.id,
+                author: {
+                  type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
+                  id: msg.role === 'user' ? actorUserId : localSession?.botId ?? activeChannel.id,
+                },
+                role: msg.role,
+                body: msg.content,
+                ...(metadata ? { metadata } : {}),
+                createdAt: msg.timestamp,
+                updatedAt: msg.timestamp,
+              };
+            });
           })();
     const byId = new Map<string, Message>();
     for (const m of hostMsgs) byId.set(m.id, m);
     for (const m of localMsgs) {
-      if (!byId.has(m.id)) byId.set(m.id, m);
+      const existing = byId.get(m.id);
+      if (!existing) {
+        byId.set(m.id, m);
+      } else if (m.metadata) {
+        byId.set(m.id, {
+          ...existing,
+          metadata: { ...(m.metadata ?? {}), ...(existing.metadata ?? {}) },
+        });
+      }
     }
     const hostId = hostChannelIdsRef.current.get(activeChannel.id) ?? activeChannel.id;
     const deletedIds = realtimeState?.deletedMessageIds;

@@ -42,13 +42,13 @@ import { ReactionBar, ReactionPickerButton, type ReactionEntry } from './Message
 import { PinButton } from './PinButton';
 import { TypingIndicator } from './TypingIndicator';
 
-function extractMessageWidgets(metadata: Readonly<Record<string, unknown>> | undefined): readonly string[] | undefined {
+export function extractMessageWidgets(metadata: Readonly<Record<string, unknown>> | undefined): readonly string[] | undefined {
   if (!metadata || !Array.isArray(metadata.widgetIds)) return undefined;
   const ids = metadata.widgetIds.filter((item): item is string => typeof item === 'string' && item.length > 0);
   return ids.length > 0 ? ids : undefined;
 }
 
-function extractMessageAttachments(
+export function extractMessageAttachments(
   metadata: Readonly<Record<string, unknown>> | undefined,
 ): readonly ChatAttachment[] | undefined {
   if (!metadata || !Array.isArray(metadata.attachments)) return undefined;
@@ -652,6 +652,9 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                             content={msg.body}
                             attachments={extractMessageAttachments(msg.metadata)}
                             widgetIds={extractMessageWidgets(msg.metadata)}
+                            isStreaming={Boolean(
+                              liveAgentRun && index === visibleMessages.length - 1 && author.isAgent,
+                            )}
                             onOpenLightbox={openMediaLightbox}
                             onOpenInFiles={openFileInSidePanel}
                             onOpenFileExternal={openFileExternally}
@@ -659,6 +662,11 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                             onOpenExternalUrl={openUrlExternally}
                             onOpenSources={openSourcesInRightRail}
                             resolveFaviconUrl={resolveFaviconDataUrl}
+                            onWidgetIntent={(prompt) => {
+                              if (target) {
+                                void service.send({ target, text: prompt });
+                              }
+                            }}
                           />
                         )}
                       </div>

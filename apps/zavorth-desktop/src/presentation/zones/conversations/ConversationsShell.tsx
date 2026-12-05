@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
+import { MediaLightbox } from '@zavorth/ui/features/chat';
 import type {
   Channel,
   ConversationId,
@@ -16,6 +17,12 @@ import {
   selectedConversationStore,
   selectRoomConversation,
 } from '@/core/conversation/ConversationStore';
+import {
+  $lightboxRequest,
+  openMediaLightbox,
+  openUrlExternally,
+  openUrlInEmbeddedBrowser,
+} from '@/core/workspace/surfaceNavigationStore';
 import { AccessContextPanel } from './AccessContextPanel';
 import { ActiveConversation, type LiveConversationAgentRun } from './ActiveConversation';
 import { ChannelSettingsDialog, type AddMemberInput, type UpdateChannelInput } from './ChannelSettingsDialog';
@@ -157,6 +164,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onSent,
 }) => {
   const selectedTarget = useStore(selectedConversationStore);
+  const activeLightboxItem = useStore($lightboxRequest);
   const selectedChannel = channels.find((c) => c.id === selectedTarget?.id) ?? null;
   const [showContextPanel, setShowContextPanel] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -300,6 +308,13 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
           onClose={() => setSettingsOpen(false)}
         />
       ) : null}
+
+      <MediaLightbox
+        item={activeLightboxItem}
+        onClose={() => openMediaLightbox(null)}
+        onOpenUrl={openUrlInEmbeddedBrowser}
+        onOpenExternalUrl={openUrlExternally}
+      />
     </div>
   );
 };

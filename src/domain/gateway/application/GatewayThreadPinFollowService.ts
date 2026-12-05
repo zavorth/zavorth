@@ -21,6 +21,7 @@ export interface ThreadMessage {
   readonly authorId: string;
   readonly body: string;
   readonly mentions: readonly { readonly type: 'person' | 'agent'; readonly id: string }[];
+  readonly metadata?: Readonly<Record<string, unknown>>;
   readonly createdAt: number;
   readonly updatedAt?: number;
 }
@@ -123,6 +124,7 @@ export class GatewayThreadPinFollowService {
       readonly authorId?: string;
       readonly body: string;
       readonly mentions?: readonly { readonly type: 'person' | 'agent'; readonly id: string }[];
+      readonly metadata?: Readonly<Record<string, unknown>>;
     },
   ): ThreadMessage {
     this.#conversations.getConversation(ctx, input.conversationId);
@@ -155,6 +157,7 @@ export class GatewayThreadPinFollowService {
       authorId,
       body: input.body,
       mentions,
+      ...(input.metadata ? { metadata: input.metadata } : {}),
       createdAt: now,
     };
     this.#messages.set(key, record);
