@@ -9,6 +9,7 @@ import type {
   GatewayControlSocketSendError,
   GatewayControlSocketSendResponse,
 } from './controlSocketTypes.js';
+import { NodeRegistryService } from '../../../application/services/NodeRegistryService.js';
 import type { GatewayOpsControlHandler } from './controlSocketOpsManage.js';
 import {
   GatewayConversationError,
@@ -555,6 +556,13 @@ export async function handleConversationRpc(input: {
         threadId: threadId ?? null,
         receipt,
       });
+      void service
+        .dispatchFederatedMentions(ctx, id, body, (nodeId) =>
+          new NodeRegistryService().getSecretValue(nodeId, 'sharedSecret'),
+        )
+        .catch(() => {
+          // Graceful degradation: never block local channel sends if a remote peer is unreachable.
+        });
       input.sendResponse(requestId, receipt);
       return true;
     }

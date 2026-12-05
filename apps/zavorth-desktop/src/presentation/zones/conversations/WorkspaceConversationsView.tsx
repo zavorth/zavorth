@@ -33,6 +33,13 @@ import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { ConversationServiceError } from '@/core/conversation/ConversationService';
 import { desktopConversationService } from '@/core/conversation/DesktopConversationService';
 import {
+  claimRemoteSpaceInvite,
+  connectRemoteSpaceClient,
+  getActiveRemoteSpaceClient,
+  listStoredRemoteSpaces,
+  parseInviteUri,
+} from '@/core/conversation/RemoteSpaceConnectionService';
+import {
   createDesktopOutboxRecovery,
   createDesktopOutboxRecoveryScheduler,
   createDesktopRealtimeClient,
@@ -563,9 +570,11 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   ]);
 
   const resolveClient = useCallback((): ConversationHostRpcClient | null => {
+    const remoteClient = getActiveRemoteSpaceClient(activeSpaceId) as ConversationHostRpcClient | null;
+    if (remoteClient) return remoteClient;
     if (!isGatewayConnected) return null;
     return activeRpcClient;
-  }, [activeRpcClient, isGatewayConnected]);
+  }, [activeRpcClient, activeSpaceId, isGatewayConnected]);
 
   const realtimeConfig = useMemo<RealtimeConnectionConfig>(
     () => resolveRealtimeConnectionConfig(wsUrl, gatewayStatus.url),
@@ -825,7 +834,13 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
               ? await client.call<{ readonly spaces?: readonly ConversationSpace[] }>('space.list', {})
               : null;
           if (!cancelled && spListed?.spaces && spListed.spaces.length > 0) {
-            const nextSpaces = spListed.spaces;
+            const remoteRecords = listStoredRemoteSpaces();
+            const mergedMap = new Map<string, ConversationSpace>();
+            for (const sp of spListed.spaces) mergedMap.set(sp.id, sp);
+            for (const rec of remoteRecords) {
+              if (!mergedMap.has(rec.space.id)) mergedMap.set(rec.space.id, rec.space);
+            }
+            const nextSpaces = [...mergedMap.values()];
             setSpaces((prev) => {
               if (
                 prev.length === nextSpaces.length &&
@@ -2037,13 +2052,26 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   );
 
   const handleAcceptSpaceInvite = useCallback(
-    async (code: string): Promise<void> => {
+    async (rawCode: string): Promise<void> => {
+      const parsed = parseInviteUri(rawCode);
+      if (parsed.endpoint) {
+        const record = await claimRemoteSpaceInvite({
+          endpoint: parsed.endpoint,
+          code: parsed.code,
+        });
+        await connectRemoteSpaceClient(record);
+        setSpaces((prev) => [...prev.filter((s) => s.id !== record.space.id), record.space]);
+        toast.success(record.space.name);
+        await handleSelectSpace(record.space.id);
+        return;
+      }
+
       const client = resolveClient();
       if (!client) return;
       const res = client.acceptSpaceInvite
-        ? await client.acceptSpaceInvite({ code })
+        ? await client.acceptSpaceInvite({ code: rawCode })
         : client.call
-          ? await client.call<{ readonly space?: ConversationSpace }>('invite.accept', { code })
+          ? await client.call<{ readonly space?: ConversationSpace }>('invite.accept', { code: rawCode })
           : null;
       if (res?.space) {
         setSpaces((prev) => [...prev.filter((s) => s.id !== res.space!.id), res.space!]);

@@ -3,6 +3,7 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 import * as http from 'http';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
+import { NodeRegistryService } from '../../../application/services/NodeRegistryService.js';
 
 import type {
   SalesPackInboundMessageInput,
@@ -425,6 +426,63 @@ export async function handleControlPlatformRoutes(
       nodeMesh: deps.nodeMesh,
     });
     deps.writeJson(res, result.body, result.statusCode);
+    return true;
+  }
+
+  if (pathname === '/api/node-mesh/federated-message' && req.method === 'POST') {
+    const body = await deps.readJsonBody(req);
+    const sigHeader = req.headers['x-zavorth-signature'];
+    const signature = Array.isArray(sigHeader) ? sigHeader[0] : sigHeader;
+    const registry = new NodeRegistryService();
+    const depsWithFederation = deps as ZavorthControlCoreRouteDeps & {
+      readonly onFederatedMessage?: (
+        envelope: import('./RemotePeerFederationBridge.js').FederatedPeerEnvelope,
+      ) => Promise<{ readonly messageId: string }> | { readonly messageId: string };
+    };
+    const result = await context.transportRoutes.handleFederatedMessage(body, signature, {
+      nodeHeartbeat: deps.nodeHeartbeat,
+      nodeMesh: deps.nodeMesh,
+      resolvePeerSharedSecret: (nodeId) => registry.getSecretValue(nodeId, 'sharedSecret'),
+      onFederatedMessage:
+        depsWithFederation.onFederatedMessage ??
+        ((env) => ({ messageId: `fed-${env.nodeId}-${env.timestamp}` })),
+    });
+    deps.writeJson(res, result.body, result.statusCode);
+    return true;
+  }
+
+  if (pathname === '/api/node-mesh/space/invite/accept' && req.method === 'POST') {
+    const body = await deps.readJsonBody(req);
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    const peerLabel = typeof body.peerLabel === 'string' ? body.peerLabel.trim() : undefined;
+    if (!code) {
+      deps.writeJson(res, { ok: false, error: 'code is required.' }, 400);
+      return true;
+    }
+    const depsWithInvite = deps as ZavorthControlCoreRouteDeps & {
+      readonly onAcceptSpaceInvite?: (input: {
+        readonly code: string;
+        readonly peerLabel?: string;
+      }) => Promise<Record<string, unknown>> | Record<string, unknown>;
+    };
+    if (!depsWithInvite.onAcceptSpaceInvite) {
+      deps.writeJson(
+        res,
+        { ok: false, error: 'Remote space invite acceptance is not configured on this host.' },
+        501,
+      );
+      return true;
+    }
+    try {
+      const accepted = await depsWithInvite.onAcceptSpaceInvite({ code, peerLabel });
+      deps.writeJson(res, { ok: true, ...accepted }, 200);
+    } catch (err: unknown) {
+      deps.writeJson(
+        res,
+        { ok: false, error: err instanceof Error ? err.message : 'Invite acceptance failed.' },
+        400,
+      );
+    }
     return true;
   }
 
