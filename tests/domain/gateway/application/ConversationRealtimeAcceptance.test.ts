@@ -554,6 +554,135 @@ describe('Phase 3 — Realtime and presence acceptance', () => {
     }).seq).toBe(3);
   });
 
+  it('replays persisted events after restart and resumes from the durable device cursor', () => {
+    const dbPath = tempDbPath();
+    const store1 = new SqliteGatewayConversationStore(dbPath);
+    stores.push(store1);
+    const service1 = new GatewayConversationService({ store: store1 });
+    const realtime1 = new GatewayConversationRealtimeService(service1, { persistence: store1 });
+    const alice = actor('alice', 'org-realtime', 'owner');
+    const bob = actor('bob', 'org-realtime');
+    const channel = service1.createChannel(alice, { name: 'durable-events', visibility: 'public' });
+
+    realtime1.publishEvent({
+      orgId: alice.orgId,
+      conversationId: channel.id,
+      type: 'conversation.updated',
+      payload: { name: 'durable-events' },
+    });
+    realtime1.publishEvent({
+      orgId: alice.orgId,
+      type: 'presence.changed',
+      payload: { subjectType: 'person', subjectId: 'alice', status: 'online' },
+      targetUserIds: [bob.userId],
+    });
+    realtime1.publishEvent({
+      orgId: alice.orgId,
+      type: 'presence.changed',
+      payload: { subjectType: 'person', subjectId: 'alice', status: 'busy' },
+      targetUserIds: [alice.userId],
+    });
+    expect(realtime1.acknowledgeDeviceCursor(bob, 'laptop', 2)).toBe(2);
+    store1.close();
+
+    const store2 = new SqliteGatewayConversationStore(dbPath);
+    stores.push(store2);
+    const service2 = new GatewayConversationService({ store: store2 });
+    const realtime2 = new GatewayConversationRealtimeService(service2, { persistence: store2 });
+
+    const resumed = realtime2.resumeFromCursor(bob, 'laptop');
+    expect(resumed.truncated).toBe(false);
+    expect(resumed.events).toHaveLength(0);
+    expect(resumed.cursor).toBe(3);
+
+    const replay = realtime2.resumeFromCursor(bob, 'tablet', 0);
+    expect(replay.events.map((event) => event.seq)).toEqual([1, 2]);
+    expect(replay.events.map((event) => event.type)).toEqual([
+      'conversation.updated',
+      'presence.changed',
+    ]);
+
+    // Targeted events stay scoped: Alice sees 1 and 3, never Bob's event 2.
+    const aliceReplay = realtime2.resumeFromCursor(alice, 'desktop', 0);
+    expect(aliceReplay.events.map((event) => event.seq)).toEqual([1, 3]);
+
+    expect(realtime2.resumeFromCursor(bob, 'laptop').events).toHaveLength(0);
+  });
+
+  it('hydrates the durable message index so unread counts survive a restart', () => {
+    const dbPath = tempDbPath();
+    const store1 = new SqliteGatewayConversationStore(dbPath);
+    stores.push(store1);
+    const service1 = new GatewayConversationService({ store: store1 });
+    const realtime1 = new GatewayConversationRealtimeService(service1, { persistence: store1 });
+    const alice = actor('alice', 'org-realtime', 'owner');
+    const bob = actor('bob', 'org-realtime');
+    const channel = service1.createChannel(alice, { name: 'durable-unread', visibility: 'public' });
+
+    realtime1.recordMessageCreated({
+      id: 'message-root' as MessageId,
+      orgId: alice.orgId,
+      conversationId: channel.id,
+      threadId: null,
+      authorType: 'person',
+      authorId: 'alice',
+      createdAt: 1_000,
+    });
+    realtime1.recordMessageCreated({
+      id: 'message-reply' as MessageId,
+      orgId: alice.orgId,
+      conversationId: channel.id,
+      threadId: 'message-root' as MessageId,
+      authorType: 'person',
+      authorId: 'alice',
+      createdAt: 1_100,
+    });
+    expect(realtime1.getUnreadCount(bob, channel.id)).toBe(1);
+    expect(realtime1.getThreadUnreadCount(bob, channel.id, 'message-root' as MessageId)).toBe(1);
+    store1.close();
+
+    const store2 = new SqliteGatewayConversationStore(dbPath);
+    stores.push(store2);
+    const service2 = new GatewayConversationService({ store: store2 });
+    const realtime2 = new GatewayConversationRealtimeService(service2, { persistence: store2 });
+
+    expect(realtime2.getUnreadCount(bob, channel.id)).toBe(1);
+    expect(realtime2.getThreadUnreadCount(bob, channel.id, 'message-root' as MessageId)).toBe(1);
+    expect(realtime2.hasMessage(alice.orgId, channel.id, 'message-root' as MessageId)).toBe(true);
+  });
+
+  it('signals truncation when a cursor predates retained events instead of silently dropping them', () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const realtime = new GatewayConversationRealtimeService(service, {
+      persistence: store,
+      maxEventsPerOrg: 3,
+    });
+    const alice = actor('alice', 'org-realtime', 'owner');
+    for (let seq = 0; seq < 5; seq += 1) {
+      realtime.publishEvent({
+        orgId: alice.orgId,
+        type: 'conversation.updated',
+        payload: { seq },
+      });
+    }
+
+    const behind = realtime.resumeFromCursor(alice, 'behind', 0);
+    expect(behind.truncated).toBe(true);
+    expect(behind.events.map((event) => event.seq)).toEqual([3, 4, 5]);
+    expect(behind.cursor).toBe(5);
+
+    const ahead = realtime.resumeFromCursor(alice, 'ahead', 99);
+    expect(ahead.truncated).toBe(true);
+    expect(ahead.events).toHaveLength(0);
+    expect(ahead.cursor).toBe(5);
+
+    const current = realtime.resumeFromCursor(alice, 'current', 4);
+    expect(current.truncated).toBe(false);
+    expect(current.events.map((event) => event.seq)).toEqual([5]);
+  });
+
   it('tracks thread unread independently through the thread.read frame', async () => {
     const store = new SqliteGatewayConversationStore(tempDbPath());
     stores.push(store);

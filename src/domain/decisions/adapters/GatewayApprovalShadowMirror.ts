@@ -101,6 +101,7 @@ export function deriveLegacyApprovalRecord(
             | undefined) ?? null)
         : null),
     executedAt,
+    revision: decision.revision,
   };
 }
 

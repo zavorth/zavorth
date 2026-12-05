@@ -429,7 +429,7 @@ export class DecisionService {
       throw new DecisionError('expired', `Decision '${current.id}' has expired.`);
     }
 
-    this.#assertActorAuthorized(ctx, current);
+    this.assertActorAuthorized(ctx, current);
 
     if (input.deny) {
       assertDecisionTransition(current.state, 'denied');
@@ -578,7 +578,7 @@ export class DecisionService {
     },
   ): Promise<DecisionRequest> {
     const current = this.getRequest(ctx, input.decisionId);
-    this.#assertActorAuthorized(ctx, current);
+    this.assertActorAuthorized(ctx, current);
     if (current.state === 'uncertain') {
       throw new DecisionError(
         'pending',
@@ -605,7 +605,7 @@ export class DecisionService {
     },
   ): DecisionRequest {
     const current = this.getRequest(ctx, input.decisionId);
-    this.#assertActorAuthorized(ctx, current);
+    this.assertActorAuthorized(ctx, current);
 
     if (current.state === input.outcome) {
       return current;
@@ -690,10 +690,18 @@ export class DecisionService {
     if (request.ownerOnly) {
       throw new DecisionError('forbidden', 'Only an organization owner or requester may cancel this card.');
     }
-    this.#assertActorAuthorized(ctx, request);
+    this.assertActorAuthorized(ctx, request);
   }
 
-  #assertActorAuthorized(ctx: DecisionActorContext, request: DecisionRequest): void {
+  /**
+   * Enforces the decision's approver policy for the given actor.
+   *
+   * Public so callers that project or short-circuit decision state (for
+   * example the conversation approval facade) can authorize before returning
+   * an idempotent result or a pre-check conflict, instead of leaking state to
+   * actors who could never decide the card.
+   */
+  assertActorAuthorized(ctx: DecisionActorContext, request: DecisionRequest): void {
     if (ctx.orgId !== request.orgId) {
       throw new DecisionError('forbidden', 'Cross-organization decision access is denied.');
     }

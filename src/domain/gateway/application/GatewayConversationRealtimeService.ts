@@ -84,6 +84,21 @@ export interface ConversationEventSeq {
   readonly seq: number;
 }
 
+/** Durable realtime event with its delivery audience. */
+export interface PersistedConversationEvent {
+  readonly event: ConversationRealtimeEvent;
+  readonly targetUserIds: readonly UserId[] | null;
+}
+
+/** Durable per-device replay cursor. */
+export interface ConversationDeviceCursor {
+  readonly orgId: OrgId;
+  readonly userId: UserId;
+  readonly deviceId: string;
+  readonly seq: number;
+  readonly updatedAt: number;
+}
+
 /** Durable subset of realtime state owned by the host store. */
 export interface ConversationRealtimePersistence {
   saveChannelRead(read: ChannelReads): void;
@@ -94,6 +109,19 @@ export interface ConversationRealtimePersistence {
   listAllPresence(): readonly Presence[];
   saveEventSeq(orgId: OrgId, seq: number): void;
   listAllEventSeqs(): readonly ConversationEventSeq[];
+  saveEvent(event: ConversationRealtimeEvent, targetUserIds: readonly UserId[] | null): void;
+  listAllEvents(): readonly PersistedConversationEvent[];
+  saveDeviceCursor(cursor: ConversationDeviceCursor): void;
+  listAllDeviceCursors(): readonly ConversationDeviceCursor[];
+  saveMessageIndex(message: ServerMessageRecord): void;
+  listAllMessageIndex(): readonly ServerMessageRecord[];
+  deleteMessageIndex(orgId: OrgId, conversationId: ConversationId, messageId: MessageId): void;
+}
+
+export interface ConversationResumeResult {
+  readonly cursor: number;
+  readonly events: readonly ConversationRealtimeEvent[];
+  readonly truncated: boolean;
 }
 
 export interface GatewayConversationRealtimeOptions {
@@ -103,6 +131,8 @@ export interface GatewayConversationRealtimeOptions {
   readonly maxMessagesPerConversation?: number;
   /** Maximum retained device cursors. Defaults to 10,000. */
   readonly maxDeviceCursors?: number;
+  /** Maximum retained events per organization. Defaults to 10,000. */
+  readonly maxEventsPerOrg?: number;
 }
 
 export interface ConversationUnreadSummary {
@@ -154,6 +184,7 @@ export class GatewayConversationRealtimeService {
   readonly #messages = new Map<string, ServerMessageRecord[]>();
   readonly #maxMessagesPerConversation: number;
   readonly #maxDeviceCursors: number;
+  readonly #maxEventsPerOrg: number;
 
   constructor(
     conversations: GatewayConversationService,
@@ -165,11 +196,25 @@ export class GatewayConversationRealtimeService {
     this.#persistence = options.persistence;
     this.#maxMessagesPerConversation = Math.max(1, options.maxMessagesPerConversation ?? 5_000);
     this.#maxDeviceCursors = Math.max(1, options.maxDeviceCursors ?? 10_000);
+    this.#maxEventsPerOrg = Math.max(1, options.maxEventsPerOrg ?? 10_000);
     this.#hydrateFromPersistence();
   }
 
-  #setDeviceCursor(key: string, value: number): void {
+  #setDeviceCursor(
+    orgId: OrgId,
+    userId: UserId,
+    deviceId: string,
+    value: number,
+  ): void {
+    const key = `${orgId}::${userId}::${deviceId}`;
     this.#deviceCursors.set(key, value);
+    this.#persistence?.saveDeviceCursor({
+      orgId,
+      userId,
+      deviceId,
+      seq: value,
+      updatedAt: this.#now(),
+    });
     while (this.#deviceCursors.size > this.#maxDeviceCursors) {
       const oldest = this.#deviceCursors.keys().next().value;
       if (oldest === undefined || oldest === key) break;
@@ -218,6 +263,44 @@ export class GatewayConversationRealtimeService {
         this.#orgSeq.set(checkpoint.orgId, checkpoint.seq);
       }
     }
+    for (const persisted of this.#persistence.listAllEvents()) {
+      const log = this.#eventLog.get(persisted.event.orgId) ?? [];
+      log.push(persisted.event);
+      if (persisted.targetUserIds) {
+        this.#eventTargets.set(persisted.event.id, persisted.targetUserIds);
+      }
+      this.#eventLog.set(persisted.event.orgId, log);
+      if (persisted.event.seq > (this.#orgSeq.get(persisted.event.orgId) ?? 0)) {
+        this.#orgSeq.set(persisted.event.orgId, persisted.event.seq);
+      }
+    }
+    for (const log of this.#eventLog.values()) {
+      log.sort((a, b) => a.seq - b.seq);
+      if (log.length > this.#maxEventsPerOrg) {
+        const evicted = log.splice(0, log.length - this.#maxEventsPerOrg);
+        for (const old of evicted) this.#eventTargets.delete(old.id);
+      }
+    }
+    for (const cursor of this.#persistence.listAllDeviceCursors()) {
+      this.#deviceCursors.set(
+        `${cursor.orgId}::${cursor.userId}::${cursor.deviceId}`,
+        cursor.seq,
+      );
+    }
+    for (const message of this.#persistence.listAllMessageIndex()) {
+      const key = `${message.orgId}::${message.conversationId}`;
+      const list = this.#messages.get(key) ?? [];
+      if (!list.some((entry) => entry.id === message.id)) {
+        list.push(message);
+      }
+      this.#messages.set(key, list);
+    }
+    for (const list of this.#messages.values()) {
+      list.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+      if (list.length > this.#maxMessagesPerConversation) {
+        list.splice(0, list.length - this.#maxMessagesPerConversation);
+      }
+    }
   }
 
   connect(ctx: ConversationAuthContext, listener: RealtimeSubscriber): string {
@@ -261,6 +344,14 @@ export class GatewayConversationRealtimeService {
     this.#subscriptions.get(subscriptionId)?.channels.delete(conversationId);
   }
 
+  /**
+   * Publishes exactly one sequenced frame per event.
+   *
+   * Deliberately not batched: each event carries its own authorization
+   * targets, cursor sequence, and replay identity. Batching would couple
+   * unrelated conversations and force subscribers to unpack frames just to
+   * preserve per-event ordering and targeted delivery.
+   */
   publishEvent(input: {
     readonly orgId: OrgId;
     readonly conversationId?: ConversationId;
@@ -269,8 +360,9 @@ export class GatewayConversationRealtimeService {
     readonly targetUserIds?: readonly UserId[];
   }): ConversationRealtimeEvent {
     const nextSeq = (this.#orgSeq.get(input.orgId) ?? 0) + 1;
-    this.#orgSeq.set(input.orgId, nextSeq);
-    this.#persistence?.saveEventSeq(input.orgId, nextSeq);
+    const targetUserIds = input.targetUserIds
+      ? [...new Set(input.targetUserIds)]
+      : null;
 
     const event: ConversationRealtimeEvent = {
       id: `evt-${input.orgId}-${nextSeq}`,
@@ -282,13 +374,19 @@ export class GatewayConversationRealtimeService {
       createdAt: this.#now(),
     };
 
+    // Persist before broadcasting so a storage failure cannot announce an event
+    // that no reconnect can ever replay.
+    this.#persistence?.saveEventSeq(input.orgId, nextSeq);
+    this.#persistence?.saveEvent(event, targetUserIds);
+    this.#orgSeq.set(input.orgId, nextSeq);
+
     const log = this.#eventLog.get(input.orgId) ?? [];
     log.push(event);
-    if (input.targetUserIds) {
-      this.#eventTargets.set(event.id, [...new Set(input.targetUserIds)]);
+    if (targetUserIds) {
+      this.#eventTargets.set(event.id, targetUserIds);
     }
-    if (log.length > 10_000) {
-      const evicted = log.splice(0, log.length - 10_000);
+    if (log.length > this.#maxEventsPerOrg) {
+      const evicted = log.splice(0, log.length - this.#maxEventsPerOrg);
       for (const old of evicted) this.#eventTargets.delete(old.id);
     }
     this.#eventLog.set(input.orgId, log);
@@ -316,12 +414,14 @@ export class GatewayConversationRealtimeService {
   recordMessageCreated(message: ServerMessageRecord): ConversationRealtimeEvent {
     const key = `${message.orgId}::${message.conversationId}`;
     const list = this.#messages.get(key) ?? [];
-    if (!list.some((m) => m.id === message.id)) {
+    const alreadyIndexed = list.some((m) => m.id === message.id);
+    if (!alreadyIndexed) {
       list.push(message);
       if (list.length > this.#maxMessagesPerConversation) {
         list.splice(0, list.length - this.#maxMessagesPerConversation);
       }
       this.#messages.set(key, list);
+      this.#persistence?.saveMessageIndex(message);
     }
     return this.publishEvent({
       orgId: message.orgId,
@@ -338,15 +438,76 @@ export class GatewayConversationRealtimeService {
     });
   }
 
+  hasMessage(orgId: OrgId, conversationId: ConversationId, messageId: MessageId): boolean {
+    const list = this.#messages.get(`${orgId}::${conversationId}`) ?? [];
+    return list.some((message) => message.id === messageId);
+  }
+
+  recordMessageUpdated(input: {
+    readonly orgId: OrgId;
+    readonly conversationId: ConversationId;
+    readonly messageId: MessageId;
+    readonly body: string;
+    readonly updatedAt: number;
+  }): ConversationRealtimeEvent {
+    return this.publishEvent({
+      orgId: input.orgId,
+      conversationId: input.conversationId,
+      type: 'message.updated',
+      payload: {
+        messageId: input.messageId,
+        body: input.body,
+        updatedAt: input.updatedAt,
+      },
+    });
+  }
+
+  recordMessageDeleted(input: {
+    readonly orgId: OrgId;
+    readonly conversationId: ConversationId;
+    readonly messageId: MessageId;
+    readonly deletedAt: number;
+  }): ConversationRealtimeEvent {
+    const key = `${input.orgId}::${input.conversationId}`;
+    const list = this.#messages.get(key);
+    if (list) {
+      const next = list.filter((message) => message.id !== input.messageId);
+      if (next.length === 0) this.#messages.delete(key);
+      else this.#messages.set(key, next);
+    }
+    this.#persistence?.deleteMessageIndex(
+      input.orgId,
+      input.conversationId,
+      input.messageId,
+    );
+    return this.publishEvent({
+      orgId: input.orgId,
+      conversationId: input.conversationId,
+      type: 'message.deleted',
+      payload: {
+        messageId: input.messageId,
+        deletedAt: input.deletedAt,
+      },
+    });
+  }
+
   resumeFromCursor(
     ctx: ConversationAuthContext,
     deviceId: string,
     explicitSinceSeq?: number,
-  ): { readonly cursor: number; readonly events: readonly ConversationRealtimeEvent[] } {
+  ): ConversationResumeResult {
     const cursorKey = `${ctx.orgId}::${ctx.userId}::${deviceId}`;
     const sinceSeq = explicitSinceSeq ?? this.#deviceCursors.get(cursorKey) ?? 0;
     const log = this.#eventLog.get(ctx.orgId) ?? [];
     const replay: ConversationRealtimeEvent[] = [];
+    const oldestSeq = log.length > 0 ? log[0]!.seq : null;
+    const latestSeq = log.length > 0
+      ? log[log.length - 1]!.seq
+      : (this.#orgSeq.get(ctx.orgId) ?? 0);
+
+    const truncated =
+      sinceSeq > latestSeq
+      || (sinceSeq < latestSeq && (oldestSeq === null || sinceSeq < oldestSeq - 1));
 
     for (const event of log) {
       if (event.seq <= sinceSeq) continue;
@@ -362,16 +523,15 @@ export class GatewayConversationRealtimeService {
       replay.push(event);
     }
 
-    const latestSeq = log.length > 0 ? log[log.length - 1]!.seq : sinceSeq;
-    this.#setDeviceCursor(cursorKey, latestSeq);
-    return { cursor: latestSeq, events: replay };
+    this.#setDeviceCursor(ctx.orgId, ctx.userId, deviceId, latestSeq);
+    return { cursor: latestSeq, events: replay, truncated };
   }
 
   acknowledgeDeviceCursor(ctx: ConversationAuthContext, deviceId: string, seq: number): number {
     const cursorKey = `${ctx.orgId}::${ctx.userId}::${deviceId}`;
     const current = this.#deviceCursors.get(cursorKey) ?? 0;
     const next = Math.max(current, seq);
-    this.#setDeviceCursor(cursorKey, next);
+    this.#setDeviceCursor(ctx.orgId, ctx.userId, deviceId, next);
     return next;
   }
 

@@ -33,13 +33,22 @@ import type {
   ConversationApprovalRecord,
   ConversationApprovalStatus,
 } from '../application/GatewayConversationApprovalService.js';
-import type { ConversationEventSeq } from '../application/GatewayConversationRealtimeService.js';
+import type {
+  ConversationDeviceCursor,
+  ConversationEventSeq,
+  ConversationRealtimeEvent,
+  PersistedConversationEvent,
+  ServerMessageRecord,
+} from '../application/GatewayConversationRealtimeService.js';
+import type { ThreadMessage } from '../application/GatewayThreadPinFollowService.js';
 import type {
   GatewayConversationStorePort,
   HostStoredSubmission,
 } from '../application/GatewayConversationStorePort.js';
 
-const CURRENT_SCHEMA_VERSION = 9;
+const CURRENT_SCHEMA_VERSION = 10;
+
+const MAX_PERSISTED_EVENTS_PER_ORG = 10_000;
 
 const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   org_id TEXT NOT NULL,
@@ -245,7 +254,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         created_at INTEGER NOT NULL,
         decided_at INTEGER,
         decided_by TEXT,
-        executed_at INTEGER
+        executed_at INTEGER,
+        revision INTEGER NOT NULL DEFAULT 1
       ) STRICT;
 
       CREATE TABLE IF NOT EXISTS host_approval_audit (
@@ -353,6 +363,54 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         read INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL
       ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_conversation_events (
+        org_id TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        event_id TEXT NOT NULL,
+        conversation_id TEXT,
+        type TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        target_user_ids_json TEXT,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (org_id, seq)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_device_cursors (
+        org_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        device_id TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (org_id, user_id, device_id)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_message_index (
+        org_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        thread_id TEXT,
+        author_type TEXT NOT NULL,
+        author_id TEXT NOT NULL,
+        mentioned_user_ids_json TEXT NOT NULL DEFAULT '[]',
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (org_id, conversation_id, message_id)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_thread_messages (
+        org_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        root_message_id TEXT,
+        author_type TEXT NOT NULL,
+        author_id TEXT NOT NULL,
+        body TEXT NOT NULL,
+        mentions_json TEXT NOT NULL DEFAULT '[]',
+        metadata_json TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER,
+        PRIMARY KEY (org_id, conversation_id, message_id)
+      ) STRICT;
     `);
   }
 
@@ -398,6 +456,10 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
 
     if (!columns.has('execution_error')) {
       this.#db.exec('ALTER TABLE host_approvals ADD COLUMN execution_error TEXT;');
+    }
+
+    if (!columns.has('revision')) {
+      this.#db.exec('ALTER TABLE host_approvals ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;');
     }
   }
 
@@ -1066,6 +1128,147 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
     }));
   }
 
+  saveEvent(
+    event: ConversationRealtimeEvent,
+    targetUserIds: readonly UserId[] | null,
+  ): void {
+    this.#runInTransaction(() => {
+      this.#db.prepare(`
+        INSERT INTO host_conversation_events (
+          org_id, seq, event_id, conversation_id, type, payload_json,
+          target_user_ids_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (org_id, seq) DO UPDATE SET
+          event_id = excluded.event_id,
+          conversation_id = excluded.conversation_id,
+          type = excluded.type,
+          payload_json = excluded.payload_json,
+          target_user_ids_json = excluded.target_user_ids_json,
+          created_at = excluded.created_at;
+      `).run(
+        event.orgId,
+        event.seq,
+        event.id,
+        event.conversationId ?? null,
+        event.type,
+        JSON.stringify(event.payload),
+        targetUserIds ? JSON.stringify(targetUserIds) : null,
+        event.createdAt,
+      );
+      this.#db.prepare(`
+        INSERT INTO host_conversation_event_seq (org_id, seq) VALUES (?, ?)
+        ON CONFLICT (org_id) DO UPDATE SET seq = MAX(host_conversation_event_seq.seq, excluded.seq);
+      `).run(event.orgId, event.seq);
+      this.#db.prepare(`
+        DELETE FROM host_conversation_events
+        WHERE org_id = ? AND seq <= ?;
+      `).run(event.orgId, event.seq - MAX_PERSISTED_EVENTS_PER_ORG);
+    });
+  }
+
+  listAllEvents(): readonly PersistedConversationEvent[] {
+    const rows = this.#db.prepare(`
+      SELECT * FROM host_conversation_events ORDER BY org_id ASC, seq ASC;
+    `).all() as unknown as Record<string, unknown>[];
+    return rows.map((row) => {
+      const rawTargets = row.target_user_ids_json === null || row.target_user_ids_json === undefined
+        ? null
+        : JSON.parse(String(row.target_user_ids_json)) as unknown;
+      return {
+        event: {
+          id: String(row.event_id),
+          seq: Number(row.seq),
+          orgId: String(row.org_id) as OrgId,
+          ...(row.conversation_id === null || row.conversation_id === undefined
+            ? {}
+            : { conversationId: String(row.conversation_id) as ConversationId }),
+          type: String(row.type) as ConversationRealtimeEvent['type'],
+          payload: JSON.parse(String(row.payload_json)) as Readonly<Record<string, unknown>>,
+          createdAt: Number(row.created_at),
+        },
+        targetUserIds: Array.isArray(rawTargets)
+          ? rawTargets.filter((id): id is UserId => typeof id === 'string')
+          : null,
+      };
+    });
+  }
+
+  saveDeviceCursor(cursor: ConversationDeviceCursor): void {
+    this.#db.prepare(`
+      INSERT INTO host_device_cursors (org_id, user_id, device_id, seq, updated_at)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (org_id, user_id, device_id) DO UPDATE SET
+        seq = MAX(host_device_cursors.seq, excluded.seq),
+        updated_at = excluded.updated_at;
+    `).run(cursor.orgId, cursor.userId, cursor.deviceId, cursor.seq, cursor.updatedAt);
+  }
+
+  listAllDeviceCursors(): readonly ConversationDeviceCursor[] {
+    const rows = this.#db.prepare(`
+      SELECT * FROM host_device_cursors ORDER BY org_id ASC, user_id ASC, device_id ASC;
+    `).all() as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      orgId: String(row.org_id) as OrgId,
+      userId: String(row.user_id) as UserId,
+      deviceId: String(row.device_id),
+      seq: Number(row.seq),
+      updatedAt: Number(row.updated_at),
+    }));
+  }
+
+  saveMessageIndex(message: ServerMessageRecord): void {
+    this.#db.prepare(`
+      INSERT INTO host_message_index (
+        org_id, conversation_id, message_id, thread_id, author_type,
+        author_id, mentioned_user_ids_json, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (org_id, conversation_id, message_id) DO UPDATE SET
+        thread_id = excluded.thread_id,
+        author_type = excluded.author_type,
+        author_id = excluded.author_id,
+        mentioned_user_ids_json = excluded.mentioned_user_ids_json,
+        created_at = excluded.created_at;
+    `).run(
+      message.orgId,
+      message.conversationId,
+      message.id,
+      message.threadId,
+      message.authorType,
+      message.authorId,
+      JSON.stringify(message.mentionedUserIds ?? []),
+      message.createdAt,
+    );
+  }
+
+  listAllMessageIndex(): readonly ServerMessageRecord[] {
+    const rows = this.#db.prepare(`
+      SELECT * FROM host_message_index ORDER BY org_id ASC, conversation_id ASC, created_at ASC, message_id ASC;
+    `).all() as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      id: String(row.message_id) as MessageId,
+      orgId: String(row.org_id) as OrgId,
+      conversationId: String(row.conversation_id) as ConversationId,
+      threadId: row.thread_id === null || row.thread_id === undefined
+        ? null
+        : (String(row.thread_id) as MessageId),
+      authorType: String(row.author_type) as ServerMessageRecord['authorType'],
+      authorId: String(row.author_id),
+      createdAt: Number(row.created_at),
+      mentionedUserIds: JSON.parse(String(row.mentioned_user_ids_json)) as readonly string[],
+    }));
+  }
+
+  deleteMessageIndex(
+    orgId: OrgId,
+    conversationId: ConversationId,
+    messageId: MessageId,
+  ): void {
+    this.#db.prepare(`
+      DELETE FROM host_message_index
+      WHERE org_id = ? AND conversation_id = ? AND message_id = ?;
+    `).run(orgId, conversationId, messageId);
+  }
+
   getSubmission(orgId: OrgId, userId: UserId, clientId: ClientId): HostStoredSubmission | null {
     const row = this.#db.prepare(`
       SELECT * FROM host_submissions WHERE org_id = ? AND user_id = ? AND client_id = ?;
@@ -1150,8 +1353,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       INSERT INTO host_approvals (
         id, org_id, conversation_id, message_id, action, action_payload_json,
         requested_by, requested_to, status, human_waiting, execution_status,
-        execution_error, expires_at, created_at, decided_at, decided_by, executed_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        execution_error, expires_at, created_at, decided_at, decided_by, executed_at, revision
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (id) DO UPDATE SET
         status = excluded.status,
         human_waiting = excluded.human_waiting,
@@ -1159,7 +1362,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         execution_error = excluded.execution_error,
         decided_at = excluded.decided_at,
         decided_by = excluded.decided_by,
-        executed_at = excluded.executed_at;
+        executed_at = excluded.executed_at,
+        revision = excluded.revision;
     `).run(
       record.id,
       record.orgId,
@@ -1178,6 +1382,7 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       record.decidedAt,
       record.decidedBy,
       record.executedAt,
+      record.revision ?? 1,
     );
   }
 
@@ -1247,6 +1452,148 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         createdAt: Number(row.created_at),
       })),
     };
+  }
+
+  saveThreadMessage(message: ThreadMessage): void {
+    this.#db.prepare(`
+      INSERT INTO host_thread_messages (
+        org_id, conversation_id, message_id, root_message_id, author_type,
+        author_id, body, mentions_json, metadata_json, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (org_id, conversation_id, message_id) DO UPDATE SET
+        body = excluded.body,
+        mentions_json = excluded.mentions_json,
+        metadata_json = excluded.metadata_json,
+        updated_at = excluded.updated_at;
+    `).run(
+      message.orgId,
+      message.conversationId,
+      message.id,
+      message.rootMessageId,
+      message.authorType,
+      message.authorId,
+      message.body,
+      JSON.stringify(message.mentions),
+      message.metadata ? JSON.stringify(message.metadata) : null,
+      message.createdAt,
+      message.updatedAt ?? null,
+    );
+  }
+
+  listAllThreadMessages(): readonly ThreadMessage[] {
+    const rows = this.#db.prepare(`
+      SELECT * FROM host_thread_messages
+      ORDER BY org_id ASC, conversation_id ASC, created_at ASC, message_id ASC;
+    `).all() as unknown as Record<string, unknown>[];
+    return rows.map((row) => this.#threadMessageFromRow(row));
+  }
+
+  getThreadMessage(
+    orgId: OrgId,
+    conversationId: ConversationId,
+    messageId: MessageId,
+  ): ThreadMessage | null {
+    const row = this.#db.prepare(`
+      SELECT * FROM host_thread_messages
+      WHERE org_id = ? AND conversation_id = ? AND message_id = ?;
+    `).get(orgId, conversationId, messageId) as Record<string, unknown> | undefined;
+    return row ? this.#threadMessageFromRow(row) : null;
+  }
+
+  listThreadMessages(
+    orgId: OrgId,
+    conversationId: ConversationId,
+  ): readonly ThreadMessage[] {
+    const rows = this.#db.prepare(`
+      SELECT * FROM host_thread_messages
+      WHERE org_id = ? AND conversation_id = ?
+      ORDER BY created_at ASC, message_id ASC;
+    `).all(orgId, conversationId) as unknown as Record<string, unknown>[];
+    return rows.map((row) => this.#threadMessageFromRow(row));
+  }
+
+  #threadMessageFromRow(row: Record<string, unknown>): ThreadMessage {
+    return {
+      id: String(row.message_id) as MessageId,
+      orgId: String(row.org_id) as OrgId,
+      conversationId: String(row.conversation_id) as ConversationId,
+      rootMessageId: row.root_message_id === null || row.root_message_id === undefined
+        ? null
+        : (String(row.root_message_id) as MessageId),
+      authorType: String(row.author_type) as ThreadMessage['authorType'],
+      authorId: String(row.author_id),
+      body: String(row.body),
+      mentions: JSON.parse(String(row.mentions_json)) as ThreadMessage['mentions'],
+      ...(row.metadata_json === null || row.metadata_json === undefined
+        ? {}
+        : { metadata: JSON.parse(String(row.metadata_json)) as Readonly<Record<string, unknown>> }),
+      createdAt: Number(row.created_at),
+      ...(row.updated_at === null || row.updated_at === undefined
+        ? {}
+        : { updatedAt: Number(row.updated_at) }),
+    };
+  }
+
+  deleteThreadMessage(
+    orgId: OrgId,
+    conversationId: ConversationId,
+    messageId: MessageId,
+  ): boolean {
+    const res = this.#db.prepare(`
+      DELETE FROM host_thread_messages
+      WHERE org_id = ? AND conversation_id = ? AND message_id = ?;
+    `).run(orgId, conversationId, messageId);
+    return Number(res.changes) > 0;
+  }
+
+  deleteThreadReplies(
+    orgId: OrgId,
+    conversationId: ConversationId,
+    rootMessageId: MessageId,
+  ): readonly MessageId[] {
+    const rows = this.#db.prepare(`
+      SELECT message_id FROM host_thread_messages
+      WHERE org_id = ? AND conversation_id = ? AND root_message_id = ?;
+    `).all(orgId, conversationId, rootMessageId) as unknown as Record<string, unknown>[];
+    const ids = rows.map((row) => String(row.message_id) as MessageId);
+    this.#db.prepare(`
+      DELETE FROM host_thread_messages
+      WHERE org_id = ? AND conversation_id = ? AND root_message_id = ?;
+    `).run(orgId, conversationId, rootMessageId);
+    return ids;
+  }
+
+  deleteMentionNotificationsForMessage(
+    orgId: OrgId,
+    conversationId: ConversationId,
+    messageId: MessageId,
+  ): void {
+    this.#db.prepare(`
+      DELETE FROM host_mention_notifications
+      WHERE org_id = ? AND conversation_id = ? AND message_id = ?;
+    `).run(orgId, conversationId, messageId);
+  }
+
+  deleteReactionsForMessage(
+    orgId: OrgId,
+    conversationId: ConversationId,
+    messageId: MessageId,
+  ): void {
+    this.#db.prepare(`
+      DELETE FROM host_message_reactions
+      WHERE org_id = ? AND conversation_id = ? AND message_id = ?;
+    `).run(orgId, conversationId, messageId);
+  }
+
+  deleteFollowsForThread(
+    orgId: OrgId,
+    conversationId: ConversationId,
+    threadId: MessageId,
+  ): void {
+    this.#db.prepare(`
+      DELETE FROM host_follows
+      WHERE org_id = ? AND conversation_id = ? AND thread_id = ?;
+    `).run(orgId, conversationId, threadId);
   }
 
   toggleMessageReaction(input: {
@@ -1625,5 +1972,6 @@ function approvalFromRow(row: Record<string, unknown>): ConversationApprovalReco
     decidedAt: row.decided_at === null || row.decided_at === undefined ? null : Number(row.decided_at),
     decidedBy: row.decided_by === null || row.decided_by === undefined ? null : (String(row.decided_by) as UserId),
     executedAt: row.executed_at === null || row.executed_at === undefined ? null : Number(row.executed_at),
+    revision: row.revision === null || row.revision === undefined ? 1 : Number(row.revision),
   };
 }

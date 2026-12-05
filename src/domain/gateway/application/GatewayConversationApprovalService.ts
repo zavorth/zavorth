@@ -28,6 +28,7 @@ import { DecisionExecutor } from '../../decisions/application/DecisionExecutor.j
 import { DecisionPolicyEngine } from '../../decisions/application/DecisionPolicyEngine.js';
 import {
   DecisionService,
+  type CreateDecisionInput,
   type DecisionActorContext,
 } from '../../decisions/application/DecisionService.js';
 import { DecisionEventBus } from '../../decisions/infrastructure/DecisionEventBus.js';
@@ -94,6 +95,7 @@ export interface ConversationApprovalRecord {
   readonly decidedAt: number | null;
   readonly decidedBy: UserId | null;
   readonly executedAt: number | null;
+  readonly revision: number;
 }
 
 export interface ConversationApprovalPresentation {
@@ -142,9 +144,25 @@ export interface ApprovalActionExecutor {
   ): Promise<ApprovalExecutorOutcome>;
 }
 
+/** Input shared by the synchronous and asynchronous approval entry points. */
+export interface ConversationApprovalRequestInput {
+  readonly id?: string;
+  readonly conversationId: ConversationId;
+  readonly messageId: MessageId;
+  readonly action: string;
+  readonly actionPayload?: Readonly<Record<string, unknown>>;
+  readonly requestedBy: string;
+  readonly requestedTo: UserId;
+  readonly expiresInMs?: number;
+  readonly executeAuthorizedAction?: () => Promise<void>;
+}
+
 export function buildApprovalIdempotencyKey(record: Pick<ConversationApprovalRecord, 'orgId' | 'id'>): string {
   return `approval:${record.orgId}:${record.id}`;
 }
+
+/** Upper bound for in-memory approval bookkeeping; persistence remains authoritative. */
+const MAX_TRACKED_APPROVALS = 10_000;
 
 function isLegacyBinaryApprovalDecision(decision: DecisionRequest): boolean {
   if (decision.purpose !== 'approval' || decision.questions.length !== 1) return false;
@@ -173,6 +191,7 @@ export class GatewayConversationApprovalService {
   readonly #pendingActions = new Map<string, () => Promise<void>>();
   readonly #actionMeta = new Map<string, GatewayApprovalActionMeta>();
   readonly #attemptCounter = new Map<string, number>();
+  readonly #requestActors = new Map<string, ConversationAuthContext>();
   readonly #actionExecutor?: ApprovalActionExecutor;
   readonly #decisions: DecisionService;
 
@@ -225,15 +244,16 @@ export class GatewayConversationApprovalService {
         return;
       }
       if (this.#actionExecutor && meta) {
+        const actorContext = this.#requestActors.get(executingDecision.id);
+        if (!actorContext) {
+          throw new DecisionPreExecutionError(
+            'No authenticated actor context is available for this approval execution.',
+          );
+        }
         const approvalForExecutor = deriveLegacyApprovalRecord(executingDecision, meta);
         const outcome = await this.#actionExecutor.execute(approvalForExecutor, {
           idempotencyKey: execCtx.idempotencyKey,
-          authContext: {
-            orgId: executingDecision.orgId,
-            userId: (executingDecision.approvers?.people?.[0] ?? executingDecision.requestedBy) as UserId,
-            orgRole: 'owner',
-            roles: [],
-          },
+          authContext: actorContext,
           attempt: 1,
         });
         if (outcome && typeof outcome === 'object' && outcome.outcome && outcome.outcome !== 'succeeded') {
@@ -318,7 +338,31 @@ export class GatewayConversationApprovalService {
       return;
     }
     this.#actionMeta.delete(approvalId);
+    this.#forgetApprovalRuntimeState(approvalId);
+  }
+
+  #rememberActionMeta(approvalId: string, meta: GatewayApprovalActionMeta): void {
+    this.#actionMeta.set(approvalId, meta);
+    while (this.#actionMeta.size > MAX_TRACKED_APPROVALS) {
+      const oldest = this.#actionMeta.keys().next().value;
+      if (oldest === undefined || oldest === approvalId) break;
+      this.#actionMeta.delete(oldest);
+    }
+  }
+
+  #rememberRequestActor(approvalId: string, ctx: ConversationAuthContext): void {
+    this.#requestActors.set(approvalId, ctx);
+    while (this.#requestActors.size > MAX_TRACKED_APPROVALS) {
+      const oldest = this.#requestActors.keys().next().value;
+      if (oldest === undefined || oldest === approvalId) break;
+      this.#requestActors.delete(oldest);
+    }
+  }
+
+  #forgetApprovalRuntimeState(approvalId: string): void {
     this.#pendingActions.delete(approvalId);
+    this.#attemptCounter.delete(approvalId);
+    this.#requestActors.delete(approvalId);
   }
 
   #toDecisionCtx(ctx: ConversationAuthContext): DecisionActorContext {
@@ -347,6 +391,17 @@ export class GatewayConversationApprovalService {
     throw error;
   }
 
+  #assertActorAuthorized(
+    ctx: DecisionActorContext,
+    decision: DecisionRequest,
+  ): void {
+    try {
+      this.#decisions.assertActorAuthorized(ctx, decision);
+    } catch (error: unknown) {
+      this.#mapDecisionError(error);
+    }
+  }
+
   #hydrateApprovalRecord(approval: ConversationApprovalRecord): void {
     const meta: GatewayApprovalActionMeta = {
       messageId: approval.messageId,
@@ -354,7 +409,7 @@ export class GatewayConversationApprovalService {
       actionPayload: approval.actionPayload ?? {},
       requestedTo: approval.requestedTo,
     };
-    this.#actionMeta.set(approval.id, meta);
+    this.#rememberActionMeta(approval.id, meta);
     if (this.#decisions.store.getRequest(approval.orgId, approval.id)) {
       return;
     }
@@ -404,7 +459,7 @@ export class GatewayConversationApprovalService {
       riskLevel: 'high',
       ownerOnly: false,
       expiresAt: approval.expiresAt,
-      revision: 1,
+      revision: approval.revision,
       priority: 10,
       execution: {
         required: true,
@@ -420,7 +475,7 @@ export class GatewayConversationApprovalService {
                 selectedOptionIds: [approval.status === 'rejected' ? 'reject' : 'approve'],
                 answeredBy: approval.decidedBy,
                 answeredAt: approval.decidedAt,
-                revision: 1,
+                revision: approval.revision,
               },
             ]
           : [],
@@ -447,92 +502,20 @@ export class GatewayConversationApprovalService {
 
   requestApproval(
     ctx: ConversationAuthContext,
-    input: {
-      readonly id?: string;
-      readonly conversationId: ConversationId;
-      readonly messageId: MessageId;
-      readonly action: string;
-      readonly actionPayload?: Readonly<Record<string, unknown>>;
-      readonly requestedBy: string;
-      readonly requestedTo: UserId;
-      readonly expiresInMs?: number;
-      readonly executeAuthorizedAction?: () => Promise<void>;
-    },
+    input: ConversationApprovalRequestInput,
   ): ConversationApprovalRecord {
-    this.#conversations.getConversation(ctx, input.conversationId);
-    const now = this.#now();
-    const id = input.id?.trim() || `apr-${crypto.randomUUID()}`;
-    this.#assertApprovalIdAvailable(id);
-    const meta: GatewayApprovalActionMeta = {
-      messageId: input.messageId,
-      action: input.action.trim(),
-      actionPayload: input.actionPayload ?? {},
-      requestedTo: input.requestedTo,
-    };
-    this.#actionMeta.set(id, meta);
-    if (input.executeAuthorizedAction) {
-      this.#pendingActions.set(id, input.executeAuthorizedAction);
-    }
-
+    const prepared = this.#prepareApprovalRequest(ctx, input);
     let decision: DecisionRequest;
     try {
-      decision = this.#decisions.createAndPublish(this.#toDecisionCtx(ctx), {
-        id,
-        conversationId: input.conversationId,
-        correlationId: `approval:${id}`,
-        purpose: 'approval',
-        optionSource: 'constrained',
-        title: meta.action,
-        questions: [
-          {
-            id: 'approval',
-            question: meta.action,
-            isMultiSelect: false,
-            options: [
-              { id: 'approve', label: 'Approve', style: 'success', scope: 'once' },
-              { id: 'reject', label: 'Reject', style: 'danger' },
-            ],
-            allowWriteIn: false,
-          },
-        ],
-        defaultOptionId: 'reject',
-        requestedBy: input.requestedBy.trim(),
-        approvers: { people: [input.requestedTo] },
-        scope: 'once',
-        riskLevel: 'high',
-        ownerOnly: false,
-        expiresAt: input.expiresInMs ? now + input.expiresInMs : null,
-        revision: 1,
-        priority: 10,
-        execution: {
-          required: true,
-          idempotencyKey: buildApprovalIdempotencyKey({ orgId: ctx.orgId, id }),
-          executorRef: 'gateway:approval',
-        },
-      });
+      decision = this.#decisions.createAndPublish(
+        this.#toDecisionCtx(ctx),
+        prepared.decisionInput,
+      );
     } catch (error: unknown) {
-      this.#discardUnpersistedApprovalDraft(ctx.orgId, id);
+      this.#discardUnpersistedApprovalDraft(ctx.orgId, prepared.id);
       this.#mapDecisionError(error);
     }
-
-    const record = deriveLegacyApprovalRecord(decision, meta);
-    this.#conversations.store.saveApproval(record);
-    this.#recordAudit(record, input.requestedBy, 'approval.requested', now);
-    this.#realtime.publishEvent({
-      orgId: record.orgId,
-      conversationId: record.conversationId,
-      type: 'approval.requested',
-      payload: {
-        approvalId: record.id,
-        messageId: record.messageId,
-        action: record.action,
-        requestedBy: record.requestedBy,
-        requestedTo: record.requestedTo,
-        humanWaiting: record.humanWaiting,
-        stateLabel: record.stateLabel,
-      },
-    });
-    return record;
+    return this.#finalizeRequestedApproval(prepared, decision);
   }
 
   /**
@@ -541,77 +524,112 @@ export class GatewayConversationApprovalService {
    */
   async requestApprovalAsync(
     ctx: ConversationAuthContext,
-    input: {
-      readonly id?: string;
-      readonly conversationId: ConversationId;
-      readonly messageId: MessageId;
-      readonly action: string;
-      readonly actionPayload?: Readonly<Record<string, unknown>>;
-      readonly requestedBy: string;
-      readonly requestedTo: UserId;
-      readonly expiresInMs?: number;
-      readonly executeAuthorizedAction?: () => Promise<void>;
-    },
+    input: ConversationApprovalRequestInput,
   ): Promise<ConversationApprovalRecord> {
+    const prepared = this.#prepareApprovalRequest(ctx, input);
+    let decision: DecisionRequest;
+    try {
+      decision = await this.#decisions.createAndPublishAsync(
+        this.#toDecisionCtx(ctx),
+        prepared.decisionInput,
+      );
+    } catch (error: unknown) {
+      this.#discardUnpersistedApprovalDraft(ctx.orgId, prepared.id);
+      this.#mapDecisionError(error);
+    }
+    return this.#finalizeRequestedApproval(prepared, decision);
+  }
+
+  #prepareApprovalRequest(
+    ctx: ConversationAuthContext,
+    input: ConversationApprovalRequestInput,
+  ): {
+    readonly id: string;
+    readonly requestedBy: string;
+    readonly now: number;
+    readonly meta: GatewayApprovalActionMeta;
+    readonly decisionInput: CreateDecisionInput;
+  } {
     this.#conversations.getConversation(ctx, input.conversationId);
+    const action = typeof input.action === 'string' ? input.action.trim() : '';
+    if (!action) {
+      throw new GatewayConversationError('invalid_params', 'Approval action is required.');
+    }
+    const requestedBy = typeof input.requestedBy === 'string' ? input.requestedBy.trim() : '';
+    if (!requestedBy) {
+      throw new GatewayConversationError('invalid_params', 'Approval requester is required.');
+    }
+    if (
+      input.expiresInMs !== undefined
+      && (!Number.isFinite(input.expiresInMs) || input.expiresInMs <= 0)
+    ) {
+      throw new GatewayConversationError(
+        'invalid_params',
+        'expiresInMs must be a positive number of milliseconds.',
+      );
+    }
     const now = this.#now();
     const id = input.id?.trim() || `apr-${crypto.randomUUID()}`;
     this.#assertApprovalIdAvailable(id);
     const meta: GatewayApprovalActionMeta = {
       messageId: input.messageId,
-      action: input.action.trim(),
+      action,
       actionPayload: input.actionPayload ?? {},
       requestedTo: input.requestedTo,
     };
-    this.#actionMeta.set(id, meta);
+    this.#rememberActionMeta(id, meta);
+    this.#rememberRequestActor(id, ctx);
     if (input.executeAuthorizedAction) {
       this.#pendingActions.set(id, input.executeAuthorizedAction);
     }
-
-    let decision: DecisionRequest;
-    try {
-      decision = await this.#decisions.createAndPublishAsync(this.#toDecisionCtx(ctx), {
-        id,
-        conversationId: input.conversationId,
-        correlationId: `approval:${id}`,
-        purpose: 'approval',
-        optionSource: 'constrained',
-        title: meta.action,
-        questions: [
-          {
-            id: 'approval',
-            question: meta.action,
-            isMultiSelect: false,
-            options: [
-              { id: 'approve', label: 'Approve', style: 'success', scope: 'once' },
-              { id: 'reject', label: 'Reject', style: 'danger' },
-            ],
-            allowWriteIn: false,
-          },
-        ],
-        defaultOptionId: 'reject',
-        requestedBy: input.requestedBy.trim(),
-        approvers: { people: [input.requestedTo] },
-        scope: 'once',
-        riskLevel: 'high',
-        ownerOnly: false,
-        expiresAt: input.expiresInMs ? now + input.expiresInMs : null,
-        revision: 1,
-        priority: 10,
-        execution: {
-          required: true,
-          idempotencyKey: buildApprovalIdempotencyKey({ orgId: ctx.orgId, id }),
-          executorRef: 'gateway:approval',
+    const decisionInput: CreateDecisionInput = {
+      id,
+      conversationId: input.conversationId,
+      correlationId: `approval:${id}`,
+      purpose: 'approval',
+      optionSource: 'constrained',
+      title: meta.action,
+      questions: [
+        {
+          id: 'approval',
+          question: meta.action,
+          isMultiSelect: false,
+          options: [
+            { id: 'approve', label: 'Approve', style: 'success', scope: 'once' },
+            { id: 'reject', label: 'Reject', style: 'danger' },
+          ],
+          allowWriteIn: false,
         },
-      });
-    } catch (error: unknown) {
-      this.#discardUnpersistedApprovalDraft(ctx.orgId, id);
-      this.#mapDecisionError(error);
-    }
+      ],
+      defaultOptionId: 'reject',
+      requestedBy,
+      approvers: { people: [input.requestedTo] },
+      scope: 'once',
+      riskLevel: 'high',
+      ownerOnly: false,
+      expiresAt: input.expiresInMs ? now + input.expiresInMs : null,
+      revision: 1,
+      priority: 10,
+      execution: {
+        required: true,
+        idempotencyKey: buildApprovalIdempotencyKey({ orgId: ctx.orgId, id }),
+        executorRef: 'gateway:approval',
+      },
+    };
+    return { id, requestedBy, now, meta, decisionInput };
+  }
 
-    const record = deriveLegacyApprovalRecord(decision, meta);
+  #finalizeRequestedApproval(
+    prepared: {
+      readonly requestedBy: string;
+      readonly now: number;
+      readonly meta: GatewayApprovalActionMeta;
+    },
+    decision: DecisionRequest,
+  ): ConversationApprovalRecord {
+    const record = deriveLegacyApprovalRecord(decision, prepared.meta);
     this.#conversations.store.saveApproval(record);
-    this.#recordAudit(record, input.requestedBy, 'approval.requested', now);
+    this.#recordAudit(record, prepared.requestedBy, 'approval.requested', prepared.now);
     this.#realtime.publishEvent({
       orgId: record.orgId,
       conversationId: record.conversationId,
@@ -639,6 +657,15 @@ export class GatewayConversationApprovalService {
       readonly executeAuthorizedAction?: (context?: ApprovalExecutionContext) => Promise<ApprovalExecutorOutcome>;
     },
   ): Promise<ConversationApprovalRecord> {
+    if (typeof input.approvalId !== 'string' || !input.approvalId.trim()) {
+      throw new GatewayConversationError('invalid_params', 'approvalId is required.');
+    }
+    if (input.decision !== 'approve' && input.decision !== 'reject') {
+      throw new GatewayConversationError(
+        'invalid_params',
+        "decision must be either 'approve' or 'reject'.",
+      );
+    }
     const decisionCtx = this.#toDecisionCtx(ctx);
     const trimmedId = input.approvalId.trim();
     let current: DecisionRequest;
@@ -649,6 +676,9 @@ export class GatewayConversationApprovalService {
     }
     assertLegacyBinaryApprovalDecision(current);
     this.#conversations.getConversation(ctx, current.conversationId!);
+    // Authorize before the idempotent early returns below: an actor who could
+    // never decide this card must not receive its state.
+    this.#assertActorAuthorized(decisionCtx, current);
     const meta = this.#actionMeta.get(current.id) ?? {
       messageId: 'root' as MessageId,
       action: current.title,
@@ -677,6 +707,11 @@ export class GatewayConversationApprovalService {
     ): Promise<void> => {
       const attempt = (this.#attemptCounter.get(executingDecision.id) ?? 0) + 1;
       this.#attemptCounter.set(executingDecision.id, attempt);
+      while (this.#attemptCounter.size > MAX_TRACKED_APPROVALS) {
+        const oldest = this.#attemptCounter.keys().next().value;
+        if (oldest === undefined || oldest === executingDecision.id) break;
+        this.#attemptCounter.delete(oldest);
+      }
       const approvalForExecutor = deriveLegacyApprovalRecord(executingDecision, meta);
       const approvalCtx: ApprovalExecutionContext = {
         idempotencyKey: execContext.idempotencyKey,
@@ -760,14 +795,16 @@ export class GatewayConversationApprovalService {
         });
       }
 
-      this.#pendingActions.delete(updated.id);
+      this.#forgetApprovalRuntimeState(updated.id);
       const derived = deriveLegacyApprovalRecord(updated, meta);
       this.#conversations.store.saveApproval(derived);
       if (derived.status === 'rejected') {
         this.#recordAudit(derived, ctx.userId, 'approval.rejected', updated.updatedAt);
       } else {
         this.#recordAudit(derived, ctx.userId, 'approval.approved', derived.decidedAt ?? updated.updatedAt);
-        this.#recordAudit(derived, ctx.userId, 'approval.executed', derived.executedAt ?? updated.updatedAt);
+        if (derived.executionStatus === 'succeeded') {
+          this.#recordAudit(derived, ctx.userId, 'approval.executed', derived.executedAt ?? updated.updatedAt);
+        }
       }
       this.#publishApprovalOutcomeEvent(derived);
       return derived;
@@ -777,7 +814,7 @@ export class GatewayConversationApprovalService {
         const derived = deriveLegacyApprovalRecord(latest, meta);
         this.#conversations.store.saveApproval(derived);
         if (derived.status === 'expired') {
-          this.#pendingActions.delete(derived.id);
+          this.#forgetApprovalRuntimeState(derived.id);
           this.#recordAudit(derived, ctx.userId, 'approval.expired', latest.updatedAt);
           throw new GatewayConversationError('conflict', 'Approval request has expired.');
         }
@@ -797,6 +834,11 @@ export class GatewayConversationApprovalService {
         if (syncError instanceof GatewayConversationError) {
           throw syncError;
         }
+        const detail = syncError instanceof Error ? syncError.message : String(syncError);
+        throw new GatewayConversationError(
+          'conflict',
+          `Approval outcome could not be synchronized after an execution error: ${detail}`,
+        );
       }
 
       if (error instanceof DecisionPreExecutionError && error.cause instanceof ApprovalPreExecutionError) {
@@ -823,6 +865,9 @@ export class GatewayConversationApprovalService {
       readonly error?: string | null;
     },
   ): ConversationApprovalRecord {
+    if (typeof input.approvalId !== 'string' || !input.approvalId.trim()) {
+      throw new GatewayConversationError('invalid_params', 'approvalId is required.');
+    }
     if (input.outcome !== 'succeeded' && input.outcome !== 'failed') {
       throw new GatewayConversationError(
         'invalid_params',
@@ -839,6 +884,9 @@ export class GatewayConversationApprovalService {
     }
     assertLegacyBinaryApprovalDecision(current);
     this.#conversations.getConversation(ctx, current.conversationId!);
+    // Authorize before the state pre-checks below so conflicts never reveal
+    // approval state to actors outside the approver policy.
+    this.#assertActorAuthorized(decisionCtx, current);
     const meta = this.#actionMeta.get(current.id);
 
     if (current.state === 'failed' && input.outcome === 'succeeded') {
@@ -880,7 +928,7 @@ export class GatewayConversationApprovalService {
     const derived = deriveLegacyApprovalRecord(reconciled, meta);
     this.#conversations.store.saveApproval(derived);
     if (derived.executionStatus === 'succeeded') {
-      this.#pendingActions.delete(derived.id);
+      this.#forgetApprovalRuntimeState(derived.id);
       this.#recordAudit(derived, ctx.userId, 'approval.executed', derived.executedAt ?? reconciled.updatedAt);
     }
     this.#publishApprovalOutcomeEvent(derived);
@@ -902,7 +950,7 @@ export class GatewayConversationApprovalService {
     conversationId: ConversationId,
   ): readonly ConversationApprovalRecord[] {
     return this.#listDecisionRequests(ctx, conversationId).map((decision) =>
-      deriveLegacyApprovalRecord(decision, this.#actionMeta.get(decision.id)),
+      this.#recordForReader(ctx, decision),
     );
   }
 
@@ -913,9 +961,7 @@ export class GatewayConversationApprovalService {
   ): ConversationApprovalSurfaceList {
     const decisions = this.#listDecisionRequests(ctx, conversationId);
     return {
-      approvals: decisions.map((decision) =>
-        deriveLegacyApprovalRecord(decision, this.#actionMeta.get(decision.id)),
-      ),
+      approvals: decisions.map((decision) => this.#recordForReader(ctx, decision)),
       presentations: decisions.map((decision) => {
         const projected = projectDecisionForChannel(decision, surface);
         return {
@@ -925,6 +971,27 @@ export class GatewayConversationApprovalService {
         };
       }),
     };
+  }
+
+  /**
+   * Projects a record for a conversation reader. The action payload can carry
+   * execution secrets, so it is only visible to actors who may decide the card
+   * (approvers and organization owners/admins) or to its requester.
+   */
+  #recordForReader(
+    ctx: ConversationAuthContext,
+    decision: DecisionRequest,
+  ): ConversationApprovalRecord {
+    const record = deriveLegacyApprovalRecord(decision, this.#actionMeta.get(decision.id));
+    if (this.#canViewActionPayload(ctx, decision)) return record;
+    const { actionPayload: _redacted, ...rest } = record;
+    return rest;
+  }
+
+  #canViewActionPayload(ctx: ConversationAuthContext, decision: DecisionRequest): boolean {
+    if (ctx.orgRole === 'owner' || ctx.orgRole === 'admin') return true;
+    if (ctx.userId === decision.requestedBy) return true;
+    return decision.approvers?.people?.includes(ctx.userId) ?? false;
   }
 
   listAudit(ctx: ConversationAuthContext, approvalId: string): readonly ApprovalAuditEntry[] {
