@@ -1,5 +1,6 @@
 import { atom, computed } from 'nanostores';
-import type { BotGroupSummary, BotSummary, ChatAttachment, SidebarTab } from '@zavorth/ui';
+import { createTranslator, DICTIONARIES, type BotGroupSummary, type BotSummary, type ChatAttachment, type SidebarTab } from '@zavorth/ui';
+import { localeStore } from '../i18n/LocaleBus.js';
 import type {
   BackgroundTask,
   MessageDeliveryStatus,
@@ -629,8 +630,15 @@ export async function loadBots(): Promise<void> {
 }
 
 function botIdentityMessage(bot: BotSummary): string {
+  const locale = localeStore.get();
+  const translate = createTranslator(locale, DICTIONARIES[locale] ?? {});
   const roleText = bot.mandate || bot.role;
-  return `Hello! I am **${bot.name}**.${roleText ? `\n\n${roleText}.\n\n` : '\n\n'}How can I help you today?`;
+  const parts = [translate('bots.chat.greeting', { name: bot.name })];
+  if (roleText) {
+    parts.push(`${roleText}.`);
+  }
+  parts.push(translate('bots.chat.howCanIHelp'));
+  return parts.join('\n\n');
 }
 
 export function ensureBotSession(botId: string): string {

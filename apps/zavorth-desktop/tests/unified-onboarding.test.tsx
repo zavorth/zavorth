@@ -504,6 +504,28 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
     });
   });
 
+  it('carries the assistant face through a patch that only answers a question', () => {
+    const withFace = mergePersonalizationAnswers(
+      { agentName: 'Zavorth', avatar: 'preset:aurora' },
+      { preferredTone: 'calm' },
+    );
+    expect(withFace.avatar).toBe('preset:aurora');
+    expect(withFace.preferredTone).toBe('calm');
+
+    const replaced = mergePersonalizationAnswers(
+      { avatar: 'preset:aurora' },
+      { avatar: 'emoji:🦊' },
+    );
+    expect(replaced.avatar).toBe('emoji:🦊');
+
+    const cleared = mergePersonalizationAnswers({ avatar: 'preset:aurora' }, { avatar: null });
+    expect(cleared.avatar).toBeUndefined();
+
+    // The face is a choice beside the sixteen questions, never a question.
+    expect(PERSONALIZATION_ANSWER_KEYS).toHaveLength(16);
+    expect(PERSONALIZATION_ANSWER_KEYS).not.toContain('avatar');
+  });
+
   it('allows stored-secret channel retries and ignores stale completions after changing channels', async () => {
     const catalog = createCatalogFixture();
     const copy = getOnboardingCopy('en');

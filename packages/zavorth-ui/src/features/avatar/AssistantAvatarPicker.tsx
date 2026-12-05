@@ -254,44 +254,26 @@ export function AssistantAvatarPicker({
             <Icon name="chrome.photo" size={20} />
           </span>
           <div className="zv-avatar-picker__image-copy">
-            <h5 className="zv-avatar-picker__image-title">{t('avatar.image.title')}</h5>
+            <h5 className="zv-avatar-picker__image-title">{t('avatar.tab.image')}</h5>
             <p className="zv-avatar-picker__image-description">
               {t('avatar.image.description')}
-            </p>
-            <p id={`${baseId}-agent-hint`} className="zv-avatar-picker__image-hint">
-              {t('avatar.image.agentHint')}
             </p>
           </div>
 
           <div className="zv-avatar-picker__image-actions">
-            <button
-              type="button"
-              className="zv-avatar-picker__action"
-              disabled
-              aria-describedby={`${baseId}-agent-hint`}
-            >
+            <button type="button" className="zv-avatar-picker__action" disabled>
               <Icon name="chrome.sparkles" size={14} />
-              <span>{t('avatar.image.agentAction')}</span>
-              <span className="zv-avatar-picker__badge">{t('avatar.image.comingSoon')}</span>
+              <span>{t('avatar.picker.choose')}</span>
             </button>
-            <button
-              type="button"
-              className="zv-avatar-picker__action"
-              disabled
-              aria-describedby={`${baseId}-agent-hint`}
-            >
+            <button type="button" className="zv-avatar-picker__action" disabled>
               <Icon name="chrome.upload" size={14} />
-              <span>{t('avatar.image.uploadAction')}</span>
-              <span className="zv-avatar-picker__badge">{t('avatar.image.comingSoon')}</span>
+              <span>{t('avatar.tab.image')}</span>
             </button>
           </div>
 
           {imageArtifactId ? (
             <div className="zv-avatar-picker__current-image">
               <Icon name="chrome.photo" size={14} />
-              <span className="zv-avatar-picker__current-image-label">
-                {t('avatar.image.currentLabel')}
-              </span>
               <code className="zv-avatar-picker__current-image-id">{imageArtifactId}</code>
             </div>
           ) : null}

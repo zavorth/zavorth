@@ -9,7 +9,8 @@ export function formatDate(ts?: null | number): string {
     return '—';
   }
   try {
-    return dateFormatter.format(new Date(ts * 1000));
+    const ms = ts > 1e11 ? ts : ts * 1000;
+    return dateFormatter.format(new Date(ms));
   } catch {
     return '—';
   }

@@ -50,6 +50,10 @@ import { TranslationMemory } from '../src/i18n/localization/translation-memory.j
 import { TranslationCoverageCollector } from '../src/i18n/localization/coverage-metrics.js';
 import { diffPlaceholders } from '../src/i18n/localization/placeholder-validator.js';
 import { diffGlossaryTerms, formatGlossaryInvariant } from '../src/i18n/localization/glossary.js';
+import {
+  createTranslationUnit,
+  isAmbiguousLabel,
+} from '../src/i18n/localization/translation-unit.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -94,19 +98,21 @@ class EngineRefusalError extends Error {}
 const options = {
   locales: [] as string[],
   dryRun: false,
+  bleed: false,
   json: false,
   concurrency: 2,
 };
 
 for (const argument of process.argv.slice(2)) {
   if (argument === '--dry-run') options.dryRun = true;
+  else if (argument === '--bleed') options.bleed = true;
   else if (argument === '--json') options.json = true;
   else if (argument.startsWith('--locale=')) options.locales.push(argument.slice('--locale='.length).trim());
   else if (argument.startsWith('--concurrency=')) {
     const parsed = Number(argument.slice('--concurrency='.length));
     if (Number.isFinite(parsed) && parsed > 0) options.concurrency = Math.floor(parsed);
   } else if (argument === '--help' || argument === '-h') {
-    console.log('npx tsx scripts/zavorth-i18n-fill.ts [--locale=xx] [--dry-run] [--json] [--concurrency=N]');
+    console.log('npx tsx scripts/zavorth-i18n-fill.ts [--locale=xx] [--dry-run] [--bleed] [--json] [--concurrency=N]');
     process.exit(0);
   }
 }
@@ -419,7 +425,11 @@ function decodeLiteral(literal: string): string {
 function parseCatalogue(file: string): ParsedCatalogue {
   const content = fs.readFileSync(file, 'utf8');
   const newline = content.includes('\r\n') ? '\r\n' : '\n';
-  const lines = content.split(/\r?\n/);
+  // A concurrent writer can leave a bare carriage return between two entries.
+  // JavaScript treats it as a line terminator, so the object still parses, but
+  // a parser that only splits on `\n` would read the two entries as one and
+  // miss the value that actually wins at runtime.
+  const lines = content.split(/\r\n|\r|\n/);
   const blocks: CatalogueBlock[] = [];
   const values = new Map<string, string>();
   const order: string[] = [];
@@ -464,6 +474,46 @@ function toLiteral(value: string): string {
  */
 function isPaletteName(key: string): boolean {
   return key.startsWith('theme.skin.') && !key.endsWith('.description');
+}
+
+/**
+ * Keys that name a device, a unit, or a technical preset. They are labels, not
+ * prose: the target language often spells them exactly as the source does, and
+ * a "translation" would make the control harder to recognize.
+ */
+function isTechnicalLabel(key: string, value: string): boolean {
+  if (isPaletteName(key)) return true;
+  // A codec mode name travels with its acronyms; translating "Spatial" makes
+  // the audio setting harder to match against the device documentation.
+  if (key === 'codex.studio.spatialMeta') return true;
+  if (key.startsWith('viewport.') || key.startsWith('workspace.viewport.')) return true;
+  if (key.startsWith('studio.viewport.')) return true;
+  if (key.startsWith('codex.customize.time')) return true;
+  if (/^~\d+\s*min$/u.test(value)) return true;
+  return false;
+}
+
+/**
+ * Single-word labels that are still prose in their context. The ambiguity
+ * heuristic protects generic labels such as "Chat" or "Status"; these keys are
+ * known to need a translation.
+ */
+const FORCED_TRANSLATION_KEYS = new Set([
+  'settings.general.interfaceMode.simple',
+  'settings.general.interfaceMode.advanced',
+]);
+
+/**
+ * Whether an English value is prose that the target language must carry in its
+ * own words. A palette name, a device label, or a single ambiguous word is
+ * allowed to stay identical; a sentence is not.
+ */
+function needsTranslation(key: string, value: string): boolean {
+  if (isTechnicalLabel(key, value)) return false;
+  const unit = createTranslationUnit(value, { key });
+  if (unit.kind === 'invariant') return false;
+  if (isAmbiguousLabel(unit) && !FORCED_TRANSLATION_KEYS.has(key)) return false;
+  return true;
 }
 
 /**
@@ -592,6 +642,88 @@ function writeCatalogue(
   fs.writeFileSync(file, lines.join(parsed.newline), 'utf8');
 }
 
+/**
+ * Reads the value a block carries from its own line, not from the file-wide
+ * map (which only remembers the last duplicate).
+ */
+function blockValue(block: CatalogueBlock): string | undefined {
+  for (let index = block.lines.length - 1; index >= 0; index -= 1) {
+    const match = /^\s*'[^']+'\s*:\s*'((?:[^'\\]|\\.)*)'\s*,?\s*$/.exec(block.lines[index] ?? '');
+    if (match) return decodeLiteral(match[1] ?? '');
+  }
+  return undefined;
+}
+
+/** Rewrites the value line of one block. */
+function setBlockValue(block: CatalogueBlock, value: string): void {
+  const literal = `'${toLiteral(value)}'`;
+  const index = block.lines.findIndex(
+    (line) => line.trimStart().startsWith(`'${block.key}'`) && /:\s*'/.test(line),
+  );
+  const target = index >= 0 ? index : block.lines.length - 1;
+  block.lines[target] = `  '${block.key}': ${literal},`;
+}
+
+/**
+ * Collapses repeated blocks for the same key.
+ *
+ * A catalogue is an object literal, so a repeated key silently shadows the
+ * earlier one: the operator reads whichever value happens to be last, and a
+ * good translation can be hidden behind an English duplicate. The kept value
+ * prefers a real translation over the English source; between two real
+ * translations the later one wins, because it is the one a later run wrote.
+ */
+function dedupeCatalogue(
+  parsed: ParsedCatalogue,
+  catalogue: ReadonlyMap<string, string>,
+): number {
+  const indicesByKey = new Map<string, number[]>();
+  parsed.blocks.forEach((block, index) => {
+    const list = indicesByKey.get(block.key) ?? [];
+    list.push(index);
+    indicesByKey.set(block.key, list);
+  });
+
+  let removed = 0;
+  const discard = new Set<number>();
+  for (const [key, indices] of indicesByKey) {
+    if (indices.length < 2) continue;
+    const source = catalogue.get(key);
+    let bestIndex = indices[0] as number;
+    let bestValue = blockValue(parsed.blocks[bestIndex] as CatalogueBlock) ?? '';
+    for (const index of indices.slice(1)) {
+      const value = blockValue(parsed.blocks[index] as CatalogueBlock) ?? '';
+      const bestIsEnglish = source !== undefined && bestValue === source;
+      const nextIsEnglish = source !== undefined && value === source;
+      if (bestIsEnglish !== nextIsEnglish) {
+        if (bestIsEnglish) {
+          bestIndex = index;
+          bestValue = value;
+        }
+        continue;
+      }
+      // Both are translations, or both are still English: the later block is
+      // the most recent decision about this key.
+      bestIndex = index;
+      bestValue = value;
+    }
+    setBlockValue(parsed.blocks[bestIndex] as CatalogueBlock, bestValue);
+    parsed.values.set(key, bestValue);
+    for (const index of indices) {
+      if (index === bestIndex) continue;
+      discard.add(index);
+      removed += 1;
+    }
+  }
+
+  if (discard.size > 0) {
+    const kept = parsed.blocks.filter((_block, index) => !discard.has(index));
+    parsed.blocks.splice(0, parsed.blocks.length, ...kept);
+  }
+
+  return removed;
+}
+
 interface LocaleResult {
   readonly locale: string;
   readonly before: number;
@@ -612,6 +744,16 @@ async function fillLocale(
   const parsed = parseCatalogue(file);
   const existing = parsed.values;
 
+  // A repeated key hides one of its values behind the other. Repair that
+  // before measuring the gap, or the gap is measured against the shadow.
+  const deduped = SOURCE_LOCALES.has(locale) ? 0 : dedupeCatalogue(parsed, catalogue);
+  if (deduped > 0) {
+    if (!options.dryRun) writeCatalogue(file, parsed, sourceOrder);
+    if (!options.json) {
+      console.log(`[i18n:fill] ${locale} deduplicated ${deduped} repeated block(s)`);
+    }
+  }
+
   // The palette names are restored before anything else: a label that drifted
   // is a defect in the catalogue, not a gap to ask the engine about.
   const restored = SOURCE_LOCALES.has(locale) ? 0 : restorePaletteNames(parsed, catalogue);
@@ -620,6 +762,20 @@ async function fillLocale(
   const missing = new Map<string, string>();
   for (const [key, value] of catalogue) {
     if (!existing.has(key)) missing.set(key, value);
+  }
+
+  // A key that exists but still carries the English sentence is a gap the
+  // completeness check cannot see: the renderer shows English, not a fallback.
+  // `--bleed` treats that value as work, except for labels that are meant to
+  // stay identical in every language.
+  const bleed = new Set<string>();
+  if (options.bleed) {
+    for (const [key, value] of catalogue) {
+      if (existing.get(key) !== value) continue;
+      if (!needsTranslation(key, value)) continue;
+      missing.set(key, value);
+      bleed.add(key);
+    }
   }
 
   if (missing.size === 0) {
@@ -662,6 +818,27 @@ async function fillLocale(
   const rejected: string[] = [];
 
   /**
+   * Writes one value into the catalogue, replacing the line of an existing
+   * entry instead of appending a second block for the same key.
+   */
+  const blockByKey = new Map(parsed.blocks.map((block) => [block.key, block]));
+  const writeValue = (key: string, rawValue: string): void => {
+    const value = rawValue.replace(/\r?\n/g, ' ').trim();
+    const literal = `'${toLiteral(value)}'`;
+    const block = blockByKey.get(key);
+    if (block) {
+      const index = block.lines.findIndex((line) => line.trimStart().startsWith(`'${key}'`));
+      const target = index >= 0 ? index : block.lines.length - 1;
+      block.lines[target] = `  '${key}': ${literal},`;
+    } else {
+      const created = { key, lines: [`  '${key}': ${literal},`] };
+      parsed.blocks.push(created);
+      blockByKey.set(key, created);
+    }
+    parsed.values.set(key, value);
+  };
+
+  /**
    * The names of the palettes are product labels, and a label that changes
    * with the language is a label the operator cannot find.
    *
@@ -690,13 +867,10 @@ async function fillLocale(
 
   if (labels.size > 0) {
     for (const [key, value] of labels) {
-      parsed.blocks.push({ key, lines: [`  '${key}': '${toLiteral(value)}',`] });
-      parsed.values.set(key, value);
+      writeValue(key, value);
       accepted.set(key, value);
     }
     writeCatalogue(file, parsed, sourceOrder);
-  } else if (labels.size > 0) {
-    for (const [key, value] of labels) accepted.set(key, value);
   }
 
   /**
@@ -715,6 +889,15 @@ async function fillLocale(
         rejected.push(key);
         continue;
       }
+      // A key that was absent is being added for the first time: an answer
+      // that matches the source is still a complete entry, and some labels
+      // are legitimately identical. A key that already existed with the
+      // English value is bleed: there, an identical answer is not a
+      // translation.
+      if (bleed.has(key) && value.trim() === source.trim()) {
+        rejected.push(key);
+        continue;
+      }
       const placeholders = diffPlaceholders(source, value);
       const glossary = diffGlossaryTerms(source, value);
       if (!placeholders.ok || !glossary.ok) {
@@ -726,9 +909,7 @@ async function fillLocale(
     }
     if (!options.dryRun && fresh.size > 0) {
       for (const [key, value] of fresh) {
-        const literal = `'${toLiteral(value.replace(/\r?\n/g, ' ').trim())}'`;
-        parsed.blocks.push({ key, lines: [`  '${key}': ${literal},`] });
-        parsed.values.set(key, value);
+        writeValue(key, value);
       }
       writeCatalogue(file, parsed, sourceOrder);
     }
@@ -777,7 +958,8 @@ async function main(): Promise<void> {
   const unknown = requested.filter((locale) => !files.includes(locale));
   if (unknown.length > 0) {
     console.error(`Unknown locale(s): ${unknown.join(', ')}`);
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   if (!options.json) {
@@ -855,7 +1037,9 @@ async function main(): Promise<void> {
     );
   }
 
-  process.exit(incomplete.length > 0 ? 1 : 0);
+  // Let the HTTP pool close its sockets. Forcing process.exit here trips a
+  // libuv assertion on Windows while a fetch handle is still closing.
+  process.exitCode = incomplete.length > 0 ? 1 : 0;
 }
 
 void main();

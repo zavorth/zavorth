@@ -92,22 +92,28 @@ export function buildSimulation(graph: StarmapGraph, onTick: () => void): BuiltS
       forceLink<SimNode, SimLink>(links)
         .id((n) => n.id)
         .distance(150)
-        .strength(0.32),
+        .strength(0.14),
     )
-    .force(
-      'x',
-      forceX<SimNode>((n) => getClusterAnchor(n.category, n.kind).x).strength(0.08),
-    )
-    .force(
-      'y',
-      forceY<SimNode>((n) => getClusterAnchor(n.category, n.kind).y).strength(0.08),
-    )
-    .force('center', forceCenter(0, 0).strength(0.03))
     .force(
       'collide',
-      forceCollide<SimNode>((n) => nodeRadius(n) + 26).strength(0.92).iterations(2),
+      forceCollide<SimNode>()
+        .radius((n) => nodeRadius(n) + 52)
+        .iterations(4),
+    )
+    .force('center', forceCenter<SimNode>(0, 0))
+    .force(
+      'clusterX',
+      forceX<SimNode>((n) => getClusterAnchor((n as StarmapNode).category, (n as StarmapNode).kind).x).strength(0.05),
+    )
+    .force(
+      'clusterY',
+      forceY<SimNode>((n) => getClusterAnchor((n as StarmapNode).category, (n as StarmapNode).kind).y).strength(0.05),
     )
     .on('tick', onTick);
+
+  for (let i = 0; i < 90; i += 1) {
+    sim.tick();
+  }
 
   return { byId, links, nodes, rings, sim };
 }

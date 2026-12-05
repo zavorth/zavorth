@@ -12,10 +12,12 @@ export interface StarmapNode {
   readonly pinned: boolean;
 }
 
-/** A declared link between two nodes. */
+/** A link between two nodes (explicitly declared or semantically inferred). */
 export interface StarmapEdge {
   readonly source: string;
   readonly target: string;
+  readonly kind?: 'explicit' | 'semantic';
+  readonly weight?: number;
 }
 
 export interface StarmapCluster {
@@ -29,6 +31,7 @@ export interface StarmapMemoryCard {
   readonly timestamp?: null | number;
   readonly title: string;
   readonly body: string;
+  readonly fingerprint?: string;
 }
 
 export interface StarmapGraph {

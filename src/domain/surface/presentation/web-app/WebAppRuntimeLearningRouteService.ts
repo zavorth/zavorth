@@ -477,6 +477,19 @@ export class WebAppRuntimeLearningRouteService {
       return true;
     }
 
+    if (pathname === '/api/learning/usage' && req.method === 'POST') {
+      const body = await deps.readJsonBody(req);
+      const skillId = String(body?.id || '').trim();
+      if (!skillId) {
+        deps.writeJson(res, { ok: false, error: 'id required' }, 400);
+        return true;
+      }
+      const graphService = new WebAppRuntimeLearningGraphService();
+      const record = graphService.recordSkillUsage(skillId);
+      deps.writeJson(res, { ok: true, record }, 200);
+      return true;
+    }
+
     return false;
   }
 }

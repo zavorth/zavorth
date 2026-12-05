@@ -244,7 +244,7 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
                         ep.available
-                          ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                          ? 'bg-zv-success-soft text-zv-success'
                           : 'bg-zv-surface text-zv-muted ring-1 ring-zv-line/80'
                       }`}
                     >
@@ -338,7 +338,7 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
                                 setPingingId(null);
                               }
                             }}
-                            title={isPt ? 'Testar conexão do peer' : 'Ping federated peer'}
+                            title="Ping federated peer"
                             className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-canvas px-2 py-0.5 text-[10.5px] font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-40"
                           >
                             <IconActivity size={11.5} stroke={1.8} />
@@ -385,8 +385,8 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
                           <button
                             type="button"
                             data-testid={`remove-member-${m.memberId}`}
-                            title={isPt ? 'Remover e revogar acesso' : 'Remove & revoke access'}
-                            aria-label={isPt ? 'Remover e revogar acesso' : 'Remove & revoke access'}
+                            title={uiT('cockpit.devices.remove')}
+                            aria-label={uiT('cockpit.devices.remove')}
                             onClick={async () => {
                               const ok = await onRemoveMember({
                                 spaceId: space.id,
@@ -413,7 +413,7 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
                         data-testid={`ping-result-${m.memberId}`}
                         className={`rounded-lg px-2 py-1 text-[10.5px] ${
                           ping.status === 'online'
-                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                            ? 'bg-zv-success-soft text-zv-success'
                             : ping.status === 'paired_local_only'
                               ? 'bg-zv-canvas text-zv-secondary ring-1 ring-zv-line/70'
                               : 'bg-zv-danger/10 text-zv-danger'
