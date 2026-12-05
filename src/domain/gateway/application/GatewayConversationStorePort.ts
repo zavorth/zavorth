@@ -66,6 +66,7 @@ export interface GatewayConversationStorePort extends ConversationRealtimePersis
   listSpaces?(): readonly ConversationSpace[];
   getSpace?(spaceId: OrgId): ConversationSpace | null;
   saveSpace?(space: ConversationSpace): void;
+  deleteSpace?(spaceId: OrgId): boolean;
   listInvitesBySpace?(spaceId: OrgId): readonly SpaceInvite[];
   getInvite?(code: string): SpaceInvite | null;
   saveInvite?(invite: SpaceInvite): void;

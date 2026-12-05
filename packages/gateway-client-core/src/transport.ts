@@ -645,6 +645,7 @@ export interface GatewayClient {
   listSpaces?(): Promise<{ readonly spaces: readonly import('./protocol.js').ConversationSpace[] }>;
   createSpace?(params: import('./protocol.js').SpaceCreateParams): Promise<{ readonly space: import('./protocol.js').ConversationSpace }>;
   updateSpace?(params: import('./protocol.js').SpaceUpdateParams): Promise<{ readonly space: import('./protocol.js').ConversationSpace }>;
+  deleteSpace?(params: { readonly spaceId: string }): Promise<{ readonly deleted: boolean; readonly spaceId: string }>;
   listSpaceMembers?(params?: { readonly spaceId?: string }): Promise<{ readonly members: readonly import('./protocol.js').SpaceMember[] }>;
   listTransportEndpoints?(params?: { readonly spaceId?: string; readonly customEndpoint?: string | null }): Promise<{ readonly endpoints: readonly import('./protocol.js').HostEndpointCandidate[] }>;
   listSpaceInvites?(params?: { readonly spaceId?: string }): Promise<{ readonly invites: readonly import('./protocol.js').SpaceInvite[] }>;

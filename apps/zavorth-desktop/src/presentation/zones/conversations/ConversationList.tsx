@@ -9,6 +9,8 @@ import {
   IconFolderPlus,
   IconHash,
   IconKey,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
   IconLock,
   IconPlus,
   IconSearch,
@@ -98,6 +100,7 @@ export interface ConversationListProps {
   }) => Promise<void>;
   readonly onLoadSpaceMembers?: (spaceId: string) => Promise<readonly SpaceMember[]>;
   readonly onLoadTransportEndpoints?: (spaceId: string) => Promise<readonly HostEndpointCandidate[]>;
+  readonly onDeleteSpace?: (spaceId: string) => Promise<void>;
   readonly onLoadSpaceInvites?: (spaceId: string) => Promise<readonly SpaceInvite[]>;
   readonly onCreateSpaceInvite?: (params: {
     readonly spaceId: string;
@@ -148,6 +151,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   onUpdateSpace,
   onLoadSpaceMembers,
   onLoadTransportEndpoints,
+  onDeleteSpace,
   onLoadSpaceInvites,
   onCreateSpaceInvite,
   onRevokeSpaceInvite,
@@ -177,6 +181,21 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);
   const [createSpaceOpen, setCreateSpaceOpen] = useState(false);
   const [spaceSettingsOpen, setSpaceSettingsOpen] = useState(false);
+  const [spaceRailCollapsed, setSpaceRailCollapsed] = useState<boolean>(() => {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem('zavorth:space-rail-collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleSpaceRail = (next: boolean): void => {
+    setSpaceRailCollapsed(next);
+    try {
+      localStorage.setItem('zavorth:space-rail-collapsed', next ? '1' : '0');
+    } catch {
+      // Ignore storage restrictions.
+    }
+  };
   const [inviteDialogState, setInviteDialogState] = useState<
     | { readonly open: false }
     | { readonly open: true; readonly initialTab: 'person' | 'zavorth_peer' | 'join' }
@@ -423,66 +442,101 @@ export const ConversationList: React.FC<ConversationListProps> = ({
     return (label.trim().slice(0, 2) || 'SP').toUpperCase();
   };
 
+  const showSpaceRail = spaces.length > 1 && Boolean(activeSpace) && !spaceRailCollapsed;
+
   return (
     <>
       <nav
         aria-label={t('conversations.navLabel')}
         data-testid="conversation-list"
-        className={`flex h-full shrink-0 border-r border-zv-line bg-zv-surface/40 text-zv-secondary ${
-          spaces.length > 1 ? 'w-[274px]' : 'w-60'
+        className={`flex h-full shrink-0 border-r border-zv-line bg-zv-surface/40 text-zv-secondary transition-[width] duration-150 ${
+          showSpaceRail ? 'w-[274px]' : 'w-60'
         }`}
       >
-        {spaces.length > 1 && activeSpace ? (
+        {showSpaceRail && activeSpace ? (
           <div
             data-testid="space-rail"
-            aria-label={isPt ? 'Seus espaços' : 'Your spaces'}
-            className="flex w-[46px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-zv-line/60 bg-zv-surface/55 py-3"
+            aria-label={uiT('conversations.ui.your_spaces')}
+            className="flex w-[46px] shrink-0 flex-col items-center border-r border-zv-line/60 bg-zv-surface/55 py-3"
           >
-            {spaces.map((sp) => {
-              const isCurrent = sp.id === activeSpace.id;
-              return (
-                <div key={sp.id} className="relative flex w-full items-center justify-center">
-                  {isCurrent ? (
+            <div className="flex w-full flex-col items-center gap-2">
+              {spaces.map((sp, idx) => {
+                const isCurrent = sp.id === activeSpace.id;
+                const isPrimary = idx === 0;
+                return (
+                  <div key={sp.id} className="group/sp relative flex w-full items-center justify-center">
+                    {isCurrent ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-[2px] h-4 w-[3px] rounded-full bg-zv-primary transition-all"
+                      />
+                    ) : null}
+                    <button
+                      type="button"
+                      title={isPrimary ? `${sp.name} (${isPt ? 'Principal' : 'Primary'})` : sp.name}
+                      aria-label={sp.name}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      onClick={() => onSelectSpace?.(sp.id)}
+                      className={`relative inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-[11px] font-semibold tracking-tight transition-all duration-150 ${
+                        isCurrent
+                          ? 'bg-zv-canvas text-zv-primary shadow-xs ring-1 ring-zv-line-strong'
+                          : 'bg-zv-canvas/60 text-zv-secondary ring-1 ring-zv-line/60 hover:bg-zv-canvas hover:text-zv-primary'
+                      }`}
+                    >
+                      {sp.icon ? (
+                        renderCustomGlyph(sp.icon, 15, sp.color, 'folder')
+                      ) : (
+                        <span>{spaceInitials(sp.name)}</span>
+                      )}
+                      {sp.hostEndpoint ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-zv-surface"
+                        />
+                      ) : null}
+                    </button>
                     <span
-                      aria-hidden="true"
-                      className="absolute left-0 h-4 w-[3px] rounded-r-full bg-zv-primary"
-                    />
-                  ) : null}
+                      role="tooltip"
+                      className="pointer-events-none absolute left-[44px] z-50 flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1 text-[11.5px] font-medium text-zv-primary opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-opacity duration-150 group-hover/sp:opacity-100"
+                    >
+                      <span>{sp.name}</span>
+                      {isPrimary ? (
+                        <span className="rounded bg-zv-surface px-1 py-0.5 text-[9.5px] font-medium text-zv-muted">
+                          {isPt ? 'Principal' : 'Primary'}
+                        </span>
+                      ) : null}
+                    </span>
+                  </div>
+                );
+              })}
+              {onCreateSpace ? (
+                <>
+                  <div className="my-0.5 h-px w-5 bg-zv-line/70" />
                   <button
                     type="button"
-                    title={sp.name}
-                    aria-label={sp.name}
-                    aria-current={isCurrent ? 'page' : undefined}
-                    onClick={() => onSelectSpace?.(sp.id)}
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-[11px] font-semibold tracking-tight transition-all duration-150 ${
-                      isCurrent
-                        ? 'bg-zv-canvas text-zv-primary shadow-xs ring-1 ring-zv-line-strong'
-                        : 'bg-zv-canvas/60 text-zv-secondary ring-1 ring-zv-line/60 hover:rounded-[9px] hover:bg-zv-canvas hover:text-zv-primary'
-                    }`}
+                    title={uiT('conversations.ui.new_space')}
+                    aria-label={uiT('conversations.ui.new_space')}
+                    onClick={() => setCreateSpaceOpen(true)}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-dashed border-zv-line text-zv-muted transition-colors hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary"
                   >
-                    {sp.icon ? (
-                      renderCustomGlyph(sp.icon, 15, sp.color, 'folder')
-                    ) : (
-                      <span>{spaceInitials(sp.name)}</span>
-                    )}
+                    <IconPlus size={14} stroke={1.9} />
                   </button>
-                </div>
-              );
-            })}
-            {onCreateSpace ? (
-              <>
-                <div className="my-0.5 h-px w-5 bg-zv-line/70" />
-                <button
-                  type="button"
-                  title={uiT('conversations.ui.new_space')}
-                  aria-label={uiT('conversations.ui.new_space')}
-                  onClick={() => setCreateSpaceOpen(true)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-dashed border-zv-line text-zv-muted transition-colors hover:border-zv-line-strong hover:bg-zv-hover hover:text-zv-primary"
-                >
-                  <IconPlus size={14} stroke={1.9} />
-                </button>
-              </>
-            ) : null}
+                </>
+              ) : null}
+            </div>
+
+            <div className="mt-auto pt-2">
+              <button
+                type="button"
+                data-testid="collapse-space-rail-button"
+                title={uiT('conversations.ui.hide_spaces_rail')}
+                aria-label={uiT('conversations.ui.hide_spaces_rail')}
+                onClick={() => toggleSpaceRail(true)}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+              >
+                <IconLayoutSidebarLeftCollapse size={15} stroke={1.75} />
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -490,6 +544,18 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         {activeSpace ? (
           <div className="mb-2.5 px-0.5">
             <div className="relative flex items-center gap-1">
+              {spaces.length > 1 && spaceRailCollapsed ? (
+                <button
+                  type="button"
+                  data-testid="expand-space-rail-button"
+                  title={uiT('conversations.ui.show_spaces_rail')}
+                  aria-label={uiT('conversations.ui.show_spaces_rail')}
+                  onClick={() => toggleSpaceRail(false)}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                >
+                  <IconLayoutSidebarLeftExpand size={15} stroke={1.75} />
+                </button>
+              ) : null}
               <button
                 type="button"
                 data-testid="space-switcher-button"
@@ -1267,9 +1333,18 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       {spaceSettingsOpen && activeSpace && onUpdateSpace && onLoadSpaceMembers ? (
         <SpaceSettingsModal
           space={activeSpace}
+          isPrimary={spaces[0]?.id === activeSpace.id}
           loadMembers={onLoadSpaceMembers}
           loadTransportEndpoints={onLoadTransportEndpoints}
           onUpdateSpace={onUpdateSpace}
+          onDeleteSpace={
+            spaces[0]?.id !== activeSpace.id && onDeleteSpace
+              ? async (spaceId) => {
+                  await onDeleteSpace(spaceId);
+                  setSpaceSettingsOpen(false);
+                }
+              : undefined
+          }
           onClose={() => setSpaceSettingsOpen(false)}
         />
       ) : null}

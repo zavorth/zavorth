@@ -666,7 +666,7 @@ export class GatewayClientImpl implements GatewayClient {
     readonly syncPermissions?: boolean;
     readonly slowmodeSeconds?: number;
     readonly archivedAt?: number | null;
-  }): Promise<{ readonly conversation: Channel }> {
+  }): Promise<{ readonly conversation: import('./protocol.js').Channel }> {
     return this.#transport.call('conversation.update', params);
   }
 
@@ -724,6 +724,12 @@ export class GatewayClientImpl implements GatewayClient {
     params: import('./protocol.js').SpaceUpdateParams,
   ): Promise<{ readonly space: import('./protocol.js').ConversationSpace }> {
     return this.#transport.call('space.update', params);
+  }
+
+  async deleteSpace(params: {
+    readonly spaceId: string;
+  }): Promise<{ readonly deleted: boolean; readonly spaceId: string }> {
+    return this.#transport.call('space.delete', params);
   }
 
   async listSpaceMembers(params?: {

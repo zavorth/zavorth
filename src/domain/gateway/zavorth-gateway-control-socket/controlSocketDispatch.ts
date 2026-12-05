@@ -2731,17 +2731,6 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { space });
       return true;
     }
-    if (method === 'transport.endpoints.list') {
-      input.sendResponse(requestId, {
-        endpoints: service.listTransportEndpoints(ctx, {
-          ...(typeof params.spaceId === 'string' ? { spaceId: params.spaceId } : {}),
-          ...(typeof params.customEndpoint === 'string' || params.customEndpoint === null
-            ? { customEndpoint: params.customEndpoint as string | null }
-            : {}),
-        }),
-      });
-      return true;
-    }
     if (method === 'space.update') {
       const spaceId = String(params.spaceId ?? '').trim();
       if (!spaceId) {
@@ -2768,6 +2757,16 @@ async function handleConversationRpc(input: {
           : {}),
       });
       input.sendResponse(requestId, { space });
+      return true;
+    }
+    if (method === 'space.delete') {
+      const spaceId = String(params.spaceId ?? '').trim();
+      if (!spaceId) {
+        input.sendError(requestId, 'invalid_params', 'spaceId is required');
+        return true;
+      }
+      const deleted = service.deleteSpace(baseCtx, spaceId);
+      input.sendResponse(requestId, { deleted, spaceId });
       return true;
     }
     if (method === 'transport.endpoints.list') {

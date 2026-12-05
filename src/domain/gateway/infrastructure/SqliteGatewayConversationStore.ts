@@ -742,6 +742,26 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
     );
   }
 
+  deleteSpace(spaceId: OrgId): boolean {
+    let deleted = false;
+    this.#runInTransaction(() => {
+      const res = this.#db.prepare('DELETE FROM host_spaces WHERE id = ?;').run(spaceId);
+      deleted = Number(res.changes) > 0;
+      if (!deleted) return;
+      this.#db.prepare('DELETE FROM host_space_members WHERE space_id = ?;').run(spaceId);
+      this.#db.prepare('DELETE FROM host_invites WHERE space_id = ?;').run(spaceId);
+      this.#db.prepare('DELETE FROM host_channels WHERE org_id = ?;').run(spaceId);
+      this.#db.prepare('DELETE FROM host_categories WHERE org_id = ?;').run(spaceId);
+      this.#db.prepare('DELETE FROM host_permission_overrides WHERE org_id = ?;').run(spaceId);
+      this.#db.prepare('DELETE FROM host_members WHERE org_id = ?;').run(spaceId);
+      this.#db.prepare('DELETE FROM host_pins WHERE org_id = ?;').run(spaceId);
+      this.#db.prepare('DELETE FROM host_follows WHERE org_id = ?;').run(spaceId);
+      this.#db.prepare('DELETE FROM host_message_reactions WHERE org_id = ?;').run(spaceId);
+      this.#db.prepare('DELETE FROM host_mention_notifications WHERE org_id = ?;').run(spaceId);
+    });
+    return deleted;
+  }
+
   listInvitesBySpace(spaceId: OrgId): readonly SpaceInvite[] {
     const rows = this.#db
       .prepare('SELECT * FROM host_invites WHERE space_id = ? ORDER BY created_at DESC;')

@@ -78,6 +78,7 @@ export interface ConversationsShellProps {
   }) => Promise<void>;
   readonly onLoadSpaceMembers?: (spaceId: string) => Promise<readonly SpaceMember[]>;
   readonly onLoadTransportEndpoints?: (spaceId: string) => Promise<readonly HostEndpointCandidate[]>;
+  readonly onDeleteSpace?: (spaceId: string) => Promise<void>;
   readonly onLoadSpaceInvites?: (spaceId: string) => Promise<readonly SpaceInvite[]>;
   readonly onCreateSpaceInvite?: (params: {
     readonly spaceId: string;
@@ -196,6 +197,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onUpdateSpace,
   onLoadSpaceMembers,
   onLoadTransportEndpoints,
+  onDeleteSpace,
   onLoadSpaceInvites,
   onCreateSpaceInvite,
   onRevokeSpaceInvite,
@@ -330,6 +332,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onUpdateSpace={onUpdateSpace}
         onLoadSpaceMembers={onLoadSpaceMembers}
         onLoadTransportEndpoints={onLoadTransportEndpoints}
+        onDeleteSpace={onDeleteSpace}
         onLoadSpaceInvites={onLoadSpaceInvites}
         onCreateSpaceInvite={onCreateSpaceInvite}
         onRevokeSpaceInvite={onRevokeSpaceInvite}
@@ -416,7 +419,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
           channel={selectedChannel}
           members={members}
           approvals={approvals}
-          presenceBySubject={presenceBySubject}
+          presenceBySubject={presenceBySubject ?? new Map()}
         />
       ) : null}
 

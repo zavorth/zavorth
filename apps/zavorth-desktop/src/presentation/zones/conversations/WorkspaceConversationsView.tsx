@@ -130,6 +130,7 @@ export interface ConversationHostRpcClient extends Pick<
   }): Promise<{ readonly space: ConversationSpace }>;
   listSpaceMembers?(params?: { readonly spaceId?: string }): Promise<{ readonly members: readonly SpaceMember[] }>;
   listTransportEndpoints?(params?: { readonly spaceId?: string; readonly customEndpoint?: string | null }): Promise<{ readonly endpoints: readonly HostEndpointCandidate[] }>;
+  deleteSpace?(params: { readonly spaceId: string }): Promise<{ readonly deleted: boolean; readonly spaceId: string }>;
   listSpaceInvites?(params?: { readonly spaceId?: string }): Promise<{ readonly invites: readonly SpaceInvite[] }>;
   createSpaceInvite?(params: {
     readonly spaceId?: string;
@@ -1910,6 +1911,26 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     [resolveClient],
   );
 
+  const handleDeleteSpace = useCallback(
+    async (spaceId: string): Promise<void> => {
+      const client = resolveClient();
+      if (!client) return;
+      const res = client.deleteSpace
+        ? await client.deleteSpace({ spaceId })
+        : client.call
+          ? await client.call<{ readonly deleted?: boolean }>('space.delete', { spaceId })
+          : null;
+      if (res?.deleted) {
+        const remaining = spaces.filter((s) => s.id !== spaceId);
+        setSpaces(remaining);
+        if (activeSpaceId === spaceId && remaining[0]) {
+          await handleSelectSpace(remaining[0].id);
+        }
+      }
+    },
+    [activeSpaceId, handleSelectSpace, resolveClient, spaces],
+  );
+
   const handleLoadSpaceInvites = useCallback(
     async (spaceId: string): Promise<readonly SpaceInvite[]> => {
       const client = resolveClient();
@@ -2302,9 +2323,9 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         .filter((sub) => sub.status === 'running' || sub.status === 'spawning')
         .map((sub) => ({
           id: sub.id,
-          name: sub.label || sub.role || sub.agentName || sub.id,
+          name: sub.name || sub.role || sub.id,
           status: sub.status,
-          modelLabel: sub.model ?? null,
+          modelLabel: null,
         }));
       return {
         agentId: matchedBot?.id ?? sid,
@@ -2449,6 +2470,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       onUpdateSpace={handleUpdateSpace}
       onLoadSpaceMembers={handleLoadSpaceMembers}
       onLoadTransportEndpoints={handleLoadTransportEndpoints}
+      onDeleteSpace={handleDeleteSpace}
       onLoadSpaceInvites={handleLoadSpaceInvites}
       onCreateSpaceInvite={handleCreateSpaceInvite}
       onRevokeSpaceInvite={handleRevokeSpaceInvite}

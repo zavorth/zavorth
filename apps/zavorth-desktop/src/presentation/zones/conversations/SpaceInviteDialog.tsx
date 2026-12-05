@@ -25,6 +25,7 @@ import { IconColorPickerTrigger } from './IconColorPickerPopover';
 
 export interface SpaceSettingsModalProps {
   readonly space: ConversationSpace;
+  readonly isPrimary?: boolean;
   readonly loadMembers: (spaceId: string) => Promise<readonly SpaceMember[]>;
   readonly loadTransportEndpoints?: (spaceId: string) => Promise<readonly HostEndpointCandidate[]>;
   readonly onUpdateSpace: (params: {
@@ -37,14 +38,17 @@ export interface SpaceSettingsModalProps {
     readonly transportAdapter?: HostTransportAdapterKind | null;
     readonly hostEndpoint?: string | null;
   }) => Promise<void>;
+  readonly onDeleteSpace?: (spaceId: string) => Promise<void>;
   readonly onClose: () => void;
 }
 
 export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
   space,
+  isPrimary = false,
   loadMembers,
   loadTransportEndpoints,
   onUpdateSpace,
+  onDeleteSpace,
   onClose,
 }) => {
   const uiT = useTranslator();
@@ -62,6 +66,7 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
   const [endpoints, setEndpoints] = useState<readonly HostEndpointCandidate[]>([]);
   const [transportError, setTransportError] = useState<string | null>(null);
   const [members, setMembers] = useState<readonly SpaceMember[]>([]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -172,9 +177,7 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
         {tab === 'transport' ? (
           <form onSubmit={(e) => void handleSave(e)} className="space-y-3.5">
             <p className="text-[11.5px] leading-relaxed text-zv-secondary">
-              {isPt
-                ? 'Escolha como outros dispositivos e Zavorths alcançam este espaço. Arquitetura agnóstica: LAN, Tailscale, WireGuard ou qualquer túnel/URL própria.'
-                : 'Choose how other devices and Zavorth peers reach this space. Transport-agnostic: LAN, Tailscale, WireGuard, or any custom tunnel/URL.'}
+              {uiT('conversations.ui.space_transport_desc')}
             </p>
             <div className="max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
               {endpoints.map((ep) => {
@@ -232,7 +235,7 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
 
             <div>
               <label className="mb-1.5 block text-[11.5px] font-medium text-zv-secondary">
-                {isPt ? 'Endpoint customizado / Túnel (Cloudflare, Caddy, WireGuard, ngrok...)' : 'Custom Endpoint / Tunnel URL'}
+                {uiT('conversations.ui.custom_endpoint_tunnel')}
               </label>
               <input
                 type="text"
@@ -364,21 +367,64 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
               </span>
             </label>
 
-            <div className="flex items-center justify-end gap-2 border-t border-zv-line/70 pt-4">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl px-3.5 py-2 text-xs font-medium text-zv-secondary hover:bg-zv-hover"
-              >
-                {uiT('action.cancel')}
-              </button>
-              <button
-                type="submit"
-                disabled={busy || !name.trim()}
-                className="rounded-xl bg-zv-primary px-4 py-2 text-xs font-semibold text-zv-canvas hover:opacity-90 disabled:opacity-40"
-              >
-                {uiT('action.save')}
-              </button>
+            <div className="flex items-center justify-between gap-2 border-t border-zv-line/70 pt-4">
+              {!isPrimary && onDeleteSpace ? (
+                confirmDelete ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="confirm-delete-space-button"
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          await onDeleteSpace(space.id);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      className="rounded-xl bg-zv-danger px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40"
+                    >
+                      {uiT('conversations.ui.confirm_delete')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="rounded-xl px-2.5 py-1.5 text-xs text-zv-muted hover:bg-zv-hover"
+                    >
+                      {uiT('action.cancel')}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="delete-space-button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zv-danger hover:bg-zv-danger/10"
+                  >
+                    <IconTrash size={13.5} stroke={1.8} />
+                    <span>{uiT('conversations.ui.delete_space')}</span>
+                  </button>
+                )
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-xl px-3.5 py-2 text-xs font-medium text-zv-secondary hover:bg-zv-hover"
+                >
+                  {uiT('action.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || !name.trim()}
+                  className="rounded-xl bg-zv-primary px-4 py-2 text-xs font-semibold text-zv-canvas hover:opacity-90 disabled:opacity-40"
+                >
+                  {uiT('action.save')}
+                </button>
+              </div>
             </div>
           </form>
         )}
@@ -732,6 +778,56 @@ export const SpaceInviteDialog: React.FC<SpaceInviteDialogProps> = ({
                 className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 font-mono text-xs text-zv-primary placeholder:text-zv-muted focus:border-zv-line-strong focus:outline-none"
               />
             </div>
+            {(() => {
+              const trimmed = joinCode.trim();
+              if (!trimmed.toLowerCase().startsWith('zavorth://')) return null;
+              const isPair = /^zavorth:\/\/pair/i.test(trimmed);
+              let parsedCode = '';
+              let parsedNode = '';
+              let parsedEndpoint = '';
+              try {
+                const normalized = trimmed.replace(/^zavorth:\/\//i, 'https://zavorth.local/');
+                const url = new URL(normalized);
+                parsedCode = url.searchParams.get('code') || url.pathname.replace(/^\/(?:join|pair)\/?/i, '').trim();
+                parsedNode = url.searchParams.get('node') || '';
+                parsedEndpoint = url.searchParams.get('endpoint') || '';
+              } catch {
+                return null;
+              }
+              return (
+                <div
+                  data-testid="invite-uri-preview"
+                  className="space-y-1 rounded-xl border border-zv-line/80 bg-zv-surface/55 px-3 py-2.5 text-[11px]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-zv-primary">
+                      {isPair
+                        ? isPt
+                          ? 'Pareamento de Zavorth (BYOZ)'
+                          : 'Zavorth Peer Pairing (BYOZ)'
+                        : isPt
+                          ? 'Convite de Pessoa'
+                          : 'Person Invite'}
+                    </span>
+                    {parsedCode ? (
+                      <span className="rounded bg-zv-canvas px-1.5 py-0.5 font-mono text-[10px] text-zv-secondary ring-1 ring-zv-line/80">
+                        {parsedCode}
+                      </span>
+                    ) : null}
+                  </div>
+                  {parsedNode ? (
+                    <div className="truncate font-mono text-[10.5px] text-zv-muted">
+                      NodeMesh: {parsedNode}
+                    </div>
+                  ) : null}
+                  {parsedEndpoint ? (
+                    <div className="truncate font-mono text-[10.5px] text-emerald-700 dark:text-emerald-300">
+                      Endpoint: {parsedEndpoint}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
             {error ? <p className="text-xs text-zv-danger">{error}</p> : null}
             <div className="flex justify-end gap-2">
               <button

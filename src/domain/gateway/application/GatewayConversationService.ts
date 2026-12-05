@@ -799,6 +799,29 @@ export class GatewayConversationService {
     return updated;
   }
 
+  deleteSpace(ctx: ConversationAuthContext, spaceId: string): boolean {
+    const id = spaceId.trim() as OrgId;
+    if (!id) {
+      throw new GatewayConversationError('invalid_params', 'spaceId is required.');
+    }
+    if (id === ctx.orgId) {
+      throw new GatewayConversationError('forbidden', 'Cannot delete the primary default Space.');
+    }
+    const existing = this.#store.getSpace
+      ? this.#store.getSpace(id)
+      : (this.#fallbackSpaces.get(id) ?? null);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', `Space ${id} was not found.`);
+    }
+    if (existing.createdByUserId !== ctx.userId && ctx.orgRole !== 'owner' && ctx.orgRole !== 'admin') {
+      throw new GatewayConversationError('forbidden', 'Only the space owner can delete this space.');
+    }
+    if (this.#store.deleteSpace) {
+      return this.#store.deleteSpace(id);
+    }
+    return this.#fallbackSpaces.delete(id);
+  }
+
   listTransportEndpoints(
     ctx: ConversationAuthContext,
     input?: {

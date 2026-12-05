@@ -201,6 +201,8 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.createSpace, request.method).call(client, params as OptionalParams<'createSpace'>);
     case 'space.update':
       return requireMethod(client.updateSpace, request.method).call(client, params as OptionalParams<'updateSpace'>);
+    case 'space.delete':
+      return requireMethod(client.deleteSpace, request.method).call(client, params as OptionalParams<'deleteSpace'>);
     case 'space.members.list':
       return requireMethod(client.listSpaceMembers, request.method).call(client, params as OptionalParams<'listSpaceMembers'>);
     case 'transport.endpoints.list':
