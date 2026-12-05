@@ -31,12 +31,24 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+function setGeminiProviderSettings(settings: {
+  apiKey?: string;
+  keyPool?: string[];
+  baseUrl?: string;
+}): void {
+  config.providers.gemini = {
+    apiKey: settings.apiKey ?? '',
+    keyPool: settings.keyPool ?? [],
+    baseUrl: settings.baseUrl ?? '',
+    extra: {},
+  };
+}
+
 
 describe('GeminiProvider', () => {
-  const originalGeminiApiKey = config.geminiApiKey;
-  const originalGeminiApiKeys = [...config.geminiApiKeys];
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalGeminiModel = config.geminiModel;
-  const originalGeminiApiBaseUrl = config.geminiApiBaseUrl;
   const originalGeminiApiVersion = config.geminiApiVersion;
   const originalGeminiApiClient = config.geminiApiClient;
   const originalGeminiCustomHeaders = { ...config.geminiCustomHeaders };
@@ -66,10 +78,12 @@ describe('GeminiProvider', () => {
   });
 
   afterEach(() => {
-    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
-    (asPartial(config)).geminiApiKeys = [...originalGeminiApiKeys];
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (asPartial(config)).geminiModel = originalGeminiModel;
-    (asPartial(config)).geminiApiBaseUrl = originalGeminiApiBaseUrl;
     (asPartial(config)).geminiApiVersion = originalGeminiApiVersion;
     (asPartial(config)).geminiApiClient = originalGeminiApiClient;
     (asPartial(config)).geminiCustomHeaders = { ...originalGeminiCustomHeaders };
@@ -79,10 +93,11 @@ describe('GeminiProvider', () => {
   });
 
   it('passes custom request options to the Gemini SDK when a proxy transport is configured', async () => {
-    (asPartial(config)).geminiApiKey = 'gemini-key';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
-    (asPartial(config)).geminiApiBaseUrl =
-      'https://gateway.ai.cloudflare.com/v1/account/gateway/google-ai-studio';
+    setGeminiProviderSettings({
+      apiKey: 'gemini-key',
+      keyPool: ['gemini-key'],
+      baseUrl: 'https://gateway.ai.cloudflare.com/v1/account/gateway/google-ai-studio',
+    });
     (asPartial(config)).geminiApiVersion = 'v1beta';
     (asPartial(config)).geminiApiClient = 'zavorth-test';
     (asPartial(config)).geminiCustomHeaders = {
@@ -110,9 +125,7 @@ describe('GeminiProvider', () => {
   });
 
   it('omits request options when Gemini is running directly against Google', async () => {
-    (asPartial(config)).geminiApiKey = 'gemini-key';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
-    (asPartial(config)).geminiApiBaseUrl = '';
+    setGeminiProviderSettings({ apiKey: 'gemini-key', keyPool: ['gemini-key'] });
     (asPartial(config)).geminiApiVersion = '';
     (asPartial(config)).geminiApiClient = '';
     (asPartial(config)).geminiCustomHeaders = {};
@@ -129,12 +142,13 @@ describe('GeminiProvider', () => {
   });
 
   it('routes Cloudflare AI Gateway traffic through the Gemini SDK request options path', async () => {
-    (asPartial(config)).geminiApiKey = 'gemini-key';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    setGeminiProviderSettings({
+      apiKey: 'gemini-key',
+      keyPool: ['gemini-key'],
+      baseUrl: 'https://gateway.ai.cloudflare.com/v1/account/gateway/google-ai-studio',
+    });
     (asPartial(config)).cloudflareAiGatewayEnabled = true;
     (asPartial(config)).cloudflareAiGatewayBaseUrl =
-      'https://gateway.ai.cloudflare.com/v1/account/gateway/google-ai-studio';
-    (asPartial(config)).geminiApiBaseUrl =
       'https://gateway.ai.cloudflare.com/v1/account/gateway/google-ai-studio';
     (asPartial(config)).geminiApiVersion = 'v1beta';
     (asPartial(config)).geminiCustomHeaders = {};
@@ -185,8 +199,7 @@ describe('GeminiProvider', () => {
   });
 
   it('adds a default string item schema for array parameters without explicit items', async () => {
-    (asPartial(config)).geminiApiKey = 'gemini-key';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    setGeminiProviderSettings({ apiKey: 'gemini-key', keyPool: ['gemini-key'] });
 
     const provider = new GeminiProvider();
     await provider.chat([
@@ -234,8 +247,7 @@ describe('GeminiProvider', () => {
   });
 
   it('uses the original tool name in Gemini functionResponse messages', async () => {
-    (asPartial(config)).geminiApiKey = 'gemini-key';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    setGeminiProviderSettings({ apiKey: 'gemini-key', keyPool: ['gemini-key'] });
 
     const provider = new GeminiProvider();
     await provider.chat([

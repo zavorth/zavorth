@@ -182,7 +182,6 @@ export function buildProviderConfig(projectRoot) {
       extra: {},
     };
   };
-  const settingsForEnvKey = (envKey) => getProviderSettings(envKey.replace(/_API_KEY$/u, '').toLowerCase());
   const hasEnvEchoOverride = process.env.ZAVORTH_ECHO_LLM_FALLBACK_ORDER !== undefined || process.env.ZAVORTH_ECHO_FALLBACK_ORDER !== undefined || process.env.ZAVORTH_PROVIDER_FALLBACK_ORDER !== undefined;
   const configuredEchoOrder = hasEnvEchoOverride
     ? parseEchoLlmFallbackOrder(getEnv('ZAVORTH_ECHO_LLM_FALLBACK_ORDER', getEnv('ZAVORTH_ECHO_FALLBACK_ORDER', getEnv('ZAVORTH_PROVIDER_FALLBACK_ORDER'))))
@@ -197,13 +196,10 @@ export function buildProviderConfig(projectRoot) {
     secondaryModelId: String(getEnv('ZAVORTH_SECONDARY_MODEL_ID', getEnv('ZAVORTH_SECONDARY_MODEL', persistedPreference?.modelId || ''))).trim() || null,
     directProviderDebug,
     echoLlmFallbackOrder: configuredEchoOrder,
-    geminiApiKey: settingsForEnvKey('GEMINI_API_KEY').apiKey || '',
-    geminiApiKeys: settingsForEnvKey('GEMINI_API_KEY').keyPool,
     cloudflareAiGatewayAccountId: getEnv('CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID'),
     cloudflareAiGatewayId: getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
     cloudflareAiGatewayBaseUrl: buildCloudflareAiGatewayBaseUrl(getEnv('CLOUDFLARE_AI_GATEWAY_BASE_URL'), getEnv('CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID'), getEnv('CLOUDFLARE_AI_GATEWAY_ID')),
     cloudflareAiGatewayToken: getEnv('CLOUDFLARE_AI_GATEWAY_TOKEN'),
-    geminiApiBaseUrl: settingsForEnvKey('GEMINI_API_KEY').baseUrl || '',
     geminiApiVersion: getEnv('GEMINI_API_VERSION').trim(),
     geminiApiClient: getEnv('GEMINI_API_CLIENT', 'zavorth').trim(),
     geminiInteractionsEnabled: getEnvBool('ZAVORTH_GEMINI_INTERACTIONS_ENABLED', false),
@@ -317,6 +313,5 @@ module.exports = {
   DEFAULT_ECHO_LLM_FALLBACK_ORDER,
   parseEchoLlmFallbackOrder,
   readPersistedProviderPreference,
-  settingsForEnvKey,
   buildProviderConfig,
 };

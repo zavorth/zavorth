@@ -155,7 +155,7 @@ export function isProviderConfigured(providerIdentifier: string): boolean {
   if (normalized === 'gemini-interactions') {
     return Boolean(
       (config.geminiInteractionsEnabled || process.env.ZAVORTH_GEMINI_INTERACTIONS_ENABLED === 'true')
-      && (config.geminiInteractionsApiKey || config.geminiApiKey || process.env.GEMINI_API_KEY)
+      && (config.geminiInteractionsApiKey || config.getProviderSettings('gemini').apiKey || process.env.GEMINI_API_KEY)
     );
   }
 
@@ -164,7 +164,10 @@ export function isProviderConfigured(providerIdentifier: string): boolean {
     return true;
   }
 
-  if (normalized === 'gemini' && (config.geminiApiKey || (config.geminiApiKeys && config.geminiApiKeys.length > 0))) return true;
+  if (normalized === 'gemini') {
+    const settings = config.getProviderSettings('gemini');
+    return Boolean(settings.apiKey) || (settings.keyPool?.length ?? 0) > 0;
+  }
   if (normalized === 'openai' && (config.openaiApiKey || (config.openaiApiKeys && config.openaiApiKeys.length > 0))) return true;
   if (normalized === 'deepseek' && Boolean(config.deepseekApiKey)) return true;
   if (normalized === 'minimax' && Boolean(config.minimaxApiKey)) return true;

@@ -42,19 +42,23 @@ export class GeminiGroundingSearchAdapter implements ISearchAdapter {
   private keyRotationKeys: string[] | null = null;
 
   public async isAvailable(): Promise<boolean> {
-    const keys = config.geminiApiKeys?.length > 0
-      ? config.geminiApiKeys
-      : [config.geminiApiKey].filter(Boolean);
-    return keys.length > 0;
+    return this.resolveGeminiKeys().length > 0;
+  }
+
+  private resolveGeminiKeys(): string[] {
+    const settings = config.getProviderSettings('gemini');
+    if (settings.keyPool && settings.keyPool.length > 0) {
+      return settings.keyPool;
+    }
+    const apiKey = String(settings.apiKey || '').trim();
+    return apiKey ? [apiKey] : [];
   }
 
   public async search(request: SearchQueryRequest, _intent: SemanticIntent): Promise<AdapterSearchOutput> {
     const query = request.query;
     logger.info(`[GeminiGroundingSearchAdapter] Grounded search: "${query}"`);
 
-    const keys = config.geminiApiKeys?.length > 0
-      ? config.geminiApiKeys
-      : [config.geminiApiKey].filter(Boolean);
+    const keys = this.resolveGeminiKeys();
 
     if (keys.length === 0) {
       throw new GroundingAdapterError(this.adapterId, 'No Gemini key is configured for grounding search.');

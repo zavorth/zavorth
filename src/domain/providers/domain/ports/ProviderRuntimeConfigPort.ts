@@ -33,6 +33,13 @@ export interface ProviderRuntimeConfigPort {
   llmProvider: string;
 
   /**
+   * Generic per-provider settings (credential, key pool, base URL). Read live
+   * so runtime credential sync and tests are observed without rebuilding the
+   * config snapshot.
+   */
+  getProviderSettings(providerId: string): ZavorthProviderRuntimeSettings;
+
+  /**
    * Gemini model pin. Mutable for the same reason as llmProvider.
    */
   geminiModel: string;
@@ -71,8 +78,6 @@ export interface ProviderRuntimeConfigPort {
   /** Provider credentials surfaced to the readiness probes. */
   readonly deepseekApiKey: string;
   readonly deepgramApiKey: string;
-  readonly geminiApiKey: string;
-  readonly geminiApiKeys: string[];
   readonly minimaxApiKey: string;
   readonly openaiApiKey: string;
   readonly openaiApiKeys: string[];

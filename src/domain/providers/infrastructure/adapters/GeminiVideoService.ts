@@ -48,7 +48,7 @@ export class GeminiVideoService implements IVideoAnalysisProvider {
   private readonly fetchImpl?: typeof fetch;
 
   constructor(options: GeminiVideoServiceOptions = {}) {
-    this.apiKey = options.apiKey ?? config.geminiApiKey ?? '';
+    this.apiKey = options.apiKey ?? config.getProviderSettings('gemini').apiKey ?? '';
     this.apiBaseUrl = String(options.apiBaseUrl || GEMINI_API_BASE).trim().replace(/\/+$/, '');
     this.model = options.model ?? config.geminiVideoModel ?? '';
     this.languageInstruction = options.languageInstruction || DEFAULT_LANGUAGE_INSTRUCTION;

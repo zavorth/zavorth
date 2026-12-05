@@ -286,7 +286,8 @@ describe('ZavorthControlService', () => {
   const originalWorkflowRunDir = config.workflowRunDir;
   const originalProvider = config.llmProvider;
   const originalGeminiModel = config.geminiModel;
-  const originalGeminiKeys = [...config.geminiApiKeys];
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalOpenAiKey = config.openaiApiKey;
   const originalAIGatewayBaseUrl = config.AIGatewayBaseUrl;
   const originalOpenAiKeyEnv = process.env.OPENAI_API_KEY;
@@ -306,7 +307,11 @@ describe('ZavorthControlService', () => {
     config.workflowRunDir = originalWorkflowRunDir;
     (asPartial(config)).llmProvider = originalProvider;
     (asPartial(config)).geminiModel = originalGeminiModel;
-    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (asPartial(config)).openaiApiKey = originalOpenAiKey;
     (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
     if (originalOpenAiKeyEnv === undefined) {
@@ -598,7 +603,12 @@ describe('ZavorthControlService', () => {
     config.zavorthWebAuthToken = 'test-web-token';
     (asPartial(config)).llmProvider = 'gemini';
     (asPartial(config)).geminiModel = 'gemini-2.5-flash';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    config.providers.gemini = {
+      apiKey: 'gemini-key',
+      keyPool: ['gemini-key'],
+      baseUrl: '',
+      extra: {},
+    };
     (asPartial(config)).openaiApiKey = 'openai-key';
     (asPartial(config)).AIGatewayBaseUrl = 'http://127.0.0.1:20128/v1';
     // The provider access-route resolver reads credentials from the process

@@ -16,8 +16,8 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('DeepSearchService', () => {
-  const originalGemini = config.geminiApiKey;
-  const originalGeminiKeys = [...config.geminiApiKeys];
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalDeepseek = config.deepseekApiKey;
   const originalOpenAI = config.openaiApiKey;
   const originalOpenRouter = config.openRouterApiKey;
@@ -25,8 +25,7 @@ describe('DeepSearchService', () => {
   const originalAIGatewayBaseUrl = config.AIGatewayBaseUrl;
 
   beforeEach(() => {
-    (asPartial(config)).geminiApiKey = '';
-    (asPartial(config)).geminiApiKeys = [];
+    config.providers.gemini = { apiKey: '', keyPool: [], baseUrl: '', extra: {} };
     (asPartial(config)).deepseekApiKey = '';
     (asPartial(config)).openaiApiKey = '';
     (asPartial(config)).openRouterApiKey = '';
@@ -35,8 +34,11 @@ describe('DeepSearchService', () => {
   });
 
   afterEach(() => {
-    (asPartial(config)).geminiApiKey = originalGemini;
-    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (asPartial(config)).deepseekApiKey = originalDeepseek;
     (asPartial(config)).openaiApiKey = originalOpenAI;
     (asPartial(config)).openRouterApiKey = originalOpenRouter;

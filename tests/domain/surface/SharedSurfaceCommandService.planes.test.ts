@@ -12,7 +12,8 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('SharedSurfaceCommandService', () => {
   const originalProvider = config.llmProvider;
-  const originalGeminiKeys = [...config.geminiApiKeys];
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalOpenAiKey = config.openaiApiKey;
   const originalOpenRouterKey = config.openRouterApiKey;
   const originalTelegramUserRoles = config.telegramUserRoles;
@@ -29,7 +30,11 @@ describe('SharedSurfaceCommandService', () => {
   afterEach(() => {
     smartCommandSurfaceSpy.mockRestore();
     (asPartial(config)).llmProvider = originalProvider;
-    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (asPartial(config)).openaiApiKey = originalOpenAiKey;
     (asPartial(config)).openRouterApiKey = originalOpenRouterKey;
     (asPartial(config)).telegramUserRoles = originalTelegramUserRoles;
@@ -1308,7 +1313,12 @@ describe('SharedSurfaceCommandService', () => {
 
   it('renders the provider doctor and profile summary through /models', async () => {
     (asPartial(config)).llmProvider = 'gemini';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    config.providers.gemini = {
+      apiKey: 'gemini-key',
+      keyPool: ['gemini-key'],
+      baseUrl: '',
+      extra: {},
+    };
     (asPartial(config)).openaiApiKey = '';
     (asPartial(config)).openRouterApiKey = '';
     const ctx = {
