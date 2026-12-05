@@ -13,6 +13,7 @@ import type {
   ConversationMember,
   ConversationMemberRole,
   ConversationMemberType,
+  ConversationSpace,
   MessageId,
   OrgId,
   PermissionFlag,
@@ -21,6 +22,8 @@ import type {
   PermissionTargetType,
   Presence,
   SessionId,
+  SpaceInvite,
+  SpaceInviteKind,
   ThreadReads,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
@@ -35,7 +38,7 @@ import type {
   HostStoredSubmission,
 } from '../application/GatewayConversationStorePort.js';
 
-const CURRENT_SCHEMA_VERSION = 6;
+const CURRENT_SCHEMA_VERSION = 7;
 
 const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   org_id TEXT NOT NULL,
@@ -273,6 +276,32 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         deny_json TEXT NOT NULL,
         updated_at INTEGER NOT NULL,
         UNIQUE (org_id, scope_type, scope_id, target_type, target_id)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_spaces (
+        id TEXT NOT NULL PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT,
+        icon TEXT,
+        color TEXT,
+        allow_external_zavorth_peers INTEGER NOT NULL DEFAULT 1,
+        created_by_user_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_invites (
+        code TEXT NOT NULL PRIMARY KEY,
+        space_id TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('person', 'zavorth_peer')),
+        role TEXT NOT NULL,
+        label TEXT,
+        max_uses INTEGER,
+        uses INTEGER NOT NULL DEFAULT 0,
+        expires_at INTEGER,
+        revoked_at INTEGER,
+        created_by_user_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL
       ) STRICT;
 
       CREATE TABLE IF NOT EXISTS host_pins (
@@ -599,6 +628,130 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       `)
       .run(orgId, scopeType, scopeId, targetType, targetId);
     return Number(res.changes) > 0;
+  }
+
+  listSpaces(): readonly ConversationSpace[] {
+    const rows = this.#db
+      .prepare('SELECT * FROM host_spaces ORDER BY created_at ASC;')
+      .all() as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      id: String(row.id) as OrgId,
+      name: String(row.name),
+      description: row.description ? String(row.description) : null,
+      icon: row.icon ? String(row.icon) : null,
+      color: row.color ? String(row.color) : null,
+      allowExternalZavorthPeers: Number(row.allow_external_zavorth_peers ?? 1) === 1,
+      createdByUserId: String(row.created_by_user_id) as UserId,
+      createdAt: Number(row.created_at),
+      updatedAt: Number(row.updated_at),
+    }));
+  }
+
+  getSpace(spaceId: OrgId): ConversationSpace | null {
+    const row = this.#db
+      .prepare('SELECT * FROM host_spaces WHERE id = ?;')
+      .get(spaceId) as Record<string, unknown> | undefined;
+    if (!row) return null;
+    return {
+      id: String(row.id) as OrgId,
+      name: String(row.name),
+      description: row.description ? String(row.description) : null,
+      icon: row.icon ? String(row.icon) : null,
+      color: row.color ? String(row.color) : null,
+      allowExternalZavorthPeers: Number(row.allow_external_zavorth_peers ?? 1) === 1,
+      createdByUserId: String(row.created_by_user_id) as UserId,
+      createdAt: Number(row.created_at),
+      updatedAt: Number(row.updated_at),
+    };
+  }
+
+  saveSpace(space: ConversationSpace): void {
+    this.#db.prepare(`
+      INSERT INTO host_spaces (
+        id, name, description, icon, color, allow_external_zavorth_peers,
+        created_by_user_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET
+        name = excluded.name,
+        description = excluded.description,
+        icon = excluded.icon,
+        color = excluded.color,
+        allow_external_zavorth_peers = excluded.allow_external_zavorth_peers,
+        updated_at = excluded.updated_at;
+    `).run(
+      space.id,
+      space.name,
+      space.description ?? null,
+      space.icon ?? null,
+      space.color ?? null,
+      space.allowExternalZavorthPeers === false ? 0 : 1,
+      space.createdByUserId,
+      space.createdAt,
+      space.updatedAt,
+    );
+  }
+
+  listInvitesBySpace(spaceId: OrgId): readonly SpaceInvite[] {
+    const rows = this.#db
+      .prepare('SELECT * FROM host_invites WHERE space_id = ? ORDER BY created_at DESC;')
+      .all(spaceId) as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      code: String(row.code),
+      spaceId: String(row.space_id) as OrgId,
+      kind: String(row.kind) as SpaceInviteKind,
+      role: String(row.role) as ConversationMemberRole,
+      label: row.label ? String(row.label) : null,
+      maxUses: row.max_uses !== null && row.max_uses !== undefined ? Number(row.max_uses) : null,
+      uses: Number(row.uses ?? 0),
+      expiresAt: row.expires_at !== null && row.expires_at !== undefined ? Number(row.expires_at) : null,
+      revokedAt: row.revoked_at !== null && row.revoked_at !== undefined ? Number(row.revoked_at) : null,
+      createdByUserId: String(row.created_by_user_id) as UserId,
+      createdAt: Number(row.created_at),
+    }));
+  }
+
+  getInvite(code: string): SpaceInvite | null {
+    const row = this.#db
+      .prepare('SELECT * FROM host_invites WHERE code = ?;')
+      .get(code) as Record<string, unknown> | undefined;
+    if (!row) return null;
+    return {
+      code: String(row.code),
+      spaceId: String(row.space_id) as OrgId,
+      kind: String(row.kind) as SpaceInviteKind,
+      role: String(row.role) as ConversationMemberRole,
+      label: row.label ? String(row.label) : null,
+      maxUses: row.max_uses !== null && row.max_uses !== undefined ? Number(row.max_uses) : null,
+      uses: Number(row.uses ?? 0),
+      expiresAt: row.expires_at !== null && row.expires_at !== undefined ? Number(row.expires_at) : null,
+      revokedAt: row.revoked_at !== null && row.revoked_at !== undefined ? Number(row.revoked_at) : null,
+      createdByUserId: String(row.created_by_user_id) as UserId,
+      createdAt: Number(row.created_at),
+    };
+  }
+
+  saveInvite(invite: SpaceInvite): void {
+    this.#db.prepare(`
+      INSERT INTO host_invites (
+        code, space_id, kind, role, label, max_uses, uses, expires_at, revoked_at,
+        created_by_user_id, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (code) DO UPDATE SET
+        uses = excluded.uses,
+        revoked_at = excluded.revoked_at;
+    `).run(
+      invite.code,
+      invite.spaceId,
+      invite.kind,
+      invite.role,
+      invite.label ?? null,
+      invite.maxUses ?? null,
+      invite.uses,
+      invite.expiresAt ?? null,
+      invite.revokedAt ?? null,
+      invite.createdByUserId,
+      invite.createdAt,
+    );
   }
 
   saveMember(member: ConversationMember): void {

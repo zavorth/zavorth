@@ -9,6 +9,8 @@ import type {
   ConversationCategory,
   ConversationId,
   ConversationMember,
+  ConversationMemberRole,
+  ConversationSpace,
   GatewayClient,
   Message,
   MessageId,
@@ -19,6 +21,8 @@ import type {
   PermissionTargetType,
   PresenceStatus,
   SessionId,
+  SpaceInvite,
+  SpaceInviteKind,
   UserId,
 } from '@zavorth/gateway-client-core';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
@@ -103,9 +107,28 @@ export interface ConversationHostRpcClient extends Pick<
 > {
   readonly state?: ConnectionState;
   on?(name: 'gateway.ready', handler: (payload: unknown) => void): () => void;
-  listConversations?(): Promise<{ readonly conversations: readonly Channel[] }>;
-  listCategories?(): Promise<{ readonly categories: readonly ConversationCategory[] }>;
+  listConversations?(params?: { readonly spaceId?: string }): Promise<{ readonly conversations: readonly Channel[] }>;
+  listCategories?(params?: { readonly spaceId?: string }): Promise<{ readonly categories: readonly ConversationCategory[] }>;
+  listSpaces?(): Promise<{ readonly spaces: readonly ConversationSpace[] }>;
+  createSpace?(params: {
+    readonly name: string;
+    readonly description?: string | null;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly allowExternalZavorthPeers?: boolean;
+  }): Promise<{ readonly space: ConversationSpace }>;
+  listSpaceInvites?(params?: { readonly spaceId?: string }): Promise<{ readonly invites: readonly SpaceInvite[] }>;
+  createSpaceInvite?(params: {
+    readonly spaceId?: string;
+    readonly kind: SpaceInviteKind;
+    readonly role?: ConversationMemberRole;
+    readonly label?: string | null;
+    readonly expiresInHours?: number | null;
+  }): Promise<{ readonly invite: SpaceInvite }>;
+  revokeSpaceInvite?(params: { readonly code: string }): Promise<{ readonly ok: boolean }>;
+  acceptSpaceInvite?(params: { readonly code: string }): Promise<{ readonly space: ConversationSpace; readonly invite: SpaceInvite }>;
   createCategory?(params: {
+    readonly spaceId?: string;
     readonly name: string;
     readonly icon?: string | null;
     readonly color?: string | null;
@@ -139,6 +162,7 @@ export interface ConversationHostRpcClient extends Pick<
   }): Promise<{ readonly ok: boolean }>;
   createConversation?(params: {
     readonly id?: string;
+    readonly spaceId?: string;
     readonly name: string;
     readonly visibility: 'public' | 'private' | 'role_restricted' | 'user_only';
     readonly topic?: string;
@@ -347,6 +371,8 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const [threadReplyCounts, setThreadReplyCounts] = useState<ReadonlyMap<MessageId, number>>(() => new Map());
   const [remoteChannels, setRemoteChannels] = useState<readonly Channel[]>([]);
   const [categories, setCategories] = useState<readonly ConversationCategory[]>([]);
+  const [spaces, setSpaces] = useState<readonly ConversationSpace[]>([]);
+  const [activeSpaceId, setActiveSpaceId] = useState<OrgId | null>(null);
   const [hostMessagesByConversation, setHostMessagesByConversation] = useState<
     ReadonlyMap<ConversationId, readonly Message[]>
   >(() => new Map());
@@ -761,21 +787,36 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     let cancelled = false;
     void (async () => {
       try {
+        try {
+          const spListed = client.listSpaces
+            ? await client.listSpaces()
+            : client.call
+              ? await client.call<{ readonly spaces?: readonly ConversationSpace[] }>('space.list', {})
+              : null;
+          if (!cancelled && spListed?.spaces && spListed.spaces.length > 0) {
+            setSpaces(spListed.spaces);
+            setActiveSpaceId((prev) => prev ?? spListed.spaces![0].id);
+          }
+        } catch {
+          // Older hosts without space.list degrade cleanly.
+        }
+
+        const spaceParam = activeSpaceId ? { spaceId: activeSpaceId } : undefined;
         const listed = client.listConversations
-          ? await client.listConversations()
+          ? await client.listConversations(spaceParam)
           : client.call
             ? await client.call<{ readonly conversations?: readonly Channel[] }>(
                 'conversation.list',
-                {},
+                spaceParam ?? {},
               )
             : null;
         if (cancelled) return;
 
         try {
           const catListed = client.listCategories
-            ? await client.listCategories()
+            ? await client.listCategories(spaceParam)
             : client.call
-              ? await client.call<{ readonly categories?: readonly ConversationCategory[] }>('category.list', {})
+              ? await client.call<{ readonly categories?: readonly ConversationCategory[] }>('category.list', spaceParam ?? {})
               : null;
           if (!cancelled && catListed?.categories) {
             setCategories(catListed.categories);
@@ -1555,6 +1596,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     setErrorMessage(null);
     try {
       const payload = {
+        ...(activeSpaceId ? { spaceId: activeSpaceId } : {}),
         name: input.name,
         visibility: input.visibility,
         ...(input.topic ? { topic: input.topic } : {}),
@@ -1594,9 +1636,12 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     setErrorMessage(null);
     try {
       const created = client.createCategory
-        ? await client.createCategory(input)
+        ? await client.createCategory({ ...(activeSpaceId ? { spaceId: activeSpaceId } : {}), ...input })
         : client.call
-          ? await client.call<{ readonly category: ConversationCategory }>('category.create', { ...input })
+          ? await client.call<{ readonly category: ConversationCategory }>('category.create', {
+              ...(activeSpaceId ? { spaceId: activeSpaceId } : {}),
+              ...input,
+            })
           : null;
       if (created?.category) {
         setCategories((prev) => [...prev.filter((c) => c.id !== created.category.id), created.category]);
@@ -1691,6 +1736,130 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       }
     },
     [resolveClient],
+  );
+
+  const handleSelectSpace = useCallback(
+    async (spaceId: OrgId): Promise<void> => {
+      setActiveSpaceId(spaceId);
+      const client = resolveClient();
+      if (!client) return;
+      try {
+        const listed = client.listConversations
+          ? await client.listConversations({ spaceId })
+          : client.call
+            ? await client.call<{ readonly conversations?: readonly Channel[] }>('conversation.list', { spaceId })
+            : null;
+        const cats = client.listCategories
+          ? await client.listCategories({ spaceId })
+          : client.call
+            ? await client.call<{ readonly categories?: readonly ConversationCategory[] }>('category.list', { spaceId })
+            : null;
+        const nextChannels = listed?.conversations ?? [];
+        setRemoteChannels(nextChannels);
+        setCategories(cats?.categories ?? []);
+        const firstCh = nextChannels.find((c) => c.kind === 'channel' && !c.archivedAt) ?? nextChannels[0];
+        if (firstCh) {
+          selectRoomConversation({
+            id: firstCh.id,
+            memberSessionIds: firstCh.memberSessionIds,
+            backend: firstCh.backend,
+            orgId: firstCh.orgId,
+          });
+        }
+      } catch (err) {
+        setErrorMessage(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [resolveClient],
+  );
+
+  const handleCreateSpace = useCallback(
+    async (input: {
+      readonly name: string;
+      readonly description?: string;
+      readonly icon?: string | null;
+      readonly color?: string | null;
+      readonly allowExternalZavorthPeers?: boolean;
+    }): Promise<void> => {
+      const client = resolveClient();
+      if (!client) return;
+      const created = client.createSpace
+        ? await client.createSpace(input)
+        : client.call
+          ? await client.call<{ readonly space: ConversationSpace }>('space.create', { ...input })
+          : null;
+      if (created?.space) {
+        setSpaces((prev) => [...prev.filter((s) => s.id !== created.space.id), created.space]);
+        toast.success(created.space.name);
+        await handleSelectSpace(created.space.id);
+      }
+    },
+    [resolveClient, handleSelectSpace, toast],
+  );
+
+  const handleLoadSpaceInvites = useCallback(
+    async (spaceId: string): Promise<readonly SpaceInvite[]> => {
+      const client = resolveClient();
+      if (!client) return [];
+      const res = client.listSpaceInvites
+        ? await client.listSpaceInvites({ spaceId })
+        : client.call
+          ? await client.call<{ readonly invites?: readonly SpaceInvite[] }>('invite.list', { spaceId })
+          : null;
+      return res?.invites ?? [];
+    },
+    [resolveClient],
+  );
+
+  const handleCreateSpaceInvite = useCallback(
+    async (params: {
+      readonly spaceId: string;
+      readonly kind: SpaceInviteKind;
+      readonly role: ConversationMemberRole;
+      readonly label?: string;
+      readonly expiresInHours?: number | null;
+    }): Promise<SpaceInvite | null> => {
+      const client = resolveClient();
+      if (!client) return null;
+      const res = client.createSpaceInvite
+        ? await client.createSpaceInvite(params)
+        : client.call
+          ? await client.call<{ readonly invite?: SpaceInvite }>('invite.create', { ...params })
+          : null;
+      return res?.invite ?? null;
+    },
+    [resolveClient],
+  );
+
+  const handleRevokeSpaceInvite = useCallback(
+    async (code: string): Promise<void> => {
+      const client = resolveClient();
+      if (!client) return;
+      if (client.revokeSpaceInvite) {
+        await client.revokeSpaceInvite({ code });
+      } else if (client.call) {
+        await client.call('invite.revoke', { code });
+      }
+    },
+    [resolveClient],
+  );
+
+  const handleAcceptSpaceInvite = useCallback(
+    async (code: string): Promise<void> => {
+      const client = resolveClient();
+      if (!client) return;
+      const res = client.acceptSpaceInvite
+        ? await client.acceptSpaceInvite({ code })
+        : client.call
+          ? await client.call<{ readonly space?: ConversationSpace }>('invite.accept', { code })
+          : null;
+      if (res?.space) {
+        setSpaces((prev) => [...prev.filter((s) => s.id !== res.space!.id), res.space!]);
+        toast.success(res.space.name);
+        await handleSelectSpace(res.space.id);
+      }
+    },
+    [resolveClient, handleSelectSpace, toast],
   );
 
   const handleDeletePermission = useCallback(
@@ -2160,6 +2329,14 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     <ConversationsShell
       channels={channels}
       categories={categories}
+      spaces={spaces}
+      activeSpaceId={activeSpaceId}
+      onSelectSpace={(id) => void handleSelectSpace(id)}
+      onCreateSpace={handleCreateSpace}
+      onLoadSpaceInvites={handleLoadSpaceInvites}
+      onCreateSpaceInvite={handleCreateSpaceInvite}
+      onRevokeSpaceInvite={handleRevokeSpaceInvite}
+      onAcceptSpaceInvite={handleAcceptSpaceInvite}
       members={members}
       messages={messages}
       followedThreads={followedThreadSummaries}

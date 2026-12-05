@@ -3,28 +3,36 @@ import { useStore } from '@nanostores/react';
 import { Icon, useTranslator } from '@zavorth/ui';
 import {
   IconArchive,
+  IconCheck,
   IconChevronDown,
   IconCornerDownRight,
   IconFolderPlus,
   IconHash,
+  IconKey,
   IconLock,
   IconPlus,
   IconSearch,
   IconSettings,
   IconStar,
   IconStarFilled,
+  IconUserPlus,
 } from '@tabler/icons-react';
 import type {
   Channel,
   ChannelViewMode,
   ConversationCategory,
   ConversationId,
+  ConversationMemberRole,
+  ConversationSpace,
   MessageId,
+  OrgId,
   PermissionFlag,
   PermissionOverride,
   PermissionScopeType,
   PermissionTargetType,
   PresenceStatus,
+  SpaceInvite,
+  SpaceInviteKind,
 } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
 import {
@@ -33,6 +41,7 @@ import {
   renderCustomGlyph,
   type SaveCategoryInput,
 } from './CategorySettingsDialog';
+import { CreateSpaceModal, SpaceInviteDialog } from './SpaceInviteDialog';
 import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { PresenceBadge } from './PresenceBadge';
@@ -64,6 +73,26 @@ export interface CreateDmInput {
 export interface ConversationListProps {
   readonly channels: readonly Channel[];
   readonly categories?: readonly ConversationCategory[];
+  readonly spaces?: readonly ConversationSpace[];
+  readonly activeSpaceId?: OrgId | null;
+  readonly onSelectSpace?: (spaceId: OrgId) => void;
+  readonly onCreateSpace?: (input: {
+    readonly name: string;
+    readonly description?: string;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly allowExternalZavorthPeers?: boolean;
+  }) => Promise<void>;
+  readonly onLoadSpaceInvites?: (spaceId: string) => Promise<readonly SpaceInvite[]>;
+  readonly onCreateSpaceInvite?: (params: {
+    readonly spaceId: string;
+    readonly kind: SpaceInviteKind;
+    readonly role: ConversationMemberRole;
+    readonly label?: string;
+    readonly expiresInHours?: number | null;
+  }) => Promise<SpaceInvite | null>;
+  readonly onRevokeSpaceInvite?: (code: string) => Promise<void>;
+  readonly onAcceptSpaceInvite?: (code: string) => Promise<void>;
   readonly followedThreads?: readonly FollowedThreadSummary[];
   readonly selectedConversationId: ConversationId | null;
   readonly unreadByConversation?: ReadonlyMap<ConversationId, number>;
@@ -97,6 +126,14 @@ export interface ConversationListProps {
 export const ConversationList: React.FC<ConversationListProps> = ({
   channels,
   categories = [],
+  spaces = [],
+  activeSpaceId = null,
+  onSelectSpace,
+  onCreateSpace,
+  onLoadSpaceInvites,
+  onCreateSpaceInvite,
+  onRevokeSpaceInvite,
+  onAcceptSpaceInvite,
   followedThreads = [],
   selectedConversationId,
   unreadByConversation = new Map(),
@@ -119,6 +156,13 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const bots = useStore(botsStore);
   const [creatingChannel, setCreatingChannel] = useState(false);
+  const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);
+  const [createSpaceOpen, setCreateSpaceOpen] = useState(false);
+  const [inviteDialogState, setInviteDialogState] = useState<
+    | { readonly open: false }
+    | { readonly open: true; readonly initialTab: 'person' | 'zavorth_peer' | 'join' }
+  >({ open: false });
+  const activeSpace = spaces.find((s) => s.id === activeSpaceId) ?? spaces[0] ?? null;
   const [categoryDialogState, setCategoryDialogState] = useState<
     | { readonly open: false }
     | { readonly open: true; readonly category: ConversationCategory | null }
@@ -359,6 +403,112 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         data-testid="conversation-list"
         className="flex h-full w-60 shrink-0 flex-col border-r border-zv-line bg-zv-surface/40 px-2.5 py-3 text-zv-secondary"
       >
+        {activeSpace ? (
+          <div className="relative mb-2.5 flex items-center gap-1 px-0.5">
+            <button
+              type="button"
+              data-testid="space-switcher-button"
+              aria-expanded={spaceMenuOpen}
+              onClick={() => setSpaceMenuOpen((v) => !v)}
+              className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-zv-hover/75"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-zv-canvas text-zv-primary ring-1 ring-zv-line/80">
+                  {renderCustomGlyph(activeSpace.icon, 13.5, activeSpace.color, 'folder')}
+                </span>
+                <span className="truncate text-[13px] font-semibold tracking-tight text-zv-primary">
+                  {activeSpace.name}
+                </span>
+              </span>
+              <IconChevronDown
+                size={13}
+                stroke={2}
+                className={`shrink-0 text-zv-muted transition-transform duration-150 ${spaceMenuOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {onCreateSpaceInvite && onLoadSpaceInvites && onRevokeSpaceInvite && onAcceptSpaceInvite ? (
+              <button
+                type="button"
+                data-testid="space-invite-button"
+                title={isPt ? 'Convidar pessoas ou outro Zavorth' : 'Invite people or another Zavorth'}
+                aria-label={isPt ? 'Convidar pessoas ou outro Zavorth' : 'Invite people or another Zavorth'}
+                onClick={() => {
+                  setSpaceMenuOpen(false);
+                  setInviteDialogState({ open: true, initialTab: 'person' });
+                }}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+              >
+                <IconUserPlus size={14.5} stroke={1.75} />
+              </button>
+            ) : null}
+
+            {spaceMenuOpen ? (
+              <div
+                data-testid="space-switcher-menu"
+                className="absolute left-0 right-0 top-10 z-40 rounded-2xl border border-zv-line bg-zv-canvas p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)] motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150"
+              >
+                <div className="mb-1 px-2 pt-1 text-[10.5px] font-semibold uppercase tracking-wider text-zv-muted">
+                  {isPt ? 'Seus espaços' : 'Your spaces'}
+                </div>
+                <ul className="max-h-48 space-y-0.5 overflow-y-auto">
+                  {spaces.map((sp) => {
+                    const isCurrent = sp.id === activeSpace.id;
+                    return (
+                      <li key={sp.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectSpace?.(sp.id);
+                            setSpaceMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-xs transition-colors ${
+                            isCurrent ? 'bg-zv-hover font-medium text-zv-primary' : 'text-zv-secondary hover:bg-zv-hover/65 hover:text-zv-primary'
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            {renderCustomGlyph(sp.icon, 13.5, sp.color, 'folder')}
+                            <span className="truncate">{sp.name}</span>
+                          </span>
+                          {isCurrent ? <IconCheck size={13} stroke={2} className="shrink-0 text-zv-primary" /> : null}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="mt-1.5 space-y-0.5 border-t border-zv-line/70 pt-1.5">
+                  {onCreateSpace ? (
+                    <button
+                      type="button"
+                      data-testid="new-space-button"
+                      onClick={() => {
+                        setSpaceMenuOpen(false);
+                        setCreateSpaceOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                    >
+                      <IconPlus size={13.5} stroke={1.8} />
+                      <span>{isPt ? 'Novo espaço / servidor' : 'New space / server'}</span>
+                    </button>
+                  ) : null}
+                  {onAcceptSpaceInvite && onCreateSpaceInvite && onLoadSpaceInvites && onRevokeSpaceInvite ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSpaceMenuOpen(false);
+                        setInviteDialogState({ open: true, initialTab: 'join' });
+                      }}
+                      className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                    >
+                      <IconKey size={13.5} stroke={1.8} />
+                      <span>{isPt ? 'Entrar com convite' : 'Join with invite'}</span>
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {channels.length >= 3 ? (
           <div className="mb-3 px-1">
             <div className="flex items-center gap-1.5 rounded-lg border border-zv-line/80 bg-zv-canvas px-2 py-1 text-xs focus-within:border-zv-line-strong">
@@ -1015,6 +1165,25 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           onSavePermission={onSavePermission}
           onDeletePermission={onDeletePermission}
           onClose={() => setCategoryDialogState({ open: false })}
+        />
+      ) : null}
+
+      {createSpaceOpen && onCreateSpace ? (
+        <CreateSpaceModal
+          onCreate={onCreateSpace}
+          onClose={() => setCreateSpaceOpen(false)}
+        />
+      ) : null}
+
+      {inviteDialogState.open && activeSpace && onLoadSpaceInvites && onCreateSpaceInvite && onRevokeSpaceInvite && onAcceptSpaceInvite ? (
+        <SpaceInviteDialog
+          space={activeSpace}
+          initialTab={inviteDialogState.initialTab}
+          loadInvites={onLoadSpaceInvites}
+          onCreateInvite={onCreateSpaceInvite}
+          onRevokeInvite={onRevokeSpaceInvite}
+          onAcceptInvite={onAcceptSpaceInvite}
+          onClose={() => setInviteDialogState({ open: false })}
         />
       ) : null}
     </>

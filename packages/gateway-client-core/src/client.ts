@@ -576,8 +576,8 @@ export class GatewayClientImpl implements GatewayClient {
   // Conversation / Threads / Pins / Follows / Reconciliation Methods
   // ============================================================================
 
-  async listConversations(): Promise<ConversationListResult> {
-    return this.#transport.call('conversation.list', {});
+  async listConversations(params?: { readonly spaceId?: string }): Promise<ConversationListResult> {
+    return this.#transport.call('conversation.list', params ?? {});
   }
 
   async createConversation(params: ConversationCreateParams): Promise<ConversationCreateResult> {
@@ -670,8 +670,8 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('conversation.update', params);
   }
 
-  async listCategories(): Promise<import('./protocol.js').CategoryListResult> {
-    return this.#transport.call('category.list', {});
+  async listCategories(params?: { readonly spaceId?: string }): Promise<import('./protocol.js').CategoryListResult> {
+    return this.#transport.call('category.list', params ?? {});
   }
 
   async createCategory(
@@ -708,6 +708,38 @@ export class GatewayClientImpl implements GatewayClient {
     params: import('./protocol.js').PermissionDeleteParams,
   ): Promise<{ readonly ok: boolean }> {
     return this.#transport.call('permission.delete', params);
+  }
+
+  async listSpaces(): Promise<{ readonly spaces: readonly import('./protocol.js').ConversationSpace[] }> {
+    return this.#transport.call('space.list', {});
+  }
+
+  async createSpace(
+    params: import('./protocol.js').SpaceCreateParams,
+  ): Promise<{ readonly space: import('./protocol.js').ConversationSpace }> {
+    return this.#transport.call('space.create', params);
+  }
+
+  async listSpaceInvites(params?: {
+    readonly spaceId?: string;
+  }): Promise<{ readonly invites: readonly import('./protocol.js').SpaceInvite[] }> {
+    return this.#transport.call('invite.list', params ?? {});
+  }
+
+  async createSpaceInvite(
+    params: import('./protocol.js').SpaceInviteCreateParams,
+  ): Promise<{ readonly invite: import('./protocol.js').SpaceInvite }> {
+    return this.#transport.call('invite.create', params);
+  }
+
+  async revokeSpaceInvite(params: { readonly code: string }): Promise<{ readonly ok: boolean }> {
+    return this.#transport.call('invite.revoke', params);
+  }
+
+  async acceptSpaceInvite(
+    params: import('./protocol.js').SpaceInviteAcceptParams,
+  ): Promise<{ readonly space: import('./protocol.js').ConversationSpace; readonly invite: import('./protocol.js').SpaceInvite }> {
+    return this.#transport.call('invite.accept', params);
   }
 
   async setConversationTyping(params: {

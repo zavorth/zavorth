@@ -11,6 +11,7 @@ import type {
   ConversationMember,
   ConversationMemberRole,
   ConversationMemberType,
+  ConversationSpace,
   HostSubmissionReconciliationResult,
   OrgId,
   PermissionFlag,
@@ -18,6 +19,8 @@ import type {
   PermissionScopeType,
   PermissionTargetType,
   SessionId,
+  SpaceInvite,
+  SpaceInviteKind,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import type { GatewayConversationStorePort } from './GatewayConversationStorePort.js';
@@ -184,6 +187,8 @@ export class GatewayConversationService {
   readonly #now: () => number;
   readonly #fallbackCategories = new Map<string, ConversationCategory>();
   readonly #fallbackPermissions = new Map<string, PermissionOverride>();
+  readonly #fallbackSpaces = new Map<string, ConversationSpace>();
+  readonly #fallbackInvites = new Map<string, SpaceInvite>();
 
   constructor(options: {
     readonly store: GatewayConversationStorePort;
@@ -644,6 +649,167 @@ export class GatewayConversationService {
       return this.#store.deletePermissionOverride(ctx.orgId, scopeType, sId, targetType, tId);
     }
     return this.#fallbackPermissions.delete(`${ctx.orgId}:${scopeType}:${sId}:${targetType}:${tId}`);
+  }
+
+  listSpaces(ctx: ConversationAuthContext): readonly ConversationSpace[] {
+    const existing = this.#store.listSpaces
+      ? [...this.#store.listSpaces()]
+      : [...this.#fallbackSpaces.values()];
+    if (!existing.some((s) => s.id === ctx.orgId)) {
+      const now = this.#now();
+      const defaultSpace: ConversationSpace = {
+        id: ctx.orgId,
+        name: 'Workspace',
+        description: null,
+        icon: 'home',
+        color: null,
+        allowExternalZavorthPeers: true,
+        createdByUserId: ctx.userId,
+        createdAt: now,
+        updatedAt: now,
+      };
+      if (this.#store.saveSpace) this.#store.saveSpace(defaultSpace);
+      else this.#fallbackSpaces.set(defaultSpace.id, defaultSpace);
+      return [defaultSpace, ...existing];
+    }
+    return existing;
+  }
+
+  createSpace(
+    ctx: ConversationAuthContext,
+    input: {
+      readonly id?: string;
+      readonly name: string;
+      readonly description?: string | null;
+      readonly icon?: string | null;
+      readonly color?: string | null;
+      readonly allowExternalZavorthPeers?: boolean;
+    },
+  ): ConversationSpace {
+    const name = input.name.trim();
+    if (!name) {
+      throw new GatewayConversationError('invalid_params', 'Space name must not be empty.');
+    }
+    const now = this.#now();
+    const id = (input.id?.trim() || `space-${crypto.randomUUID().slice(0, 8)}`) as OrgId;
+    const space: ConversationSpace = {
+      id,
+      name,
+      description: input.description?.trim() || null,
+      icon: input.icon?.trim() || null,
+      color: input.color?.trim() || null,
+      allowExternalZavorthPeers: input.allowExternalZavorthPeers !== false,
+      createdByUserId: ctx.userId,
+      createdAt: now,
+      updatedAt: now,
+    };
+    if (this.#store.saveSpace) this.#store.saveSpace(space);
+    else this.#fallbackSpaces.set(space.id, space);
+
+    // Seed a clean default #geral channel inside every newly created Space.
+    this.createChannel({ ...ctx, orgId: space.id }, {
+      name: 'geral',
+      visibility: 'public',
+      topic: space.description ?? undefined,
+    });
+    return space;
+  }
+
+  listSpaceInvites(ctx: ConversationAuthContext, spaceId?: string): readonly SpaceInvite[] {
+    const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
+    if (this.#store.listInvitesBySpace) {
+      return this.#store.listInvitesBySpace(targetSpaceId);
+    }
+    return [...this.#fallbackInvites.values()].filter((i) => i.spaceId === targetSpaceId);
+  }
+
+  createSpaceInvite(
+    ctx: ConversationAuthContext,
+    input: {
+      readonly spaceId?: string;
+      readonly kind: SpaceInviteKind;
+      readonly role?: ConversationMemberRole;
+      readonly label?: string | null;
+      readonly maxUses?: number | null;
+      readonly expiresInHours?: number | null;
+    },
+  ): SpaceInvite {
+    const spaceId = (input.spaceId?.trim() || ctx.orgId) as OrgId;
+    const now = this.#now();
+    const rawCode = crypto.randomBytes(4).toString('hex').toUpperCase();
+    const code = input.kind === 'zavorth_peer' ? `ZAV-${rawCode}` : `INV-${rawCode}`;
+    const invite: SpaceInvite = {
+      code,
+      spaceId,
+      kind: input.kind === 'zavorth_peer' ? 'zavorth_peer' : 'person',
+      role: input.role ? requireConversationMemberRole(input.role) : 'member',
+      label: input.label?.trim() || null,
+      maxUses: input.maxUses !== undefined && input.maxUses !== null && Number.isFinite(input.maxUses)
+        ? Math.max(1, Math.trunc(input.maxUses))
+        : null,
+      uses: 0,
+      expiresAt: input.expiresInHours !== undefined && input.expiresInHours !== null && Number.isFinite(input.expiresInHours)
+        ? now + Math.max(1, input.expiresInHours) * 3600 * 1000
+        : null,
+      revokedAt: null,
+      createdByUserId: ctx.userId,
+      createdAt: now,
+    };
+    if (this.#store.saveInvite) this.#store.saveInvite(invite);
+    else this.#fallbackInvites.set(invite.code, invite);
+    return invite;
+  }
+
+  revokeSpaceInvite(ctx: ConversationAuthContext, code: string): boolean {
+    const clean = code.trim();
+    const existing = this.#store.getInvite ? this.#store.getInvite(clean) : (this.#fallbackInvites.get(clean) ?? null);
+    if (!existing) return false;
+    const updated: SpaceInvite = { ...existing, revokedAt: this.#now() };
+    if (this.#store.saveInvite) this.#store.saveInvite(updated);
+    else this.#fallbackInvites.set(updated.code, updated);
+    return true;
+  }
+
+  acceptSpaceInvite(
+    ctx: ConversationAuthContext,
+    rawCode: string,
+  ): { readonly space: ConversationSpace; readonly invite: SpaceInvite } {
+    const cleaned = rawCode
+      .trim()
+      .replace(/^zavorth:\/\/(?:join|pair)\/?\??(?:code=)?/i, '')
+      .trim();
+    const existing = this.#store.getInvite
+      ? this.#store.getInvite(cleaned)
+      : (this.#fallbackInvites.get(cleaned) ?? null);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', 'Invite code not found.');
+    }
+    if (existing.revokedAt) {
+      throw new GatewayConversationError('forbidden', 'Invite has been revoked.');
+    }
+    const now = this.#now();
+    if (existing.expiresAt && now > existing.expiresAt) {
+      throw new GatewayConversationError('forbidden', 'Invite has expired.');
+    }
+    if (existing.maxUses !== null && existing.uses >= existing.maxUses) {
+      throw new GatewayConversationError('forbidden', 'Invite usage limit reached.');
+    }
+    const updatedInvite: SpaceInvite = { ...existing, uses: existing.uses + 1 };
+    if (this.#store.saveInvite) this.#store.saveInvite(updatedInvite);
+    else this.#fallbackInvites.set(updatedInvite.code, updatedInvite);
+
+    const space = (this.#store.getSpace ? this.#store.getSpace(existing.spaceId) : this.#fallbackSpaces.get(existing.spaceId)) ?? {
+      id: existing.spaceId,
+      name: existing.spaceId,
+      description: null,
+      icon: null,
+      color: null,
+      allowExternalZavorthPeers: true,
+      createdByUserId: existing.createdByUserId,
+      createdAt: existing.createdAt,
+      updatedAt: now,
+    };
+    return { space, invite: updatedInvite };
   }
 
   listMembers(ctx: ConversationAuthContext, conversationId: ConversationId): readonly ConversationMember[] {

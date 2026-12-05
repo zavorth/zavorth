@@ -6,10 +6,12 @@ import type {
   ConversationId,
   ConversationMember,
   ConversationMemberType,
+  ConversationSpace,
   OrgId,
   PermissionOverride,
   PermissionScopeType,
   PermissionTargetType,
+  SpaceInvite,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import type {
@@ -59,6 +61,13 @@ export interface GatewayConversationStorePort extends ConversationRealtimePersis
     targetType: PermissionTargetType,
     targetId: string,
   ): boolean;
+
+  listSpaces?(): readonly ConversationSpace[];
+  getSpace?(spaceId: OrgId): ConversationSpace | null;
+  saveSpace?(space: ConversationSpace): void;
+  listInvitesBySpace?(spaceId: OrgId): readonly SpaceInvite[];
+  getInvite?(code: string): SpaceInvite | null;
+  saveInvite?(invite: SpaceInvite): void;
 
   getMember(
     orgId: OrgId,

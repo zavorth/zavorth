@@ -1511,6 +1511,8 @@ export async function handleGatewayControlSocketMessage(input: {
       method.startsWith('conversation.')
       || method.startsWith('category.')
       || method.startsWith('permission.')
+      || method.startsWith('space.')
+      || method.startsWith('invite.')
       || method.startsWith('message.')
       || method.startsWith('thread.')
       || method.startsWith('pin.')
@@ -2526,7 +2528,11 @@ async function handleConversationRpc(input: {
 
   try {
     const service = resolveConversationService(deps);
-    const ctx = resolveConversationAuthContext(deps);
+    const baseCtx = resolveConversationAuthContext(deps);
+    const requestedSpaceId = typeof params.spaceId === 'string' && params.spaceId.trim()
+      ? (params.spaceId.trim() as OrgId)
+      : null;
+    const ctx = requestedSpaceId ? { ...baseCtx, orgId: requestedSpaceId } : baseCtx;
     if (method === 'conversation.list') {
       input.sendResponse(requestId, { conversations: service.listConversations(ctx) });
       return true;
@@ -2673,6 +2679,54 @@ async function handleConversationRpc(input: {
         String(params.targetId ?? ''),
       );
       input.sendResponse(requestId, { ok });
+      return true;
+    }
+    if (method === 'space.list') {
+      input.sendResponse(requestId, { spaces: service.listSpaces(baseCtx) });
+      return true;
+    }
+    if (method === 'space.create') {
+      const space = service.createSpace(baseCtx, {
+        ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() } : {}),
+        name: String(params.name ?? ''),
+        ...(typeof params.description === 'string' || params.description === null ? { description: params.description as string | null } : {}),
+        ...(typeof params.icon === 'string' || params.icon === null ? { icon: params.icon as string | null } : {}),
+        ...(typeof params.color === 'string' || params.color === null ? { color: params.color as string | null } : {}),
+        ...(typeof params.allowExternalZavorthPeers === 'boolean'
+          ? { allowExternalZavorthPeers: params.allowExternalZavorthPeers }
+          : {}),
+      });
+      input.sendResponse(requestId, { space });
+      return true;
+    }
+    if (method === 'invite.list') {
+      input.sendResponse(requestId, {
+        invites: service.listSpaceInvites(ctx, typeof params.spaceId === 'string' ? params.spaceId : undefined),
+      });
+      return true;
+    }
+    if (method === 'invite.create') {
+      const invite = service.createSpaceInvite(ctx, {
+        ...(typeof params.spaceId === 'string' ? { spaceId: params.spaceId } : {}),
+        kind: params.kind === 'zavorth_peer' ? 'zavorth_peer' : 'person',
+        ...(typeof params.role === 'string' ? { role: params.role as ConversationMemberRole } : {}),
+        ...(typeof params.label === 'string' || params.label === null ? { label: params.label as string | null } : {}),
+        ...(typeof params.maxUses === 'number' || params.maxUses === null ? { maxUses: params.maxUses as number | null } : {}),
+        ...(typeof params.expiresInHours === 'number' || params.expiresInHours === null
+          ? { expiresInHours: params.expiresInHours as number | null }
+          : {}),
+      });
+      input.sendResponse(requestId, { invite });
+      return true;
+    }
+    if (method === 'invite.revoke') {
+      const ok = service.revokeSpaceInvite(ctx, String(params.code ?? ''));
+      input.sendResponse(requestId, { ok });
+      return true;
+    }
+    if (method === 'invite.accept') {
+      const result = service.acceptSpaceInvite(baseCtx, String(params.code ?? ''));
+      input.sendResponse(requestId, result);
       return true;
     }
     if (method === 'conversation.create') {

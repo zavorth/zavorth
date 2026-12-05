@@ -6,14 +6,19 @@ import type {
   ConversationCategory,
   ConversationId,
   ConversationMember,
+  ConversationMemberRole,
+  ConversationSpace,
   ConversationTarget,
   Message,
   MessageId,
+  OrgId,
   PermissionFlag,
   PermissionOverride,
   PermissionScopeType,
   PermissionTargetType,
   PresenceStatus,
+  SpaceInvite,
+  SpaceInviteKind,
 } from '@zavorth/gateway-client-core';
 import type { ConversationApprovalItem } from '@/core/approval/ConversationApprovalContract';
 import type { ConversationService, ConversationServiceSendResult } from '@/core/conversation/ConversationService';
@@ -48,6 +53,26 @@ import { ThreadPanel } from './ThreadPanel';
 export interface ConversationsShellProps {
   readonly channels: readonly Channel[];
   readonly categories?: readonly ConversationCategory[];
+  readonly spaces?: readonly ConversationSpace[];
+  readonly activeSpaceId?: OrgId | null;
+  readonly onSelectSpace?: (spaceId: OrgId) => void;
+  readonly onCreateSpace?: (input: {
+    readonly name: string;
+    readonly description?: string;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly allowExternalZavorthPeers?: boolean;
+  }) => Promise<void>;
+  readonly onLoadSpaceInvites?: (spaceId: string) => Promise<readonly SpaceInvite[]>;
+  readonly onCreateSpaceInvite?: (params: {
+    readonly spaceId: string;
+    readonly kind: SpaceInviteKind;
+    readonly role: ConversationMemberRole;
+    readonly label?: string;
+    readonly expiresInHours?: number | null;
+  }) => Promise<SpaceInvite | null>;
+  readonly onRevokeSpaceInvite?: (code: string) => Promise<void>;
+  readonly onAcceptSpaceInvite?: (code: string) => Promise<void>;
   readonly members: readonly ConversationMember[];
   readonly messages: readonly Message[];
   readonly followedThreads?: readonly FollowedThreadSummary[];
@@ -149,6 +174,14 @@ export function targetFromChannel(channel: Channel): ConversationTarget {
 export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   channels,
   categories,
+  spaces,
+  activeSpaceId,
+  onSelectSpace,
+  onCreateSpace,
+  onLoadSpaceInvites,
+  onCreateSpaceInvite,
+  onRevokeSpaceInvite,
+  onAcceptSpaceInvite,
   members,
   messages,
   followedThreads,
@@ -272,6 +305,14 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
       <ConversationList
         channels={channels}
         categories={categories}
+        spaces={spaces}
+        activeSpaceId={activeSpaceId}
+        onSelectSpace={onSelectSpace}
+        onCreateSpace={onCreateSpace}
+        onLoadSpaceInvites={onLoadSpaceInvites}
+        onCreateSpaceInvite={onCreateSpaceInvite}
+        onRevokeSpaceInvite={onRevokeSpaceInvite}
+        onAcceptSpaceInvite={onAcceptSpaceInvite}
         followedThreads={followedThreads}
         selectedConversationId={selectedTarget?.id ?? null}
         unreadByConversation={unreadByConversation}

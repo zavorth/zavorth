@@ -224,6 +224,7 @@ export interface ConversationCreateMember {
 
 export interface ConversationCreateParams {
   readonly id?: string;
+  readonly spaceId?: string;
   readonly name: string;
   readonly visibility: ChannelVisibility;
   readonly topic?: string;
@@ -244,6 +245,7 @@ export interface CategoryListResult {
 
 export interface CategoryCreateParams {
   readonly id?: string;
+  readonly spaceId?: string;
   readonly name: string;
   readonly icon?: string | null;
   readonly color?: string | null;
@@ -316,6 +318,57 @@ export interface PermissionDeleteParams {
   readonly scopeId: string;
   readonly targetType: PermissionTargetType;
   readonly targetId: string;
+}
+
+export interface ConversationSpace {
+  readonly id: OrgId;
+  readonly name: string;
+  readonly description?: string | null;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly allowExternalZavorthPeers?: boolean;
+  readonly createdByUserId: UserId;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+export type SpaceInviteKind = 'person' | 'zavorth_peer';
+
+export interface SpaceInvite {
+  readonly code: string;
+  readonly spaceId: OrgId;
+  readonly kind: SpaceInviteKind;
+  readonly role: ConversationMemberRole;
+  readonly label?: string | null;
+  readonly maxUses: number | null;
+  readonly uses: number;
+  readonly expiresAt: number | null;
+  readonly revokedAt: number | null;
+  readonly createdByUserId: UserId;
+  readonly createdAt: number;
+}
+
+export interface SpaceCreateParams {
+  readonly id?: string;
+  readonly name: string;
+  readonly description?: string | null;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly allowExternalZavorthPeers?: boolean;
+}
+
+export interface SpaceInviteCreateParams {
+  readonly spaceId?: string;
+  readonly kind: SpaceInviteKind;
+  readonly role?: ConversationMemberRole;
+  readonly label?: string | null;
+  readonly maxUses?: number | null;
+  readonly expiresInHours?: number | null;
+}
+
+export interface SpaceInviteAcceptParams {
+  readonly code: string;
+  readonly peerLabel?: string;
 }
 
 export interface ConversationCreateResult {
