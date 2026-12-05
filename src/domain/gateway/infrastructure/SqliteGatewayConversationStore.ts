@@ -231,6 +231,37 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         created_at INTEGER NOT NULL,
         PRIMARY KEY (org_id, conversation_id, message_id, user_id, emoji)
       ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_pins (
+        org_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        pinned_by TEXT NOT NULL,
+        pinned_at INTEGER NOT NULL,
+        PRIMARY KEY (org_id, conversation_id, message_id)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_follows (
+        org_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        thread_key TEXT NOT NULL,
+        thread_id TEXT,
+        followed_at INTEGER NOT NULL,
+        PRIMARY KEY (org_id, user_id, conversation_id, thread_key)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_mention_notifications (
+        id TEXT NOT NULL PRIMARY KEY,
+        org_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        thread_id TEXT,
+        author_id TEXT NOT NULL,
+        read INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      ) STRICT;
     `);
   }
 
@@ -775,6 +806,195 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       userId: String(row.user_id) as UserId,
       emoji: String(row.emoji),
     }));
+  }
+
+  upsertPin(pin: {
+    readonly orgId: OrgId;
+    readonly conversationId: ConversationId;
+    readonly messageId: MessageId;
+    readonly pinnedBy: UserId;
+    readonly pinnedAt: number;
+  }): void {
+    this.#db
+      .prepare(
+        `INSERT OR IGNORE INTO host_pins (org_id, conversation_id, message_id, pinned_by, pinned_at)
+         VALUES (?, ?, ?, ?, ?);`,
+      )
+      .run(pin.orgId, pin.conversationId, pin.messageId, pin.pinnedBy, pin.pinnedAt);
+  }
+
+  deletePin(orgId: OrgId, conversationId: ConversationId, messageId: MessageId): boolean {
+    const res = this.#db
+      .prepare(`DELETE FROM host_pins WHERE org_id = ? AND conversation_id = ? AND message_id = ?;`)
+      .run(orgId, conversationId, messageId);
+    return Number(res.changes) > 0;
+  }
+
+  listPins(
+    orgId: OrgId,
+    conversationId: ConversationId,
+  ): readonly {
+    readonly orgId: OrgId;
+    readonly conversationId: ConversationId;
+    readonly messageId: MessageId;
+    readonly pinnedBy: UserId;
+    readonly pinnedAt: number;
+  }[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT org_id, conversation_id, message_id, pinned_by, pinned_at
+         FROM host_pins
+         WHERE org_id = ? AND conversation_id = ?
+         ORDER BY pinned_at DESC;`,
+      )
+      .all(orgId, conversationId) as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      orgId: String(row.org_id) as OrgId,
+      conversationId: String(row.conversation_id) as ConversationId,
+      messageId: String(row.message_id) as MessageId,
+      pinnedBy: String(row.pinned_by) as UserId,
+      pinnedAt: Number(row.pinned_at),
+    }));
+  }
+
+  upsertFollow(follow: {
+    readonly orgId: OrgId;
+    readonly userId: UserId;
+    readonly conversationId: ConversationId;
+    readonly threadId: MessageId | null;
+    readonly followedAt: number;
+  }): void {
+    this.#db
+      .prepare(
+        `INSERT OR IGNORE INTO host_follows (org_id, user_id, conversation_id, thread_key, thread_id, followed_at)
+         VALUES (?, ?, ?, ?, ?, ?);`,
+      )
+      .run(
+        follow.orgId,
+        follow.userId,
+        follow.conversationId,
+        follow.threadId ?? 'channel',
+        follow.threadId,
+        follow.followedAt,
+      );
+  }
+
+  deleteFollow(
+    orgId: OrgId,
+    userId: UserId,
+    conversationId: ConversationId,
+    threadId: MessageId | null,
+  ): boolean {
+    const res = this.#db
+      .prepare(
+        `DELETE FROM host_follows
+         WHERE org_id = ? AND user_id = ? AND conversation_id = ? AND thread_key = ?;`,
+      )
+      .run(orgId, userId, conversationId, threadId ?? 'channel');
+    return Number(res.changes) > 0;
+  }
+
+  listFollows(
+    orgId: OrgId,
+    userId: UserId,
+  ): readonly {
+    readonly orgId: OrgId;
+    readonly userId: UserId;
+    readonly conversationId: ConversationId;
+    readonly threadId: MessageId | null;
+    readonly followedAt: number;
+  }[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT org_id, user_id, conversation_id, thread_id, followed_at
+         FROM host_follows
+         WHERE org_id = ? AND user_id = ?
+         ORDER BY followed_at DESC;`,
+      )
+      .all(orgId, userId) as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      orgId: String(row.org_id) as OrgId,
+      userId: String(row.user_id) as UserId,
+      conversationId: String(row.conversation_id) as ConversationId,
+      threadId: row.thread_id === null || row.thread_id === undefined ? null : (String(row.thread_id) as MessageId),
+      followedAt: Number(row.followed_at),
+    }));
+  }
+
+  upsertMentionNotification(notif: {
+    readonly id: string;
+    readonly orgId: OrgId;
+    readonly userId: UserId;
+    readonly conversationId: ConversationId;
+    readonly messageId: MessageId;
+    readonly threadId: MessageId | null;
+    readonly authorId: string;
+    readonly read: boolean;
+    readonly createdAt: number;
+  }): void {
+    this.#db
+      .prepare(
+        `INSERT OR REPLACE INTO host_mention_notifications
+         (id, org_id, user_id, conversation_id, message_id, thread_id, author_id, read, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+      )
+      .run(
+        notif.id,
+        notif.orgId,
+        notif.userId,
+        notif.conversationId,
+        notif.messageId,
+        notif.threadId,
+        notif.authorId,
+        notif.read ? 1 : 0,
+        notif.createdAt,
+      );
+  }
+
+  listMentionNotifications(
+    orgId: OrgId,
+    userId: UserId,
+    unreadOnly = false,
+  ): readonly {
+    readonly id: string;
+    readonly orgId: OrgId;
+    readonly userId: UserId;
+    readonly conversationId: ConversationId;
+    readonly messageId: MessageId;
+    readonly threadId: MessageId | null;
+    readonly authorId: string;
+    readonly read: boolean;
+    readonly createdAt: number;
+  }[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT id, org_id, user_id, conversation_id, message_id, thread_id, author_id, read, created_at
+         FROM host_mention_notifications
+         WHERE org_id = ? AND user_id = ? ${unreadOnly ? 'AND read = 0' : ''}
+         ORDER BY created_at DESC;`,
+      )
+      .all(orgId, userId) as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      id: String(row.id),
+      orgId: String(row.org_id) as OrgId,
+      userId: String(row.user_id) as UserId,
+      conversationId: String(row.conversation_id) as ConversationId,
+      messageId: String(row.message_id) as MessageId,
+      threadId: row.thread_id === null || row.thread_id === undefined ? null : (String(row.thread_id) as MessageId),
+      authorId: String(row.author_id),
+      read: Number(row.read) === 1,
+      createdAt: Number(row.created_at),
+    }));
+  }
+
+  markMentionNotificationRead(orgId: OrgId, userId: UserId, notificationId: string): boolean {
+    const res = this.#db
+      .prepare(
+        `UPDATE host_mention_notifications SET read = 1
+         WHERE id = ? AND org_id = ? AND user_id = ?;`,
+      )
+      .run(notificationId, orgId, userId);
+    return Number(res.changes) > 0;
   }
 }
 

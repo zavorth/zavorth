@@ -88,11 +88,12 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       : undefined;
 
   return (
-    <DecisionCard
-      id={approval.id}
-      title={approval.action}
-      description={approval.description}
-      requesterLabel={requesterLabel}
+    <>
+      <span className="sr-only">{requesterLabel}</span>
+      <DecisionCard
+        id={approval.id}
+        title={approval.action}
+        description={approval.description}
       approverLabel={approverLabel}
       status={resolveCardStatus(approval, isUnknownExecution, isFailedExecution)}
       statusLabel={statusLabel}
@@ -126,5 +127,6 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       }
       onReconcile={onReconcile ? (outcome) => onReconcile(approval.id, outcome) : undefined}
     />
+    </>
   );
 };

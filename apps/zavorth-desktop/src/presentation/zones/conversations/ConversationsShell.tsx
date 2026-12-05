@@ -17,8 +17,8 @@ import {
   selectRoomConversation,
 } from '@/core/conversation/ConversationStore';
 import { AccessContextPanel } from './AccessContextPanel';
-import { ActiveConversation } from './ActiveConversation';
-import { ChannelSettingsDialog, type AddMemberInput } from './ChannelSettingsDialog';
+import { ActiveConversation, type LiveConversationAgentRun } from './ActiveConversation';
+import { ChannelSettingsDialog, type AddMemberInput, type UpdateChannelInput } from './ChannelSettingsDialog';
 import type { MentionInboxItem } from './ConversationHeader';
 import type { ReactionEntry } from './MessageReactions';
 import {
@@ -44,7 +44,9 @@ export interface ConversationsShellProps {
   readonly unreadByConversation?: ReadonlyMap<ConversationId, number>;
   readonly presenceBySubject?: ReadonlyMap<string, PresenceStatus>;
   readonly typers?: readonly string[];
+  readonly liveAgentRun?: LiveConversationAgentRun | null;
   readonly mentionOptions?: readonly MentionOption[];
+  readonly onTypingChange?: (typing: boolean) => void;
   readonly activeThread?: {
     readonly rootMessage: Message;
     readonly replies: readonly Message[];
@@ -60,12 +62,15 @@ export interface ConversationsShellProps {
   readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
   readonly onCreateChannel?: (input: CreateChannelInput) => Promise<void> | void;
   readonly onCreateDm?: (input: CreateDmInput) => Promise<void> | void;
+  readonly onUpdateChannel?: (patch: UpdateChannelInput) => Promise<void> | void;
   readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
   readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
   readonly onToggleAutoReply?: (memberId: string, nextAutoReply: boolean) => Promise<void> | void;
   readonly onLeaveChannel?: () => Promise<void> | void;
   readonly onToggleReaction?: (messageId: MessageId, emoji: string) => void;
   readonly onMarkMentionRead?: (notificationId: string) => void;
+  readonly onEditMessage?: (messageId: MessageId, body: string) => Promise<void> | void;
+  readonly onDeleteMessage?: (messageId: MessageId) => Promise<void> | void;
   readonly onLoadOlder?: () => void;
   readonly onOpenThread?: (message: Message) => void;
   readonly onCloseThread?: () => void;
@@ -117,7 +122,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   unreadByConversation,
   presenceBySubject,
   typers,
+  liveAgentRun,
   mentionOptions,
+  onTypingChange,
   activeThread,
   service,
   loading,
@@ -128,12 +135,15 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onSelectThread,
   onCreateChannel,
   onCreateDm,
+  onUpdateChannel,
   onAddMember,
   onRemoveMember,
   onToggleAutoReply,
   onLeaveChannel,
   onToggleReaction,
   onMarkMentionRead,
+  onEditMessage,
+  onDeleteMessage,
   onLoadOlder,
   onOpenThread,
   onCloseThread,
@@ -225,6 +235,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onToggleReaction={onToggleReaction}
         mentions={mentions}
         onMarkMentionRead={onMarkMentionRead}
+        onEditMessage={onEditMessage}
+        onDeleteMessage={onDeleteMessage}
         memberCount={members.length}
         showContextPanel={!activeThread && showContextPanel}
         onOpenSettings={selectedChannel ? () => setSettingsOpen(true) : undefined}
@@ -239,7 +251,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         approvals={approvals}
         busyApprovalIds={busyApprovalIds}
         typers={typers}
+        liveAgentRun={liveAgentRun}
         mentionOptions={mentionOptions}
+        onTypingChange={onTypingChange}
         service={service}
         loading={loading}
         hasMore={hasMore}
@@ -278,6 +292,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         <ChannelSettingsDialog
           channel={selectedChannel}
           members={members}
+          onUpdateChannel={onUpdateChannel}
           onAddMember={onAddMember}
           onRemoveMember={onRemoveMember}
           onToggleAutoReply={onToggleAutoReply}

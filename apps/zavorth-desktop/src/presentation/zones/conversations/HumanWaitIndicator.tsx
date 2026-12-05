@@ -15,11 +15,11 @@ export const HumanWaitIndicator: React.FC<HumanWaitIndicatorProps> = ({ pendingC
       role="status"
       aria-live="polite"
       data-testid="human-wait-indicator"
-      className="inline-flex items-center gap-1.5 rounded-lg border border-zv-line/80 bg-zv-canvas px-2 py-1 text-[11.5px] font-medium text-zv-secondary shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+      className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-zv-secondary"
     >
-      <IconClock size={13} stroke={1.75} className="shrink-0 text-zv-muted" aria-hidden="true" />
+      <IconClock size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
       <span className="truncate">{t('conversations.humanWaiting')}</span>
-      <span className="inline-flex h-[17px] min-w-[17px] shrink-0 items-center justify-center rounded-md bg-zv-sunken px-1 text-[10.5px] font-semibold tabular-nums leading-none text-zv-primary">
+      <span className="tabular-nums text-[11px] font-semibold text-zv-primary">
         {pendingCount}
       </span>
     </div>
