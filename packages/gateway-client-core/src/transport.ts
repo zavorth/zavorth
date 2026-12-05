@@ -619,35 +619,8 @@ export interface GatewayClient {
   interruptSession(params: RuntimeSessionInterruptParams): Promise<void>;
 
   // Conversation / Threads / Pins / Follows / Reconciliation methods
-  listConversations(params?: { readonly spaceId?: string }): Promise<ConversationListResult>;
+  listConversations(): Promise<ConversationListResult>;
   createConversation(params: ConversationCreateParams): Promise<ConversationCreateResult>;
-  updateConversation?(params: {
-    readonly conversationId: string;
-    readonly name?: string;
-    readonly topic?: string;
-    readonly visibility?: 'public' | 'private' | 'role_restricted' | 'user_only';
-    readonly categoryId?: string | null;
-    readonly icon?: string | null;
-    readonly color?: string | null;
-    readonly defaultView?: import('./protocol.js').ChannelViewMode;
-    readonly position?: number;
-    readonly syncPermissions?: boolean;
-    readonly slowmodeSeconds?: number;
-    readonly archivedAt?: number | null;
-  }): Promise<{ readonly conversation: import('./protocol.js').Channel }>;
-  listCategories?(params?: { readonly spaceId?: string }): Promise<import('./protocol.js').CategoryListResult>;
-  createCategory?(params: import('./protocol.js').CategoryCreateParams): Promise<{ readonly category: import('./protocol.js').ConversationCategory }>;
-  updateCategory?(params: import('./protocol.js').CategoryUpdateParams): Promise<{ readonly category: import('./protocol.js').ConversationCategory }>;
-  deleteCategory?(params: import('./protocol.js').CategoryDeleteParams): Promise<{ readonly ok: boolean; readonly categoryId: string }>;
-  listPermissionOverrides?(params: import('./protocol.js').PermissionListParams): Promise<import('./protocol.js').PermissionListResult>;
-  setPermissionOverride?(params: import('./protocol.js').PermissionSetParams): Promise<{ readonly override: import('./protocol.js').PermissionOverride }>;
-  deletePermissionOverride?(params: import('./protocol.js').PermissionDeleteParams): Promise<{ readonly ok: boolean }>;
-  listSpaces?(): Promise<{ readonly spaces: readonly import('./protocol.js').ConversationSpace[] }>;
-  createSpace?(params: import('./protocol.js').SpaceCreateParams): Promise<{ readonly space: import('./protocol.js').ConversationSpace }>;
-  listSpaceInvites?(params?: { readonly spaceId?: string }): Promise<{ readonly invites: readonly import('./protocol.js').SpaceInvite[] }>;
-  createSpaceInvite?(params: import('./protocol.js').SpaceInviteCreateParams): Promise<{ readonly invite: import('./protocol.js').SpaceInvite }>;
-  revokeSpaceInvite?(params: { readonly code: string }): Promise<{ readonly ok: boolean }>;
-  acceptSpaceInvite?(params: import('./protocol.js').SpaceInviteAcceptParams): Promise<{ readonly space: import('./protocol.js').ConversationSpace; readonly invite: import('./protocol.js').SpaceInvite }>;
   createOrGetDm(params: ConversationDmParams): Promise<ConversationDmResult>;
   getConversation(params: ConversationGetParams): Promise<ConversationGetResult>;
   joinConversation(params: ConversationJoinParams): Promise<ConversationJoinResult>;

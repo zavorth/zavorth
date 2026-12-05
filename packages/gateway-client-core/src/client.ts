@@ -576,8 +576,8 @@ export class GatewayClientImpl implements GatewayClient {
   // Conversation / Threads / Pins / Follows / Reconciliation Methods
   // ============================================================================
 
-  async listConversations(params?: { readonly spaceId?: string }): Promise<ConversationListResult> {
-    return this.#transport.call('conversation.list', params ?? {});
+  async listConversations(): Promise<ConversationListResult> {
+    return this.#transport.call('conversation.list', {});
   }
 
   async createConversation(params: ConversationCreateParams): Promise<ConversationCreateResult> {
@@ -658,88 +658,8 @@ export class GatewayClientImpl implements GatewayClient {
     readonly name?: string;
     readonly topic?: string;
     readonly visibility?: 'public' | 'private' | 'role_restricted' | 'user_only';
-    readonly categoryId?: string | null;
-    readonly icon?: string | null;
-    readonly color?: string | null;
-    readonly defaultView?: import('./protocol.js').ChannelViewMode;
-    readonly position?: number;
-    readonly syncPermissions?: boolean;
-    readonly slowmodeSeconds?: number;
-    readonly archivedAt?: number | null;
   }): Promise<{ readonly conversation: Channel }> {
     return this.#transport.call('conversation.update', params);
-  }
-
-  async listCategories(params?: { readonly spaceId?: string }): Promise<import('./protocol.js').CategoryListResult> {
-    return this.#transport.call('category.list', params ?? {});
-  }
-
-  async createCategory(
-    params: import('./protocol.js').CategoryCreateParams,
-  ): Promise<{ readonly category: import('./protocol.js').ConversationCategory }> {
-    return this.#transport.call('category.create', params);
-  }
-
-  async updateCategory(
-    params: import('./protocol.js').CategoryUpdateParams,
-  ): Promise<{ readonly category: import('./protocol.js').ConversationCategory }> {
-    return this.#transport.call('category.update', params);
-  }
-
-  async deleteCategory(
-    params: import('./protocol.js').CategoryDeleteParams,
-  ): Promise<{ readonly ok: boolean; readonly categoryId: string }> {
-    return this.#transport.call('category.delete', params);
-  }
-
-  async listPermissionOverrides(
-    params: import('./protocol.js').PermissionListParams,
-  ): Promise<import('./protocol.js').PermissionListResult> {
-    return this.#transport.call('permission.list', params);
-  }
-
-  async setPermissionOverride(
-    params: import('./protocol.js').PermissionSetParams,
-  ): Promise<{ readonly override: import('./protocol.js').PermissionOverride }> {
-    return this.#transport.call('permission.set', params);
-  }
-
-  async deletePermissionOverride(
-    params: import('./protocol.js').PermissionDeleteParams,
-  ): Promise<{ readonly ok: boolean }> {
-    return this.#transport.call('permission.delete', params);
-  }
-
-  async listSpaces(): Promise<{ readonly spaces: readonly import('./protocol.js').ConversationSpace[] }> {
-    return this.#transport.call('space.list', {});
-  }
-
-  async createSpace(
-    params: import('./protocol.js').SpaceCreateParams,
-  ): Promise<{ readonly space: import('./protocol.js').ConversationSpace }> {
-    return this.#transport.call('space.create', params);
-  }
-
-  async listSpaceInvites(params?: {
-    readonly spaceId?: string;
-  }): Promise<{ readonly invites: readonly import('./protocol.js').SpaceInvite[] }> {
-    return this.#transport.call('invite.list', params ?? {});
-  }
-
-  async createSpaceInvite(
-    params: import('./protocol.js').SpaceInviteCreateParams,
-  ): Promise<{ readonly invite: import('./protocol.js').SpaceInvite }> {
-    return this.#transport.call('invite.create', params);
-  }
-
-  async revokeSpaceInvite(params: { readonly code: string }): Promise<{ readonly ok: boolean }> {
-    return this.#transport.call('invite.revoke', params);
-  }
-
-  async acceptSpaceInvite(
-    params: import('./protocol.js').SpaceInviteAcceptParams,
-  ): Promise<{ readonly space: import('./protocol.js').ConversationSpace; readonly invite: import('./protocol.js').SpaceInvite }> {
-    return this.#transport.call('invite.accept', params);
   }
 
   async setConversationTyping(params: {

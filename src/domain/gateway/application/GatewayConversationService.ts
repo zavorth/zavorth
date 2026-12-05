@@ -1,26 +1,17 @@
 import crypto from 'node:crypto';
 import type {
   Channel,
-  ChannelViewMode,
   ChannelVisibility,
   ClientId,
   ConversationAuditAction,
   ConversationAuditEvent,
-  ConversationCategory,
   ConversationId,
   ConversationMember,
   ConversationMemberRole,
   ConversationMemberType,
-  ConversationSpace,
   HostSubmissionReconciliationResult,
   OrgId,
-  PermissionFlag,
-  PermissionOverride,
-  PermissionScopeType,
-  PermissionTargetType,
   SessionId,
-  SpaceInvite,
-  SpaceInviteKind,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import type { GatewayConversationStorePort } from './GatewayConversationStorePort.js';
@@ -64,40 +55,12 @@ export interface CreateChannelInput {
   readonly visibility: ChannelVisibility;
   readonly topic?: string;
   readonly audienceRoleIds?: readonly string[];
-  readonly categoryId?: string | null;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly defaultView?: ChannelViewMode;
-  readonly position?: number;
-  readonly syncPermissions?: boolean;
-  readonly slowmodeSeconds?: number;
   readonly members?: readonly {
     readonly memberType: ConversationMemberType;
     readonly memberId: string;
     readonly role?: ConversationMemberRole;
     readonly autoReply?: boolean;
   }[];
-}
-
-export interface CreateCategoryInput {
-  readonly id?: string;
-  readonly name: string;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly position?: number;
-  readonly defaultVisibility?: ChannelVisibility;
-  readonly defaultAudienceRoleIds?: readonly string[];
-  readonly collapsedDefault?: boolean;
-}
-
-export interface UpdateCategoryPatch {
-  readonly name?: string;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly position?: number;
-  readonly defaultVisibility?: ChannelVisibility;
-  readonly defaultAudienceRoleIds?: readonly string[];
-  readonly collapsedDefault?: boolean;
 }
 
 export interface CreateDmInput {
@@ -132,13 +95,6 @@ export interface ConversationSendReceipt<Result = unknown> {
 export function requireChannelVisibility(value: unknown): ChannelVisibility {
   if (value !== 'public' && value !== 'private' && value !== 'role_restricted' && value !== 'user_only') {
     throw new GatewayConversationError('invalid_params', `Unsupported channel visibility: ${String(value)}.`);
-  }
-  return value;
-}
-
-export function requireChannelViewMode(value: unknown): ChannelViewMode {
-  if (value !== 'stream' && value !== 'gallery' && value !== 'topics') {
-    throw new GatewayConversationError('invalid_params', `Unsupported channel view mode: ${String(value)}.`);
   }
   return value;
 }
@@ -185,10 +141,6 @@ export function buildDmKey(participants: readonly DmParticipant[]): string {
 export class GatewayConversationService {
   readonly #store: GatewayConversationStorePort;
   readonly #now: () => number;
-  readonly #fallbackCategories = new Map<string, ConversationCategory>();
-  readonly #fallbackPermissions = new Map<string, PermissionOverride>();
-  readonly #fallbackSpaces = new Map<string, ConversationSpace>();
-  readonly #fallbackInvites = new Map<string, SpaceInvite>();
 
   constructor(options: {
     readonly store: GatewayConversationStorePort;
@@ -282,15 +234,6 @@ export class GatewayConversationService {
       createdAt: now,
       updatedAt: now,
       ...(input.topic?.trim() ? { topic: input.topic.trim() } : {}),
-      ...(input.categoryId !== undefined ? { categoryId: input.categoryId?.trim() || null } : {}),
-      ...(input.icon !== undefined ? { icon: input.icon?.trim() || null } : {}),
-      ...(input.color !== undefined ? { color: input.color?.trim() || null } : {}),
-      ...(input.defaultView !== undefined ? { defaultView: requireChannelViewMode(input.defaultView) } : {}),
-      ...(input.position !== undefined && Number.isFinite(input.position) ? { position: Math.trunc(input.position) } : {}),
-      ...(input.syncPermissions !== undefined ? { syncPermissions: Boolean(input.syncPermissions) } : {}),
-      ...(input.slowmodeSeconds !== undefined && Number.isFinite(input.slowmodeSeconds)
-        ? { slowmodeSeconds: Math.max(0, Math.trunc(input.slowmodeSeconds)) }
-        : {}),
     };
 
     this.#store.saveChannel(channel);
@@ -394,14 +337,6 @@ export class GatewayConversationService {
       readonly name?: string;
       readonly topic?: string;
       readonly visibility?: ChannelVisibility;
-      readonly categoryId?: string | null;
-      readonly icon?: string | null;
-      readonly color?: string | null;
-      readonly defaultView?: ChannelViewMode;
-      readonly position?: number;
-      readonly syncPermissions?: boolean;
-      readonly slowmodeSeconds?: number;
-      readonly archivedAt?: number | null;
     },
   ): Channel {
     const channel = this.#requireChannel(ctx.orgId, conversationId);
@@ -415,401 +350,15 @@ export class GatewayConversationService {
     }
     const nextTopic = patch.topic !== undefined ? patch.topic.trim() : channel.topic;
     const nextVisibility = patch.visibility !== undefined ? requireChannelVisibility(patch.visibility) : channel.visibility;
-    const nextCategoryId = patch.categoryId !== undefined ? (patch.categoryId?.trim() || null) : channel.categoryId;
-    const nextIcon = patch.icon !== undefined ? (patch.icon?.trim() || null) : channel.icon;
-    const nextColor = patch.color !== undefined ? (patch.color?.trim() || null) : channel.color;
-    const nextDefaultView = patch.defaultView !== undefined ? requireChannelViewMode(patch.defaultView) : channel.defaultView;
-    const nextPosition = patch.position !== undefined && Number.isFinite(patch.position)
-      ? Math.trunc(patch.position)
-      : channel.position;
-    const nextSyncPermissions = patch.syncPermissions !== undefined ? Boolean(patch.syncPermissions) : channel.syncPermissions;
-    const nextSlowmodeSeconds = patch.slowmodeSeconds !== undefined && Number.isFinite(patch.slowmodeSeconds)
-      ? Math.max(0, Math.trunc(patch.slowmodeSeconds))
-      : channel.slowmodeSeconds;
-    const nextArchivedAt = patch.archivedAt !== undefined
-      ? (patch.archivedAt === null ? null : Math.trunc(patch.archivedAt))
-      : channel.archivedAt;
-
     const updated: Channel = {
       ...channel,
       name: nextName,
       ...(nextTopic ? { topic: nextTopic } : { topic: undefined }),
       visibility: nextVisibility,
-      ...(nextCategoryId !== undefined ? { categoryId: nextCategoryId } : {}),
-      ...(nextIcon !== undefined ? { icon: nextIcon } : {}),
-      ...(nextColor !== undefined ? { color: nextColor } : {}),
-      ...(nextDefaultView !== undefined ? { defaultView: nextDefaultView } : {}),
-      ...(nextPosition !== undefined ? { position: nextPosition } : {}),
-      ...(nextSyncPermissions !== undefined ? { syncPermissions: nextSyncPermissions } : {}),
-      ...(nextSlowmodeSeconds !== undefined ? { slowmodeSeconds: nextSlowmodeSeconds } : {}),
-      ...(nextArchivedAt !== undefined ? { archivedAt: nextArchivedAt } : {}),
       updatedAt: this.#now(),
     };
     this.#store.saveChannel(updated);
     return updated;
-  }
-
-  listCategories(ctx: ConversationAuthContext): readonly ConversationCategory[] {
-    if (this.#store.listCategoriesByOrg) {
-      return this.#store.listCategoriesByOrg(ctx.orgId);
-    }
-    return [...this.#fallbackCategories.values()]
-      .filter((c) => c.orgId === ctx.orgId)
-      .sort((a, b) => a.position - b.position || a.createdAt - b.createdAt);
-  }
-
-  createCategory(ctx: ConversationAuthContext, input: CreateCategoryInput): ConversationCategory {
-    const name = input.name.trim();
-    if (!name) {
-      throw new GatewayConversationError('invalid_params', 'Category name must not be empty.');
-    }
-    const now = this.#now();
-    const id = input.id?.trim() || `cat-${crypto.randomUUID()}`;
-    const existing = this.#store.getCategory
-      ? this.#store.getCategory(ctx.orgId, id)
-      : this.#fallbackCategories.get(`${ctx.orgId}:${id}`);
-    if (existing) {
-      throw new GatewayConversationError('conflict', `Category ${id} already exists.`);
-    }
-    const existingList = this.listCategories(ctx);
-    const defaultVisibility = input.defaultVisibility !== undefined
-      ? requireChannelVisibility(input.defaultVisibility)
-      : 'public';
-    const defaultAudienceRoleIds = defaultVisibility === 'role_restricted'
-      ? [...new Set((input.defaultAudienceRoleIds ?? []).map((r) => r.trim()).filter(Boolean))]
-      : [];
-    const category: ConversationCategory = {
-      id,
-      orgId: ctx.orgId,
-      name,
-      icon: input.icon?.trim() || null,
-      color: input.color?.trim() || null,
-      position: input.position !== undefined && Number.isFinite(input.position)
-        ? Math.trunc(input.position)
-        : existingList.length,
-      defaultVisibility,
-      defaultAudienceRoleIds,
-      collapsedDefault: Boolean(input.collapsedDefault),
-      createdByUserId: ctx.userId,
-      createdAt: now,
-      updatedAt: now,
-    };
-    if (this.#store.saveCategory) {
-      this.#store.saveCategory(category);
-    } else {
-      this.#fallbackCategories.set(`${ctx.orgId}:${id}`, category);
-    }
-    return category;
-  }
-
-  updateCategory(
-    ctx: ConversationAuthContext,
-    categoryId: string,
-    patch: UpdateCategoryPatch,
-  ): ConversationCategory {
-    const id = categoryId.trim();
-    const existing = this.#store.getCategory
-      ? this.#store.getCategory(ctx.orgId, id)
-      : this.#fallbackCategories.get(`${ctx.orgId}:${id}`);
-    if (!existing) {
-      throw new GatewayConversationError('not_found', `Category ${id} was not found.`);
-    }
-    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
-    if (!nextName) {
-      throw new GatewayConversationError('invalid_params', 'Category name must not be empty.');
-    }
-    const nextVisibility = patch.defaultVisibility !== undefined
-      ? requireChannelVisibility(patch.defaultVisibility)
-      : existing.defaultVisibility;
-    const nextAudienceRoles = patch.defaultAudienceRoleIds !== undefined
-      ? [...new Set(patch.defaultAudienceRoleIds.map((r) => r.trim()).filter(Boolean))]
-      : existing.defaultAudienceRoleIds;
-    const updated: ConversationCategory = {
-      ...existing,
-      name: nextName,
-      icon: patch.icon !== undefined ? (patch.icon?.trim() || null) : existing.icon,
-      color: patch.color !== undefined ? (patch.color?.trim() || null) : existing.color,
-      position: patch.position !== undefined && Number.isFinite(patch.position)
-        ? Math.trunc(patch.position)
-        : existing.position,
-      defaultVisibility: nextVisibility,
-      defaultAudienceRoleIds: nextVisibility === 'role_restricted' ? nextAudienceRoles : [],
-      collapsedDefault: patch.collapsedDefault !== undefined ? Boolean(patch.collapsedDefault) : existing.collapsedDefault,
-      updatedAt: this.#now(),
-    };
-    if (this.#store.saveCategory) {
-      this.#store.saveCategory(updated);
-    } else {
-      this.#fallbackCategories.set(`${ctx.orgId}:${id}`, updated);
-    }
-    return updated;
-  }
-
-  deleteCategory(ctx: ConversationAuthContext, categoryId: string): boolean {
-    const id = categoryId.trim();
-    const existing = this.#store.getCategory
-      ? this.#store.getCategory(ctx.orgId, id)
-      : this.#fallbackCategories.get(`${ctx.orgId}:${id}`);
-    if (!existing) {
-      throw new GatewayConversationError('not_found', `Category ${id} was not found.`);
-    }
-    if (this.#store.deleteCategory) {
-      return this.#store.deleteCategory(ctx.orgId, id);
-    }
-    const deleted = this.#fallbackCategories.delete(`${ctx.orgId}:${id}`);
-    if (deleted) {
-      for (const ch of this.#store.listChannelsByOrg(ctx.orgId)) {
-        if (ch.categoryId === id) {
-          this.#store.saveChannel({ ...ch, categoryId: null, updatedAt: this.#now() });
-        }
-      }
-    }
-    return deleted;
-  }
-
-  listPermissionOverrides(
-    ctx: ConversationAuthContext,
-    scopeType: PermissionScopeType,
-    scopeId: string,
-  ): readonly PermissionOverride[] {
-    const cleanScopeId = scopeId.trim();
-    const readScope = (sType: PermissionScopeType, sId: string): readonly PermissionOverride[] => {
-      if (this.#store.listPermissionOverrides) {
-        return this.#store.listPermissionOverrides(ctx.orgId, sType, sId);
-      }
-      return [...this.#fallbackPermissions.values()].filter(
-        (item) => item.orgId === ctx.orgId && item.scopeType === sType && item.scopeId === sId,
-      );
-    };
-
-    const direct = readScope(scopeType, cleanScopeId);
-    if (scopeType === 'channel') {
-      const channel = this.#store.getChannel(ctx.orgId, cleanScopeId as ConversationId);
-      if (channel && channel.categoryId && channel.syncPermissions !== false) {
-        const directKeys = new Set(direct.map((o) => `${o.targetType}:${o.targetId}`));
-        const inherited = readScope('category', channel.categoryId)
-          .filter((o) => !directKeys.has(`${o.targetType}:${o.targetId}`))
-          .map((o) => ({ ...o, inheritedFromCategoryId: channel.categoryId }));
-        return [...inherited, ...direct];
-      }
-    }
-    return direct;
-  }
-
-  setPermissionOverride(
-    ctx: ConversationAuthContext,
-    input: {
-      readonly scopeType: PermissionScopeType;
-      readonly scopeId: string;
-      readonly targetType: PermissionTargetType;
-      readonly targetId: string;
-      readonly allow: readonly PermissionFlag[];
-      readonly deny: readonly PermissionFlag[];
-    },
-  ): PermissionOverride {
-    const scopeId = input.scopeId.trim();
-    const targetId = input.targetId.trim();
-    if (!scopeId || !targetId) {
-      throw new GatewayConversationError('invalid_params', 'scopeId and targetId are required.');
-    }
-    const allow = [...new Set(input.allow)];
-    const deny = [...new Set(input.deny.filter((f) => !allow.includes(f)))];
-    const override: PermissionOverride = {
-      id: `perm-${crypto.randomUUID()}`,
-      orgId: ctx.orgId,
-      scopeType: input.scopeType,
-      scopeId,
-      targetType: input.targetType,
-      targetId,
-      allow,
-      deny,
-      updatedAt: this.#now(),
-    };
-    if (this.#store.savePermissionOverride) {
-      this.#store.savePermissionOverride(override);
-    } else {
-      this.#fallbackPermissions.set(
-        `${ctx.orgId}:${input.scopeType}:${scopeId}:${input.targetType}:${targetId}`,
-        override,
-      );
-    }
-    return override;
-  }
-
-  deletePermissionOverride(
-    ctx: ConversationAuthContext,
-    scopeType: PermissionScopeType,
-    scopeId: string,
-    targetType: PermissionTargetType,
-    targetId: string,
-  ): boolean {
-    const sId = scopeId.trim();
-    const tId = targetId.trim();
-    if (this.#store.deletePermissionOverride) {
-      return this.#store.deletePermissionOverride(ctx.orgId, scopeType, sId, targetType, tId);
-    }
-    return this.#fallbackPermissions.delete(`${ctx.orgId}:${scopeType}:${sId}:${targetType}:${tId}`);
-  }
-
-  listSpaces(ctx: ConversationAuthContext): readonly ConversationSpace[] {
-    const existing = this.#store.listSpaces
-      ? [...this.#store.listSpaces()]
-      : [...this.#fallbackSpaces.values()];
-    if (!existing.some((s) => s.id === ctx.orgId)) {
-      const now = this.#now();
-      const defaultSpace: ConversationSpace = {
-        id: ctx.orgId,
-        name: 'Workspace',
-        description: null,
-        icon: 'home',
-        color: null,
-        allowExternalZavorthPeers: true,
-        createdByUserId: ctx.userId,
-        createdAt: now,
-        updatedAt: now,
-      };
-      if (this.#store.saveSpace) this.#store.saveSpace(defaultSpace);
-      else this.#fallbackSpaces.set(defaultSpace.id, defaultSpace);
-      return [defaultSpace, ...existing];
-    }
-    return existing;
-  }
-
-  createSpace(
-    ctx: ConversationAuthContext,
-    input: {
-      readonly id?: string;
-      readonly name: string;
-      readonly description?: string | null;
-      readonly icon?: string | null;
-      readonly color?: string | null;
-      readonly allowExternalZavorthPeers?: boolean;
-    },
-  ): ConversationSpace {
-    const name = input.name.trim();
-    if (!name) {
-      throw new GatewayConversationError('invalid_params', 'Space name must not be empty.');
-    }
-    const now = this.#now();
-    const id = (input.id?.trim() || `space-${crypto.randomUUID().slice(0, 8)}`) as OrgId;
-    const space: ConversationSpace = {
-      id,
-      name,
-      description: input.description?.trim() || null,
-      icon: input.icon?.trim() || null,
-      color: input.color?.trim() || null,
-      allowExternalZavorthPeers: input.allowExternalZavorthPeers !== false,
-      createdByUserId: ctx.userId,
-      createdAt: now,
-      updatedAt: now,
-    };
-    if (this.#store.saveSpace) this.#store.saveSpace(space);
-    else this.#fallbackSpaces.set(space.id, space);
-
-    // Seed a clean default #geral channel inside every newly created Space.
-    this.createChannel({ ...ctx, orgId: space.id }, {
-      name: 'geral',
-      visibility: 'public',
-      topic: space.description ?? undefined,
-    });
-    return space;
-  }
-
-  listSpaceInvites(ctx: ConversationAuthContext, spaceId?: string): readonly SpaceInvite[] {
-    const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
-    if (this.#store.listInvitesBySpace) {
-      return this.#store.listInvitesBySpace(targetSpaceId);
-    }
-    return [...this.#fallbackInvites.values()].filter((i) => i.spaceId === targetSpaceId);
-  }
-
-  createSpaceInvite(
-    ctx: ConversationAuthContext,
-    input: {
-      readonly spaceId?: string;
-      readonly kind: SpaceInviteKind;
-      readonly role?: ConversationMemberRole;
-      readonly label?: string | null;
-      readonly maxUses?: number | null;
-      readonly expiresInHours?: number | null;
-    },
-  ): SpaceInvite {
-    const spaceId = (input.spaceId?.trim() || ctx.orgId) as OrgId;
-    const now = this.#now();
-    const rawCode = crypto.randomBytes(4).toString('hex').toUpperCase();
-    const code = input.kind === 'zavorth_peer' ? `ZAV-${rawCode}` : `INV-${rawCode}`;
-    const invite: SpaceInvite = {
-      code,
-      spaceId,
-      kind: input.kind === 'zavorth_peer' ? 'zavorth_peer' : 'person',
-      role: input.role ? requireConversationMemberRole(input.role) : 'member',
-      label: input.label?.trim() || null,
-      maxUses: input.maxUses !== undefined && input.maxUses !== null && Number.isFinite(input.maxUses)
-        ? Math.max(1, Math.trunc(input.maxUses))
-        : null,
-      uses: 0,
-      expiresAt: input.expiresInHours !== undefined && input.expiresInHours !== null && Number.isFinite(input.expiresInHours)
-        ? now + Math.max(1, input.expiresInHours) * 3600 * 1000
-        : null,
-      revokedAt: null,
-      createdByUserId: ctx.userId,
-      createdAt: now,
-    };
-    if (this.#store.saveInvite) this.#store.saveInvite(invite);
-    else this.#fallbackInvites.set(invite.code, invite);
-    return invite;
-  }
-
-  revokeSpaceInvite(ctx: ConversationAuthContext, code: string): boolean {
-    const clean = code.trim();
-    const existing = this.#store.getInvite ? this.#store.getInvite(clean) : (this.#fallbackInvites.get(clean) ?? null);
-    if (!existing) return false;
-    const updated: SpaceInvite = { ...existing, revokedAt: this.#now() };
-    if (this.#store.saveInvite) this.#store.saveInvite(updated);
-    else this.#fallbackInvites.set(updated.code, updated);
-    return true;
-  }
-
-  acceptSpaceInvite(
-    ctx: ConversationAuthContext,
-    rawCode: string,
-  ): { readonly space: ConversationSpace; readonly invite: SpaceInvite } {
-    const cleaned = rawCode
-      .trim()
-      .replace(/^zavorth:\/\/(?:join|pair)\/?\??(?:code=)?/i, '')
-      .trim();
-    const existing = this.#store.getInvite
-      ? this.#store.getInvite(cleaned)
-      : (this.#fallbackInvites.get(cleaned) ?? null);
-    if (!existing) {
-      throw new GatewayConversationError('not_found', 'Invite code not found.');
-    }
-    if (existing.revokedAt) {
-      throw new GatewayConversationError('forbidden', 'Invite has been revoked.');
-    }
-    const now = this.#now();
-    if (existing.expiresAt && now > existing.expiresAt) {
-      throw new GatewayConversationError('forbidden', 'Invite has expired.');
-    }
-    if (existing.maxUses !== null && existing.uses >= existing.maxUses) {
-      throw new GatewayConversationError('forbidden', 'Invite usage limit reached.');
-    }
-    const updatedInvite: SpaceInvite = { ...existing, uses: existing.uses + 1 };
-    if (this.#store.saveInvite) this.#store.saveInvite(updatedInvite);
-    else this.#fallbackInvites.set(updatedInvite.code, updatedInvite);
-
-    const space = (this.#store.getSpace ? this.#store.getSpace(existing.spaceId) : this.#fallbackSpaces.get(existing.spaceId)) ?? {
-      id: existing.spaceId,
-      name: existing.spaceId,
-      description: null,
-      icon: null,
-      color: null,
-      allowExternalZavorthPeers: true,
-      createdByUserId: existing.createdByUserId,
-      createdAt: existing.createdAt,
-      updatedAt: now,
-    };
-    return { space, invite: updatedInvite };
   }
 
   listMembers(ctx: ConversationAuthContext, conversationId: ConversationId): readonly ConversationMember[] {

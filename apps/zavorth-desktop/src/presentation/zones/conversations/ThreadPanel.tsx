@@ -13,7 +13,6 @@ import {
   resolveFaviconDataUrl,
 } from '@/core/workspace/surfaceNavigationStore';
 import { MarkdownRenderer } from '../workspace/MarkdownRenderer';
-import { extractMessageAttachments, extractMessageWidgets } from './ActiveConversation';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { UnreadCounter } from './UnreadCounter';
@@ -121,8 +120,6 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
             <div className="mt-1 text-[13.5px] leading-[1.55] text-zv-primary">
               <MarkdownRenderer
                 content={rootMessage.body}
-                attachments={extractMessageAttachments(rootMessage.metadata)}
-                widgetIds={extractMessageWidgets(rootMessage.metadata)}
                 onOpenLightbox={openMediaLightbox}
                 onOpenInFiles={openFileInSidePanel}
                 onOpenFileExternal={openFileExternally}
@@ -130,7 +127,6 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
                 onOpenExternalUrl={openUrlExternally}
                 onOpenSources={openSourcesInRightRail}
                 resolveFaviconUrl={resolveFaviconDataUrl}
-                onWidgetIntent={(prompt) => void onReply(prompt)}
               />
             </div>
           </div>
@@ -172,8 +168,6 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
                   <div className="mt-0.5 text-[13px] leading-[1.55] text-zv-primary">
                     <MarkdownRenderer
                       content={reply.body}
-                      attachments={extractMessageAttachments(reply.metadata)}
-                      widgetIds={extractMessageWidgets(reply.metadata)}
                       onOpenLightbox={openMediaLightbox}
                       onOpenInFiles={openFileInSidePanel}
                       onOpenFileExternal={openFileExternally}
@@ -181,7 +175,6 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
                       onOpenExternalUrl={openUrlExternally}
                       onOpenSources={openSourcesInRightRail}
                       resolveFaviconUrl={resolveFaviconDataUrl}
-                      onWidgetIntent={(prompt) => void onReply(prompt)}
                     />
                   </div>
                 </div>

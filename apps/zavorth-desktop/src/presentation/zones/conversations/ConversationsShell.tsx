@@ -1,24 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { MediaLightbox } from '@zavorth/ui/features/chat';
 import type {
   Channel,
-  ConversationCategory,
   ConversationId,
   ConversationMember,
-  ConversationMemberRole,
-  ConversationSpace,
   ConversationTarget,
   Message,
   MessageId,
-  OrgId,
-  PermissionFlag,
-  PermissionOverride,
-  PermissionScopeType,
-  PermissionTargetType,
   PresenceStatus,
-  SpaceInvite,
-  SpaceInviteKind,
 } from '@zavorth/gateway-client-core';
 import type { ConversationApprovalItem } from '@/core/approval/ConversationApprovalContract';
 import type { ConversationService, ConversationServiceSendResult } from '@/core/conversation/ConversationService';
@@ -27,17 +16,9 @@ import {
   selectedConversationStore,
   selectRoomConversation,
 } from '@/core/conversation/ConversationStore';
-import {
-  $lightboxRequest,
-  openMediaLightbox,
-  openUrlExternally,
-  openUrlInEmbeddedBrowser,
-} from '@/core/workspace/surfaceNavigationStore';
 import { AccessContextPanel } from './AccessContextPanel';
 import { ActiveConversation, type LiveConversationAgentRun } from './ActiveConversation';
-import type { AwaitingReplyItem } from './AwaitingRepliesBar';
 import { ChannelSettingsDialog, type AddMemberInput, type UpdateChannelInput } from './ChannelSettingsDialog';
-import type { SaveCategoryInput } from './CategorySettingsDialog';
 import type { MentionInboxItem } from './ConversationHeader';
 import type { ReactionEntry } from './MessageReactions';
 import {
@@ -47,32 +28,10 @@ import {
   type FollowedThreadSummary,
 } from './ConversationList';
 import type { MentionOption } from './MentionAutocomplete';
-import { QuickChannelSwitcher } from './QuickChannelSwitcher';
 import { ThreadPanel } from './ThreadPanel';
 
 export interface ConversationsShellProps {
   readonly channels: readonly Channel[];
-  readonly categories?: readonly ConversationCategory[];
-  readonly spaces?: readonly ConversationSpace[];
-  readonly activeSpaceId?: OrgId | null;
-  readonly onSelectSpace?: (spaceId: OrgId) => void;
-  readonly onCreateSpace?: (input: {
-    readonly name: string;
-    readonly description?: string;
-    readonly icon?: string | null;
-    readonly color?: string | null;
-    readonly allowExternalZavorthPeers?: boolean;
-  }) => Promise<void>;
-  readonly onLoadSpaceInvites?: (spaceId: string) => Promise<readonly SpaceInvite[]>;
-  readonly onCreateSpaceInvite?: (params: {
-    readonly spaceId: string;
-    readonly kind: SpaceInviteKind;
-    readonly role: ConversationMemberRole;
-    readonly label?: string;
-    readonly expiresInHours?: number | null;
-  }) => Promise<SpaceInvite | null>;
-  readonly onRevokeSpaceInvite?: (code: string) => Promise<void>;
-  readonly onAcceptSpaceInvite?: (code: string) => Promise<void>;
   readonly members: readonly ConversationMember[];
   readonly messages: readonly Message[];
   readonly followedThreads?: readonly FollowedThreadSummary[];
@@ -86,11 +45,8 @@ export interface ConversationsShellProps {
   readonly presenceBySubject?: ReadonlyMap<string, PresenceStatus>;
   readonly typers?: readonly string[];
   readonly liveAgentRun?: LiveConversationAgentRun | null;
-  readonly awaitingReplies?: readonly AwaitingReplyItem[];
   readonly mentionOptions?: readonly MentionOption[];
   readonly onTypingChange?: (typing: boolean) => void;
-  readonly onStopAgentRun?: (agentId?: string) => void;
-  readonly onSelectBot?: (botId: string) => void;
   readonly activeThread?: {
     readonly rootMessage: Message;
     readonly replies: readonly Message[];
@@ -106,25 +62,6 @@ export interface ConversationsShellProps {
   readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
   readonly onCreateChannel?: (input: CreateChannelInput) => Promise<void> | void;
   readonly onCreateDm?: (input: CreateDmInput) => Promise<void> | void;
-  readonly onCreateCategory?: (input: SaveCategoryInput) => Promise<void> | void;
-  readonly onUpdateCategory?: (categoryId: string, input: SaveCategoryInput) => Promise<void> | void;
-  readonly onDeleteCategory?: (categoryId: string) => Promise<void> | void;
-  readonly onMoveChannelToCategory?: (channelId: ConversationId, categoryId: string | null) => Promise<void> | void;
-  readonly onLoadPermissions?: (scopeType: PermissionScopeType, scopeId: string) => Promise<readonly PermissionOverride[]>;
-  readonly onSavePermission?: (params: {
-    readonly scopeType: PermissionScopeType;
-    readonly scopeId: string;
-    readonly targetType: PermissionTargetType;
-    readonly targetId: string;
-    readonly allow: readonly PermissionFlag[];
-    readonly deny: readonly PermissionFlag[];
-  }) => Promise<void>;
-  readonly onDeletePermission?: (params: {
-    readonly scopeType: PermissionScopeType;
-    readonly scopeId: string;
-    readonly targetType: PermissionTargetType;
-    readonly targetId: string;
-  }) => Promise<void>;
   readonly onUpdateChannel?: (patch: UpdateChannelInput) => Promise<void> | void;
   readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
   readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
@@ -173,15 +110,6 @@ export function targetFromChannel(channel: Channel): ConversationTarget {
 
 export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   channels,
-  categories,
-  spaces,
-  activeSpaceId,
-  onSelectSpace,
-  onCreateSpace,
-  onLoadSpaceInvites,
-  onCreateSpaceInvite,
-  onRevokeSpaceInvite,
-  onAcceptSpaceInvite,
   members,
   messages,
   followedThreads,
@@ -195,11 +123,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   presenceBySubject,
   typers,
   liveAgentRun,
-  awaitingReplies,
   mentionOptions,
   onTypingChange,
-  onStopAgentRun,
-  onSelectBot,
   activeThread,
   service,
   loading,
@@ -210,13 +135,6 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onSelectThread,
   onCreateChannel,
   onCreateDm,
-  onCreateCategory,
-  onUpdateCategory,
-  onDeleteCategory,
-  onMoveChannelToCategory,
-  onLoadPermissions,
-  onSavePermission,
-  onDeletePermission,
   onUpdateChannel,
   onAddMember,
   onRemoveMember,
@@ -239,11 +157,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onSent,
 }) => {
   const selectedTarget = useStore(selectedConversationStore);
-  const activeLightboxItem = useStore($lightboxRequest);
   const selectedChannel = channels.find((c) => c.id === selectedTarget?.id) ?? null;
   const [showContextPanel, setShowContextPanel] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false);
   const followedThreadIds = useMemo(
     () => new Set((followedThreads ?? []).map((item) => item.threadId)),
     [followedThreads],
@@ -269,15 +185,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'j') {
-        event.preventDefault();
-        setQuickSwitcherOpen((open) => !open);
-        return;
-      }
       if (event.key === 'Escape') {
-        if (quickSwitcherOpen) {
-          setQuickSwitcherOpen(false);
-        } else if (settingsOpen) {
+        if (settingsOpen) {
           setSettingsOpen(false);
         } else if (activeThread) {
           onCloseThread?.();
@@ -295,7 +204,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [channels, selectedTarget?.id, quickSwitcherOpen, settingsOpen, activeThread, onCloseThread]);
+  }, [channels, selectedTarget?.id, settingsOpen, activeThread, onCloseThread]);
 
   return (
     <div
@@ -304,15 +213,6 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
     >
       <ConversationList
         channels={channels}
-        categories={categories}
-        spaces={spaces}
-        activeSpaceId={activeSpaceId}
-        onSelectSpace={onSelectSpace}
-        onCreateSpace={onCreateSpace}
-        onLoadSpaceInvites={onLoadSpaceInvites}
-        onCreateSpaceInvite={onCreateSpaceInvite}
-        onRevokeSpaceInvite={onRevokeSpaceInvite}
-        onAcceptSpaceInvite={onAcceptSpaceInvite}
         followedThreads={followedThreads}
         selectedConversationId={selectedTarget?.id ?? null}
         unreadByConversation={unreadByConversation}
@@ -321,14 +221,6 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onSelectThread={onSelectThread}
         onCreateChannel={onCreateChannel}
         onCreateDm={onCreateDm}
-        onCreateCategory={onCreateCategory}
-        onUpdateCategory={onUpdateCategory}
-        onDeleteCategory={onDeleteCategory}
-        onMoveChannelToCategory={onMoveChannelToCategory}
-        onOpenQuickSwitcher={() => setQuickSwitcherOpen(true)}
-        onLoadPermissions={onLoadPermissions}
-        onSavePermission={onSavePermission}
-        onDeletePermission={onDeletePermission}
       />
 
       <ActiveConversation
@@ -360,11 +252,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         busyApprovalIds={busyApprovalIds}
         typers={typers}
         liveAgentRun={liveAgentRun}
-        awaitingReplies={awaitingReplies}
         mentionOptions={mentionOptions}
         onTypingChange={onTypingChange}
-        onStopAgentRun={onStopAgentRun}
-        onSelectBot={onSelectBot}
         service={service}
         loading={loading}
         hasMore={hasMore}
@@ -402,34 +291,15 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
       {settingsOpen && selectedChannel ? (
         <ChannelSettingsDialog
           channel={selectedChannel}
-          categories={categories}
           members={members}
           onUpdateChannel={onUpdateChannel}
           onAddMember={onAddMember}
           onRemoveMember={onRemoveMember}
           onToggleAutoReply={onToggleAutoReply}
           onLeaveChannel={onLeaveChannel}
-          onLoadPermissions={onLoadPermissions}
-          onSavePermission={onSavePermission}
-          onDeletePermission={onDeletePermission}
           onClose={() => setSettingsOpen(false)}
         />
       ) : null}
-
-      <QuickChannelSwitcher
-        open={quickSwitcherOpen}
-        channels={channels}
-        categories={categories ?? []}
-        onSelectChannel={handleSelect}
-        onClose={() => setQuickSwitcherOpen(false)}
-      />
-
-      <MediaLightbox
-        item={activeLightboxItem}
-        onClose={() => openMediaLightbox(null)}
-        onOpenUrl={openUrlInEmbeddedBrowser}
-        onOpenExternalUrl={openUrlExternally}
-      />
     </div>
   );
 };

@@ -121,24 +121,6 @@ export interface PresenceSubject {
   readonly id: string;
 }
 
-/** Preferred initial presentation mode for any channel (always user-switchable). */
-export type ChannelViewMode = 'stream' | 'gallery' | 'topics';
-
-/** User-defined collapsible category/group that organizes channels and optional default rules. */
-export interface ConversationCategory {
-  readonly id: string;
-  readonly orgId: OrgId;
-  readonly name: string;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly position: number;
-  readonly defaultVisibility?: ChannelVisibility;
-  readonly audienceRoleIds?: readonly string[];
-  readonly collapsedDefault?: boolean;
-  readonly createdAt: number;
-  readonly updatedAt: number;
-}
-
 /** A direct conversation or room mirrored locally without changing host authority. */
 export interface Channel {
   readonly id: ConversationId;
@@ -153,13 +135,6 @@ export interface Channel {
   readonly createdAt: number;
   readonly updatedAt: number;
   readonly topic?: string;
-  readonly categoryId?: string | null;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly defaultView?: ChannelViewMode;
-  readonly position?: number;
-  readonly syncPermissions?: boolean;
-  readonly slowmodeSeconds?: number;
   readonly dmKey?: string;
   readonly sessionId?: SessionId;
   readonly leaderSessionId?: SessionId | null;
@@ -224,151 +199,11 @@ export interface ConversationCreateMember {
 
 export interface ConversationCreateParams {
   readonly id?: string;
-  readonly spaceId?: string;
   readonly name: string;
   readonly visibility: ChannelVisibility;
   readonly topic?: string;
   readonly audienceRoleIds?: readonly string[];
   readonly members?: readonly ConversationCreateMember[];
-  readonly categoryId?: string | null;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly defaultView?: ChannelViewMode;
-  readonly position?: number;
-  readonly syncPermissions?: boolean;
-  readonly slowmodeSeconds?: number;
-}
-
-export interface CategoryListResult {
-  readonly categories: readonly ConversationCategory[];
-}
-
-export interface CategoryCreateParams {
-  readonly id?: string;
-  readonly spaceId?: string;
-  readonly name: string;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly position?: number;
-  readonly defaultVisibility?: ChannelVisibility;
-  readonly defaultAudienceRoleIds?: readonly string[];
-  readonly collapsedDefault?: boolean;
-}
-
-export interface CategoryUpdateParams {
-  readonly categoryId: string;
-  readonly name?: string;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly position?: number;
-  readonly defaultVisibility?: ChannelVisibility;
-  readonly defaultAudienceRoleIds?: readonly string[];
-  readonly collapsedDefault?: boolean;
-}
-
-export interface CategoryDeleteParams {
-  readonly categoryId: string;
-}
-
-export type PermissionScopeType = 'category' | 'channel';
-export type PermissionTargetType = 'role' | 'member' | 'agent';
-export type PermissionFlag =
-  | 'view_channel'
-  | 'send_messages'
-  | 'manage_messages'
-  | 'manage_channel'
-  | 'invoke_agents'
-  | 'attach_media'
-  | 'create_threads'
-  | 'approve_actions';
-
-export interface PermissionOverride {
-  readonly id: string;
-  readonly orgId: OrgId;
-  readonly scopeType: PermissionScopeType;
-  readonly scopeId: string;
-  readonly targetType: PermissionTargetType;
-  readonly targetId: string;
-  readonly allow: readonly PermissionFlag[];
-  readonly deny: readonly PermissionFlag[];
-  readonly inheritedFromCategoryId?: string | null;
-  readonly updatedAt: number;
-}
-
-export interface PermissionListParams {
-  readonly scopeType: PermissionScopeType;
-  readonly scopeId: string;
-}
-
-export interface PermissionListResult {
-  readonly overrides: readonly PermissionOverride[];
-}
-
-export interface PermissionSetParams {
-  readonly scopeType: PermissionScopeType;
-  readonly scopeId: string;
-  readonly targetType: PermissionTargetType;
-  readonly targetId: string;
-  readonly allow: readonly PermissionFlag[];
-  readonly deny: readonly PermissionFlag[];
-}
-
-export interface PermissionDeleteParams {
-  readonly scopeType: PermissionScopeType;
-  readonly scopeId: string;
-  readonly targetType: PermissionTargetType;
-  readonly targetId: string;
-}
-
-export interface ConversationSpace {
-  readonly id: OrgId;
-  readonly name: string;
-  readonly description?: string | null;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly allowExternalZavorthPeers?: boolean;
-  readonly createdByUserId: UserId;
-  readonly createdAt: number;
-  readonly updatedAt: number;
-}
-
-export type SpaceInviteKind = 'person' | 'zavorth_peer';
-
-export interface SpaceInvite {
-  readonly code: string;
-  readonly spaceId: OrgId;
-  readonly kind: SpaceInviteKind;
-  readonly role: ConversationMemberRole;
-  readonly label?: string | null;
-  readonly maxUses: number | null;
-  readonly uses: number;
-  readonly expiresAt: number | null;
-  readonly revokedAt: number | null;
-  readonly createdByUserId: UserId;
-  readonly createdAt: number;
-}
-
-export interface SpaceCreateParams {
-  readonly id?: string;
-  readonly name: string;
-  readonly description?: string | null;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly allowExternalZavorthPeers?: boolean;
-}
-
-export interface SpaceInviteCreateParams {
-  readonly spaceId?: string;
-  readonly kind: SpaceInviteKind;
-  readonly role?: ConversationMemberRole;
-  readonly label?: string | null;
-  readonly maxUses?: number | null;
-  readonly expiresInHours?: number | null;
-}
-
-export interface SpaceInviteAcceptParams {
-  readonly code: string;
-  readonly peerLabel?: string;
 }
 
 export interface ConversationCreateResult {

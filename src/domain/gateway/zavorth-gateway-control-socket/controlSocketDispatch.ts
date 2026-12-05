@@ -1509,10 +1509,6 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (
       method.startsWith('conversation.')
-      || method.startsWith('category.')
-      || method.startsWith('permission.')
-      || method.startsWith('space.')
-      || method.startsWith('invite.')
       || method.startsWith('message.')
       || method.startsWith('thread.')
       || method.startsWith('pin.')
@@ -2528,11 +2524,7 @@ async function handleConversationRpc(input: {
 
   try {
     const service = resolveConversationService(deps);
-    const baseCtx = resolveConversationAuthContext(deps);
-    const requestedSpaceId = typeof params.spaceId === 'string' && params.spaceId.trim()
-      ? (params.spaceId.trim() as OrgId)
-      : null;
-    const ctx = requestedSpaceId ? { ...baseCtx, orgId: requestedSpaceId } : baseCtx;
+    const ctx = resolveConversationAuthContext(deps);
     if (method === 'conversation.list') {
       input.sendResponse(requestId, { conversations: service.listConversations(ctx) });
       return true;
@@ -2590,145 +2582,6 @@ async function handleConversationRpc(input: {
       });
       return true;
     }
-    if (method === 'category.list') {
-      input.sendResponse(requestId, { categories: service.listCategories(ctx) });
-      return true;
-    }
-    if (method === 'category.create') {
-      const category = service.createCategory(ctx, {
-        ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() } : {}),
-        name: String(params.name ?? ''),
-        ...(typeof params.icon === 'string' || params.icon === null ? { icon: params.icon as string | null } : {}),
-        ...(typeof params.color === 'string' || params.color === null ? { color: params.color as string | null } : {}),
-        ...(typeof params.position === 'number' ? { position: params.position } : {}),
-        ...(typeof params.defaultVisibility === 'string'
-          ? { defaultVisibility: requireChannelVisibility(params.defaultVisibility) }
-          : {}),
-        ...(Array.isArray(params.defaultAudienceRoleIds)
-          ? { defaultAudienceRoleIds: params.defaultAudienceRoleIds.map((r) => String(r)) }
-          : {}),
-        ...(typeof params.collapsedDefault === 'boolean' ? { collapsedDefault: params.collapsedDefault } : {}),
-      });
-      input.sendResponse(requestId, { category });
-      return true;
-    }
-    if (method === 'category.update') {
-      const categoryId = String(params.categoryId ?? '').trim();
-      if (!categoryId) {
-        input.sendError(requestId, 'invalid_params', 'categoryId is required');
-        return true;
-      }
-      const category = service.updateCategory(ctx, categoryId, {
-        ...(typeof params.name === 'string' ? { name: params.name } : {}),
-        ...(typeof params.icon === 'string' || params.icon === null ? { icon: params.icon as string | null } : {}),
-        ...(typeof params.color === 'string' || params.color === null ? { color: params.color as string | null } : {}),
-        ...(typeof params.position === 'number' ? { position: params.position } : {}),
-        ...(typeof params.defaultVisibility === 'string'
-          ? { defaultVisibility: requireChannelVisibility(params.defaultVisibility) }
-          : {}),
-        ...(Array.isArray(params.defaultAudienceRoleIds)
-          ? { defaultAudienceRoleIds: params.defaultAudienceRoleIds.map((r) => String(r)) }
-          : {}),
-        ...(typeof params.collapsedDefault === 'boolean' ? { collapsedDefault: params.collapsedDefault } : {}),
-      });
-      input.sendResponse(requestId, { category });
-      return true;
-    }
-    if (method === 'category.delete') {
-      const categoryId = String(params.categoryId ?? '').trim();
-      if (!categoryId) {
-        input.sendError(requestId, 'invalid_params', 'categoryId is required');
-        return true;
-      }
-      const ok = service.deleteCategory(ctx, categoryId);
-      input.sendResponse(requestId, { ok, categoryId });
-      return true;
-    }
-    if (method === 'permission.list') {
-      const scopeType = params.scopeType === 'category' ? 'category' : 'channel';
-      const scopeId = String(params.scopeId ?? '').trim();
-      if (!scopeId) {
-        input.sendError(requestId, 'invalid_params', 'scopeId is required');
-        return true;
-      }
-      input.sendResponse(requestId, { overrides: service.listPermissionOverrides(ctx, scopeType, scopeId) });
-      return true;
-    }
-    if (method === 'permission.set') {
-      const scopeType = params.scopeType === 'category' ? 'category' : 'channel';
-      const targetType = params.targetType === 'role' || params.targetType === 'agent' ? params.targetType : 'member';
-      const override = service.setPermissionOverride(ctx, {
-        scopeType,
-        scopeId: String(params.scopeId ?? ''),
-        targetType,
-        targetId: String(params.targetId ?? ''),
-        allow: Array.isArray(params.allow) ? params.allow.map((f) => String(f) as import('../../../../packages/gateway-client-core/src/protocol.js').PermissionFlag) : [],
-        deny: Array.isArray(params.deny) ? params.deny.map((f) => String(f) as import('../../../../packages/gateway-client-core/src/protocol.js').PermissionFlag) : [],
-      });
-      input.sendResponse(requestId, { override });
-      return true;
-    }
-    if (method === 'permission.delete') {
-      const scopeType = params.scopeType === 'category' ? 'category' : 'channel';
-      const targetType = params.targetType === 'role' || params.targetType === 'agent' ? params.targetType : 'member';
-      const ok = service.deletePermissionOverride(
-        ctx,
-        scopeType,
-        String(params.scopeId ?? ''),
-        targetType,
-        String(params.targetId ?? ''),
-      );
-      input.sendResponse(requestId, { ok });
-      return true;
-    }
-    if (method === 'space.list') {
-      input.sendResponse(requestId, { spaces: service.listSpaces(baseCtx) });
-      return true;
-    }
-    if (method === 'space.create') {
-      const space = service.createSpace(baseCtx, {
-        ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() } : {}),
-        name: String(params.name ?? ''),
-        ...(typeof params.description === 'string' || params.description === null ? { description: params.description as string | null } : {}),
-        ...(typeof params.icon === 'string' || params.icon === null ? { icon: params.icon as string | null } : {}),
-        ...(typeof params.color === 'string' || params.color === null ? { color: params.color as string | null } : {}),
-        ...(typeof params.allowExternalZavorthPeers === 'boolean'
-          ? { allowExternalZavorthPeers: params.allowExternalZavorthPeers }
-          : {}),
-      });
-      input.sendResponse(requestId, { space });
-      return true;
-    }
-    if (method === 'invite.list') {
-      input.sendResponse(requestId, {
-        invites: service.listSpaceInvites(ctx, typeof params.spaceId === 'string' ? params.spaceId : undefined),
-      });
-      return true;
-    }
-    if (method === 'invite.create') {
-      const invite = service.createSpaceInvite(ctx, {
-        ...(typeof params.spaceId === 'string' ? { spaceId: params.spaceId } : {}),
-        kind: params.kind === 'zavorth_peer' ? 'zavorth_peer' : 'person',
-        ...(typeof params.role === 'string' ? { role: params.role as ConversationMemberRole } : {}),
-        ...(typeof params.label === 'string' || params.label === null ? { label: params.label as string | null } : {}),
-        ...(typeof params.maxUses === 'number' || params.maxUses === null ? { maxUses: params.maxUses as number | null } : {}),
-        ...(typeof params.expiresInHours === 'number' || params.expiresInHours === null
-          ? { expiresInHours: params.expiresInHours as number | null }
-          : {}),
-      });
-      input.sendResponse(requestId, { invite });
-      return true;
-    }
-    if (method === 'invite.revoke') {
-      const ok = service.revokeSpaceInvite(ctx, String(params.code ?? ''));
-      input.sendResponse(requestId, { ok });
-      return true;
-    }
-    if (method === 'invite.accept') {
-      const result = service.acceptSpaceInvite(baseCtx, String(params.code ?? ''));
-      input.sendResponse(requestId, result);
-      return true;
-    }
     if (method === 'conversation.create') {
       const visibility = requireChannelVisibility(params.visibility ?? 'public');
       const members = parseConversationMembers(params.members);
@@ -2740,21 +2593,6 @@ async function handleConversationRpc(input: {
         ...(Array.isArray(params.audienceRoleIds)
           ? { audienceRoleIds: params.audienceRoleIds.map((r) => String(r)) }
           : {}),
-        ...(typeof params.categoryId === 'string' || params.categoryId === null
-          ? { categoryId: params.categoryId as string | null }
-          : {}),
-        ...(typeof params.icon === 'string' || params.icon === null
-          ? { icon: params.icon as string | null }
-          : {}),
-        ...(typeof params.color === 'string' || params.color === null
-          ? { color: params.color as string | null }
-          : {}),
-        ...(typeof params.defaultView === 'string'
-          ? { defaultView: params.defaultView as 'stream' | 'gallery' | 'topics' }
-          : {}),
-        ...(typeof params.position === 'number' ? { position: params.position } : {}),
-        ...(typeof params.syncPermissions === 'boolean' ? { syncPermissions: params.syncPermissions } : {}),
-        ...(typeof params.slowmodeSeconds === 'number' ? { slowmodeSeconds: params.slowmodeSeconds } : {}),
         ...(members ? { members } : {}),
       });
       input.sendResponse(requestId, { conversation: channel });
@@ -2771,24 +2609,6 @@ async function handleConversationRpc(input: {
         ...(typeof params.topic === 'string' ? { topic: params.topic } : {}),
         ...(typeof params.visibility === 'string'
           ? { visibility: params.visibility as 'public' | 'private' | 'role_restricted' | 'user_only' }
-          : {}),
-        ...(typeof params.categoryId === 'string' || params.categoryId === null
-          ? { categoryId: params.categoryId as string | null }
-          : {}),
-        ...(typeof params.icon === 'string' || params.icon === null
-          ? { icon: params.icon as string | null }
-          : {}),
-        ...(typeof params.color === 'string' || params.color === null
-          ? { color: params.color as string | null }
-          : {}),
-        ...(typeof params.defaultView === 'string'
-          ? { defaultView: params.defaultView as 'stream' | 'gallery' | 'topics' }
-          : {}),
-        ...(typeof params.position === 'number' ? { position: params.position } : {}),
-        ...(typeof params.syncPermissions === 'boolean' ? { syncPermissions: params.syncPermissions } : {}),
-        ...(typeof params.slowmodeSeconds === 'number' ? { slowmodeSeconds: params.slowmodeSeconds } : {}),
-        ...(typeof params.archivedAt === 'number' || params.archivedAt === null
-          ? { archivedAt: params.archivedAt as number | null }
           : {}),
       });
       resolveRealtimeService(deps).publishEvent({

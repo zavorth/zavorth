@@ -3,10 +3,7 @@ import {
   IconAt,
   IconDots,
   IconHash,
-  IconLayoutGrid,
-  IconListDetails,
   IconLock,
-  IconMessage,
   IconPin,
   IconSearch,
   IconSettings,
@@ -14,8 +11,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
-import type { Channel, ChannelViewMode, Message, MessageId } from '@zavorth/gateway-client-core';
-import { renderCustomGlyph } from './CategorySettingsDialog';
+import type { Channel, Message, MessageId } from '@zavorth/gateway-client-core';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { HumanWaitIndicator } from './HumanWaitIndicator';
@@ -42,8 +38,6 @@ export interface ConversationHeaderProps {
   readonly searchMatchCount: number;
   readonly memberCount?: number;
   readonly showContextPanel?: boolean;
-  readonly viewMode?: ChannelViewMode;
-  readonly onChangeViewMode?: (mode: ChannelViewMode) => void;
   readonly lookMode?: ChatLookMode;
   readonly onChangeLookMode?: (mode: ChatLookMode) => void;
   readonly onSearchChange: (value: string) => void;
@@ -65,8 +59,6 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   searchMatchCount,
   memberCount = 0,
   showContextPanel = true,
-  viewMode = 'stream',
-  onChangeViewMode,
   lookMode = 'comfortable',
   onChangeLookMode,
   onSearchChange,
@@ -114,7 +106,6 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   }, [searchOpen]);
 
   const isPrivate = channel.visibility === 'private';
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
 
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-zv-line bg-zv-canvas px-5">
@@ -126,15 +117,13 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
             size={24}
             bot={dmBot}
           />
-        ) : channel.icon ? (
-          renderCustomGlyph(channel.icon, 16, channel.color, 'hash')
         ) : isPrivate ? (
-          <IconLock size={15} stroke={1.8} className="shrink-0 text-zv-muted" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
+          <IconLock size={15} stroke={1.8} className="shrink-0 text-zv-muted" aria-hidden="true" />
         ) : (
-          <IconHash size={16} stroke={1.8} className="shrink-0 text-zv-muted" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
+          <IconHash size={16} stroke={1.8} className="shrink-0 text-zv-muted" aria-hidden="true" />
         )}
 
-        <h1 className="shrink-0 truncate text-[14px] font-semibold tracking-tight text-zv-primary">
+        <h1 className="truncate text-[14px] font-semibold tracking-tight text-zv-primary">
           {channel.kind === 'channel' ? (
             <>
               <span className="sr-only">{'# '}</span>
@@ -152,50 +141,13 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
         ) : null}
 
         {channel.topic ? (
-          <p className="hidden truncate border-l border-zv-line pl-2.5 text-xs text-zv-muted xl:block">
+          <p className="hidden truncate border-l border-zv-line pl-2.5 text-xs text-zv-muted md:block">
             {channel.topic}
           </p>
         ) : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
-        {channel.kind === 'channel' && onChangeViewMode ? (
-          <div
-            role="tablist"
-            aria-label={isPt ? 'Modo de visualização' : 'Channel view mode'}
-            data-testid="channel-view-switcher"
-            className="mr-1 hidden items-center rounded-lg border border-zv-line/80 bg-zv-surface/70 p-0.5 sm:inline-flex"
-          >
-            {(
-              [
-                { id: 'stream', label: 'Stream', Icon: IconMessage },
-                { id: 'gallery', label: isPt ? 'Galeria' : 'Gallery', Icon: IconLayoutGrid },
-                { id: 'topics', label: isPt ? 'Tópicos' : 'Topics', Icon: IconListDetails },
-              ] as const
-            ).map(({ id, label, Icon: ViewIcon }) => {
-              const active = viewMode === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  data-testid={`channel-view-${id}`}
-                  onClick={() => onChangeViewMode(id)}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-all ${
-                    active
-                      ? 'bg-zv-canvas text-zv-primary shadow-xs ring-1 ring-zv-line/70'
-                      : 'text-zv-muted hover:text-zv-primary'
-                  }`}
-                >
-                  <ViewIcon size={12.5} stroke={1.8} aria-hidden="true" />
-                  <span className="hidden lg:inline">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-
         {pendingApprovalCount > 0 && onJumpToApproval ? (
           <button
             type="button"

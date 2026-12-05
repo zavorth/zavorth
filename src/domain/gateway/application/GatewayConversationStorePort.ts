@@ -2,16 +2,10 @@ import type {
   Channel,
   ClientId,
   ConversationAuditEvent,
-  ConversationCategory,
   ConversationId,
   ConversationMember,
   ConversationMemberType,
-  ConversationSpace,
   OrgId,
-  PermissionOverride,
-  PermissionScopeType,
-  PermissionTargetType,
-  SpaceInvite,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import type {
@@ -42,32 +36,6 @@ export interface GatewayConversationStorePort extends ConversationRealtimePersis
   getChannelByDmKey(orgId: OrgId, dmKey: string): Channel | null;
   listChannelsByOrg(orgId: OrgId): readonly Channel[];
   saveChannel(channel: Channel): void;
-
-  listCategoriesByOrg?(orgId: OrgId): readonly ConversationCategory[];
-  getCategory?(orgId: OrgId, id: string): ConversationCategory | null;
-  saveCategory?(category: ConversationCategory): void;
-  deleteCategory?(orgId: OrgId, id: string): boolean;
-
-  listPermissionOverrides?(
-    orgId: OrgId,
-    scopeType: PermissionScopeType,
-    scopeId: string,
-  ): readonly PermissionOverride[];
-  savePermissionOverride?(override: PermissionOverride): void;
-  deletePermissionOverride?(
-    orgId: OrgId,
-    scopeType: PermissionScopeType,
-    scopeId: string,
-    targetType: PermissionTargetType,
-    targetId: string,
-  ): boolean;
-
-  listSpaces?(): readonly ConversationSpace[];
-  getSpace?(spaceId: OrgId): ConversationSpace | null;
-  saveSpace?(space: ConversationSpace): void;
-  listInvitesBySpace?(spaceId: OrgId): readonly SpaceInvite[];
-  getInvite?(code: string): SpaceInvite | null;
-  saveInvite?(invite: SpaceInvite): void;
 
   getMember(
     orgId: OrgId,

@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
-  IconArchive,
-  IconArchiveOff,
   IconCheck,
   IconChevronDown,
   IconEye,
@@ -18,19 +16,8 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
-import type {
-  Channel,
-  ChannelViewMode,
-  ConversationCategory,
-  ConversationMember,
-  PermissionFlag,
-  PermissionOverride,
-  PermissionScopeType,
-  PermissionTargetType,
-} from '@zavorth/gateway-client-core';
+import type { Channel, ConversationMember } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
-import { IconColorPickerTrigger } from './CategorySettingsDialog';
-import { PermissionOverrideEditor } from './PermissionOverrideEditor';
 import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 
@@ -44,38 +31,16 @@ export interface UpdateChannelInput {
   readonly name?: string;
   readonly topic?: string;
   readonly visibility?: 'public' | 'private' | 'role_restricted';
-  readonly categoryId?: string | null;
-  readonly icon?: string | null;
-  readonly color?: string | null;
-  readonly defaultView?: ChannelViewMode;
-  readonly slowmodeSeconds?: number;
-  readonly archivedAt?: number | null;
 }
 
 export interface ChannelSettingsDialogProps {
   readonly channel: Channel;
-  readonly categories?: readonly ConversationCategory[];
   readonly members: readonly ConversationMember[];
   readonly onUpdateChannel?: (patch: UpdateChannelInput) => Promise<void> | void;
   readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
   readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
   readonly onToggleAutoReply?: (memberId: string, nextAutoReply: boolean) => Promise<void> | void;
   readonly onLeaveChannel?: () => Promise<void> | void;
-  readonly onLoadPermissions?: (scopeType: PermissionScopeType, scopeId: string) => Promise<readonly PermissionOverride[]>;
-  readonly onSavePermission?: (params: {
-    readonly scopeType: PermissionScopeType;
-    readonly scopeId: string;
-    readonly targetType: PermissionTargetType;
-    readonly targetId: string;
-    readonly allow: readonly PermissionFlag[];
-    readonly deny: readonly PermissionFlag[];
-  }) => Promise<void>;
-  readonly onDeletePermission?: (params: {
-    readonly scopeType: PermissionScopeType;
-    readonly scopeId: string;
-    readonly targetType: PermissionTargetType;
-    readonly targetId: string;
-  }) => Promise<void>;
   readonly onClose: () => void;
 }
 
@@ -109,22 +74,16 @@ const ToggleSwitch: React.FC<{
 
 export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   channel,
-  categories = [],
   members,
   onUpdateChannel,
   onAddMember,
   onRemoveMember,
   onToggleAutoReply,
   onLeaveChannel,
-  onLoadPermissions,
-  onSavePermission,
-  onDeletePermission,
   onClose,
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
-  const [settingsTab, setSettingsTab] = useState<'members' | 'permissions'>('members');
   const bots = useStore(botsStore);
   const [memberType, setMemberType] = useState<'agent' | 'person'>('agent');
   const [selectedBotId, setSelectedBotId] = useState('');
@@ -140,51 +99,28 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   const [draftVisibility, setDraftVisibility] = useState<'public' | 'private' | 'role_restricted'>(
     channel.visibility === 'private' || channel.visibility === 'role_restricted' ? channel.visibility : 'public',
   );
-  const [draftCategoryId, setDraftCategoryId] = useState<string | null>(channel.categoryId ?? null);
-  const [draftIcon, setDraftIcon] = useState<string | null>(channel.icon ?? null);
-  const [draftColor, setDraftColor] = useState<string | null>(channel.color ?? null);
-  const [draftDefaultView, setDraftDefaultView] = useState<ChannelViewMode>(channel.defaultView ?? 'stream');
-  const [draftSlowmode, setDraftSlowmode] = useState<number>(channel.slowmodeSeconds ?? 0);
 
   const memberIds = new Set(members.map((m) => `${m.memberType}:${m.memberId}`));
   const availableBots = bots.filter((b) => !memberIds.has(`agent:${b.id}`));
   const activeBot = availableBots.find((b) => b.id === selectedBotId) ?? availableBots[0];
 
   const labels = {
-    autoReply: isPt ? 'Resposta automática' : 'Auto-reply',
-    leave: isPt ? 'Sair da sala' : 'Leave channel',
+    autoReply: 'Auto-reply',
+    leave: 'Leave channel',
     addButton: uiT('action.add'),
-    noAgentsLeft: isPt ? 'Todos os agentes já estão nesta sala' : 'All agents already added',
-    personPlaceholder: isPt ? 'ID ou @usuário...' : 'User ID or handle...',
-    removeLabel: isPt ? 'Remover' : 'Remove',
-    whoSeesTitle: isPt ? 'Quem vê esta sala' : 'Who sees this channel',
+    noAgentsLeft: 'All agents already added',
+    personPlaceholder: 'User ID or handle...',
+    removeLabel: 'Remove',
+    whoSeesTitle: 'Who sees this channel',
     whoSeesDesc:
       channel.visibility === 'private'
-        ? isPt
-          ? `Sala privada · Apenas os ${members.length} membros convidados podem ver e responder.`
-          : `Private channel · Only the ${members.length} invited members can view and reply.`
+        ? `Private channel · Only the ${members.length} invited members can view and reply.`
         : channel.visibility === 'role_restricted'
-          ? isPt
-            ? 'Por papel · Visível para membros convidados e papéis autorizados.'
-            : 'Role-restricted · Visible to invited members and matching workspace roles.'
-          : isPt
-            ? 'Sala pública · Todos no workspace podem ler e participar.'
-            : 'Public channel · Everyone in the workspace can read and participate.',
-    editChannel: isPt ? 'Editar sala' : 'Edit channel',
-    channelNamePlaceholder: isPt ? 'Nome da sala...' : 'Channel name...',
-    channelTopicPlaceholder: isPt ? 'Descrição ou propósito da sala...' : 'Channel topic or purpose...',
-    visibilityLabel:
-      channel.visibility === 'private'
-        ? isPt
-          ? 'Privada'
-          : 'Private'
-        : channel.visibility === 'role_restricted'
-          ? isPt
-            ? 'Por papel'
-            : 'Role'
-          : isPt
-            ? 'Pública'
-            : 'Public',
+          ? 'Role-restricted · Visible to invited members and matching workspace roles.'
+          : 'Public channel · Everyone in the workspace can read and participate.',
+    editChannel: 'Edit channel',
+    channelNamePlaceholder: 'Channel name...',
+    channelTopicPlaceholder: 'Channel topic or purpose...',
   };
 
   const handleSaveChannelInfo = async (e: React.FormEvent): Promise<void> => {
@@ -199,11 +135,6 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
         name: cleanName,
         topic: draftTopic.trim(),
         visibility: draftVisibility,
-        categoryId: draftCategoryId,
-        icon: draftIcon,
-        color: draftColor,
-        defaultView: draftDefaultView,
-        slowmodeSeconds: draftSlowmode,
       });
       setEditingInfo(false);
     } catch (err) {
@@ -268,7 +199,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 ) : (
                   <IconWorld size={10} stroke={1.8} />
                 )}
-                <span>{labels.visibilityLabel}</span>
+                <span>{channel.visibility}</span>
               </span>
             </div>
             {channel.topic ? (
@@ -289,23 +220,13 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
         <div className="border-b border-zv-line/70 bg-zv-surface/35 px-5 py-3">
           {editingInfo && channel.kind === 'channel' && onUpdateChannel ? (
             <form onSubmit={(e) => void handleSaveChannelInfo(e)} className="space-y-2.5">
-              <div className="flex items-center gap-2">
-                <IconColorPickerTrigger
-                  icon={draftIcon}
-                  color={draftColor}
-                  fallback="hash"
-                  onChangeIcon={setDraftIcon}
-                  onChangeColor={setDraftColor}
-                  testId="channel-edit-icon-picker"
-                />
-                <input
-                  type="text"
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  placeholder={labels.channelNamePlaceholder}
-                  className="h-10 min-w-0 flex-1 rounded-xl border border-zv-line bg-zv-canvas px-3 text-xs text-zv-primary transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
-                />
-              </div>
+              <input
+                type="text"
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder={labels.channelNamePlaceholder}
+                className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
+              />
               <div className="grid grid-cols-3 gap-1 rounded-lg border border-zv-line bg-zv-canvas p-0.5">
                 {(['public', 'private', 'role_restricted'] as const).map((vis) => (
                   <button
@@ -333,52 +254,6 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 placeholder={labels.channelTopicPlaceholder}
                 className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
               />
-              {categories.length > 0 ? (
-                <select
-                  value={draftCategoryId ?? ''}
-                  onChange={(e) => setDraftCategoryId(e.target.value || null)}
-                  aria-label="Category"
-                  className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2 text-xs text-zv-primary focus:border-zv-line-strong focus:outline-none"
-                >
-                  <option value="">Uncategorized</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <div className="grid grid-cols-3 gap-1 rounded-lg border border-zv-line bg-zv-canvas p-0.5">
-                {(['stream', 'gallery', 'topics'] as const).map((view) => (
-                  <button
-                    key={view}
-                    type="button"
-                    onClick={() => setDraftDefaultView(view)}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                      draftDefaultView === view
-                        ? 'bg-zv-primary text-zv-canvas'
-                        : 'text-zv-secondary hover:bg-zv-hover'
-                    }`}
-                  >
-                    {view === 'stream' ? 'Stream' : view === 'gallery' ? (isPt ? 'Galeria' : 'Gallery') : isPt ? 'Tópicos' : 'Topics'}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-xs">
-                <span className="text-zv-secondary">{isPt ? 'Modo lento' : 'Slowmode'}</span>
-                <select
-                  value={draftSlowmode}
-                  onChange={(e) => setDraftSlowmode(Number(e.target.value))}
-                  aria-label={isPt ? 'Modo lento' : 'Slowmode'}
-                  className="bg-transparent text-xs font-medium text-zv-primary focus:outline-none"
-                >
-                  <option value={0}>{isPt ? 'Desativado' : 'Off'}</option>
-                  <option value={5}>5s</option>
-                  <option value={15}>15s</option>
-                  <option value={30}>30s</option>
-                  <option value={60}>60s</option>
-                </select>
-              </div>
               <div className="flex items-center justify-end gap-1.5">
                 <button
                   type="button"
@@ -420,49 +295,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
           )}
         </div>
 
-        {/* Members / Permissions Tabs */}
-        {channel.kind === 'channel' && onLoadPermissions && onSavePermission ? (
-          <div className="border-b border-zv-line/60 px-5 pt-3">
-            <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-zv-line bg-zv-surface p-0.5">
-              <button
-                type="button"
-                onClick={() => setSettingsTab('members')}
-                className={`rounded-lg py-1 text-xs font-medium transition-colors ${
-                  settingsTab === 'members'
-                    ? 'bg-zv-canvas text-zv-primary shadow-xs'
-                    : 'text-zv-secondary hover:text-zv-primary'
-                }`}
-              >
-                {t('conversations.members')} ({members.length})
-              </button>
-              <button
-                type="button"
-                data-testid="channel-permissions-tab"
-                onClick={() => setSettingsTab('permissions')}
-                className={`rounded-lg py-1 text-xs font-medium transition-colors ${
-                  settingsTab === 'permissions'
-                    ? 'bg-zv-canvas text-zv-primary shadow-xs'
-                    : 'text-zv-secondary hover:text-zv-primary'
-                }`}
-              >
-                {isPt ? 'Permissões' : 'Permissions'}
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {settingsTab === 'permissions' && channel.kind === 'channel' && onLoadPermissions && onSavePermission ? (
-          <div className="px-5 py-4">
-            <PermissionOverrideEditor
-              scopeType="channel"
-              scopeId={channel.id}
-              loadOverrides={onLoadPermissions}
-              onSaveOverride={onSavePermission}
-              onDeleteOverride={onDeletePermission}
-            />
-          </div>
-        ) : (
-        <>
+        {/* Members List */}
         <div className="px-5 pt-4">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
@@ -478,7 +311,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
               >
                 <IconPlus size={12.5} stroke={1.8} />
-                <span>{addOpen ? (isPt ? 'Ocultar' : 'Hide') : isPt ? 'Adicionar participante' : 'Add participant'}</span>
+                <span>{addOpen ? 'Hide' : 'Add participant'}</span>
               </button>
             ) : null}
           </div>
@@ -685,70 +518,30 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
             ) : null}
           </form>
         ) : null}
-        </>
-        )}
 
         {/* Footer */}
-        {(onLeaveChannel || onUpdateChannel) && channel.kind === 'channel' ? (
-          <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-zv-line/80 bg-zv-surface/35 px-5 py-3">
-            <div className="flex items-center gap-1">
-              {onUpdateChannel ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  data-testid="channel-archive-toggle"
-                  onClick={async () => {
-                    setBusy(true);
-                    setError(null);
-                    try {
-                      await onUpdateChannel({
-                        archivedAt: channel.archivedAt ? null : Date.now(),
-                      });
-                      onClose();
-                    } catch (err) {
-                      setError(err instanceof Error ? err.message : t('conversations.sendFailed'));
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-40"
-                >
-                  {channel.archivedAt ? (
-                    <>
-                      <IconArchiveOff size={13.5} stroke={1.8} />
-                      <span>{isPt ? 'Desarquivar' : 'Unarchive'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <IconArchive size={13.5} stroke={1.8} />
-                      <span>{isPt ? 'Arquivar' : 'Archive'}</span>
-                    </>
-                  )}
-                </button>
-              ) : null}
-              {onLeaveChannel ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    setError(null);
-                    try {
-                      await onLeaveChannel();
-                      onClose();
-                    } catch (err) {
-                      setError(err instanceof Error ? err.message : t('conversations.sendFailed'));
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zv-danger transition-colors hover:bg-zv-danger-soft disabled:opacity-40"
-                >
-                  <IconLogout size={13.5} stroke={1.8} />
-                  <span>{labels.leave}</span>
-                </button>
-              ) : null}
-            </div>
+        {onLeaveChannel && channel.kind === 'channel' ? (
+          <div className="flex items-center justify-between border-t border-zv-line/80 bg-zv-surface/35 px-5 py-3 rounded-b-2xl">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError(null);
+                try {
+                  await onLeaveChannel();
+                  onClose();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : t('conversations.sendFailed'));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zv-danger transition-colors hover:bg-zv-danger-soft disabled:opacity-40"
+            >
+              <IconLogout size={13.5} stroke={1.8} />
+              <span>{labels.leave}</span>
+            </button>
             <button
               type="button"
               onClick={onClose}

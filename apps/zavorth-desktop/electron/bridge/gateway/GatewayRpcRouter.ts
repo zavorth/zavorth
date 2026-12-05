@@ -171,42 +171,12 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.listCodexArtifacts, request.method).call(client, params as OptionalParams<'listCodexArtifacts'>);
     case 'codex.artifacts.get':
       return requireMethod(client.getCodexArtifact, request.method).call(client, String((params as { artifactId?: string })?.artifactId ?? ''));
-    case 'conversation.list': {
-      const spaceId = typeof (params as { spaceId?: unknown } | undefined)?.spaceId === 'string'
-        ? (params as { spaceId: string }).spaceId
-        : undefined;
-      return spaceId ? client.listConversations({ spaceId }) : client.listConversations();
-    }
+    case 'conversation.list':
+      return client.listConversations();
     case 'conversation.create':
       return client.createConversation(params as Params<'createConversation'>);
     case 'conversation.update':
-      return requireMethod(client.updateConversation, request.method).call(client, params as OptionalParams<'updateConversation'>);
-    case 'category.list':
-      return requireMethod(client.listCategories, request.method).call(client, params as { readonly spaceId?: string } | undefined);
-    case 'category.create':
-      return requireMethod(client.createCategory, request.method).call(client, params as OptionalParams<'createCategory'>);
-    case 'category.update':
-      return requireMethod(client.updateCategory, request.method).call(client, params as OptionalParams<'updateCategory'>);
-    case 'category.delete':
-      return requireMethod(client.deleteCategory, request.method).call(client, params as OptionalParams<'deleteCategory'>);
-    case 'permission.list':
-      return requireMethod(client.listPermissionOverrides, request.method).call(client, params as OptionalParams<'listPermissionOverrides'>);
-    case 'permission.set':
-      return requireMethod(client.setPermissionOverride, request.method).call(client, params as OptionalParams<'setPermissionOverride'>);
-    case 'permission.delete':
-      return requireMethod(client.deletePermissionOverride, request.method).call(client, params as OptionalParams<'deletePermissionOverride'>);
-    case 'space.list':
-      return requireMethod(client.listSpaces, request.method).call(client);
-    case 'space.create':
-      return requireMethod(client.createSpace, request.method).call(client, params as OptionalParams<'createSpace'>);
-    case 'invite.list':
-      return requireMethod(client.listSpaceInvites, request.method).call(client, params as OptionalParams<'listSpaceInvites'>);
-    case 'invite.create':
-      return requireMethod(client.createSpaceInvite, request.method).call(client, params as OptionalParams<'createSpaceInvite'>);
-    case 'invite.revoke':
-      return requireMethod(client.revokeSpaceInvite, request.method).call(client, params as OptionalParams<'revokeSpaceInvite'>);
-    case 'invite.accept':
-      return requireMethod(client.acceptSpaceInvite, request.method).call(client, params as OptionalParams<'acceptSpaceInvite'>);
+      return requireMethod(client.updateConversation, request.method).call(client, params as Params<'updateConversation'>);
     case 'conversation.dm':
       return client.createOrGetDm(params as Params<'createOrGetDm'>);
     case 'conversation.get':
