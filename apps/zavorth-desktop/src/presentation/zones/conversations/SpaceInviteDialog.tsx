@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  IconActivity,
   IconCheck,
   IconCopy,
   IconKey,
@@ -15,6 +16,7 @@ import { useTranslator } from '@zavorth/ui';
 import type {
   ConversationMemberRole,
   ConversationSpace,
+  FederatedPeerPingResult,
   HostEndpointCandidate,
   HostTransportAdapterKind,
   SpaceInvite,
@@ -39,6 +41,21 @@ export interface SpaceSettingsModalProps {
     readonly hostEndpoint?: string | null;
   }) => Promise<void>;
   readonly onDeleteSpace?: (spaceId: string) => Promise<void>;
+  readonly onUpdateMemberRole?: (params: {
+    readonly spaceId: string;
+    readonly memberType: 'person' | 'zavorth_peer';
+    readonly memberId: string;
+    readonly role: ConversationMemberRole;
+  }) => Promise<SpaceMember | null>;
+  readonly onRemoveMember?: (params: {
+    readonly spaceId: string;
+    readonly memberType: 'person' | 'zavorth_peer';
+    readonly memberId: string;
+  }) => Promise<boolean>;
+  readonly onPingPeer?: (params: {
+    readonly spaceId: string;
+    readonly memberId: string;
+  }) => Promise<FederatedPeerPingResult | null>;
   readonly onClose: () => void;
 }
 
@@ -49,6 +66,9 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
   loadTransportEndpoints,
   onUpdateSpace,
   onDeleteSpace,
+  onUpdateMemberRole,
+  onRemoveMember,
+  onPingPeer,
   onClose,
 }) => {
   const uiT = useTranslator();
@@ -66,6 +86,8 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
   const [endpoints, setEndpoints] = useState<readonly HostEndpointCandidate[]>([]);
   const [transportError, setTransportError] = useState<string | null>(null);
   const [members, setMembers] = useState<readonly SpaceMember[]>([]);
+  const [pingByMember, setPingByMember] = useState<Record<string, FederatedPeerPingResult>>({});
+  const [pingingId, setPingingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -276,31 +298,133 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
           </form>
         ) : tab === 'members' ? (
           <div className="space-y-3">
-            <ul className="max-h-56 divide-y divide-zv-line/60 overflow-y-auto rounded-xl border border-zv-line/80 bg-zv-surface/35">
-              {members.map((m) => (
-                <li key={`${m.memberType}:${m.memberId}`} className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      {m.memberType === 'zavorth_peer' ? (
-                        <IconRobot size={13.5} className="shrink-0 text-zv-primary" />
-                      ) : (
-                        <IconUserPlus size={13.5} className="shrink-0 text-zv-muted" />
-                      )}
-                      <span className="truncate font-medium text-zv-primary">
-                        {m.peerLabel ?? m.memberId}
-                      </span>
+            <ul className="max-h-60 divide-y divide-zv-line/60 overflow-y-auto rounded-xl border border-zv-line/80 bg-zv-surface/35">
+              {members.map((m) => {
+                const ping = pingByMember[m.memberId];
+                return (
+                  <li key={`${m.memberType}:${m.memberId}`} className="space-y-1.5 px-3 py-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          {m.memberType === 'zavorth_peer' ? (
+                            <IconRobot size={13.5} className="shrink-0 text-zv-primary" />
+                          ) : (
+                            <IconUserPlus size={13.5} className="shrink-0 text-zv-muted" />
+                          )}
+                          <span className="truncate font-medium text-zv-primary">
+                            {m.peerLabel ?? m.memberId}
+                          </span>
+                        </div>
+                        {m.nodeId ? (
+                          <div className="mt-0.5 truncate font-mono text-[10.5px] text-zv-muted">
+                            NodeMesh: {m.nodeId}
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {m.memberType === 'zavorth_peer' && onPingPeer ? (
+                          <button
+                            type="button"
+                            data-testid={`ping-peer-${m.memberId}`}
+                            disabled={pingingId === m.memberId}
+                            onClick={async () => {
+                              setPingingId(m.memberId);
+                              try {
+                                const res = await onPingPeer({ spaceId: space.id, memberId: m.memberId });
+                                if (res) {
+                                  setPingByMember((prev) => ({ ...prev, [m.memberId]: res }));
+                                }
+                              } finally {
+                                setPingingId(null);
+                              }
+                            }}
+                            title={isPt ? 'Testar conexão do peer' : 'Ping federated peer'}
+                            className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-canvas px-2 py-0.5 text-[10.5px] font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-40"
+                          >
+                            <IconActivity size={11.5} stroke={1.8} />
+                            <span>{pingingId === m.memberId ? '...' : 'Ping'}</span>
+                          </button>
+                        ) : null}
+                        {m.role === 'owner' ? (
+                          <span className="rounded-full bg-zv-canvas px-2 py-0.5 text-[10.5px] font-medium text-zv-secondary ring-1 ring-zv-line/80">
+                            owner
+                          </span>
+                        ) : onUpdateMemberRole ? (
+                          <select
+                            aria-label={`Role for ${m.peerLabel ?? m.memberId}`}
+                            value={m.role}
+                            onChange={async (e) => {
+                              const nextRole = e.target.value as ConversationMemberRole;
+                              const updated = await onUpdateMemberRole({
+                                spaceId: space.id,
+                                memberType: m.memberType,
+                                memberId: m.memberId,
+                                role: nextRole,
+                              });
+                              if (updated) {
+                                setMembers((prev) =>
+                                  prev.map((item) =>
+                                    item.memberType === m.memberType && item.memberId === m.memberId
+                                      ? updated
+                                      : item,
+                                  ),
+                                );
+                              }
+                            }}
+                            className="h-6 rounded-lg border border-zv-line bg-zv-canvas px-1.5 text-[10.5px] font-medium text-zv-primary focus:outline-none"
+                          >
+                            <option value="member">member</option>
+                            <option value="admin">admin</option>
+                          </select>
+                        ) : (
+                          <span className="rounded-full bg-zv-canvas px-2 py-0.5 text-[10.5px] font-medium text-zv-secondary ring-1 ring-zv-line/80">
+                            {m.memberType === 'zavorth_peer' ? 'Zavorth Peer' : m.role}
+                          </span>
+                        )}
+                        {m.role !== 'owner' && onRemoveMember ? (
+                          <button
+                            type="button"
+                            data-testid={`remove-member-${m.memberId}`}
+                            title={isPt ? 'Remover e revogar acesso' : 'Remove & revoke access'}
+                            aria-label={isPt ? 'Remover e revogar acesso' : 'Remove & revoke access'}
+                            onClick={async () => {
+                              const ok = await onRemoveMember({
+                                spaceId: space.id,
+                                memberType: m.memberType,
+                                memberId: m.memberId,
+                              });
+                              if (ok) {
+                                setMembers((prev) =>
+                                  prev.filter(
+                                    (item) => !(item.memberType === m.memberType && item.memberId === m.memberId),
+                                  ),
+                                );
+                              }
+                            }}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-danger/10 hover:text-zv-danger"
+                          >
+                            <IconTrash size={12.5} stroke={1.8} />
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
-                    {m.nodeId ? (
-                      <div className="mt-0.5 font-mono text-[10.5px] text-zv-muted">
-                        NodeMesh: {m.nodeId}
+                    {ping ? (
+                      <div
+                        data-testid={`ping-result-${m.memberId}`}
+                        className={`rounded-lg px-2 py-1 text-[10.5px] ${
+                          ping.status === 'online'
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                            : ping.status === 'paired_local_only'
+                              ? 'bg-zv-canvas text-zv-secondary ring-1 ring-zv-line/70'
+                              : 'bg-zv-danger/10 text-zv-danger'
+                        }`}
+                      >
+                        {ping.detail}
                       </div>
                     ) : null}
-                  </div>
-                  <span className="shrink-0 rounded-full bg-zv-canvas px-2 py-0.5 text-[10.5px] font-medium text-zv-secondary ring-1 ring-zv-line/80">
-                    {m.memberType === 'zavorth_peer' ? 'Zavorth Peer' : m.role}
-                  </span>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
             <div className="flex justify-end border-t border-zv-line/70 pt-3">
               <button

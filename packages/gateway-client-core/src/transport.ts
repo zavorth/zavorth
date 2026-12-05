@@ -647,6 +647,9 @@ export interface GatewayClient {
   updateSpace?(params: import('./protocol.js').SpaceUpdateParams): Promise<{ readonly space: import('./protocol.js').ConversationSpace }>;
   deleteSpace?(params: { readonly spaceId: string }): Promise<{ readonly deleted: boolean; readonly spaceId: string }>;
   listSpaceMembers?(params?: { readonly spaceId?: string }): Promise<{ readonly members: readonly import('./protocol.js').SpaceMember[] }>;
+  updateSpaceMemberRole?(params: { readonly spaceId: string; readonly memberType: 'person' | 'zavorth_peer'; readonly memberId: string; readonly role: import('./protocol.js').ConversationMemberRole }): Promise<{ readonly member: import('./protocol.js').SpaceMember }>;
+  removeSpaceMember?(params: { readonly spaceId: string; readonly memberType: 'person' | 'zavorth_peer'; readonly memberId: string }): Promise<{ readonly removed: boolean }>;
+  pingSpacePeer?(params: { readonly spaceId: string; readonly memberId: string }): Promise<{ readonly ping: import('./protocol.js').FederatedPeerPingResult }>;
   listTransportEndpoints?(params?: { readonly spaceId?: string; readonly customEndpoint?: string | null }): Promise<{ readonly endpoints: readonly import('./protocol.js').HostEndpointCandidate[] }>;
   listSpaceInvites?(params?: { readonly spaceId?: string }): Promise<{ readonly invites: readonly import('./protocol.js').SpaceInvite[] }>;
   createSpaceInvite?(params: import('./protocol.js').SpaceInviteCreateParams): Promise<{ readonly invite: import('./protocol.js').SpaceInvite }>;

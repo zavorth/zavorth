@@ -31,6 +31,10 @@ import {
   defaultHostEndpointRegistry,
   validateCustomHostEndpoint,
 } from './HostEndpointTransportRegistry.js';
+import {
+  defaultRemotePeerBridge,
+  type FederatedPeerPingResult,
+} from './RemotePeerFederationBridge.js';
 import type { GatewayConversationStorePort } from './GatewayConversationStorePort.js';
 
 export type GatewayConversationErrorCode =
@@ -857,6 +861,71 @@ export class GatewayConversationService {
       ];
     }
     return list;
+  }
+
+  updateSpaceMemberRole(
+    ctx: ConversationAuthContext,
+    spaceId: string,
+    memberType: 'person' | 'zavorth_peer',
+    memberId: string,
+    role: ConversationMemberRole,
+  ): SpaceMember {
+    const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
+    const members = this.listSpaceMembers(ctx, targetSpaceId);
+    const existing = members.find((m) => m.memberType === memberType && m.memberId === memberId);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', 'Space member not found.');
+    }
+    if (existing.role === 'owner') {
+      throw new GatewayConversationError('forbidden', 'Cannot change the role of the Space owner.');
+    }
+    const nextRole = requireConversationMemberRole(role);
+    const updated: SpaceMember = { ...existing, role: nextRole };
+    if (this.#store.saveSpaceMember) this.#store.saveSpaceMember(updated);
+    else this.#fallbackSpaceMembers.set(`${targetSpaceId}:${memberType}:${memberId}`, updated);
+    return updated;
+  }
+
+  removeSpaceMember(
+    ctx: ConversationAuthContext,
+    spaceId: string,
+    memberType: 'person' | 'zavorth_peer',
+    memberId: string,
+  ): boolean {
+    const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
+    const members = this.listSpaceMembers(ctx, targetSpaceId);
+    const existing = members.find((m) => m.memberType === memberType && m.memberId === memberId);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', 'Space member not found.');
+    }
+    if (existing.role === 'owner') {
+      throw new GatewayConversationError('forbidden', 'Cannot remove the Space owner.');
+    }
+    if (existing.memberType === 'zavorth_peer' && existing.nodeId) {
+      try {
+        this.#getNodePairingService().revokePairing(existing.nodeId, 'Removed from Space');
+      } catch {
+        // Ignore if already revoked in NodeRegistry.
+      }
+    }
+    if (this.#store.deleteSpaceMember) {
+      return this.#store.deleteSpaceMember(targetSpaceId, memberType, memberId);
+    }
+    return this.#fallbackSpaceMembers.delete(`${targetSpaceId}:${memberType}:${memberId}`);
+  }
+
+  async pingSpacePeer(
+    ctx: ConversationAuthContext,
+    spaceId: string,
+    memberId: string,
+  ): Promise<FederatedPeerPingResult> {
+    const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
+    const members = this.listSpaceMembers(ctx, targetSpaceId);
+    const existing = members.find((m) => m.memberType === 'zavorth_peer' && m.memberId === memberId);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', 'Federated Zavorth peer not found in this Space.');
+    }
+    return defaultRemotePeerBridge.pingPeer(existing);
   }
 
   listSpaceInvites(ctx: ConversationAuthContext, spaceId?: string): readonly SpaceInvite[] {

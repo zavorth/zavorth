@@ -383,6 +383,14 @@ export interface SpaceMember {
   readonly joinedAt: number;
 }
 
+export interface FederatedPeerPingResult {
+  readonly nodeId: string;
+  readonly reachable: boolean;
+  readonly latencyMs: number | null;
+  readonly status: 'online' | 'paired_local_only' | 'unreachable';
+  readonly detail: string;
+}
+
 export interface SpaceUpdateParams {
   readonly spaceId: string;
   readonly name?: string;

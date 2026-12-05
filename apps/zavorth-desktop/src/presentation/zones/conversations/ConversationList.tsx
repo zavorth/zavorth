@@ -26,6 +26,7 @@ import type {
   ConversationId,
   ConversationMemberRole,
   ConversationSpace,
+  FederatedPeerPingResult,
   HostEndpointCandidate,
   HostTransportAdapterKind,
   MessageId,
@@ -101,6 +102,21 @@ export interface ConversationListProps {
   readonly onLoadSpaceMembers?: (spaceId: string) => Promise<readonly SpaceMember[]>;
   readonly onLoadTransportEndpoints?: (spaceId: string) => Promise<readonly HostEndpointCandidate[]>;
   readonly onDeleteSpace?: (spaceId: string) => Promise<void>;
+  readonly onUpdateSpaceMemberRole?: (params: {
+    readonly spaceId: string;
+    readonly memberType: 'person' | 'zavorth_peer';
+    readonly memberId: string;
+    readonly role: ConversationMemberRole;
+  }) => Promise<SpaceMember | null>;
+  readonly onRemoveSpaceMember?: (params: {
+    readonly spaceId: string;
+    readonly memberType: 'person' | 'zavorth_peer';
+    readonly memberId: string;
+  }) => Promise<boolean>;
+  readonly onPingSpacePeer?: (params: {
+    readonly spaceId: string;
+    readonly memberId: string;
+  }) => Promise<FederatedPeerPingResult | null>;
   readonly onLoadSpaceInvites?: (spaceId: string) => Promise<readonly SpaceInvite[]>;
   readonly onCreateSpaceInvite?: (params: {
     readonly spaceId: string;
@@ -152,6 +168,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   onLoadSpaceMembers,
   onLoadTransportEndpoints,
   onDeleteSpace,
+  onUpdateSpaceMemberRole,
+  onRemoveSpaceMember,
+  onPingSpacePeer,
   onLoadSpaceInvites,
   onCreateSpaceInvite,
   onRevokeSpaceInvite,
@@ -1337,6 +1356,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           loadMembers={onLoadSpaceMembers}
           loadTransportEndpoints={onLoadTransportEndpoints}
           onUpdateSpace={onUpdateSpace}
+          onUpdateMemberRole={onUpdateSpaceMemberRole}
+          onRemoveMember={onRemoveSpaceMember}
+          onPingPeer={onPingSpacePeer}
           onDeleteSpace={
             spaces[0]?.id !== activeSpace.id && onDeleteSpace
               ? async (spaceId) => {

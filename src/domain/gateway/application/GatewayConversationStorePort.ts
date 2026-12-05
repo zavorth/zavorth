@@ -72,6 +72,7 @@ export interface GatewayConversationStorePort extends ConversationRealtimePersis
   saveInvite?(invite: SpaceInvite): void;
   listSpaceMembers?(spaceId: OrgId): readonly SpaceMember[];
   saveSpaceMember?(member: SpaceMember): void;
+  deleteSpaceMember?(spaceId: OrgId, memberType: 'person' | 'zavorth_peer', memberId: string): boolean;
   findChannelOrgId?(channelId: ConversationId): OrgId | null;
 
   getMember(

@@ -869,6 +869,27 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
     );
   }
 
+  deleteSpaceMember(
+    spaceId: OrgId,
+    memberType: 'person' | 'zavorth_peer',
+    memberId: string,
+  ): boolean {
+    let removed = false;
+    this.#runInTransaction(() => {
+      const res = this.#db
+        .prepare('DELETE FROM host_space_members WHERE space_id = ? AND member_type = ? AND member_id = ?;')
+        .run(spaceId, memberType, memberId);
+      removed = Number(res.changes) > 0;
+      if (removed) {
+        const channelMemberType = memberType === 'zavorth_peer' ? 'agent' : 'person';
+        this.#db
+          .prepare('DELETE FROM host_members WHERE org_id = ? AND member_type = ? AND member_id = ?;')
+          .run(spaceId, channelMemberType, memberId);
+      }
+    });
+    return removed;
+  }
+
   findChannelOrgId(channelId: ConversationId): OrgId | null {
     const row = this.#db
       .prepare('SELECT org_id FROM host_channels WHERE id = ? LIMIT 1;')

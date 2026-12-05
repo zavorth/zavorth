@@ -738,6 +738,30 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('space.members.list', params ?? {});
   }
 
+  async updateSpaceMemberRole(params: {
+    readonly spaceId: string;
+    readonly memberType: 'person' | 'zavorth_peer';
+    readonly memberId: string;
+    readonly role: import('./protocol.js').ConversationMemberRole;
+  }): Promise<{ readonly member: import('./protocol.js').SpaceMember }> {
+    return this.#transport.call('space.members.updateRole', params);
+  }
+
+  async removeSpaceMember(params: {
+    readonly spaceId: string;
+    readonly memberType: 'person' | 'zavorth_peer';
+    readonly memberId: string;
+  }): Promise<{ readonly removed: boolean }> {
+    return this.#transport.call('space.members.remove', params);
+  }
+
+  async pingSpacePeer(params: {
+    readonly spaceId: string;
+    readonly memberId: string;
+  }): Promise<{ readonly ping: import('./protocol.js').FederatedPeerPingResult }> {
+    return this.#transport.call('space.peer.ping', params);
+  }
+
   async listTransportEndpoints(params?: {
     readonly spaceId?: string;
     readonly customEndpoint?: string | null;

@@ -196,6 +196,7 @@ export type {
   SpaceInviteKind,
   SpaceInvite,
   SpaceMember,
+  FederatedPeerPingResult,
   SpaceCreateParams,
   SpaceUpdateParams,
   SpaceInviteCreateParams,

@@ -11,6 +11,7 @@ import type {
   ConversationMember,
   ConversationMemberRole,
   ConversationSpace,
+  FederatedPeerPingResult,
   GatewayClient,
   HostEndpointCandidate,
   HostTransportAdapterKind,
@@ -131,6 +132,9 @@ export interface ConversationHostRpcClient extends Pick<
   listSpaceMembers?(params?: { readonly spaceId?: string }): Promise<{ readonly members: readonly SpaceMember[] }>;
   listTransportEndpoints?(params?: { readonly spaceId?: string; readonly customEndpoint?: string | null }): Promise<{ readonly endpoints: readonly HostEndpointCandidate[] }>;
   deleteSpace?(params: { readonly spaceId: string }): Promise<{ readonly deleted: boolean; readonly spaceId: string }>;
+  updateSpaceMemberRole?(params: { readonly spaceId: string; readonly memberType: 'person' | 'zavorth_peer'; readonly memberId: string; readonly role: ConversationMemberRole }): Promise<{ readonly member: SpaceMember }>;
+  removeSpaceMember?(params: { readonly spaceId: string; readonly memberType: 'person' | 'zavorth_peer'; readonly memberId: string }): Promise<{ readonly removed: boolean }>;
+  pingSpacePeer?(params: { readonly spaceId: string; readonly memberId: string }): Promise<{ readonly ping: FederatedPeerPingResult }>;
   listSpaceInvites?(params?: { readonly spaceId?: string }): Promise<{ readonly invites: readonly SpaceInvite[] }>;
   createSpaceInvite?(params: {
     readonly spaceId?: string;
@@ -1931,6 +1935,60 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     [activeSpaceId, handleSelectSpace, resolveClient, spaces],
   );
 
+  const handleUpdateSpaceMemberRole = useCallback(
+    async (params: {
+      readonly spaceId: string;
+      readonly memberType: 'person' | 'zavorth_peer';
+      readonly memberId: string;
+      readonly role: ConversationMemberRole;
+    }): Promise<SpaceMember | null> => {
+      const client = resolveClient();
+      if (!client) return null;
+      const res = client.updateSpaceMemberRole
+        ? await client.updateSpaceMemberRole(params)
+        : client.call
+          ? await client.call<{ readonly member?: SpaceMember }>('space.members.updateRole', { ...params })
+          : null;
+      return res?.member ?? null;
+    },
+    [resolveClient],
+  );
+
+  const handleRemoveSpaceMember = useCallback(
+    async (params: {
+      readonly spaceId: string;
+      readonly memberType: 'person' | 'zavorth_peer';
+      readonly memberId: string;
+    }): Promise<boolean> => {
+      const client = resolveClient();
+      if (!client) return false;
+      const res = client.removeSpaceMember
+        ? await client.removeSpaceMember(params)
+        : client.call
+          ? await client.call<{ readonly removed?: boolean }>('space.members.remove', { ...params })
+          : null;
+      return Boolean(res?.removed);
+    },
+    [resolveClient],
+  );
+
+  const handlePingSpacePeer = useCallback(
+    async (params: {
+      readonly spaceId: string;
+      readonly memberId: string;
+    }): Promise<FederatedPeerPingResult | null> => {
+      const client = resolveClient();
+      if (!client) return null;
+      const res = client.pingSpacePeer
+        ? await client.pingSpacePeer(params)
+        : client.call
+          ? await client.call<{ readonly ping?: FederatedPeerPingResult }>('space.peer.ping', { ...params })
+          : null;
+      return res?.ping ?? null;
+    },
+    [resolveClient],
+  );
+
   const handleLoadSpaceInvites = useCallback(
     async (spaceId: string): Promise<readonly SpaceInvite[]> => {
       const client = resolveClient();
@@ -2471,6 +2529,9 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       onLoadSpaceMembers={handleLoadSpaceMembers}
       onLoadTransportEndpoints={handleLoadTransportEndpoints}
       onDeleteSpace={handleDeleteSpace}
+      onUpdateSpaceMemberRole={handleUpdateSpaceMemberRole}
+      onRemoveSpaceMember={handleRemoveSpaceMember}
+      onPingSpacePeer={handlePingSpacePeer}
       onLoadSpaceInvites={handleLoadSpaceInvites}
       onCreateSpaceInvite={handleCreateSpaceInvite}
       onRevokeSpaceInvite={handleRevokeSpaceInvite}
