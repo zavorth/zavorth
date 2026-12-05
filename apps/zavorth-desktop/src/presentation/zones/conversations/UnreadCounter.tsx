@@ -13,7 +13,7 @@ export const UnreadCounter: React.FC<UnreadCounterProps> = ({ count }) => {
     <span
       data-testid="unread-counter"
       aria-label={t('conversations.unreadAria', { count })}
-      className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full border border-zv-line/70 bg-zv-sunken px-1.5 text-[11px] font-medium tabular-nums leading-none text-zv-secondary"
+      className="shrink-0 text-[11px] font-semibold tabular-nums leading-none text-zv-muted"
     >
       {label}
     </span>
