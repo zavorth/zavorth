@@ -80,8 +80,9 @@ The picker offers:
 1. **Emoji + background** — deterministic, no asset, always available.
 2. **Preset gallery** — bundled illustrations designed with the Zavorth design
    system, available offline.
-3. **Image** — an uploaded file or an artifact produced by the existing
-   `generate_image` tool, validated and stored locally.
+3. **Image** — an artifact produced by the existing `generate_image` tool and
+   stored locally. Direct file upload is deliberately deferred from v1; see
+   §2.6 for why and what it would require.
 
 AI generation is an enhancement, not the floor. When no image provider is
 connected, the skill composes a preset or an emoji avatar and says that it did
@@ -168,6 +169,38 @@ images itself; it composes with the existing media tool.
 - The avatar is presentation only; it grants no capability and changes no
   permission.
 
+### 2.6 Direct upload is deferred from v1
+
+The first version accepts an `image:` avatar only when the image already exists
+as a local artifact (the `generate_image` path). The Settings picker shows the
+current image and explains that the agent creates it; it does not render a
+disabled upload control that pretends a capability exists.
+
+**Why the upload path is not wired yet**
+
+A conversation upload completes through `upload.start` → `upload.chunk` →
+`upload.complete` and returns a **conversation attachment receipt**
+(`uploadId`, `filePath`, `sha256`), not an artifact identifier. The avatar
+contract resolves `image:` through the artifact store (`downloadArtifact`), and
+there is no upload → artifact ingestion route today. Persisting
+`image:<uploadId>` would therefore write a value that resolves during the
+current session and fails after a relaunch — exactly the fake persistence this
+feature forbids.
+
+**What a real upload requires**
+
+1. A host route that validates the uploaded bytes (raster formats or sanitized
+   SVG, bounded dimensions and byte size, no external references), stores them
+   as a local artifact and returns its artifact identifier.
+2. The picker then lists image artifacts as choices, and the same `image:`
+   value flows through `avatar_set` and the Settings picker unchanged.
+3. Tests for the rejected cases (oversized, malformed, SVG with script, remote
+   URL) and for relaunch persistence.
+
+The compact contract does not change when upload arrives, so the reversal cost
+is an additive endpoint plus picker options, not a migration.
+
+
 ## 3. Mandatory challenge questions
 
 ### A. Purpose and necessity
@@ -230,9 +263,9 @@ images itself; it composes with the existing media tool.
 ### E. Honesty and limitations
 
 18. **Real limitations:** the first version is assistant-only; image generation
-    needs a connected provider; uploaded images are local to the machine; the
-    identity file carries a presentation field; preset names are product names
-    and are not translated.
+    needs a connected provider; direct upload is deferred until the host can
+    ingest uploads as validated artifacts; the identity file carries a
+    presentation field; preset names are product names and are not translated.
 19. **Nothing is omitted here:** the provider dependency, the artifact fallback
     and the deferred operator avatar are stated in the decisions.
 20. **Maintenance cost:** 6 months - low, one field and one component; 12
@@ -245,7 +278,7 @@ images itself; it composes with the existing media tool.
 | Milestone | Deliverable | Verification |
 |---|---|---|
 | 1. Contract and persistence | `avatar` field in the onboarding schema, `IDENTITY.md` write, backward-compatible reads | Schema accepts the three prefixes and rejects malformed values; service writes and preserves the field; existing tests stay green |
-| 2. Picker and renderer | `AssistantAvatar` in `@zavorth/ui`, onboarding and Settings picker, emoji/preset/upload sources | Component tests for sizes, fallback and RTL; visual review in light/dark; no physical left/right CSS |
+| 2. Picker and renderer | `AssistantAvatar` in `@zavorth/ui`, onboarding and Settings picker, emoji/preset sources and agent-created image artifacts | Component tests for sizes, fallback and RTL; visual review in light/dark; no physical left/right CSS; a stored image artifact resolves and a missing one falls back |
 | 3. Agent skill and tool | `skills/avatar-studio/SKILL.md`, `avatar_set` tool, preview/confirm/undo | Tool tests for apply/reset/previous value; skill eval for the no-provider path; receipt and undo |
 | 4. End-to-end | Choose in onboarding → appears in chat/sidebar; agent creates → preview → apply → relaunch persists | Desktop typecheck, targeted onboarding tests, i18n completeness, design review |
 
