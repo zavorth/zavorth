@@ -26,6 +26,7 @@ export const AccessContextPanel: React.FC<AccessContextPanelProps> = ({
   if (!channel) return null;
 
   const pendingApprovals = approvals.filter((a) => a.status === 'pending' && a.humanWaiting);
+  const visibilityLabel = channel.visibility;
 
   return (
     <aside
@@ -43,7 +44,7 @@ export const AccessContextPanel: React.FC<AccessContextPanelProps> = ({
           ) : (
             <IconWorld size={11.5} stroke={1.7} aria-hidden="true" />
           )}
-          <span>{channel.visibility}</span>
+          <span>{visibilityLabel}</span>
         </span>
       </div>
 

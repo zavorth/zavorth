@@ -169,6 +169,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   const [editingMessageId, setEditingMessageId] = useState<MessageId | null>(null);
   const [editingDraft, setEditingDraft] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [highlightedApprovalId, setHighlightedApprovalId] = useState<string | null>(null);
   const [showToLatest, setShowToLatest] = useState(false);
   const [lookMode, setLookMode] = useState<ChatLookMode>(() => {
     try {
@@ -272,12 +273,9 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
     msg: Message,
     authorName: string,
     isPinned: boolean,
-    floating: boolean,
   ): React.ReactNode => (
     <div
-      className={`${
-        floating ? 'pointer-events-none absolute right-3 top-0.5 group-hover:pointer-events-auto focus-within:pointer-events-auto ' : ''
-      }flex items-center gap-0.5 rounded-full border border-zv-line/90 bg-zv-canvas/95 px-1.5 py-0.5 opacity-0 shadow-[0_4px_14px_rgba(0,0,0,0.08)] backdrop-blur-md transition-all duration-150 group-hover:opacity-100 focus-within:opacity-100`}
+      className="pointer-events-none absolute -top-3 right-3 z-20 flex items-center gap-0.5 rounded-full border border-zv-line/90 bg-zv-canvas/95 px-1.5 py-0.5 opacity-0 shadow-[0_4px_14px_rgba(0,0,0,0.08)] backdrop-blur-md transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
     >
       <ReactionPickerButton onPick={(emoji) => toggleReaction(msg.id, emoji)} />
       <button
@@ -360,6 +358,19 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
     }
   };
 
+  const handleJumpToApproval = (): void => {
+    const targetApproval = pendingApprovals[0] ?? approvals[0];
+    if (!targetApproval) return;
+    const node = scrollerRef.current?.querySelector(`[data-approval-id="${targetApproval.id}"]`);
+    if (node instanceof HTMLElement && typeof node.scrollIntoView === 'function') {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    setHighlightedApprovalId(targetApproval.id);
+    window.setTimeout(() => {
+      setHighlightedApprovalId((curr) => (curr === targetApproval.id ? null : curr));
+    }, 1500);
+  };
+
   const handleScroll = (): void => {
     const el = scrollerRef.current;
     if (!el) return;
@@ -413,6 +424,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         onChangeLookMode={handleChangeLookMode}
         onSearchChange={setSearchQuery}
         onJumpToMessage={handleJumpToMessage}
+        onJumpToApproval={pendingApprovals.length > 0 ? handleJumpToApproval : undefined}
         onMarkMentionRead={onMarkMentionRead}
         onToggleContextPanel={onToggleContextPanel}
         onOpenSettings={onOpenSettings}
@@ -458,7 +470,12 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
             ) : null}
 
             {!loading && visibleMessages.length === 0 ? (
-              <ChannelWelcomeHero channel={channel} dmBot={dmBot} />
+              <ChannelWelcomeHero
+                channel={channel}
+                dmBot={dmBot}
+                onOpenSettings={onOpenSettings}
+                onQuickPrompt={(text) => void service.send({ target, text })}
+              />
             ) : null}
 
             {visibleMessages.map((msg, index) => {
@@ -538,14 +555,44 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                             {timeLabel ? (
                               <time className="text-[11px] tabular-nums text-zv-muted">{timeLabel}</time>
                             ) : null}
+                            {msg.updatedAt > msg.createdAt ? (
+                              <span className="text-[10.5px] text-zv-muted/80">
+                                ({(typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt') ? 'editado' : 'edited'})
+                              </span>
+                            ) : null}
+                            {msg.author.type === 'person' ? (
+                              (() => {
+                                const deliveryState =
+                                  typeof msg.metadata?.deliveryState === 'string'
+                                    ? msg.metadata.deliveryState
+                                    : msg.metadata?.readAt
+                                      ? 'read'
+                                      : 'sent';
+                                if (deliveryState === 'failed') {
+                                  return <IconAlertCircle size={11.5} stroke={1.8} className="text-zv-danger" aria-label={translate('chat.delivery.failed')} />;
+                                }
+                                if (deliveryState === 'sending') {
+                                  return <span className="inline-block h-1.5 w-1.5 rounded-full bg-zv-muted animate-pulse" aria-label="Sending" />;
+                                }
+                                if (deliveryState === 'read') {
+                                  return <IconChecks size={12} stroke={1.8} className="text-zv-accent" aria-label={translate('chat.delivery.read')} />;
+                                }
+                                return <IconCheck size={11.5} stroke={1.8} className="text-zv-muted/75" aria-label="Sent" />;
+                              })()
+                            ) : null}
                           </div>
-                          {renderMessageHoverActions(msg, author.displayName, isPinned, false)}
+                          {renderMessageHoverActions(msg, author.displayName, isPinned)}
                         </div>
                       ) : (
-                        renderMessageHoverActions(msg, author.displayName, isPinned, true)
+                        renderMessageHoverActions(msg, author.displayName, isPinned)
                       )}
 
                       <div
+                        onDoubleClick={() => {
+                          if (msg.author.type === 'person' && onEditMessage && editingMessageId !== msg.id) {
+                            handleStartEdit(msg);
+                          }
+                        }}
                         className={`${grouped ? '' : 'mt-0.5'} text-[14px] leading-[1.6] text-zv-primary ${
                           lookMode === 'bubbles'
                             ? msg.author.type === 'person'
@@ -621,30 +668,6 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                         onToggle={(emoji) => toggleReaction(msg.id, emoji)}
                       />
 
-                      {msg.author.type === 'person' ? (
-                        (() => {
-                          const deliveryState =
-                            typeof msg.metadata?.deliveryState === 'string'
-                              ? msg.metadata.deliveryState
-                              : msg.metadata?.readAt
-                                ? 'read'
-                                : 'sent';
-                          return (
-                            <div className="mt-0.5 flex items-center gap-1 text-[10.5px] text-zv-muted/80 select-none">
-                              {deliveryState === 'failed' ? (
-                                <IconAlertCircle size={11.5} stroke={1.8} className="text-zv-danger" aria-label={translate('chat.delivery.failed')} />
-                              ) : deliveryState === 'sending' ? (
-                                <span className="inline-block h-1.5 w-1.5 rounded-full bg-zv-muted animate-pulse" aria-label="Sending" />
-                              ) : deliveryState === 'read' ? (
-                                <IconChecks size={12} stroke={1.8} className="text-zv-accent" aria-label={translate('chat.delivery.read')} />
-                              ) : (
-                                <IconCheck size={11.5} stroke={1.8} aria-label="Sent" />
-                              )}
-                            </div>
-                          );
-                        })()
-                      ) : null}
-
                       {hasThreadLine && onOpenThread ? (
                         <MessageThreadLine
                           active={activeThreadRootId === msg.id}
@@ -670,9 +693,10 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                   return (
                     <div
                       key={approval.id}
-                      className={`flex items-start gap-3.5 px-3 py-1.5 transition-all ${
+                      data-approval-id={approval.id}
+                      className={`flex items-start gap-3.5 rounded-2xl px-3 py-1.5 transition-all ${
                         approval.status !== 'pending' ? 'opacity-80' : ''
-                      }`}
+                      } ${highlightedApprovalId === approval.id ? 'ring-2 ring-zv-accent/35 bg-zv-accent/5' : ''}`}
                     >
                       <ConversationAvatar
                         kind="agent"
