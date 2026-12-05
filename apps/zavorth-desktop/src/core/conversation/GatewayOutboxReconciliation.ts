@@ -11,8 +11,10 @@ import {
   buildConversationSendResult,
   convertHostResultToPersistedReceipt,
   isTargetMatchingRoute,
+  normalizeConversationWireResult,
   parsePersistedOutboxPayload,
   parsePersistedResult,
+  serializePersistedResult,
   serializeWireAttachments,
   type DirectDeliveryResult,
   type MentionDeliveryInput,
@@ -28,7 +30,10 @@ import type {
 export type GatewayReconciliationRpcClient = Pick<
   GatewayClient,
   'reconcileConversationSubmission' | 'sendRoomMessage' | 'sendMessage'
->;
+> & {
+  /** Optional so legacy test doubles remain valid; production clients provide it. */
+  readonly sendConversationMessage?: GatewayClient['sendConversationMessage'];
+};
 
 export interface LocalReplayInput {
   readonly record: ConversationOutboxRecord;
@@ -98,7 +103,7 @@ export class GatewayOutboxReconciliationAdapter implements OutboxReconciliationP
             target: parsedPayload?.target,
             attachments: parsedPayload?.attachments,
           });
-          const resultJson = JSON.stringify(envelope);
+          const resultJson = serializePersistedResult(envelope);
           parsePersistedResult(resultJson);
           return { status: 'found_completed', resultJson };
         } catch (conversionError: unknown) {
@@ -159,7 +164,7 @@ export class GatewayOutboxReconciliationAdapter implements OutboxReconciliationP
         mentionDeliveries,
         attachments: payload.attachments,
       });
-      const serialized = JSON.stringify(envelope);
+      const serialized = serializePersistedResult(envelope);
       parsePersistedResult(serialized);
       return serialized;
     }
@@ -167,6 +172,32 @@ export class GatewayOutboxReconciliationAdapter implements OutboxReconciliationP
     const client = this.#getClient();
     const isCurrentlySelected = this.#isSelected?.(target) === true;
     const wireAttachments = serializeWireAttachments(payload.attachments);
+
+    if (route.kind === 'conversation') {
+      if (!client) {
+        throw new Error('Gateway client is disconnected.');
+      }
+      if (!client.sendConversationMessage) {
+        throw new Error('Gateway client does not support conversation-plane replay.');
+      }
+      const wire = await client.sendConversationMessage({
+        conversationId: route.conversationId,
+        clientId: record.key.clientId,
+        body: message,
+        ...(wireAttachments ? { attachments: wireAttachments } : {}),
+      });
+      const receipt = normalizeConversationWireResult(route.conversationId, wire);
+      const envelope = buildConversationSendResult({
+        target,
+        clientId: record.key.clientId,
+        raw: receipt,
+        mentionDeliveries: [],
+        attachments: payload.attachments,
+      });
+      const serialized = serializePersistedResult(envelope);
+      parsePersistedResult(serialized);
+      return serialized;
+    }
 
     if (route.kind === 'selected_room' || route.kind === 'explicit_room') {
       let roomResult: RoomSendResult;
@@ -190,7 +221,7 @@ export class GatewayOutboxReconciliationAdapter implements OutboxReconciliationP
         mentionDeliveries: [],
         attachments: payload.attachments,
       });
-      const serialized = JSON.stringify(envelope);
+      const serialized = serializePersistedResult(envelope);
       parsePersistedResult(serialized);
       return serialized;
     }

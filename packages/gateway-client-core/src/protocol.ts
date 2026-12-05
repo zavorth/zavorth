@@ -47,12 +47,19 @@ export type ClientId = string & { readonly __brand: unique symbol };
 
 export type ConversationBackend = 'local' | 'gateway';
 export type ConversationKind = 'direct' | 'channel';
+/**
+ * Delivery plane for channel targets. `conversation` means the host
+ * conversation RPC owns delivery (`conversation.send`); `room` means the
+ * legacy room routing path owns it. Absent preserves legacy room behavior.
+ */
+export type ConversationDeliveryPlane = 'conversation' | 'room';
 export type ConversationDeliveryStatus = 'accepted' | 'dispatched' | 'partial' | 'rejected';
 
 interface ConversationTargetBase {
   readonly id: ConversationId;
   readonly orgId: OrgId;
   readonly backend: ConversationBackend;
+  readonly deliveryPlane?: ConversationDeliveryPlane;
 }
 
 export interface DirectConversationTarget extends ConversationTargetBase {
@@ -168,6 +175,8 @@ export interface Channel {
   readonly routing?: GroupRoutingPolicy;
   readonly archivedAt?: number | null;
   readonly metadata?: Readonly<Record<string, unknown>>;
+  /** Set locally when this channel is projected from the host conversation plane. */
+  readonly deliveryPlane?: ConversationDeliveryPlane;
 }
 
 /** A durable transcript row authored by a person, agent or the system. */
@@ -590,6 +599,8 @@ export interface ConversationSendWireParams {
   readonly threadId?: string | null;
   readonly sessionId?: string;
   readonly platform?: string;
+  /** Additive surface payload; the host validates and resolves uploads. */
+  readonly attachments?: readonly Readonly<Record<string, unknown>>[];
 }
 
 export interface ConversationSendWireResult {
@@ -604,9 +615,12 @@ export type MessageSendParams = LogicalConversationSendParams;
 export type MessageSendResult = LogicalConversationSendResult;
 
 /**
- * Logical conversation operations used by surface adapters. `message.send`
- * remains an adapter for chat.send/room.send; `conversation.send` maps to the
- * real host RPC and therefore uses the wire-shaped params/result.
+ * Logical conversation operations used by surface adapters. This is a
+ * type-level method map (params/result), not a runtime registry: it exists so
+ * adapters can address the conversation surface through a single vocabulary.
+ * `message.send` remains a legacy adapter alias for chat.send/room.send;
+ * `conversation.send` maps to the real host RPC and therefore uses the
+ * wire-shaped params/result.
  */
 export interface ConversationMethodMap {
   readonly 'conversation.select': { params: ConversationSelectParams; result: ConversationSelectResult };

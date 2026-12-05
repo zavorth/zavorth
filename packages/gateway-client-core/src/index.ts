@@ -63,6 +63,7 @@ export type {
   ClientId,
   ConversationBackend,
   ConversationKind,
+  ConversationDeliveryPlane,
   ConversationDeliveryStatus,
   DirectConversationTarget,
   ChannelConversationTarget,

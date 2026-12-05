@@ -183,7 +183,10 @@ describe('Audit Fixes — Outbox lease ownership, indeterminate preservation, an
     expect(parsed.clientId).toBe('client-stable-99');
     expect(parsed.status).toBe('accepted');
     expect(parsed.mentionDeliveries).toEqual([]);
-    expect(parsed.raw).toMatchObject({ groupId: 'grp-1', echoedClientId: 'client-stable-99' });
+    expect(parsed.raw).toMatchObject({
+      groupId: 'grp-1',
+      assignments: [{ sessionId: 's1', ok: true }],
+    });
     expect(sendRoomMessage).toHaveBeenCalledWith({
       groupId: 'grp-1',
       message: 'hello room',

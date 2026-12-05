@@ -3,6 +3,8 @@ import type { BotGroupSummary, BotIsolationMode, BotSummary, ChatAttachment } fr
 import type {
   AgentSummary,
   ConnectionState,
+  ConversationSendWireParams,
+  ConversationSendWireResult,
   GatewayClient,
   GroupRoutingPolicy,
   GroupSummary,
@@ -135,6 +137,9 @@ export interface IWorkspaceGatewayPort {
     content: string,
     attachments?: readonly ChatAttachment[],
   ): Promise<RoomSendResult>;
+  sendConversationMessage(
+    params: ConversationSendWireParams,
+  ): Promise<ConversationSendWireResult>;
   loadRoomHistory(groupId: string): Promise<RoomHistoryResult | void>;
 
   listApprovals(sessionId?: string): Promise<readonly Record<string, unknown>[]>;
@@ -396,6 +401,12 @@ export function createWorkspaceGatewayAdapter(
         message: content,
         ...(attachments && attachments.length > 0 ? { attachments } : {}),
       });
+    },
+
+    sendConversationMessage(
+      params: ConversationSendWireParams,
+    ): Promise<ConversationSendWireResult> {
+      return requireClient().sendConversationMessage(params);
     },
 
     async loadRoomHistory(groupId: string): Promise<RoomHistoryResult> {

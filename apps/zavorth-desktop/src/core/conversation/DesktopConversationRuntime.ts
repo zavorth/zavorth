@@ -46,7 +46,11 @@ export class BrowserWebSocketRealtimeTransport implements RealtimeTransportPort 
     readonly onClose: () => void;
     readonly onReady?: (payload: { readonly orgId?: OrgId; readonly userId?: UserId }) => void;
     readonly onEvent: (event: RealtimeTransportEvent) => void;
-    readonly onResume: (events: readonly RealtimeTransportEvent[], cursor: number) => void;
+    readonly onResume: (
+      events: readonly RealtimeTransportEvent[],
+      cursor: number,
+      truncated: boolean,
+    ) => void;
   } | null = null;
 
   constructor(url: string, options?: { readonly reconnectBaseMs?: number }) {
@@ -59,7 +63,11 @@ export class BrowserWebSocketRealtimeTransport implements RealtimeTransportPort 
     readonly onClose: () => void;
     readonly onReady?: (payload: { readonly orgId?: OrgId; readonly userId?: UserId }) => void;
     readonly onEvent: (event: RealtimeTransportEvent) => void;
-    readonly onResume: (events: readonly RealtimeTransportEvent[], cursor: number) => void;
+    readonly onResume: (
+      events: readonly RealtimeTransportEvent[],
+      cursor: number,
+      truncated: boolean,
+    ) => void;
   }): void {
     if (typeof WebSocket === 'undefined') return;
     this.disconnect();
@@ -110,6 +118,7 @@ export class BrowserWebSocketRealtimeTransport implements RealtimeTransportPort 
           handlers.onResume(
             parsed.events as readonly RealtimeTransportEvent[],
             Number(parsed.cursor ?? 0),
+            parsed.truncated === true,
           );
         }
       } catch (error: unknown) {

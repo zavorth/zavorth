@@ -7,6 +7,8 @@ import type {
 } from '@zavorth/ui';
 import type {
   ConnectionState,
+  ConversationSendWireParams,
+  ConversationSendWireResult,
   GatewayEventMap,
   GroupRoutingPolicy,
   RoomAssignmentEventPayload,
@@ -677,7 +679,6 @@ import {
   activeGroupIdStore,
   activeGroupMembersStore,
   chatSessionIdStore,
-  selectedConversationStore,
 } from '../conversation/ConversationStore.js';
 import {
   compactionNoticeStore,
@@ -2001,6 +2002,12 @@ export function sendRoomMessageToGateway(
   attachments?: readonly ChatAttachment[],
 ): Promise<RoomSendResult> {
   return getWorkspaceGatewayPort().sendRoomMessage(groupId, content, attachments);
+}
+
+export function sendConversationMessageToGateway(
+  params: ConversationSendWireParams,
+): Promise<ConversationSendWireResult> {
+  return getWorkspaceGatewayPort().sendConversationMessage(params);
 }
 
 export function sendChatMessage(

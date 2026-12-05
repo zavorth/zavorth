@@ -9,6 +9,7 @@ import type {
 import { AuthorizationService } from '../authorization/AuthorizationService.js';
 import {
   sendChatMessage,
+  sendConversationMessageToGateway,
   sendMessageToGateway,
   sendRoomMessageToGateway,
 } from '../gateway/GatewayStores.js';
@@ -19,10 +20,13 @@ import {
 import {
   ConversationService,
   defaultRouteForTarget,
+  normalizeConversationWireResult,
+  serializeWireAttachments,
   toChatAttachments,
   type ConversationAttachmentUploadReceipt,
   type ConversationDeliveryPort,
   type ConversationDeliveryRoute,
+  type ConversationPlaneDeliveryInput,
   type DirectDeliveryInput,
   type DirectDeliveryResult,
   type RoomDeliveryInput,
@@ -142,6 +146,7 @@ const delivery: ConversationDeliveryPort = {
   resolveRoute: (target) => defaultRouteForTarget(target, selectedConversationStore.get()),
   sendDirect,
   sendRoom,
+  sendConversation,
   deliverMention: async ({ agentId, message }) => {
     await deliverPromptToBot(agentId, message);
   },
@@ -205,6 +210,19 @@ async function sendRoom(input: RoomDeliveryInput): Promise<RoomSendResult> {
     throw new Error(`The selected conversation changed while sending to room "${input.target.groupId}".`);
   }
   return result;
+}
+
+async function sendConversation(
+  input: ConversationPlaneDeliveryInput,
+): Promise<DirectDeliveryResult> {
+  const wireAttachments = serializeWireAttachments(input.attachments);
+  const result = await sendConversationMessageToGateway({
+    conversationId: input.target.id,
+    clientId: input.clientId,
+    body: input.message,
+    ...(wireAttachments ? { attachments: wireAttachments } : {}),
+  });
+  return normalizeConversationWireResult(input.target.id, result);
 }
 
 function directResult(

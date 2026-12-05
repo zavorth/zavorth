@@ -23,6 +23,10 @@ import {
 } from '../src/core/conversation/ConversationStore';
 import {
   ConversationService,
+  buildConversationSendResult,
+  serializePersistedResult,
+  toChatAttachments,
+  toConversationAttachments,
   type ConversationDeliveryPort,
 } from '../src/core/conversation/ConversationService';
 
@@ -280,5 +284,133 @@ describe('ConversationService', () => {
       clientId: clientId('client-partial'),
     });
     expect(partial.status).toBe('partial');
+  });
+});
+
+describe('attachment wire mapping', () => {
+  const receipt = {
+    uploadId: 'upl_voice_1',
+    filePath: 'C:/uploads/upl_voice_1-voice.wav',
+    byteSize: 253_340,
+    sha256: '3f786850e387550fdab836ed7e6dc881de23001b8f9c7c1e0f5a2d4b9c6e8a71',
+    mimeType: 'audio/wav',
+  } as const;
+
+  it('keeps the upload identity on the wire so the host can read the real bytes', () => {
+    const [wire] = toChatAttachments([
+      {
+        name: 'voice.wav',
+        mimeType: 'audio/wav',
+        size: receipt.byteSize,
+        uploadReceipt: receipt,
+      },
+    ]) ?? [];
+
+    expect(wire).toMatchObject({
+      id: 'upl_voice_1',
+      kind: 'audio',
+      name: 'voice.wav',
+      mimeType: 'audio/wav',
+      sizeBytes: receipt.byteSize,
+      filePath: receipt.filePath,
+      uploadId: 'upl_voice_1',
+      uploadReceipt: receipt,
+    });
+  });
+
+  it('round-trips the receipt back into a conversation attachment', () => {
+    const [conversation] = toConversationAttachments([
+      {
+        id: 'upl_voice_1',
+        kind: 'audio',
+        name: 'voice.wav',
+        mimeType: 'audio/wav',
+        sizeBytes: receipt.byteSize,
+        uploadReceipt: receipt,
+      },
+    ]) ?? [];
+
+    expect(conversation).toEqual({
+      name: 'voice.wav',
+      mimeType: 'audio/wav',
+      size: receipt.byteSize,
+      uploadReceipt: receipt,
+    });
+  });
+
+  it('does not invent upload fields for inline-only attachments', () => {
+    const [wire] = toChatAttachments([
+      {
+        name: 'note.txt',
+        mimeType: 'text/plain',
+        size: 4,
+        textContent: 'note',
+      },
+    ]) ?? [];
+
+    expect(wire).toMatchObject({ previewText: 'note', name: 'note.txt' });
+    expect(wire).not.toHaveProperty('uploadId');
+    expect(wire).not.toHaveProperty('uploadReceipt');
+  });
+});
+
+describe('persisted delivery receipts', () => {
+  it('persists only durable fields instead of the huge Gateway presentation payload', () => {
+    const target = createDirectConversationTarget({ id: 'session-snapshot', backend: 'gateway' });
+    const raw = {
+      ok: true,
+      sessionId: 'session-snapshot',
+      status: 'accepted',
+      snapshot: { history: 'x'.repeat(2_000_000), inlineAudio: 'y'.repeat(7_000_000) },
+      resourceImpact: { files: ['z'.repeat(2_000_000)] },
+      modeEscalation: { snapshot: { transcript: 'w'.repeat(2_000_000) } },
+      onboarding: { preview: { body: 'v'.repeat(2_000_000) } },
+    } as unknown as SessionSendResult;
+    const result = buildConversationSendResult({
+      target,
+      clientId: clientId('client-snapshot'),
+      raw,
+      attachments: [
+        {
+          name: 'voice.wav',
+          mimeType: 'audio/wav',
+          size: 10,
+          textContent: 'u'.repeat(2_000_000),
+          uploadReceipt: {
+            uploadId: 'upl_1',
+            filePath: '/uploads/upl_1-voice.wav',
+            byteSize: 10,
+            sha256: 'a'.repeat(64),
+            mimeType: 'audio/wav',
+          },
+        },
+      ],
+    });
+
+    const serialized = serializePersistedResult(result);
+    expect(serialized.length).toBeLessThan(100_000);
+    expect(serialized).not.toContain('"snapshot"');
+    expect(serialized).not.toContain('resourceImpact');
+    expect(serialized).not.toContain('modeEscalation');
+    expect(serialized).not.toContain('textContent');
+    expect(JSON.parse(serialized).raw).toEqual({
+      ok: true,
+      sessionId: 'session-snapshot',
+      status: 'accepted',
+    });
+    expect(JSON.parse(serialized).attachments).toEqual([
+      {
+        name: 'voice.wav',
+        mimeType: 'audio/wav',
+        size: 10,
+        uploadReceipt: {
+          uploadId: 'upl_1',
+          filePath: '/uploads/upl_1-voice.wav',
+          byteSize: 10,
+          sha256: 'a'.repeat(64),
+          mimeType: 'audio/wav',
+        },
+      },
+    ]);
   });
 });

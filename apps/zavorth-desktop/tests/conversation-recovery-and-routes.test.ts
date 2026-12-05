@@ -5,18 +5,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   ClientId,
   ConversationPersistencePort,
+  ConversationSendWireParams,
+  ConversationSendWireResult,
   GatewayClient,
   GroupId,
-  OrgId,
   RoomSendResult,
   SessionId,
   SessionSendParams,
   SessionSendResult,
-  UserId,
 } from '@zavorth/gateway-client-core';
 import { AuthorizationService } from '../src/core/authorization/AuthorizationService';
 import {
   ConversationService,
+  defaultRouteForTarget,
+  normalizeConversationWireResult,
   type ConversationDeliveryPort,
 } from '../src/core/conversation/ConversationService';
 import {
@@ -26,7 +28,6 @@ import {
   LOCAL_USER_ID,
   PERSONAL_ORG_ID,
   selectDirectConversation,
-  selectRoomConversation,
 } from '../src/core/conversation/ConversationStore';
 import { IpcConversationPersistence } from '../src/core/conversation/DesktopConversationPersistence';
 import { createDesktopOutboxRecovery } from '../src/core/conversation/DesktopConversationRuntime';
@@ -203,9 +204,11 @@ describe('Item 1 & 2 — Unified durable receipts, restart replay, and 5-route p
 
     const failingDelivery: ConversationDeliveryPort = {
       resolveRoute: (t) => {
-        if (t.backend === 'local') return { kind: 'local', sessionId: t.sessionId };
-        if (t.id === 'gw-sel-dm') return { kind: 'selected_direct', sessionId: t.sessionId };
-        if (t.id === 'gw-exp-dm') return { kind: 'explicit_direct', sessionId: t.sessionId };
+        if (t.kind === 'direct') {
+          if (t.backend === 'local') return { kind: 'local', sessionId: t.sessionId };
+          if (t.id === 'gw-sel-dm') return { kind: 'selected_direct', sessionId: t.sessionId };
+          if (t.id === 'gw-exp-dm') return { kind: 'explicit_direct', sessionId: t.sessionId };
+        }
         if (t.id === 'gw-sel-room') {
           return { kind: 'selected_room', groupId: t.id as unknown as GroupId, memberSessionIds: ['s1' as SessionId] };
         }
@@ -267,6 +270,7 @@ describe('Item 1 & 2 — Unified durable receipts, restart replay, and 5-route p
       reason: 'selected',
       recipients: ['s1' as SessionId],
       assignments: [{ sessionId: 's1' as SessionId, ok: true }],
+      turnId: 'turn-selected',
     }));
     const sendMessage = vi.fn(async ({ sessionId }): Promise<SessionSendResult> => ({
       ok: true,
@@ -279,6 +283,7 @@ describe('Item 1 & 2 — Unified durable receipts, restart replay, and 5-route p
       reason: 'explicit',
       recipients: ['s1' as SessionId],
       assignments: [{ sessionId: 's1' as SessionId, ok: true }],
+      turnId: 'turn-explicit',
     }));
 
     const adapter = new GatewayOutboxReconciliationAdapter({
@@ -350,6 +355,95 @@ describe('Item 1 & 2 — Unified durable receipts, restart replay, and 5-route p
       elementContext: { selector: '#btn', text: 'Run' },
     })).resolves.toMatchObject({ backend: 'local', status: 'dispatched' });
     expect(noopDelivery.sendDirect).not.toHaveBeenCalled();
+  });
+
+  it('routes conversation-plane channels through conversation.send and replays that route after restart', async () => {
+    const dbPath = tempDbPath();
+    let repo = openRepo(dbPath);
+    const target = createRoomConversationTarget({
+      id: 'chan-host-1',
+      memberSessionIds: [],
+      deliveryPlane: 'conversation',
+    });
+    const clientId = 'cid-conversation-plane' as ClientId;
+
+    expect(defaultRouteForTarget(target, null)).toEqual({
+      kind: 'conversation',
+      conversationId: target.id,
+    });
+    expect(normalizeConversationWireResult(target.id, {
+      replayed: false,
+      result: { ok: true, messageId: 'msg-conv-1', status: 'dispatched' },
+    })).toEqual({
+      ok: true,
+      sessionId: target.id,
+      messageId: 'msg-conv-1',
+      status: 'dispatched',
+    });
+
+    const sendRoom = vi.fn(async () => {
+      throw new Error('legacy room route must not run for conversation-plane channels');
+    });
+    const failing = makeService(ipcPersistence(repo), {
+      sendDirect: vi.fn(),
+      sendRoom,
+      sendConversation: async () => {
+        throw new Error('offline');
+      },
+      deliverMention: vi.fn(),
+    });
+
+    await expect(failing.send({
+      target,
+      message: 'conversation-plane body',
+      clientId,
+    })).rejects.toThrow('offline');
+    expect(sendRoom).not.toHaveBeenCalled();
+    repo.close();
+
+    repo = openRepo(dbPath);
+    const sendConversationMessage = vi.fn(async (
+      params: ConversationSendWireParams,
+    ): Promise<ConversationSendWireResult> => ({
+      conversationId: params.conversationId,
+      orgId: PERSONAL_ORG_ID,
+      clientId: params.clientId,
+      replayed: false,
+      result: {
+        ok: true,
+        sessionId: params.conversationId,
+        messageId: 'msg-conv-2',
+        status: 'accepted',
+      },
+    }));
+    const sendRoomMessage = vi.fn();
+    const adapter = new GatewayOutboxReconciliationAdapter({
+      getClient: () => ({
+        reconcileConversationSubmission: async () => ({ status: 'definitely_absent' }),
+        sendMessage: vi.fn(),
+        sendRoomMessage,
+        sendConversationMessage,
+      }),
+    });
+    const recovery = new OutboxRecoveryService({
+      persistence: ipcPersistence(repo),
+      reconciliation: adapter,
+      workerId: 'worker-conversation-plane',
+    });
+
+    const outcomes = await recovery.recoverPending(PERSONAL_ORG_ID);
+    expect(outcomes).toEqual([
+      {
+        key: { orgId: PERSONAL_ORG_ID, userId: LOCAL_USER_ID, clientId },
+        outcome: 'redispatched',
+      },
+    ]);
+    expect(sendConversationMessage).toHaveBeenCalledWith({
+      conversationId: 'chan-host-1',
+      clientId,
+      body: 'conversation-plane body',
+    });
+    expect(sendRoomMessage).not.toHaveBeenCalled();
   });
 
   it('keeps local or unuploaded-binary submissions in needs_reconciliation when unsafe to replay', async () => {
@@ -442,7 +536,7 @@ describe('Item 3 — Active persisted backoff scheduler', () => {
       deliverMention: async () => {},
     }).send({ target, message: 'retry me', clientId })).rejects.toThrow('initial drop');
 
-    let nowMs = Date.now();
+    const nowMs = Date.now();
     vi.setSystemTime(nowMs);
 
     let callCount = 0;

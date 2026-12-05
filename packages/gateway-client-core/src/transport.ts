@@ -15,6 +15,7 @@ import type {
   ClientId,
   ConversationBackend,
   ConversationKind,
+  ConversationDeliveryPlane,
   ConversationDeliveryStatus,
   DirectConversationTarget,
   ChannelConversationTarget,
@@ -235,6 +236,7 @@ export type {
   ClientId,
   ConversationBackend,
   ConversationKind,
+  ConversationDeliveryPlane,
   ConversationDeliveryStatus,
   DirectConversationTarget,
   ChannelConversationTarget,
@@ -678,6 +680,32 @@ export interface GatewayClient {
   pinConversationMessage(params: { readonly conversationId: string; readonly messageId: string }): Promise<{ readonly pin: Record<string, unknown> }>;
   unpinConversationMessage(params: { readonly conversationId: string; readonly messageId: string }): Promise<{ readonly removed: boolean }>;
   setConversationFollow(params: { readonly conversationId: string; readonly threadId?: string | null; readonly follow: boolean }): Promise<Record<string, unknown>>;
+  setConversationTyping?(params: { readonly conversationId: string; readonly active: boolean; readonly threadId?: string | null }): Promise<{ readonly event: Record<string, unknown> }>;
+  listConversationMessages?(params: { readonly conversationId: string }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
+  updateConversationMessage?(params: { readonly conversationId: string; readonly messageId: string; readonly body: string }): Promise<{ readonly message: Record<string, unknown> }>;
+  deleteConversationMessage?(params: { readonly conversationId: string; readonly messageId: string }): Promise<{ readonly deleted: boolean; readonly messageId: string }>;
+  listPins?(params: { readonly conversationId: string }): Promise<{ readonly pins: readonly Record<string, unknown>[] }>;
+  toggleMessageReaction?(params: { readonly conversationId: string; readonly messageId: string; readonly emoji: string }): Promise<{
+    readonly reacted: boolean;
+    readonly reactions: readonly {
+      readonly messageId: string;
+      readonly emoji: string;
+      readonly count: number;
+      readonly reacted: boolean;
+    }[];
+  }>;
+  listMessageReactions?(params: { readonly conversationId: string }): Promise<{
+    readonly reactions: readonly {
+      readonly messageId: string;
+      readonly emoji: string;
+      readonly count: number;
+      readonly reacted: boolean;
+    }[];
+  }>;
+  listFollowedThreads?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
+  listMentionNotifications?(params?: { readonly unreadOnly?: boolean }): Promise<{ readonly notifications: readonly Record<string, unknown>[] }>;
+  markMentionRead?(params: { readonly notificationId: string }): Promise<{ readonly ok: boolean; readonly notificationId: string }>;
+  listConversationApprovalAudit?(params: { readonly approvalId: string }): Promise<{ readonly audit: readonly Record<string, unknown>[] }>;
   listConversationApprovals?(params: {
     readonly conversationId: string;
     readonly surface?: string;

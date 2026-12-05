@@ -200,6 +200,7 @@ export function targetFromChannel(channel: Channel): ConversationTarget {
     kind: 'channel',
     groupId: channel.id as unknown as Extract<ConversationTarget, { kind: 'channel' }>['groupId'],
     memberSessionIds: channel.memberSessionIds,
+    ...(channel.deliveryPlane ? { deliveryPlane: channel.deliveryPlane } : {}),
   };
 }
 
@@ -301,6 +302,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         memberSessionIds: channel.memberSessionIds,
         backend: channel.backend,
         orgId: channel.orgId,
+        deliveryPlane: channel.deliveryPlane,
       });
     }
     onSelectChannel?.(channel);

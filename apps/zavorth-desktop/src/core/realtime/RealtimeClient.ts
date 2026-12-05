@@ -24,7 +24,11 @@ export interface RealtimeTransportPort {
     readonly onClose: () => void;
     readonly onReady?: (payload: { readonly orgId?: OrgId; readonly userId?: UserId }) => void;
     readonly onEvent: (event: RealtimeTransportEvent) => void;
-    readonly onResume: (events: readonly RealtimeTransportEvent[], cursor: number) => void;
+    readonly onResume: (
+      events: readonly RealtimeTransportEvent[],
+      cursor: number,
+      truncated: boolean,
+    ) => void;
   }): void;
   disconnect(): void;
   send(frame: Record<string, unknown>): void;
@@ -39,6 +43,12 @@ export interface RealtimeClientOptions {
     'upsertPresence' | 'upsertChannelReads' | 'upsertThreadReads'
   >;
   readonly outboxRecovery?: Pick<OutboxRecoveryService, 'recoverPending'>;
+  /**
+   * Invoked when the host reports that the resume cursor predates retained
+   * events. Consumers must reload authoritative state for the conversation
+   * plane; replay alone cannot reconstruct the gap.
+   */
+  readonly onResyncRequired?: (info: { readonly cursor: number }) => void;
 }
 
 export interface RealtimeReactionEntry {
@@ -101,6 +111,7 @@ export class RealtimeClient {
   readonly #transport: RealtimeTransportPort;
   readonly #persistence?: RealtimeClientOptions['persistence'];
   readonly #outboxRecovery?: RealtimeClientOptions['outboxRecovery'];
+  readonly #onResyncRequired?: RealtimeClientOptions['onResyncRequired'];
   readonly #seenEventIds = new Set<string>();
   readonly #subscribedChannels = new Set<ConversationId>();
   readonly #presenceBySubject = new Map<string, { status: PresenceStatus; updatedAt: number }>();
@@ -122,6 +133,7 @@ export class RealtimeClient {
     this.#transport = options.transport;
     this.#persistence = options.persistence;
     this.#outboxRecovery = options.outboxRecovery;
+    this.#onResyncRequired = options.onResyncRequired;
   }
 
   get state(): RealtimeSnapshotState {
@@ -191,8 +203,8 @@ export class RealtimeClient {
       onEvent: (event) => {
         void this.applyEvent(event);
       },
-      onResume: (events, cursor) => {
-        void this.#applyResume(events, cursor);
+      onResume: (events, cursor, truncated) => {
+        void this.#applyResume(events, cursor, truncated);
       },
     });
   }
@@ -218,7 +230,17 @@ export class RealtimeClient {
     this.#emit();
   }
 
-  async #applyResume(events: readonly RealtimeTransportEvent[], cursor: number): Promise<void> {
+  async #applyResume(
+    events: readonly RealtimeTransportEvent[],
+    cursor: number,
+    truncated: boolean,
+  ): Promise<void> {
+    if (truncated) {
+      // The host dropped events before this cursor. Replayed events still apply,
+      // but consumers must reload authoritative state for the missing window.
+      this.#lastSeq = 0;
+      this.#onResyncRequired?.({ cursor });
+    }
     for (const event of events) {
       await this.applyEvent(event);
     }

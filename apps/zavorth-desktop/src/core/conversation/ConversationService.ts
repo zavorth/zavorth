@@ -37,6 +37,10 @@ export type ConversationDeliveryRoute =
       readonly kind: 'explicit_room';
       readonly groupId: GroupId;
       readonly memberSessionIds: readonly SessionId[];
+    }
+  | {
+      readonly kind: 'conversation';
+      readonly conversationId: ConversationId;
     };
 
 export interface DirectConversationDeliveryReceipt {
@@ -65,6 +69,14 @@ export interface RoomDeliveryInput {
   readonly route?: ConversationDeliveryRoute;
 }
 
+export interface ConversationPlaneDeliveryInput {
+  readonly target: ChannelConversationTarget;
+  readonly clientId: ClientId;
+  readonly message: string;
+  readonly attachments?: readonly ConversationAttachment[];
+  readonly route?: ConversationDeliveryRoute;
+}
+
 export interface MentionDeliveryInput {
   readonly agentId: string;
   readonly message: string;
@@ -74,6 +86,12 @@ export interface MentionDeliveryInput {
 export interface ConversationDeliveryPort {
   sendDirect(input: DirectDeliveryInput): Promise<DirectDeliveryResult>;
   sendRoom(input: RoomDeliveryInput): Promise<RoomSendResult>;
+  /**
+   * Optional host conversation-plane delivery. Required when a channel target
+   * carries `deliveryPlane: 'conversation'`; falling back to room routing would
+   * silently use a different transport and is rejected by the service.
+   */
+  sendConversation?(input: ConversationPlaneDeliveryInput): Promise<DirectDeliveryResult>;
   deliverMention(input: MentionDeliveryInput): Promise<void>;
   resolveRoute?(target: ConversationTarget): ConversationDeliveryRoute;
 }
@@ -345,7 +363,7 @@ export class ConversationService {
       const result = await this.#deliver(context);
       await this.#persistence.completeSubmission({
         key: context.submissionKey,
-        resultJson: JSON.stringify(result),
+        resultJson: serializePersistedResult(result),
         updatedAt: Date.now(),
         workerId: this.#workerId,
       });
@@ -387,13 +405,21 @@ export class ConversationService {
           attachments: input.attachments,
           route,
         })
-      : await this.#delivery.sendRoom({
-          target,
-          message,
-          clientId,
-          attachments: input.attachments,
-          route,
-        });
+      : route.kind === 'conversation'
+        ? await this.#sendConversationPlane({
+            target,
+            message,
+            clientId,
+            attachments: input.attachments,
+            route,
+          })
+        : await this.#delivery.sendRoom({
+            target,
+            message,
+            clientId,
+            attachments: input.attachments,
+            route,
+          });
     const status = deliveryStatus(raw);
     const mentionDeliveries = target.kind === 'direct' && status !== 'rejected'
       ? await this.#deliverMentions(message, clientId, input)
@@ -405,6 +431,19 @@ export class ConversationService {
       mentionDeliveries,
       attachments: input.attachments,
     });
+  }
+
+  async #sendConversationPlane(
+    input: ConversationPlaneDeliveryInput,
+  ): Promise<DirectDeliveryResult> {
+    const sendConversation = this.#delivery.sendConversation;
+    if (!sendConversation) {
+      throw new ConversationServiceError(
+        'delivery_rejected',
+        'The conversation-plane delivery adapter is not configured for this channel.',
+      );
+    }
+    return sendConversation(input);
   }
 
   async #deliverMentions(
@@ -480,6 +519,9 @@ export function defaultRouteForTarget(
       sessionId: target.sessionId,
     };
   }
+  if (target.deliveryPlane === 'conversation') {
+    return { kind: 'conversation', conversationId: target.id };
+  }
   return {
     kind: sameSelection ? 'selected_room' : 'explicit_room',
     groupId: target.groupId,
@@ -497,6 +539,12 @@ export function isTargetMatchingRoute(
   if (route.kind === 'selected_direct' || route.kind === 'explicit_direct') {
     return target.backend === 'gateway' && target.kind === 'direct' && target.sessionId === route.sessionId;
   }
+  if (route.kind === 'conversation') {
+    return target.backend === 'gateway'
+      && target.kind === 'channel'
+      && target.deliveryPlane === 'conversation'
+      && target.id === route.conversationId;
+  }
   return target.backend === 'gateway' && target.kind === 'channel' && target.groupId === route.groupId;
 }
 
@@ -506,6 +554,7 @@ export function toChatAttachments(
   if (!attachments?.length) return undefined;
   return attachments.map((item, idx) => {
     const mime = item.mimeType || 'application/octet-stream';
+    const receipt = item.uploadReceipt;
     const kind: ChatAttachmentKind = mime.startsWith('image/')
       ? 'image'
       : mime.startsWith('audio/')
@@ -514,13 +563,22 @@ export function toChatAttachments(
           ? 'video'
           : 'file';
     return {
-      id: item.uploadReceipt?.uploadId ?? `att_${idx}_${item.name}`,
+      id: receipt?.uploadId ?? `att_${idx}_${item.name}`,
       kind,
       name: item.name,
       mimeType: mime,
       sizeBytes: item.size,
-      filePath: item.uploadReceipt?.filePath,
-      previewText: item.textContent,
+      ...(receipt?.filePath ? { filePath: receipt.filePath } : {}),
+      ...(item.textContent !== undefined ? { previewText: item.textContent } : {}),
+      // The control socket resolves and reads the real bytes only when the
+      // upload identity is on the wire. Keep both spellings the host accepts so
+      // audio, images, and files arrive as content instead of metadata.
+      ...(receipt
+        ? {
+            uploadId: receipt.uploadId,
+            uploadReceipt: receipt,
+          }
+        : {}),
     };
   });
 }
@@ -529,12 +587,16 @@ export function toConversationAttachments(
   attachments?: readonly ChatAttachment[],
 ): readonly ConversationAttachment[] | undefined {
   if (!attachments?.length) return undefined;
-  return attachments.map((item) => ({
-    name: item.name,
-    mimeType: item.mimeType || 'application/octet-stream',
-    size: item.sizeBytes ?? 0,
-    ...(item.previewText !== undefined ? { textContent: item.previewText } : {}),
-  }));
+  return attachments.map((item) => {
+    const receipt = item.uploadReceipt;
+    return {
+      name: item.name,
+      mimeType: item.mimeType || receipt?.mimeType || 'application/octet-stream',
+      size: item.sizeBytes ?? receipt?.byteSize ?? 0,
+      ...(item.previewText !== undefined ? { textContent: item.previewText } : {}),
+      ...(receipt ? { uploadReceipt: receipt } : {}),
+    };
+  });
 }
 
 export function serializeWireAttachments(
@@ -581,6 +643,105 @@ export function buildConversationSendResult(input: {
     mentionDeliveries: input.mentionDeliveries ?? [],
     ...(input.attachments?.length ? { attachments: input.attachments } : {}),
   };
+}
+
+/**
+ * Maps the host `conversation.send` envelope onto the existing direct-delivery
+ * receipt shape. The durable outbox already knows how to persist this shape, so
+ * conversation-plane sends keep the same idempotent replay semantics as
+ * direct/room sends instead of inventing a parallel receipt format.
+ */
+export function normalizeConversationWireResult(
+  conversationId: ConversationId,
+  wire: { readonly replayed: boolean; readonly result: unknown },
+): DirectConversationDeliveryReceipt {
+  const record = isRecord(wire.result) ? wire.result : {};
+  const ok = record.ok !== false;
+  const messageId = typeof record.messageId === 'string' && record.messageId.trim()
+    ? record.messageId
+    : undefined;
+  const status = typeof record.status === 'string' && record.status.trim()
+    ? record.status
+    : ok ? 'accepted' : 'rejected';
+  return {
+    ok,
+    sessionId: typeof record.sessionId === 'string' && record.sessionId.trim()
+      ? record.sessionId
+      : conversationId,
+    ...(messageId ? { messageId } : {}),
+    status,
+  };
+}
+
+/**
+ * Serializes a delivery receipt for the durable outbox.
+ *
+ * The Gateway's `sendMessage` response carries presentation payloads (session
+ * snapshot, resource impact, mode decisions) that no receipt consumer reads.
+ * They can exceed the 8 MB IPC limit once a session contains inline media, and
+ * persisting them made restart recovery fail after a successful send. Build the
+ * durable receipt from an allowlist instead of copying the raw response.
+ */
+export function serializePersistedResult(result: ConversationServiceSendResult): string {
+  const receipt: ConversationServiceSendResult = {
+    receiptVersion: CONVERSATION_RECEIPT_VERSION,
+    conversation: result.conversation,
+    conversationId: result.conversationId,
+    clientId: result.clientId,
+    backend: result.backend,
+    kind: result.kind,
+    status: result.status,
+    ...(result.messageId ? { messageId: result.messageId } : {}),
+    raw: compactDeliveryResult(result.raw),
+    mentionDeliveries: result.mentionDeliveries.map((item) => ({
+      agentId: item.agentId,
+      ok: item.ok,
+      ...(item.error ? { error: item.error } : {}),
+    })),
+    ...(result.attachments?.length
+      ? {
+          attachments: result.attachments.map((item) => ({
+            name: item.name,
+            mimeType: item.mimeType,
+            size: item.size,
+            ...(item.uploadReceipt ? { uploadReceipt: item.uploadReceipt } : {}),
+          })),
+        }
+      : {}),
+  };
+  return JSON.stringify(receipt);
+}
+
+function compactDeliveryResult(
+  raw: DirectDeliveryResult | RoomSendResult,
+): DirectDeliveryResult | RoomSendResult {
+  if ('assignments' in raw) {
+    return {
+      groupId: raw.groupId,
+      turnId: raw.turnId,
+      policy: raw.policy,
+      reason: raw.reason,
+      recipients: raw.recipients,
+      assignments: raw.assignments.map((item) => ({
+        sessionId: item.sessionId,
+        ok: item.ok,
+        ...(item.error ? { error: item.error } : {}),
+      })),
+      ...(raw.strategy ? { strategy: raw.strategy } : {}),
+      ...(raw.evaluations?.length ? { evaluations: raw.evaluations } : {}),
+    };
+  }
+  const receipt: DirectConversationDeliveryReceipt & { taskId?: string; error?: string } = {
+    ok: raw.ok,
+    sessionId: raw.sessionId,
+    ...(raw.messageId ? { messageId: raw.messageId } : {}),
+    ...(raw.status ? { status: raw.status } : {}),
+  };
+  const taskId = 'taskId' in raw ? raw.taskId : undefined;
+  if (typeof taskId === 'string' && taskId) receipt.taskId = taskId;
+  const error = 'error' in raw ? raw.error : undefined;
+  if (typeof error === 'string' && error) receipt.error = error;
+  return receipt;
 }
 
 export function convertHostResultToPersistedReceipt(input: {
@@ -820,6 +981,25 @@ function normalizeHostDeliveryResult(
   if (!isRecord(hostResult)) {
     throw new Error('Host reconciliation returned a non-object delivery result.');
   }
+  if (target.kind === 'channel' && target.deliveryPlane === 'conversation') {
+    const ok = typeof hostResult.ok === 'boolean'
+      ? hostResult.ok
+      : hostResult.status !== 'rejected';
+    const messageId = typeof hostResult.messageId === 'string' && hostResult.messageId.trim()
+      ? hostResult.messageId
+      : undefined;
+    const status = typeof hostResult.status === 'string' && hostResult.status.trim()
+      ? hostResult.status
+      : ok ? 'accepted' : 'rejected';
+    return {
+      ok,
+      sessionId: typeof hostResult.sessionId === 'string' && hostResult.sessionId.trim()
+        ? hostResult.sessionId
+        : target.id,
+      ...(messageId ? { messageId } : {}),
+      status,
+    };
+  }
   if (target.kind === 'channel') {
     const groupId = typeof hostResult.groupId === 'string' && hostResult.groupId.trim()
       ? (hostResult.groupId as GroupId)
@@ -887,6 +1067,9 @@ function normalizeTargetInput(
     ? (value.orgId as ConversationTarget['orgId'])
     : fallbackKey?.orgId;
   if (!orgId) return null;
+  const deliveryPlane = value.deliveryPlane === 'conversation' || value.deliveryPlane === 'room'
+    ? value.deliveryPlane
+    : undefined;
 
   if (kind === 'direct') {
     const sessionId = typeof value.sessionId === 'string' && value.sessionId.trim()
@@ -922,6 +1105,7 @@ function normalizeTargetInput(
     kind: 'channel',
     groupId: groupId as GroupId,
     memberSessionIds,
+    ...(deliveryPlane ? { deliveryPlane } : {}),
   };
 }
 
@@ -946,6 +1130,15 @@ function parseRoute(value: unknown): ConversationDeliveryRoute {
       kind: value.kind,
       groupId: value.groupId as GroupId,
       memberSessionIds,
+    };
+  }
+  if (value.kind === 'conversation') {
+    if (typeof value.conversationId !== 'string' || !value.conversationId.trim()) {
+      throw new Error('Persisted route conversation requires conversationId.');
+    }
+    return {
+      kind: 'conversation',
+      conversationId: value.conversationId as ConversationId,
     };
   }
   throw new Error(`Unsupported persisted delivery route kind: ${value.kind}`);
@@ -1026,6 +1219,13 @@ function parseMentionCandidates(value: unknown): readonly MessageRouteCandidate[
 function isConversationTarget(value: unknown): value is ConversationTarget {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.orgId !== 'string') return false;
   if (value.backend !== 'local' && value.backend !== 'gateway') return false;
+  if (
+    value.deliveryPlane !== undefined
+    && value.deliveryPlane !== 'conversation'
+    && value.deliveryPlane !== 'room'
+  ) {
+    return false;
+  }
   if (value.kind === 'direct') return typeof value.sessionId === 'string';
   return value.kind === 'channel'
     && typeof value.groupId === 'string'

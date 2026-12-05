@@ -803,13 +803,19 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     }));
 
     const isNonDefaultSpace = Boolean(activeSpaceId && spaces.length > 0 && activeSpaceId !== spaces[0]?.id);
+    // Host channels come from the conversation plane and must route through
+    // conversation.send; locally synthesized groups keep the legacy room path.
+    const hostChannels = remoteChannels.map((channel) => ({
+      ...channel,
+      deliveryPlane: 'conversation' as const,
+    }));
     if (isNonDefaultSpace) {
       // Strictly isolate non-primary Spaces: never bleed default workspace groups/sessions across Spaces!
-      return remoteChannels.filter((c) => c.orgId === activeSpaceId);
+      return hostChannels.filter((c) => c.orgId === activeSpaceId);
     }
 
     const mergedById = new Map<string, Channel>();
-    for (const hostChannel of remoteChannels) {
+    for (const hostChannel of hostChannels) {
       mergedById.set(hostChannel.id, hostChannel);
     }
     for (const localChannel of [...roomChannels, ...dmChannels]) {
@@ -2773,7 +2779,11 @@ export class TokenAwareWebSocketRealtimeTransport implements RealtimeTransportPo
     readonly onClose: () => void;
     readonly onReady?: (payload: { readonly orgId?: OrgId; readonly userId?: UserId }) => void;
     readonly onEvent: (event: RealtimeTransportEvent) => void;
-    readonly onResume: (events: readonly RealtimeTransportEvent[], cursor: number) => void;
+    readonly onResume: (
+      events: readonly RealtimeTransportEvent[],
+      cursor: number,
+      truncated: boolean,
+    ) => void;
   } | null = null;
 
   constructor(
@@ -2791,7 +2801,11 @@ export class TokenAwareWebSocketRealtimeTransport implements RealtimeTransportPo
     readonly onClose: () => void;
     readonly onReady?: (payload: { readonly orgId?: OrgId; readonly userId?: UserId }) => void;
     readonly onEvent: (event: RealtimeTransportEvent) => void;
-    readonly onResume: (events: readonly RealtimeTransportEvent[], cursor: number) => void;
+    readonly onResume: (
+      events: readonly RealtimeTransportEvent[],
+      cursor: number,
+      truncated: boolean,
+    ) => void;
   }): void {
     if (typeof WebSocket === 'undefined') return;
     this.disconnect();
@@ -2848,6 +2862,7 @@ export class TokenAwareWebSocketRealtimeTransport implements RealtimeTransportPo
             handlers.onResume(
               parsed.events as readonly RealtimeTransportEvent[],
               Number(parsed.cursor ?? 0),
+              parsed.truncated === true,
             );
           }
         } catch (error: unknown) {

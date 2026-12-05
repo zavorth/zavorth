@@ -7,6 +7,7 @@ import {
 } from 'nanostores';
 import type {
   ConversationBackend,
+  ConversationDeliveryPlane,
   ConversationId,
   ConversationTarget,
   GroupId,
@@ -42,6 +43,7 @@ export function createRoomConversationTarget(input: {
   readonly memberSessionIds: readonly string[];
   readonly backend?: ConversationBackend;
   readonly orgId?: OrgId;
+  readonly deliveryPlane?: ConversationDeliveryPlane;
 }): ConversationTarget {
   const id = requiredId(input.id, 'room');
   return {
@@ -51,6 +53,7 @@ export function createRoomConversationTarget(input: {
     kind: 'channel',
     groupId: id as GroupId,
     memberSessionIds: normalizeSessionIds(input.memberSessionIds),
+    ...(input.deliveryPlane ? { deliveryPlane: input.deliveryPlane } : {}),
   };
 }
 
@@ -70,6 +73,7 @@ export function selectRoomConversation(input: {
   readonly memberSessionIds: readonly string[];
   readonly backend?: ConversationBackend;
   readonly orgId?: OrgId;
+  readonly deliveryPlane?: ConversationDeliveryPlane;
 }): ConversationTarget {
   const target = createRoomConversationTarget(input);
   pendingLegacyGroupMembers = [];
@@ -123,6 +127,7 @@ export const activeGroupIdStore = selectionView(activeGroupView, (id: string | n
     id,
     memberSessionIds: current?.kind === 'channel' ? current.memberSessionIds : pendingLegacyGroupMembers,
     orgId: current?.orgId,
+    deliveryPlane: current?.kind === 'channel' ? current.deliveryPlane : undefined,
   });
 });
 
