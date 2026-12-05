@@ -176,7 +176,15 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
     case 'conversation.create':
       return client.createConversation(params as Params<'createConversation'>);
     case 'conversation.update':
-      return requireMethod(client.updateConversation, request.method).call(client, params as Params<'updateConversation'>);
+      return requireMethod(client.updateConversation, request.method).call(client, params as OptionalParams<'updateConversation'>);
+    case 'category.list':
+      return requireMethod(client.listCategories, request.method).call(client);
+    case 'category.create':
+      return requireMethod(client.createCategory, request.method).call(client, params as OptionalParams<'createCategory'>);
+    case 'category.update':
+      return requireMethod(client.updateCategory, request.method).call(client, params as OptionalParams<'updateCategory'>);
+    case 'category.delete':
+      return requireMethod(client.deleteCategory, request.method).call(client, params as OptionalParams<'deleteCategory'>);
     case 'conversation.dm':
       return client.createOrGetDm(params as Params<'createOrGetDm'>);
     case 'conversation.get':

@@ -4,7 +4,9 @@ import { useToast, useTranslator } from '@zavorth/ui';
 import { hasCustomDecisionQuestions } from '@zavorth/ui/features/decision';
 import type {
   Channel,
+  ChannelViewMode,
   ConnectionState,
+  ConversationCategory,
   ConversationId,
   ConversationMember,
   GatewayClient,
@@ -71,6 +73,7 @@ import { extractBotExchange } from './BotExchangeMarker';
 import type { ThinkingStep } from '../workspace/thinking/ThinkingStepNode';
 import type { MentionInboxItem } from './ConversationHeader';
 import type { CreateChannelInput, CreateDmInput } from './ConversationList';
+import type { SaveCategoryInput } from './CategorySettingsDialog';
 import type { ReactionEntry } from './MessageReactions';
 import { useConversationText } from './conversationsI18n';
 
@@ -97,12 +100,31 @@ export interface ConversationHostRpcClient extends Pick<
   readonly state?: ConnectionState;
   on?(name: 'gateway.ready', handler: (payload: unknown) => void): () => void;
   listConversations?(): Promise<{ readonly conversations: readonly Channel[] }>;
+  listCategories?(): Promise<{ readonly categories: readonly ConversationCategory[] }>;
+  createCategory?(params: {
+    readonly name: string;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly defaultVisibility?: 'public' | 'private' | 'role_restricted' | 'user_only';
+  }): Promise<{ readonly category: ConversationCategory }>;
+  updateCategory?(params: {
+    readonly categoryId: string;
+    readonly name?: string;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly defaultVisibility?: 'public' | 'private' | 'role_restricted' | 'user_only';
+  }): Promise<{ readonly category: ConversationCategory }>;
+  deleteCategory?(params: { readonly categoryId: string }): Promise<{ readonly ok: boolean; readonly categoryId: string }>;
   createConversation?(params: {
     readonly id?: string;
     readonly name: string;
     readonly visibility: 'public' | 'private' | 'role_restricted' | 'user_only';
     readonly topic?: string;
     readonly audienceRoleIds?: readonly string[];
+    readonly categoryId?: string | null;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly defaultView?: ChannelViewMode;
   }): Promise<{ readonly conversation: Channel }>;
   createOrGetDm?(params: {
     readonly participants: readonly { readonly type: 'person' | 'agent'; readonly id: string }[];
@@ -199,6 +221,11 @@ export interface ConversationHostRpcClient extends Pick<
     readonly conversationId: string;
     readonly name?: string;
     readonly topic?: string;
+    readonly visibility?: 'public' | 'private' | 'role_restricted' | 'user_only';
+    readonly categoryId?: string | null;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly defaultView?: ChannelViewMode;
   }): Promise<{ readonly conversation: Record<string, unknown> }>;
   updateConversationMessage?(params: {
     readonly conversationId: string;
@@ -295,6 +322,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const [mentionInbox, setMentionInbox] = useState<readonly MentionInboxItem[]>([]);
   const [threadReplyCounts, setThreadReplyCounts] = useState<ReadonlyMap<MessageId, number>>(() => new Map());
   const [remoteChannels, setRemoteChannels] = useState<readonly Channel[]>([]);
+  const [categories, setCategories] = useState<readonly ConversationCategory[]>([]);
   const [hostMessagesByConversation, setHostMessagesByConversation] = useState<
     ReadonlyMap<ConversationId, readonly Message[]>
   >(() => new Map());
@@ -718,6 +746,19 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
               )
             : null;
         if (cancelled) return;
+
+        try {
+          const catListed = client.listCategories
+            ? await client.listCategories()
+            : client.call
+              ? await client.call<{ readonly categories?: readonly ConversationCategory[] }>('category.list', {})
+              : null;
+          if (!cancelled && catListed?.categories) {
+            setCategories(catListed.categories);
+          }
+        } catch {
+          // Older hosts without category.list degrade cleanly to uncategorized channels.
+        }
 
         const hostChannels = listed?.conversations ?? [];
         setRemoteChannels((prev) => {
@@ -1489,20 +1530,20 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     }
     setErrorMessage(null);
     try {
+      const payload = {
+        name: input.name,
+        visibility: input.visibility,
+        ...(input.topic ? { topic: input.topic } : {}),
+        ...(input.visibility === 'role_restricted' ? { audienceRoleIds: ['member'] } : {}),
+        ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
+        ...(input.icon !== undefined ? { icon: input.icon } : {}),
+        ...(input.color !== undefined ? { color: input.color } : {}),
+        ...(input.defaultView !== undefined ? { defaultView: input.defaultView } : {}),
+      };
       const created = client.createConversation
-        ? await client.createConversation({
-            name: input.name,
-            visibility: input.visibility,
-            ...(input.topic ? { topic: input.topic } : {}),
-            ...(input.visibility === 'role_restricted' ? { audienceRoleIds: ['member'] } : {}),
-          })
+        ? await client.createConversation(payload)
         : client.call
-          ? await client.call<{ readonly conversation: Channel }>('conversation.create', {
-              name: input.name,
-              visibility: input.visibility,
-              ...(input.topic ? { topic: input.topic } : {}),
-              ...(input.visibility === 'role_restricted' ? { audienceRoleIds: ['member'] } : {}),
-            })
+          ? await client.call<{ readonly conversation: Channel }>('conversation.create', payload)
           : null;
       const channel = created?.conversation;
       if (!channel) return;
@@ -1515,6 +1556,77 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         backend: channel.backend,
         orgId: channel.orgId,
       });
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleCreateCategory = async (input: SaveCategoryInput): Promise<void> => {
+    const client = resolveClient();
+    if (!client) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    setErrorMessage(null);
+    try {
+      const created = client.createCategory
+        ? await client.createCategory(input)
+        : client.call
+          ? await client.call<{ readonly category: ConversationCategory }>('category.create', { ...input })
+          : null;
+      if (created?.category) {
+        setCategories((prev) => [...prev.filter((c) => c.id !== created.category.id), created.category]);
+        toast.success(created.category.name);
+      }
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleUpdateCategory = async (categoryId: string, input: SaveCategoryInput): Promise<void> => {
+    const client = resolveClient();
+    if (!client) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    setErrorMessage(null);
+    try {
+      const updated = client.updateCategory
+        ? await client.updateCategory({ categoryId, ...input })
+        : client.call
+          ? await client.call<{ readonly category: ConversationCategory }>('category.update', {
+              categoryId,
+              ...input,
+            })
+          : null;
+      if (updated?.category) {
+        setCategories((prev) =>
+          prev.map((c) => (c.id === updated.category.id ? updated.category : c)),
+        );
+        toast.success(updated.category.name);
+      }
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleDeleteCategory = async (categoryId: string): Promise<void> => {
+    const client = resolveClient();
+    if (!client) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    setErrorMessage(null);
+    try {
+      if (client.deleteCategory) {
+        await client.deleteCategory({ categoryId });
+      } else if (client.call) {
+        await client.call('category.delete', { categoryId });
+      }
+      setCategories((prev) => prev.filter((c) => c.id !== categoryId));
+      setRemoteChannels((prev) =>
+        prev.map((ch) => (ch.categoryId === categoryId ? { ...ch, categoryId: null } : ch)),
+      );
     } catch (error: unknown) {
       setErrorMessage(error instanceof Error ? error.message : String(error));
     }
@@ -1632,6 +1744,10 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     readonly name?: string;
     readonly topic?: string;
     readonly visibility?: 'public' | 'private' | 'role_restricted';
+    readonly categoryId?: string | null;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly defaultView?: ChannelViewMode;
   }): Promise<void> => {
     const client = resolveClient();
     if (!client || !activeChannel) {
@@ -1943,6 +2059,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   return (
     <ConversationsShell
       channels={channels}
+      categories={categories}
       members={members}
       messages={messages}
       followedThreads={followedThreadSummaries}
@@ -1969,6 +2086,9 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       onSelectBot={handleSelectBot}
       onCreateChannel={handleCreateChannel}
       onCreateDm={handleCreateDm}
+      onCreateCategory={handleCreateCategory}
+      onUpdateCategory={handleUpdateCategory}
+      onDeleteCategory={handleDeleteCategory}
       onUpdateChannel={handleUpdateChannel}
       onAddMember={handleAddMember}
       onRemoveMember={handleRemoveMember}

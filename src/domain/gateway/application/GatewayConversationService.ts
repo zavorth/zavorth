@@ -1,10 +1,12 @@
 import crypto from 'node:crypto';
 import type {
   Channel,
+  ChannelViewMode,
   ChannelVisibility,
   ClientId,
   ConversationAuditAction,
   ConversationAuditEvent,
+  ConversationCategory,
   ConversationId,
   ConversationMember,
   ConversationMemberRole,
@@ -55,12 +57,40 @@ export interface CreateChannelInput {
   readonly visibility: ChannelVisibility;
   readonly topic?: string;
   readonly audienceRoleIds?: readonly string[];
+  readonly categoryId?: string | null;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly defaultView?: ChannelViewMode;
+  readonly position?: number;
+  readonly syncPermissions?: boolean;
+  readonly slowmodeSeconds?: number;
   readonly members?: readonly {
     readonly memberType: ConversationMemberType;
     readonly memberId: string;
     readonly role?: ConversationMemberRole;
     readonly autoReply?: boolean;
   }[];
+}
+
+export interface CreateCategoryInput {
+  readonly id?: string;
+  readonly name: string;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly position?: number;
+  readonly defaultVisibility?: ChannelVisibility;
+  readonly defaultAudienceRoleIds?: readonly string[];
+  readonly collapsedDefault?: boolean;
+}
+
+export interface UpdateCategoryPatch {
+  readonly name?: string;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly position?: number;
+  readonly defaultVisibility?: ChannelVisibility;
+  readonly defaultAudienceRoleIds?: readonly string[];
+  readonly collapsedDefault?: boolean;
 }
 
 export interface CreateDmInput {
@@ -95,6 +125,13 @@ export interface ConversationSendReceipt<Result = unknown> {
 export function requireChannelVisibility(value: unknown): ChannelVisibility {
   if (value !== 'public' && value !== 'private' && value !== 'role_restricted' && value !== 'user_only') {
     throw new GatewayConversationError('invalid_params', `Unsupported channel visibility: ${String(value)}.`);
+  }
+  return value;
+}
+
+export function requireChannelViewMode(value: unknown): ChannelViewMode {
+  if (value !== 'stream' && value !== 'gallery' && value !== 'topics') {
+    throw new GatewayConversationError('invalid_params', `Unsupported channel view mode: ${String(value)}.`);
   }
   return value;
 }
@@ -141,6 +178,7 @@ export function buildDmKey(participants: readonly DmParticipant[]): string {
 export class GatewayConversationService {
   readonly #store: GatewayConversationStorePort;
   readonly #now: () => number;
+  readonly #fallbackCategories = new Map<string, ConversationCategory>();
 
   constructor(options: {
     readonly store: GatewayConversationStorePort;
@@ -234,6 +272,15 @@ export class GatewayConversationService {
       createdAt: now,
       updatedAt: now,
       ...(input.topic?.trim() ? { topic: input.topic.trim() } : {}),
+      ...(input.categoryId !== undefined ? { categoryId: input.categoryId?.trim() || null } : {}),
+      ...(input.icon !== undefined ? { icon: input.icon?.trim() || null } : {}),
+      ...(input.color !== undefined ? { color: input.color?.trim() || null } : {}),
+      ...(input.defaultView !== undefined ? { defaultView: requireChannelViewMode(input.defaultView) } : {}),
+      ...(input.position !== undefined && Number.isFinite(input.position) ? { position: Math.trunc(input.position) } : {}),
+      ...(input.syncPermissions !== undefined ? { syncPermissions: Boolean(input.syncPermissions) } : {}),
+      ...(input.slowmodeSeconds !== undefined && Number.isFinite(input.slowmodeSeconds)
+        ? { slowmodeSeconds: Math.max(0, Math.trunc(input.slowmodeSeconds)) }
+        : {}),
     };
 
     this.#store.saveChannel(channel);
@@ -337,6 +384,13 @@ export class GatewayConversationService {
       readonly name?: string;
       readonly topic?: string;
       readonly visibility?: ChannelVisibility;
+      readonly categoryId?: string | null;
+      readonly icon?: string | null;
+      readonly color?: string | null;
+      readonly defaultView?: ChannelViewMode;
+      readonly position?: number;
+      readonly syncPermissions?: boolean;
+      readonly slowmodeSeconds?: number;
     },
   ): Channel {
     const channel = this.#requireChannel(ctx.orgId, conversationId);
@@ -350,15 +404,152 @@ export class GatewayConversationService {
     }
     const nextTopic = patch.topic !== undefined ? patch.topic.trim() : channel.topic;
     const nextVisibility = patch.visibility !== undefined ? requireChannelVisibility(patch.visibility) : channel.visibility;
+    const nextCategoryId = patch.categoryId !== undefined ? (patch.categoryId?.trim() || null) : channel.categoryId;
+    const nextIcon = patch.icon !== undefined ? (patch.icon?.trim() || null) : channel.icon;
+    const nextColor = patch.color !== undefined ? (patch.color?.trim() || null) : channel.color;
+    const nextDefaultView = patch.defaultView !== undefined ? requireChannelViewMode(patch.defaultView) : channel.defaultView;
+    const nextPosition = patch.position !== undefined && Number.isFinite(patch.position)
+      ? Math.trunc(patch.position)
+      : channel.position;
+    const nextSyncPermissions = patch.syncPermissions !== undefined ? Boolean(patch.syncPermissions) : channel.syncPermissions;
+    const nextSlowmodeSeconds = patch.slowmodeSeconds !== undefined && Number.isFinite(patch.slowmodeSeconds)
+      ? Math.max(0, Math.trunc(patch.slowmodeSeconds))
+      : channel.slowmodeSeconds;
+
     const updated: Channel = {
       ...channel,
       name: nextName,
       ...(nextTopic ? { topic: nextTopic } : { topic: undefined }),
       visibility: nextVisibility,
+      ...(nextCategoryId !== undefined ? { categoryId: nextCategoryId } : {}),
+      ...(nextIcon !== undefined ? { icon: nextIcon } : {}),
+      ...(nextColor !== undefined ? { color: nextColor } : {}),
+      ...(nextDefaultView !== undefined ? { defaultView: nextDefaultView } : {}),
+      ...(nextPosition !== undefined ? { position: nextPosition } : {}),
+      ...(nextSyncPermissions !== undefined ? { syncPermissions: nextSyncPermissions } : {}),
+      ...(nextSlowmodeSeconds !== undefined ? { slowmodeSeconds: nextSlowmodeSeconds } : {}),
       updatedAt: this.#now(),
     };
     this.#store.saveChannel(updated);
     return updated;
+  }
+
+  listCategories(ctx: ConversationAuthContext): readonly ConversationCategory[] {
+    if (this.#store.listCategoriesByOrg) {
+      return this.#store.listCategoriesByOrg(ctx.orgId);
+    }
+    return [...this.#fallbackCategories.values()]
+      .filter((c) => c.orgId === ctx.orgId)
+      .sort((a, b) => a.position - b.position || a.createdAt - b.createdAt);
+  }
+
+  createCategory(ctx: ConversationAuthContext, input: CreateCategoryInput): ConversationCategory {
+    const name = input.name.trim();
+    if (!name) {
+      throw new GatewayConversationError('invalid_params', 'Category name must not be empty.');
+    }
+    const now = this.#now();
+    const id = input.id?.trim() || `cat-${crypto.randomUUID()}`;
+    const existing = this.#store.getCategory
+      ? this.#store.getCategory(ctx.orgId, id)
+      : this.#fallbackCategories.get(`${ctx.orgId}:${id}`);
+    if (existing) {
+      throw new GatewayConversationError('conflict', `Category ${id} already exists.`);
+    }
+    const existingList = this.listCategories(ctx);
+    const defaultVisibility = input.defaultVisibility !== undefined
+      ? requireChannelVisibility(input.defaultVisibility)
+      : 'public';
+    const defaultAudienceRoleIds = defaultVisibility === 'role_restricted'
+      ? [...new Set((input.defaultAudienceRoleIds ?? []).map((r) => r.trim()).filter(Boolean))]
+      : [];
+    const category: ConversationCategory = {
+      id,
+      orgId: ctx.orgId,
+      name,
+      icon: input.icon?.trim() || null,
+      color: input.color?.trim() || null,
+      position: input.position !== undefined && Number.isFinite(input.position)
+        ? Math.trunc(input.position)
+        : existingList.length,
+      defaultVisibility,
+      defaultAudienceRoleIds,
+      collapsedDefault: Boolean(input.collapsedDefault),
+      createdByUserId: ctx.userId,
+      createdAt: now,
+      updatedAt: now,
+    };
+    if (this.#store.saveCategory) {
+      this.#store.saveCategory(category);
+    } else {
+      this.#fallbackCategories.set(`${ctx.orgId}:${id}`, category);
+    }
+    return category;
+  }
+
+  updateCategory(
+    ctx: ConversationAuthContext,
+    categoryId: string,
+    patch: UpdateCategoryPatch,
+  ): ConversationCategory {
+    const id = categoryId.trim();
+    const existing = this.#store.getCategory
+      ? this.#store.getCategory(ctx.orgId, id)
+      : this.#fallbackCategories.get(`${ctx.orgId}:${id}`);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', `Category ${id} was not found.`);
+    }
+    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
+    if (!nextName) {
+      throw new GatewayConversationError('invalid_params', 'Category name must not be empty.');
+    }
+    const nextVisibility = patch.defaultVisibility !== undefined
+      ? requireChannelVisibility(patch.defaultVisibility)
+      : existing.defaultVisibility;
+    const nextAudienceRoles = patch.defaultAudienceRoleIds !== undefined
+      ? [...new Set(patch.defaultAudienceRoleIds.map((r) => r.trim()).filter(Boolean))]
+      : existing.defaultAudienceRoleIds;
+    const updated: ConversationCategory = {
+      ...existing,
+      name: nextName,
+      icon: patch.icon !== undefined ? (patch.icon?.trim() || null) : existing.icon,
+      color: patch.color !== undefined ? (patch.color?.trim() || null) : existing.color,
+      position: patch.position !== undefined && Number.isFinite(patch.position)
+        ? Math.trunc(patch.position)
+        : existing.position,
+      defaultVisibility: nextVisibility,
+      defaultAudienceRoleIds: nextVisibility === 'role_restricted' ? nextAudienceRoles : [],
+      collapsedDefault: patch.collapsedDefault !== undefined ? Boolean(patch.collapsedDefault) : existing.collapsedDefault,
+      updatedAt: this.#now(),
+    };
+    if (this.#store.saveCategory) {
+      this.#store.saveCategory(updated);
+    } else {
+      this.#fallbackCategories.set(`${ctx.orgId}:${id}`, updated);
+    }
+    return updated;
+  }
+
+  deleteCategory(ctx: ConversationAuthContext, categoryId: string): boolean {
+    const id = categoryId.trim();
+    const existing = this.#store.getCategory
+      ? this.#store.getCategory(ctx.orgId, id)
+      : this.#fallbackCategories.get(`${ctx.orgId}:${id}`);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', `Category ${id} was not found.`);
+    }
+    if (this.#store.deleteCategory) {
+      return this.#store.deleteCategory(ctx.orgId, id);
+    }
+    const deleted = this.#fallbackCategories.delete(`${ctx.orgId}:${id}`);
+    if (deleted) {
+      for (const ch of this.#store.listChannelsByOrg(ctx.orgId)) {
+        if (ch.categoryId === id) {
+          this.#store.saveChannel({ ...ch, categoryId: null, updatedAt: this.#now() });
+        }
+      }
+    }
+    return deleted;
   }
 
   listMembers(ctx: ConversationAuthContext, conversationId: ConversationId): readonly ConversationMember[] {

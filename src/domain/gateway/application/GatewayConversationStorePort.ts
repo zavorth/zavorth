@@ -2,6 +2,7 @@ import type {
   Channel,
   ClientId,
   ConversationAuditEvent,
+  ConversationCategory,
   ConversationId,
   ConversationMember,
   ConversationMemberType,
@@ -36,6 +37,11 @@ export interface GatewayConversationStorePort extends ConversationRealtimePersis
   getChannelByDmKey(orgId: OrgId, dmKey: string): Channel | null;
   listChannelsByOrg(orgId: OrgId): readonly Channel[];
   saveChannel(channel: Channel): void;
+
+  listCategoriesByOrg?(orgId: OrgId): readonly ConversationCategory[];
+  getCategory?(orgId: OrgId, id: string): ConversationCategory | null;
+  saveCategory?(category: ConversationCategory): void;
+  deleteCategory?(orgId: OrgId, id: string): boolean;
 
   getMember(
     orgId: OrgId,

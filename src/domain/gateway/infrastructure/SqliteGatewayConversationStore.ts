@@ -4,9 +4,11 @@ import { DatabaseSync } from 'node:sqlite';
 import type {
   Channel,
   ChannelReads,
+  ChannelViewMode,
   ChannelVisibility,
   ClientId,
   ConversationAuditEvent,
+  ConversationCategory,
   ConversationId,
   ConversationMember,
   ConversationMemberRole,
@@ -29,7 +31,7 @@ import type {
   HostStoredSubmission,
 } from '../application/GatewayConversationStorePort.js';
 
-const CURRENT_SCHEMA_VERSION = 4;
+const CURRENT_SCHEMA_VERSION = 5;
 
 const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   org_id TEXT NOT NULL,
@@ -103,6 +105,7 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
 
     this.#runInTransaction(() => {
       this.#ensureBaseTables();
+      this.#migrateHostChannelsColumns();
       this.#migrateHostSubmissionsTable();
       this.#migrateHostApprovalsTable();
       this.#db.exec(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION};`);
@@ -122,6 +125,29 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         dm_key TEXT,
         member_session_ids_json TEXT NOT NULL,
         created_by_user_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        category_id TEXT,
+        icon TEXT,
+        color TEXT,
+        default_view TEXT NOT NULL DEFAULT 'stream',
+        position INTEGER NOT NULL DEFAULT 0,
+        sync_permissions INTEGER NOT NULL DEFAULT 1,
+        slowmode_seconds INTEGER NOT NULL DEFAULT 0,
+        archived_at INTEGER,
+        PRIMARY KEY (org_id, id)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_categories (
+        org_id TEXT NOT NULL,
+        id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        icon TEXT,
+        color TEXT,
+        position INTEGER NOT NULL DEFAULT 0,
+        default_visibility TEXT,
+        audience_role_ids_json TEXT NOT NULL DEFAULT '[]',
+        collapsed_default INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         PRIMARY KEY (org_id, id)
@@ -365,19 +391,55 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
     return rows.map(channelFromRow);
   }
 
+  #migrateHostChannelsColumns(): void {
+    const existingCols = new Set(
+      (
+        this.#db.prepare('PRAGMA table_info(host_channels);').all() as unknown as Array<{
+          readonly name?: string;
+        }>
+      )
+        .map((c) => c.name)
+        .filter((n): n is string => typeof n === 'string'),
+    );
+    const additions: readonly [string, string][] = [
+      ['category_id', 'TEXT'],
+      ['icon', 'TEXT'],
+      ['color', 'TEXT'],
+      ['default_view', "TEXT NOT NULL DEFAULT 'stream'"],
+      ['position', 'INTEGER NOT NULL DEFAULT 0'],
+      ['sync_permissions', 'INTEGER NOT NULL DEFAULT 1'],
+      ['slowmode_seconds', 'INTEGER NOT NULL DEFAULT 0'],
+      ['archived_at', 'INTEGER'],
+    ];
+    for (const [col, def] of additions) {
+      if (!existingCols.has(col)) {
+        this.#db.exec(`ALTER TABLE host_channels ADD COLUMN ${col} ${def};`);
+      }
+    }
+  }
+
   saveChannel(channel: Channel): void {
     this.#db.prepare(`
       INSERT INTO host_channels (
         org_id, id, kind, name, visibility, topic, audience_role_ids_json,
-        dm_key, member_session_ids_json, created_by_user_id, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        dm_key, member_session_ids_json, created_by_user_id, created_at, updated_at,
+        category_id, icon, color, default_view, position, sync_permissions, slowmode_seconds, archived_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (org_id, id) DO UPDATE SET
         name = excluded.name,
         visibility = excluded.visibility,
         topic = excluded.topic,
         audience_role_ids_json = excluded.audience_role_ids_json,
         member_session_ids_json = excluded.member_session_ids_json,
-        updated_at = excluded.updated_at;
+        updated_at = excluded.updated_at,
+        category_id = excluded.category_id,
+        icon = excluded.icon,
+        color = excluded.color,
+        default_view = excluded.default_view,
+        position = excluded.position,
+        sync_permissions = excluded.sync_permissions,
+        slowmode_seconds = excluded.slowmode_seconds,
+        archived_at = excluded.archived_at;
     `).run(
       channel.orgId,
       channel.id,
@@ -391,7 +453,69 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       channel.createdByUserId,
       channel.createdAt,
       channel.updatedAt,
+      channel.categoryId ?? null,
+      channel.icon ?? null,
+      channel.color ?? null,
+      channel.defaultView ?? 'stream',
+      channel.position ?? 0,
+      channel.syncPermissions === false ? 0 : 1,
+      channel.slowmodeSeconds ?? 0,
+      channel.archivedAt ?? null,
     );
+  }
+
+  listCategoriesByOrg(orgId: OrgId): readonly ConversationCategory[] {
+    const rows = this.#db
+      .prepare('SELECT * FROM host_categories WHERE org_id = ? ORDER BY position ASC, created_at ASC, id ASC;')
+      .all(orgId) as unknown as Record<string, unknown>[];
+    return rows.map(categoryFromRow);
+  }
+
+  getCategory(orgId: OrgId, id: string): ConversationCategory | null {
+    const row = this.#db
+      .prepare('SELECT * FROM host_categories WHERE org_id = ? AND id = ?;')
+      .get(orgId, id) as Record<string, unknown> | undefined;
+    return row ? categoryFromRow(row) : null;
+  }
+
+  saveCategory(category: ConversationCategory): void {
+    this.#db.prepare(`
+      INSERT INTO host_categories (
+        org_id, id, name, icon, color, position, default_visibility,
+        audience_role_ids_json, collapsed_default, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (org_id, id) DO UPDATE SET
+        name = excluded.name,
+        icon = excluded.icon,
+        color = excluded.color,
+        position = excluded.position,
+        default_visibility = excluded.default_visibility,
+        audience_role_ids_json = excluded.audience_role_ids_json,
+        collapsed_default = excluded.collapsed_default,
+        updated_at = excluded.updated_at;
+    `).run(
+      category.orgId,
+      category.id,
+      category.name,
+      category.icon ?? null,
+      category.color ?? null,
+      category.position,
+      category.defaultVisibility ?? null,
+      JSON.stringify(category.audienceRoleIds ?? []),
+      category.collapsedDefault ? 1 : 0,
+      category.createdAt,
+      category.updatedAt,
+    );
+  }
+
+  deleteCategory(orgId: OrgId, id: string): boolean {
+    this.#db
+      .prepare('UPDATE host_channels SET category_id = NULL WHERE org_id = ? AND category_id = ?;')
+      .run(orgId, id);
+    const res = this.#db
+      .prepare('DELETE FROM host_categories WHERE org_id = ? AND id = ?;')
+      .run(orgId, id);
+    return Number(res.changes) > 0;
   }
 
   saveMember(member: ConversationMember): void {
@@ -999,6 +1123,9 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
 }
 
 function channelFromRow(row: Record<string, unknown>): Channel {
+  const rawView = typeof row.default_view === 'string' ? row.default_view : 'stream';
+  const defaultView: ChannelViewMode =
+    rawView === 'gallery' || rawView === 'topics' ? rawView : 'stream';
   return {
     id: String(row.id) as ConversationId,
     orgId: String(row.org_id) as OrgId,
@@ -1007,10 +1134,36 @@ function channelFromRow(row: Record<string, unknown>): Channel {
     name: String(row.name),
     visibility: String(row.visibility) as ChannelVisibility,
     ...(row.topic !== null && row.topic !== undefined ? { topic: String(row.topic) } : {}),
+    ...(row.category_id !== null && row.category_id !== undefined ? { categoryId: String(row.category_id) } : {}),
+    ...(row.icon !== null && row.icon !== undefined ? { icon: String(row.icon) } : {}),
+    ...(row.color !== null && row.color !== undefined ? { color: String(row.color) } : {}),
+    defaultView,
+    position: typeof row.position === 'number' ? row.position : 0,
+    syncPermissions: row.sync_permissions === null || row.sync_permissions === undefined ? true : Number(row.sync_permissions) === 1,
+    slowmodeSeconds: typeof row.slowmode_seconds === 'number' ? row.slowmode_seconds : 0,
+    ...(row.archived_at !== null && row.archived_at !== undefined ? { archivedAt: Number(row.archived_at) } : {}),
     audienceRoleIds: JSON.parse(String(row.audience_role_ids_json)) as string[],
     ...(row.dm_key !== null && row.dm_key !== undefined ? { dmKey: String(row.dm_key) } : {}),
     memberSessionIds: JSON.parse(String(row.member_session_ids_json)) as SessionId[],
     createdByUserId: String(row.created_by_user_id) as UserId,
+    createdAt: Number(row.created_at),
+    updatedAt: Number(row.updated_at),
+  };
+}
+
+function categoryFromRow(row: Record<string, unknown>): ConversationCategory {
+  return {
+    id: String(row.id),
+    orgId: String(row.org_id) as OrgId,
+    name: String(row.name),
+    icon: row.icon === null || row.icon === undefined ? null : String(row.icon),
+    color: row.color === null || row.color === undefined ? null : String(row.color),
+    position: typeof row.position === 'number' ? row.position : 0,
+    ...(row.default_visibility !== null && row.default_visibility !== undefined
+      ? { defaultVisibility: String(row.default_visibility) as ChannelVisibility }
+      : {}),
+    audienceRoleIds: JSON.parse(String(row.audience_role_ids_json ?? '[]')) as string[],
+    collapsedDefault: Number(row.collapsed_default ?? 0) === 1,
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at),
   };

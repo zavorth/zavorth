@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react';
 import { MediaLightbox } from '@zavorth/ui/features/chat';
 import type {
   Channel,
+  ConversationCategory,
   ConversationId,
   ConversationMember,
   ConversationTarget,
@@ -27,6 +28,7 @@ import { AccessContextPanel } from './AccessContextPanel';
 import { ActiveConversation, type LiveConversationAgentRun } from './ActiveConversation';
 import type { AwaitingReplyItem } from './AwaitingRepliesBar';
 import { ChannelSettingsDialog, type AddMemberInput, type UpdateChannelInput } from './ChannelSettingsDialog';
+import type { SaveCategoryInput } from './CategorySettingsDialog';
 import type { MentionInboxItem } from './ConversationHeader';
 import type { ReactionEntry } from './MessageReactions';
 import {
@@ -40,6 +42,7 @@ import { ThreadPanel } from './ThreadPanel';
 
 export interface ConversationsShellProps {
   readonly channels: readonly Channel[];
+  readonly categories?: readonly ConversationCategory[];
   readonly members: readonly ConversationMember[];
   readonly messages: readonly Message[];
   readonly followedThreads?: readonly FollowedThreadSummary[];
@@ -73,6 +76,9 @@ export interface ConversationsShellProps {
   readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
   readonly onCreateChannel?: (input: CreateChannelInput) => Promise<void> | void;
   readonly onCreateDm?: (input: CreateDmInput) => Promise<void> | void;
+  readonly onCreateCategory?: (input: SaveCategoryInput) => Promise<void> | void;
+  readonly onUpdateCategory?: (categoryId: string, input: SaveCategoryInput) => Promise<void> | void;
+  readonly onDeleteCategory?: (categoryId: string) => Promise<void> | void;
   readonly onUpdateChannel?: (patch: UpdateChannelInput) => Promise<void> | void;
   readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
   readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
@@ -121,6 +127,7 @@ export function targetFromChannel(channel: Channel): ConversationTarget {
 
 export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   channels,
+  categories,
   members,
   messages,
   followedThreads,
@@ -149,6 +156,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onSelectThread,
   onCreateChannel,
   onCreateDm,
+  onCreateCategory,
+  onUpdateCategory,
+  onDeleteCategory,
   onUpdateChannel,
   onAddMember,
   onRemoveMember,
@@ -228,6 +238,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
     >
       <ConversationList
         channels={channels}
+        categories={categories}
         followedThreads={followedThreads}
         selectedConversationId={selectedTarget?.id ?? null}
         unreadByConversation={unreadByConversation}
@@ -236,6 +247,9 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onSelectThread={onSelectThread}
         onCreateChannel={onCreateChannel}
         onCreateDm={onCreateDm}
+        onCreateCategory={onCreateCategory}
+        onUpdateCategory={onUpdateCategory}
+        onDeleteCategory={onDeleteCategory}
       />
 
       <ActiveConversation
@@ -309,6 +323,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
       {settingsOpen && selectedChannel ? (
         <ChannelSettingsDialog
           channel={selectedChannel}
+          categories={categories}
           members={members}
           onUpdateChannel={onUpdateChannel}
           onAddMember={onAddMember}

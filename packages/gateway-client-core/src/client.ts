@@ -658,8 +658,37 @@ export class GatewayClientImpl implements GatewayClient {
     readonly name?: string;
     readonly topic?: string;
     readonly visibility?: 'public' | 'private' | 'role_restricted' | 'user_only';
+    readonly categoryId?: string | null;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly defaultView?: import('./protocol.js').ChannelViewMode;
+    readonly position?: number;
+    readonly syncPermissions?: boolean;
+    readonly slowmodeSeconds?: number;
   }): Promise<{ readonly conversation: Channel }> {
     return this.#transport.call('conversation.update', params);
+  }
+
+  async listCategories(): Promise<import('./protocol.js').CategoryListResult> {
+    return this.#transport.call('category.list', {});
+  }
+
+  async createCategory(
+    params: import('./protocol.js').CategoryCreateParams,
+  ): Promise<{ readonly category: import('./protocol.js').ConversationCategory }> {
+    return this.#transport.call('category.create', params);
+  }
+
+  async updateCategory(
+    params: import('./protocol.js').CategoryUpdateParams,
+  ): Promise<{ readonly category: import('./protocol.js').ConversationCategory }> {
+    return this.#transport.call('category.update', params);
+  }
+
+  async deleteCategory(
+    params: import('./protocol.js').CategoryDeleteParams,
+  ): Promise<{ readonly ok: boolean; readonly categoryId: string }> {
+    return this.#transport.call('category.delete', params);
   }
 
   async setConversationTyping(params: {

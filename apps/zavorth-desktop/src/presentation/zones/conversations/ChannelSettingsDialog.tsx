@@ -16,8 +16,9 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
-import type { Channel, ConversationMember } from '@zavorth/gateway-client-core';
+import type { Channel, ChannelViewMode, ConversationCategory, ConversationMember } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
+import { CUSTOM_COLOR_SWATCHES, CUSTOM_ICON_KEYS, renderCustomGlyph } from './CategorySettingsDialog';
 import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 
@@ -31,10 +32,15 @@ export interface UpdateChannelInput {
   readonly name?: string;
   readonly topic?: string;
   readonly visibility?: 'public' | 'private' | 'role_restricted';
+  readonly categoryId?: string | null;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly defaultView?: ChannelViewMode;
 }
 
 export interface ChannelSettingsDialogProps {
   readonly channel: Channel;
+  readonly categories?: readonly ConversationCategory[];
   readonly members: readonly ConversationMember[];
   readonly onUpdateChannel?: (patch: UpdateChannelInput) => Promise<void> | void;
   readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
@@ -74,6 +80,7 @@ const ToggleSwitch: React.FC<{
 
 export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   channel,
+  categories = [],
   members,
   onUpdateChannel,
   onAddMember,
@@ -99,6 +106,10 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   const [draftVisibility, setDraftVisibility] = useState<'public' | 'private' | 'role_restricted'>(
     channel.visibility === 'private' || channel.visibility === 'role_restricted' ? channel.visibility : 'public',
   );
+  const [draftCategoryId, setDraftCategoryId] = useState<string | null>(channel.categoryId ?? null);
+  const [draftIcon, setDraftIcon] = useState<string | null>(channel.icon ?? null);
+  const [draftColor, setDraftColor] = useState<string | null>(channel.color ?? null);
+  const [draftDefaultView, setDraftDefaultView] = useState<ChannelViewMode>(channel.defaultView ?? 'stream');
 
   const memberIds = new Set(members.map((m) => `${m.memberType}:${m.memberId}`));
   const availableBots = bots.filter((b) => !memberIds.has(`agent:${b.id}`));
@@ -135,6 +146,10 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
         name: cleanName,
         topic: draftTopic.trim(),
         visibility: draftVisibility,
+        categoryId: draftCategoryId,
+        icon: draftIcon,
+        color: draftColor,
+        defaultView: draftDefaultView,
       });
       setEditingInfo(false);
     } catch (err) {
@@ -254,6 +269,76 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 placeholder={labels.channelTopicPlaceholder}
                 className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
               />
+              {categories.length > 0 ? (
+                <select
+                  value={draftCategoryId ?? ''}
+                  onChange={(e) => setDraftCategoryId(e.target.value || null)}
+                  aria-label="Category"
+                  className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2 text-xs text-zv-primary focus:border-zv-line-strong focus:outline-none"
+                >
+                  <option value="">Uncategorized</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1">
+                  {CUSTOM_ICON_KEYS.slice(0, 6).map((key) => {
+                    const active = draftIcon === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-label={key}
+                        onClick={() => setDraftIcon(active ? null : key)}
+                        className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
+                          active
+                            ? 'border-zv-primary bg-zv-primary text-zv-canvas'
+                            : 'border-zv-line bg-zv-canvas text-zv-secondary hover:bg-zv-hover'
+                        }`}
+                      >
+                        {renderCustomGlyph(key, 12.5, active ? undefined : draftColor)}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-1">
+                  {CUSTOM_COLOR_SWATCHES.slice(0, 6).map((swatch) => {
+                    const selected = draftColor === swatch.value;
+                    return (
+                      <button
+                        key={swatch.id}
+                        type="button"
+                        aria-label={swatch.label}
+                        onClick={() => setDraftColor(swatch.value)}
+                        className={`h-4 w-4 rounded-full border ${
+                          selected ? 'ring-2 ring-zv-primary ring-offset-1 ring-offset-zv-canvas' : 'border-zv-line'
+                        }`}
+                        style={{ backgroundColor: swatch.value ?? 'var(--zv-surface)' }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-1 rounded-lg border border-zv-line bg-zv-canvas p-0.5">
+                {(['stream', 'gallery', 'topics'] as const).map((view) => (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => setDraftDefaultView(view)}
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
+                      draftDefaultView === view
+                        ? 'bg-zv-primary text-zv-canvas'
+                        : 'text-zv-secondary hover:bg-zv-hover'
+                    }`}
+                  >
+                    {view}
+                  </button>
+                ))}
+              </div>
               <div className="flex items-center justify-end gap-1.5">
                 <button
                   type="button"

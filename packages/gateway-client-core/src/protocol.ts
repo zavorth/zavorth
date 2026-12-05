@@ -121,6 +121,24 @@ export interface PresenceSubject {
   readonly id: string;
 }
 
+/** Preferred initial presentation mode for any channel (always user-switchable). */
+export type ChannelViewMode = 'stream' | 'gallery' | 'topics';
+
+/** User-defined collapsible category/group that organizes channels and optional default rules. */
+export interface ConversationCategory {
+  readonly id: string;
+  readonly orgId: OrgId;
+  readonly name: string;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly position: number;
+  readonly defaultVisibility?: ChannelVisibility;
+  readonly audienceRoleIds?: readonly string[];
+  readonly collapsedDefault?: boolean;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
 /** A direct conversation or room mirrored locally without changing host authority. */
 export interface Channel {
   readonly id: ConversationId;
@@ -135,6 +153,13 @@ export interface Channel {
   readonly createdAt: number;
   readonly updatedAt: number;
   readonly topic?: string;
+  readonly categoryId?: string | null;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly defaultView?: ChannelViewMode;
+  readonly position?: number;
+  readonly syncPermissions?: boolean;
+  readonly slowmodeSeconds?: number;
   readonly dmKey?: string;
   readonly sessionId?: SessionId;
   readonly leaderSessionId?: SessionId | null;
@@ -204,6 +229,43 @@ export interface ConversationCreateParams {
   readonly topic?: string;
   readonly audienceRoleIds?: readonly string[];
   readonly members?: readonly ConversationCreateMember[];
+  readonly categoryId?: string | null;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly defaultView?: ChannelViewMode;
+  readonly position?: number;
+  readonly syncPermissions?: boolean;
+  readonly slowmodeSeconds?: number;
+}
+
+export interface CategoryListResult {
+  readonly categories: readonly ConversationCategory[];
+}
+
+export interface CategoryCreateParams {
+  readonly id?: string;
+  readonly name: string;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly position?: number;
+  readonly defaultVisibility?: ChannelVisibility;
+  readonly defaultAudienceRoleIds?: readonly string[];
+  readonly collapsedDefault?: boolean;
+}
+
+export interface CategoryUpdateParams {
+  readonly categoryId: string;
+  readonly name?: string;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly position?: number;
+  readonly defaultVisibility?: ChannelVisibility;
+  readonly defaultAudienceRoleIds?: readonly string[];
+  readonly collapsedDefault?: boolean;
+}
+
+export interface CategoryDeleteParams {
+  readonly categoryId: string;
 }
 
 export interface ConversationCreateResult {

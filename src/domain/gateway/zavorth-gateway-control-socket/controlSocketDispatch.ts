@@ -1509,6 +1509,7 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (
       method.startsWith('conversation.')
+      || method.startsWith('category.')
       || method.startsWith('message.')
       || method.startsWith('thread.')
       || method.startsWith('pin.')
@@ -2582,6 +2583,60 @@ async function handleConversationRpc(input: {
       });
       return true;
     }
+    if (method === 'category.list') {
+      input.sendResponse(requestId, { categories: service.listCategories(ctx) });
+      return true;
+    }
+    if (method === 'category.create') {
+      const category = service.createCategory(ctx, {
+        ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() } : {}),
+        name: String(params.name ?? ''),
+        ...(typeof params.icon === 'string' || params.icon === null ? { icon: params.icon as string | null } : {}),
+        ...(typeof params.color === 'string' || params.color === null ? { color: params.color as string | null } : {}),
+        ...(typeof params.position === 'number' ? { position: params.position } : {}),
+        ...(typeof params.defaultVisibility === 'string'
+          ? { defaultVisibility: requireChannelVisibility(params.defaultVisibility) }
+          : {}),
+        ...(Array.isArray(params.defaultAudienceRoleIds)
+          ? { defaultAudienceRoleIds: params.defaultAudienceRoleIds.map((r) => String(r)) }
+          : {}),
+        ...(typeof params.collapsedDefault === 'boolean' ? { collapsedDefault: params.collapsedDefault } : {}),
+      });
+      input.sendResponse(requestId, { category });
+      return true;
+    }
+    if (method === 'category.update') {
+      const categoryId = String(params.categoryId ?? '').trim();
+      if (!categoryId) {
+        input.sendError(requestId, 'invalid_params', 'categoryId is required');
+        return true;
+      }
+      const category = service.updateCategory(ctx, categoryId, {
+        ...(typeof params.name === 'string' ? { name: params.name } : {}),
+        ...(typeof params.icon === 'string' || params.icon === null ? { icon: params.icon as string | null } : {}),
+        ...(typeof params.color === 'string' || params.color === null ? { color: params.color as string | null } : {}),
+        ...(typeof params.position === 'number' ? { position: params.position } : {}),
+        ...(typeof params.defaultVisibility === 'string'
+          ? { defaultVisibility: requireChannelVisibility(params.defaultVisibility) }
+          : {}),
+        ...(Array.isArray(params.defaultAudienceRoleIds)
+          ? { defaultAudienceRoleIds: params.defaultAudienceRoleIds.map((r) => String(r)) }
+          : {}),
+        ...(typeof params.collapsedDefault === 'boolean' ? { collapsedDefault: params.collapsedDefault } : {}),
+      });
+      input.sendResponse(requestId, { category });
+      return true;
+    }
+    if (method === 'category.delete') {
+      const categoryId = String(params.categoryId ?? '').trim();
+      if (!categoryId) {
+        input.sendError(requestId, 'invalid_params', 'categoryId is required');
+        return true;
+      }
+      const ok = service.deleteCategory(ctx, categoryId);
+      input.sendResponse(requestId, { ok, categoryId });
+      return true;
+    }
     if (method === 'conversation.create') {
       const visibility = requireChannelVisibility(params.visibility ?? 'public');
       const members = parseConversationMembers(params.members);
@@ -2593,6 +2648,21 @@ async function handleConversationRpc(input: {
         ...(Array.isArray(params.audienceRoleIds)
           ? { audienceRoleIds: params.audienceRoleIds.map((r) => String(r)) }
           : {}),
+        ...(typeof params.categoryId === 'string' || params.categoryId === null
+          ? { categoryId: params.categoryId as string | null }
+          : {}),
+        ...(typeof params.icon === 'string' || params.icon === null
+          ? { icon: params.icon as string | null }
+          : {}),
+        ...(typeof params.color === 'string' || params.color === null
+          ? { color: params.color as string | null }
+          : {}),
+        ...(typeof params.defaultView === 'string'
+          ? { defaultView: params.defaultView as 'stream' | 'gallery' | 'topics' }
+          : {}),
+        ...(typeof params.position === 'number' ? { position: params.position } : {}),
+        ...(typeof params.syncPermissions === 'boolean' ? { syncPermissions: params.syncPermissions } : {}),
+        ...(typeof params.slowmodeSeconds === 'number' ? { slowmodeSeconds: params.slowmodeSeconds } : {}),
         ...(members ? { members } : {}),
       });
       input.sendResponse(requestId, { conversation: channel });
@@ -2610,6 +2680,21 @@ async function handleConversationRpc(input: {
         ...(typeof params.visibility === 'string'
           ? { visibility: params.visibility as 'public' | 'private' | 'role_restricted' | 'user_only' }
           : {}),
+        ...(typeof params.categoryId === 'string' || params.categoryId === null
+          ? { categoryId: params.categoryId as string | null }
+          : {}),
+        ...(typeof params.icon === 'string' || params.icon === null
+          ? { icon: params.icon as string | null }
+          : {}),
+        ...(typeof params.color === 'string' || params.color === null
+          ? { color: params.color as string | null }
+          : {}),
+        ...(typeof params.defaultView === 'string'
+          ? { defaultView: params.defaultView as 'stream' | 'gallery' | 'topics' }
+          : {}),
+        ...(typeof params.position === 'number' ? { position: params.position } : {}),
+        ...(typeof params.syncPermissions === 'boolean' ? { syncPermissions: params.syncPermissions } : {}),
+        ...(typeof params.slowmodeSeconds === 'number' ? { slowmodeSeconds: params.slowmodeSeconds } : {}),
       });
       resolveRealtimeService(deps).publishEvent({
         orgId: ctx.orgId,

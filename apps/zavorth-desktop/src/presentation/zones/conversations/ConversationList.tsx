@@ -1,9 +1,34 @@
 import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { Icon, useTranslator } from '@zavorth/ui';
-import { IconChevronDown, IconCornerDownRight, IconHash, IconLock, IconSearch, IconStar, IconStarFilled } from '@tabler/icons-react';
-import type { Channel, ConversationId, MessageId, PresenceStatus } from '@zavorth/gateway-client-core';
+import {
+  IconChevronDown,
+  IconCornerDownRight,
+  IconFolderPlus,
+  IconHash,
+  IconLock,
+  IconPlus,
+  IconSearch,
+  IconSettings,
+  IconStar,
+  IconStarFilled,
+} from '@tabler/icons-react';
+import type {
+  Channel,
+  ChannelViewMode,
+  ConversationCategory,
+  ConversationId,
+  MessageId,
+  PresenceStatus,
+} from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
+import {
+  CategorySettingsDialog,
+  CUSTOM_COLOR_SWATCHES,
+  CUSTOM_ICON_KEYS,
+  renderCustomGlyph,
+  type SaveCategoryInput,
+} from './CategorySettingsDialog';
 import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { PresenceBadge } from './PresenceBadge';
@@ -20,6 +45,10 @@ export interface CreateChannelInput {
   readonly name: string;
   readonly visibility: 'public' | 'private' | 'role_restricted';
   readonly topic?: string;
+  readonly categoryId?: string | null;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly defaultView?: ChannelViewMode;
 }
 
 export interface CreateDmInput {
@@ -30,6 +59,7 @@ export interface CreateDmInput {
 
 export interface ConversationListProps {
   readonly channels: readonly Channel[];
+  readonly categories?: readonly ConversationCategory[];
   readonly followedThreads?: readonly FollowedThreadSummary[];
   readonly selectedConversationId: ConversationId | null;
   readonly unreadByConversation?: ReadonlyMap<ConversationId, number>;
@@ -38,10 +68,14 @@ export interface ConversationListProps {
   readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
   readonly onCreateChannel?: (input: CreateChannelInput) => Promise<void> | void;
   readonly onCreateDm?: (input: CreateDmInput) => Promise<void> | void;
+  readonly onCreateCategory?: (input: SaveCategoryInput) => Promise<void> | void;
+  readonly onUpdateCategory?: (categoryId: string, input: SaveCategoryInput) => Promise<void> | void;
+  readonly onDeleteCategory?: (categoryId: string) => Promise<void> | void;
 }
 
 export const ConversationList: React.FC<ConversationListProps> = ({
   channels,
+  categories = [],
   followedThreads = [],
   selectedConversationId,
   unreadByConversation = new Map(),
@@ -50,12 +84,21 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   onSelectThread,
   onCreateChannel,
   onCreateDm,
+  onCreateCategory,
+  onUpdateCategory,
+  onDeleteCategory,
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
+  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const bots = useStore(botsStore);
   const [creatingChannel, setCreatingChannel] = useState(false);
+  const [categoryDialogState, setCategoryDialogState] = useState<
+    | { readonly open: false }
+    | { readonly open: true; readonly category: ConversationCategory | null }
+  >({ open: false });
   const [channelsCollapsed, setChannelsCollapsed] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<ReadonlySet<string>>(() => new Set());
   const [dmsCollapsed, setDmsCollapsed] = useState(false);
   const [filterQuery, setFilterQuery] = useState('');
   const [favoriteIds, setFavoriteIds] = useState<ReadonlySet<string>>(() => {
@@ -83,6 +126,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const [channelName, setChannelName] = useState('');
   const [channelTopic, setChannelTopic] = useState('');
   const [channelVisibility, setChannelVisibility] = useState<'public' | 'private' | 'role_restricted'>('public');
+  const [channelCategoryId, setChannelCategoryId] = useState<string | null>(null);
+  const [channelIcon, setChannelIcon] = useState<string | null>(null);
+  const [channelColor, setChannelColor] = useState<string | null>(null);
+  const [channelDefaultView, setChannelDefaultView] = useState<ChannelViewMode>('stream');
   const [creatingDm, setCreatingDm] = useState(false);
   const [dmType, setDmType] = useState<'agent' | 'person'>('agent');
   const [dmTarget, setDmTarget] = useState('');
@@ -91,10 +138,53 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const normalizedFilter = filterQuery.trim().toLowerCase();
   const matchesFilter = (c: Channel): boolean =>
     !normalizedFilter || c.name.toLowerCase().includes(normalizedFilter);
-  const groupChannels = channels
-    .filter((c) => c.kind === 'channel' && matchesFilter(c))
-    .sort((a, b) => Number(favoriteIds.has(b.id)) - Number(favoriteIds.has(a.id)));
+  const sortChannels = (list: readonly Channel[]): readonly Channel[] =>
+    [...list].sort(
+      (a, b) =>
+        Number(favoriteIds.has(b.id)) - Number(favoriteIds.has(a.id)) ||
+        (a.position ?? 0) - (b.position ?? 0) ||
+        a.createdAt - b.createdAt,
+    );
+  const validCategoryIds = new Set(categories.map((cat) => cat.id));
+  const groupChannels = sortChannels(
+    channels.filter(
+      (c) => c.kind === 'channel' && matchesFilter(c) && (!c.categoryId || !validCategoryIds.has(c.categoryId)),
+    ),
+  );
+  const sortedCategories = [...categories].sort(
+    (a, b) => a.position - b.position || a.createdAt - b.createdAt,
+  );
+  const channelsByCategory = new Map<string, readonly Channel[]>();
+  for (const cat of sortedCategories) {
+    channelsByCategory.set(
+      cat.id,
+      sortChannels(channels.filter((c) => c.kind === 'channel' && c.categoryId === cat.id && matchesFilter(c))),
+    );
+  }
   const dms = channels.filter((c) => c.kind === 'dm' && matchesFilter(c));
+
+  const toggleCategoryCollapse = (categoryId: string): void => {
+    setCollapsedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(categoryId)) next.delete(categoryId);
+      else next.add(categoryId);
+      return next;
+    });
+  };
+
+  const openCreateChannelModal = (presetCategory?: ConversationCategory): void => {
+    setChannelCategoryId(presetCategory?.id ?? null);
+    setChannelVisibility(
+      presetCategory?.defaultVisibility === 'private' || presetCategory?.defaultVisibility === 'role_restricted'
+        ? presetCategory.defaultVisibility
+        : 'public',
+    );
+    setChannelIcon(null);
+    setChannelColor(null);
+    setChannelDefaultView('stream');
+    setCreatingChannel(true);
+    setCreatingDm(false);
+  };
 
   const submitChannel = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
@@ -106,14 +196,94 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         name: trimmed,
         visibility: channelVisibility,
         ...(channelTopic.trim() ? { topic: channelTopic.trim() } : {}),
+        ...(channelCategoryId ? { categoryId: channelCategoryId } : {}),
+        ...(channelIcon ? { icon: channelIcon } : {}),
+        ...(channelColor ? { color: channelColor } : {}),
+        ...(channelDefaultView !== 'stream' ? { defaultView: channelDefaultView } : {}),
       });
       setChannelName('');
       setChannelTopic('');
       setChannelVisibility('public');
+      setChannelCategoryId(null);
+      setChannelIcon(null);
+      setChannelColor(null);
+      setChannelDefaultView('stream');
       setCreatingChannel(false);
     } finally {
       setBusyCreate(false);
     }
+  };
+
+  const renderChannelRow = (channel: Channel): React.ReactNode => {
+    const active = channel.id === selectedConversationId;
+    const unread = unreadByConversation.get(channel.id) ?? 0;
+    const isPrivate = channel.visibility === 'private';
+    return (
+      <li key={channel.id}>
+        <button
+          type="button"
+          aria-current={active ? 'page' : undefined}
+          onClick={() => onSelectConversation(channel)}
+          className={`group flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] transition-all ${
+            active
+              ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
+              : unread > 0
+                ? 'font-medium text-zv-primary hover:bg-zv-hover/70'
+                : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+          }`}
+        >
+          <span className="flex min-w-0 items-center gap-2 truncate">
+            {channel.icon ? (
+              <>
+                {renderCustomGlyph(channel.icon, 13.5, channel.color, 'hash')}
+                <span className="sr-only">{'# '}</span>
+              </>
+            ) : isPrivate ? (
+              <>
+                <IconLock size={13} stroke={1.7} className="shrink-0 text-zv-muted" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
+                <span className="sr-only">{'# '}</span>
+              </>
+            ) : (
+              <>
+                <IconHash size={13.5} stroke={1.7} className="shrink-0 text-zv-muted/80" style={channel.color ? { color: channel.color } : undefined} aria-hidden="true" />
+                <span className="sr-only">{'# '}</span>
+              </>
+            )}
+            <span className="truncate">{channel.name}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            <span
+              role="button"
+              tabIndex={0}
+              aria-label={favoriteIds.has(channel.id) ? 'Unfavorite channel' : 'Favorite channel'}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFavorite(channel.id);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  toggleFavorite(channel.id);
+                }
+              }}
+              className={`inline-flex h-5 w-5 items-center justify-center rounded transition-opacity ${
+                favoriteIds.has(channel.id)
+                  ? 'text-zv-warning opacity-100'
+                  : 'text-zv-muted opacity-0 hover:text-zv-primary group-hover:opacity-100'
+              }`}
+            >
+              {favoriteIds.has(channel.id) ? (
+                <IconStarFilled size={11.5} />
+              ) : (
+                <IconStar size={11.5} stroke={1.7} />
+              )}
+            </span>
+            <UnreadCounter count={unread} />
+          </span>
+        </button>
+      </li>
+    );
   };
 
   const submitDm = async (event: React.FormEvent): Promise<void> => {
@@ -160,7 +330,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           </div>
         ) : null}
 
-        <div className="mb-5">
+        <div className="mb-4">
           <div className="mb-1.5 flex items-center justify-between px-1.5">
             <button
               type="button"
@@ -176,93 +346,100 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               />
               <h2>{t('conversations.channels')}</h2>
             </button>
-            {onCreateChannel ? (
-              <button
-                type="button"
-                data-testid="new-channel-button"
-                aria-label={`${uiT('action.add')} ${t('conversations.channels')}`}
-                onClick={() => {
-                  setCreatingChannel(true);
-                  setCreatingDm(false);
-                }}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-              >
-                <Icon name="chrome.plus" size={13} />
-              </button>
-            ) : null}
+            <div className="flex items-center gap-0.5">
+              {onCreateCategory ? (
+                <button
+                  type="button"
+                  data-testid="new-category-button"
+                  title={isPt ? 'Nova categoria' : 'New category'}
+                  aria-label={isPt ? 'Nova categoria' : 'New category'}
+                  onClick={() => setCategoryDialogState({ open: true, category: null })}
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                >
+                  <IconFolderPlus size={13} stroke={1.8} />
+                </button>
+              ) : null}
+              {onCreateChannel ? (
+                <button
+                  type="button"
+                  data-testid="new-channel-button"
+                  aria-label={`${uiT('action.add')} ${t('conversations.channels')}`}
+                  onClick={() => openCreateChannelModal()}
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                >
+                  <Icon name="chrome.plus" size={13} />
+                </button>
+              ) : null}
+            </div>
           </div>
 
           {!channelsCollapsed ? (
-          <ul className="space-y-0.5">
-            {groupChannels.map((channel) => {
-              const active = channel.id === selectedConversationId;
-              const unread = unreadByConversation.get(channel.id) ?? 0;
-              const isPrivate = channel.visibility === 'private';
-              return (
-                <li key={channel.id}>
-                  <button
-                    type="button"
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => onSelectConversation(channel)}
-                    className={`group flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] transition-all ${
-                      active
-                        ? 'bg-zv-raised font-medium text-zv-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-zv-line/70'
-                        : unread > 0
-                          ? 'font-medium text-zv-primary hover:bg-zv-hover/70'
-                          : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-2 truncate">
-                      {isPrivate ? (
-                        <>
-                          <IconLock size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
-                          <span className="sr-only">{'# '}</span>
-                        </>
-                      ) : (
-                        <>
-                          <IconHash size={13.5} stroke={1.7} className="shrink-0 text-zv-muted/80" aria-hidden="true" />
-                          <span className="sr-only">{'# '}</span>
-                        </>
-                      )}
-                      <span className="truncate">{channel.name}</span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1">
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        aria-label={favoriteIds.has(channel.id) ? 'Unfavorite channel' : 'Favorite channel'}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleFavorite(channel.id);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            toggleFavorite(channel.id);
-                          }
-                        }}
-                        className={`inline-flex h-5 w-5 items-center justify-center rounded transition-opacity ${
-                          favoriteIds.has(channel.id)
-                            ? 'text-zv-warning opacity-100'
-                            : 'text-zv-muted opacity-0 hover:text-zv-primary group-hover:opacity-100'
-                        }`}
-                      >
-                        {favoriteIds.has(channel.id) ? (
-                          <IconStarFilled size={11.5} />
-                        ) : (
-                          <IconStar size={11.5} stroke={1.7} />
-                        )}
-                      </span>
-                      <UnreadCounter count={unread} />
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+            <ul className="space-y-0.5">
+              {groupChannels.map((channel) => renderChannelRow(channel))}
+            </ul>
           ) : null}
         </div>
+
+        {sortedCategories.map((category) => {
+          const catChannels = channelsByCategory.get(category.id) ?? [];
+          const collapsed = collapsedCategories.has(category.id);
+          return (
+            <div key={category.id} data-testid={`category-section-${category.id}`} className="mb-4">
+              <div className="group/cat mb-1.5 flex items-center justify-between px-1.5">
+                <button
+                  type="button"
+                  onClick={() => toggleCategoryCollapse(category.id)}
+                  aria-expanded={!collapsed}
+                  className="flex min-w-0 items-center gap-1.5 rounded px-0.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zv-muted transition-colors hover:text-zv-primary"
+                >
+                  <IconChevronDown
+                    size={11.5}
+                    stroke={2}
+                    className={`shrink-0 transition-transform duration-150 ${collapsed ? '-rotate-90' : ''}`}
+                    aria-hidden="true"
+                  />
+                  {renderCustomGlyph(category.icon, 12, category.color, 'folder')}
+                  <span className="truncate">{category.name}</span>
+                </button>
+                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/cat:opacity-100 focus-within:opacity-100">
+                  {onUpdateCategory ? (
+                    <button
+                      type="button"
+                      data-testid={`category-settings-btn-${category.id}`}
+                      aria-label={isPt ? `Configurar ${category.name}` : `Configure ${category.name}`}
+                      onClick={() => setCategoryDialogState({ open: true, category })}
+                      className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                    >
+                      <IconSettings size={12} stroke={1.8} />
+                    </button>
+                  ) : null}
+                  {onCreateChannel ? (
+                    <button
+                      type="button"
+                      data-testid={`category-add-channel-btn-${category.id}`}
+                      aria-label={isPt ? `Nova sala em ${category.name}` : `New channel in ${category.name}`}
+                      onClick={() => openCreateChannelModal(category)}
+                      className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                    >
+                      <IconPlus size={12.5} stroke={2} />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              {!collapsed ? (
+                catChannels.length > 0 ? (
+                  <ul className="space-y-0.5">
+                    {catChannels.map((channel) => renderChannelRow(channel))}
+                  </ul>
+                ) : (
+                  <div className="px-3 py-1 text-[11px] italic text-zv-muted/70">
+                    {isPt ? 'Nenhuma sala ainda' : 'No channels yet'}
+                  </div>
+                )
+              ) : null}
+            </div>
+          );
+        })}
 
         <div className="mb-5">
           <div className="mb-1.5 flex items-center justify-between px-1.5">
@@ -443,6 +620,118 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 />
               </div>
 
+              {sortedCategories.length > 0 ? (
+                <div>
+                  <label
+                    htmlFor="zv-new-channel-category"
+                    className="mb-1.5 block text-xs font-medium text-zv-secondary"
+                  >
+                    {isPt ? 'Categoria (opcional)' : 'Category (optional)'}
+                  </label>
+                  <select
+                    id="zv-new-channel-category"
+                    data-testid="new-channel-category-select"
+                    value={channelCategoryId ?? ''}
+                    onChange={(e) => setChannelCategoryId(e.target.value || null)}
+                    className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13px] text-zv-primary focus:border-zv-line-strong focus:outline-none"
+                  >
+                    <option value="">{isPt ? 'Sem categoria' : 'Uncategorized'}</option>
+                    {sortedCategories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <div className="mb-1.5 text-xs font-medium text-zv-secondary">
+                    {isPt ? 'Ícone' : 'Icon'}
+                  </div>
+                  <div className="flex flex-wrap gap-1 rounded-xl border border-zv-line bg-zv-surface p-1">
+                    {CUSTOM_ICON_KEYS.slice(0, 6).map((key) => {
+                      const active = channelIcon === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-label={key}
+                          onClick={() => setChannelIcon(active ? null : key)}
+                          className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+                            active
+                              ? 'bg-zv-primary text-zv-canvas'
+                              : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                          }`}
+                        >
+                          {renderCustomGlyph(key, 13.5, active ? undefined : channelColor)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-1.5 text-xs font-medium text-zv-secondary">
+                    {isPt ? 'Visualização inicial' : 'Initial view'}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1">
+                    {(['stream', 'gallery', 'topics'] as const).map((view) => {
+                      const active = channelDefaultView === view;
+                      const label =
+                        view === 'stream'
+                          ? 'Stream'
+                          : view === 'gallery'
+                            ? isPt
+                              ? 'Galeria'
+                              : 'Gallery'
+                            : isPt
+                              ? 'Tópicos'
+                              : 'Topics';
+                      return (
+                        <button
+                          key={view}
+                          type="button"
+                          onClick={() => setChannelDefaultView(view)}
+                          className={`rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
+                            active
+                              ? 'bg-zv-primary text-zv-canvas'
+                              : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
+                  {isPt ? 'Cor' : 'Color'}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {CUSTOM_COLOR_SWATCHES.map((swatch) => {
+                    const selected = channelColor === swatch.value;
+                    return (
+                      <button
+                        key={swatch.id}
+                        type="button"
+                        aria-label={swatch.label}
+                        onClick={() => setChannelColor(swatch.value)}
+                        className={`flex h-5 w-5 items-center justify-center rounded-full border transition-transform hover:scale-105 ${
+                          selected ? 'ring-2 ring-zv-primary ring-offset-1 ring-offset-zv-canvas' : 'border-zv-line'
+                        }`}
+                        style={{ backgroundColor: swatch.value ?? 'var(--zv-surface)' }}
+                      >
+                        {swatch.value === null ? <span className="h-1.5 w-1.5 rounded-full bg-zv-muted/60" /> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div>
                 <div className="mb-1.5 text-xs font-medium text-zv-secondary">
                   {t('conversations.visibility')}
@@ -590,6 +879,26 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             </div>
           </form>
         </div>
+      ) : null}
+      {categoryDialogState.open ? (
+        <CategorySettingsDialog
+          category={categoryDialogState.category}
+          onSave={async (input) => {
+            if (categoryDialogState.category) {
+              await onUpdateCategory?.(categoryDialogState.category.id, input);
+            } else {
+              await onCreateCategory?.(input);
+            }
+          }}
+          onDelete={
+            categoryDialogState.category && onDeleteCategory
+              ? async (id) => {
+                  await onDeleteCategory(id);
+                }
+              : undefined
+          }
+          onClose={() => setCategoryDialogState({ open: false })}
+        />
       ) : null}
     </>
   );
