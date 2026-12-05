@@ -167,6 +167,34 @@ jobs:
         working-directory: packages/zavorth-example-plugins
         run: npm test
 
+  plugin-os-qa-pack:
+    name: Plugin OS QA pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: validate-manifests
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install monorepo deps
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers node-pty
+
+      - name: Focused Plugin OS QA pack
+        run: node scripts/plugin-os-qa.mjs
+
   plugin-sdk-check:
     name: plugin-sdk check
     runs-on: ubuntu-latest
