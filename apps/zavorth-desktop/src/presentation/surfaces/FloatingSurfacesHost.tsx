@@ -14,7 +14,6 @@ import {
 } from '../../core/surfaces';
 import { desktopBridge } from '../../core/bridge/DesktopBridge';
 import {
-  IPC_CHANNELS,
   SURFACE_IPC_CHANNELS,
   type SurfaceActionDispatch,
 } from '../../../electron/bridge/IpcContracts.js';
@@ -22,10 +21,11 @@ import { executeSurfaceAction } from '../../core/surfaces/SurfaceActionExecutor'
 import { DesktopIslandSurface } from './DesktopIslandSurface';
 import { DesktopHudSurface } from './DesktopHudSurface';
 import { DesktopCompanionSurface } from './DesktopCompanionSurface';
-import { DesktopQuickEntrySurface } from './DesktopQuickEntrySurface';
 import { DesktopWakeIndicatorSurface } from './DesktopWakeIndicatorSurface';
+import { useCompanionBridge } from '../../app/companion/companion-bridge';
 
 export const FloatingSurfacesHost: React.FC = () => {
+  useCompanionBridge();
   const isHudMode = useStore(hudModeStore);
   const nativeOwnedSurfaces = useStore(nativeOwnedSurfacesStore);
 
@@ -47,10 +47,6 @@ export const FloatingSurfacesHost: React.FC = () => {
         });
       },
     );
-    const cleanupQuickEntryActivation = desktopBridge.onIpc(
-      IPC_CHANNELS.SYSTEM_QUICK_ENTRY_ACTIVATED,
-      () => toggleFloatingSurface('quick-entry'),
-    );
     const cleanupLifecycleEvents = desktopBridge.onIpc(
       SURFACE_IPC_CHANNELS.LIFECYCLE,
       (raw: unknown) => {
@@ -61,7 +57,6 @@ export const FloatingSurfacesHost: React.FC = () => {
           surfaceType !== 'island' &&
           surfaceType !== 'hud' &&
           surfaceType !== 'companion' &&
-          surfaceType !== 'quick-entry' &&
           surfaceType !== 'wake-indicator'
         ) {
           return;
@@ -88,7 +83,6 @@ export const FloatingSurfacesHost: React.FC = () => {
       cleanupReducedMotion();
       cleanupSurfaceSynchronization();
       cleanupActionEvents();
-      cleanupQuickEntryActivation();
       cleanupLifecycleEvents();
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -111,7 +105,6 @@ export const FloatingSurfacesHost: React.FC = () => {
       {!nativeOwnedSurfaces.includes('island') && <DesktopIslandSurface />}
       {!nativeOwnedSurfaces.includes('hud') && <DesktopHudSurface />}
       {!nativeOwnedSurfaces.includes('companion') && <DesktopCompanionSurface />}
-      {!nativeOwnedSurfaces.includes('quick-entry') && <DesktopQuickEntrySurface />}
       {!nativeOwnedSurfaces.includes('wake-indicator') && <DesktopWakeIndicatorSurface />}
     </div>
   );

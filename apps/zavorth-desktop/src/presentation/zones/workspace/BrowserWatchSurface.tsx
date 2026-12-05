@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { IconDeviceDesktop, IconRefresh } from '@tabler/icons-react';
+import { IconCircleDot, IconDeviceDesktop, IconHandStop, IconPlayerPlay, IconRefresh } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import { fetchGatewayHttpJson, resolveGatewayHttpOrigin } from '@/core/gateway/gatewayHttpClient';
 
@@ -23,6 +23,9 @@ export const BrowserWatchSurface: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [frameNonce, setFrameNonce] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
+  const [isTakenOver, setIsTakenOver] = useState(false);
+  const [isTeaching, setIsTeaching] = useState(false);
+  const [controlNotice, setControlNotice] = useState<string | null>(null);
 
   const loadRuns = useCallback(async () => {
     setLoading(true);
@@ -51,6 +54,35 @@ export const BrowserWatchSurface: React.FC = () => {
     ? `${resolveGatewayHttpOrigin()}/api/web/watch-mode/runs/${encodeURIComponent(activeRunId)}/screenshot?t=${frameNonce}`
     : '';
 
+  const handleToggleTakeover = async () => {
+    const next = !isTakenOver;
+    setIsTakenOver(next);
+    setControlNotice(null);
+    if (!activeRunId) return;
+    const endpoint = next ? 'takeover' : 'resume';
+    const res = await fetchGatewayHttpJson(
+      `/api/web/watch-mode/runs/${encodeURIComponent(activeRunId)}/${endpoint}`,
+      { method: 'POST' },
+    );
+    if (!res.ok) {
+      setControlNotice(res.error ?? t('statusbar.state.unavailable'));
+    }
+  };
+
+  const handleToggleTeaching = async () => {
+    const next = !isTeaching;
+    setIsTeaching(next);
+    setControlNotice(null);
+    if (!activeRunId) return;
+    const res = await fetchGatewayHttpJson(
+      `/api/web/watch-mode/runs/${encodeURIComponent(activeRunId)}/teach`,
+      { method: 'POST', body: JSON.stringify({ recording: next }) },
+    );
+    if (!res.ok) {
+      setControlNotice(res.error ?? t('statusbar.state.unavailable'));
+    }
+  };
+
   return (
     <div
       data-testid="browser-watch-surface"
@@ -68,16 +100,49 @@ export const BrowserWatchSurface: React.FC = () => {
             </span>
           ) : null}
         </div>
-        <button
-          type="button"
-          onClick={() => void loadRuns()}
-          disabled={loading}
-          className="h-6 px-2 rounded border border-zv-line bg-zv-raised hover:bg-zv-hover text-[11px] text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-        >
-          <IconRefresh size={11} className={loading ? 'animate-spin' : ''} />
-          <span>{t('blocoC.browser.liveRefresh')}</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-testid="browser-takeover-btn"
+            onClick={() => void handleToggleTakeover()}
+            className={`h-6 px-2 rounded border text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors ${
+              isTakenOver
+                ? 'border-zv-accent bg-zv-accent/15 text-zv-accent'
+                : 'border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-secondary hover:text-zv-primary'
+            }`}
+          >
+            {isTakenOver ? <IconPlayerPlay size={11} /> : <IconHandStop size={11} />}
+            <span>{isTakenOver ? t('schedule.resume') : t('blocoC.browser.takeControl')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="browser-teach-btn"
+            onClick={() => void handleToggleTeaching()}
+            className={`h-6 px-2 rounded border text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors ${
+              isTeaching
+                ? 'border-rose-500/40 bg-rose-500/15 text-rose-500'
+                : 'border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-secondary hover:text-zv-primary'
+            }`}
+          >
+            <IconCircleDot size={11} className={isTeaching ? 'animate-pulse' : ''} />
+            <span>{t('blocoC.browser.teach')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadRuns()}
+            disabled={loading}
+            className="h-6 px-2 rounded border border-zv-line bg-zv-raised hover:bg-zv-hover text-[11px] text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+          >
+            <IconRefresh size={11} className={loading ? 'animate-spin' : ''} />
+            <span>{t('blocoC.browser.liveRefresh')}</span>
+          </button>
+        </div>
       </div>
+      {controlNotice && (
+        <div className="px-3 py-1 border-b border-zv-line bg-zv-raised text-[11px] text-zv-muted">
+          {controlNotice}
+        </div>
+      )}
 
       <div className="flex-1 min-h-0 overflow-auto p-4 flex items-center justify-center">
         {activeRunId && screenshotUrl && !imageFailed ? (

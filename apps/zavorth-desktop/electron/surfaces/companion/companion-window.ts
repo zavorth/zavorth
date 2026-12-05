@@ -1,6 +1,7 @@
 import { BrowserWindow, screen as electronScreen, type BrowserWindowConstructorOptions } from 'electron';
 import {
   calculateCompanionBounds,
+  calculateResizedCompanionBounds,
   COMPANION_COLLAPSED_DIMENSIONS,
   type ScreenDimension,
   type ScreenPoint,
@@ -47,7 +48,6 @@ export function createCompanionWindowController(
   deps: CompanionWindowControllerDeps,
 ): CompanionWindowController {
   const isMac = deps.isMac ?? process.platform === 'darwin';
-  const isWindows = deps.isWindows ?? process.platform === 'win32';
   const screenDevice = deps.screen ?? electronScreen;
   const windowFactory = deps.createBrowserWindow ?? ((opts) => new BrowserWindow(opts));
 
@@ -59,10 +59,11 @@ export function createCompanionWindowController(
       return window;
     }
 
-    const windowOptions = buildWindowOptions(isMac, isWindows, deps.preloadPath, currentDimension);
+    const windowOptions = buildWindowOptions(isMac, deps.preloadPath, currentDimension);
     const win = windowFactory(windowOptions);
 
     configureWindowPlatformFlags(win, isMac);
+    attachNavigationGuards(win);
     attachLifecycleListeners(win, () => {
       window = null;
     });
@@ -126,13 +127,24 @@ export function createCompanionWindowController(
       if (!window || window.isDestroyed()) return;
 
       const currentBounds = window.getBounds();
-      const cursor = { x: currentBounds.x + Math.floor(currentBounds.width / 2), y: currentBounds.y };
-      const display = screenDevice.getDisplayNearestPoint(cursor);
-      const nextBounds = calculateCompanionBounds({
-        cursor,
+      const center = {
+        x: currentBounds.x + Math.floor(currentBounds.width / 2),
+        y: currentBounds.y + Math.floor(currentBounds.height / 2),
+      };
+      const display = screenDevice.getDisplayNearestPoint(center);
+      const nextBounds = calculateResizedCompanionBounds({
+        bounds: currentBounds,
         surfaceDim: currentDimension,
         workArea: display.workArea,
       });
+      if (
+        nextBounds.x === currentBounds.x &&
+        nextBounds.y === currentBounds.y &&
+        nextBounds.width === currentBounds.width &&
+        nextBounds.height === currentBounds.height
+      ) {
+        return;
+      }
 
       window.setBounds(nextBounds);
     },
@@ -158,16 +170,29 @@ export function createCompanionWindowController(
     },
 
     sendEvent(channel: string, payload: unknown): void {
-      if (window && !window.isDestroyed()) {
-        window.webContents.send(channel, payload);
+      const win = window;
+      if (!win || win.isDestroyed()) return;
+
+      const send = () => {
+        if (!win.isDestroyed()) {
+          win.webContents.send(channel, payload);
+        }
+      };
+
+      // A freshly spawned window is still loading its renderer. Queue the event
+      // until the page exists, otherwise the first summon drops its context.
+      if (win.webContents.isLoadingMainFrame()) {
+        win.webContents.once('did-finish-load', send);
+        return;
       }
+
+      send();
     },
   };
 }
 
-function buildWindowOptions(
+export function buildWindowOptions(
   isMac: boolean,
-  isWindows: boolean,
   preloadPath: string | undefined,
   dimension: ScreenDimension,
 ): BrowserWindowConstructorOptions {
@@ -193,13 +218,14 @@ function buildWindowOptions(
     },
   };
 
-  if (isWindows) {
-    options.backgroundMaterial = 'acrylic';
-  } else if (isMac) {
-    options.vibrancy = 'under-window';
+  if (isMac) {
     options.type = 'panel';
   }
 
+  // No native window material (Windows acrylic / macOS vibrancy). Those fill
+  // the whole window rectangle, including the transparent padding around the
+  // floating card, so the user sees a gray halo instead of just the card. The
+  // card's own glass CSS is the only visible surface.
   return options;
 }
 
@@ -208,6 +234,21 @@ function configureWindowPlatformFlags(win: BrowserWindow, isMac: boolean): void 
   if (isMac && typeof win.setHiddenInMissionControl === 'function') {
     win.setHiddenInMissionControl(true);
   }
+}
+
+/**
+ * The Companion renders local UI and talks to the main window through a
+ * preload bridge. It has no reason to navigate anywhere: a renderer-initiated
+ * navigation would load remote content into a window that carries that bridge.
+ * Same-URL reloads stay allowed so a dev-server refresh still works.
+ */
+function attachNavigationGuards(win: BrowserWindow): void {
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event, url) => {
+    if (url !== win.webContents.getURL()) {
+      event.preventDefault();
+    }
+  });
 }
 
 function attachLifecycleListeners(win: BrowserWindow, onClosed: () => void): void {

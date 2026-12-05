@@ -1009,7 +1009,7 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
 
       try {
         await act(async () => {
-          root.render(React.createElement(OnboardingSurface, { onNavigateBack: () => {} }));
+          root.render(React.createElement(OnboardingSurface, { onNavigateBack: () => {}, variant: 'full' }));
         });
         await flush();
 
@@ -1233,7 +1233,7 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
     let root = createRoot(container);
 
     await act(async () => {
-      root.render(React.createElement(OnboardingSurface, { onNavigateBack: () => {} }));
+      root.render(React.createElement(OnboardingSurface, { onNavigateBack: () => {}, variant: 'full' }));
     });
     await flush();
 
@@ -1363,7 +1363,7 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
     });
     root = createRoot(container);
     await act(async () => {
-      root.render(React.createElement(OnboardingSurface, { onNavigateBack: () => {} }));
+      root.render(React.createElement(OnboardingSurface, { onNavigateBack: () => {}, variant: 'full' }));
     });
     await flush();
 
@@ -1495,7 +1495,7 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
       localeSelect.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await flush();
-    expect(document.documentElement.dir).toBe('rtl');
+    expect(container.firstElementChild?.getAttribute('dir')).toBe('rtl');
     expect(container.textContent).not.toContain('Curated English Fallback');
     expect(container.textContent).toContain(arCopy.steps['first-mission'].title);
 
@@ -1526,5 +1526,232 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
     await act(async () => {
       root.unmount();
     });
+  });
+
+  it('runs the three-step quick journey over the same backend actions and leaves the full journey intact', async () => {
+    const catalog = createCatalogFixture();
+    const copy = getOnboardingCopy('en');
+    let serverSnapshot = createSnapshotFixture({
+      startedAt: '2026-11-22T06:01:00.000Z',
+      currentStep: 'provider',
+      steps: createSnapshotFixture().steps.map((step) =>
+        step.id === 'installation' ? { ...step, status: 'done' } : step,
+      ),
+    });
+    const postedActions: Array<Record<string, unknown>> = [];
+    const onNavigateBack = vi.fn();
+
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/api/onboarding/unified/catalog')) {
+        return new Response(JSON.stringify({ success: true, catalog }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/onboarding/model-picker')) {
+        return new Response(JSON.stringify({ picker: null }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/onboarding/unified') && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify({ success: true, snapshot: serverSnapshot }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/onboarding/unified') && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        postedActions.push(body);
+        const action = String(body.action);
+        const nextRevision = serverSnapshot.revision + 1;
+
+        if (action === 'save_draft') {
+          const draft = body.draft as Record<string, unknown>;
+          const step = String(draft.step);
+          if (step === 'provider') {
+            serverSnapshot = {
+              ...serverSnapshot,
+              revision: nextRevision,
+              drafts: {
+                ...serverSnapshot.drafts,
+                provider: {
+                  providerId: String(draft.providerId),
+                  modelId: (draft.modelId as string | null) ?? null,
+                },
+              },
+            };
+          } else if (step === 'personalization') {
+            serverSnapshot = {
+              ...serverSnapshot,
+              revision: nextRevision,
+              drafts: {
+                ...serverSnapshot.drafts,
+                personalization: {
+                  answers: draft.answers as Record<string, string | null>,
+                },
+              },
+            };
+          } else if (step === 'first-mission') {
+            serverSnapshot = {
+              ...serverSnapshot,
+              revision: nextRevision,
+              drafts: {
+                ...serverSnapshot.drafts,
+                firstMission: { templateId: String(draft.templateId) },
+              },
+            };
+          }
+        } else if (action === 'apply_step') {
+          const operation = body.operation as Record<string, unknown>;
+          if (operation.step === 'provider') {
+            serverSnapshot = {
+              ...serverSnapshot,
+              revision: nextRevision,
+              provider: {
+                ...serverSnapshot.provider,
+                ready: true,
+                status: 'ready',
+                activeProvider: String(operation.providerId),
+                activeModel: (operation.modelId as string | null) ?? null,
+              },
+              steps: serverSnapshot.steps.map((step) =>
+                step.id === 'provider' ? { ...step, status: 'done' } : step,
+              ),
+            };
+          } else if (operation.step === 'personalization') {
+            const answers = operation.answers as Record<string, string | null>;
+            serverSnapshot = {
+              ...serverSnapshot,
+              revision: nextRevision,
+              personalization: {
+                ready: true,
+                identityName: answers.agentName ?? null,
+                missingFields: [],
+                evidenceRefs: [],
+              },
+              steps: serverSnapshot.steps.map((step) =>
+                step.id === 'personalization' ? { ...step, status: 'done' } : step,
+              ),
+            };
+          }
+        } else if (action === 'execute_first_mission') {
+          serverSnapshot = {
+            ...serverSnapshot,
+            revision: nextRevision,
+            status: 'ready',
+            currentStep: 'first-mission',
+            firstMissionReceipt: {
+              missionId: String(body.templateId),
+              receiptId: 'quick-receipt',
+              recordedAt: '2026-11-22T06:06:00.000Z',
+            },
+            steps: serverSnapshot.steps.map((step) =>
+              step.id === 'first-mission' ? { ...step, status: 'done' } : step,
+            ),
+          };
+        }
+
+        return new Response(
+          JSON.stringify({
+            success: true,
+            snapshot: serverSnapshot,
+            receipt: {
+              actionId: String(body.actionId),
+              action,
+              requestHash: 'b'.repeat(64),
+              resultingRevision: serverSnapshot.revision,
+              occurredAt: '2026-11-22T06:06:00.000Z',
+              outcome: 'applied',
+              evidenceRefs: [],
+            },
+            replayed: false,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    }) as unknown as typeof fetch;
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => {
+        root.render(React.createElement(OnboardingSurface, { onNavigateBack }));
+      });
+      await flush();
+
+      // The quick rail has exactly three steps and offers the detected local provider.
+      const quickTabs = container.querySelectorAll('nav [role="tab"]');
+      expect(quickTabs).toHaveLength(3);
+      expect(container.textContent).toContain('llama.cpp');
+
+      const buttons = () => Array.from(container.querySelectorAll('button'));
+      const localCard = buttons().find((button) => button.textContent?.includes('llama.cpp'));
+      expect(localCard).toBeDefined();
+      await act(async () => {
+        localCard!.click();
+      });
+      const continueButton = buttons().find((button) => button.textContent?.trim() === copy.shell.continueButton);
+      expect(continueButton).toBeDefined();
+      await act(async () => {
+        continueButton!.click();
+      });
+      await flush();
+
+      // Identity: the operator is addressed by name, and tone remains optional.
+      expect(container.textContent).toContain(copy.steps.personalization.title);
+      const textInputs = Array.from(
+        container.querySelectorAll<HTMLInputElement>('input[type="text"]'),
+      );
+      expect(textInputs).toHaveLength(3);
+      await act(async () => {
+        setInputValue(textInputs[1], 'Alex');
+      });
+      const identityContinue = buttons().find(
+        (button) => button.textContent?.trim() === copy.shell.continueButton,
+      );
+      expect(identityContinue).toBeDefined();
+      await act(async () => {
+        identityContinue!.click();
+      });
+      await flush();
+
+      // First mission: one real action from the catalog.
+      expect(container.textContent).toContain(copy.steps['first-mission'].title);
+      const finishButton = buttons().find((button) =>
+        button.textContent?.includes(copy.steps['first-mission'].finishSetupButton),
+      );
+      expect(finishButton).toBeDefined();
+      await act(async () => {
+        finishButton!.click();
+      });
+      await flush();
+
+      expect(onNavigateBack).toHaveBeenCalled();
+      expect(postedActions.map((action) => action.action)).toEqual([
+        'save_draft',
+        'apply_step',
+        'save_draft',
+        'apply_step',
+        'save_draft',
+        'execute_first_mission',
+      ]);
+      expect(postedActions[1]).toMatchObject({
+        action: 'apply_step',
+        operation: { step: 'provider', providerId: 'llama.cpp' },
+      });
+      expect(JSON.stringify(postedActions)).not.toContain('gateway');
+      expect(localStorage.length).toBe(0);
+      expect(sessionStorage.length).toBe(0);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    }
   });
 });

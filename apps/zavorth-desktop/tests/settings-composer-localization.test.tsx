@@ -16,6 +16,7 @@ import {
   EFFORT_OPTIONS,
   EffortPopover,
 } from '../src/presentation/zones/composer/EffortPopover';
+import { $providers } from '../src/core/providers/ProvidersBus';
 import { EFFORT_STEPS, EffortSlider } from '../src/presentation/zones/composer/EffortSlider';
 import { ModelSelectorPopover } from '../src/presentation/zones/composer/ModelSelectorPopover';
 import {
@@ -146,12 +147,14 @@ describe('typed settings and composer localization', () => {
 
   it('localizes effort controls without changing effort ids, values, hints, or callbacks', () => {
     const overrides = {
+      'dialog.effort.title': 'Nível de esforço localizado',
+      'effort.low': 'Baixo localizado',
+      'effort.medium': 'Médio localizado',
+      'effort.high': 'Alto localizado',
+      'effort.max': 'Máximo localizado',
+      'dialog.effort.maxUsageHint': 'Maior consumo localizado',
       'effort.option.low.label': 'Baixo localizado',
       'effort.option.high.label': 'Alto localizado',
-      'effort.option.high.description': 'Descrição localizada do esforço',
-      'effort.popover.dialogLabel': 'Esforço de raciocínio localizado',
-      'effort.popover.thinkingEffortHeading': 'Esforço localizado',
-      'effort.popover.cognitiveBudgetHeading': 'Orçamento localizado',
       'effort.slider.resetToDefault': 'Redefinir esforço localizado',
     } satisfies LocaleDictionary;
 
@@ -160,34 +163,44 @@ describe('typed settings and composer localization', () => {
     const popover = renderNode(
       <I18nProvider locale="pt" overrides={overrides}>
         <EffortPopover
-          currentEffort="High"
+          currentEffort="high"
           onSelectEffort={onSelectEffort}
           onClose={onClose}
         />
       </I18nProvider>,
     );
     const dialog = popover.querySelector('[role="dialog"]')!;
-    expect(dialog.getAttribute('aria-label')).toBe('Esforço de raciocínio localizado');
-    expect(popover.textContent).toContain('Esforço localizado');
-    expect(popover.textContent).toContain('Orçamento localizado');
+    expect(dialog.getAttribute('aria-label')).toBe('Nível de esforço localizado');
+    expect(popover.textContent).toContain('Nível de esforço localizado');
     expect(popover.textContent).toContain('Alto localizado');
-    expect(popover.textContent).toContain('Descrição localizada do esforço');
-    expect(popover.textContent).toContain('~16k tok');
+    expect(popover.textContent).toContain('Maior consumo localizado');
 
     const highButton = Array.from(popover.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Alto localizado'),
     )!;
     act(() => highButton.click());
-    expect(onSelectEffort).toHaveBeenCalledWith('High');
+    expect(onSelectEffort).toHaveBeenCalledWith('high');
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(EFFORT_OPTIONS.map((option) => option.id)).toEqual([
-      'Adaptive',
-      'Low',
-      'Medium',
-      'High',
-      'Max',
-      'Off',
+      'low',
+      'medium',
+      'high',
+      'max',
     ]);
+
+    const customEffortsPopover = renderNode(
+      <I18nProvider locale="pt" overrides={overrides}>
+        <EffortPopover
+          currentEffort="xhigh"
+          supportedEfforts={['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'thinking']}
+          onSelectEffort={onSelectEffort}
+          onClose={onClose}
+        />
+      </I18nProvider>,
+    );
+    expect(customEffortsPopover.textContent).toContain('Minimal');
+    expect(customEffortsPopover.textContent).toContain('XHigh');
+    expect(customEffortsPopover.textContent).toContain('Thinking');
 
     const onChangeEffort = vi.fn();
     const onReset = vi.fn();
@@ -213,25 +226,56 @@ describe('typed settings and composer localization', () => {
   });
 
   it('localizes the current effort in the model selector without changing its technical value', () => {
-    const overrides = {
-      'effort.selector.label': 'Esforço localizado',
-      'effort.option.high.label': 'Alto localizado',
-    } satisfies LocaleDictionary;
-    const view = renderNode(
-      <I18nProvider locale="pt" overrides={overrides}>
-        <ModelSelectorPopover
-          currentModelId="openai-gpt4o"
-          currentEffort="high"
-          onSelectModel={vi.fn()}
-          onSelectEffort={vi.fn()}
-          onClose={vi.fn()}
-        />
-      </I18nProvider>,
-    );
+    const previousProviders = $providers.get();
+    $providers.set({
+      openai: {
+        id: 'openai',
+        name: 'OpenAI',
+        type: 'openai',
+        apiType: 'openai-compatible',
+        enabled: true,
+        isCustom: true,
+        apiKey: 'test-key',
+        baseUrl: 'https://api.openai.com/v1',
+        priority: 1,
+        chatPath: '/chat/completions',
+        modelsPath: '/models',
+        models: [
+          {
+            id: 'openai-o3-mini',
+            name: 'o3-mini',
+            contextLength: 200_000,
+            reasoning: true,
+            modalities: ['text', 'tools'],
+          },
+        ],
+        status: 'connected',
+        updatedAt: Date.now(),
+      },
+    });
+    try {
+      const overrides = {
+        'effort.selector.label': 'Esforço localizado',
+        'effort.option.high.label': 'Alto localizado',
+      } satisfies LocaleDictionary;
+      const view = renderNode(
+        <I18nProvider locale="pt" overrides={overrides}>
+          <ModelSelectorPopover
+            currentModelId="openai-o3-mini"
+            currentEffort="high"
+            onSelectModel={vi.fn()}
+            onSelectEffort={vi.fn()}
+            onClose={vi.fn()}
+          />
+        </I18nProvider>,
+      );
 
-    expect(view.textContent).toContain('Esforço localizado');
-    expect(view.textContent).toContain('Alto localizado');
-    expect(EFFORT_STEPS.find((step) => step.value === 'high')?.labelKey).toBe('effort.option.high.label');
+      expect(view.textContent).toContain('Esforço localizado');
+      expect(view.textContent).toContain('Alto localizado');
+      expect(EFFORT_STEPS.find((step) => step.value === 'high')?.labelKey).toBe('effort.option.high.label');
+    } finally {
+      $providers.set(previousProviders);
+    }
   });
 
   it('uses distinct permission mode titles and descriptions while preserving mode ids and callbacks', () => {

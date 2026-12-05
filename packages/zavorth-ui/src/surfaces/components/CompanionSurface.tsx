@@ -11,6 +11,13 @@ export interface CompanionAttachmentItem {
   readonly name: string;
   readonly thumbnailDataUrl?: string;
   readonly byteSize?: number;
+  readonly mimeType?: string;
+  readonly dataUrl?: string;
+  readonly captureId?: string;
+  readonly kind?: 'image' | 'audio' | 'video' | 'file';
+  readonly durationMs?: number;
+  readonly width?: number;
+  readonly height?: number;
 }
 
 export interface CompanionSurfaceProps {

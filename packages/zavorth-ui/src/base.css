@@ -18,3 +18,18 @@
   color: var(--zv-alias-text-primary);
   background-color: var(--zv-alias-surface-canvas);
 }
+
+/*
+ * Right-to-left surfaces.
+ *
+ * The highest-impact layout properties are logical, so the direction of the
+ * document is enough for them to mirror. What is left here are the genuinely
+ * physical details: text that must keep its own left-to-right order inside a
+ * right-to-left line — identifiers, code and paths — is isolated, so the line
+ * around it cannot reorder it.
+ */
+[dir='rtl'] :is(code, kbd, samp, var, pre) {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}

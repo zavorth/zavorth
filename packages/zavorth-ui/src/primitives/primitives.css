@@ -246,7 +246,7 @@
   position: absolute;
   z-index: var(--zv-layer-popover);
   top: calc(100% + var(--zv-space-2));
-  left: 0;
+  inset-inline-start: 0;
   min-width: 200px;
   max-width: 340px;
   padding: var(--zv-space-2);
@@ -257,10 +257,19 @@
   transform-origin: top left;
 }
 
-.zv-menu__content--align-end {
-  left: auto;
-  right: 0;
+/* `transform-origin` has no logical keyword, so the mirrored corner is explicit. */
+[dir='rtl'] .zv-menu__content {
   transform-origin: top right;
+}
+
+.zv-menu__content--align-end {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  transform-origin: top right;
+}
+
+[dir='rtl'] .zv-menu__content--align-end {
+  transform-origin: top left;
 }
 
 .zv-menu__content[data-zv-motion='animating'] {
@@ -284,7 +293,7 @@
   font-family: var(--zv-font-sans);
   font-size: var(--zv-font-size-md);
   line-height: var(--zv-line-height-normal);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -422,6 +431,67 @@
 .zv-badge--danger {
   background: var(--zv-specific-badge-danger-surface);
   color: var(--zv-specific-badge-danger-foreground);
+}
+
+/* Truth state ----------------------------------------------------------- */
+
+.zv-truth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zv-space-2);
+  padding: var(--zv-space-3) var(--zv-space-4);
+  border: 1px solid var(--zv-alias-border-subtle);
+  border-radius: var(--zv-radius-md);
+  background: var(--zv-alias-surface-raised);
+  color: var(--zv-alias-text-secondary);
+  font-family: var(--zv-font-sans);
+  font-size: var(--zv-font-size-sm);
+  line-height: var(--zv-line-height-normal);
+}
+
+.zv-truth__value {
+  display: contents;
+}
+
+.zv-truth__label {
+  color: var(--zv-alias-text-primary);
+  font-weight: var(--zv-font-weight-medium);
+}
+
+.zv-truth__action {
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-truth--needs-setup {
+  background: var(--zv-alias-warning-soft);
+  border-color: var(--zv-alias-border-warning);
+  color: var(--zv-alias-text-warning);
+}
+
+.zv-truth--unavailable {
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-truth--error {
+  background: var(--zv-alias-danger-soft);
+  border-color: var(--zv-alias-border-danger);
+  color: var(--zv-alias-text-danger);
+}
+
+.zv-truth__retry {
+  border: 1px solid currentColor;
+  border-radius: var(--zv-radius-sm);
+  background: transparent;
+  color: inherit;
+  padding: 2px var(--zv-space-3);
+  font: inherit;
+  cursor: pointer;
+}
+
+.zv-truth__retry:focus-visible {
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: 2px;
 }
 
 /* Tooltip --------------------------------------------------------------- */
@@ -661,7 +731,7 @@
 .zv-dialog__close {
   position: absolute;
   top: var(--zv-space-4);
-  right: var(--zv-space-4);
+  inset-inline-end: var(--zv-space-4);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -860,7 +930,7 @@
 .zv-sheet__close {
   position: absolute;
   top: var(--zv-space-4);
-  right: var(--zv-space-4);
+  inset-inline-end: var(--zv-space-4);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1057,13 +1127,13 @@
 .zv-select {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: var(--zv-space-8);
+  padding-inline-end: var(--zv-space-8);
   cursor: pointer;
 }
 
 .zv-select-chevron {
   position: absolute;
-  right: var(--zv-space-3);
+  inset-inline-end: var(--zv-space-3);
   pointer-events: none;
   color: var(--zv-alias-text-muted);
   display: inline-flex;
@@ -1172,7 +1242,7 @@
 .zv-switch-thumb {
   position: absolute;
   top: 2px;
-  left: 2px;
+  inset-inline-start: 2px;
   width: 16px;
   height: 16px;
   border-radius: var(--zv-radius-pill);
@@ -1185,6 +1255,11 @@
 .zv-switch-input:checked + .zv-switch-track .zv-switch-thumb {
   transform: translateX(18px);
   background-color: var(--zv-alias-accent-contrast);
+}
+
+/* The thumb travels toward the inline end, which is the other physical side in RTL. */
+[dir='rtl'] .zv-switch-input:checked + .zv-switch-track .zv-switch-thumb {
+  transform: translateX(-18px);
 }
 
 .zv-switch-label {
@@ -1263,7 +1338,7 @@
 
 .zv-search-field__icon {
   position: absolute;
-  left: var(--zv-space-3);
+  inset-inline-start: var(--zv-space-3);
   color: var(--zv-alias-text-muted);
   pointer-events: none;
   display: inline-flex;
@@ -1271,13 +1346,12 @@
 }
 
 .zv-search-field__input {
-  padding-left: var(--zv-space-8);
-  padding-right: var(--zv-space-8);
+  padding-inline: var(--zv-space-8);
 }
 
 .zv-search-field__clear {
   position: absolute;
-  right: var(--zv-space-3);
+  inset-inline-end: var(--zv-space-3);
   border: none;
   background: transparent;
   color: var(--zv-alias-text-muted);

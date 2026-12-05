@@ -2,7 +2,6 @@ import type {
   FindInPageOptions,
   FindInPageResult,
   FindInPageStopAction,
-  QuickEntryHostStatus,
 } from './bridge/IpcContracts.js';
 
 export interface IslandBridgeApi {
@@ -21,15 +20,24 @@ export interface IslandBridgeApi {
   setHotkey(action: string, accelerator: string | null): Promise<unknown>;
 }
 
-export interface QuickEntryBridgeApi {
-  getSettings(): Promise<QuickEntryHostStatus>;
-  setSettings(patch: { enabled?: boolean; shortcut?: string }): Promise<QuickEntryHostStatus>;
-  submit(payload: { text: string; target: string }): void;
-  dismiss(): void;
-  pushState(payload: { connected: boolean; sessions: readonly { id: string; title: string }[] }): void;
-  onState(cb: (payload: { connected: boolean; sessions: readonly { id: string; title: string }[] }) => void): () => void;
-  onSubmit(cb: (payload: unknown) => void): () => void;
-  onShown(cb: () => void): () => void;
+export interface CompanionAttachmentPayload {
+  readonly id: string;
+  readonly name: string;
+  readonly thumbnailDataUrl?: string;
+  readonly byteSize?: number;
+  readonly mimeType?: string;
+  readonly dataUrl?: string;
+  readonly captureId?: string;
+  readonly kind?: 'image' | 'audio' | 'video' | 'file';
+  readonly durationMs?: number;
+  readonly width?: number;
+  readonly height?: number;
+}
+
+export interface CompanionGlobalShortcutSettings {
+  readonly enabled: boolean;
+  readonly shortcut: string;
+  readonly voiceMuted?: boolean;
 }
 
 export interface CompanionBridgeApi {
@@ -38,10 +46,54 @@ export interface CompanionBridgeApi {
   toggle(): void;
   resize(dim: { width: number; height: number }): void;
   getState(): Promise<{ visible: boolean; bounds: { x: number; y: number; width: number; height: number } | null }>;
-  dispatchPrompt(payload: { prompt: string; attachmentIds?: string[] }): Promise<unknown>;
+  dispatchPrompt(payload: {
+    prompt: string;
+    attachmentIds?: string[];
+    attachments?: readonly CompanionAttachmentPayload[];
+  }): Promise<{ ok: boolean; error?: string }>;
+  cancel(): Promise<{ ok: boolean; error?: string }>;
   captureScreen(): Promise<unknown>;
+  readCapture(captureId: string): Promise<{
+    ok: boolean;
+    data?: {
+      dataUrl: string;
+      mimeType: string;
+      byteSize: number;
+      width?: number;
+      height?: number;
+    };
+    error?: string;
+  }>;
+  getSettings(): Promise<CompanionGlobalShortcutSettings>;
+  updateSettings(patch: Partial<CompanionGlobalShortcutSettings>): Promise<{
+    ok: boolean;
+    settings: CompanionGlobalShortcutSettings;
+    registered?: boolean;
+    error?: string | null;
+  }>;
+  setVoiceMuted(muted: boolean): Promise<{
+    ok: boolean;
+    settings?: CompanionGlobalShortcutSettings;
+    error?: string;
+  }>;
+  openInZavorth(): Promise<{ ok: boolean }>;
+  pushEvent(payload: unknown): void;
+  reportDispatchResult(
+    requestId: string,
+    result: { readonly ok: boolean; readonly error?: string },
+  ): void;
   onEvent(cb: (payload: unknown) => void): () => void;
-  onAction(cb: (payload: { prompt: string; attachmentIds?: string[] }) => void): () => void;
+  onContext(cb: (payload: { text: string }) => void): () => void;
+  onCancel(cb: () => void): () => void;
+  onVoiceMuted(cb: (payload: { muted: boolean }) => void): () => void;
+  onAction(
+    cb: (payload: {
+      requestId?: string;
+      prompt: string;
+      attachmentIds?: string[];
+      attachments?: readonly CompanionAttachmentPayload[];
+    }) => void,
+  ): () => void;
 }
 
 export interface PetOverlayBridgeApi {
@@ -97,7 +149,6 @@ interface ZavorthDesktopApi {
   stopFindInPage(action?: FindInPageStopAction): Promise<void>;
   onFoundInPage(listener: (result: FindInPageResult) => void): () => void;
   readonly island?: IslandBridgeApi;
-  readonly quickEntry?: QuickEntryBridgeApi;
   readonly companion?: CompanionBridgeApi;
   readonly petOverlay?: PetOverlayBridgeApi;
   readonly introReveal?: IntroRevealBridgeApi;

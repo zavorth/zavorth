@@ -5,11 +5,9 @@ import {
   DOCK_GEOMETRY,
   FloatingSurfaceStateMachine,
   HUD_GEOMETRY,
-  QUICK_ENTRY_GEOMETRY,
   WAKE_INDICATOR_GEOMETRY,
   computeCompanionPlacement,
   computeDockDimensions,
-  computeQuickEntryPlacement,
   computeSentinelPlacement,
   computeWakeIndicatorPlacement,
   contrastRatio,
@@ -89,7 +87,7 @@ describe('Floating Surfaces Domain (§15 F2)', () => {
     it('transitions to error state on failure and recovers via reset and retry', () => {
       const machine = new FloatingSurfaceStateMachine({
         id: 'test-error',
-        surfaceType: 'quick-entry',
+        surfaceType: 'companion',
         reducedMotion: true,
       });
 
@@ -235,7 +233,7 @@ describe('Floating Surfaces Domain (§15 F2)', () => {
       expect(HUD_GEOMETRY.width).toBe(440);
     });
 
-    it('computes Companion, Quick Entry, and Wake Indicator geometry', () => {
+    it('computes Companion and Wake Indicator geometry', () => {
       const viewport = { width: 1440, height: 900 };
 
       // Companion
@@ -243,11 +241,6 @@ describe('Floating Surfaces Domain (§15 F2)', () => {
       expect(compPlacement.width).toBe(COMPANION_GEOMETRY.EXPANDED_WIDTH);
       expect(compPlacement.height).toBe(COMPANION_GEOMETRY.EXPANDED_HEIGHT);
       expect(compPlacement.x).toBe(1440 - COMPANION_GEOMETRY.EXPANDED_WIDTH - 24);
-
-      // Quick Entry
-      const qePlacement = computeQuickEntryPlacement(viewport);
-      expect(qePlacement.width).toBe(QUICK_ENTRY_GEOMETRY.width);
-      expect(qePlacement.x).toBe(Math.round((1440 - QUICK_ENTRY_GEOMETRY.width) / 2));
 
       // Wake Indicator
       const wakePlacement = computeWakeIndicatorPlacement(viewport);

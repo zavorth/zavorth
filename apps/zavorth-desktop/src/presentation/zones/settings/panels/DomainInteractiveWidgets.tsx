@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator, type MarketplaceItem } from '@zavorth/ui';
+import { CompanionShortcutControl } from './CompanionShortcutControl';
 import {
   gatewayEndpointsRegistryStore,
   gatewayStatusStore,
@@ -17,7 +18,6 @@ import {
   fetchGatewayCostCaps,
   fetchGatewayMcpCatalog,
   fetchPoolLimits,
-  fetchQuickEntryHostStatus,
   fetchScreenshotHostStatus,
   fetchTerminalBackends,
   fetchUninstallHostSummary,
@@ -31,7 +31,6 @@ import {
   selectHostTerminalBackend,
   setScreenshotHostEnabled,
   updateGatewayCostCaps,
-  updateQuickEntryHostConfig,
 } from '@/core/settings/DomainRuntimeConsumers';
 import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus';
 import {
@@ -42,7 +41,6 @@ import type {
   ComputerUseHostStatus,
   ManagedUpdateHostStatus,
   PoolLimitsConfig,
-  QuickEntryHostStatus,
   ScreenshotHostStatus,
   TerminalBackendsHostResponse,
   UninstallHostSummary,
@@ -112,25 +110,10 @@ export const DomainInteractiveWidgets: React.FC<DomainWidgetProps> = ({
   const [monthlyCap, setMonthlyCap] = useState<string>('200');
   const [capsNotice, setCapsNotice] = useState<string | null>(null);
 
-  // Host capabilities (execution / screenshots / quick entry / updates / uninstall)
+  // Host capabilities (execution / screenshots / updates / uninstall)
   const [screenshotStatus, setScreenshotStatus] = useState<ScreenshotHostStatus | null>(null);
-  const [quickEntryShortcut, setQuickEntryShortcut] = useState('CommandOrControl+Shift+Space');
-  const [quickEntryStatus, setQuickEntryStatus] = useState<QuickEntryHostStatus | null>(null);
-  const [quickEntryPending, setQuickEntryPending] = useState(false);
-  const [quickEntryError, setQuickEntryError] = useState(false);
   const [updatesStatus, setUpdatesStatus] = useState<ManagedUpdateHostStatus | null>(null);
   const [uninstallSummary, setUninstallSummary] = useState<UninstallHostSummary | null>(null);
-  const quickEntryOperationRef = useRef(0);
-  const quickEntryPendingRef = useRef(false);
-
-  useEffect(() => {
-    quickEntryPendingRef.current = false;
-    setQuickEntryPending(false);
-    return () => {
-      quickEntryOperationRef.current += 1;
-      quickEntryPendingRef.current = false;
-    };
-  }, [domainId]);
 
   useEffect(() => {
     let active = true;
@@ -170,13 +153,6 @@ export const DomainInteractiveWidgets: React.FC<DomainWidgetProps> = ({
       });
     } else if (domainId === 'execution') {
       void fetchScreenshotHostStatus().then((s) => active && s && setScreenshotStatus(s));
-      const quickEntryOperation = ++quickEntryOperationRef.current;
-      void fetchQuickEntryHostStatus().then((s) => {
-        if (!active || !s || quickEntryOperation !== quickEntryOperationRef.current) return;
-        setQuickEntryStatus(s);
-        setQuickEntryShortcut(s.shortcut);
-        setQuickEntryError(Boolean(s.errorCode) || (s.enabled && !s.registered));
-      });
       void fetchUpdatesHostStatus().then((u) => active && u && setUpdatesStatus(u));
       void fetchUninstallHostSummary().then((u) => active && u && setUninstallSummary(u));
     }
@@ -323,7 +299,6 @@ export const DomainInteractiveWidgets: React.FC<DomainWidgetProps> = ({
             );
           })}
         </div>
-        <CockpitOpsSection domainId={domainId} />
       </div>
     );
   }
@@ -406,57 +381,55 @@ export const DomainInteractiveWidgets: React.FC<DomainWidgetProps> = ({
 
   if (domainId === 'pet') {
     return (
-      <div data-testid="widget-pet-gallery" className="space-y-2.5 pt-3 border-t border-[var(--zv-alias-border-subtle)] text-xs">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {PET_PRESETS.map((preset) => (
+      <div data-testid="widget-pet-gallery" className="mt-1">
+        <div className="zv-settings__row">
+          <div className="inline-flex items-center rounded-md bg-[var(--zv-alias-surface-raised)] p-0.5 gap-0.5">
+            {PET_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                data-testid={`pet-preset-${preset}`}
+                onClick={() => companionPresetStore.set(preset)}
+                className={`px-2.5 py-1 rounded text-xs transition-all duration-150 cursor-pointer ${
+                  companionPreset === preset
+                    ? 'bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] font-medium'
+                    : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <label className="flex items-center gap-2 text-xs text-[var(--zv-alias-text-muted)]">
+              <span className="tabular-nums w-7 text-right">{`${companionScale.toFixed(1)}×`}</span>
+              <input
+                type="range"
+                min="0.6"
+                max="1.6"
+                step="0.1"
+                value={companionScale}
+                onChange={(e) => companionScaleStore.set(Number(e.target.value))}
+                className="w-20 accent-[var(--zv-alias-accent-solid)]"
+              />
+            </label>
             <button
-              key={preset}
               type="button"
-              data-testid={`pet-preset-${preset}`}
-              onClick={() => companionPresetStore.set(preset)}
-              className={`px-2.5 py-1 rounded border cursor-pointer ${
-                companionPreset === preset
-                  ? 'border-[var(--zv-alias-accent-solid)] bg-[var(--zv-alias-accent-soft)] font-medium'
-                  : 'border-[var(--zv-alias-border-subtle)]'
-              }`}
+              data-testid="pet-toggle-surface"
+              onClick={() =>
+                companionState === 'visible'
+                  ? hideFloatingSurface('companion', 'settings')
+                  : showFloatingSurface('companion')
+              }
+              className="zv-settings__btn-action"
             >
-              {preset}
+              {companionState === 'visible' ? t('action.hide') : t('action.show')}
             </button>
-          ))}
-          <button
-            type="button"
-            data-testid="pet-toggle-surface"
-            onClick={() =>
-              companionState === 'visible'
-                ? hideFloatingSurface('companion', 'settings')
-                : showFloatingSurface('companion')
-            }
-            className="ml-auto px-2.5 py-1 rounded border border-[var(--zv-alias-border-subtle)] cursor-pointer"
-          >
-            {companionState === 'visible' ? t('action.hide') : t('action.show')}
-          </button>
+          </div>
         </div>
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2">
-            <span>{`${companionScale.toFixed(1)}×`}</span>
-            <input
-              type="range"
-              min="0.6"
-              max="1.6"
-              step="0.1"
-              value={companionScale}
-              onChange={(e) => companionScaleStore.set(Number(e.target.value))}
-            />
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={companionRoaming}
-              onChange={(e) => companionRoamingStore.set(e.target.checked)}
-            />
-            <span>{t('companion.title')}</span>
-          </label>
-        </div>
+
+        <CompanionShortcutControl />
       </div>
     );
   }
@@ -696,37 +669,6 @@ export const DomainInteractiveWidgets: React.FC<DomainWidgetProps> = ({
   }
 
   if (domainId === 'execution') {
-    const handleApplyQuickEntry = async () => {
-      if (quickEntryPendingRef.current) return;
-      const quickEntryOperation = ++quickEntryOperationRef.current;
-      const requestedShortcut = quickEntryShortcut;
-      const previousShortcut = quickEntryStatus?.shortcut ?? quickEntryShortcut;
-      quickEntryPendingRef.current = true;
-      setQuickEntryPending(true);
-      setQuickEntryError(false);
-      try {
-        const status = await updateQuickEntryHostConfig(true, requestedShortcut);
-        if (quickEntryOperation !== quickEntryOperationRef.current) return;
-        if (!status || status.errorCode || !status.enabled || !status.registered) {
-          if (status) setQuickEntryStatus(status);
-          setQuickEntryShortcut(status?.shortcut ?? previousShortcut);
-          setQuickEntryError(true);
-          return;
-        }
-        setQuickEntryStatus(status);
-        setQuickEntryShortcut(status.shortcut);
-      } catch {
-        if (quickEntryOperation !== quickEntryOperationRef.current) return;
-        setQuickEntryShortcut(previousShortcut);
-        setQuickEntryError(true);
-      } finally {
-        if (quickEntryOperation === quickEntryOperationRef.current) {
-          quickEntryPendingRef.current = false;
-          setQuickEntryPending(false);
-        }
-      }
-    };
-
     return (
       <div data-testid="widget-host-execution" className="space-y-2 pt-3 border-t border-[var(--zv-alias-border-subtle)] text-xs">
         {screenshotStatus && (
@@ -741,49 +683,6 @@ export const DomainInteractiveWidgets: React.FC<DomainWidgetProps> = ({
               }
             />
           </label>
-        )}
-        <div className="space-y-1">
-          <label
-            htmlFor="zv-host-quick-entry-shortcut"
-            className="block text-[11px] text-[var(--zv-alias-text-muted)]"
-          >
-            {t('settings.host.quickEntryShortcut')}
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="zv-host-quick-entry-shortcut"
-              type="text"
-              data-testid="host-quick-entry-shortcut"
-              value={quickEntryShortcut}
-              disabled={quickEntryPending}
-              onChange={(e) => {
-                quickEntryOperationRef.current += 1;
-                setQuickEntryShortcut(e.target.value);
-                setQuickEntryError(false);
-              }}
-              placeholder={t('settings.host.quickEntryShortcut')}
-              className="flex-1 px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] font-mono"
-            />
-            <button
-              type="button"
-              data-testid="host-quick-entry-apply"
-              disabled={quickEntryPending}
-              onClick={() => void handleApplyQuickEntry()}
-              className="px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] cursor-pointer disabled:opacity-50"
-            >
-              {t('action.save')}
-            </button>
-          </div>
-        </div>
-        {quickEntryError && (
-          <div role="alert" data-testid="host-quick-entry-error" className="text-[11px] text-[var(--zv-alias-text-danger)]">
-            {t('error.layer.generic.title')}
-          </div>
-        )}
-        {quickEntryStatus && (
-          <div className="text-[11px] font-mono text-[var(--zv-alias-text-muted)]">
-            {quickEntryStatus.shortcut}
-          </div>
         )}
         {updatesStatus && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)]">

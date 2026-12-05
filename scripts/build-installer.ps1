@@ -12,7 +12,7 @@
 
     The installer packages:
       - dist-standalone/   (CLI standalone: zavorth.exe, bundle, native/, launchers, manifest)
-      - apps/zavorth-desktop/dist/  (Electron desktop app, if built)
+      - apps/zavorth-desktop/release/Zavorth-win32-x64/  (packaged Electron desktop app, if built)
 
 .EXAMPLE
     pwsh scripts/build-installer.ps1
@@ -44,6 +44,7 @@ $ErrorActionPreference = 'Stop'
 $script:projectRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $script:distStandalone = Join-Path $script:projectRoot "dist-standalone"
 $script:desktopDist = Join-Path $script:projectRoot "apps\zavorth-desktop\dist"
+$script:desktopPackageDir = Join-Path $script:projectRoot "apps\zavorth-desktop\release\Zavorth-win32-x64"
 $script:releaseDir = Join-Path $script:projectRoot $OutputDir
 
 function Write-Info([string]$msg) { Write-Host "[build-installer] $msg" -ForegroundColor Cyan }
@@ -74,12 +75,12 @@ if (-not (Test-Path (Join-Path $script:distStandalone "zavorth.exe"))) {
 
 $desktopPackaged = $false
 if (-not $NoDesktop) {
-    $desktopPackage = Join-Path $script:desktopDist "Zavorth.exe"
+    $desktopPackage = Join-Path $script:desktopPackageDir "Zavorth Desktop.exe"
     if (Test-Path $desktopPackage) {
         $desktopPackaged = $true
         Write-Ok "Packaged Desktop app found: $desktopPackage"
     } elseif (Test-Path $script:desktopDist) {
-        Write-Warn "Desktop renderer found at $script:desktopDist, but no packaged executable (Zavorth.exe). Installer will be CLI-only."
+        Write-Warn "Desktop renderer found at $script:desktopDist, but no packaged executable (Zavorth Desktop.exe). Run apps/zavorth-desktop/scripts/package-desktop.mjs first. Installer will be CLI-only."
     } else {
         Write-Warn "Desktop build not found at $script:desktopDist. Installer will be CLI-only."
     }
@@ -169,8 +170,8 @@ function Build-ZipPortable {
     }
 
     if ($desktopPackaged) {
-        $items += Get-ChildItem $script:desktopDist -Recurse | ForEach-Object {
-            $rel = $_.FullName.Substring($script:desktopDist.Length).TrimStart("\")
+        $items += Get-ChildItem $script:desktopPackageDir -Recurse | ForEach-Object {
+            $rel = $_.FullName.Substring($script:desktopPackageDir.Length).TrimStart("\")
             @{ Source = $_.FullName; Dest = "Zavorth-Portable\desktop\$rel" }
         }
     }
@@ -189,7 +190,7 @@ function Build-ZipPortable {
     if ($desktopPackaged) {
         $desktopStage = Join-Path $cliStage "desktop"
         New-Item -ItemType Directory -Path $desktopStage | Out-Null
-        Copy-Item -Path (Join-Path $script:desktopDist "*") -Destination $desktopStage -Recurse -Force
+        Copy-Item -Path (Join-Path $script:desktopPackageDir "*") -Destination $desktopStage -Recurse -Force
     }
 
     # Create a portable launcher .cmd
@@ -235,10 +236,12 @@ $result = $false
 
 if ($makensis) {
     $result = Build-NsisInstaller -MakensisPath $makensis
-}
-
-if (-not $result) {
-    Write-Warn "NSIS build failed or skipped. Falling back to portable zip."
+    if (-not $result) {
+        Write-Err "NSIS build failed. Refusing to fall back to a portable zip when the NSIS compiler is available."
+        exit 1
+    }
+} else {
+    Write-Warn "NSIS compiler unavailable. Falling back to portable zip."
     $result = Build-ZipPortable
 }
 

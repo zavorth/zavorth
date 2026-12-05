@@ -216,6 +216,11 @@ export function sanitizeOnboardingActionForRetry(
 /**
  * Merges a partial personalization update onto existing answers while preserving
  * all prior non-empty answers. A field is cleared only when explicitly passed `null`.
+ *
+ * The avatar rides along with the answers but is not one of the sixteen answer
+ * keys, so it is carried over and patched on its own: a patch that answers a
+ * question never erases the face, and a patch that names a face never touches
+ * the questions.
  */
 export function mergePersonalizationAnswers(
   existing: OnboardingPersonalizationAnswers | null | undefined,
@@ -233,6 +238,13 @@ export function mergePersonalizationAnswers(
         }
       }
     }
+
+    if (typeof existing.avatar === 'string') {
+      const trimmedAvatar = existing.avatar.trim();
+      if (trimmedAvatar.length > 0) {
+        merged.avatar = trimmedAvatar;
+      }
+    }
   }
 
   for (const key of PERSONALIZATION_ANSWER_KEYS) {
@@ -248,6 +260,18 @@ export function mergePersonalizationAnswers(
       const trimmed = nextValue.trim();
       if (trimmed.length > 0) {
         merged[key] = trimmed;
+      }
+    }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(patch, 'avatar')) {
+    const nextAvatar = patch.avatar;
+    if (nextAvatar === null) {
+      delete merged.avatar;
+    } else if (typeof nextAvatar === 'string') {
+      const trimmedAvatar = nextAvatar.trim();
+      if (trimmedAvatar.length > 0) {
+        merged.avatar = trimmedAvatar;
       }
     }
   }

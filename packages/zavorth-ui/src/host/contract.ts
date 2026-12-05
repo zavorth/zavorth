@@ -12,7 +12,7 @@ export type ZavorthHostKind = 'desktop' | 'web';
 /** Specification for a floating surface window managed by the host. */
 export interface FloatingSurfaceWindowSpec {
   readonly id: string;
-  readonly surfaceType: 'island' | 'hud' | 'companion' | 'quick-entry' | 'wake-indicator';
+  readonly surfaceType: 'island' | 'hud' | 'companion' | 'wake-indicator';
   readonly width: number;
   readonly height: number;
   readonly x?: number;

@@ -62,11 +62,29 @@ const scriptsDir = path.dirname(selfFilePath);
 const desktopRoot = path.resolve(scriptsDir, '..');
 const repoRoot = path.resolve(desktopRoot, '../..');
 
-const electronBinary = require(path.join(desktopRoot, 'node_modules', 'electron'));
-const mainEntry = path.join(desktopRoot, 'dist-electron', 'main.js');
-const distIndex = path.join(desktopRoot, 'dist', 'index.html');
+// The default target is the development Electron runtime plus the built main
+// entry. ZAVORTH_ELECTRON_BINARY points the same harness at a packaged
+// Zavorth Desktop.exe, whose app tree lives under resources/app instead.
+const electronBinaryOverride = process.env.ZAVORTH_ELECTRON_BINARY?.trim();
+const packagedTarget = Boolean(electronBinaryOverride);
+const electronBinary = electronBinaryOverride
+  ? path.resolve(electronBinaryOverride)
+  : require(path.join(desktopRoot, 'node_modules', 'electron'));
+const mainEntry = packagedTarget ? null : path.join(desktopRoot, 'dist-electron', 'main.js');
+const distIndex = packagedTarget
+  ? path.join(path.dirname(electronBinary), 'resources', 'app', 'dist', 'index.html')
+  : path.join(desktopRoot, 'dist', 'index.html');
+// Optional working directory for the Electron process. Pointing it outside the
+// repository proves a packaged app resolves its own runtime (node-pty) instead
+// of borrowing the dev tree through process.cwd().
+const electronCwdOverride = process.env.ZAVORTH_ELECTRON_CWD?.trim();
+const companionScreenshotDir = path.resolve(
+  process.env.ZAVORTH_F3_SCREENSHOT_DIR?.trim() ||
+    path.join(os.tmpdir(), 'zavorth-f3-companion-shots'),
+);
 const approvalsOnly = process.argv.includes('--approvals-only');
 const hostOnly = process.argv.includes('--host-only');
+const companionOnly = process.argv.includes('--companion-only');
 const studioOnly = process.argv.includes('--studio-only');
 const holdForNvda = process.argv.includes('--hold-for-nvda');
 const useRealProvider = process.argv.includes('--real-provider');
@@ -106,17 +124,22 @@ function getFreePort() {
 
 function listZavorthTestElectronPids(activeUserDataDir = '') {
   if (process.platform !== 'win32') return [];
+  // Windows can keep an exited process-table entry while a parent still holds
+  // its handle. Only live processes count as lingering resources.
   const script = [
     "$ErrorActionPreference = 'SilentlyContinue'",
-    "$procs = Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\"",
+    "$procs = @();",
+    "$procs += Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\";",
+    "$procs += Get-CimInstance Win32_Process -Filter \"Name='Zavorth Desktop.exe'\";",
     'foreach ($p in $procs) {',
     '  $cmd = [string]$p.CommandLine',
     '  if (-not $cmd) { continue }',
-    "  $isZavorthTest = ($cmd -match 'zavorth-.*live-electron-')",
     activeUserDataDir
-      ? `  if (-not $isZavorthTest) { $isZavorthTest = ($cmd -match [regex]::Escape('${activeUserDataDir.replace(/'/g, "''")}')) }`
-      : '',
+      ? `  $isZavorthTest = ($cmd -match [regex]::Escape('${activeUserDataDir.replace(/'/g, "''")}'))`
+      : "  $isZavorthTest = ($cmd -match 'zavorth-.*live-electron-')",
     '  if (-not $isZavorthTest) { continue }',
+    '  $live = Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue',
+    '  if ($null -eq $live -or $live.HasExited) { continue }',
     '  $p.ProcessId',
     '}',
   ]
@@ -139,7 +162,10 @@ function killPidTree(pid) {
   if (!pid || !Number.isFinite(pid)) return;
   try {
     if (process.platform === 'win32') {
-      execFileSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+      execFileSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], {
+        stdio: 'ignore',
+        timeout: 5000,
+      });
     }
   } catch {
     // Ignore taskkill errors for already-exited trees.
@@ -631,6 +657,185 @@ async function waitForBrowserPage(browser, urlSubstring, timeoutMs = 10000) {
     await new Promise((r) => setTimeout(r, 150));
   }
   return null;
+}
+
+async function capturePageScreenshot(page, name) {
+  try {
+    await page.screenshot({ path: path.join(companionScreenshotDir, name) });
+  } catch (error) {
+    console.warn(`[verify-f3] screenshot ${name} failed: ${String(error)}`);
+  }
+}
+
+/**
+ * Drives the dedicated Companion window through its real phases and captures
+ * one screenshot per phase. Shared by the full matrix and --companion-only so
+ * both prove the same surface instead of drifting apart.
+ */
+async function exerciseCompanionCard(activeSession) {
+  const companionPage = await waitForBrowserPage(activeSession.browser, 'surface=companion', 10000);
+  assert.ok(companionPage, 'Companion dedicated BrowserWindow target must exist');
+  let companionThinkingObserved = false;
+  let companionResponseObserved = false;
+  let companionFinalBounds = null;
+  if (!companionPage) {
+    return {
+      companionThinkingObserved,
+      companionResponseObserved,
+      companionFinalBounds,
+      companionVoiceDispatched: false,
+      companionResponseText: null,
+    };
+  }
+
+  await companionPage.waitForLoadState('domcontentloaded');
+  await new Promise((r) => setTimeout(r, 500));
+
+  // A fast loopback reply can move thinking -> response between two CDP
+  // round-trips. Record every phase the DOM actually rendered so the
+  // acceptance does not depend on how long the thinking state stayed visible.
+  await companionPage.evaluate(() => {
+    const seen = new Set();
+    const record = () => {
+      const phase = document
+        .querySelector('[data-testid="companion-legacy-surface"]')
+        ?.getAttribute('data-phase');
+      if (phase) seen.add(phase);
+    };
+    record();
+    const observer = new MutationObserver(record);
+    observer.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-phase'],
+    });
+    window.__zavorthCompanionPhaseSeen = seen;
+    window.__zavorthCompanionPhaseObserver = observer;
+  });
+  const readCompanionPhases = () =>
+    companionPage.evaluate(() => Array.from(window.__zavorthCompanionPhaseSeen ?? []));
+  const currentCompanionPhase = () =>
+    companionPage.evaluate(() =>
+      document
+        .querySelector('[data-testid="companion-legacy-surface"]')
+        ?.getAttribute('data-phase') ?? null,
+    );
+
+  await capturePageScreenshot(companionPage, '01-companion-composer.png');
+  const voiceToggle = companionPage.locator('[data-testid="companion-voice-toggle"]');
+  let voiceAttempted = false;
+  if ((await voiceToggle.count()) > 0) {
+    await voiceToggle.click();
+    await companionPage
+      .locator('[data-phase="listening"]')
+      .waitFor({ timeout: 5000 })
+      .catch(() => undefined);
+    // Give getUserMedia + MediaRecorder enough time to produce a clip that
+    // matches the card minimum; a shorter clip is intentionally discarded.
+    await new Promise((r) => setTimeout(r, 3500));
+    await capturePageScreenshot(companionPage, '02-companion-listening.png');
+    const listeningPill = companionPage.locator('[data-testid="companion-listening"]');
+    if ((await listeningPill.count()) > 0) {
+      await listeningPill.click();
+      voiceAttempted = true;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+
+  let submitted = false;
+  let companionVoiceDispatched = false;
+  let companionResponseText = null;
+  if (voiceAttempted) {
+    const voiceDeadline = Date.now() + 12_000;
+    let phaseAfterVoice = await currentCompanionPhase();
+    while (
+      Date.now() < voiceDeadline &&
+      phaseAfterVoice !== 'thinking' &&
+      phaseAfterVoice !== 'response'
+    ) {
+      await new Promise((r) => setTimeout(r, 150));
+      phaseAfterVoice = await currentCompanionPhase();
+    }
+    console.error('[verify-f3] companion phase after voice stop:', phaseAfterVoice);
+    const voiceError = await companionPage
+      .locator('.zv-companion-error')
+      .innerText()
+      .catch(() => '');
+    console.error('[verify-f3] companion error after voice stop:', voiceError || '(none)');
+    await capturePageScreenshot(companionPage, '02b-companion-voice-result.png');
+    if (phaseAfterVoice === 'thinking' || phaseAfterVoice === 'response') {
+      // Stop-and-send actually dispatched the recording; that turn is already
+      // in flight, so do not race it with a second text prompt.
+      submitted = true;
+      companionVoiceDispatched = true;
+    }
+  }
+
+  if (!submitted) {
+    const textarea = companionPage.locator('textarea');
+    if ((await textarea.count()) > 0) {
+      await textarea.fill('Live Companion prompt test');
+      assert.equal(await textarea.inputValue(), 'Live Companion prompt test');
+      await textarea.press('Enter');
+      await companionPage
+        .locator('[data-phase="thinking"], [data-phase="response"]')
+        .waitFor({ timeout: 15000 });
+      submitted = true;
+    }
+  }
+
+  if (submitted) {
+    await new Promise((r) => setTimeout(r, 350));
+    await capturePageScreenshot(companionPage, '03-companion-thinking.png');
+    try {
+      await companionPage.locator('[data-phase="response"]').waitFor({ timeout: 45000 });
+    } catch {
+      companionResponseObserved = false;
+    }
+    const observedPhases = await readCompanionPhases();
+    companionThinkingObserved = observedPhases.includes('thinking');
+    companionResponseObserved = observedPhases.includes('response');
+    assert.equal(
+      companionThinkingObserved,
+      true,
+      'Companion must render the thinking phase after a submitted prompt',
+    );
+    if (companionResponseObserved) {
+      await new Promise((r) => setTimeout(r, 350));
+      await capturePageScreenshot(companionPage, '04-companion-response.png');
+    }
+    const cardState = await companionPage.evaluate(() => ({
+      phase:
+        document
+          .querySelector('[data-testid="companion-legacy-surface"]')
+          ?.getAttribute('data-phase') ?? null,
+      attachments: [...document.querySelectorAll('.zv-companion-att-img')].map((element) =>
+        element.getAttribute('data-kind'),
+      ),
+      textareaValue: document.querySelector('textarea')?.value ?? null,
+      responseText:
+        document.querySelector('[data-testid="companion-response-body"]')?.textContent?.trim() ??
+        null,
+    }));
+    console.error('[verify-f3] companion card state:', JSON.stringify(cardState));
+    companionResponseText = cardState.responseText;
+    assert.equal(
+      cardState.attachments.length,
+      0,
+      'Companion must clear sent attachments once the turn is accepted',
+    );
+  }
+  const finalState = await companionPage.evaluate(() =>
+    window.zavorthDesktop.companion.getState(),
+  );
+  companionFinalBounds = finalState?.bounds ?? null;
+  return {
+    companionThinkingObserved,
+    companionResponseObserved,
+    companionFinalBounds,
+    companionVoiceDispatched,
+    companionResponseText,
+  };
 }
 
 async function waitForLocatorText(locator, predicate, label, timeoutMs = 6000) {
@@ -1845,16 +2050,22 @@ async function launchElectronSession({ cdpPort, userDataDir, host, stderrChunks 
   };
 
   let electronExited = false;
+  const launchArgs = mainEntry ? [mainEntry] : [];
+  const fakeAudioWav = process.env.ZAVORTH_FAKE_AUDIO_WAV?.trim();
+  const mediaArgs = fakeAudioWav
+    ? ['--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${fakeAudioWav}`]
+    : [];
   const electronProc = spawn(
     electronBinary,
     [
-      mainEntry,
+      ...launchArgs,
+      ...mediaArgs,
       '--disable-gpu',
       `--remote-debugging-port=${cdpPort}`,
       `--user-data-dir=${userDataDir}`,
     ],
     {
-      cwd: desktopRoot,
+      cwd: electronCwdOverride ? path.resolve(electronCwdOverride) : desktopRoot,
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
     },
@@ -1958,7 +2169,9 @@ async function stopElectronSession({ electronProc, isExited, browser, mainPage, 
 async function main() {
   if (!hostOnly) {
     assert.ok(fs.existsSync(electronBinary), `Missing Electron binary at ${electronBinary}`);
-    assert.ok(fs.existsSync(mainEntry), `Missing built dist-electron/main.js at ${mainEntry}`);
+    if (mainEntry) {
+      assert.ok(fs.existsSync(mainEntry), `Missing built dist-electron/main.js at ${mainEntry}`);
+    }
     assert.ok(fs.existsSync(distIndex), `Missing built dist/index.html at ${distIndex}`);
 
     for (const stalePid of listZavorthTestElectronPids()) {
@@ -1967,6 +2180,7 @@ async function main() {
   }
 
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-live-electron-'));
+  fs.mkdirSync(companionScreenshotDir, { recursive: true });
   const host = await startRealWebAppGatewayHost(userDataDir);
 
   let activeSession = null;
@@ -2016,6 +2230,83 @@ async function main() {
     assert.equal(authRes.status, 200, 'WebAppService /api/auth/status must respond 200');
     const authJson = await authRes.json();
     assert.equal(authJson.ok, true, 'WebAppService /api/auth/status must return ok:true');
+
+    if (companionOnly) {
+      activeSession = await launchElectronSession({
+        cdpPort: await getFreePort(),
+        userDataDir,
+        host,
+        stderrChunks,
+      });
+      activeMainPage = await waitForMainBrowserPage(activeSession.browser);
+      assert.ok(activeMainPage, 'Companion-only Main Electron BrowserWindow did not open');
+      await activeMainPage.waitForLoadState('domcontentloaded');
+      const gatewaySummary = await verifyLiveGatewayConnection(activeMainPage);
+
+      // A fresh profile auto-opens onboarding, whose first mission can submit
+      // its own prompt and race the Companion for the active session. Leave
+      // onboarding through the real navigation control before exercising the
+      // Companion so the acceptance measures the Companion, not that race.
+      if ((await activeMainPage.locator('[data-testid="titlebar-find-in-page"]').count()) === 0) {
+        const returnToWorkspace = activeMainPage
+          .locator('#workspace-main-content header button')
+          .first();
+        if ((await returnToWorkspace.count()) === 1) {
+          await returnToWorkspace.evaluate((element) => {
+            if (element instanceof HTMLElement) element.click();
+          });
+          await activeMainPage.waitForSelector('[data-testid="titlebar-find-in-page"]', {
+            state: 'attached',
+            timeout: 10000,
+          });
+        }
+      }
+
+      await activeMainPage.bringToFront();
+      await activeMainPage.evaluate(() => window.zavorthDesktop.companion.summon('text'));
+      const companionOpenState = await activeMainPage.evaluate(() =>
+        window.zavorthDesktop.companion.getState(),
+      );
+      assert.equal(companionOpenState?.visible, true, 'Companion window must become visible via summon');
+
+      const companionResult = await exerciseCompanionCard(activeSession, activeMainPage);
+      assert.equal(
+        companionResult.companionThinkingObserved,
+        true,
+        'Companion must render the thinking phase',
+      );
+      assert.equal(
+        companionResult.companionResponseObserved,
+        true,
+        'Companion must render the assistant response',
+      );
+      assert.ok(
+        Number(companionResult.companionFinalBounds?.width) >= 300,
+        `Companion window must expand to the response card width (got ${
+          companionResult.companionFinalBounds?.width ?? 'none'
+        })`,
+      );
+      const dismissRes = await Promise.race([
+        activeMainPage.evaluate(() => window.zavorthDesktop.companion.dismiss()),
+        new Promise((resolve) => setTimeout(() => resolve(null), 5000)),
+      ]);
+      if (!dismissRes?.ok) {
+        console.warn('[verify-f3] companion dismiss was not acknowledged before cleanup');
+      }
+
+      console.log(JSON.stringify({
+        ok: true,
+        mode: 'companion-only',
+        webAppAuthStatus: authJson.ok,
+        providerMode: host.providerMode,
+        providerModel: host.providerModel,
+        gatewaySummary,
+        companionSummoned: true,
+        ...companionResult,
+        companionScreenshotDir,
+      }, null, 2));
+      return;
+    }
 
     if (approvalsOnly) {
       const onboardingRes = await fetch(
@@ -2189,7 +2480,6 @@ async function main() {
       const api = window.zavorthDesktop;
       return {
         hasIsland: Boolean(api?.island),
-        hasQuickEntry: Boolean(api?.quickEntry),
         hasCompanion: Boolean(api?.companion),
         hasPetOverlay: Boolean(api?.petOverlay),
         hasIntroReveal: Boolean(api?.introReveal),
@@ -2199,108 +2489,14 @@ async function main() {
       };
     });
     assert.equal(bridgeSummary.hasIsland, true);
-    assert.equal(bridgeSummary.hasQuickEntry, true);
     assert.equal(bridgeSummary.hasCompanion, true);
     assert.equal(bridgeSummary.hasPetOverlay, true);
     assert.equal(bridgeSummary.hasIntroReveal, true);
     assert.equal(bridgeSummary.hasWakeIndicator, true);
     assert.equal(bridgeSummary.wakeState, 'hidden');
 
-    // Ensure Gateway is connected & Quick Entry reflects connected state before opening Quick Entry
+    // Ensure Gateway is connected before exercising desktop surfaces
     const gatewaySummary = await verifyLiveGatewayConnection(activeMainPage);
-
-    // Quick Entry interactive input + target selection + submit flow
-    const quickOpenResult = await activeMainPage.evaluate(async () => {
-      return await window.zavorthDesktop.ipcInvoke('surface:open', {
-        id: 'surface-quick-entry',
-        type: 'quick-entry',
-        width: 640,
-        height: 168,
-        transparent: true,
-        alwaysOnTop: true,
-        focusable: true,
-      });
-    });
-    assert.equal(quickOpenResult?.ok, true, 'Quick Entry native BrowserWindow must open cleanly');
-    const quickPage = await waitForBrowserPage(activeSession.browser, 'surface=quick-entry', 10000);
-    assert.ok(quickPage, 'Quick Entry dedicated BrowserWindow target must exist');
-    quickPage.on('console', (message) => {
-      if (message.type() === 'error' || message.text().startsWith('[verify-f3:')) {
-        stderrChunks.push(`[quick-renderer:${message.type()}] ${message.text()}\n`);
-      }
-    });
-    quickPage.on('pageerror', (error) => stderrChunks.push(`[quick-renderer:pageerror] ${String(error)}\n`));
-    await quickPage.waitForSelector('[data-testid="quick-entry-input"]', { state: 'attached', timeout: 10000 });
-    await quickPage.waitForSelector('[data-testid="quick-entry-target-select"]', { state: 'attached', timeout: 10000 });
-    await quickPage.waitForSelector('[data-testid="quick-entry-submit-button"]', { state: 'attached', timeout: 10000 });
-    await quickPage.waitForFunction(
-      () => {
-        const sel = document.querySelector('[data-testid="quick-entry-target-select"]');
-        const inp = document.querySelector('[data-testid="quick-entry-input"]');
-        return sel instanceof HTMLSelectElement && !sel.disabled && inp instanceof HTMLInputElement && !inp.disabled;
-      },
-      null,
-      { timeout: 10000 },
-    );
-    const quickEntrySessionsBefore = await activeMainPage.evaluate(async () =>
-      await window.zavorthDesktop.ipcInvoke('gateway:call', { method: 'session.list', params: {} }),
-    );
-    const quickEntrySessionIdBefore = String(quickEntrySessionsBefore?.sessionId ?? '');
-    const quickEntryMarker = `ZAVORTH_QUICK_ENTRY_${Date.now()}`;
-    await quickPage.bringToFront();
-    await quickPage.locator('[data-testid="quick-entry-target-select"]').selectOption('new');
-    await quickPage.locator('[data-testid="quick-entry-input"]').fill(quickEntryMarker);
-    const quickBtnDisabled = await quickPage.locator('[data-testid="quick-entry-submit-button"]').isDisabled();
-    assert.equal(quickBtnDisabled, false, 'Quick Entry submit must be enabled for a connected non-empty prompt');
-    await quickPage.locator('[data-testid="quick-entry-submit-button"]').evaluate((element) => {
-      if (!(element instanceof HTMLButtonElement)) throw new Error('Quick Entry submit control is not a button');
-      element.click();
-    });
-    let quickEntryReceipt = null;
-    const receiptDeadline = Date.now() + 30000;
-    let lastSessionIds = [];
-    let lastSessionsPayload = null;
-    while (Date.now() < receiptDeadline && !quickEntryReceipt) {
-      const sessionsAfter = await activeMainPage.evaluate(async () =>
-        await window.zavorthDesktop.ipcInvoke('gateway:call', { method: 'session.list', params: {} }),
-      );
-      lastSessionsPayload = sessionsAfter;
-      const currentSessionId = String(sessionsAfter?.sessionId ?? '');
-      lastSessionIds = currentSessionId && currentSessionId !== quickEntrySessionIdBefore
-        ? [currentSessionId]
-        : [];
-      if (lastSessionIds.length === 1) {
-        const history = await activeMainPage.evaluate(
-          async (sessionId) => await window.zavorthDesktop.ipcInvoke('gateway:call', {
-            method: 'chat.history',
-            params: { sessionId },
-          }),
-          currentSessionId,
-        );
-        const messages = history?.session?.transcript ?? [];
-        const matchingMessages = messages.filter((message) => String(message?.content ?? '').includes(quickEntryMarker));
-        if (history?.session?.sessionId === currentSessionId && matchingMessages.length === 1) {
-          quickEntryReceipt = { sessionId: currentSessionId, historyMatches: matchingMessages.length };
-          break;
-        }
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-    const quickEntryFailureState = quickEntryReceipt ? null : await quickPage.evaluate(() => ({
-      draft: document.querySelector('[data-testid="quick-entry-input"]')?.value ?? null,
-      target: document.querySelector('[data-testid="quick-entry-target-select"]')?.value ?? null,
-      error: document.querySelector('[data-testid="quick-entry-submit-error"]')?.textContent ?? null,
-      pending: document.querySelector('[data-testid="quick-entry-submit-button"]')?.disabled ?? null,
-    }));
-    assert.ok(
-      quickEntryReceipt,
-      `Quick Entry prompt must appear exactly once in canonical Gateway history on the renderer connection; new sessions=${JSON.stringify(lastSessionIds)}; ui=${JSON.stringify(quickEntryFailureState)}; sessions=${JSON.stringify(lastSessionsPayload)}`,
-    );
-    const quickEntrySubmitted = quickEntryReceipt?.historyMatches === 1;
-    assert.equal(quickEntrySubmitted, true, 'Quick Entry success must derive from a Gateway history receipt');
-    await activeMainPage.evaluate(async () => {
-      return await window.zavorthDesktop.ipcInvoke('surface:hide', { id: 'surface-quick-entry' });
-    });
 
     // Companion: attempt real OS-level physical Alt+Space keystroke -> globalShortcut, plus composer & dismiss check
     await activeMainPage.bringToFront();
@@ -2321,16 +2517,9 @@ async function main() {
     }
     const companionOpenState = await activeMainPage.evaluate(() => window.zavorthDesktop.companion.getState());
     assert.equal(companionOpenState?.visible, true, 'Companion window must become visible via Alt+Space or summon');
-    const companionPage = await waitForBrowserPage(activeSession.browser, 'surface=companion', 10000);
-    assert.ok(companionPage, 'Companion dedicated BrowserWindow target must exist');
-    if (companionPage) {
-      await companionPage.waitForLoadState('domcontentloaded');
-      const textarea = companionPage.locator('textarea');
-      if ((await textarea.count()) > 0) {
-        await textarea.fill('Live Companion prompt test');
-        assert.equal(await textarea.inputValue(), 'Live Companion prompt test');
-      }
-    }
+    const companionResult = await exerciseCompanionCard(activeSession, activeMainPage);
+    const { companionThinkingObserved, companionResponseObserved } = companionResult;
+    await capturePageScreenshot(activeMainPage, '05-main-shell.png');
     const dismissRes = await activeMainPage.evaluate(() => window.zavorthDesktop.companion.dismiss());
     assert.equal(dismissRes?.ok, true, 'Companion must dismiss cleanly');
 
@@ -2638,12 +2827,13 @@ async function main() {
           islandInteractiveVerified: islandBehavior.toggledSound,
           physicalAltSpaceTriggered: physicalAltSpaceToggled,
           companionSummoned: Boolean(companionOpenState?.visible),
-          quickEntrySubmitted,
-          quickEntryReceipt,
+          companionThinkingObserved,
+          companionResponseObserved,
+          companionScreenshotDir,
           petOverlayVerified: true,
           wakeIndicatorVerified: true,
           restartOutboxRecoveredOnce: recoveredMsgs.length === 1,
-          bridgeNamespaces: ['island', 'quickEntry', 'companion', 'petOverlay', 'introReveal', 'wakeIndicator'],
+          bridgeNamespaces: ['island', 'companion', 'petOverlay', 'introReveal', 'wakeIndicator'],
           gatewaySummary,
           findBarSummary,
           ptySummary,
@@ -2673,7 +2863,9 @@ async function main() {
 
 async function mainStudio() {
   assert.ok(fs.existsSync(electronBinary), `Missing Electron binary at ${electronBinary}`);
-  assert.ok(fs.existsSync(mainEntry), `Missing built dist-electron/main.js at ${mainEntry}`);
+  if (mainEntry) {
+    assert.ok(fs.existsSync(mainEntry), `Missing built dist-electron/main.js at ${mainEntry}`);
+  }
   assert.ok(fs.existsSync(distIndex), `Missing built dist/index.html at ${distIndex}`);
 
   for (const stalePid of listZavorthTestElectronPids()) {

@@ -1,64 +1,63 @@
-import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
+import {
+  getSharedZeroTokenWatchEngine,
+  type ZeroTokenWatchKind,
+} from '../watches/ZeroTokenWatchEngine.js';
 
 export class ZavorthFileWatcherTool extends BaseTool {
   public readonly name = 'zavorth_file_watcher';
 
   public readonly description =
-    'Watch files and directories for changes — real-time monitoring with filters, callbacks, and event logging.';
+    'Manage zero-token watches for files, directories, local TCP ports, and command output diffs without LLM polling cost.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
     properties: {
       action: {
         type: 'string',
-        description: "Action: 'start', 'stop', 'list', 'status', 'log'.",
+        description: "Action: 'start', 'stop', 'pause', 'resume', 'list', 'status', 'log'.",
+      },
+      kind: {
+        type: 'string',
+        description: "Watch kind: 'file' (default), 'port', or 'command'.",
+      },
+      target: {
+        type: 'string',
+        description: 'Directory/file path, TCP port number, or shell command to watch.',
+      },
+      command: {
+        type: 'string',
+        description: 'Optional command for command watches or action on change.',
       },
       watch_id: {
         type: 'string',
-        description: 'Watcher ID (for stop/status).',
+        description: 'Watcher ID (for stop/pause/resume/status/log).',
       },
       directory: {
         type: 'string',
-        description: 'Directory to watch.',
+        description: 'Legacy alias for target directory when kind is file.',
       },
-      pattern: {
-        type: 'string',
-        description: "File pattern filter (e.g., '*.ts', '*.json').",
-      },
-      recursive: {
-        type: 'boolean',
-        description: 'Watch subdirectories. Default: true.',
-      },
-      events: {
-        type: 'string',
-        description: "Events to watch: 'create,modify,delete'. Default: 'all'.",
-      },
-      ignore_patterns: {
-        type: 'string',
-        description: "Patterns to ignore (e.g., 'node_modules,.git,dist').",
-      },
-      max_events: {
+      cooldown_ms: {
         type: 'number',
-        description: 'Max events to log. Default: 100.',
+        description: 'Cooldown window between wake events in milliseconds (default 2000).',
       },
     },
     required: ['action'],
   };
 
-  private watchers: Map<string, { id: string; directory: string; pattern: string; recursive: boolean; events: string[]; watcher: fs.FSWatcher | null; log: Array<{ event: string; path: string; timestamp: string }>; created_at: string }> = new Map();
-
   public async execute(args: Record<string, unknown>): Promise<string> {
-    const action = String(args.action || '');
+    const action = String(args.action || '').trim();
     if (!action) return 'Error: "action" parameter is required.';
 
     switch (action) {
       case 'start': return this.startWatcher(args);
       case 'stop': return this.stopWatcher(args);
+      case 'pause': return this.pauseWatcher(args);
+      case 'resume': return this.resumeWatcher(args);
       case 'list': return this.listWatchers();
       case 'status': return this.watcherStatus(args);
       case 'log': return this.watcherLog(args);
@@ -67,46 +66,21 @@ export class ZavorthFileWatcherTool extends BaseTool {
   }
 
   private startWatcher(args: Record<string, unknown>): string {
-    const directory = String(args.directory || '');
-    if (!directory) return 'Error: "directory" is required.';
-
-    const resolved = path.resolve(directory);
-    if (!fs.existsSync(resolved)) return `Error: directory "${directory}" not found.`;
-
-    const pattern = String(args.pattern || '*');
-    const recursive = args.recursive !== false;
-    const events = String(args.events || 'all').split(',').map((e) => e.trim());
-    const maxEvents = typeof args.max_events === 'number' ? args.max_events : 100;
-
-    const id = `watch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const rawKind = String(args.kind || 'file').trim().toLowerCase();
+    const kind: ZeroTokenWatchKind =
+      rawKind === 'port' || rawKind === 'command' ? rawKind : 'file';
+    const rawTarget = String(args.target || args.directory || '').trim();
+    if (!rawTarget) return 'Error: "target" (or "directory") is required.';
 
     try {
-      const watcher = fs.watch(resolved, { recursive }, (eventType, filename) => {
-        const w = this.watchers.get(id);
-        if (!w) return;
-
-        const entry = {
-          event: eventType,
-          path: filename ? path.join(resolved, filename) : resolved,
-          timestamp: new Date().toISOString(),
-        };
-
-        w.log.push(entry);
-        if (w.log.length > maxEvents) w.log.shift();
+      const target = kind === 'file' ? path.resolve(rawTarget) : rawTarget;
+      const record = getSharedZeroTokenWatchEngine().add({
+        kind,
+        target,
+        command: typeof args.command === 'string' ? args.command : undefined,
+        cooldownMs: typeof args.cooldown_ms === 'number' ? args.cooldown_ms : undefined,
       });
-
-      this.watchers.set(id, {
-        id,
-        directory: resolved,
-        pattern,
-        recursive,
-        events,
-        watcher,
-        log: [],
-        created_at: new Date().toISOString(),
-      });
-
-      return `File watcher started:\n  ID: ${id}\n  Directory: ${resolved}\n  Pattern: ${pattern}\n  Recursive: ${recursive}`;
+      return `Zero-token watch started:\n  ID: ${record.id}\n  Kind: ${record.kind}\n  Target: ${record.target}`;
     } catch (error: unknown) {
       logger.warn('[Zavorth File Watcher] lifecycle operation failed', error);
       return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'lifecycle operation failed' }));
@@ -116,56 +90,59 @@ export class ZavorthFileWatcherTool extends BaseTool {
   private stopWatcher(args: Record<string, unknown>): string {
     const watchId = String(args.watch_id || '');
     if (!watchId) return 'Error: "watch_id" is required.';
+    const removed = getSharedZeroTokenWatchEngine().remove(watchId);
+    if (!removed) return `Error: watcher "${watchId}" not found.`;
+    return `Watcher "${watchId}" stopped.`;
+  }
 
-    const watcher = this.watchers.get(watchId);
-    if (!watcher) return `Error: watcher "${watchId}" not found.`;
+  private pauseWatcher(args: Record<string, unknown>): string {
+    const watchId = String(args.watch_id || '');
+    if (!watchId) return 'Error: "watch_id" is required.';
+    const ok = getSharedZeroTokenWatchEngine().pause(watchId);
+    if (!ok) return `Error: watcher "${watchId}" not found.`;
+    return `Watcher "${watchId}" paused.`;
+  }
 
-    if (watcher.watcher) watcher.watcher.close();
-    this.watchers.delete(watchId);
-
-    return `Watcher "${watchId}" stopped. ${watcher.log.length} events captured.`;
+  private resumeWatcher(args: Record<string, unknown>): string {
+    const watchId = String(args.watch_id || '');
+    if (!watchId) return 'Error: "watch_id" is required.';
+    const ok = getSharedZeroTokenWatchEngine().resume(watchId);
+    if (!ok) return `Error: watcher "${watchId}" not found.`;
+    return `Watcher "${watchId}" resumed.`;
   }
 
   private listWatchers(): string {
-    if (this.watchers.size === 0) return 'No active file watchers.';
-
-    const lines: string[] = ['File Watchers:'];
-    for (const [, w] of this.watchers) {
-      lines.push(`  ${w.id}: ${w.directory} (${w.pattern}) events:${w.log.length}`);
-    }
-    return lines.join('\n');
+    const list = getSharedZeroTokenWatchEngine().list();
+    if (list.length === 0) return 'No active zero-token watches.';
+    return [
+      'Zero-Token Watches:',
+      ...list.map((w) => `  ${w.id}: [${w.kind}] ${w.target} (${w.status}) wakes:${w.wakeCount}`),
+    ].join('\n');
   }
 
   private watcherStatus(args: Record<string, unknown>): string {
     const watchId = String(args.watch_id || '');
     if (!watchId) return 'Error: "watch_id" is required.';
-
-    const watcher = this.watchers.get(watchId);
-    if (!watcher) return `Error: watcher "${watchId}" not found.`;
-
+    const w = getSharedZeroTokenWatchEngine().list().find((item) => item.id === watchId);
+    if (!w) return `Error: watcher "${watchId}" not found.`;
     return [
-      `Watcher: ${watcher.id}`,
-      `  Directory: ${watcher.directory}`,
-      `  Pattern: ${watcher.pattern}`,
-      `  Recursive: ${watcher.recursive}`,
-      `  Events captured: ${watcher.log.length}`,
-      `  Created: ${watcher.created_at}`,
+      `Watcher: ${w.id}`,
+      `  Kind: ${w.kind}`,
+      `  Target: ${w.target}`,
+      `  Status: ${w.status}`,
+      `  Wakes: ${w.wakeCount}`,
+      `  Tokens spent: ${w.tokensSpent}`,
     ].join('\n');
   }
 
   private watcherLog(args: Record<string, unknown>): string {
     const watchId = String(args.watch_id || '');
     if (!watchId) return 'Error: "watch_id" is required.';
-
-    const watcher = this.watchers.get(watchId);
-    if (!watcher) return `Error: watcher "${watchId}" not found.`;
-
-    if (watcher.log.length === 0) return 'No events captured yet.';
-
-    const lines: string[] = [`Event log for "${watchId}" (${watcher.log.length} events):`];
-    for (const entry of watcher.log.slice(-20)) {
-      lines.push(`  [${entry.timestamp}] ${entry.event}: ${entry.path}`);
-    }
-    return lines.join('\n');
+    const events = getSharedZeroTokenWatchEngine().getEvents(watchId);
+    if (events.length === 0) return 'No events captured yet.';
+    return [
+      `Event log for "${watchId}" (${events.length} events):`,
+      ...events.slice(-20).map((entry) => `  [${entry.timestamp}] ${entry.event}: ${entry.target}`),
+    ].join('\n');
   }
 }

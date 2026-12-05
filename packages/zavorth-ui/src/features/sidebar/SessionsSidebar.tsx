@@ -888,7 +888,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   );
 
   return (
-    <div className="flex flex-col h-full select-none" data-testid="sessions-sidebar">
+    <div className="flex flex-col h-full min-w-0 overflow-x-hidden select-none" data-testid="sessions-sidebar">
       {(isSearchOpen ?? true) && (
         <div className="px-2 pt-1 pb-1.5 flex flex-col">
           <div className="relative flex items-center">
@@ -945,7 +945,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-none">
+      <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-2 py-1 flex flex-col gap-3 scrollbar-none">
         {pinnedSessions.length > 0 && (
           <div className="flex flex-col gap-0.5">
             <button

@@ -52,14 +52,14 @@ export const StudioAuditPanel: React.FC<StudioAuditPanelProps> = ({ html }) => {
 
   if (audit === null) {
     return (
-      <div className="flex h-full w-full flex-col gap-3 overflow-y-auto p-3 text-xs" data-testid="studio-audit">
+      <div className="flex h-full w-full flex-col gap-3 overflow-y-auto p-4 text-xs" data-testid="studio-audit">
         <div>
           <h3 className="text-xs font-semibold text-zv-primary">{t('studio.audit.title')}</h3>
           <p className="mt-1 text-[11px] leading-relaxed text-zv-muted">
             {t('studio.audit.description')}
           </p>
         </div>
-        <p className="rounded-md border border-zv-line bg-zv-raised p-2 text-zv-muted">
+        <p className="rounded-xl border border-zv-line/60 bg-zv-raised/70 p-3 text-zv-muted">
           {t('studio.audit.empty')}
         </p>
       </div>
@@ -67,7 +67,7 @@ export const StudioAuditPanel: React.FC<StudioAuditPanelProps> = ({ html }) => {
   }
 
   return (
-    <div className="flex h-full w-full flex-col gap-3 overflow-y-auto p-3 text-xs" data-testid="studio-audit">
+    <div className="flex h-full w-full flex-col gap-3 overflow-y-auto p-4 text-xs" data-testid="studio-audit">
       <div>
         <h3 className="text-xs font-semibold text-zv-primary">{t('studio.audit.title')}</h3>
         <p className="mt-1 text-[11px] leading-relaxed text-zv-muted">
@@ -76,13 +76,13 @@ export const StudioAuditPanel: React.FC<StudioAuditPanelProps> = ({ html }) => {
       </div>
 
       {!audit.ok && (
-        <p role="alert" className="rounded-md border border-zv-line bg-zv-raised p-2 text-zv-danger">
+        <p role="alert" className="rounded-xl border border-zv-line/60 bg-zv-raised/70 p-3 text-zv-danger">
           {audit.error}
         </p>
       )}
 
       {audit.ok && audit.findings.length === 0 && (
-        <p className="rounded-md border border-zv-line bg-zv-raised p-2 text-zv-success">
+        <p className="rounded-xl border border-zv-line/60 bg-zv-raised/70 p-3 text-zv-success">
           {t('studio.audit.clean')}
         </p>
       )}
@@ -96,7 +96,7 @@ export const StudioAuditPanel: React.FC<StudioAuditPanelProps> = ({ html }) => {
             {audit.findings.map((finding, index) => (
               <li
                 key={`${finding.rule}-${finding.target}-${index}`}
-                className="flex items-center justify-between gap-3 rounded-md border border-zv-line bg-zv-raised px-2 py-1.5"
+                className="flex items-center justify-between gap-3 rounded-xl border border-zv-line/60 bg-zv-raised/70 px-3 py-2"
               >
                 <span className="text-zv-secondary">{t(RULE_LABEL_KEYS[finding.rule])}</span>
                 <code className="font-mono text-[11px] text-zv-primary">{finding.target}</code>

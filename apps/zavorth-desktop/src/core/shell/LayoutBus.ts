@@ -32,7 +32,6 @@ import {
 } from '../../../electron/bridge/IpcContracts.js';
 
 const SIDEBAR_OPEN_KEY = 'zavorth.presentation.sidebar_open';
-const SIDEBAR_WIDTH_KEY = 'zavorth.presentation.sidebar_width';
 
 const STATUSBAR_VISIBLE_KEY = 'zavorth.presentation.statusbar_visible';
 const STATUSBAR_HIDDEN_IDS_KEY = 'zavorth.presentation.statusbar_hidden_ids';
@@ -46,19 +45,6 @@ function readBool(key: string, fallback: boolean): boolean {
 }
 
 function writeBool(key: string, value: boolean): void {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(key, String(value));
-  }
-}
-
-function readNum(key: string, fallback: number, min: number, max: number): number {
-  if (typeof localStorage === 'undefined') return fallback;
-  const raw = Number(localStorage.getItem(key));
-  if (!Number.isFinite(raw)) return fallback;
-  return Math.min(Math.max(raw, min), max);
-}
-
-function writeNum(key: string, value: number): void {
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem(key, String(value));
   }
@@ -108,7 +94,6 @@ function writeStringList(key: string, value: readonly string[]): void {
 }
 
 export const sidebarOpenStore = atom<boolean>(readBool(SIDEBAR_OPEN_KEY, true));
-export const sidebarWidthStore = atom<number>(readNum(SIDEBAR_WIDTH_KEY, 272, 210, 420));
 
 // The right rail is rendered by UnifiedWorkspace from the persisted workspace
 // layout. These stores expose that single source to the chrome instead of
@@ -561,12 +546,6 @@ export function setSidebarOpen(open: boolean): void {
 
 export function toggleSidebar(): void {
   setSidebarOpen(!sidebarOpenStore.get());
-}
-
-export function setSidebarWidth(width: number): void {
-  const clamped = Math.min(Math.max(width, 210), 420);
-  sidebarWidthStore.set(clamped);
-  writeNum(SIDEBAR_WIDTH_KEY, clamped);
 }
 
 export function setRightRailOpen(open: boolean): void {

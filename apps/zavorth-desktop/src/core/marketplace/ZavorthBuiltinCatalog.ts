@@ -153,20 +153,6 @@ export const ZAVORTH_BUILTIN_PLUGINS: readonly MarketplaceItem[] = [
     "version": "1.0.0"
   },
   {
-    "id": "demo-skill",
-    "name": "Demo Skill",
-    "description": "Avenue-free reference skill, no side effects.",
-    "installed": true,
-    "author": "Zavorth",
-    "section": "infrastructure",
-    "brandIcon": "demo-skill",
-    "capabilities": [
-      "demo"
-    ],
-    "category": "plugins",
-    "version": "1.0.0"
-  },
-  {
     "id": "writer",
     "name": "Writer",
     "description": "Painless, deterministic written outputs and summaries.",

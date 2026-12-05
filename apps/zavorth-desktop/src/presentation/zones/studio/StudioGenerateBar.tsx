@@ -36,14 +36,14 @@ export const StudioGenerateBar: React.FC<StudioGenerateBarProps> = ({ sessionId 
   }, [canGenerate, prompt, sessionId]);
 
   return (
-    <div data-testid="studio-generate-bar" className="shrink-0 border-b border-zv-line bg-zv-raised px-3 py-2">
-      <div className="flex items-end gap-2">
+    <div data-testid="studio-generate-bar" className="shrink-0 border-b border-zv-line/60 bg-zv-canvas px-3 py-2.5">
+      <div className="flex items-end gap-2 rounded-xl border border-zv-line/80 bg-zv-surface/65 px-2.5 py-2 transition-colors focus-within:border-zv-accent/60">
         <textarea
           data-testid="studio-generate-input"
           aria-label={t('studio.generate.label')}
-          className="min-h-[34px] flex-1 resize-none rounded border border-zv-line bg-zv-sunken px-2 py-1.5 text-[11px] leading-snug text-zv-primary outline-none focus:border-zv-accent disabled:opacity-60"
+          className="min-h-[32px] max-h-24 flex-1 resize-none bg-transparent text-xs leading-relaxed text-zv-primary placeholder-zv-muted outline-none disabled:opacity-60"
           placeholder={t('studio.generate.placeholder')}
-          rows={2}
+          rows={1}
           disabled={!sessionId || isRunning}
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
@@ -59,6 +59,7 @@ export const StudioGenerateBar: React.FC<StudioGenerateBarProps> = ({ sessionId 
           size="sm"
           loading={isRunning}
           disabled={!canGenerate}
+          className="shrink-0 rounded-lg px-3 py-1 text-[11px] font-medium"
           onClick={() => {
             void handleGenerate();
           }}
@@ -68,11 +69,11 @@ export const StudioGenerateBar: React.FC<StudioGenerateBarProps> = ({ sessionId 
       </div>
 
       {!sessionId && (
-        <p className="pt-1 text-[10px] text-zv-muted">{t('studio.generate.noSession')}</p>
+        <p className="pt-1.5 text-[11px] text-zv-muted">{t('studio.generate.noSession')}</p>
       )}
 
       {generation.status === 'error' && generation.sessionId === sessionId && (
-        <p role="alert" className="pt-1 text-[10px] leading-relaxed text-zv-danger">
+        <p role="alert" className="pt-1.5 text-[11px] leading-relaxed text-zv-danger">
           {t('studio.generate.error', { error: generation.error.message })}
         </p>
       )}

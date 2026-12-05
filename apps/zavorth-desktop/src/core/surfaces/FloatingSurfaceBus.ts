@@ -11,7 +11,6 @@ import type {
   FloatingSurfaceWindowController,
   FloatingSurfaceWindowSpec,
   IslandViewPayload,
-  QuickEntrySessionOption,
   SentinelMood,
   WakeIndicatorVoiceStatus,
   ZavorthHost,
@@ -32,7 +31,6 @@ import { reducedMotionStore } from './ReducedMotionDetector';
 export const islandSurfaceStateStore = atom<FloatingSurfaceState>('hidden');
 export const hudSurfaceStateStore = atom<FloatingSurfaceState>('hidden');
 export const companionSurfaceStateStore = atom<FloatingSurfaceState>('hidden');
-export const quickEntrySurfaceStateStore = atom<FloatingSurfaceState>('hidden');
 export const wakeIndicatorSurfaceStateStore = atom<FloatingSurfaceState>('hidden');
 
 export const islandModeStore = atom<DockMode>('compact');
@@ -51,10 +49,6 @@ export const companionCaptureErrorStore = atom<string | null>(null);
 
 export const wakeIndicatorVoiceStatusStore = atom<WakeIndicatorVoiceStatus>('idle');
 export const wakeIndicatorTranscriptStore = atom<string>('');
-
-export const quickEntryTargetStore = atom<string>('current');
-export const quickEntryConnectedStore = atom<boolean>(false);
-export const quickEntrySessionsStore = atom<readonly QuickEntrySessionOption[]>([]);
 
 // ── Surface Registry & Controller ──────────────────────────────────────────
 
@@ -152,24 +146,7 @@ export function buildSurfaceBootstrapPayload(type: FloatingSurfaceType): Record<
       transcript: wakeIndicatorTranscriptStore.get(),
     };
   }
-  return {
-    target: quickEntryTargetStore.get(),
-    connected: quickEntryConnectedStore.get(),
-    sessions: quickEntrySessionsStore.get(),
-    visible: isFloatingSurfaceActive('quick-entry'),
-  };
-}
-
-function normalizeQuickEntrySessions(value: unknown): readonly QuickEntrySessionOption[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry) => {
-    if (!entry || typeof entry !== 'object') return [];
-    const candidate = entry as Record<string, unknown>;
-    if (typeof candidate.id !== 'string' || !candidate.id || typeof candidate.title !== 'string') {
-      return [];
-    }
-    return [{ id: candidate.id, title: candidate.title }];
-  });
+  return {};
 }
 
 export function applySurfaceBootstrapPayload(
@@ -209,13 +186,6 @@ export function applySurfaceBootstrapPayload(
       wakeIndicatorVoiceStatusStore.set(payload.voiceStatus as WakeIndicatorVoiceStatus);
     }
     if (typeof payload.transcript === 'string') wakeIndicatorTranscriptStore.set(payload.transcript);
-  } else if (type === 'quick-entry') {
-    if (typeof payload.target === 'string') quickEntryTargetStore.set(payload.target);
-    quickEntryConnectedStore.set(payload.connected === true);
-    quickEntrySessionsStore.set(normalizeQuickEntrySessions(payload.sessions));
-    if (typeof payload.visible === 'boolean') {
-      getOrCreateFloatingSurface(type).restore(payload.visible ? 'visible' : 'hidden');
-    }
   }
 }
 
@@ -280,10 +250,6 @@ export function startNativeSurfaceSynchronization(): () => void {
     companionCaptureErrorStore,
     wakeIndicatorVoiceStatusStore,
     wakeIndicatorTranscriptStore,
-    quickEntryTargetStore,
-    quickEntryConnectedStore,
-    quickEntrySessionsStore,
-    quickEntrySurfaceStateStore,
     nativeOwnedSurfacesStore,
   ];
   const publish = () => {
@@ -309,7 +275,6 @@ export async function bootstrapDedicatedSurfaceWindow(
     island: islandSurfaceStateStore,
     hud: hudSurfaceStateStore,
     companion: companionSurfaceStateStore,
-    'quick-entry': quickEntrySurfaceStateStore,
     'wake-indicator': wakeIndicatorSurfaceStateStore,
   };
   const surface = getOrCreateFloatingSurface(type);
@@ -396,10 +361,7 @@ export function createDesktopSurfaceHost(
         SURFACE_IPC_CHANNELS.OPEN,
         {
           ...spec,
-          payload: {
-            ...buildSurfaceBootstrapPayload(spec.surfaceType),
-            ...(spec.surfaceType === 'quick-entry' ? { visible: true } : {}),
-          },
+          payload: buildSurfaceBootstrapPayload(spec.surfaceType),
         },
       );
       if (!res || !res.ok) {
@@ -517,7 +479,6 @@ export function getOrCreateFloatingSurface(
     island: islandSurfaceStateStore,
     hud: hudSurfaceStateStore,
     companion: companionSurfaceStateStore,
-    'quick-entry': quickEntrySurfaceStateStore,
     'wake-indicator': wakeIndicatorSurfaceStateStore,
   };
 
@@ -598,31 +559,6 @@ export function clearWakeIndicator(): void {
   hideFloatingSurface('wake-indicator', 'cleared');
 }
 
-// ── Quick Entry Submit Bridge ──────────────────────────────────────────────
-
-type QuickEntrySubmitHandler = (payload: {
-  text: string;
-  target: string;
-}) => Promise<boolean> | boolean;
-let quickEntrySubmitListener: QuickEntrySubmitHandler | null = null;
-
-export function setQuickEntrySubmitHandler(handler: QuickEntrySubmitHandler | null): void {
-  quickEntrySubmitListener = handler;
-}
-
-export async function submitQuickEntryPrompt(text: string, target = 'current'): Promise<boolean> {
-  if (!quickEntrySubmitListener) return false;
-  try {
-    const delivered = await quickEntrySubmitListener({ text, target });
-    if (!delivered) return false;
-    hideFloatingSurface('quick-entry', 'submitted');
-    return true;
-  } catch (error: unknown) {
-    console.error('[FloatingSurfaceBus] Quick Entry submission failed:', error);
-    return false;
-  }
-}
-
 if (typeof window !== 'undefined') {
   (window as unknown as { __zavorthSurfaces?: unknown }).__zavorthSurfaces = {
     show: showFloatingSurface,
@@ -632,7 +568,6 @@ if (typeof window !== 'undefined') {
     islandState: islandSurfaceStateStore,
     hudState: hudSurfaceStateStore,
     companionState: companionSurfaceStateStore,
-    quickEntryState: quickEntrySurfaceStateStore,
     wakeIndicatorState: wakeIndicatorSurfaceStateStore,
   };
 }

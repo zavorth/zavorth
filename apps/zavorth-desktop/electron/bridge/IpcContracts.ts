@@ -479,6 +479,14 @@ export type MarketplaceToolPermissionsMap = Readonly<
   Record<string, Readonly<Record<string, 'allow' | 'approval' | 'deny'>>>
 >;
 
+export interface HarnessProviderModelDetail {
+  readonly id: string;
+  readonly name?: string;
+  readonly reasoning?: boolean;
+  readonly reasoningEfforts?: readonly string[];
+  readonly contextLength?: number;
+}
+
 export interface HarnessProviderSummary {
   readonly id: string;
   readonly name?: string;
@@ -488,6 +496,7 @@ export interface HarnessProviderSummary {
   readonly baseUrl?: string;
   readonly defaultModel?: string;
   readonly models?: readonly string[];
+  readonly modelDetails?: readonly HarnessProviderModelDetail[];
 }
 
 export interface HarnessProviderSavePayload {
@@ -614,9 +623,6 @@ export const IPC_CHANNELS = {
   SYSTEM_SCREENSHOT_STATUS: 'zavorth:system:screenshot-status',
   SYSTEM_SCREENSHOT_SET: 'zavorth:system:screenshot-set',
   SYSTEM_CAPTURE_SCREEN: 'zavorth:system:capture-screen',
-  SYSTEM_QUICK_ENTRY_STATUS: 'zavorth:system:quick-entry-status',
-  SYSTEM_QUICK_ENTRY_SET: 'zavorth:system:quick-entry-set',
-  SYSTEM_QUICK_ENTRY_ACTIVATED: 'zavorth:system:quick-entry-activated',
   SYSTEM_UNINSTALL_SUMMARY: 'zavorth:system:uninstall-summary',
   SYSTEM_UPDATES_STATUS: 'zavorth:system:updates-status',
   SYSTEM_HOST_PREFS_GET: 'zavorth:system:host-prefs-get',
@@ -644,19 +650,25 @@ export const IPC_CHANNELS = {
   ISLAND_HOVER: 'zavorth:island:hover',
   ISLAND_HOTKEYS_GET: 'zavorth:island:hotkeys:get',
   ISLAND_HOTKEYS_SET: 'zavorth:island:hotkeys:set',
-  QUICK_ENTRY_SUBMIT: 'zavorth:quick-entry:submit',
-  QUICK_ENTRY_DISMISS: 'zavorth:quick-entry:dismiss',
-  QUICK_ENTRY_STATE: 'zavorth:quick-entry:state',
-  QUICK_ENTRY_SHOWN: 'zavorth:quick-entry:shown',
   COMPANION_SUMMON: 'zavorth:companion:summon',
   COMPANION_DISMISS: 'zavorth:companion:dismiss',
   COMPANION_TOGGLE: 'zavorth:companion:toggle',
   COMPANION_RESIZE: 'zavorth:companion:resize',
   COMPANION_GET_STATE: 'zavorth:companion:get-state',
   COMPANION_DISPATCH_PROMPT: 'zavorth:companion:dispatch-prompt',
+  COMPANION_DISPATCH_RESULT: 'zavorth:companion:dispatch-result',
+  COMPANION_CANCEL: 'zavorth:companion:cancel',
   COMPANION_CAPTURE_SCREEN: 'zavorth:companion:capture-screen',
+  COMPANION_READ_CAPTURE: 'zavorth:companion:read-capture',
+  COMPANION_GET_SETTINGS: 'zavorth:companion:get-settings',
+  COMPANION_UPDATE_SETTINGS: 'zavorth:companion:update-settings',
+  COMPANION_SET_VOICE_MUTED: 'zavorth:companion:set-voice-muted',
+  COMPANION_VOICE_MUTED: 'zavorth:companion:voice-muted',
+  COMPANION_OPEN_IN_ZAVORTH: 'zavorth:companion:open-in-zavorth',
+  COMPANION_CONTEXT: 'zavorth:companion:context',
   COMPANION_EVENT: 'zavorth:companion:event',
   COMPANION_ACTION: 'zavorth:companion:action',
+  COMPANION_PUSH_EVENT: 'zavorth:companion:push-event',
   PET_OVERLAY_OPEN: 'zavorth:pet-overlay:open',
   PET_OVERLAY_CLOSE: 'zavorth:pet-overlay:close',
   PET_OVERLAY_SET_BOUNDS: 'zavorth:pet-overlay:set-bounds',
@@ -1047,17 +1059,6 @@ export interface ScreenCaptureResult {
   readonly errorCode?: string;
 }
 
-export interface QuickEntryHostStatus {
-  readonly enabled: boolean;
-  readonly shortcut: string;
-  readonly registered: boolean;
-  readonly errorCode?:
-    | 'quick_entry.unavailable'
-    | 'quick_entry.registration_failed'
-    | 'quick_entry.persistence_failed'
-    | 'quick_entry.rollback_failed';
-}
-
 export interface UninstallHostSummary {
   readonly available: boolean;
   readonly agentInstalled: boolean;
@@ -1157,8 +1158,8 @@ export interface SurfaceBounds {
 
 export interface SurfaceOpenSpec {
   readonly id: string;
-  readonly type?: 'island' | 'hud' | 'companion' | 'quick-entry' | 'wake-indicator';
-  readonly surfaceType?: 'island' | 'hud' | 'companion' | 'quick-entry' | 'wake-indicator';
+  readonly type?: 'island' | 'hud' | 'companion' | 'wake-indicator' | 'artifact-app';
+  readonly surfaceType?: 'island' | 'hud' | 'companion' | 'wake-indicator' | 'artifact-app';
   readonly width: number;
   readonly height: number;
   readonly x?: number;
@@ -1166,6 +1167,9 @@ export interface SurfaceOpenSpec {
   readonly alwaysOnTop?: boolean;
   readonly focusable?: boolean;
   readonly transparent?: boolean;
+  readonly framed?: boolean;
+  readonly resizable?: boolean;
+  readonly skipTaskbar?: boolean;
   readonly payload?: Readonly<Record<string, unknown>>;
 }
 

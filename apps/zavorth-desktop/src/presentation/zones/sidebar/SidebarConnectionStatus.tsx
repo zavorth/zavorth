@@ -3,7 +3,8 @@ import { useStore } from '@nanostores/react';
 import { IconDeviceDesktop, IconRefresh, IconServer } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import { workspaceConnectionStatusStore } from '@/core/gateway/IWorkspaceGatewayPort';
-import { getRendererGatewayClient, initializeRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
+import { initializeGateway, isGatewayInitialized } from '@/core/gateway/GatewayInit';
+import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import { gatewayStatusStore } from '@/core/shell/LayoutBus';
 import { isRemoteGatewayEndpoint } from '@/core/gateway/gatewayHttpClient';
 
@@ -14,17 +15,22 @@ export const SidebarConnectionStatus: React.FC = () => {
   const isRemote = isRemoteGatewayEndpoint(gatewayStatus?.url);
 
   const handleReconnect = () => {
-    const client = getRendererGatewayClient();
-    if (client) {
-      void client.connect().catch((error: unknown) => {
+    void (async () => {
+      try {
+        const client = getRendererGatewayClient();
+        if (client && client.state !== 'connected') {
+          await client.connect();
+        }
+        // A failed first boot leaves the client created but the chat event
+        // handlers unregistered; retrying the full initialization is what
+        // makes the offline shell recover without a page reload.
+        if (!isGatewayInitialized()) {
+          await initializeGateway();
+        }
+      } catch (error) {
         console.warn('[SidebarConnectionStatus] Reconnect attempt failed:', error);
-      });
-      return;
-    }
-
-    void initializeRendererGatewayClient().catch((error: unknown) => {
-      console.warn('[SidebarConnectionStatus] Failed to initialize and connect gateway:', error);
-    });
+      }
+    })();
   };
 
   if (connectionStatus === 'connected' || gatewayStatus?.connected) {

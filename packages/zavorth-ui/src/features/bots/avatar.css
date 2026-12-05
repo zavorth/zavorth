@@ -68,7 +68,7 @@
 .zv-forge__value {
   font-size: 11px;
   color: var(--zv-alias-text-secondary);
-  text-align: right;
+  text-align: end;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

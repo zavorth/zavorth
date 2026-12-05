@@ -29,6 +29,7 @@ import {
   IconChartBar,
   IconBox,
   IconUsersGroup,
+  IconTopologyStar3,
 } from '@tabler/icons-react';
 import { useTranslator, type MessageKey, type BotSummary } from '@zavorth/ui';
 
@@ -51,6 +52,7 @@ import { fileTreeStore, openFileInEditor } from '@/core/workspace/WorkspaceFiles
 import type { FileTreeNode, ProjectRecord } from '../../../electron/bridge/IpcContracts.js';
 import { openSettings, type DesktopSettingsTabId } from '@/core/settings/SettingsBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
+import { $artifactsLibraryFilter } from '@/core/artifacts/ArtifactsLibraryBus';
 import {
   toggleRightPane,
   openRightPaneTab,
@@ -231,6 +233,20 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       openSurface('scheduled');
     },
     keywords: ['scheduled', 'cron', 'automation', 'tasks', 'timers'],
+  });
+
+  items.push({
+    id: 'action-open-starmap',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('starmap.title'),
+    subtitle: t('starmap.openNav'),
+    icon: <IconTopologyStar3 size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      $artifactsLibraryFilter.set('graph');
+      openSurface('artifacts');
+    },
+    keywords: ['starmap', 'graph', 'grafo', 'obsidian', 'memory', 'skills', 'knowledge', 'constellation'],
   });
 
   // Tool Panel & Workspace Actions

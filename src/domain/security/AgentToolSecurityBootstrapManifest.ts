@@ -223,6 +223,7 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'WebCaptureTool', toolName: 'zavorth_web_capture' },
   { className: 'ShowWidgetTool', toolName: 'zavorth_show_widget' },
   { className: 'BotManageTool', toolName: 'bot_manage' },
+  { className: 'AvatarSetTool', toolName: 'avatar_set' },
   { className: 'UpdateStepsTool', toolName: 'update_steps' },
   { className: 'ProviderAuthorTool', toolName: 'provider_author' },
 ] as const;

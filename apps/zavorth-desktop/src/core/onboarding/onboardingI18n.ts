@@ -10,8 +10,10 @@ import {
   type Translator,
   type ZavorthLocale,
 } from '@zavorth/ui';
+import { RTL_LOCALES } from '@zavorth/ui/i18n';
 export {
   LOCALE_DESCRIPTORS,
+  RTL_LOCALES,
   ZAVORTH_LOCALES,
   localeDirection,
   resolveLocale,
@@ -23,10 +25,6 @@ export const SUPPORTED_LOCALES = ZAVORTH_LOCALES;
 export type SupportedLocale = ZavorthLocale;
 
 export type OnboardingCopyLocale = SupportedLocale;
-
-export const RTL_LOCALES: ReadonlySet<SupportedLocale> = new Set(
-  ZAVORTH_LOCALES.filter((locale) => localeDirection(locale) === 'rtl'),
-);
 
 export const LOCALE_ENDONYMS: Record<SupportedLocale, string> = Object.fromEntries(
   ZAVORTH_LOCALES.map((locale) => [locale, LOCALE_DESCRIPTORS[locale].nativeName]),
@@ -356,6 +354,7 @@ export interface OnboardingCopyBundle {
     refreshButton: string;
     saveDraftButton: string;
     deferStepButton: string;
+    sayHiButton: string;
     skipStepButton: string;
     continueButton: string;
     previousButton: string;
@@ -454,6 +453,7 @@ export function buildOnboardingCopyBundle(
       refreshButton: t('onboarding.shell.refreshButton'),
       saveDraftButton: t('onboarding.shell.saveDraftButton'),
       deferStepButton: t('onboarding.shell.deferStepButton'),
+      sayHiButton: t('onboarding.shell.sayHi'),
       skipStepButton: t('onboarding.shell.skipStepButton'),
       continueButton: t('onboarding.shell.continueButton'),
       previousButton: t('onboarding.shell.previousButton'),

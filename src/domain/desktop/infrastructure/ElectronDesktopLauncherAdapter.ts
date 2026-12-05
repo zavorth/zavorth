@@ -65,16 +65,64 @@ export class ElectronDesktopLauncherAdapter implements IDesktopLauncherPort {
       const programFilesX86 = this.env['ProgramFiles(x86)'] || '';
 
       if (localAppData) {
+        candidatePaths.push(
+          this.pathApi.join(
+            localAppData,
+            'Programs',
+            'Zavorth',
+            'apps',
+            'zavorth-desktop',
+            'Zavorth Desktop.exe',
+          ),
+        );
+        candidatePaths.push(
+          this.pathApi.join(
+            localAppData,
+            'Programs',
+            'zavorth',
+            'apps',
+            'zavorth-desktop',
+            'Zavorth Desktop.exe',
+          ),
+        );
         candidatePaths.push(this.pathApi.join(localAppData, 'Programs', 'Zavorth', 'Zavorth.exe'));
         candidatePaths.push(this.pathApi.join(localAppData, 'Programs', 'zavorth', 'Zavorth.exe'));
       }
       if (programFiles) {
+        candidatePaths.push(
+          this.pathApi.join(
+            programFiles,
+            'Zavorth',
+            'apps',
+            'zavorth-desktop',
+            'Zavorth Desktop.exe',
+          ),
+        );
         candidatePaths.push(this.pathApi.join(programFiles, 'Zavorth', 'Zavorth.exe'));
       }
       if (programFilesX86) {
+        candidatePaths.push(
+          this.pathApi.join(
+            programFilesX86,
+            'Zavorth',
+            'apps',
+            'zavorth-desktop',
+            'Zavorth Desktop.exe',
+          ),
+        );
         candidatePaths.push(this.pathApi.join(programFilesX86, 'Zavorth', 'Zavorth.exe'));
       }
 
+      candidatePaths.push(
+        this.pathApi.join(
+          this.projectRoot,
+          'apps',
+          'zavorth-desktop',
+          'release',
+          'Zavorth-win32-x64',
+          'Zavorth Desktop.exe',
+        ),
+      );
       candidatePaths.push(this.pathApi.join(this.projectRoot, 'apps', 'zavorth-desktop', 'release', 'win-unpacked', 'Zavorth.exe'));
       candidatePaths.push(this.pathApi.join(this.projectRoot, 'desktop', 'Zavorth.exe'));
     } else if (this.platform === 'darwin') {

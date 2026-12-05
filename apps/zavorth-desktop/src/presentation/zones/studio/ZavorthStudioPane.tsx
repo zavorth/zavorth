@@ -29,7 +29,9 @@ import {
   IconNetwork,
   IconTerminal2,
   IconMessagePlus,
+  IconAppWindow,
 } from '@tabler/icons-react';
+import { openArtifactInWindow } from '../../../core/studio/openArtifactWindow';
 import { MarginaliaGutter } from './marginalia/MarginaliaGutter';
 import { GhostCursorOverlay } from './GhostCursorOverlay';
 import { ZavorthGhostCursor } from './ZavorthGhostCursor';
@@ -604,6 +606,27 @@ export const ZavorthStudioPane: React.FC = () => {
               )}
             </div>
           )}
+
+          <button
+            type="button"
+            data-testid="studio-open-in-window-btn"
+            onClick={() => {
+              void openArtifactInWindow({
+                title: activeTab.title || 'Zavorth',
+                ...(activeTab.filePath ? { filePath: activeTab.filePath } : {}),
+                ...(activeTab.content
+                  ? activeTab.language === 'html' || activeTab.content.trimStart().startsWith('<')
+                    ? { html: activeTab.content }
+                    : { code: activeTab.content }
+                  : {}),
+              });
+            }}
+            className="size-7 rounded-md flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+            title={t('studio.openInWindow')}
+            aria-label={t('studio.openInWindow')}
+          >
+            <IconAppWindow size={14} />
+          </button>
 
           {/* Overflow Menu (...) for all advanced Studio tools, Files, Save, Export, Marginalia */}
           <div className="relative" ref={toolsRef}>

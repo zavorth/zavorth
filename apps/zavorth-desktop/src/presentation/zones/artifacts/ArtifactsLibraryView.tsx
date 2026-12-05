@@ -9,14 +9,18 @@ import {
   IconPhoto,
   IconRefresh,
   IconSearch,
+  IconTopologyStar3,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import {
   $artifactsLibrary,
+  $artifactsLibraryFilter,
   loadArtifactsLibrary,
   type ArtifactCategory,
+  type ArtifactsLibraryFilter,
   type LibraryArtifactItem,
 } from '@/core/artifacts/ArtifactsLibraryBus';
+import { StarmapView } from '@/app/starmap';
 import {
   openFileInSidePanel,
   openMediaLightbox,
@@ -45,7 +49,8 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
 }) => {
   const t = useTranslator();
   const state = useStore($artifactsLibrary);
-  const [filter, setFilter] = useState<LibraryFilter>('all');
+  const filter = useStore($artifactsLibraryFilter);
+  const setFilter = (next: ArtifactsLibraryFilter) => $artifactsLibraryFilter.set(next);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
@@ -85,11 +90,12 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
     }
   };
 
-  const tabs: readonly { readonly id: LibraryFilter; readonly label: string }[] = [
+  const tabs: readonly { readonly id: ArtifactsLibraryFilter; readonly label: string }[] = [
     { id: 'all', label: t('blocoC.artifacts.allTypes') },
     { id: 'image', label: t('blocoC.artifacts.filterImages') },
     { id: 'file', label: t('blocoC.artifacts.filterFiles') },
     { id: 'link', label: t('blocoC.artifacts.filterLinks') },
+    { id: 'graph', label: t('starmap.openNav') },
   ];
 
   return (
@@ -143,32 +149,35 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
                 type="button"
                 data-testid={`artifacts-filter-${tab.id}`}
                 onClick={() => setFilter(tab.id)}
-                className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
                   active
                     ? 'bg-zv-raised text-zv-primary shadow-xs'
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
-                {tab.label}
+                {tab.id === 'graph' && <IconTopologyStar3 size={13} />}
+                <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-64">
-            <IconSearch
-              size={13}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none"
-            />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('blocoC.artifacts.searchPlaceholder')}
-              className="w-full h-8 pl-8 pr-3 rounded-full bg-zv-sunken/70 border border-zv-line/50 text-[12px] text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-line-strong transition-colors"
-            />
-          </div>
+          {filter !== 'graph' && (
+            <div className="relative flex-1 sm:w-64">
+              <IconSearch
+                size={13}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none"
+              />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('blocoC.artifacts.searchPlaceholder')}
+                className="w-full h-8 pl-8 pr-3 rounded-full bg-zv-sunken/70 border border-zv-line/50 text-[12px] text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-line-strong transition-colors"
+              />
+            </div>
+          )}
           {embedded && (
             <button
               type="button"
@@ -184,6 +193,14 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
         </div>
       </div>
 
+      {filter === 'graph' ? (
+        <div
+          data-testid="artifacts-starmap-pane"
+          className={`flex-1 min-h-[420px] flex overflow-hidden ${embedded ? 'rounded-2xl border border-zv-line' : 'border-t border-zv-line/60'}`}
+        >
+          <StarmapView embedded className="flex-1" />
+        </div>
+      ) : (
       <div className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}>
         {state.error ? (
           <div className="mb-3 text-[11.5px] text-zv-muted">
@@ -283,6 +300,7 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

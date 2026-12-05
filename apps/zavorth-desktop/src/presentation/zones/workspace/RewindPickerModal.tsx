@@ -415,16 +415,18 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
     }
   }, [effectiveSessionId, currentSession, candidateTurns.length, messages, toast]);
 
-  // Handle Escape key to close modal
+  // Handle Escape key to close modal (capture phase so occluded inputs do not swallow it)
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         handleClose();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isOpen, handleClose]);
 
   const handleRestore = useCallback(async () => {
@@ -532,89 +534,69 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="rewind-picker-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
     >
-      <div className="zv-popover-enter w-full max-w-xl bg-zv-surface border border-zv-line rounded-xl shadow-zv-xl flex flex-col overflow-hidden max-h-[85vh]">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zv-line bg-zv-raised shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="size-8 rounded-lg bg-zv-sunken border border-zv-line flex items-center justify-center text-zv-primary">
-              <IconHistory size={16} />
-            </div>
-            <div>
-              <h2 id="rewind-picker-title" className="text-sm font-semibold text-zv-primary flex items-center gap-2">
-                <span>{t('rewind.title')}</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zv-sunken text-zv-muted border border-zv-line">
-                  {t('rewind.shortcutHint')}
-                </span>
-              </h2>
-              <p className="text-xs text-zv-muted mt-0.5">{t('rewind.subtitle')}</p>
-            </div>
+      <div className="zv-popover-enter w-full max-w-[460px] bg-zv-surface/98 backdrop-blur-xl border border-zv-line/80 rounded-2xl shadow-zv-xl flex flex-col overflow-hidden max-h-[80vh]">
+        {/* Compact 1-Line Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-zv-line/70 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <IconHistory size={15} stroke={1.8} className="text-zv-secondary shrink-0" />
+            <h2 id="rewind-picker-title" className="text-[13.5px] font-semibold text-zv-primary truncate tracking-[-0.01em]">
+              {t('rewind.title')}
+            </h2>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="size-7 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            className="size-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
             aria-label={t('action.cancel')}
           >
             <IconX size={14} />
           </button>
         </div>
 
-        {/* Scope Selector: Conversation only | Code only | Code and conversation */}
-        <div className="p-4 border-b border-zv-line bg-zv-canvas/50 shrink-0">
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedScope('conversation')}
-              className={`p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
-                selectedScope === 'conversation'
-                  ? 'bg-zv-raised border-zv-primary/40 text-zv-primary shadow-xs'
-                  : 'bg-zv-sunken border-zv-line text-zv-muted hover:text-zv-primary hover:border-zv-line-subtle'
-              }`}
-            >
-              <div className="text-xs font-semibold">{t('rewind.scope.chatOnly')}</div>
-              <div className="text-[10px] text-zv-muted line-clamp-2 mt-1">
-                {t('rewind.scope.chatOnlyDesc')}
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedScope('files')}
-              className={`p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
-                selectedScope === 'files'
-                  ? 'bg-zv-raised border-zv-primary/40 text-zv-primary shadow-xs'
-                  : 'bg-zv-sunken border-zv-line text-zv-muted hover:text-zv-primary hover:border-zv-line-subtle'
-              }`}
-            >
-              <div className="text-xs font-semibold">{t('rewind.scope.codeOnly')}</div>
-              <div className="text-[10px] text-zv-muted line-clamp-2 mt-1">
-                {t('rewind.scope.codeOnlyDesc')}
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedScope('both')}
-              className={`p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
-                selectedScope === 'both'
-                  ? 'bg-zv-raised border-zv-primary/40 text-zv-primary shadow-xs'
-                  : 'bg-zv-sunken border-zv-line text-zv-muted hover:text-zv-primary hover:border-zv-line-subtle'
-              }`}
-            >
-              <div className="text-xs font-semibold">{t('rewind.scope.chatAndCode')}</div>
-              <div className="text-[10px] text-zv-muted line-clamp-2 mt-1">
-                {t('rewind.scope.chatAndCodeDesc')}
-              </div>
-            </button>
+        {/* Clean 1-Line Segmented Scope Selector */}
+        <div className="px-4 pt-3 pb-2 shrink-0">
+          <div
+            role="radiogroup"
+            aria-label={t('rewind.title')}
+            className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zv-sunken border border-zv-line/60"
+          >
+            {(
+              [
+                { id: 'conversation', label: t('rewind.scope.chatOnly') },
+                { id: 'files', label: t('rewind.scope.codeOnly') },
+                { id: 'both', label: t('rewind.scope.chatAndCode') },
+              ] as const
+            ).map((scope) => {
+              const active = selectedScope === scope.id;
+              return (
+                <button
+                  key={scope.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setSelectedScope(scope.id)}
+                  className={`px-2 py-1.5 rounded-lg text-[11.5px] text-center truncate transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-zv-raised text-zv-primary font-medium shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  {scope.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Turn Checkpoint List */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-1.5 custom-scrollbar">
           {candidateTurns.length === 0 ? (
-            <div className="py-10 text-center text-zv-muted text-xs font-mono">
+            <div className="py-10 text-center text-zv-muted text-[12.5px]">
               {t('rewind.empty')}
             </div>
           ) : (
@@ -725,13 +707,13 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-zv-line bg-zv-raised shrink-0">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-zv-line/70 shrink-0">
           <button
             type="button"
             onClick={handleExportBundle}
             disabled={isBusy}
             data-testid="rewind-export-bundle-btn"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zv-line bg-zv-sunken hover:bg-zv-hover text-zv-secondary hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover text-[12px] font-medium transition-colors cursor-pointer disabled:opacity-50"
           >
             <IconDownload size={13} />
             <span>{t('rewind.action.exportBundle')}</span>
@@ -741,7 +723,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
             <button
               type="button"
               onClick={handleClose}
-              className="px-3 py-1.5 rounded-lg border border-zv-line bg-transparent hover:bg-zv-hover text-zv-muted hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover text-[12px] font-medium transition-colors cursor-pointer"
             >
               {t('action.cancel')}
             </button>
@@ -749,7 +731,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
               type="button"
               onClick={handleRestore}
               disabled={isBusy || selectedTargetIndex === null || candidateTurns.length === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zv-accent-solid text-zv-accent-contrast font-medium text-xs hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 shadow-xs"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-zv-accent-solid text-zv-accent-contrast font-medium text-[12px] hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-45"
             >
               <IconRotateClockwise size={13} className={isBusy ? 'animate-spin' : ''} />
               <span>{t('rewind.action.restore')}</span>

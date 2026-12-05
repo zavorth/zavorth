@@ -1,13 +1,13 @@
 {
   "schemaVersion": "zavorth.plugin-atlas.v1",
-  "generatedAt": "2026-10-16T18:17:37.384Z",
+  "generatedAt": "2026-12-03T10:56:32.851Z",
   "source": {
     "curated": "config/plugin-marketplace-curated.json",
     "capabilityGroups": "config/plugin-os-capability-groups.json"
   },
-  "firstPartyCount": 68,
+  "firstPartyCount": 72,
   "exampleCount": 6,
-  "total": 74,
+  "total": 78,
   "groups": [
     {
       "id": "group-0",
@@ -405,6 +405,23 @@
       "signed": true,
       "version": "1.0.0",
       "source": "bundled://gmail"
+    },
+    {
+      "id": "google-meet",
+      "name": "Google Meet",
+      "summary": "Canonical Google Meet browser sessions, captions, setup, and lifecycle.",
+      "moduleKind": "voice",
+      "tier": "first-party",
+      "tags": [
+        "meeting",
+        "google",
+        "meet",
+        "captions",
+        "voice"
+      ],
+      "signed": true,
+      "version": "1.0.0",
+      "source": "bundled://google-meet"
     },
     {
       "id": "hello-world",
@@ -1306,6 +1323,23 @@
       "source": "bundled://session-scratch-janitor"
     },
     {
+      "id": "slack-huddles",
+      "name": "Slack Huddles",
+      "summary": "Canonical Slack Huddle browser sessions, captions, setup, and lifecycle.",
+      "moduleKind": "voice",
+      "tier": "first-party",
+      "tags": [
+        "meeting",
+        "slack",
+        "huddles",
+        "captions",
+        "voice"
+      ],
+      "signed": true,
+      "version": "1.0.0",
+      "source": "bundled://slack-huddles"
+    },
+    {
       "id": "spotify-soft",
       "name": "Spotify Soft",
       "summary": "Soft-fail Spotify Web API playback and search (optional lifestyle).",
@@ -1343,6 +1377,23 @@
       "source": "bundled://task-board"
     },
     {
+      "id": "teams-meetings",
+      "name": "Microsoft Teams Meetings",
+      "summary": "Canonical Teams browser sessions, captions, setup, and lifecycle.",
+      "moduleKind": "voice",
+      "tier": "first-party",
+      "tags": [
+        "meeting",
+        "microsoft",
+        "teams",
+        "captions",
+        "voice"
+      ],
+      "signed": true,
+      "version": "1.0.0",
+      "source": "bundled://teams-meetings"
+    },
+    {
       "id": "web-search",
       "name": "Web Search",
       "summary": "Search the web via SearXNG, Exa, or setup guidance.",
@@ -1376,6 +1427,22 @@
       "signed": true,
       "version": "1.0.0",
       "source": "bundled://workspace-doctor"
+    },
+    {
+      "id": "zoom-meetings",
+      "name": "Zoom Meetings",
+      "summary": "Canonical Zoom browser sessions, captions, setup, and lifecycle.",
+      "moduleKind": "voice",
+      "tier": "first-party",
+      "tags": [
+        "meeting",
+        "zoom",
+        "captions",
+        "voice"
+      ],
+      "signed": true,
+      "version": "1.0.0",
+      "source": "bundled://zoom-meetings"
     }
   ],
   "packs": {
@@ -1386,6 +1453,7 @@
         "ci-watch",
         "cost-tracker",
         "gmail",
+        "google-meet",
         "linear",
         "notify-outbox",
         "notion",
@@ -1393,10 +1461,13 @@
         "pr-ship",
         "security-guidance",
         "session-scratch-janitor",
+        "slack-huddles",
         "task-board",
-        "workspace-doctor"
+        "teams-meetings",
+        "workspace-doctor",
+        "zoom-meetings"
       ],
-      "count": 13
+      "count": 17
     },
     "bridge": {
       "id": "bridge",

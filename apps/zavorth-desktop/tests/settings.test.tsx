@@ -328,8 +328,8 @@ describe('HapticsSettingsPanel Real Execution', () => {
       '../src/presentation/zones/settings/panels/VaultSettingsPanel'
     );
 
-    // 1. All 27 settings tabs registered (6 core/desktop + 1 vault + 20 domain panels)
-    expect(DESKTOP_SETTINGS_TABS.length).toBe(29);
+    // 1. All 33 settings tabs registered (groups + core/desktop + domain panels)
+    expect(DESKTOP_SETTINGS_TABS.length).toBe(33);
 
     // 2. Profile isolation + reload on profile switch
     const safetySource = DOMAIN_PANEL_DEFINITIONS.find((d) => d.id === 'safety')!;
@@ -778,7 +778,7 @@ describe('HapticsSettingsPanel Real Execution', () => {
     setRendererGatewayClient(null);
   });
 
-  it('consolidates SettingsModal sidebar into grouped legacy sections and routes advanced sub-tabs', async () => {
+  it('exposes six settings groups, keeps member panels out of the rail, and routes advanced sub-tabs', async () => {
     const { SettingsModal } = await import('../src/presentation/zones/settings/SettingsModal');
     const { openSettings, setSettingsSearchQuery } = await import('../src/core/settings/SettingsBus');
     setSettingsSearchQuery('');
@@ -794,8 +794,11 @@ describe('HapticsSettingsPanel Real Execution', () => {
     });
 
     const navButtons = view.container.querySelectorAll('[data-testid^="settings-tab-"]');
-    expect(navButtons.length).toBeGreaterThanOrEqual(15);
-    expect(navButtons.length).toBeLessThanOrEqual(22);
+    expect(navButtons.length).toBe(7);
+    for (const groupId of ['models', 'connections-group', 'privacy', 'advanced']) {
+      expect(view.container.querySelector(`[data-testid="settings-tab-${groupId}"]`)).not.toBeNull();
+    }
+    expect(view.container.querySelector('[data-testid="settings-tab-providers"]')).toBeNull();
     expect(view.container.querySelector('[data-testid="settings-advanced-group"]')).not.toBeNull();
     expect(view.container.querySelector('[data-testid="settings-advanced-subtab-pet"]')).not.toBeNull();
     expect(view.container.querySelector('[data-testid="settings-panel-pet"]')).not.toBeNull();
@@ -805,6 +808,14 @@ describe('HapticsSettingsPanel Real Execution', () => {
       (view.container.querySelector('[data-testid="settings-advanced-subtab-plugins"]') as HTMLButtonElement).click();
     });
     expect(view.container.querySelector('[data-testid="settings-panel-plugins"]')).not.toBeNull();
+
+    // A group exposes its own members without adding them to the rail
+    act(() => {
+      (view.container.querySelector('[data-testid="settings-tab-models"]') as HTMLButtonElement).click();
+    });
+    expect(view.container.querySelector('[data-testid="settings-group-models"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-testid="settings-group-section-providers"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-testid="settings-group-section-model"]')).not.toBeNull();
 
     view.unmount();
   });

@@ -50,6 +50,10 @@ import { TranslationMemory } from '../src/i18n/localization/translation-memory.j
 import { TranslationCoverageCollector } from '../src/i18n/localization/coverage-metrics.js';
 import { diffPlaceholders } from '../src/i18n/localization/placeholder-validator.js';
 import { diffGlossaryTerms, formatGlossaryInvariant } from '../src/i18n/localization/glossary.js';
+import {
+  createTranslationUnit,
+  isAmbiguousLabel,
+} from '../src/i18n/localization/translation-unit.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -96,17 +100,21 @@ const options = {
   dryRun: false,
   json: false,
   concurrency: 2,
+  bleed: false,
 };
 
 for (const argument of process.argv.slice(2)) {
   if (argument === '--dry-run') options.dryRun = true;
   else if (argument === '--json') options.json = true;
+  else if (argument === '--bleed') options.bleed = true;
   else if (argument.startsWith('--locale=')) options.locales.push(argument.slice('--locale='.length).trim());
   else if (argument.startsWith('--concurrency=')) {
     const parsed = Number(argument.slice('--concurrency='.length));
     if (Number.isFinite(parsed) && parsed > 0) options.concurrency = Math.floor(parsed);
   } else if (argument === '--help' || argument === '-h') {
-    console.log('npx tsx scripts/zavorth-i18n-fill.ts [--locale=xx] [--dry-run] [--json] [--concurrency=N]');
+    console.log(
+      'npx tsx scripts/zavorth-i18n-fill.ts [--locale=xx] [--dry-run] [--json] [--concurrency=N] [--bleed]',
+    );
     process.exit(0);
   }
 }
@@ -300,7 +308,9 @@ class CompatibleEngine implements TranslationEngine {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
 
-      if (response.status !== 429) return response;
+      if (response.status !== 429 && response.status !== 500 && response.status !== 502 && response.status !== 503 && response.status !== 504) {
+        return response;
+      }
 
       const wait = BACKOFF_MS * 2 ** attempt;
       if (!options.json) {
@@ -467,6 +477,29 @@ function isPaletteName(key: string): boolean {
 }
 
 /**
+ * Keys that name a device, a unit, or a technical preset. They are labels, not
+ * prose: the target language often spells them exactly as the source does, and
+ * a "translation" would make the control harder to recognize.
+ */
+function isTechnicalLabel(key: string, value: string): boolean {
+  if (isPaletteName(key)) return true;
+  if (key.startsWith('viewport.') || key.startsWith('workspace.viewport.')) return true;
+  if (key.startsWith('codex.customize.time')) return true;
+  if (/^~\d+\s*min$/u.test(value)) return true;
+  return false;
+}
+
+/**
+ * Single-word labels that are still prose in their context. The ambiguity
+ * heuristic protects generic labels such as "Chat" or "Status"; these keys are
+ * known to need a translation.
+ */
+const FORCED_TRANSLATION_KEYS = new Set([
+  'settings.general.interfaceMode.simple',
+  'settings.general.interfaceMode.advanced',
+]);
+
+/**
  * Strips the quotation marks an engine wrapped a phrase in.
  *
  * A quote that belongs to the sentence is punctuation; a quote that opens or
@@ -602,6 +635,26 @@ interface LocaleResult {
   readonly error?: string;
 }
 
+/**
+ * Replaces the entry line of a catalogue block, or appends a new block.
+ *
+ * A bleed run rewrites entries that already exist. Pushing a second block with
+ * the same key would produce a duplicate property and an invalid catalogue, so
+ * the existing block is updated in place and the comment lines that introduce
+ * it are preserved.
+ */
+function upsertBlock(parsed: ParsedCatalogue, key: string, line: string): void {
+  const index = parsed.blocks.findIndex((block) => block.key === key);
+  if (index === -1) {
+    parsed.blocks.push({ key, lines: [line] });
+    return;
+  }
+  const block = parsed.blocks[index];
+  const lines = [...block.lines];
+  lines[lines.length - 1] = line;
+  parsed.blocks[index] = { key, lines };
+}
+
 async function fillLocale(
   locale: string,
   catalogue: ReadonlyMap<string, string>,
@@ -619,7 +672,17 @@ async function fillLocale(
 
   const missing = new Map<string, string>();
   for (const [key, value] of catalogue) {
-    if (!existing.has(key)) missing.set(key, value);
+    const current = existing.get(key);
+    if (current === undefined) {
+      missing.set(key, value);
+      continue;
+    }
+    if (!options.bleed || current !== value) continue;
+    if (isTechnicalLabel(key, value)) continue;
+    const unit = createTranslationUnit(value, { key });
+    if (unit.kind === 'invariant') continue;
+    if (isAmbiguousLabel(unit) && !FORCED_TRANSLATION_KEYS.has(key)) continue;
+    missing.set(key, value);
   }
 
   if (missing.size === 0) {
@@ -690,13 +753,11 @@ async function fillLocale(
 
   if (labels.size > 0) {
     for (const [key, value] of labels) {
-      parsed.blocks.push({ key, lines: [`  '${key}': '${toLiteral(value)}',`] });
+      upsertBlock(parsed, key, `  '${key}': '${toLiteral(value)}',`);
       parsed.values.set(key, value);
       accepted.set(key, value);
     }
     writeCatalogue(file, parsed, sourceOrder);
-  } else if (labels.size > 0) {
-    for (const [key, value] of labels) accepted.set(key, value);
   }
 
   /**
@@ -715,6 +776,15 @@ async function fillLocale(
         rejected.push(key);
         continue;
       }
+      // A key that was absent is being added for the first time. An answer that
+      // matches the source is still a complete entry, and the English fallback
+      // would render exactly the same text. A key that already existed with the
+      // English value is bleed: there, an identical answer is not a translation.
+      const wasMissing = !existing.has(key);
+      if (options.bleed && !wasMissing && value.trim() === source.trim()) {
+        rejected.push(key);
+        continue;
+      }
       const placeholders = diffPlaceholders(source, value);
       const glossary = diffGlossaryTerms(source, value);
       if (!placeholders.ok || !glossary.ok) {
@@ -727,7 +797,7 @@ async function fillLocale(
     if (!options.dryRun && fresh.size > 0) {
       for (const [key, value] of fresh) {
         const literal = `'${toLiteral(value.replace(/\r?\n/g, ' ').trim())}'`;
-        parsed.blocks.push({ key, lines: [`  '${key}': ${literal},`] });
+        upsertBlock(parsed, key, `  '${key}': ${literal},`);
         parsed.values.set(key, value);
       }
       writeCatalogue(file, parsed, sourceOrder);
@@ -855,7 +925,9 @@ async function main(): Promise<void> {
     );
   }
 
-  process.exit(incomplete.length > 0 ? 1 : 0);
+  // Let the HTTP pool close its sockets. Forcing process.exit here trips a
+  // libuv assertion on Windows while a fetch handle is still closing.
+  process.exitCode = incomplete.length > 0 ? 1 : 0;
 }
 
 void main();

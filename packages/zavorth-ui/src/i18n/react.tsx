@@ -1,10 +1,11 @@
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { DICTIONARIES } from './dictionaries';
 import { createTranslator } from './translate';
 import type { Translator } from './translate';
 import type { LocaleDictionary } from './dictionary';
-import type { ZavorthLocale } from './locales';
+import { localeDirection } from './locales';
+import type { TextDirection, ZavorthLocale } from './locales';
 
 const TranslatorContext = createContext<Translator | null>(null);
 
@@ -27,12 +28,24 @@ export interface I18nProviderProps {
  *
  * The provider is controlled: the host owns the locale, so switching locale
  * is a host decision and never a component decision.
+ *
+ * It also publishes the direction of that locale to the document. There is
+ * one writer on purpose: every window that mounts the provider — the shell,
+ * a dedicated window, a preview — follows the live locale, and nothing else
+ * has to remember to set `dir` when it mounts.
  */
 export function I18nProvider({ locale, overrides, children }: I18nProviderProps): ReactElement {
   const translator = useMemo(
     () => createTranslator(locale, DICTIONARIES[locale], overrides),
     [locale, overrides],
   );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dir = localeDirection(locale);
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   return <TranslatorContext.Provider value={translator}>{children}</TranslatorContext.Provider>;
 }
 
@@ -53,4 +66,15 @@ export function useTranslator(): Translator {
 /** Reads the locale of the nearest provider. */
 export function useLocale(): ZavorthLocale {
   return useTranslator().locale;
+}
+
+/**
+ * Reads the reading direction of the nearest provider.
+ *
+ * The direction comes from the same context as the locale, so a component
+ * that asks for it can never disagree with the direction the provider
+ * published to the document.
+ */
+export function useDirection(): TextDirection {
+  return localeDirection(useLocale());
 }

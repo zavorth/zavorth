@@ -15,6 +15,7 @@ import {
   toggleProvider,
   updateProviderConfig,
   addCustomProvider,
+  isProviderConfigured,
 } from '../../../core/providers/ProvidersBus';
 import type { ProviderRecord } from '../../../core/providers/ProviderContracts';
 import { ProviderIcon } from './ProviderIcons';
@@ -83,8 +84,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
   }, [providers]);
 
   const isProviderConnected = (p: ProviderRecord): boolean => {
-    const hasKey = Boolean(p.apiKey && p.apiKey.trim().length > 0);
-    return p.enabled && (hasKey || isLocalRuntime(p) || p.isCustom);
+    return isProviderConfigured(p);
   };
 
   const activeProviders = useMemo(() => {
@@ -467,8 +467,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
                     {t('dialog.integrations.connected')}
                   </div>
                   {activeProviders.map((provider) => {
-                    const hasCredentials =
-                      Boolean(provider.apiKey && provider.apiKey.trim()) || isLocalRuntime(provider);
+                    const isConnected = provider.status === 'connected';
 
                     return (
                       <button
@@ -490,8 +489,11 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0 ml-2">
-                          {hasCredentials && (
-                            <span className="size-1.5 rounded-full modal-status-dot shrink-0" />
+                          {isConnected && (
+                            <span
+                              className="size-1.5 rounded-full modal-status-dot shrink-0"
+                              title={t('marketplace.connected')}
+                            />
                           )}
                           <IconChevronRight
                             size={14}

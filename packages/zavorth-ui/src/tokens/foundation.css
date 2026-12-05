@@ -8,7 +8,14 @@
 
 :root {
   /* Type */
-  --zv-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /*
+   * The Latin faces come first, so a Latin surface looks exactly as it did.
+   * After them sit the system faces that carry Arabic and Hebrew glyphs:
+   * Tahoma, Segoe UI, Arial and the platform's own sans-serif. Without
+   * them, a right-to-left locale falls back to a face that has no glyphs
+   * for the script it is writing.
+   */
+  --zv-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Tahoma, Arial, sans-serif;
   --zv-font-mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', 'Menlo', 'Consolas', monospace;
   --zv-font-size-2xs: 10px;
   --zv-font-size-xs: 11px;

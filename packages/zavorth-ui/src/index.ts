@@ -241,6 +241,7 @@ export {
   AnimatedInt,
   GlyphSpinner,
   AnimatedIcon,
+  TruthValue,
 } from './primitives';
 export type {
   ApprovalCardProps,
@@ -328,7 +329,20 @@ export type {
   GlyphSpinnerProps,
   AnimatedIconProps,
   IconAnimationVariant,
+  TruthValueProps,
+  TruthValueLabels,
 } from './primitives';
+
+export {
+  truthCached,
+  truthError,
+  truthHasValue,
+  truthLive,
+  truthNeedsSetup,
+  truthUnavailable,
+  truthValueOrUndefined,
+} from './truth';
+export type { Truth, TruthState } from './truth';
 
 export { CommandPalette } from './features/command-palette';
 export type { CommandPaletteProps } from './features/command-palette';
@@ -478,6 +492,29 @@ export type {
   ChannelMemberAvatar,
   ChannelClusterAvatarProps,
 } from './features/bots';
+
+export {
+  ASSISTANT_AVATAR_PREFIXES,
+  AssistantAvatar,
+  AssistantAvatarPicker,
+  AVATAR_EMOJI,
+  AVATAR_PRESETS,
+  AVATAR_PRESET_IDS,
+  AVATAR_TONE_COUNT,
+  assistantAvatarInitials,
+  avatarToneIndex,
+  findAvatarPreset,
+  parseAssistantAvatarValue,
+} from './features/avatar';
+export type {
+  AssistantAvatarKind,
+  AssistantAvatarPickerProps,
+  AssistantAvatarProps,
+  AssistantAvatarSize,
+  AssistantAvatarTabId,
+  AvatarPreset,
+  ParsedAssistantAvatar,
+} from './features/avatar';
 
 export {
   DEFAULT_SETTINGS_TAB,

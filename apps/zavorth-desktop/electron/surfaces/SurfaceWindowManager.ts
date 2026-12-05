@@ -12,7 +12,6 @@ import {
   type SurfaceOperationResult,
   type SurfaceActionResult,
 } from '../bridge/IpcContracts.js';
-import { quickEntryWindowBounds } from './quick-entry.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -71,12 +70,6 @@ export class SurfaceWindowManager {
         existing.alwaysOnTop = existing.window.isAlwaysOnTop();
       }
       existing.window.show();
-      if (existing.type === 'quick-entry') {
-        existing.window.focus();
-        if (!existing.window.webContents.isDestroyed()) {
-          existing.window.webContents.send('zavorth:quick-entry:shown');
-        }
-      }
       existing.visible = existing.window.isVisible();
       existing.bounds = existing.window.getBounds();
       if (spec.payload) {
@@ -99,19 +92,26 @@ export class SurfaceWindowManager {
     }
 
     try {
+      const isAppWindow = surfaceType === 'artifact-app' || spec.framed === true;
+      const isTransparent = isAppWindow ? false : (spec.transparent ?? true);
       const win = this.#deps.createWindow({
         width: Math.max(44, Math.round(spec.width)),
         height: Math.max(32, Math.round(spec.height)),
         ...(typeof spec.x === 'number' ? { x: Math.round(spec.x) } : {}),
         ...(typeof spec.y === 'number' ? { y: Math.round(spec.y) } : {}),
-        frame: false,
-        transparent: spec.transparent ?? true,
-        ...(spec.transparent ?? true ? { backgroundColor: '#00000000' } : {}),
-        hasShadow: false,
-        resizable: false,
-        skipTaskbar: true,
-        alwaysOnTop: spec.alwaysOnTop ?? true,
-        focusable: spec.focusable ?? (surfaceType === 'quick-entry' || surfaceType === 'companion' || surfaceType === 'hud'),
+        ...(isAppWindow && typeof spec.payload?.title === 'string'
+          ? { title: spec.payload.title }
+          : {}),
+        frame: isAppWindow,
+        transparent: isTransparent,
+        ...(isTransparent ? { backgroundColor: '#00000000' } : {}),
+        hasShadow: isAppWindow,
+        resizable: spec.resizable ?? isAppWindow,
+        skipTaskbar: spec.skipTaskbar ?? !isAppWindow,
+        alwaysOnTop: spec.alwaysOnTop ?? !isAppWindow,
+        focusable:
+          spec.focusable ??
+          (isAppWindow || surfaceType === 'companion' || surfaceType === 'hud'),
         show: false,
         webPreferences: {
           preload: this.#deps.preloadPath,
@@ -136,9 +136,6 @@ export class SurfaceWindowManager {
       win.on('focus', () => this.#deps.onLifecycleEvent?.({ id: spec.id, phase: 'focus' }));
       win.on('blur', () => {
         this.#deps.onLifecycleEvent?.({ id: spec.id, phase: 'blur' });
-        if (surfaceType === 'quick-entry' && !win.isDestroyed()) {
-          win.hide();
-        }
       });
       win.on('hide', () => {
         entry.visible = false;
@@ -307,30 +304,6 @@ export class SurfaceWindowManager {
       });
     }
     return list;
-  }
-
-  async toggleQuickEntryWindow(): Promise<SurfaceOperationResult> {
-    const existing = this.#entries.get('surface-quick-entry');
-    if (existing && !existing.window.isDestroyed() && existing.window.isVisible()) {
-      return this.hideSurface('surface-quick-entry');
-    }
-    const workArea =
-      typeof screen.getCursorScreenPoint === 'function' &&
-      typeof screen.getDisplayNearestPoint === 'function'
-        ? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
-        : screen.getPrimaryDisplay().workArea;
-    const { width, height, x, y } = quickEntryWindowBounds(workArea);
-    return this.openSurface({
-      id: 'surface-quick-entry',
-      type: 'quick-entry',
-      x,
-      y,
-      width,
-      height,
-      transparent: true,
-      alwaysOnTop: true,
-      focusable: true,
-    });
   }
 
   disposeAll(): void {

@@ -9,7 +9,6 @@ import {
   type PluginRepoProbeResult,
   type PoolLimitsConfig,
   type ProviderRadarSnapshot,
-  type QuickEntryHostStatus,
   type RadarEndpointDescriptor,
   type ScreenshotHostStatus,
   type TerminalBackendsHostResponse,
@@ -236,26 +235,6 @@ export async function fetchScreenshotHostStatus(): Promise<ScreenshotHostStatus 
 export async function setScreenshotHostEnabled(enabled: boolean): Promise<ScreenshotHostStatus | null> {
   if (!desktopBridge.isElectron) return null;
   return desktopBridge.sendIpc<ScreenshotHostStatus | null>(IPC_CHANNELS.SYSTEM_SCREENSHOT_SET, { enabled });
-}
-
-export async function fetchQuickEntryHostStatus(): Promise<QuickEntryHostStatus | null> {
-  if (!desktopBridge.isElectron) return null;
-  try {
-    return await desktopBridge.sendIpc<QuickEntryHostStatus | null>(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_STATUS);
-  } catch {
-    return null;
-  }
-}
-
-export async function updateQuickEntryHostConfig(
-  enabled: boolean,
-  shortcut: string,
-): Promise<QuickEntryHostStatus | null> {
-  if (!desktopBridge.isElectron) return null;
-  return desktopBridge.sendIpc<QuickEntryHostStatus | null>(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_SET, {
-    enabled,
-    shortcut,
-  });
 }
 
 export async function fetchUpdatesHostStatus(): Promise<ManagedUpdateHostStatus | null> {

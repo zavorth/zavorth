@@ -3,7 +3,6 @@ import type {
   IntroRevealBridgeApi,
   IslandBridgeApi,
   PetOverlayBridgeApi,
-  QuickEntryBridgeApi,
   VoiceBridgeApi,
   WakeIndicatorBridgeApi,
 } from '../../electron/global.js';
@@ -11,7 +10,6 @@ import type {
 export interface SurfaceDesktopWindowApi {
   readonly skipIntro?: boolean;
   readonly island?: IslandBridgeApi;
-  readonly quickEntry?: QuickEntryBridgeApi;
   readonly companion?: CompanionBridgeApi;
   readonly petOverlay?: PetOverlayBridgeApi;
   readonly introReveal?: IntroRevealBridgeApi;

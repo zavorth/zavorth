@@ -5,13 +5,12 @@
  *  1. island.png
  *  2. hud.png
  *  3. companion.png
- *  4. quick-entry.png
- *  5. wake-indicator.png
- *  6. settings-search.png
- *  7. settings-deeplink.png
- *  8. statusbar-empty.png
- *  9. right-rail-empty.png
- * 10. find-bar-honest.png
+ *  4. wake-indicator.png
+ *  5. settings-search.png
+ *  6. settings-deeplink.png
+ *  7. statusbar-empty.png
+ *  8. right-rail-empty.png
+ *  9. find-bar-honest.png
  */
 
 import fs from 'node:fs';
@@ -299,24 +298,7 @@ async function runCaptureF2() {
     });
     await page.waitForTimeout(100);
 
-    // 6.4 Quick Entry
-    await page.evaluate(() => {
-      window.__zavorthSurfaces?.show('quick-entry');
-    });
-    await page.waitForSelector('[data-testid="floating-surface-quick-entry"]', { timeout: 5000 });
-    await page.waitForTimeout(200);
-    const quickEntry = await page.$('[data-testid="floating-surface-quick-entry"]');
-    if (quickEntry) {
-      const dest = path.join(outputDir, 'quick-entry.png');
-      await quickEntry.screenshot({ path: dest, animations: 'disabled' });
-      console.log(`[capture-f2] Captured: ${dest}`);
-    }
-    await page.evaluate(() => {
-      window.__zavorthSurfaces?.hide('quick-entry');
-    });
-    await page.waitForTimeout(100);
-
-    // 6.5 Wake Indicator
+    // 6.4 Wake Indicator
     await page.evaluate(() => {
       window.__zavorthSurfaces?.activateWakeIndicator('hey zavorth');
     });

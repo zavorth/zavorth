@@ -765,6 +765,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               isScheduledActive={activeSurface === 'scheduled'}
               onOpenRooms={() => openSurface('conversations')}
               isRoomsActive={activeSurface === 'rooms' || activeSurface === 'conversations'}
+              onOpenStarmap={() => openSurface('starmap')}
+              isStarmapActive={activeSurface === 'starmap'}
               onOpenSettings={() => openSettings()}
               onOpenDisplayOptions={(trigger) =>
                 setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))

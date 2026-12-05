@@ -10,9 +10,11 @@
     "dev": "vite",
     "dev:electron": "node scripts/build-electron.mjs && electron .",
     "build": "tsc -p tsconfig.json --noEmit && node scripts/build-electron.mjs && vite build",
+    "package:desktop": "node scripts/package-desktop.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "preview": "vite preview",
-    "test": "vitest run --configLoader runner"
+    "truth:check": "node scripts/check-truth-contract.mjs",
+    "test": "node scripts/check-truth-contract.mjs && vitest run --configLoader runner"
   },
   "dependencies": {
     "@nanostores/react": "^1.1.0",
@@ -23,6 +25,7 @@
     "@zavorth/gateway-protocol": "workspace:*",
     "@zavorth/ui": "workspace:*",
     "clsx": "^2.1.1",
+    "d3-force": "3.0.0",
     "nanostores": "^1.4.2",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
@@ -30,6 +33,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
+    "@types/d3-force": "3.0.10",
     "@types/node": "^22.13.10",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

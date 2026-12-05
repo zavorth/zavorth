@@ -272,6 +272,7 @@ type LlmRuntimeLike = {
 
 type ToolRuntimeLike = {
   getToolDefinitions(): ScaleToolDefinition[];
+  getDeferredCompactToolDefinitions?(): ScaleToolDefinition[];
   executeTool(toolName: string, args: unknown): Promise<string>;
 };
 
@@ -1659,8 +1660,11 @@ export class SwarmScalePlaneService {
 
   private selectTools(options: { allowMutatingTools: boolean; approvalId: string | null }): ScaleToolDefinition[] {
     if (!this.toolRuntime) return [];
-    const readonlyTools = new Set(['read_file', 'list_directory', 'workspace.read', 'workspace.list', 'web_search', 'get_datetime', 'action.schema.lookup', 'action.preview']);
-    const definitions = this.toolRuntime.getToolDefinitions();
+    const readonlyTools = new Set(['read_file', 'list_directory', 'workspace.read', 'workspace.list', 'web_search', 'get_datetime', 'action.schema.lookup', 'action.preview', 'load_capability_tools']);
+    const definitions =
+      typeof this.toolRuntime.getDeferredCompactToolDefinitions === 'function'
+        ? this.toolRuntime.getDeferredCompactToolDefinitions()
+        : this.toolRuntime.getToolDefinitions();
     if (options.allowMutatingTools && options.approvalId) {
       return definitions.slice(0, 24);
     }
@@ -1669,7 +1673,7 @@ export class SwarmScalePlaneService {
 
   private isToolAllowed(toolName: string, options: { allowMutatingTools: boolean; approvalId: string | null }): boolean {
     if (options.allowMutatingTools && options.approvalId) return true;
-    return new Set(['read_file', 'list_directory', 'workspace.read', 'workspace.list', 'web_search', 'get_datetime', 'action.schema.lookup', 'action.preview']).has(toolName);
+    return new Set(['read_file', 'list_directory', 'workspace.read', 'workspace.list', 'web_search', 'get_datetime', 'action.schema.lookup', 'action.preview', 'load_capability_tools']).has(toolName);
   }
 
   private pause(snapshot: SwarmScaleSnapshot, reason: string): SwarmScaleSnapshot {

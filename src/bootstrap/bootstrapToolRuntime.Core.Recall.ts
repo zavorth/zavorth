@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ConversationRecallTool } from '../domain/ecosystem/tools/ConversationRecallTool.js';
 import { KnowledgeRecallTool } from '../domain/ecosystem/tools/KnowledgeRecallTool.js';
+import { LoadCapabilityToolsTool } from '../domain/ecosystem/tools/LoadCapabilityToolsTool.js';
 import { RememberFactTool } from '../domain/ecosystem/tools/RememberFactTool.js';
 import { config as runtimeConfig } from '../shared/config/index.js';
 
@@ -30,6 +31,17 @@ export function registerCoreRecallTools(toolRegistry: ToolRegistry): void {
       defaultRisk: 'review',
       requiresConfirmation: true,
       description: 'Explicitly remembers durable facts in user model store',
+    },
+  );
+  toolRegistry.register(
+    new LoadCapabilityToolsTool(toolRegistry),
+    {
+      toolName: 'load_capability_tools',
+      surface: 'native-tool',
+      capabilities: ['read_only'],
+      defaultRisk: 'safe',
+      requiresConfirmation: false,
+      description: 'Loads deferred MCP, plugin, skill, and tool schemas on demand',
     },
   );
 }

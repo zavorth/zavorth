@@ -8,6 +8,7 @@ import {
 } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
 import { CodexView } from '@/app/codex';
+import { StarmapView } from '@/app/starmap';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
 import { OnboardingSurface } from '@/presentation/zones/onboarding/OnboardingSurface';
 import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
@@ -425,6 +426,8 @@ export const WorkspaceShell: React.FC = () => {
             <WorkspaceConversationsView />
           ) : activeSurface === 'codex' ? (
             <CodexView onNavigateBack={closeSurface} />
+          ) : activeSurface === 'starmap' ? (
+            <StarmapView onNavigateBack={closeSurface} className="flex-1" />
           ) : (
             <UnifiedWorkspace />
           )}

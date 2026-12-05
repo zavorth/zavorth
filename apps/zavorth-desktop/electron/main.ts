@@ -1,9 +1,18 @@
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
+import {
+  getWindowCloseGuardState,
+  isScreenshotCaptureEnabled,
+  registerSystemBridge,
+} from './bridge/SystemBridge.js';
 import { handleExternalWindowOpen } from './bridge/SystemFileBridge.js';
 import { IPC_CHANNELS } from './bridge/IpcContracts.js';
+import { APP_LIFECYCLE_IPC_CHANNELS } from './bridge/AppLifecycleIpc.js';
+import { installAppLifecycle } from './app-lifecycle.js';
+import { installTray, type TrayHandle } from './tray.js';
+import { registerUpdateIpc } from './updater/update-service.js';
+import type { DeepLinkTarget } from './deep-link.js';
 import { registerLocalizationBridge } from './bridge/LocalizationBridge.js';
 import { initializeGatewayIpcBridge } from './bridge/gateway/GatewayIpcBridge.js';
 import { registerSecretsVaultHandlers } from './bridge/SecretsVaultBridge.js';
@@ -12,11 +21,16 @@ import { registerSurfaceWindowHandlers } from './surfaces/SurfaceWindowManager.j
 import { createIslandWindowController } from './surfaces/island-window-controller.js';
 import { registerIslandIpc } from './surfaces/island-ipc.js';
 import {
+  captureBrowserSelection,
+  COMPANION_IPC_CHANNELS,
   createCompanionShortcutController,
   createCompanionWindowController,
   DesktopScreenCaptureAdapter,
   readCompanionSettings,
   registerCompanionIpc,
+  sanitizeCompanionSettings,
+  writeCompanionSettings,
+  type ClipboardPort,
   type CompanionShortcutController,
   type CompanionWindowController,
 } from './surfaces/companion/index.js';
@@ -43,7 +57,6 @@ let cleanupSurfaces: (() => void) | null = null;
 let cleanupIslandIpc: (() => void) | null = null;
 let cleanupCompanionIpc: (() => void) | null = null;
 let cleanupPetOverlayIpc: (() => void) | null = null;
-let cleanupQuickEntryRelay: (() => void) | null = null;
 let cleanupWakeIndicatorIpc: (() => void) | null = null;
 let islandController: ReturnType<typeof createIslandWindowController> | null = null;
 let companionController: CompanionWindowController | null = null;
@@ -52,11 +65,27 @@ let introRevealController: ReturnType<typeof createIntroRevealWindowController> 
 let wakeIndicatorController: ReturnType<typeof createWakeIndicatorWindowController> | null = null;
 let cleanupSecretsVault: (() => void) | null = null;
 let cleanupConversationBridge: (() => void) | null = null;
+let trayHandle: TrayHandle | null = null;
+let cleanupUpdateIpc: (() => void) | null = null;
 
 const isDev =
   process.env.ZAVORTH_FORCE_DIST !== '1' &&
   (process.env.NODE_ENV === 'development' || !app.isPackaged);
 const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
+
+function dispatchDeepLink(target: DeepLinkTarget): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send(APP_LIFECYCLE_IPC_CHANNELS.DEEP_LINK, target);
+}
+
+const appLifecycle = installAppLifecycle(app, {
+  getMainWindow: () => mainWindow,
+  dispatchDeepLink,
+  isDev,
+});
+
+ipcMain.on(APP_LIFECYCLE_IPC_CHANNELS.DEEP_LINK_READY, () => appLifecycle.markRendererReady());
+cleanupUpdateIpc = registerUpdateIpc({ ipcMain, app });
 
 function cleanupRegisteredBridges(): void {
   if (cleanupBridge) {
@@ -129,34 +158,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
   const surfaceHandlers = registerSurfaceWindowHandlers(window, { isDev, devServerUrl });
   cleanupSurfaces = surfaceHandlers.cleanup;
 
-  const onQuickEntrySubmit = (_event: Electron.IpcMainEvent, payload: unknown) => {
-    if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
-      window.webContents.send(IPC_CHANNELS.QUICK_ENTRY_SUBMIT, payload);
-    }
-    surfaceHandlers.manager.hideSurface('surface-quick-entry');
-  };
-  const onQuickEntryDismiss = () => {
-    surfaceHandlers.manager.hideSurface('surface-quick-entry');
-  };
-  const onQuickEntryState = (_event: Electron.IpcMainEvent, payload: unknown) => {
-    surfaceHandlers.manager.updatePayload('surface-quick-entry', {
-      quickEntryState: payload,
-    });
-  };
-  ipcMain.on(IPC_CHANNELS.QUICK_ENTRY_SUBMIT, onQuickEntrySubmit);
-  ipcMain.on(IPC_CHANNELS.QUICK_ENTRY_DISMISS, onQuickEntryDismiss);
-  ipcMain.on(IPC_CHANNELS.QUICK_ENTRY_STATE, onQuickEntryState);
-  cleanupQuickEntryRelay = () => {
-    ipcMain.removeListener(IPC_CHANNELS.QUICK_ENTRY_SUBMIT, onQuickEntrySubmit);
-    ipcMain.removeListener(IPC_CHANNELS.QUICK_ENTRY_DISMISS, onQuickEntryDismiss);
-    ipcMain.removeListener(IPC_CHANNELS.QUICK_ENTRY_STATE, onQuickEntryState);
-  };
-
-  cleanupBridge = registerSystemBridge(window, process.cwd(), {
-    onActivateQuickEntry: () => {
-      void surfaceHandlers.manager.toggleQuickEntryWindow();
-    },
-  });
+  cleanupBridge = registerSystemBridge(window, process.cwd());
   cleanupLocalizationBridge = registerLocalizationBridge();
   cleanupGatewayIpc = initializeGatewayIpcBridge(window);
 
@@ -179,20 +181,121 @@ async function createMainWindow(): Promise<BrowserWindow> {
     preloadPath,
     rendererIndex: () => distHtmlPath,
   });
+  const isTrustedCompanionSender = (event: unknown, scope: 'app' | 'main'): boolean => {
+    const sender = (event as { sender?: { id?: unknown } } | null)?.sender;
+    const senderId = typeof sender?.id === 'number' ? sender.id : null;
+    if (senderId === null) return false;
+    if (
+      !window.isDestroyed() &&
+      !window.webContents.isDestroyed() &&
+      window.webContents.id === senderId
+    ) {
+      return true;
+    }
+    if (scope === 'main') return false;
+    const companionWindow = companionController?.getWindow();
+    return Boolean(
+      companionWindow &&
+        !companionWindow.isDestroyed() &&
+        !companionWindow.webContents.isDestroyed() &&
+        companionWindow.webContents.id === senderId,
+    );
+  };
   const screenCapturer = new DesktopScreenCaptureAdapter();
+  const sendToMain = (channel: string, payload: unknown): boolean => {
+    if (window.isDestroyed() || window.webContents.isDestroyed()) return false;
+    window.webContents.send(channel, payload);
+    return true;
+  };
   cleanupCompanionIpc = registerCompanionIpc({
     getWindowController: () => companionController!,
+    isTrustedSender: isTrustedCompanionSender,
+    sendToMain,
+    isCaptureEnabled: isScreenshotCaptureEnabled,
     onCaptureScreen: () => screenCapturer.captureActiveDisplay(),
-    onDispatchPrompt: async (prompt, attachmentIds) => {
-      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
-        window.webContents.send(IPC_CHANNELS.COMPANION_ACTION, { prompt, attachmentIds });
-        return { ok: true };
+    onGetSettings: () => readCompanionSettings(app.getPath('userData')),
+    onUpdateSettings: (patch) => {
+      const userDataDir = app.getPath('userData');
+      const current = readCompanionSettings(userDataDir);
+      const next = sanitizeCompanionSettings({
+        ...current,
+        ...(patch && typeof patch === 'object' ? patch : {}),
+      });
+      const persisted = writeCompanionSettings(userDataDir, next);
+      const applied = companionShortcut
+        ? companionShortcut.apply(next.shortcut, next.enabled)
+        : { registered: false, chord: next.shortcut, error: null };
+      return {
+        ok: persisted && (applied.registered || !next.enabled),
+        settings: next,
+        registered: applied.registered,
+        error: applied.error,
+      };
+    },
+    onSetVoiceMuted: (muted) => {
+      const userDataDir = app.getPath('userData');
+      const current = readCompanionSettings(userDataDir);
+      const next = sanitizeCompanionSettings({ ...current, voiceMuted: muted });
+      const persisted = writeCompanionSettings(userDataDir, next);
+      return {
+        ok: persisted,
+        settings: next,
+        ...(persisted ? {} : { error: 'settings.write_failed' }),
+      };
+    },
+    onOpenInZavorth: () => {
+      if (!window.isDestroyed()) {
+        if (window.isMinimized()) window.restore();
+        window.show();
+        window.focus();
       }
-      return { ok: false, error: 'Main window unavailable' };
     },
   });
+  let companionSummonInFlight = false;
+  const summonCompanionFromShortcut = async () => {
+    if (!companionController) return;
+
+    // Pressing the shortcut while the card is open is a dismiss, not a new
+    // capture: the operator is already looking at the surface.
+    if (companionController.isVisible()) {
+      companionController.hide();
+      return;
+    }
+
+    if (companionSummonInFlight) return;
+    companionSummonInFlight = true;
+
+    try {
+      // Capture before showing the window: showing it would take focus away
+      // from the browser before Ctrl+C could reach the selection. A capture
+      // failure must never prevent the card itself from opening.
+      let selectedText: string | null = null;
+      try {
+        selectedText = await captureBrowserSelection({
+          clipboard: clipboard as unknown as ClipboardPort,
+          log: (message) => console.warn(`[companion-selection] ${message}`),
+        });
+      } catch (error) {
+        console.warn(
+          `[companion-selection] capture threw: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+
+      if (!companionController) return;
+      companionController.showNearCursor();
+      // Always deliver the capture result, including an empty one: the card is
+      // hidden rather than destroyed, so this is what clears a stale quote from
+      // a previous summon before the operator types a new prompt.
+      companionController.sendEvent(COMPANION_IPC_CHANNELS.context, {
+        text: selectedText ?? '',
+      });
+    } finally {
+      companionSummonInFlight = false;
+    }
+  };
+
   companionShortcut = createCompanionShortcutController(globalShortcut, () => {
-    companionController?.toggle();
+    void summonCompanionFromShortcut();
   });
   const companionPrefs = readCompanionSettings(app.getPath('userData'));
   companionShortcut.apply(companionPrefs.shortcut, companionPrefs.enabled);
@@ -347,10 +450,6 @@ function disposeAllResources(): void {
     cleanupSurfaces();
     cleanupSurfaces = null;
   }
-  if (cleanupQuickEntryRelay) {
-    cleanupQuickEntryRelay();
-    cleanupQuickEntryRelay = null;
-  }
   if (cleanupIslandIpc) {
     cleanupIslandIpc();
     cleanupIslandIpc = null;
@@ -402,6 +501,37 @@ app.whenReady().then(async () => {
   cleanupSecretsVault = registerSecretsVaultHandlers();
   mainWindow = await createMainWindow();
 
+  trayHandle = installTray({
+    iconPath: path.join(
+      app.getAppPath(),
+      'assets',
+      process.platform === 'win32' ? 'icon.ico' : 'icon.png',
+    ),
+    onOpen: () => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    },
+    onSettings: () => {
+      dispatchDeepLink({
+        kind: 'settings',
+        name: null,
+        params: {},
+        raw: 'zavorth://settings',
+      });
+    },
+    onCheckUpdates: () => {
+      dispatchDeepLink({
+        kind: 'settings',
+        name: 'about',
+        params: {},
+        raw: 'zavorth://settings/about',
+      });
+    },
+    onQuit: () => app.quit(),
+  });
+
   app.on('activate', async () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       mainWindow = await createMainWindow();
@@ -414,6 +544,13 @@ app.on('before-quit', () => {
 });
 
 app.on('will-quit', () => {
+  trayHandle?.destroy();
+  trayHandle = null;
+  if (cleanupUpdateIpc) {
+    cleanupUpdateIpc();
+    cleanupUpdateIpc = null;
+  }
+  appLifecycle.dispose();
   disposeAllResources();
   try {
     globalShortcut.unregisterAll();

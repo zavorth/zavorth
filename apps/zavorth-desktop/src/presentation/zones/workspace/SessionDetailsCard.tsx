@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react';
 import { useLocale, useTranslator, type MessageKey } from '@zavorth/ui';
 import type { McpServerSummary } from '@zavorth/gateway-client-core';
 import {
+  IconAppWindow,
   IconDeviceDesktop,
   IconFolder,
   IconGitBranch,
@@ -38,6 +39,7 @@ import {
 } from '@/core/settings/SettingsBus';
 import { fetchGatewayMcpCatalog } from '@/core/settings/DomainRuntimeConsumers';
 import { openInStudio } from '@/core/studio/StudioGateway';
+import { openArtifactInWindow } from '@/core/studio/openArtifactWindow';
 import {
   activeWorkspaceStore,
   sessionsStore,
@@ -218,17 +220,16 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
 
   return (
     <div className="h-full bg-zv-canvas flex flex-col select-none text-[12px] overflow-hidden">
-      {/* Pane Scrollable Content */}
-      <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto scrollbar-none">
-        {/* Card 1: Environment */}
-        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-raised/35">
-          <div className="font-medium text-zv-primary text-[12px]">{t('common.environment')}</div>
+      <div className="flex-1 flex flex-col divide-y divide-zv-line/50 overflow-y-auto scrollbar-none">
+        {/* Section 1: Environment */}
+        <section className="px-3.5 py-2.5 flex flex-col gap-1.5">
+          <div className="text-[11.5px] font-medium text-zv-primary">{t('common.environment')}</div>
           <div
             data-testid="session-system-info"
             className="flex items-center gap-2 text-zv-secondary text-[11.5px]"
           >
-            <IconDeviceDesktop size={13} stroke={1.4} className="text-zv-muted shrink-0" />
-            <span>
+            <IconDeviceDesktop size={12} stroke={1.5} className="text-zv-muted shrink-0" />
+            <span className="truncate">
               {systemInfoStatus === 'ready' && systemInfo
                 ? `${systemInfo.platform} · ${systemInfo.architecture}`
                 : t('common.thisComputer')}
@@ -238,7 +239,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
             data-testid="session-workspace"
             className="flex items-center gap-2 text-zv-secondary text-[11.5px] truncate"
           >
-            <IconFolder size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+            <IconFolder size={12} stroke={1.5} className="text-zv-muted shrink-0" />
             {resolvedWorkspacePath ? (
               <span className="truncate" title={resolvedWorkspacePath}>
                 {activeWorkspace?.path === resolvedWorkspacePath && activeWorkspace.name
@@ -255,70 +256,63 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
             data-testid="session-branch"
             className="flex items-center gap-2 text-zv-secondary text-[11.5px]"
           >
-            <IconGitBranch size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+            <IconGitBranch size={12} stroke={1.5} className="text-zv-muted shrink-0" />
             <span className="font-mono text-[11px] text-zv-secondary truncate">
               {hasAuthoritativeDiff ? diffState?.branch || '-' : t('statusbar.state.unavailable')}
             </span>
           </div>
-        </div>
+        </section>
 
-        {/* Card 2: Changes */}
-        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-raised/35">
-          <div className="font-medium text-zv-primary text-[12px]">
-            {t('session.changes')}
-          </div>
-          <div className="flex items-center justify-between">
-            <div data-testid="session-diff" className="flex items-center gap-2 text-[11.5px]">
-              <IconFileDiff size={14} stroke={1.4} className="text-zv-muted" />
-              {hasAuthoritativeDiff && diffState ? (
-                <>
-                  <span className="text-zv-success font-mono font-medium">
-                    +{diffState.totalAdditions}
-                  </span>
-                  <span className="text-zv-danger font-mono font-medium">
-                    −{diffState.totalDeletions}
-                  </span>
-                  <span className="text-zv-secondary">
-                    {t('common.filesCount', { count: diffState.files.length })}
-                  </span>
-                </>
-              ) : (
-                <span className="text-zv-muted">{t('statusbar.state.unavailable')}</span>
-              )}
-            </div>
+        {/* Section 2: Changes */}
+        <section className="px-3.5 py-2.5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11.5px] font-medium text-zv-primary">{t('session.changes')}</span>
             {reviewAction && (
               <button
                 type="button"
                 onClick={reviewAction}
-                className="px-2.5 py-0.5 rounded-md border border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-primary text-[11px] font-medium transition-colors cursor-pointer"
+                className="text-[11px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
               >
                 {t('common.review')}
               </button>
             )}
           </div>
-        </div>
+          <div data-testid="session-diff" className="flex items-center gap-1.5 text-[11.5px]">
+            <IconFileDiff size={12} stroke={1.5} className="text-zv-muted shrink-0" />
+            {hasAuthoritativeDiff && diffState ? (
+              <>
+                <span className="text-zv-success font-mono tabular-nums font-medium">
+                  +{diffState.totalAdditions}
+                </span>
+                <span className="text-zv-danger font-mono tabular-nums font-medium">
+                  −{diffState.totalDeletions}
+                </span>
+                <span className="text-zv-secondary">
+                  {t('common.filesCount', { count: diffState.files.length })}
+                </span>
+              </>
+            ) : (
+              <span className="text-zv-muted text-[11px]">{t('statusbar.state.unavailable')}</span>
+            )}
+          </div>
+        </section>
 
-        {/* Card 3: Usage Telemetry */}
-        <div
-          data-testid="session-usage"
-          className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-raised/35"
-        >
-          <div className="flex items-center justify-between">
-            <div className="font-medium text-zv-primary text-[12px]">{t('common.usage')}</div>
-            {telemetry?.isThinkingActive && (
+        {/* Section 3: Usage Telemetry */}
+        <section data-testid="session-usage" className="px-3.5 py-2.5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11.5px] font-medium text-zv-primary">{t('common.usage')}</span>
+            {telemetry?.isThinkingActive ? (
               <span className="flex items-center gap-1 text-[10px] font-mono text-zv-secondary">
                 <IconActivity size={11} className="animate-spin" />
                 {t('chat.thinking.active')}
               </span>
-            )}
+            ) : !hasTelemetry ? (
+              <span className="text-[11px] text-zv-muted">{t('statusbar.state.unavailable')}</span>
+            ) : null}
           </div>
 
-          {!hasTelemetry ? (
-            <div className="text-[11px] text-zv-muted py-2 text-center font-mono">
-              {t('statusbar.state.unavailable')}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px]">
+          {hasTelemetry && (
+            <div className="grid grid-cols-2 gap-y-1 gap-x-3 text-[11px]">
               {!hasGatewayUsage && (
                 <div className="flex justify-between items-baseline">
                   <span className="text-zv-muted">{t('common.turnsLabel')}</span>
@@ -326,9 +320,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
                 </div>
               )}
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">
-                  {t('session.tokensPerSec')}
-                </span>
+                <span className="text-zv-muted">{t('session.tokensPerSec')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">
                   {speedTokSec > 0 ? t('common.tokensPerSecond', { value: speedTokSec }) : '—'}
                 </span>
@@ -340,9 +332,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
                 </span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">
-                  {t('session.cacheHit')}
-                </span>
+                <span className="text-zv-muted">{t('session.cacheHit')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">
                   {cacheHitPercentage > 0 ? `${cacheHitPercentage}%` : '—'}
                 </span>
@@ -362,145 +352,156 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
                   </span>
                 </button>
               )}
-              {summary?.totalCostUsd !== undefined && summary.totalCostUsd > 0 && (
+              {summary != null && summary.totalCostUsd != null && summary.totalCostUsd > 0 && (
                 <div className="flex justify-between items-baseline">
                   <span className="text-zv-muted">{t('session.cost')}</span>
                   <span className="font-mono text-zv-primary tabular-nums">
-                    ${summary.totalCostUsd.toFixed(4)}
+                    ≈ ${summary.totalCostUsd.toFixed(4)}
                   </span>
                 </div>
               )}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Card 4: Multi-Agent Subagents */}
-        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-raised/35">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
-              <IconUsers size={13} stroke={1.4} className="text-zv-muted" />
+        {/* Section 4: Subagents */}
+        <section className="px-3.5 py-2.5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-primary">
+              <IconUsers size={12} stroke={1.5} className="text-zv-muted" />
               <span>{t('context.subagents')}</span>
             </div>
-            {mergedSubagents.length > 0 && (
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zv-sunken text-zv-secondary">
+            {mergedSubagents.length > 0 ? (
+              <span className="text-[10.5px] font-mono tabular-nums text-zv-muted">
                 {t('common.subagentsDone', { count: completedSubagents })}
               </span>
-            )}
-          </div>
-
-          <div data-testid="session-subagents" className="flex flex-col gap-1.5">
-            {mergedSubagents.length === 0 ? (
-              <div className="text-[11px] text-zv-muted py-1">
-                {t('common.empty')}
-              </div>
             ) : (
-              mergedSubagents.map((sub) => (
-                <div
-                  key={sub.id}
-                  className="flex items-center justify-between py-1 px-2 rounded-lg bg-zv-raised border border-zv-line text-[11px]"
-                >
-                  <span className="font-medium text-zv-primary">{sub.name}</span>
-                  <span className="text-[10px] font-mono text-zv-secondary">{sub.status}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Card 5: Session Outputs */}
-        <div
-          data-testid="session-outputs"
-          className="border border-zv-line rounded-xl p-3 flex flex-col gap-1.5 bg-zv-raised/35"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
-              <IconFileCode size={13} stroke={1.4} className="text-zv-muted" />
-              <span>{t('session.outputs')}</span>
-            </div>
-            {sessionOutputs.length > 0 && (
-              <span className="text-[10px] font-mono tabular-nums text-zv-muted">
-                {sessionOutputs.length}
+              <span data-testid="session-subagents" className="text-[11px] text-zv-muted">
+                {t('common.empty')}
               </span>
             )}
           </div>
-          {sessionOutputs.length === 0 ? (
-            <div className="text-[11px] text-zv-muted py-0.5">
-              {t('session.outputsEmpty')}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-1 max-h-36 overflow-y-auto">
-              {sessionOutputs.map((item) => (
-                <button
-                  key={item.filePath}
-                  type="button"
-                  onClick={() => openInStudio({ filePath: item.filePath, action: 'read', lineNumber: 1 })}
-                  title={item.filePath}
-                  className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-zv-raised/70 hover:bg-zv-hover border border-zv-line/80 text-left text-[11px] transition-colors cursor-pointer"
+          {mergedSubagents.length > 0 && (
+            <div data-testid="session-subagents" className="flex flex-col gap-1">
+              {mergedSubagents.map((sub) => (
+                <div
+                  key={sub.id}
+                  className="flex items-center justify-between py-1 px-2 rounded-lg bg-zv-raised/60 text-[11px]"
                 >
-                  <span className="font-mono text-zv-primary truncate">{item.fileName}</span>
-                  <IconChevronRight size={11} className="text-zv-muted shrink-0" />
-                </button>
+                  <span className="font-medium text-zv-primary truncate">{sub.name}</span>
+                  <span className="text-[10px] font-mono text-zv-muted shrink-0">{sub.status}</span>
+                </div>
               ))}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Card 6: Connectors (MCP) */}
-        <div
-          data-testid="session-connectors"
-          className="border border-zv-line rounded-xl p-3 flex flex-col gap-1.5 bg-zv-raised/35"
-        >
+        {/* Section 5: Session Outputs */}
+        <section data-testid="session-outputs" className="px-3.5 py-2.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
-              <IconPlug size={13} stroke={1.4} className="text-zv-muted" />
+            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-primary">
+              <IconFileCode size={12} stroke={1.5} className="text-zv-muted" />
+              <span>{t('session.outputs')}</span>
+            </div>
+            {sessionOutputs.length > 0 ? (
+              <span className="text-[10.5px] font-mono tabular-nums text-zv-muted">
+                {sessionOutputs.length}
+              </span>
+            ) : (
+              <span className="text-[11px] text-zv-muted">{t('common.empty')}</span>
+            )}
+          </div>
+          {sessionOutputs.length > 0 && (
+            <div className="flex flex-col gap-0.5 max-h-36 overflow-y-auto">
+              {sessionOutputs.map((item) => (
+                <div
+                  key={item.filePath}
+                  className="group flex items-center justify-between gap-1 rounded-md hover:bg-zv-hover/70 pr-1 transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => openInStudio({ filePath: item.filePath, action: 'read', lineNumber: 1 })}
+                    title={item.filePath}
+                    className="flex items-center justify-between gap-2 px-2 py-1 flex-1 min-w-0 text-left text-[11px] cursor-pointer"
+                  >
+                    <span className="font-mono text-zv-primary truncate">{item.fileName}</span>
+                    <IconChevronRight size={11} className="text-zv-muted shrink-0" />
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="session-output-open-window"
+                    onClick={() =>
+                      void openArtifactInWindow({
+                        title: item.fileName,
+                        filePath: item.filePath,
+                      })
+                    }
+                    title={t('studio.openInWindow')}
+                    aria-label={t('studio.openInWindow')}
+                    className="p-1 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-raised transition-colors cursor-pointer shrink-0"
+                  >
+                    <IconAppWindow size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Section 6: Connectors (MCP) */}
+        <section data-testid="session-connectors" className="px-3.5 py-2.5 flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-primary">
+              <IconPlug size={12} stroke={1.5} className="text-zv-muted" />
               <span>{t('context.connectors')}</span>
             </div>
             <button
               type="button"
               onClick={() => openSettings()}
-              className="text-[10.5px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+              className="text-[11px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             >
               {t('composer.connectors.manage')}
             </button>
           </div>
-          <div className="flex items-center justify-between text-[11px] text-zv-secondary">
+          <div className="text-[11px] text-zv-muted">
             {!mcpLoaded ? (
-              <span className="text-zv-muted font-mono">{t('session.waitingTelemetry')}</span>
+              <span className="font-mono">{t('session.waitingTelemetry')}</span>
             ) : mcpServers.length === 0 ? (
-              <span className="text-zv-muted">{t('common.empty')}</span>
+              <span>{t('common.empty')}</span>
             ) : (
-              <span className="font-mono tabular-nums text-zv-primary">
+              <span className="font-mono tabular-nums text-zv-secondary">
                 {connectedMcpCount}/{mcpServers.length}
                 {needsAuthMcpCount > 0 ? ` · ${needsAuthMcpCount}` : ''}
               </span>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Card 7: Background tasks */}
-        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-1.5 bg-zv-raised/35">
-          <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
-            <IconClock size={13} stroke={1.4} className="text-zv-muted" />
-            <span>{t('workspace.backgroundTasks')}</span>
-          </div>
-          {activeTasks.length === 0 ? (
-            <div className="text-[11px] text-zv-muted py-0.5">
-              {t('workspace.backgroundEmpty')}
+        {/* Section 7: Background tasks */}
+        <section className="px-3.5 py-2.5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-primary">
+              <IconClock size={12} stroke={1.5} className="text-zv-muted" />
+              <span>{t('workspace.backgroundTasks')}</span>
             </div>
-          ) : (
+            {activeTasks.length === 0 && (
+              <span className="text-[11px] text-zv-muted">{t('common.empty')}</span>
+            )}
+          </div>
+          {activeTasks.length > 0 && (
             <div className="flex flex-col gap-1">
               {activeTasks.map((task) => (
                 <div
                   key={task.id}
-                  className="p-1.5 rounded bg-zv-raised border border-zv-line flex items-center justify-between text-[11px]"
+                  className="py-1 px-2 rounded-lg bg-zv-raised/60 flex items-center justify-between text-[11px]"
                 >
                   <span className="text-zv-primary truncate font-medium">{task.title}</span>
-                  <span className="text-[10px] font-mono text-zv-muted">{task.type}</span>
+                  <span className="text-[10px] font-mono text-zv-muted shrink-0">{task.type}</span>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

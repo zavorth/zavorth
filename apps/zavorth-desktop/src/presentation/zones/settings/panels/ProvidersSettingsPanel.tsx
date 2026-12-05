@@ -26,11 +26,7 @@ import {
   removeCustomProvider,
   probeProviderLatency,
 } from '@/core/providers/ProvidersBus';
-import {
-  providerSubViewStore,
-  setProviderSubView,
-  type ProviderSubView,
-} from '@/core/settings/SettingsBus';
+import { providerSubViewStore } from '@/core/settings/SettingsBus';
 import type {
   ProviderRecord,
   CreateCustomProviderPayload,
@@ -213,13 +209,6 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
     });
   }, [providers, activeSearchQuery, filterCategory, subView, t]);
 
-  const subViewTabs: ReadonlyArray<{ id: ProviderSubView; label: string }> = [
-    { id: 'accounts', label: t('providers.filter.all') },
-    { id: 'keys', label: t('providers.modal.apiKey') },
-    { id: 'custom-endpoints', label: t('providers.filter.custom') },
-    { id: 'local', label: t('providers.filter.local') },
-  ];
-
   const filterOptions: ReadonlyArray<{ id: ProviderFilterCategory; label: string }> = [
     { id: 'all', label: t('providers.filter.all') },
     { id: 'connected', label: t('providers.filter.connected') },
@@ -252,27 +241,8 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         </button>
       </div>
 
-      {/* Sub-view route strip (accounts, keys, custom-endpoints, local) */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-2 pb-1">
-        {subViewTabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            data-testid={`providers-pview-${tab.id}`}
-            onClick={() => setProviderSubView(tab.id)}
-            className={`px-2.5 py-1 rounded-lg text-[11.5px] font-medium border transition-colors cursor-pointer ${
-              subView === tab.id
-                ? 'bg-zv-accent-soft border-zv-line-accent text-zv-accent'
-                : 'bg-zv-surface border-zv-line text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* 2. Search (standalone only) & Sub-Filter Pills */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 pb-4">
+      {/* Unified Search & Filter Pills */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1 pb-3">
         {externalSearchQuery === undefined ? (
           <div className="relative w-full sm:w-64">
             <IconSearch size={13} className="absolute left-2.5 top-2.5 text-zv-muted" />
@@ -403,8 +373,9 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
     provider.baseUrl.includes('localhost') ||
     provider.baseUrl.includes('127.0.0.1');
 
-  const isConnected = provider.enabled && (hasApiKey || isLocal);
-  const needsKey = provider.enabled && !isLocal && !hasApiKey;
+  const isConnected = provider.status === 'connected';
+  const needsKey =
+    provider.enabled && !isLocal && provider.credentialState === 'missing';
 
   const translateCapLabel = (cap: ProviderCapabilityBadge): string => {
     switch (cap.id) {
@@ -438,115 +409,87 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
     <div
       data-testid={`provider-card-${provider.id}`}
       onClick={onOpenConfigure}
-      style={{ '--zv-stagger-index': Math.min(index, 12) } as React.CSSProperties}
-      className="group relative flex items-center justify-between p-5 rounded-2xl bg-zv-surface hover:bg-zv-hover border border-zv-line/35 hover:border-zv-line/70 transition-all duration-200 cursor-pointer zv-card-elevated zv-animate-card-stagger hover:-translate-y-0.5 gap-4"
+      className="group relative flex flex-col justify-between p-4 rounded-xl bg-zv-surface/75 hover:bg-zv-hover/70 border border-zv-line/45 hover:border-zv-line transition-colors duration-150 cursor-pointer gap-3"
     >
-      {/* Left: Brand Icon + Provider Info */}
-      <div className="flex items-start gap-3.5 min-w-0 flex-1">
-        <div className="shrink-0 mt-0.5 transition-transform duration-200 group-hover:scale-105">
-          <BrandIcon name={provider.name || provider.id || provider.type} size={42} />
+      {/* Top: Brand Icon + Name + Description */}
+      <div className="flex items-start gap-3 min-w-0">
+        <div className="shrink-0 mt-0.5">
+          <BrandIcon name={provider.name || provider.id || provider.type} size={36} />
         </div>
 
-        <div className="min-w-0 flex flex-col flex-1">
-          {/* Title Row: Name + Connection Dot */}
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm text-zv-primary truncate">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-[13.5px] text-zv-primary truncate">
               {provider.name}
             </span>
-
-            <span
-              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                isConnected
-                  ? 'bg-emerald-500 zv-animate-pulse-soft'
-                  : 'bg-zv-muted/40'
-              }`}
-              title={
-                isConnected
-                  ? t('marketplace.connected')
-                  : needsKey
-                  ? t('providers.setupRequired')
-                  : t('marketplace.disconnect')
-              }
-            />
+            {isConnected && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 shrink-0">
+                <IconCheck size={12} />
+                {t('marketplace.connected')}
+              </span>
+            )}
           </div>
 
-          {/* Clean Description */}
-          <p className="text-xs text-zv-secondary line-clamp-2 mt-1 leading-relaxed">
+          <p className="text-xs text-zv-muted line-clamp-2 mt-1 leading-relaxed">
             {description}
           </p>
-
-          {/* Footer row: Zavorth Integration Attribution & Capabilities */}
-          <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-zv-muted">
-            <span className="shrink-0 text-zv-muted font-medium truncate">
-              {isLocal
-                ? `${t('providers.byAuthor', { author: 'Zavorth' })} • ${t('providers.localRuntime')}`
-                : t('providers.byAuthor', { author: 'Zavorth' })}
-            </span>
-
-            {/* Modality Badges + Interactive Hover Popover for +N */}
-            <div className="flex items-center gap-1 shrink-0 relative">
-              {caps.slice(0, 2).map(renderCapBadge)}
-              {caps.length > 2 && (
-                <div className="relative group/caps">
-                  <span
-                    className="text-[10px] text-zv-muted font-mono px-1.5 py-0.5 rounded-md bg-zv-canvas/80 border border-zv-line/35"
-                    title={caps.slice(2).map(translateCapLabel).join(', ')}
-                  >
-                    +{caps.length - 2}
-                  </span>
-                  <div
-                    role="tooltip"
-                    className="hidden group-hover/caps:flex items-center gap-1 absolute bottom-full right-0 mb-1.5 px-2 py-1.5 rounded-xl bg-zv-canvas border border-zv-line shadow-xl z-20 whitespace-nowrap zv-animate-menu"
-                  >
-                    {caps.slice(2).map(renderCapBadge)}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* Right: Connect / Configure Action Button */}
-      <div className="shrink-0 flex items-center gap-1.5 self-center pl-2">
-        <button
-          type="button"
-          data-testid="expand-provider-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenConfigure();
-          }}
-          title={t('marketplace.action.configure')}
-          aria-label={`${t('marketplace.action.configure')} ${provider.name}`}
-          className="px-2.5 py-1.5 rounded-full text-xs font-medium border border-zv-line/45 bg-zv-canvas hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
-        >
-          {t('marketplace.action.configure')}
-        </button>
-        <button
-          type="button"
-          onClick={needsKey ? (e) => { e.stopPropagation(); onOpenConfigure(); } : onQuickToggle}
-          className={`group/btn px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-            isConnected
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-rose-500/10 hover:text-rose-500'
-              : 'bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas text-zv-primary border border-zv-line/45 hover:border-transparent shadow-xs'
-          }`}
-        >
-          {isConnected ? (
-            <>
-              <IconCheck size={13} className="group-hover/btn:hidden" />
-              <IconX size={13} className="hidden group-hover/btn:inline-block" />
-              <span className="group-hover/btn:hidden">{t('marketplace.connected')}</span>
-              <span className="hidden group-hover/btn:inline">{t('marketplace.disconnect')}</span>
-            </>
-          ) : needsKey ? (
-            <span>{t('marketplace.action.configure')}</span>
-          ) : (
-            <>
-              <IconPlus size={13} />
-              <span>{t('marketplace.connect')}</span>
-            </>
+      {/* Bottom: Modality Badges + Clean Actions */}
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="flex items-center gap-1 min-w-0 flex-wrap">
+          {isLocal && (
+            <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-md bg-zv-canvas/80 text-zv-secondary border border-zv-line/40">
+              {t('providers.localRuntime')}
+            </span>
           )}
-        </button>
+          {caps.slice(0, 3).map(renderCapBadge)}
+          {caps.length > 3 && (
+            <span
+              className="text-[10px] text-zv-muted font-mono px-1.5 py-0.5 rounded-md bg-zv-canvas/80 border border-zv-line/35"
+              title={caps.slice(3).map(translateCapLabel).join(', ')}
+            >
+              +{caps.length - 3}
+            </span>
+          )}
+        </div>
+
+        <div className="shrink-0 flex items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="expand-provider-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenConfigure();
+            }}
+            title={t('marketplace.action.configure')}
+            aria-label={`${t('marketplace.action.configure')} ${provider.name}`}
+            className="px-2.5 py-1 rounded-lg text-[11.5px] font-medium border border-zv-line/50 bg-zv-canvas hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+          >
+            {t('marketplace.action.configure')}
+          </button>
+          <button
+            type="button"
+            onClick={needsKey ? (e) => { e.stopPropagation(); onOpenConfigure(); } : onQuickToggle}
+            className={`px-3 py-1 rounded-lg text-[11.5px] font-medium transition-colors cursor-pointer flex items-center gap-1 ${
+              isConnected
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-rose-500/10 hover:text-rose-500'
+                : 'bg-zv-primary text-zv-canvas hover:opacity-90'
+            }`}
+          >
+            {isConnected ? (
+              <span>{t('marketplace.disconnect')}</span>
+            ) : needsKey ? (
+              <span>{t('marketplace.connect')}</span>
+            ) : (
+              <>
+                <IconPlus size={12} />
+                <span>{t('marketplace.connect')}</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

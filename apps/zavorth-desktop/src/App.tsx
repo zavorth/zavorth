@@ -4,25 +4,26 @@ import { FeatureFlagsPanel } from '@/core/gateway';
 import type { FloatingSurfaceType } from '@zavorth/ui';
 import { bootstrapDedicatedSurfaceWindow } from '@/core/surfaces/FloatingSurfaceBus';
 import {
-  DesktopCompanionSurface,
   DesktopHudSurface,
   DesktopIslandSurface,
-  DesktopQuickEntrySurface,
   DesktopWakeIndicatorSurface,
 } from '@/presentation/surfaces';
+import { CompanionApp } from '@/app/companion/CompanionApp';
+import { OverlayErrorBoundary } from '@zavorth/ui';
 import { PetOverlayApp } from '@/app/pet-overlay/pet-overlay-app';
 import { IntroRevealSurface } from '@/app/intro-reveal/intro-reveal-surface';
+import { ArtifactAppSurface } from '@/presentation/surfaces/ArtifactAppSurface';
+import { UpdateNoticeHost } from '@/presentation/shell/UpdateNoticeHost';
 import { getSurfaceDesktopApi } from '@/app/surface-bridge';
 
 const DEDICATED_SURFACE_TYPES: readonly FloatingSurfaceType[] = [
   'island',
   'hud',
   'companion',
-  'quick-entry',
   'wake-indicator',
 ];
 
-type StandaloneWindowSurface = FloatingSurfaceType | 'pet-overlay' | 'intro';
+type StandaloneWindowSurface = FloatingSurfaceType | 'pet-overlay' | 'intro' | 'artifact-app';
 
 function resolveDedicatedSurfaceTarget(): {
   readonly kind: StandaloneWindowSurface | null;
@@ -45,6 +46,9 @@ function resolveDedicatedSurfaceTarget(): {
   }
   if (rawType === 'intro' || rawType === 'intro-reveal') {
     return { kind: 'intro', busType: null, id: surfaceId };
+  }
+  if (rawType === 'artifact-app') {
+    return { kind: 'artifact-app', busType: null, id: surfaceId };
   }
   return { kind: null, busType: null };
 }
@@ -112,16 +116,25 @@ export const App: React.FC = () => {
 
   if (dedicatedSurface === 'island') return <DesktopIslandSurface standalone />;
   if (dedicatedSurface === 'hud') return <DesktopHudSurface standalone />;
-  if (dedicatedSurface === 'companion') return <DesktopCompanionSurface standalone />;
-  if (dedicatedSurface === 'quick-entry') return <DesktopQuickEntrySurface standalone />;
+  if (dedicatedSurface === 'companion') {
+    return (
+      <OverlayErrorBoundary boundaryName="companion">
+        <CompanionApp />
+      </OverlayErrorBoundary>
+    );
+  }
   if (dedicatedSurface === 'wake-indicator') return <DesktopWakeIndicatorSurface standalone />;
   if (dedicatedSurface === 'pet-overlay') return <PetOverlayApp />;
   if (dedicatedSurface === 'intro') return <DedicatedIntroRevealSurface />;
+  if (dedicatedSurface === 'artifact-app') {
+    return <ArtifactAppSurface surfaceId={dedicatedTarget.id} />;
+  }
 
   return (
     <>
       <WorkspaceShell />
       <FeatureFlagsPanel isOpen={showFeatureFlags} onClose={() => setShowFeatureFlags(false)} />
+      <UpdateNoticeHost />
     </>
   );
 };

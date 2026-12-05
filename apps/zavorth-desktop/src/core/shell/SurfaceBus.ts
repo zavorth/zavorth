@@ -19,7 +19,8 @@ export type DesktopSurface =
   | 'codex'
   | 'usage'
   | 'capabilities'
-  | 'artifacts';
+  | 'artifacts'
+  | 'starmap';
 
 export interface NavigationEntry {
   readonly surface: DesktopSurface;

@@ -13,6 +13,7 @@ import {
   IconFolders,
   IconArrowLeft,
   IconClock,
+  IconTopologyStar3,
   IconUsersGroup,
 } from '@tabler/icons-react';
 import {
@@ -104,6 +105,8 @@ export interface UnifiedSidebarProps {
   readonly isScheduledActive?: boolean | undefined;
   readonly onOpenRooms?: (() => void) | undefined;
   readonly isRoomsActive?: boolean | undefined;
+  readonly onOpenStarmap?: (() => void) | undefined;
+  readonly isStarmapActive?: boolean | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
   readonly onOpenSettings?: (() => void) | undefined;
   /**
@@ -190,6 +193,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   isScheduledActive = false,
   onOpenRooms,
   isRoomsActive = false,
+  onOpenStarmap,
+  isStarmapActive = false,
   onOpenSearch,
   onOpenSettings,
   onOpenDisplayOptions,
@@ -217,7 +222,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
 
   return (
     <aside
-      className="w-[260px] h-full bg-zv-raised/30 border-r border-zv-line flex flex-col justify-between select-none text-[13px] shrink-0"
+      className="w-full min-w-0 h-full bg-zv-raised/30 flex flex-col justify-between select-none text-[13px] shrink-0"
       data-testid="unified-sidebar-rail"
     >
       {/* Top Header: Traffic Lights + Window Navigation */}
@@ -478,7 +483,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
       </div>
 
       {/* Main Sidebar Content Area: Cleanly routes according to activeTab */}
-      <div className="flex-1 overflow-hidden min-h-0">
+      <div className="flex-1 min-w-0 overflow-hidden min-h-0">
         {activeTab === 'bots' ? (
           <BotsSidebar
             bots={bots}

@@ -146,6 +146,72 @@ export class ToolRegistry {
   }
 
   /**
+   * Returns tool definitions with large capability groups (MCP, plugins, skills,
+   * or explicitly deferred tools) compacted to name + description unless already
+   * activated, saving prompt tokens across agents, subagents, and swarm workers.
+   */
+  public getDeferredCompactToolDefinitions(options: {
+    readonly activatedToolNames?: ReadonlySet<string>;
+    readonly alwaysActiveNames?: ReadonlySet<string>;
+    readonly deferGroupAbove?: number;
+  } = {}): ToolDefinition[] {
+    const threshold = options.deferGroupAbove ?? 8;
+    const allTools = this.getAllTools();
+    const groupCounts = new Map<string, number>();
+
+    const resolveGroup = (tool: BaseTool): string | null => {
+      const lower = tool.name.toLowerCase();
+      if (lower.startsWith('mcp__') || lower.startsWith('mcp.')) {
+        const sep = lower.includes('__') ? '__' : '.';
+        return lower.split(sep).slice(0, 2).join(sep);
+      }
+      if (lower.startsWith('plugin.') || lower.startsWith('plugin_')) {
+        return lower.split(/[._]/).slice(0, 2).join('.');
+      }
+      if (lower.startsWith('skill.') || lower.startsWith('skill_')) {
+        return 'skill';
+      }
+      return null;
+    };
+
+    for (const tool of allTools) {
+      const group = resolveGroup(tool);
+      if (group) {
+        groupCounts.set(group, (groupCounts.get(group) ?? 0) + 1);
+      }
+    }
+
+    return allTools.map((tool) => {
+      const def = tool.getDefinition();
+      if (
+        tool.name === 'load_capability_tools' ||
+        options.activatedToolNames?.has(tool.name) ||
+        options.alwaysActiveNames?.has(tool.name)
+      ) {
+        return def;
+      }
+      const group = resolveGroup(tool);
+      const isDeferredGroup = group !== null && (groupCounts.get(group) ?? 0) > threshold;
+      const isExplicitDeferred = def.metadata?.deferred === true;
+      if (!isDeferredGroup && !isExplicitDeferred) {
+        return def;
+      }
+      return {
+        ...def,
+        metadata: {
+          ...(def.metadata || {}),
+          __zavorthLazyCompact: true,
+        },
+        parameters: {
+          type: 'object',
+          properties: {},
+          required: [],
+        },
+      };
+    });
+  }
+
+  /**
    * Unregisters a tool by name and executes its disposer or lifecycle teardown hook.
    */
   public async unregister(name: string): Promise<boolean> {

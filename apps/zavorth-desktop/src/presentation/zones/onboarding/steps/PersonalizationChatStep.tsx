@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconAlertCircle,
   IconArrowRight,
@@ -7,6 +7,12 @@ import {
   IconSend,
   IconX,
 } from '@tabler/icons-react';
+import {
+  AssistantAvatar,
+  AssistantAvatarPicker,
+  findAvatarPreset,
+  useTranslator,
+} from '@zavorth/ui';
 import { findOnboardingCredentialField } from '@/core/onboarding/onboardingClient';
 import {
   getOnboardingLanguageSuggestions,
@@ -19,7 +25,6 @@ import {
   type OnboardingOperationalStep,
   type OnboardingPersonalizationAnswers,
 } from '@/core/onboarding/onboardingTypes';
-import { ZavorthMascot } from '@/presentation/components/ZavorthMascot';
 
 const QUICK_SUGGESTIONS: Partial<Record<OnboardingPersonalizationFieldKey, readonly string[]>> = {
   agentName: ['Zavorth', 'Nova', 'Atlas'],
@@ -62,6 +67,7 @@ export const PersonalizationChatStep: React.FC<PersonalizationChatStepProps> = (
   onContinue,
 }) => {
   const stepCopy = copy.steps.personalization;
+  const t = useTranslator();
   const savedAnswers = useMemo(
     () => snapshot?.drafts.personalization?.answers ?? EMPTY_ANSWERS,
     [snapshot?.drafts.personalization?.answers],
@@ -77,6 +83,11 @@ export const PersonalizationChatStep: React.FC<PersonalizationChatStepProps> = (
   const [credentialError, setCredentialError] = useState<string | null>(null);
   // Session-only chat turns live strictly in React memory (never written to browser storage).
   const [chatHistory, setChatHistory] = useState<ChatTurn[]>([]);
+  // The face is a choice beside the questions, so it is remembered on its own
+  // and shown the instant it is picked — before the draft round-trip confirms it.
+  const [avatarOverride, setAvatarOverride] = useState<string | null | undefined>(undefined);
+  const [facePickerOpen, setFacePickerOpen] = useState(false);
+  const avatarSaveChainRef = useRef<Promise<unknown>>(Promise.resolve());
 
   const existingActiveAnswer = savedAnswers[activeField];
 
@@ -96,6 +107,62 @@ export const PersonalizationChatStep: React.FC<PersonalizationChatStepProps> = (
 
   const activeIndex = PERSONALIZATION_ANSWER_KEYS.indexOf(activeField);
   const activeFieldCopy = stepCopy.fields[activeField];
+
+  /**
+   * The face the product shows right now.
+   *
+   * The optimistic value wins while a choice is on its way to the draft, so
+   * the operator sees the face they picked instead of the one they replaced.
+   */
+  const currentAvatar = avatarOverride === undefined ? (savedAnswers.avatar ?? null) : avatarOverride;
+
+  /** The name the assistant answers to, and the initials of its fallback face. */
+  const assistantName = useMemo(() => {
+    const saved = savedAnswers.agentName?.trim();
+    return saved && saved.length > 0 ? saved : 'Zavorth';
+  }, [savedAnswers.agentName]);
+
+  /** One honest line about the face that is chosen right now. */
+  const faceSummary = useMemo(() => {
+    const raw = typeof currentAvatar === 'string' ? currentAvatar.trim() : '';
+    if (!raw) return t('avatar.picker.none');
+    if (raw.startsWith('preset:')) {
+      const preset = findAvatarPreset(raw.slice('preset:'.length).trim());
+      return preset ? preset.name : t('avatar.picker.none');
+    }
+    if (raw.startsWith('emoji:')) return t('avatar.tab.emoji');
+    if (raw.startsWith('image:')) return t('avatar.image.currentLabel');
+    return t('avatar.picker.none');
+  }, [currentAvatar, t]);
+
+  /**
+   * Writes the face to the draft.
+   *
+   * The writes queue behind one another: the onboarding client refuses a
+   * mutation while another one is running, so a fast second pick waits for
+   * the first to land instead of being dropped.
+   */
+  const persistAvatar = (next: string | null): void => {
+    setAvatarOverride(next);
+    const queued = avatarSaveChainRef.current
+      .catch(() => undefined)
+      .then(() => onSavePersonalizationDraft({ avatar: next }))
+      .then(() => {
+        setAvatarOverride((current) => (current === next ? undefined : current));
+      })
+      .catch(() => {
+        setAvatarOverride((current) => (current === next ? undefined : current));
+      });
+    avatarSaveChainRef.current = queued;
+  };
+
+  const handleAvatarChange = (next: string): void => {
+    persistAvatar(next);
+  };
+
+  const handleAvatarReset = (): void => {
+    persistAvatar(null);
+  };
 
   const suggestions = useMemo(() => {
     const localizedSuggestions = activeFieldCopy.suggestions;
@@ -184,6 +251,46 @@ export const PersonalizationChatStep: React.FC<PersonalizationChatStepProps> = (
         </span>
       </div>
 
+      {/* The face: a choice beside the questions, not one of them. */}
+      <div className="space-y-2.5">
+        <button
+          type="button"
+          onClick={() => setFacePickerOpen((open) => !open)}
+          aria-expanded={facePickerOpen}
+          aria-controls="desktop-onboarding-avatar-picker"
+          className="flex w-full items-center gap-3 rounded-2xl zv-onboarding-card-option px-3 py-2.5 text-start zv-onboarding-transition cursor-pointer"
+        >
+          <AssistantAvatar value={currentAvatar} name={assistantName} size={40} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12.5px] font-medium text-zv-primary">
+              {t('avatar.picker.title')}
+            </span>
+            <span className="block truncate text-[11.5px] text-zv-muted">{faceSummary}</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-zv-secondary">
+            {facePickerOpen ? t('action.close') : t('avatar.picker.choose')}
+            <IconChevronDown
+              size={13}
+              className={`transition-transform duration-200 ${facePickerOpen ? 'rotate-180' : ''}`}
+              aria-hidden={true}
+            />
+          </span>
+        </button>
+
+        <div id="desktop-onboarding-avatar-picker">
+          {facePickerOpen ? (
+            <div className="zv-onboarding-bubble-enter rounded-2xl zv-onboarding-surface-subtle p-3">
+              <AssistantAvatarPicker
+                value={currentAvatar}
+                name={assistantName}
+                onChange={handleAvatarChange}
+                onReset={handleAvatarReset}
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
+
       {/* Editorial Airy Conversational Chat Stream (no heavy outer box) */}
       <div className="space-y-4">
         {chatHistory.length > 0 && (
@@ -193,7 +300,14 @@ export const PersonalizationChatStep: React.FC<PersonalizationChatStepProps> = (
                 key={turn.id}
                 className={`zv-onboarding-bubble-enter flex ${turn.role === 'user' ? 'justify-end' : 'justify-start items-start gap-2'}`}
               >
-                {turn.role === 'agent' && <ZavorthMascot size={22} className="mt-0.5 shrink-0" />}
+                {turn.role === 'agent' && (
+                  <AssistantAvatar
+                    value={currentAvatar}
+                    name={assistantName}
+                    size={24}
+                    className="mt-0.5 shrink-0"
+                  />
+                )}
                 <div
                   className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[12.5px] ${
                     turn.role === 'user'
@@ -210,7 +324,12 @@ export const PersonalizationChatStep: React.FC<PersonalizationChatStepProps> = (
 
         {/* Active Agent Prompt */}
         <div key={activeField} className="zv-onboarding-bubble-enter flex items-start gap-3">
-          <ZavorthMascot size={24} className="mt-0.5 shrink-0" />
+          <AssistantAvatar
+            value={currentAvatar}
+            name={assistantName}
+            size={24}
+            className="mt-0.5 shrink-0"
+          />
           <div className="min-w-0 flex-1 space-y-1">
             <label
               htmlFor="desktop-personalization-input"

@@ -111,6 +111,17 @@ export const LOCALE_DESCRIPTORS: Readonly<Record<ZavorthLocale, LocaleDescriptor
   fa: { id: 'fa', englishName: 'Persian', nativeName: 'فارسی', direction: 'rtl' },
 };
 
+/**
+ * The locales that are written from right to left.
+ *
+ * Derived from the direction every locale already declares, so the registry
+ * stays the single place that knows which scripts read backwards. A second
+ * hand-written list would be a second truth, and it would drift.
+ */
+export const RTL_LOCALES: ReadonlySet<ZavorthLocale> = new Set(
+  ZAVORTH_LOCALES.filter((locale) => LOCALE_DESCRIPTORS[locale].direction === 'rtl'),
+);
+
 /** Aliases that map a regional or legacy tag onto a locale the product ships. */
 const LOCALE_ALIASES: Readonly<Record<string, ZavorthLocale>> = {
   'zh-cn': 'zh',

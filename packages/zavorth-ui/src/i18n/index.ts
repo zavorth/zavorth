@@ -6,10 +6,11 @@ export {
   mergeDictionary,
 } from './dictionary';
 export type { CompleteLocaleDictionary, LocaleDictionary } from './dictionary';
-export { DICTIONARIES } from './dictionaries';
+export { DICTIONARIES, RAW_DICTIONARIES } from './dictionaries';
 export {
   DEFAULT_LOCALE,
   LOCALE_DESCRIPTORS,
+  RTL_LOCALES,
   ZAVORTH_LOCALES,
   isZavorthLocale,
   localeDirection,
@@ -31,5 +32,5 @@ export {
   resolveMessage,
 } from './translate';
 export type { Translator } from './translate';
-export { I18nProvider, useLocale, useTranslator } from './react';
+export { I18nProvider, useDirection, useLocale, useTranslator } from './react';
 export type { I18nProviderProps } from './react';

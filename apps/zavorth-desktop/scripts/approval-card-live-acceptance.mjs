@@ -146,7 +146,7 @@ async function pauseForNvda(mainPage, scenarios, evidenceDir) {
     .locator(`[data-testid="approval-native-actions-${scenarios.pendingId}"]`)
     .getByRole('button', { name: 'Approve', exact: true });
   await mainPage.evaluate(async () => {
-    for (const id of ['surface-intro', 'surface-quick-entry']) {
+    for (const id of ['surface-intro']) {
       await window.zavorthDesktop.ipcInvoke('surface:hide', { id });
     }
   });

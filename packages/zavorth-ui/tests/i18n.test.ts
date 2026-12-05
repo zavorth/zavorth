@@ -3,6 +3,8 @@ import {
   DICTIONARIES,
   DEFAULT_LOCALE,
   EN_MESSAGES,
+  RAW_DICTIONARIES,
+  RTL_LOCALES,
   ZAVORTH_LOCALES,
   createTranslator,
   formatMessage,
@@ -30,6 +32,14 @@ describe('locale registry', () => {
   it('marks Arabic and Hebrew as right-to-left', () => {
     expect(localeDirection('ar')).toBe('rtl');
     expect(localeDirection('he')).toBe('rtl');
+  });
+
+  it('marks Farsi as right-to-left', () => {
+    expect(localeDirection('fa')).toBe('rtl');
+  });
+
+  it('derives the right-to-left locales from the registry', () => {
+    expect([...RTL_LOCALES]).toEqual(['ar', 'he', 'fa']);
   });
 });
 
@@ -129,13 +139,36 @@ describe('catalogue completeness', () => {
     const missing: string[] = [];
 
     for (const locale of ZAVORTH_LOCALES) {
-      const dictionary = DICTIONARIES[locale];
+      const dictionary = RAW_DICTIONARIES[locale];
       for (const key of catalogueKeys) {
         if (dictionary[key] === undefined) missing.push(`${locale}: ${key}`);
       }
     }
 
     expect(missing).toEqual([]);
+  });
+
+  it('translates the Companion and capture strings instead of falling back to English', () => {
+    const companionKeys = catalogueKeys.filter(
+      (key) => key.startsWith('companion.') || key.startsWith('capture.'),
+    );
+    const untranslated: string[] = [];
+
+    for (const locale of ZAVORTH_LOCALES) {
+      if (locale === 'en') continue;
+      const dictionary = RAW_DICTIONARIES[locale];
+      for (const key of companionKeys) {
+        // The product name is allowed to stay in English where that is the
+        // deliberate brand choice; every other Companion string must be local.
+        if (key === 'companion.title') continue;
+        const value = dictionary[key];
+        if (value === undefined || value === EN_MESSAGES[key]) {
+          untranslated.push(`${locale}: ${key}`);
+        }
+      }
+    }
+
+    expect(untranslated).toEqual([]);
   });
 
   it('keeps every placeholder of its entry in every locale', () => {

@@ -54,6 +54,50 @@ export function calculateCompanionBounds(options: CalculateBoundsOptions): Scree
   };
 }
 
+export interface CalculateResizedBoundsOptions {
+  readonly bounds: ScreenRect;
+  readonly surfaceDim: ScreenDimension;
+  readonly workArea: ScreenRect;
+  readonly padding?: number;
+}
+
+/**
+ * Resizes around the window's current top-left.
+ *
+ * A resize is not a new summon: re-deriving the position from a cursor would
+ * move the card every time its content grows, and each move would feed the
+ * next resize. This keeps the anchor stable and only clamps the result so a
+ * larger card cannot leave the work area.
+ */
+export function calculateResizedCompanionBounds(
+  options: CalculateResizedBoundsOptions,
+): ScreenRect {
+  const padding = options.padding ?? DEFAULT_PADDING;
+  const width = Math.min(
+    options.surfaceDim.width,
+    Math.max(1, options.workArea.width - 2 * padding),
+  );
+  const height = Math.min(
+    options.surfaceDim.height,
+    Math.max(1, options.workArea.height - 2 * padding),
+  );
+
+  const minX = options.workArea.x + padding;
+  const maxX = options.workArea.x + options.workArea.width - width - padding;
+  const minY = options.workArea.y + padding;
+  const maxY = options.workArea.y + options.workArea.height - height - padding;
+
+  const x = minX >= maxX ? minX : Math.max(minX, Math.min(options.bounds.x, maxX));
+  const y = minY >= maxY ? minY : Math.max(minY, Math.min(options.bounds.y, maxY));
+
+  return {
+    x: Math.round(x),
+    y: Math.round(y),
+    width: Math.round(width),
+    height: Math.round(height),
+  };
+}
+
 function resolveHorizontalCoordinate(
   cursorX: number,
   width: number,

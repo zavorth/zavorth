@@ -68,6 +68,33 @@ export function encodeBytesToBase64(bytes: Uint8Array): string {
  * Streams a non-inline binary attachment to the host over `upload.start` ->
  * `upload.chunk` -> `upload.complete` and returns a durable upload receipt.
  */
+function throwIfUploadCanceled(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw new Error('companion.turnCanceled');
+  }
+}
+
+function raceUploadWithAbort<T>(operation: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return operation;
+  if (signal.aborted) {
+    return Promise.reject(new Error('companion.turnCanceled'));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new Error('companion.turnCanceled'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    operation.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
 export async function uploadAttachmentToGateway(
   client: UploadTransportClient,
   input: {
@@ -75,32 +102,43 @@ export async function uploadAttachmentToGateway(
     readonly mimeType: string;
     readonly bytes: Uint8Array;
     readonly sessionId?: string;
+    readonly signal?: AbortSignal;
   },
 ): Promise<ConversationAttachmentUploadReceipt> {
-  const start = await client.startUpload({
-    name: input.name,
-    mimeType: input.mimeType || 'application/octet-stream',
-    totalBytes: input.bytes.byteLength,
-    ...(input.sessionId ? { sessionId: input.sessionId } : {}),
-  });
-
-  const maxChunkBytes = Number.isInteger(start.maxChunkBytes) && start.maxChunkBytes > 0
-    ? start.maxChunkBytes
-    : DEFAULT_MAX_UPLOAD_CHUNK_BYTES;
+  let uploadId: string | null = null;
 
   try {
+    throwIfUploadCanceled(input.signal);
+    const start = await client.startUpload({
+      name: input.name,
+      mimeType: input.mimeType || 'application/octet-stream',
+      totalBytes: input.bytes.byteLength,
+      ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+    });
+    uploadId = start.uploadId;
+    throwIfUploadCanceled(input.signal);
+
+    const maxChunkBytes = Number.isInteger(start.maxChunkBytes) && start.maxChunkBytes > 0
+      ? start.maxChunkBytes
+      : DEFAULT_MAX_UPLOAD_CHUNK_BYTES;
+
     for (let offset = 0; offset < input.bytes.byteLength; offset += maxChunkBytes) {
       const slice = input.bytes.subarray(offset, Math.min(input.bytes.byteLength, offset + maxChunkBytes));
-      await client.sendUploadChunk({
-        uploadId: start.uploadId,
-        chunkBase64: encodeBytesToBase64(slice),
-      });
+      await raceUploadWithAbort(
+        client.sendUploadChunk({
+          uploadId: start.uploadId,
+          chunkBase64: encodeBytesToBase64(slice),
+        }),
+        input.signal,
+      );
     }
 
+    throwIfUploadCanceled(input.signal);
     const completed = await client.completeUpload({ uploadId: start.uploadId });
     if (!completed.ok) {
       throw new Error(`Upload "${input.name}" did not complete cleanly on host.`);
     }
+    throwIfUploadCanceled(input.signal);
     return {
       uploadId: completed.uploadId,
       filePath: completed.filePath,
@@ -109,10 +147,12 @@ export async function uploadAttachmentToGateway(
       mimeType: completed.mimeType || input.mimeType,
     };
   } catch (error: unknown) {
-    try {
-      await client.cancelUpload({ uploadId: start.uploadId });
-    } catch (cancelError: unknown) {
-      console.warn('[DesktopConversationService] Failed to cancel aborted upload:', cancelError);
+    if (uploadId) {
+      try {
+        await client.cancelUpload({ uploadId });
+      } catch (cancelError: unknown) {
+        console.warn('[DesktopConversationService] Failed to cancel aborted upload:', cancelError);
+      }
     }
     throw error;
   }

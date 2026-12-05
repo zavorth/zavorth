@@ -1,11 +1,10 @@
 import type { ZavorthHost } from '../host/contract';
 
-/** The 5 canonical floating surfaces supported across Zavorth hosts (§15 F2). */
+/** The 4 canonical floating surfaces supported across Zavorth hosts (§15 F2). */
 export type FloatingSurfaceType =
   | 'island'
   | 'hud'
   | 'companion'
-  | 'quick-entry'
   | 'wake-indicator';
 
 /**

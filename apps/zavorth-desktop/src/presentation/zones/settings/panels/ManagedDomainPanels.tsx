@@ -41,6 +41,7 @@ import {
   syncHostRuntimePreferences,
 } from '@/core/settings/DomainRuntimeConsumers';
 import { DomainInteractiveWidgets } from './DomainInteractiveWidgets';
+import { CompanionSettingsPanel } from './CompanionSettingsPanel';
 
 export interface DomainSettingField {
   readonly key: string;
@@ -684,6 +685,7 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
 
 interface ManagedDomainPanelProps {
   readonly definition: DomainPanelDefinition;
+  readonly embedded?: boolean;
 }
 
 const APPROVAL_RUNTIME_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
@@ -701,7 +703,10 @@ const EFFORT_RUNTIME_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
   off: 'effort.option.off.label',
 };
 
-export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definition }) => {
+export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({
+  definition,
+  embedded = false,
+}) => {
   const t = useTranslator();
   const activeProfileId = useStore(activeProfileIdStore);
   const activeProfileLabel = activeProfileId === 'default' ? t('common.default') : activeProfileId;
@@ -821,170 +826,209 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
     }
   };
 
-  return (
-    <div data-testid={`settings-panel-${definition.id}`} className="space-y-4">
-      <SettingsSection
-        title={t(definition.titleKey)}
-        description={t(definition.descriptionKey)}
-      >
-        <div className="flex items-center justify-between text-xs pb-2 border-b border-[var(--zv-alias-border-subtle)]">
+  if (definition.id === 'pet') {
+    const visibleField = definition.fields.find((f) => f.key === 'pet.visible');
+    const moodField = definition.fields.find((f) => f.key === 'pet.mood');
+    const greetingField = definition.fields.find((f) => f.key === 'pet.greeting');
+    const petContent = (
+      <CompanionSettingsPanel
+        visibleValue={Boolean(values['pet.visible'] ?? visibleField?.defaultValue ?? false)}
+        moodValue={String(values['pet.mood'] ?? moodField?.defaultValue ?? 'idle')}
+        greetingValue={String(
+          values['pet.greeting'] ?? greetingField?.defaultValue ?? 'Ready to assist with your projects.',
+        )}
+        scope={scope}
+        activeProfileLabel={activeProfileLabel}
+        onChangeVisible={(v) => visibleField && handleFieldChange(visibleField, v)}
+        onChangeMood={(v) => moodField && handleFieldChange(moodField, v)}
+        onChangeGreeting={(v) => greetingField && handleFieldChange(greetingField, v)}
+        onChangeScope={setScope}
+      />
+    );
+    return (
+      <div data-testid="settings-panel-pet" className={embedded ? 'pt-1' : 'space-y-4'}>
+        {embedded ? (
+          petContent
+        ) : (
+          <SettingsSection
+            title={t(definition.titleKey)}
+            description={t(definition.descriptionKey)}
+          >
+            {petContent}
+          </SettingsSection>
+        )}
+      </div>
+    );
+  }
+
+  const panelContent = (
+    <div key={definition.id} className="zv-settings__tab-panel space-y-1">
+      {definition.allowScopeSelection !== false && (
+        <div className="flex items-center justify-between gap-3 text-xs pb-3 mb-1">
           <span className="text-[var(--zv-alias-text-muted)]">
-            {t('approval.scope')}{' '}
-            <span className="font-mono">
-              {scope === 'profile'
-                ? t('settings.domain.profileScope', { profile: activeProfileLabel })
-                : t('settings.domain.globalScope')}
-            </span>
+            {embedded ? t(definition.descriptionKey) : t('approval.scope')}
           </span>
-          {definition.allowScopeSelection !== false && (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                data-testid={`scope-global-${definition.id}`}
-                onClick={() => setScope('global')}
-                className={`px-2 py-0.5 rounded border text-[11px] cursor-pointer ${
-                  scope === 'global'
-                    ? 'border-[var(--zv-alias-accent-solid)] text-[var(--zv-alias-text-primary)] font-medium'
-                    : 'border-[var(--zv-alias-border-subtle)] text-[var(--zv-alias-text-muted)]'
-                }`}
-              >
-                {t('settings.domain.globalScope')}
-              </button>
-              <button
-                type="button"
-                data-testid={`scope-profile-${definition.id}`}
-                onClick={() => setScope('profile')}
-                className={`px-2 py-0.5 rounded border text-[11px] cursor-pointer ${
-                  scope === 'profile'
-                    ? 'border-[var(--zv-alias-accent-solid)] text-[var(--zv-alias-text-primary)] font-medium'
-                    : 'border-[var(--zv-alias-border-subtle)] text-[var(--zv-alias-text-muted)]'
-                }`}
-              >
-                {t('settings.domain.profileScope', { profile: activeProfileLabel })}
-              </button>
-            </div>
+          <div className="inline-flex items-center rounded-lg bg-[var(--zv-alias-surface-raised)] p-0.5 gap-0.5 shrink-0">
+            <button
+              type="button"
+              data-testid={`scope-global-${definition.id}`}
+              onClick={() => setScope('global')}
+              className={`px-2.5 py-1 rounded text-[11px] transition-all duration-150 cursor-pointer ${
+                scope === 'global'
+                  ? 'bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] font-medium'
+                  : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
+              }`}
+            >
+              {t('settings.domain.globalScope')}
+            </button>
+            <button
+              type="button"
+              data-testid={`scope-profile-${definition.id}`}
+              onClick={() => setScope('profile')}
+              className={`px-2.5 py-1 rounded text-[11px] transition-all duration-150 cursor-pointer ${
+                scope === 'profile'
+                  ? 'bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] font-medium'
+                  : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
+              }`}
+            >
+              {t('settings.domain.profileScope', { profile: activeProfileLabel })}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {persistErrorKey && (
+        <div
+          data-testid="settings-persist-error"
+          className="zv-settings__notice flex items-center justify-between"
+        >
+          <span>{t(persistErrorKey)}</span>
+          {lastFailedEdit && (
+            <button
+              type="button"
+              data-testid="settings-persist-retry"
+              onClick={handleRetry}
+              className="underline font-medium cursor-pointer ml-2"
+            >
+              {t('action.retry')}
+            </button>
           )}
         </div>
+      )}
 
-        {persistErrorKey && (
-          <div
-            data-testid="settings-persist-error"
-            className="flex items-center justify-between px-3 py-2 rounded text-xs border border-[var(--zv-alias-border-danger)] bg-[var(--zv-alias-danger-soft)] text-[var(--zv-alias-text-danger)]"
-          >
-            <span>{t(persistErrorKey)}</span>
-            {lastFailedEdit && (
-              <button
-                type="button"
-                data-testid="settings-persist-retry"
-                onClick={handleRetry}
-                className="underline font-medium cursor-pointer ml-2"
-              >
-                {t('action.retry')}
-              </button>
-            )}
-          </div>
-        )}
-
-        <div className="space-y-3 pt-1">
-          {definition.fields.map((field) => {
-            const val = values[field.key] ?? field.defaultValue;
-            const disabled = isFieldDisabled(field);
-            return (
-              <div
-                key={field.key}
-                className="flex items-center justify-between gap-4 py-1.5"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-[var(--zv-alias-text-primary)]">
-                    {t(field.labelKey)}
-                  </div>
-                  <div className="text-[11px] text-[var(--zv-alias-text-muted)]">
-                    {disabled ? `${t(field.descriptionKey)} (${t('statusbar.state.unavailable')})` : t(field.descriptionKey)}
-                  </div>
+      <div>
+        {definition.fields.map((field) => {
+          const val = values[field.key] ?? field.defaultValue;
+          const disabled = isFieldDisabled(field);
+          return (
+            <div key={field.key} className="zv-settings__row">
+              <div className="zv-settings__row-info">
+                <div className="zv-settings__row-title">{t(field.labelKey)}</div>
+                <div className="zv-settings__row-desc">
+                  {disabled
+                    ? `${t(field.descriptionKey)} (${t('statusbar.state.unavailable')})`
+                    : t(field.descriptionKey)}
                 </div>
-                {field.type === 'boolean' ? (
+              </div>
+              {field.type === 'boolean' ? (
+                <label className="zv-settings__switch">
                   <input
                     type="checkbox"
                     data-testid={`setting-input-${field.key}`}
                     checked={Boolean(val)}
                     disabled={disabled}
                     onChange={(e) => handleFieldChange(field, e.target.checked)}
-                    className="h-4 w-4 cursor-pointer disabled:opacity-50"
+                    className="zv-settings__switch-input"
                   />
-                ) : field.type === 'select' && field.options ? (
-                  <select
-                    data-testid={`setting-input-${field.key}`}
-                    value={String(val)}
-                    disabled={disabled}
-                    onChange={(e) => handleFieldChange(field, e.target.value)}
-                    className="px-2 py-1 text-xs rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] disabled:opacity-50"
-                  >
-                    {resolveFieldOptions(field).map((opt) => {
-                      const optKey = field.optionLabelKeys?.[opt];
-                      return (
-                        <option key={opt} value={opt}>
-                          {optKey ? t(optKey) : opt}
-                        </option>
-                      );
-                    })}
-                  </select>
-                ) : field.type === 'number' ? (
-                  <input
-                    type="number"
-                    data-testid={`setting-input-${field.key}`}
-                    value={Number(val)}
-                    disabled={disabled}
-                    onChange={(e) => handleFieldChange(field, Number(e.target.value))}
-                    className="w-28 px-2 py-1 text-xs rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] disabled:opacity-50"
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    data-testid={`setting-input-${field.key}`}
-                    value={String(val)}
-                    disabled={disabled}
-                    onChange={(e) => handleFieldChange(field, e.target.value)}
-                    className="w-56 px-2 py-1 text-xs rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] disabled:opacity-50"
-                  />
-                )}
-              </div>
-            );
+                  <span className="zv-settings__switch-slider" />
+                </label>
+              ) : field.type === 'select' && field.options ? (
+                <select
+                  data-testid={`setting-input-${field.key}`}
+                  value={String(val)}
+                  disabled={disabled}
+                  onChange={(e) => handleFieldChange(field, e.target.value)}
+                  className="zv-settings__select disabled:opacity-50"
+                >
+                  {resolveFieldOptions(field).map((opt) => {
+                    const optKey = field.optionLabelKeys?.[opt];
+                    return (
+                      <option key={opt} value={opt}>
+                        {optKey ? t(optKey) : opt}
+                      </option>
+                    );
+                  })}
+                </select>
+              ) : field.type === 'number' ? (
+                <input
+                  type="number"
+                  data-testid={`setting-input-${field.key}`}
+                  value={Number(val)}
+                  disabled={disabled}
+                  onChange={(e) => handleFieldChange(field, Number(e.target.value))}
+                  className="zv-settings__input w-28 disabled:opacity-50"
+                />
+              ) : (
+                <input
+                  type="text"
+                  data-testid={`setting-input-${field.key}`}
+                  value={String(val)}
+                  disabled={disabled}
+                  onChange={(e) => handleFieldChange(field, e.target.value)}
+                  className="zv-settings__input w-60 disabled:opacity-50"
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {definition.id === 'usage' && (
+        <div className="text-[11.5px] text-[var(--zv-alias-text-muted)] pt-3">
+          {usageTelemetry
+            ? t('settings.usage.activeTokens', { count: usageTelemetry.totalTokens })
+            : t('statusbar.state.unavailable')}
+        </div>
+      )}
+      {definition.id === 'gateway' && (
+        <div className="text-[11.5px] text-[var(--zv-alias-text-muted)] pt-3">
+          {t('settings.gateway.liveStatus', {
+            status: gatewayStatus.connected
+              ? `${t('statusbar.state.connected')} (${gatewayStatus.url})`
+              : gatewayStatus.mode === 'disconnected'
+                ? t('statusbar.state.disconnected')
+                : t('statusbar.state.unavailable'),
           })}
         </div>
+      )}
+      {definition.id === 'chat' && (
+        <div className="text-[11.5px] text-[var(--zv-alias-text-muted)] pt-3">
+          {t('settings.chat.activeEffort', { effort: effortLabel })}
+        </div>
+      )}
+      <DomainInteractiveWidgets
+        domainId={definition.id}
+        onComputerUseReadyChange={setComputerUseReady}
+      />
+      {definition.id === 'gateway' && <DomainInteractiveWidgets domainId="connections" />}
+    </div>
+  );
 
-        {definition.id === 'usage' && (
-          <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {usageTelemetry
-              ? t('settings.usage.activeTokens', { count: usageTelemetry.totalTokens })
-              : t('statusbar.state.unavailable')}
-          </div>
-        )}
-        {definition.id === 'gateway' && (
-          <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('settings.gateway.liveStatus', {
-              status: gatewayStatus.connected
-                ? `${t('statusbar.state.connected')} (${gatewayStatus.url})`
-                : gatewayStatus.mode === 'disconnected'
-                  ? t('statusbar.state.disconnected')
-                  : t('statusbar.state.unavailable'),
-            })}
-          </div>
-        )}
-        {definition.id === 'chat' && (
-          <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('settings.chat.activeEffort', { effort: effortLabel })}
-          </div>
-        )}
-        {definition.id === 'safety' && (
-          <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('statusbar.item.approvalMode')}: {permissionLabel}
-          </div>
-        )}
-        <DomainInteractiveWidgets
-          domainId={definition.id}
-          onComputerUseReadyChange={setComputerUseReady}
-        />
-        {definition.id === 'gateway' && <DomainInteractiveWidgets domainId="connections" />}
+  if (embedded) {
+    return (
+      <div data-testid={`settings-panel-${definition.id}`} className="pt-1">
+        {panelContent}
+      </div>
+    );
+  }
+
+  return (
+    <div data-testid={`settings-panel-${definition.id}`} className="space-y-4">
+      <SettingsSection
+        title={t(definition.titleKey)}
+        description={t(definition.descriptionKey)}
+      >
+        {panelContent}
       </SettingsSection>
     </div>
   );
@@ -1035,12 +1079,18 @@ export const AdvancedDomainPanel: React.FC<AdvancedDomainPanelProps> = ({
   }
 
   return (
-    <div data-testid="settings-advanced-group" className="space-y-4">
-      <SettingsSection
-        title={t('settings.panel.advanced.title')}
-        description={t('settings.panel.advanced.description')}
-      >
-        <div className="flex flex-wrap gap-1.5 pb-1">
+    <div data-testid="settings-advanced-group" className="space-y-5">
+      <div className="space-y-4">
+        <div>
+          <h2 className="zv-settings__panel-title">
+            {t('settings.panel.advanced.title')}
+          </h2>
+          <p className="zv-settings__panel-desc">
+            {t('settings.panel.advanced.description')}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3.5 border-b border-[var(--zv-alias-border-subtle)] overflow-x-auto">
           {sections.map((section) => {
             const active = section.id === activeDef.id;
             return (
@@ -1052,10 +1102,10 @@ export const AdvancedDomainPanel: React.FC<AdvancedDomainPanelProps> = ({
                   setSelectedId(section.id);
                   onSelectSection?.(section.id);
                 }}
-                className={`px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
+                className={`pb-2.5 text-xs whitespace-nowrap border-b-2 -mb-px transition-all duration-150 cursor-pointer ${
                   active
-                    ? 'border-[var(--zv-alias-accent-solid)] bg-[var(--zv-alias-surface-selected)] text-[var(--zv-alias-text-primary)] font-medium'
-                    : 'border-[var(--zv-alias-border-subtle)] text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)]'
+                    ? 'border-[var(--zv-alias-text-primary)] text-[var(--zv-alias-text-primary)] font-medium'
+                    : 'border-transparent text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
                 }`}
               >
                 {t(section.titleKey)}
@@ -1063,8 +1113,8 @@ export const AdvancedDomainPanel: React.FC<AdvancedDomainPanelProps> = ({
             );
           })}
         </div>
-      </SettingsSection>
-      <ManagedDomainPanel definition={activeDef} />
+      </div>
+      <ManagedDomainPanel definition={activeDef} embedded />
     </div>
   );
 };

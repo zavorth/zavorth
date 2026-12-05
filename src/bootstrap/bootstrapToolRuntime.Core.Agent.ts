@@ -1,5 +1,6 @@
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { AgentManagerTool } from '../domain/ecosystem/tools/AgentManagerTool.js';
+import { AvatarSetTool } from '../domain/ecosystem/tools/AvatarSetTool.js';
 import { BotManageTool } from '../domain/ecosystem/tools/BotManageTool.js';
 import { CapabilityDiscoveryTool } from '../domain/ecosystem/tools/CapabilityDiscoveryTool.js';
 import { ActivateCapabilitiesTool } from '../domain/ecosystem/tools/ActivateCapabilitiesTool.js';
@@ -19,6 +20,11 @@ export function registerCoreAgentTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new AgentManagerTool());
   toolRegistry.register(new BotManageTool());
   toolRegistry.register(new CapabilityDiscoveryTool());
+
+  // Assistant avatar write path (ADR-054). The agent proposes and previews
+  // the avatar; this tool is the only thing that persists it, through the same
+  // persona service the UI uses. It never generates an image itself.
+  toolRegistry.register(new AvatarSetTool(), undefined);
 
   // Mid-turn semantic capability activation meta-tool. The discovery service is
   // the canonical NaturalCapabilityDiscoveryService (offline deterministic

@@ -58,6 +58,8 @@ const DEFAULT_STATE: WorkspaceLayoutState = {
   uiScale: 1,
 };
 
+export const DEFAULT_SIDEBAR_WIDTH = DEFAULT_STATE.leftSidebarWidth;
+
 function clampNumeric(value: unknown, min: number, max: number, fallback: number): number {
   if (
     value === null ||

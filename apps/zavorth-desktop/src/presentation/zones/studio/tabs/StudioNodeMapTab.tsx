@@ -115,59 +115,59 @@ export const StudioNodeMapTab: React.FC<StudioNodeMapTabProps> = ({
 
   return (
     <div data-testid="studio-nodemap-tab" className="flex-1 flex flex-col bg-zv-canvas overflow-hidden">
-      <div className="h-12 border-b border-zv-line bg-zv-raised px-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-zv-primary font-semibold text-[13px]">
-            <IconNetwork size={16} className="text-zv-accent" />
+      <div className="min-h-11 py-2 border-b border-zv-line bg-zv-raised px-4 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1.5 text-zv-primary font-semibold text-xs whitespace-nowrap">
+            <IconNetwork size={15} className="text-zv-muted" />
             <span>2D Mesh Topology</span>
-            <span className="text-[10px] font-mono text-zv-muted bg-zv-sunken px-1.5 py-0.2 rounded border border-zv-line">
-              {nodes.length} nodes
+            <span className="text-[10.5px] font-mono text-zv-muted bg-zv-sunken px-1.5 py-0.5 rounded-md border border-zv-line">
+              {nodes.length}
             </span>
           </div>
 
-          <div className="flex items-center bg-zv-sunken p-0.5 rounded-lg border border-zv-line text-[11px]">
+          <div className="inline-flex items-center bg-zv-sunken p-0.5 rounded-lg border border-zv-line text-[11px]">
             <button
               type="button"
               onClick={() => setViewMode('canvas')}
-              className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                viewMode === 'canvas' ? 'bg-zv-accent text-white font-semibold' : 'text-zv-muted hover:text-zv-primary'
+              className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-all cursor-pointer ${
+                viewMode === 'canvas' ? 'bg-zv-canvas text-zv-primary font-medium shadow-xs' : 'text-zv-muted hover:text-zv-primary'
               }`}
             >
-              Interactive Plane
+              Interactive
             </button>
             <button
               type="button"
               onClick={() => setViewMode('mermaid')}
-              className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                viewMode === 'mermaid' ? 'bg-zv-accent text-white font-semibold' : 'text-zv-muted hover:text-zv-primary'
+              className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-all cursor-pointer ${
+                viewMode === 'mermaid' ? 'bg-zv-canvas text-zv-primary font-medium shadow-xs' : 'text-zv-muted hover:text-zv-primary'
               }`}
             >
-              Mermaid Diagram
+              Mermaid
             </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <IconSearch size={13} className="absolute left-2.5 top-2.5 text-zv-muted" />
+            <IconSearch size={13} className="absolute left-2.5 top-2 text-zv-muted pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search nodes..."
-              className="bg-zv-sunken border border-zv-line rounded-lg pl-8 pr-3 py-1 text-[11.5px] text-zv-primary placeholder-zv-muted outline-hidden focus:border-zv-accent w-44"
+              className="bg-zv-sunken border border-zv-line rounded-lg pl-8 pr-3 py-1 text-[11.5px] text-zv-primary placeholder-zv-muted outline-hidden focus:border-zv-primary/40 w-40"
             />
           </div>
 
-          <div className="flex items-center gap-1 bg-zv-sunken p-0.5 rounded-lg border border-zv-line text-[11px]">
+          <div className="inline-flex items-center gap-0.5 bg-zv-sunken p-0.5 rounded-lg border border-zv-line text-[11px]">
             {(['all', 'agent', 'tool', 'gate', 'service'] as const).map((k) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => setKindFilter(k)}
-                className={`px-2 py-0.5 rounded text-[10.5px] uppercase font-mono transition-all cursor-pointer ${
+                className={`px-2 py-0.5 rounded text-[10.5px] uppercase font-mono whitespace-nowrap transition-all cursor-pointer ${
                   kindFilter === k
-                    ? 'bg-zv-accent text-white font-semibold'
+                    ? 'bg-zv-canvas text-zv-primary font-medium shadow-xs'
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
@@ -179,33 +179,35 @@ export const StudioNodeMapTab: React.FC<StudioNodeMapTabProps> = ({
       </div>
 
       {viewMode === 'mermaid' ? (
-        <div className="flex-1 p-6 flex flex-col gap-4 overflow-auto">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-[14px] font-bold text-zv-primary flex items-center gap-2">
-                <IconCode size={16} className="text-zv-accent" />
-                <span>Mermaid Architecture Specification</span>
-              </h3>
-              <p className="text-[12px] text-zv-muted">
-                Standard directional graph representing autonomous mesh relationships, sandboxed boundaries, and execution gates.
-              </p>
+        <div className="flex-1 p-6 flex flex-col justify-center overflow-auto bg-zv-surface/20">
+          <div className="w-full max-w-2xl mx-auto rounded-2xl bg-zv-canvas border border-zv-line/80 p-5 flex flex-col gap-4 shadow-xs">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-zv-secondary">
+                Mermaid diagram ready to copy into docs or Notion.
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyMermaid}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-[11.5px] font-medium transition-opacity cursor-pointer"
+              >
+                {copiedMermaid ? <IconCheck size={12} /> : <IconCopy size={12} />}
+                <span>{copiedMermaid ? 'Copied' : 'Copy Mermaid'}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleCopyMermaid}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zv-accent hover:bg-zv-accent/90 text-white text-[11.5px] font-medium shadow-xs transition-all cursor-pointer"
-            >
-              {copiedMermaid ? <IconCheck size={14} /> : <IconCopy size={14} />}
-              <span>{copiedMermaid ? 'Copied Diagram' : 'Copy Mermaid'}</span>
-            </button>
+            <pre className="p-4 rounded-xl bg-zv-surface/55 text-xs font-mono text-zv-primary leading-6 overflow-x-auto select-text">
+              {generateMermaid()}
+            </pre>
           </div>
-          <pre className="flex-1 p-4 rounded-xl bg-zv-sunken border border-zv-line font-mono text-[12px] text-zv-primary overflow-auto leading-relaxed select-text">
-            {generateMermaid()}
-          </pre>
         </div>
       ) : (
         <div className="flex-1 flex overflow-hidden relative">
-          <div className="flex-1 overflow-auto p-8 relative min-w-[700px] min-h-[500px]">
+          <div className="zv-workflow-canvas-grid flex-1 overflow-auto p-6 relative">
+            {filteredNodes.length === 0 ? (
+              <div className="h-full min-h-[200px] flex flex-col items-center justify-center text-center gap-2 text-zv-muted">
+                <IconNetwork size={20} className="opacity-60" />
+                <span className="text-xs">No topology nodes to display.</span>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl">
               {filteredNodes.map((node) => {
                 const isSelected = selectedNodeId === node.id;
@@ -214,32 +216,35 @@ export const StudioNodeMapTab: React.FC<StudioNodeMapTabProps> = ({
                     key={node.id}
                     data-testid={`spatial-node-${node.id}`}
                     onClick={() => setSelectedNodeId(node.id)}
-                    className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col gap-2.5 ${
+                    className={`rounded-2xl border transition-all cursor-pointer flex flex-col bg-zv-canvas shadow-xs hover:shadow-md overflow-hidden ${
                       isSelected
-                        ? 'bg-zv-raised border-zv-accent shadow-zv-md ring-1 ring-zv-accent'
-                        : 'bg-zv-raised/70 hover:bg-zv-raised border-zv-line hover:border-zv-accent/40 shadow-xs'
+                        ? 'border-zv-primary ring-2 ring-zv-primary/15'
+                        : 'border-zv-line hover:border-zv-primary/40'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        {getKindIcon(node.kind)}
-                        <span className="font-semibold text-zv-primary text-[13px]">{node.title}</span>
+                    <div className="px-3.5 py-2.5 border-b border-zv-line/60 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-6 h-6 rounded-lg bg-zv-surface border border-zv-line/80 flex items-center justify-center shrink-0">
+                          {getKindIcon(node.kind)}
+                        </span>
+                        <span className="font-semibold text-zv-primary text-xs truncate">{node.title}</span>
                       </div>
                       {getStatusBadge(node.status)}
                     </div>
 
-                    <p className="text-[11.5px] text-zv-muted line-clamp-2 leading-relaxed">
-                      {node.description || 'Autonomous node participating in the distributed sovereign fabric.'}
-                    </p>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-zv-line/60 text-[10.5px] font-mono text-zv-muted">
-                      <span>Kind: {node.kind}</span>
-                      <span>Pos: ({node.x}, {node.y})</span>
+                    <div className="px-3.5 py-3 flex flex-col gap-2">
+                      <p className="text-xs text-zv-secondary line-clamp-2 leading-relaxed">
+                        {node.description || 'Autonomous node participating in the workflow.'}
+                      </p>
+                      <span className="text-[10.5px] font-mono uppercase tracking-wide text-zv-muted">
+                        {node.kind}
+                      </span>
                     </div>
                   </div>
                 );
               })}
             </div>
+            )}
           </div>
 
           {selectedNode && (

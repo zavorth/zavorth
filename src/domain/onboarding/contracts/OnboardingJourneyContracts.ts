@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CHANNEL_IDS, isKnownChannelId } from '../../channels/catalog/ChannelIdentifiers.js';
 import { resolveLocaleTag, type SupportedLocale } from '../../../i18n/localization/localeContracts.js';
+import { isAssistantAvatarValue } from '../../avatar/AssistantAvatarValue.js';
 import { containsOnboardingCredentialMaterial } from './OnboardingCredentialPolicy.js';
 
 export const ONBOARDING_JOURNEY_CONTRACT_VERSION = 'zavorth-onboarding-journey/1' as const;
@@ -55,6 +56,10 @@ export function onboardingNonSecretString(maxLength: number) {
 const identifierSchema = onboardingNonSecretString(120);
 const safeTextSchema = onboardingNonSecretString(500);
 const optionalAnswerSchema = onboardingNonSecretString(1000).nullable().optional();
+const avatarAnswerSchema = onboardingNonSecretString(512).refine(
+  isAssistantAvatarValue,
+  'Unsupported avatar selection.',
+);
 const onboardingLocaleSchema = onboardingNonSecretString(64).transform((value, context) => {
   const locale = resolveLocaleTag(value);
   if (!locale) {
@@ -72,6 +77,7 @@ export type OnboardingScope = z.infer<typeof OnboardingScopeSchema>;
 
 export const OnboardingPersonalizationAnswersSchema = z.object({
   agentName: optionalAnswerSchema,
+  avatar: avatarAnswerSchema.nullable().optional(),
   userName: optionalAnswerSchema,
   preferredAddress: optionalAnswerSchema,
   primaryLanguage: optionalAnswerSchema,

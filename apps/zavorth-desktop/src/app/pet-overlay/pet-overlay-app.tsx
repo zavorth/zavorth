@@ -2,7 +2,7 @@ import { useStore } from '@nanostores/react';
 import { IconMail } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
-import { isSubmitEnter } from '../quick-entry/ime';
+import { isSubmitEnter } from '../../core/composer/ime';
 import { getSurfaceDesktopApi } from '../surface-bridge';
 import { PetBubble } from './PetBubble';
 import { PetHeartField, playVibeHearts } from './PetHearts';
@@ -330,7 +330,7 @@ export function PetOverlayApp() {
               setComposerOpen(false);
             }
           }}
-          placeholder={t('quickEntry.placeholder')}
+          placeholder={t('companion.placeholder')}
           ref={inputRef}
           style={{
             background: 'var(--ui-bg-elevated)',

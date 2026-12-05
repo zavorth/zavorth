@@ -10,7 +10,7 @@ import {
   useTranslator,
   type AvatarShapeId,
 } from '@zavorth/ui';
-import { $allAvailableModels, type ModelOption } from '../../../core/providers/ProvidersBus';
+import { $availableModels, type ModelOption } from '../../../core/providers/ProvidersBus';
 
 export interface BotCreatorViewProps {
   readonly editingBot?: BotSummary | null | undefined;
@@ -103,7 +103,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
 }) => {
   const t = useTranslator();
   const toast = useToast();
-  const availableModels = useStore($allAvailableModels);
+  const availableModels = useStore($availableModels);
 
   const isEditing = Boolean(editingBot);
   const [name, setName] = useState(editingBot?.name ?? '');

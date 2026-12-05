@@ -690,16 +690,49 @@ let activeChatHandlersCleanup: (() => void) | null = null;
 const activeTaskStatusItems = new Map<string, StatusStackItem>();
 const activeSubagentStatusItems = new Map<string, StatusStackItem>();
 
+const pendingSessionSubscriptions = new Map<string, Promise<void>>();
+const subscribedSessionIds = new Set<string>();
+let subscriptionEpoch = 0;
+
 function subscribeSessionOnClient(
   client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
   sessionId: string,
-): void {
-  if (typeof client.subscribeSession !== 'function') return;
-  void client
+): Promise<void> {
+  if (typeof client.subscribeSession !== 'function') return Promise.resolve();
+  const existing = pendingSessionSubscriptions.get(sessionId);
+  if (existing) return existing;
+  const epoch = subscriptionEpoch;
+  const subscription = client
     .subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' })
+    .then(() => {
+      // A subscription that settles after the connection was replaced belongs
+      // to the old epoch; it must not make the next ready frame skip the new
+      // connection's subscription.
+      if (epoch === subscriptionEpoch) subscribedSessionIds.add(sessionId);
+    })
     .catch((error: unknown) => {
+      if (epoch === subscriptionEpoch) subscribedSessionIds.delete(sessionId);
       console.error('[GatewayStores] Failed to subscribe session:', error);
+    })
+    .finally(() => {
+      if (pendingSessionSubscriptions.get(sessionId) === subscription) {
+        pendingSessionSubscriptions.delete(sessionId);
+      }
     });
+  pendingSessionSubscriptions.set(sessionId, subscription);
+  return subscription;
+}
+
+/**
+ * Awaits the in-flight subscription for a session so callers that immediately
+ * send a prompt (the Companion) cannot race past the gateway event stream.
+ * Returns as soon as the client is not connected, letting the send itself
+ * surface the offline failure.
+ */
+export async function ensureChatSessionSubscription(sessionId: string): Promise<void> {
+  const client = getRendererGatewayClient();
+  if (!client || client.state !== 'connected') return;
+  await subscribeSessionOnClient(client, sessionId);
 }
 
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);
@@ -1821,15 +1854,47 @@ export function setupChatEventHandlers(
   };
 
   const unsubscribers = [
-    client.on('gateway.ready', () => {
+    client.on('gateway.ready', (payload) => {
+      const readySessionId =
+        typeof (payload as { sessionId?: unknown } | null)?.sessionId === 'string'
+          ? String((payload as { sessionId: string }).sessionId)
+          : '';
       const activeId = chatSessionIdStore.get();
       if (activeId) {
-        subscribeSessionOnClient(client, activeId);
+        // `ready` is both the connection signal and the acknowledgement of our
+        // own subscribe. It must not trigger a second subscribe while one is
+        // pending or after one succeeded on this connection, otherwise the
+        // ready/subscribe exchange loops. The exception is a host that settled
+        // on a different (stale) session: the foreground session must be
+        // restored. When the session was selected while the gateway was still
+        // offline, no subscribe exists yet and ready is the first signal.
+        const staleActivation =
+          readySessionId.length > 0 && readySessionId !== activeId;
+        const alreadySubscribed =
+          subscribedSessionIds.has(activeId) ||
+          pendingSessionSubscriptions.has(activeId);
+        if (staleActivation || !alreadySubscribed) {
+          void subscribeSessionOnClient(client, activeId);
+        }
         return;
       }
       for (const memberSessionId of activeGroupMembersStore.get() ?? []) {
-        subscribeSessionOnClient(client, memberSessionId);
+        if (
+          !subscribedSessionIds.has(memberSessionId) &&
+          !pendingSessionSubscriptions.has(memberSessionId)
+        ) {
+          void subscribeSessionOnClient(client, memberSessionId);
+        }
       }
+    }),
+    client.on('disconnected', () => {
+      // The next connection needs its own subscriptions. Bump the epoch so a
+      // late success from the old connection cannot mark the session as
+      // subscribed, and clear both sets so the first ready after a reconnect
+      // cannot be suppressed.
+      subscriptionEpoch += 1;
+      subscribedSessionIds.clear();
+      pendingSessionSubscriptions.clear();
     }),
     ...subscribeRoomEvents(client),
     ...subscribeMessageAndReasoningEvents(client, isRelevantSession),
@@ -1890,7 +1955,7 @@ export function openChatSession(sessionId: string): void {
 
   const client = getRendererGatewayClient();
   if (client && client.state === 'connected') {
-    subscribeSessionOnClient(client, sessionId);
+    void subscribeSessionOnClient(client, sessionId);
   }
 }
 

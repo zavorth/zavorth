@@ -9,13 +9,18 @@ import {
   type MessageKey,
 } from '@zavorth/ui';
 import {
+  IconAppWindow,
+  IconCrosshair,
   IconDeviceDesktop,
   IconDeviceMobile,
   IconDeviceTablet,
+  IconDots,
   IconDownload,
-  IconX,
+  IconLayoutColumns,
 } from '@tabler/icons-react';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
+import { openArtifactInWindow } from '@/core/studio/openArtifactWindow';
+import { setComposerQuote } from '@/core/workspace/surfaceNavigationStore';
 import {
   decodeStudioDesignFormats,
   requestStudioDesignDownload,
@@ -32,7 +37,6 @@ import { cn } from '@/lib/utils';
 import {
   $studioActiveTab,
   $studioViewport,
-  closeStudio,
   type StudioTab,
   type StudioViewportDevice,
 } from '@/store/studio';
@@ -66,6 +70,8 @@ const STUDIO_TABS: ReadonlyArray<{ readonly id: StudioTab; readonly labelKey: Me
 ];
 
 const DIRECT_EDIT_MESSAGE_TYPE = 'zavorth:design:direct-edit';
+const PICKER_MODE_MESSAGE_TYPE = 'zavorth:design:picker-mode';
+const PICK_ELEMENT_MESSAGE_TYPE = 'zavorth:design:pick-element';
 
 type NoticeTone = 'info' | 'success' | 'danger';
 
@@ -152,7 +158,53 @@ function buildWysiwygScript(): string {
     el.addEventListener('blur', finish, { once: true });
   }
 
+  let pickerActive = false;
+  let hoveredEl = null;
+  let prevHoverOutline = '';
+
+  function clearHover() {
+    if (hoveredEl) {
+      hoveredEl.style.outline = prevHoverOutline;
+      hoveredEl = null;
+      prevHoverOutline = '';
+    }
+  }
+
+  window.addEventListener('message', (ev) => {
+    if (ev.data && ev.data.type === '${PICKER_MODE_MESSAGE_TYPE}') {
+      pickerActive = Boolean(ev.data.active);
+      document.documentElement.style.cursor = pickerActive ? 'crosshair' : '';
+      if (!pickerActive) clearHover();
+    }
+  });
+
+  document.addEventListener('mouseover', (e) => {
+    if (!pickerActive || !e.target || e.target === document.body || e.target === document.documentElement) return;
+    if (hoveredEl === e.target) return;
+    clearHover();
+    hoveredEl = e.target;
+    prevHoverOutline = hoveredEl.style.outline || '';
+    hoveredEl.style.outline = '2px dashed #6366f1';
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    if (!pickerActive || !e.target) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.target;
+    const tag = el.tagName ? el.tagName.toLowerCase() : 'element';
+    const text = (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 80);
+    const selector = buildSelector(el);
+    pickerActive = false;
+    document.documentElement.style.cursor = '';
+    clearHover();
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: '${PICK_ELEMENT_MESSAGE_TYPE}', tag, selector, text }, '*');
+    }
+  }, true);
+
   document.addEventListener('dblclick', (e) => {
+    if (pickerActive) return;
     if (e.target) startInlineEdit(e.target);
   }, true);
 })();
@@ -181,6 +233,8 @@ export const GatewayCanvasStudioView: React.FC = () => {
   const [exportFormats, setExportFormats] = useState<readonly StudioDesignExportFormat[]>([]);
   const [isLoadingFormats, setIsLoadingFormats] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isPickerActive, setIsPickerActive] = useState(false);
+  const [isBoardMode, setIsBoardMode] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -213,19 +267,40 @@ export const GatewayCanvasStudioView: React.FC = () => {
   }, [sessionId]);
 
   useEffect(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: PICKER_MODE_MESSAGE_TYPE, active: isPickerActive },
+      '*',
+    );
+  }, [isPickerActive]);
+
+  useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
-      if (!studioDocument || isSavingRef.current) return;
-      if (generationState.status === 'running') return;
+      if (!studioDocument) return;
 
       const data = event.data as {
         type?: unknown;
+        tag?: unknown;
+        text?: unknown;
         elementId?: unknown;
         selector?: unknown;
         newText?: unknown;
         previousText?: unknown;
       };
+      if (data.type === PICK_ELEMENT_MESSAGE_TYPE) {
+        const tag = typeof data.tag === 'string' ? data.tag : 'element';
+        const selector = typeof data.selector === 'string' ? data.selector : tag;
+        const snippet = typeof data.text === 'string' && data.text ? ` "${data.text}"` : '';
+        setComposerQuote({
+          text: `[Selected <${tag}> · ${selector}]${snippet}`,
+          sourceTitle: studioDocument.fileName,
+        });
+        setIsPickerActive(false);
+        notify(t('studio.picker.picked', { target: `<${tag}>` }), 'success');
+        return;
+      }
+      if (isSavingRef.current || generationState.status === 'running') return;
       if (data.type !== DIRECT_EDIT_MESSAGE_TYPE) return;
       if (typeof data.newText !== 'string' || typeof data.previousText !== 'string') return;
 
@@ -354,119 +429,216 @@ export const GatewayCanvasStudioView: React.FC = () => {
     [exportFormats, isExporting, notify, studioDocument, t],
   );
 
+  const hasWorkspaceContent =
+    Boolean(studioDocument) ||
+    documentState.status === 'loading' ||
+    documentState.status === 'error' ||
+    activeTab !== 'preview';
+
   return (
     <aside
       data-testid="studio-canvas-view"
       className="flex h-full w-full select-none flex-col bg-zv-canvas text-zv-primary"
     >
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-zv-line px-3">
-        <span className="font-mono text-xs font-semibold uppercase tracking-wide">
-          {t('common.studio')}
-        </span>
-
-        <div className="flex items-center gap-1">
-          {VIEWPORT_OPTIONS.map(({ device, labelKey, Icon }) => (
-            <Tooltip key={device} label={t(labelKey)}>
-              <Button
-                variant="ghost"
-                size="sm"
-                label={t(labelKey)}
-                aria-pressed={viewport === device}
-                className={cn('size-6 p-0', viewport === device && 'bg-zv-hover text-zv-accent')}
-                onClick={() => $studioViewport.set(device)}
-              >
-                <Icon size={13} />
-              </Button>
-            </Tooltip>
-          ))}
-
-          <div className="mx-1 h-3 w-px bg-zv-line" />
-
-          <Menu
-            align="end"
-            onOpenChange={(open) => {
-              if (open && exportFormats.length === 0 && !isLoadingFormats) {
-                void loadExportFormats();
-              }
-            }}
-            trigger={(props) => (
-              <Button
-                {...props}
-                variant="ghost"
-                size="sm"
-                label={t('studio.export.hint')}
-                title={t('studio.export.hint')}
-                className="size-6 p-0"
-              >
-                <IconDownload size={13} />
-              </Button>
-            )}
-          >
-            {isLoadingFormats ? (
-              <MenuItem disabled>{t('studio.export.loading')}</MenuItem>
-            ) : exportFormats.length === 0 ? (
-              <MenuItem disabled>{t('studio.export.noFormats')}</MenuItem>
-            ) : (
-              exportFormats.map((entry) => (
-                <MenuItem
-                  key={entry.format}
-                  disabled={isExporting}
-                  description={entry.description}
-                  onSelect={() => {
-                    void handleExport(entry.format);
-                  }}
-                >
-                  {entry.label}
-                </MenuItem>
-              ))
-            )}
-          </Menu>
-
-          <Tooltip label={t('studio.close')}>
-            <Button
-              variant="ghost"
-              size="sm"
-              label={t('studio.close')}
-              className="size-6 p-0"
-              onClick={closeStudio}
+      {hasWorkspaceContent && (
+        <div className="flex h-9 shrink-0 items-center justify-between border-b border-zv-line/70 px-3">
+          <div className="flex items-center gap-1.5">
+            <div
+              role="tablist"
+              aria-label={t('common.studio')}
+              className="inline-flex items-center rounded-lg border border-zv-line/60 bg-zv-sunken/80 p-0.5"
             >
-              <IconX size={13} />
-            </Button>
-          </Tooltip>
-        </div>
-      </div>
+              {STUDIO_TABS.slice(0, 2).map(({ id, labelKey }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  data-testid={`studio-tab-${id}`}
+                  aria-selected={activeTab === id}
+                  className={cn(
+                    'rounded-md px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                    activeTab === id
+                      ? 'bg-zv-raised text-zv-primary shadow-sm'
+                      : 'text-zv-muted hover:text-zv-primary',
+                  )}
+                  onClick={() => $studioActiveTab.set(id)}
+                >
+                  {t(labelKey)}
+                </button>
+              ))}
+            </div>
 
-      <div
-        aria-label={t('common.studio')}
-        className="flex h-8 shrink-0 items-center gap-3 border-b border-zv-line px-3 text-xs"
-      >
-        {STUDIO_TABS.map(({ id, labelKey }) => (
-          <button
-            key={id}
-            type="button"
-            data-testid={`studio-tab-${id}`}
-            aria-pressed={activeTab === id}
-            className={cn(
-              'border-b-2 py-1 font-medium transition-colors',
-              activeTab === id
-                ? 'border-zv-accent text-zv-primary'
-                : 'border-transparent text-zv-muted hover:text-zv-secondary',
+            <Menu
+              align="start"
+              trigger={(props) => (
+                <button
+                  {...props}
+                  type="button"
+                  aria-label={t('common.studio')}
+                  className={cn(
+                    'size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer',
+                    activeTab === 'activity' || activeTab === 'audit'
+                      ? 'bg-zv-hover text-zv-primary'
+                      : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary',
+                  )}
+                >
+                  <IconDots size={14} />
+                </button>
+              )}
+            >
+              {STUDIO_TABS.slice(2).map(({ id, labelKey }) => (
+                <MenuItem key={id} onSelect={() => $studioActiveTab.set(id)}>
+                  {t(labelKey)}
+                </MenuItem>
+              ))}
+            </Menu>
+          </div>
+
+          <div className="flex items-center gap-1">
+            {activeTab === 'preview' && studioDocument && (
+              <>
+                <Tooltip label={t('studio.picker.toggle')}>
+                  <button
+                    type="button"
+                    data-testid="studio-picker-btn"
+                    aria-label={t('studio.picker.toggle')}
+                    aria-pressed={isPickerActive}
+                    className={cn(
+                      'size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer',
+                      isPickerActive
+                        ? 'bg-zv-accent text-white shadow-sm'
+                        : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary',
+                    )}
+                    onClick={() => {
+                      setIsBoardMode(false);
+                      setIsPickerActive((v) => !v);
+                    }}
+                  >
+                    <IconCrosshair size={13} />
+                  </button>
+                </Tooltip>
+
+                <div className="mr-1 inline-flex items-center rounded-lg border border-zv-line/60 bg-zv-sunken/70 p-0.5">
+                  {VIEWPORT_OPTIONS.map(({ device, labelKey, Icon }) => (
+                    <Tooltip key={device} label={t(labelKey)}>
+                      <button
+                        type="button"
+                        aria-label={t(labelKey)}
+                        aria-pressed={!isBoardMode && viewport === device}
+                        className={cn(
+                          'size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer',
+                          !isBoardMode && viewport === device
+                            ? 'bg-zv-raised text-zv-primary shadow-sm'
+                            : 'text-zv-muted hover:text-zv-primary',
+                        )}
+                        onClick={() => {
+                          setIsBoardMode(false);
+                          $studioViewport.set(device);
+                        }}
+                      >
+                        <Icon size={13} />
+                      </button>
+                    </Tooltip>
+                  ))}
+                  <Tooltip label={t('studio.board.toggle')}>
+                    <button
+                      type="button"
+                      data-testid="studio-board-btn"
+                      aria-label={t('studio.board.toggle')}
+                      aria-pressed={isBoardMode}
+                      className={cn(
+                        'size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer',
+                        isBoardMode
+                          ? 'bg-zv-raised text-zv-primary shadow-sm'
+                          : 'text-zv-muted hover:text-zv-primary',
+                      )}
+                      onClick={() => {
+                        setIsPickerActive(false);
+                        setIsBoardMode((v) => !v);
+                      }}
+                    >
+                      <IconLayoutColumns size={13} />
+                    </button>
+                  </Tooltip>
+                </div>
+              </>
             )}
-            onClick={() => $studioActiveTab.set(id)}
-          >
-            {t(labelKey)}
-          </button>
-        ))}
-      </div>
+
+            <Menu
+              align="end"
+              onOpenChange={(open) => {
+                if (open && exportFormats.length === 0 && !isLoadingFormats) {
+                  void loadExportFormats();
+                }
+              }}
+              trigger={(props) => (
+                <button
+                  {...props}
+                  type="button"
+                  aria-label={t('studio.export.hint')}
+                  title={t('studio.export.hint')}
+                  disabled={!studioDocument}
+                  className="size-6 rounded-md flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <IconDownload size={14} />
+                </button>
+              )}
+            >
+              {isLoadingFormats ? (
+                <MenuItem disabled>{t('studio.export.loading')}</MenuItem>
+              ) : exportFormats.length === 0 ? (
+                <MenuItem disabled>{t('studio.export.noFormats')}</MenuItem>
+              ) : (
+                exportFormats.map((entry) => (
+                  <MenuItem
+                    key={entry.format}
+                    disabled={isExporting}
+                    description={entry.description}
+                    onSelect={() => {
+                      void handleExport(entry.format);
+                    }}
+                  >
+                    {entry.label}
+                  </MenuItem>
+                ))
+              )}
+            </Menu>
+
+            <Tooltip label={t('studio.openInWindow')}>
+              <button
+                type="button"
+                data-testid="studio-open-in-window-btn"
+                aria-label={t('studio.openInWindow')}
+                title={t('studio.openInWindow')}
+                disabled={!studioDocument?.html}
+                className="size-6 rounded-md flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                onClick={() => {
+                  if (!studioDocument?.html) return;
+                  const windowTitle =
+                    studioDocument.fileName.toLowerCase() === 'index.html'
+                      ? t('studio.export.title')
+                      : studioExportTitle(studioDocument.fileName);
+                  void openArtifactInWindow({
+                    title: windowTitle,
+                    html: studioDocument.html,
+                  });
+                }}
+              >
+                <IconAppWindow size={14} />
+              </button>
+            </Tooltip>
+          </div>
+        </div>
+      )}
 
       {notice && (
         <div
           role="status"
           className={cn(
-            'flex shrink-0 items-center gap-1.5 border-b px-3 py-1 text-[11px]',
-            notice.tone === 'success' && 'border-zv-line bg-zv-raised text-zv-success',
-            notice.tone === 'danger' && 'border-zv-line bg-zv-raised text-zv-danger',
-            notice.tone === 'info' && 'border-zv-line bg-zv-raised text-zv-secondary',
+            'flex shrink-0 items-center gap-1.5 border-b border-zv-line/60 bg-zv-raised px-3 py-1.5 text-[11px]',
+            notice.tone === 'success' && 'text-zv-success',
+            notice.tone === 'danger' && 'text-zv-danger',
+            notice.tone === 'info' && 'text-zv-secondary',
           )}
         >
           <span className="inline-block size-1.5 rounded-full bg-current" />
@@ -474,11 +646,11 @@ export const GatewayCanvasStudioView: React.FC = () => {
         </div>
       )}
 
-      {(activeTab === 'preview' || activeTab === 'editor') && (
+      {Boolean(sessionId) && (activeTab === 'preview' || activeTab === 'editor') && (
         <StudioGenerateBar sessionId={sessionId} />
       )}
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-zv-sunken p-3">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-zv-sunken/50 p-4">
         {activeTab === 'preview' && (
           <>
             {documentState.status === 'loading' && (
@@ -505,20 +677,50 @@ export const GatewayCanvasStudioView: React.FC = () => {
             )}
 
             {(documentState.status === 'idle' || documentState.status === 'empty') && (
-              <div className="max-w-xs text-center">
-                <div className="mb-3 inline-flex rounded-full border border-zv-line bg-zv-raised px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-zv-accent">
-                  {t('studio.empty.badge')}
+              <div className="flex max-w-[260px] flex-col items-center text-center">
+                <div className="mb-3 flex size-10 items-center justify-center rounded-xl border border-zv-line/70 bg-zv-raised/70 text-zv-muted">
+                  <IconAppWindow size={18} stroke={1.6} />
                 </div>
-                <h2 className="text-base font-semibold text-zv-primary">
+                <h2 className="text-sm font-medium text-zv-primary">
                   {t('studio.empty.title')}
                 </h2>
-                <p className="mt-2 text-xs leading-relaxed text-zv-muted">
+                <p className="mt-1.5 text-xs leading-relaxed text-zv-muted">
                   {t('studio.empty.description')}
                 </p>
               </div>
             )}
 
-            {studioDocument && (
+            {studioDocument && isBoardMode && (
+              <div
+                data-testid="studio-design-board"
+                className="flex h-full w-full items-stretch gap-4 overflow-x-auto p-1"
+              >
+                <div className="flex shrink-0 flex-col gap-1.5">
+                  <span className="text-[11px] font-medium text-zv-muted">{t('studio.viewport.mobile')}</span>
+                  <div className="h-[580px] w-[320px] overflow-hidden rounded-[28px] border border-zv-line bg-black p-2 shadow-xl">
+                    <iframe
+                      title={`${t('studio.preview.title')} Mobile`}
+                      srcDoc={iframeSrcDoc}
+                      sandbox="allow-scripts"
+                      className="h-full w-full rounded-[20px] border-none bg-white"
+                    />
+                  </div>
+                </div>
+                <div className="flex min-w-[460px] flex-1 flex-col gap-1.5">
+                  <span className="text-[11px] font-medium text-zv-muted">{t('studio.viewport.desktop')}</span>
+                  <div className="h-[580px] w-full overflow-hidden rounded-lg border border-zv-line bg-black shadow-xl">
+                    <iframe
+                      title={`${t('studio.preview.title')} Desktop`}
+                      srcDoc={iframeSrcDoc}
+                      sandbox="allow-scripts"
+                      className="h-full w-full border-none bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {studioDocument && !isBoardMode && (
               <div
                 className={cn(
                   'overflow-hidden border border-zv-line shadow-2xl',
@@ -568,14 +770,12 @@ export const GatewayCanvasStudioView: React.FC = () => {
         {activeTab === 'audit' && <StudioAuditPanel html={studioDocument?.html ?? null} />}
       </div>
 
-      <div className="flex h-7 shrink-0 items-center justify-between border-t border-zv-line px-3 font-mono text-[10px] text-zv-muted">
-        <span>{t('studio.footer.hint')}</span>
-        <span>
-          {studioDocument
-            ? `${studioDocument.fileName} · ${t('studio.status.localPreview')}`
-            : t('studio.status.noDocument')}
-        </span>
-      </div>
+      {studioDocument && activeTab === 'preview' && (
+        <div className="flex h-7 shrink-0 items-center justify-between border-t border-zv-line/60 px-3 text-[11px] text-zv-muted">
+          <span>{t('studio.footer.hint')}</span>
+          <span className="font-mono">{studioDocument.fileName}</span>
+        </div>
+      )}
     </aside>
   );
 };

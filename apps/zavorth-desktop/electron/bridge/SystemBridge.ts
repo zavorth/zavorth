@@ -7,13 +7,18 @@ import {
   Notification,
   desktopCapturer,
   systemPreferences,
-  globalShortcut,
 } from 'electron';
 import { exec, execFile } from 'child_process';
 import fs from 'fs';
 import net from 'node:net';
 import os from 'os';
 import path from 'path';
+import { DynamicModelCatalogService } from '../../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
+import { ModelReasoningVariantService } from '../../../../src/domain/providers/catalog/ModelReasoningVariantService.js';
+import {
+  getSharedZeroTokenWatchEngine,
+  type AddZeroTokenWatchInput,
+} from '../../../../src/domain/ecosystem/watches/ZeroTokenWatchEngine.js';
 import {
   IPC_CHANNELS,
   CRON_IPC_CHANNELS,
@@ -83,7 +88,6 @@ import {
   type ScreenshotHostStatus,
   type ScreenCaptureResult,
   type BrowserReaderResult,
-  type QuickEntryHostStatus,
   type UninstallHostSummary,
   type ManagedUpdateHostStatus,
   type PluginRepoProbeResult,
@@ -105,11 +109,6 @@ import { registerSystemFileBridge } from './SystemFileBridge.js';
 import { registerMcpOAuthCallbackHandlers } from './McpOAuthCallbackBridge.js';
 import { registerProviderRadarHandlers } from './ProviderRadarBridge.js';
 import { registerSystemNotificationBridge } from './SystemNotificationBridge.js';
-import {
-  applyQuickEntryShortcutUpdate,
-  getQuickEntryShortcutStatus,
-  type QuickEntryShortcutPort,
-} from './QuickEntryShortcut.js';
 import { fetchBrowserReaderPage } from './WebReaderExtractor.js';
 import { convertOfficeFileToPdf } from './OfficePdfConverter.js';
 import {
@@ -161,7 +160,6 @@ const HARDENED_GIT_CONFIG_ARGS: readonly string[] = [
 export interface SystemBridgeOptions {
   readonly probePort?: (port: number, timeoutMs: number) => Promise<boolean>;
   readonly gitBin?: string;
-  readonly onActivateQuickEntry?: () => void;
 }
 
 export function findZavorthProjectRoot(startPath: string = process.cwd()): string {
@@ -201,8 +199,6 @@ interface DesktopHostPreferences {
   terminalBackend: string;
   poolLimits: PoolLimitsConfig;
   screenshotsEnabled: boolean;
-  quickEntryEnabled: boolean;
-  quickEntryShortcut: string;
   repoScanEnabled: boolean;
   fileReadMaxChars: number;
   allowPrivateUrls: boolean;
@@ -223,8 +219,6 @@ const DEFAULT_HOST_PREFS: DesktopHostPreferences = {
   terminalBackend: process.platform === 'win32' ? 'powershell' : 'bash',
   poolLimits: POOL_LIMITS_DEFAULTS,
   screenshotsEnabled: true,
-  quickEntryEnabled: true,
-  quickEntryShortcut: 'CommandOrControl+Shift+Space',
   repoScanEnabled: true,
   fileReadMaxChars: 120_000,
   allowPrivateUrls: true,
@@ -249,14 +243,6 @@ function loadHostPreferences(): DesktopHostPreferences {
           typeof parsed.screenshotsEnabled === 'boolean'
             ? parsed.screenshotsEnabled
             : DEFAULT_HOST_PREFS.screenshotsEnabled,
-        quickEntryEnabled:
-          typeof parsed.quickEntryEnabled === 'boolean'
-            ? parsed.quickEntryEnabled
-            : DEFAULT_HOST_PREFS.quickEntryEnabled,
-        quickEntryShortcut:
-          typeof parsed.quickEntryShortcut === 'string' && parsed.quickEntryShortcut.trim().length > 0
-            ? parsed.quickEntryShortcut.trim()
-            : DEFAULT_HOST_PREFS.quickEntryShortcut,
         repoScanEnabled:
           typeof parsed.repoScanEnabled === 'boolean'
             ? parsed.repoScanEnabled
@@ -291,6 +277,15 @@ function loadHostPreferences(): DesktopHostPreferences {
     console.error('Failed to read host preferences:', err);
   }
   return { ...DEFAULT_HOST_PREFS };
+}
+
+/**
+ * The screenshot preference is a host decision, and every capture path must
+ * honour it. The Companion has its own capture adapter, so it reads the same
+ * preference through this narrow predicate instead of duplicating the file.
+ */
+export function isScreenshotCaptureEnabled(): boolean {
+  return loadHostPreferences().screenshotsEnabled !== false;
 }
 
 function saveHostPreferences(prefs: DesktopHostPreferences): void {
@@ -937,59 +932,6 @@ export function registerSystemBridge(
       handler as unknown as (event: Electron.IpcMainInvokeEvent, ...args: unknown[]) => unknown,
     );
     registeredChannels.push(channel);
-  };
-
-  const quickEntryRegistrationCandidates = new Set<string>();
-  const isQuickEntryRegistered = (shortcut: string): boolean => {
-    quickEntryRegistrationCandidates.add(shortcut);
-    const registered = globalShortcut.isRegistered(shortcut);
-    if (!registered) quickEntryRegistrationCandidates.delete(shortcut);
-    return registered;
-  };
-  const quickEntryPort: QuickEntryShortcutPort | null =
-    globalShortcut
-    && typeof globalShortcut.register === 'function'
-    && typeof globalShortcut.unregister === 'function'
-    && typeof globalShortcut.isRegistered === 'function'
-      ? {
-          register: (shortcut, onActivate) => globalShortcut.register(shortcut, onActivate),
-          unregister: (shortcut) => globalShortcut.unregister(shortcut),
-          isRegistered: isQuickEntryRegistered,
-        }
-      : null;
-  const activateQuickEntry = () => {
-    if (options?.onActivateQuickEntry) {
-      options.onActivateQuickEntry();
-      return;
-    }
-    if (mainWindow.isDestroyed()) return;
-    if (!mainWindow.webContents.isDestroyed()) {
-      mainWindow.webContents.send(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_ACTIVATED);
-    }
-  };
-  const handleQuickEntryStatus = async (): Promise<QuickEntryHostStatus> => {
-    const prefs = loadHostPreferences();
-    return getQuickEntryShortcutStatus({
-      enabled: prefs.quickEntryEnabled,
-      shortcut: prefs.quickEntryShortcut,
-    }, quickEntryPort);
-  };
-  const handleQuickEntrySet = async (
-    _event: Electron.IpcMainInvokeEvent,
-    payload: { enabled?: boolean; shortcut?: string },
-  ): Promise<QuickEntryHostStatus> => {
-    const prefs = loadHostPreferences();
-    return applyQuickEntryShortcutUpdate({
-      current: { enabled: prefs.quickEntryEnabled, shortcut: prefs.quickEntryShortcut },
-      update: payload,
-      port: quickEntryPort,
-      onActivate: activateQuickEntry,
-      persist: (next) => saveHostPreferences({
-        ...prefs,
-        quickEntryEnabled: next.enabled,
-        quickEntryShortcut: next.shortcut,
-      }),
-    });
   };
 
   const handleGetInfo = (): SystemInfo => ({
@@ -2603,6 +2545,50 @@ export function registerSystemBridge(
     }
   };
 
+  const reasoningVariantService = new ModelReasoningVariantService();
+
+  const enrichProviderSummaryWithReasoning = (
+    summary: HarnessProviderSummary,
+  ): HarnessProviderSummary => {
+    const modelIds = summary.models ?? [];
+    if (modelIds.length === 0 && (!summary.modelDetails || summary.modelDetails.length === 0)) {
+      return summary;
+    }
+    const existingById = new Map((summary.modelDetails ?? []).map((d) => [d.id, d]));
+    const allIds = Array.from(new Set([...modelIds, ...existingById.keys()]));
+    const modelDetails = allIds.map((id) => {
+      const existing = existingById.get(id);
+      if (existing?.reasoningEfforts && existing.reasoningEfforts.length > 0) {
+        return existing;
+      }
+      const catalogVariants = DynamicModelCatalogService.getModelVariants(id, summary.id);
+      const catalogEfforts = catalogVariants
+        .map((variant) => variant.effort)
+        .filter((effort): effort is string => typeof effort === 'string' && effort.length > 0);
+      const computedEfforts =
+        catalogEfforts.length > 0
+          ? catalogEfforts
+          : reasoningVariantService.resolveEffortLevels({
+              modelId: id,
+              reasoning: existing?.reasoning,
+            });
+      return {
+        ...(existing ?? { id }),
+        id,
+        ...(computedEfforts.length > 0 || catalogVariants.length > 0
+          ? {
+              reasoning: true,
+              ...(computedEfforts.length > 0 ? { reasoningEfforts: computedEfforts } : {}),
+            }
+          : {}),
+      };
+    });
+    return {
+      ...summary,
+      modelDetails,
+    };
+  };
+
   const handleProvidersSync = async (): Promise<readonly HarnessProviderSummary[]> => {
     try {
       const envelope = await gatewayFetch<{
@@ -2611,7 +2597,7 @@ export function registerSystemBridge(
       }>('/api/v1/providers');
       const list = envelope?.data?.providers || envelope?.providers || [];
       if (Array.isArray(list) && list.length > 0) {
-        return list;
+        return list.map(enrichProviderSummaryWithReasoning);
       }
     } catch (error: unknown) {
       console.warn('[SystemBridge] /api/v1/providers unavailable; falling back to /api/config:', error);
@@ -2620,18 +2606,34 @@ export function registerSystemBridge(
       const cfg = await gatewayFetch<{
         providers?: Record<
           string,
-          { enabled?: boolean; baseUrl?: string; model?: string; models?: string[]; apiKey?: string }
+          {
+            enabled?: boolean;
+            baseUrl?: string;
+            model?: string;
+            models?: string[];
+            modelDetails?: Array<{
+              id: string;
+              name?: string;
+              reasoning?: boolean;
+              reasoningEfforts?: string[];
+              contextLength?: number;
+            }>;
+            apiKey?: string;
+          }
         >;
       }>('/api/config');
       if (!cfg?.providers || typeof cfg.providers !== 'object') return [];
-      return Object.entries(cfg.providers).map(([id, entry]) => ({
-        id,
-        enabled: entry?.enabled !== false,
-        hasCredential: Boolean(entry?.apiKey && String(entry.apiKey).trim().length > 0),
-        baseUrl: entry?.baseUrl,
-        defaultModel: entry?.model,
-        models: Array.isArray(entry?.models) ? entry.models : undefined,
-      }));
+      return Object.entries(cfg.providers).map(([id, entry]) =>
+        enrichProviderSummaryWithReasoning({
+          id,
+          enabled: entry?.enabled !== false,
+          hasCredential: Boolean(entry?.apiKey && String(entry.apiKey).trim().length > 0),
+          baseUrl: entry?.baseUrl,
+          defaultModel: entry?.model,
+          models: Array.isArray(entry?.models) ? entry.models : undefined,
+          modelDetails: Array.isArray(entry?.modelDetails) ? entry.modelDetails : undefined,
+        }),
+      );
     } catch (error: unknown) {
       console.warn('[SystemBridge] /api/config providers unavailable:', error);
       return [];
@@ -3198,28 +3200,24 @@ export function registerSystemBridge(
     }
   };
 
-  const initialQuickEntryPrefs = loadHostPreferences();
-  const initialQuickEntryStatus = applyQuickEntryShortcutUpdate({
-    current: {
-      enabled: initialQuickEntryPrefs.quickEntryEnabled,
-      shortcut: initialQuickEntryPrefs.quickEntryShortcut,
-    },
-    update: {},
-    port: quickEntryPort,
-    onActivate: activateQuickEntry,
-    persist: (next) => saveHostPreferences({
-      ...initialQuickEntryPrefs,
-      quickEntryEnabled: next.enabled,
-      quickEntryShortcut: next.shortcut,
-    }),
-  });
-  if (initialQuickEntryStatus.errorCode) {
-    console.warn('Failed to restore quick-entry global shortcut:', initialQuickEntryStatus.errorCode);
-  }
+  const handleRequestMicrophoneAccess = async (): Promise<boolean> => {
+    try {
+      if (
+        process.platform === 'darwin' &&
+        typeof systemPreferences.askForMediaAccess === 'function'
+      ) {
+        return await systemPreferences.askForMediaAccess('microphone');
+      }
+      // On Windows and Linux the OS prompt happens inside Chromium's
+      // getUserMedia call; there is no separate native gate to ask here.
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   registerHandler(IPC_CHANNELS.SYSTEM_GET_INFO, handleGetInfo);
-  registerHandler(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_STATUS, handleQuickEntryStatus);
-  registerHandler(IPC_CHANNELS.SYSTEM_QUICK_ENTRY_SET, handleQuickEntrySet);
+  registerHandler(IPC_CHANNELS.REQUEST_MICROPHONE_ACCESS, handleRequestMicrophoneAccess);
   registerHandler(IPC_CHANNELS.WINDOW_SET_TITLE_BAR_OVERLAY, handleSetTitleBarOverlay);
   registerHandler(IPC_CHANNELS.WINDOW_SET_MATERIAL, handleSetWindowMaterial);
   registerHandler(IPC_CHANNELS.WINDOW_SET_ACTIVE_TASKS, handleSetActiveTasks);
@@ -3258,6 +3256,19 @@ export function registerSystemBridge(
   registerHandler(CRON_IPC_CHANNELS.DELETE, handleCronDeleteJob);
   registerHandler(CRON_IPC_CHANNELS.DELIVERY_TARGETS, handleCronDeliveryTargets);
   registerHandler(CRON_IPC_CHANNELS.BUDGET, handleCronBudget);
+  registerHandler('zavorth:watches:list', async () => getSharedZeroTokenWatchEngine().list());
+  registerHandler('zavorth:watches:add', async (_event, payload: AddZeroTokenWatchInput) =>
+    getSharedZeroTokenWatchEngine().add(payload),
+  );
+  registerHandler('zavorth:watches:pause', async (_event, payload: { id: string }) =>
+    getSharedZeroTokenWatchEngine().pause(payload.id),
+  );
+  registerHandler('zavorth:watches:resume', async (_event, payload: { id: string }) =>
+    getSharedZeroTokenWatchEngine().resume(payload.id),
+  );
+  registerHandler('zavorth:watches:remove', async (_event, payload: { id: string }) =>
+    getSharedZeroTokenWatchEngine().remove(payload.id),
+  );
   registerHandler(IPC_CHANNELS.MARKETPLACE_LIST_PLUGINS, handleMarketplaceListPlugins);
   registerHandler(IPC_CHANNELS.MARKETPLACE_TOGGLE_PLUGIN, handleMarketplaceTogglePlugin);
   registerHandler(IPC_CHANNELS.MARKETPLACE_LIST_SKILLS, handleMarketplaceListSkills);
@@ -3323,12 +3334,6 @@ export function registerSystemBridge(
     cleanupProviderRadarHandlers();
     ptyBridge.cleanup();
     void backendPool.dispose();
-    const quickEntryPrefs = loadHostPreferences();
-    const cleanupCandidates = new Set(quickEntryRegistrationCandidates);
-    cleanupCandidates.add(quickEntryPrefs.quickEntryShortcut);
-    for (const shortcut of cleanupCandidates) {
-      if (quickEntryPort?.isRegistered(shortcut)) quickEntryPort.unregister(shortcut);
-    }
     windowActiveTasksMap.delete(mainWindow);
     for (const channel of registeredChannels) {
       ipcMain.removeHandler(channel);

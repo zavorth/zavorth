@@ -20,10 +20,6 @@ import {
   islandViewPayloadStore,
   islandViewStore,
   nativeOwnedSurfacesStore,
-  quickEntryConnectedStore,
-  quickEntrySessionsStore,
-  quickEntrySurfaceStateStore,
-  quickEntryTargetStore,
   setNativeOwnedSurface,
   startNativeSurfaceSynchronization,
   surfaceActionErrorStore,
@@ -85,9 +81,6 @@ beforeEach(() => {
   islandViewStore.set('error');
   islandViewPayloadStore.set({ detail: 'Original failure' });
   nativeOwnedSurfacesStore.set([]);
-  quickEntryConnectedStore.set(false);
-  quickEntrySessionsStore.set([]);
-  quickEntryTargetStore.set('current');
   surfaceActionLogStore.set([]);
   surfaceActionPendingStore.set(false);
   surfaceActionErrorStore.set(null);
@@ -184,95 +177,6 @@ describe('Native Island action and synchronization behavior', () => {
       }),
     );
     expect(islandViewStore.get()).toBe('overview');
-  });
-
-  it('hydrates Quick Entry backend truth and dismisses a bootstrapped child without showing it first', async () => {
-    const sendMessage = vi.fn(async () => ({ ok: true, sessionId: 'session-quick' }));
-    const nativeMutations: string[] = [];
-    setRendererGatewayClient({ sendMessage } as unknown as GatewayClient);
-    installDesktop(async (channel, payload) => {
-      if (channel === SURFACE_IPC_CHANNELS.OPEN || channel === SURFACE_IPC_CHANNELS.HIDE) {
-        nativeMutations.push(channel);
-      }
-      if (channel === SURFACE_IPC_CHANNELS.GET_BOOTSTRAP) {
-        return {
-          id: 'surface-quick-entry',
-          type: 'quick-entry',
-          payload: {
-            connected: true,
-            target: 'session-quick',
-            sessions: [{ id: 'session-quick', title: 'Quick target' }],
-            visible: true,
-          },
-        };
-      }
-      if (channel === SURFACE_IPC_CHANNELS.ACTION) {
-        return executeSurfaceAction(payload as SurfaceActionDispatch);
-      }
-      return { ok: true };
-    });
-
-    const stop = await bootstrapDedicatedSurfaceWindow('quick-entry', 'surface-quick-entry');
-    expect(quickEntryConnectedStore.get()).toBe(true);
-    expect(quickEntrySurfaceStateStore.get()).toBe('visible');
-    expect(isFloatingSurfaceActive('quick-entry')).toBe(true);
-    expect(nativeMutations).not.toContain(SURFACE_IPC_CHANNELS.OPEN);
-    expect(quickEntryTargetStore.get()).toBe('session-quick');
-    expect(quickEntrySessionsStore.get()).toEqual([{ id: 'session-quick', title: 'Quick target' }]);
-
-    const result = await dispatchSurfaceAction('quick-entry', 'quick-entry-submit', {
-      text: 'Review the selected session',
-      target: quickEntryTargetStore.get(),
-    });
-
-    expect(result).toEqual({ ok: true, id: 'surface-quick-entry' });
-    expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sessionId: 'session-quick',
-        message: 'Review the selected session',
-      }),
-    );
-
-    await vi.waitFor(() => {
-      expect(quickEntrySurfaceStateStore.get()).toBe('hidden');
-      expect(nativeMutations).toContain(SURFACE_IPC_CHANNELS.HIDE);
-    });
-    expect(isFloatingSurfaceActive('quick-entry')).toBe(false);
-
-    applySurfaceBootstrapPayload('quick-entry', { visible: true });
-    expect(quickEntrySurfaceStateStore.get()).toBe('visible');
-    expect(nativeMutations.filter((channel) => channel === SURFACE_IPC_CHANNELS.OPEN)).toHaveLength(0);
-    expect(nativeMutations.filter((channel) => channel === SURFACE_IPC_CHANNELS.HIDE)).toHaveLength(1);
-    stop();
-  });
-
-  it('creates and addresses a real Gateway session for the Quick Entry new target', async () => {
-    const createSession = vi.fn(async () => ({ sessionId: 'session-new-quick' }));
-    const sendMessage = vi.fn(async () => ({ ok: true, sessionId: 'session-new-quick' }));
-    setRendererGatewayClient({ createSession, sendMessage } as unknown as GatewayClient);
-    installDesktop(async (channel, payload) => {
-      if (channel === SURFACE_IPC_CHANNELS.ACTION) {
-        return executeSurfaceAction(payload as SurfaceActionDispatch);
-      }
-      return { ok: true };
-    });
-
-    const result = await dispatchSurfaceAction('quick-entry', 'quick-entry-submit', {
-      text: 'Start a fresh investigation',
-      target: 'new',
-    });
-
-    expect(result).toEqual({ ok: true, id: 'surface-quick-entry' });
-    expect(createSession).toHaveBeenCalledWith({ title: 'New Session', kind: 'chat' });
-    expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sessionId: 'session-new-quick',
-        message: 'Start a fresh investigation',
-      }),
-    );
-    expect(sessionsStore.get().map((session) => session.id)).toContain('session-new-quick');
   });
 
   it('keeps the prompt view and exposes a structured failure when the gateway rejects it', async () => {

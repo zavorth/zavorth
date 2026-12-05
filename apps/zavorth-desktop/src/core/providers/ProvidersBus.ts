@@ -5,10 +5,11 @@ import type {
   ProviderLatencyMetric,
   ProviderTelemetryStats,
   ProviderModelItem,
+  ProviderCredentialState,
   ModelModality,
 } from './ProviderContracts';
-import { REGISTRY } from '../../../../../src/ai-gateway/open-sse/config/providerRegistry';
-import { PROVIDER_MODELS } from '../../../../../src/ai-gateway/open-sse/config/providerModels';
+import { findCatalogProvider, PROVIDER_CATALOG } from './ProviderCatalog';
+import type { CatalogProviderDescriptor } from './ProviderCatalog';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import { KNOWN_SETTINGS, readScopedSetting, writeScopedSetting } from '../settings/ScopedSettingsStore';
 import {
@@ -25,8 +26,11 @@ const RECENT_MODELS_STORAGE_KEY = 'zavorth:desktop:recent-models:v1';
 const MODEL_VISIBILITY_STORAGE_KEY = 'zavorth:desktop:model-visibility:v1';
 const FAVORITE_MODELS_STORAGE_KEY = 'zavorth:desktop:favorite-models:v1';
 
+const LOCAL_PROVIDER_TYPES = new Set(['ollama', 'vllm', 'lmstudio']);
+
 /** Model representation exposed to composer selectors. */
 export type { ProviderRecord };
+
 export interface ModelOption {
   readonly id: string;
   readonly name: string;
@@ -34,445 +38,177 @@ export interface ModelOption {
   readonly providerId: string;
   readonly contextLength?: number;
   readonly reasoning?: boolean;
+  readonly reasoningEfforts?: readonly string[];
   readonly modalities?: readonly ModelModality[];
   readonly isFavorite?: boolean;
+  /**
+   * `available` means the provider passed a real probe and the model may be
+   * selected. `catalog` means the model is known reference data only.
+   */
+  readonly availability: 'available' | 'catalog';
 }
 
-/** Canonical provider models enriched with real context tokens, reasoning support, and modalities. */
-const CANONICAL_PROVIDER_MODELS: Record<string, ProviderModelItem[]> = {
-  deepseek: [
-    {
-      id: 'deepseek-v4',
-      name: 'DeepSeek-V4.1-Flash',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-    {
-      id: 'deepseek-r1',
-      name: 'DeepSeek-R1',
-      contextLength: 128_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  anthropic: [
-    {
-      id: 'claude-37-sonnet',
-      name: 'Claude 3.7 Sonnet',
-      contextLength: 200_000,
-      reasoning: true,
-      modalities: ['text', 'image', 'tools'],
-    },
-    {
-      id: 'claude-opus-35',
-      name: 'Opus 3.5',
-      contextLength: 200_000,
-      reasoning: true,
-      modalities: ['text', 'image', 'tools'],
-    },
-    {
-      id: 'claude-35-haiku',
-      name: 'Claude 3.5 Haiku',
-      contextLength: 200_000,
-      reasoning: false,
-      modalities: ['text', 'image', 'tools'],
-    },
-  ],
-  claude: [
-    {
-      id: 'claude-37-sonnet',
-      name: 'Claude 3.7 Sonnet',
-      contextLength: 200_000,
-      reasoning: true,
-      modalities: ['text', 'image', 'tools'],
-    },
-    {
-      id: 'claude-opus-35',
-      name: 'Opus 3.5',
-      contextLength: 200_000,
-      reasoning: true,
-      modalities: ['text', 'image', 'tools'],
-    },
-  ],
-  openai: [
-    {
-      id: 'gpt-4o',
-      name: 'GPT-4o',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'image', 'audio', 'tools'],
-    },
-    {
-      id: 'o3-mini',
-      name: 'o3-mini',
-      contextLength: 200_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-    {
-      id: 'gpt-4.1',
-      name: 'GPT-4.1',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'image', 'tools'],
-    },
-  ],
-  google: [
-    {
-      id: 'gemini-25-pro',
-      name: 'Gemini 2.5 Pro',
-      contextLength: 1_000_000,
-      reasoning: true,
-      modalities: ['text', 'image', 'audio', 'video', 'tools'],
-    },
-    {
-      id: 'gemini-25-flash',
-      name: 'Gemini 2.5 Flash',
-      contextLength: 1_000_000,
-      reasoning: false,
-      modalities: ['text', 'image', 'audio', 'video', 'tools'],
-    },
-  ],
-  gemini: [
-    {
-      id: 'gemini-25-pro',
-      name: 'Gemini 2.5 Pro',
-      contextLength: 1_000_000,
-      reasoning: true,
-      modalities: ['text', 'image', 'audio', 'video', 'tools'],
-    },
-    {
-      id: 'gemini-25-flash',
-      name: 'Gemini 2.5 Flash',
-      contextLength: 1_000_000,
-      reasoning: false,
-      modalities: ['text', 'image', 'audio', 'video', 'tools'],
-    },
-  ],
-  ollama: [
-    {
-      id: 'ollama-qwen32b',
-      name: 'Qwen 2.5 Coder 32B',
-      contextLength: 32_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-    {
-      id: 'ollama-llama33',
-      name: 'Llama 3.3 70B',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-    {
-      id: 'ollama-deepseek-r1',
-      name: 'DeepSeek R1 14B',
-      contextLength: 64_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  groq: [
-    {
-      id: 'groq-llama33',
-      name: 'Llama 3.3 70B Versatile',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-    {
-      id: 'groq-deepseek-r1',
-      name: 'DeepSeek R1 Distill 70B',
-      contextLength: 128_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  openrouter: [
-    {
-      id: 'openrouter-auto',
-      name: 'OpenRouter Auto',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'image', 'tools'],
-    },
-  ],
-  vllm: [
-    {
-      id: 'vllm-local',
-      name: 'vLLM Local Server',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  lmstudio: [
-    {
-      id: 'lmstudio-local',
-      name: 'LM Studio Local Server',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  xai: [
-    {
-      id: 'grok-2-latest',
-      name: 'Grok 2',
-      contextLength: 128_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-    {
-      id: 'grok-2-vision-latest',
-      name: 'Grok 2 Vision',
-      contextLength: 128_000,
-      reasoning: true,
-      modalities: ['text', 'image', 'tools'],
-    },
-  ],
-  perplexity: [
-    {
-      id: 'sonar-pro',
-      name: 'Sonar Pro Online',
-      contextLength: 128_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-    {
-      id: 'sonar',
-      name: 'Sonar Online',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  qwen: [
-    {
-      id: 'qwen-2.5-coder-32b-instruct',
-      name: 'Qwen 2.5 Coder 32B',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-    {
-      id: 'qwen-max',
-      name: 'Qwen Max',
-      contextLength: 128_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  moonshot: [
-    {
-      id: 'moonshot-v1-auto',
-      name: 'Moonshot Kimi Auto',
-      contextLength: 128_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  zai: [
-    {
-      id: 'glm-4-plus',
-      name: 'GLM-4 Plus',
-      contextLength: 128_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  deepinfra: [
-    {
-      id: 'meta-llama/Llama-3.3-70B-Instruct',
-      name: 'Llama 3.3 70B Turbo',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  fireworks: [
-    {
-      id: 'accounts/fireworks/models/llama-v3p3-70b-instruct',
-      name: 'Llama 3.3 70B (Fireworks)',
-      contextLength: 128_000,
-      reasoning: false,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  fal: [
-    {
-      id: 'fal-ai/flux/dev',
-      name: 'FLUX.1 [dev]',
-      contextLength: 4_000,
-      reasoning: false,
-      modalities: ['image'],
-    },
-  ],
-  runway: [
-    {
-      id: 'gen3a_turbo',
-      name: 'Gen-3 Alpha Turbo',
-      contextLength: 4_000,
-      reasoning: false,
-      modalities: ['video'],
-    },
-  ],
-  elevenlabs: [
-    {
-      id: 'eleven_multilingual_v2',
-      name: 'Eleven Multilingual V2',
-      contextLength: 4_000,
-      reasoning: false,
-      modalities: ['audio'],
-    },
-  ],
-  chutes: [
-    {
-      id: 'deepseek-ai/DeepSeek-R1',
-      name: 'DeepSeek R1 (Chutes)',
-      contextLength: 128_000,
-      reasoning: true,
-      modalities: ['text', 'tools'],
-    },
-  ],
-  nvidia: [
-    {
-      id: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
-      name: 'Nemotron 3.5 Super VL 120B',
-      contextLength: 1_048_576,
-      reasoning: true,
-      modalities: ['text', 'image', 'video', 'tools'],
-    },
-    {
-      id: 'minimaxai/minimax-m3.1-flash',
-      name: 'MiniMax M3.1 Flash',
-      contextLength: 262_144,
-      reasoning: true,
-      modalities: ['text', 'image', 'video', 'tools'],
-    },
-  ],
-};
+export type ProviderSyncState = 'idle' | 'syncing' | 'ready' | 'error';
 
-/** Initial built-in providers derived canonically from central REGISTRY. */
-function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
-  const result: Record<string, ProviderRecord> = {};
+export interface ProviderMutationResult {
+  readonly ok: boolean;
+  readonly errorCode?: string;
+  readonly record?: ProviderRecord;
+}
+
+export function isLocalProvider(provider: Pick<ProviderRecord, 'type' | 'baseUrl'>): boolean {
+  return (
+    LOCAL_PROVIDER_TYPES.has(provider.type) ||
+    provider.baseUrl.includes('localhost') ||
+    provider.baseUrl.includes('127.0.0.1')
+  );
+}
+
+function requiresCredential(provider: Pick<ProviderRecord, 'type' | 'baseUrl'>): boolean {
+  return !isLocalProvider(provider);
+}
+
+function credentialStateFor(
+  provider: Pick<ProviderRecord, 'type' | 'baseUrl'>,
+  hasCredential: boolean,
+): ProviderCredentialState {
+  if (hasCredential) return 'present';
+  return isLocalProvider(provider) ? 'not-required' : 'missing';
+}
+
+/**
+ * A provider can be probed when the user enabled it and the app has either a
+ * credential, a no-credential local runtime, or an explicitly configured
+ * custom endpoint. A successful probe is still required for `connected`.
+ */
+export function isProviderConfigured(provider: ProviderRecord): boolean {
+  if (!provider.enabled) return false;
+  if (provider.credentialState === 'present' || provider.credentialState === 'not-required') {
+    return true;
+  }
+  return provider.isCustom;
+}
+
+export function isProviderConnected(provider: ProviderRecord): boolean {
+  return provider.enabled && provider.status === 'connected';
+}
+
+function statusAfterConfiguration(provider: ProviderRecord): ProviderRecord['status'] {
+  return isProviderConfigured(provider) ? 'configured' : 'unconfigured';
+}
+
+function clearMeasuredHealth(provider: ProviderRecord): ProviderRecord {
+  return {
+    ...provider,
+    status: statusAfterConfiguration(provider),
+    latencyMs: undefined,
+    ttftMs: undefined,
+    lastProbeAt: undefined,
+    healthError: undefined,
+  };
+}
+
+function descriptorToRecord(
+  descriptor: CatalogProviderDescriptor,
+  now: string,
+): ProviderRecord {
+  return {
+    id: descriptor.id,
+    name: descriptor.name,
+    type: descriptor.type,
+    apiType: descriptor.apiType,
+    enabled: false,
+    isCustom: false,
+    baseUrl: descriptor.baseUrl,
+    credentialState: descriptor.local ? 'not-required' : 'unknown',
+    priority: descriptor.priority,
+    chatPath: descriptor.chatPath,
+    modelsPath: descriptor.modelsPath,
+    headers: descriptor.headers ? { ...descriptor.headers } : undefined,
+    models: descriptor.models,
+    status: 'unconfigured',
+    updatedAt: now,
+  };
+}
+
+/** Builds the catalog into runtime records with no fabricated health. */
+function buildInitialProviders(): Record<string, ProviderRecord> {
   const now = new Date().toISOString();
+  return Object.fromEntries(
+    PROVIDER_CATALOG.map((descriptor) => [descriptor.id, descriptorToRecord(descriptor, now)]),
+  );
+}
 
-  for (const [key, entry] of Object.entries(REGISTRY)) {
-    const canonicalModels = CANONICAL_PROVIDER_MODELS[key] || CANONICAL_PROVIDER_MODELS[entry.id];
-    const rawModels = canonicalModels || PROVIDER_MODELS[key] || [];
-    const models: ProviderModelItem[] = rawModels.map((m) => ({
-      id: m.id,
-      name: m.name,
-      target: (m as { target?: string }).target,
-      contextLength: m.contextLength ?? 128_000,
-      reasoning:
-        m.reasoning ??
-        (m.name.toLowerCase().includes('r1') ||
-          m.name.toLowerCase().includes('o3') ||
-          m.name.toLowerCase().includes('reasoning')),
-      modalities: m.modalities ?? ['text', 'tools'],
-    }));
+function buildCustomRecordFromPersisted(
+  id: string,
+  persisted: Partial<ProviderRecord>,
+  now: string,
+): ProviderRecord {
+  const type = persisted.type ?? 'custom';
+  const baseUrl = persisted.baseUrl ?? '';
+  const base = {
+    id,
+    name: persisted.name ?? id,
+    type,
+    baseUrl,
+  } as Pick<ProviderRecord, 'type' | 'baseUrl'>;
+  return {
+    id,
+    name: persisted.name ?? id,
+    type,
+    apiType: persisted.apiType ?? 'openai-compatible',
+    enabled: Boolean(persisted.enabled),
+    isCustom: true,
+    baseUrl,
+    credentialState: persisted.credentialState ?? credentialStateFor(base, false),
+    priority: persisted.priority ?? 90,
+    chatPath: persisted.chatPath,
+    modelsPath: persisted.modelsPath,
+    headers: persisted.headers,
+    models: persisted.models ?? [],
+    status: 'unconfigured',
+    updatedAt: now,
+  };
+}
 
-    const priorityMap: Record<string, number> = {
-      anthropic: 10,
-      openai: 11,
-      deepseek: 12,
-      google: 14,
-      gemini: 14,
-      groq: 18,
-      mistral: 20,
-      xai: 22,
-      perplexity: 24,
-      qwen: 26,
-      moonshot: 28,
-      zai: 30,
-      ollama: 35,
-      vllm: 36,
-      lmstudio: 37,
-      openrouter: 40,
-      together: 42,
-      cerebras: 44,
-      sambanova: 46,
-      github: 48,
-      cohere: 50,
-      huggingface: 52,
-      deepinfra: 54,
-      fireworks: 56,
-      fal: 60,
-      runway: 62,
-      elevenlabs: 64,
-      chutes: 66,
-      nvidia: 32,
-    };
-    const priority = priorityMap[entry.id] ?? priorityMap[key] ?? 50;
-
-    result[entry.id] = {
-      id: entry.id,
-      name: entry.name,
-      type: entry.type as ProviderRecord['type'],
-      apiType: entry.type === 'ollama' || entry.type === 'openai' ? 'openai-compatible' : 'custom-rest',
-      enabled: entry.enabled,
-      isCustom: false,
-      baseUrl: entry.baseUrl || '',
-      priority,
-      chatPath: entry.urlSuffix || '/chat/completions',
-      modelsPath: entry.modelsUrl || '/models',
-      headers: entry.headers,
-      models: models.length > 0 ? models : [{ id: `${entry.id}-default`, name: `${entry.name} Default`, contextLength: 128_000, reasoning: false, modalities: ['text', 'tools'] }],
-      status: 'ready',
-      latencyMs: entry.type === 'ollama' ? 24 : 140,
-      ttftMs: entry.type === 'ollama' ? 35 : 220,
-      updatedAt: now,
-    };
-  }
-
-  if (!result['vllm']) {
-    result['vllm'] = {
-      id: 'vllm',
-      name: 'vLLM',
-      type: 'vllm' as ProviderRecord['type'],
-      apiType: 'openai-compatible',
-      enabled: false,
-      isCustom: false,
-      baseUrl: 'http://localhost:8000/v1',
-      priority: 60,
-      chatPath: '/chat/completions',
-      modelsPath: '/models',
-      models: [
-        { id: 'vllm-local', name: 'vLLM Local Server', contextLength: 128_000, reasoning: false, modalities: ['text', 'tools'] },
-      ],
-      status: 'ready',
-      latencyMs: 15,
-      ttftMs: 25,
-      updatedAt: now,
-    };
-  }
-
-  if (!result['lmstudio']) {
-    result['lmstudio'] = {
-      id: 'lmstudio',
-      name: 'LM Studio',
-      type: 'lmstudio' as ProviderRecord['type'],
-      apiType: 'openai-compatible',
-      enabled: false,
-      isCustom: false,
-      baseUrl: 'http://localhost:1234/v1',
-      priority: 61,
-      chatPath: '/chat/completions',
-      modelsPath: '/models',
-      models: [
-        { id: 'lmstudio-local', name: 'LM Studio Local Server', contextLength: 128_000, reasoning: false, modalities: ['text', 'tools'] },
-      ],
-      status: 'ready',
-      latencyMs: 18,
-      ttftMs: 30,
-      updatedAt: now,
-    };
-  }
-
-  return result;
+/**
+ * Merges a persisted record onto a catalog record without trusting persisted
+ * runtime health. Only user intent and configuration survive a reload; any
+ * status, latency or error from a previous session is discarded and must be
+ * measured again.
+ */
+function mergePersistedRecord(
+  base: ProviderRecord,
+  persisted: Partial<ProviderRecord>,
+  now: string,
+): ProviderRecord {
+  return {
+    ...base,
+    name: persisted.name ?? base.name,
+    enabled: Boolean(persisted.enabled),
+    baseUrl: persisted.baseUrl ?? base.baseUrl,
+    priority: persisted.priority ?? base.priority,
+    chatPath: persisted.chatPath ?? base.chatPath,
+    modelsPath: persisted.modelsPath ?? base.modelsPath,
+    headers: persisted.headers ?? base.headers,
+    // Catalog models win for built-ins; a persisted list is only authoritative
+    // for a custom provider whose models the user typed or the gateway found.
+    models: base.isCustom
+      ? persisted.models?.length
+        ? persisted.models
+        : base.models
+      : base.models.length
+        ? base.models
+        : (persisted.models ?? []),
+    apiKey: undefined,
+    credentialState: base.credentialState,
+    status: 'unconfigured',
+    latencyMs: undefined,
+    ttftMs: undefined,
+    lastProbeAt: undefined,
+    healthError: undefined,
+    updatedAt: now,
+  };
 }
 
 /** In-memory and persistent Nanostores map of all providers. */
@@ -496,71 +232,147 @@ export const $modelVisibilityStore = atom<Record<string, boolean>>({});
 /** Favorite models store (record of providerId:modelId -> boolean). */
 export const $favoriteModelsStore = atom<Record<string, boolean>>({});
 
-/** Telemetry statistics for providers radar banner. */
-export const $providerStats = computed($providersList, (list): ProviderTelemetryStats => {
-  const active = list.filter((p) => p.enabled);
-  const custom = list.filter((p) => p.isCustom);
-  const latencies = active.map((p) => p.latencyMs ?? 0).filter((l) => l > 0);
-  const ttfts = active.map((p) => p.ttftMs ?? 0).filter((t) => t > 0);
+/** State of the last attempt to reconcile providers with the live gateway. */
+export const $providerSyncState = atom<ProviderSyncState>('idle');
+export const $providerSyncError = atom<string | null>(null);
 
-  const avgLatency = latencies.length > 0 ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : 0;
-  const avgTtft = ttfts.length > 0 ? Math.round(ttfts.reduce((a, b) => a + b, 0) / ttfts.length) : 0;
+/** Telemetry statistics derived only from measured values. */
+export const $providerStats = computed($providersList, (list): ProviderTelemetryStats => {
+  const active = list.filter(isProviderConfigured);
+  const connected = list.filter(isProviderConnected);
+  const custom = list.filter((provider) => provider.isCustom);
+  const latencies = connected
+    .map((provider) => provider.latencyMs)
+    .filter((value): value is number => typeof value === 'number' && value > 0);
+  const ttfts = connected
+    .map((provider) => provider.ttftMs)
+    .filter((value): value is number => typeof value === 'number' && value > 0);
+
+  const average = (values: readonly number[]): number | null =>
+    values.length > 0 ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
 
   return {
     totalProviders: list.length,
     activeProviders: active.length,
+    connectedProviders: connected.length,
     customProvidersCount: custom.length,
-    avgLatencyMs: avgLatency,
-    avgTtftMs: avgTtft,
+    avgLatencyMs: average(latencies),
+    avgTtftMs: average(ttfts),
   };
 });
 
-/** All dynamic models ready for the composer ModelSelectorPopover. */
-export const $allAvailableModels = computed($providersList, (providers): readonly ModelOption[] => {
-  const result: ModelOption[] = [];
+function toModelOption(
+  provider: ProviderRecord,
+  model: ProviderModelItem,
+  favorites: Readonly<Record<string, boolean>>,
+  availability: ModelOption['availability'],
+): ModelOption {
+  return {
+    id: model.id,
+    name: model.name || model.id,
+    provider: provider.name,
+    providerId: provider.id,
+    contextLength: model.contextLength,
+    reasoning: model.reasoning,
+    ...(model.reasoningEfforts && model.reasoningEfforts.length > 0
+      ? { reasoningEfforts: model.reasoningEfforts }
+      : {}),
+    modalities: model.modalities,
+    isFavorite: Boolean(favorites[`${provider.id}:${model.id}`]),
+    availability,
+  };
+}
+
+/**
+ * Models that may actually be selected: the provider is enabled and its most
+ * recent real probe succeeded. Catalog entries without a probe never appear
+ * here, no matter how well-known the provider is.
+ */
+export const $availableModels = computed($providersList, (providers): readonly ModelOption[] => {
   const favorites = $favoriteModelsStore.get();
+  const result: ModelOption[] = [];
   for (const provider of providers) {
-    if (!provider.enabled) continue;
+    if (!isProviderConnected(provider)) continue;
     for (const model of provider.models) {
-      result.push({
-        id: model.id,
-        name: model.name || model.id,
-        provider: provider.name,
-        providerId: provider.id,
-        contextLength: model.contextLength ?? 128_000,
-        reasoning: model.reasoning,
-        modalities: model.modalities ?? ['text', 'tools'],
-        isFavorite: Boolean(favorites[`${provider.id}:${model.id}`]),
-      });
+      result.push(toModelOption(provider, model, favorites, 'available'));
     }
   }
-
   return result;
 });
 
-/** Initialize and hydrate providers and model configurations from scoped settings or defaults. */
+/** Backwards-compatible alias. New code should use `$availableModels`. */
+export const $allAvailableModels = $availableModels;
+
+/**
+ * Reference models known to the catalog. This list is for discovery and
+ * management only; it is never selectable.
+ */
+export const $catalogModels = computed($providersList, (providers): readonly ModelOption[] => {
+  const favorites = $favoriteModelsStore.get();
+  const result: ModelOption[] = [];
+  for (const provider of providers) {
+    for (const model of provider.models) {
+      result.push(toModelOption(provider, model, favorites, 'catalog'));
+    }
+  }
+  return result;
+});
+
+let runtimeRefresh: Promise<void> | null = null;
+
+/**
+ * Reconciles the local provider records with the gateway and probes every
+ * provider that is configured. Safe to call repeatedly.
+ */
+export async function refreshProvidersFromRuntime(): Promise<void> {
+  if (!desktopBridge.isElectron) return;
+  if (runtimeRefresh) return runtimeRefresh;
+
+  runtimeRefresh = (async () => {
+    $providerSyncState.set('syncing');
+    $providerSyncError.set(null);
+    try {
+      await hydrateProviderSecretsFromVault();
+      await syncProvidersFromHarness();
+      await probeConfiguredProviders();
+      $providerSyncState.set('ready');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      $providerSyncError.set(message);
+      $providerSyncState.set('error');
+    } finally {
+      runtimeRefresh = null;
+    }
+  })();
+
+  return runtimeRefresh;
+}
+
+/** Initialize and hydrate providers from scoped settings or catalog defaults. */
 export function initProviders(): void {
+  const now = new Date().toISOString();
   try {
     const parsed = readScopedSetting<Record<string, ProviderRecord> | null>(
       KNOWN_SETTINGS.PROVIDERS,
       null,
       { legacyKey: PROVIDERS_STORAGE_KEY },
     );
-    if (parsed && typeof parsed === 'object') {
-      const initial = buildInitialCanonicalProviders();
-      const merged: Record<string, ProviderRecord> = { ...initial };
-      for (const [id, record] of Object.entries(parsed)) {
-        merged[id] = {
-          ...(initial[id] ?? {}),
-          ...record,
-          models: initial[id]?.models?.length ? initial[id].models : (record.models ?? []),
-        };
-      }
-      $providers.set(merged);
-    } else {
-      $providers.set(buildInitialCanonicalProviders());
-    }
 
+    const initial = buildInitialProviders();
+    if (parsed && typeof parsed === 'object') {
+      for (const [id, record] of Object.entries(parsed)) {
+        if (!record || typeof record !== 'object') continue;
+        const base = initial[id] ?? buildCustomRecordFromPersisted(id, record, now);
+        initial[id] = mergePersistedRecord(base, record, now);
+      }
+    }
+    $providers.set(initial);
+  } catch (err) {
+    console.warn('[ProvidersBus] Could not read providers from storage:', err);
+    $providers.set(buildInitialProviders());
+  }
+
+  try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const rawRecent = window.localStorage.getItem(RECENT_MODELS_STORAGE_KEY);
       if (rawRecent) {
@@ -577,71 +389,104 @@ export function initProviders(): void {
         $favoriteModelsStore.set(JSON.parse(rawFavorites));
       }
     }
-
-    if (desktopBridge.isElectron) {
-      void syncProvidersFromHarness();
-    }
-    return;
-  } catch (err) {
-    console.warn('[ProvidersBus] Could not read providers from storage:', err);
+  } catch {
+    // Preferences are optional; a malformed preference must not break providers.
   }
 
-  $providers.set(buildInitialCanonicalProviders());
   if (desktopBridge.isElectron) {
-    void syncProvidersFromHarness();
+    void refreshProvidersFromRuntime();
   }
 }
 
-/** Pulls live provider enabled/credential state from the Zavorth harness gateway. */
+/**
+ * Pulls live provider enabled/credential state from the Zavorth harness.
+ *
+ * The gateway answer is configuration, not health: a provider arrives as
+ * `configured` at most. Only `probeProviderLatency` can move it to
+ * `connected`.
+ */
 export async function syncProvidersFromHarness(): Promise<void> {
   if (!desktopBridge.isElectron) return;
+
   try {
     const live = await desktopBridge.providersSync();
-    if (!Array.isArray(live) || live.length === 0) return;
+    if (!Array.isArray(live) || live.length === 0) {
+      $providerSyncError.set('gateway.providers.empty');
+      return;
+    }
 
     const current = { ...$providers.get() };
     let dirty = false;
 
     for (const remote of live) {
       const existing = current[remote.id];
-      if (existing) {
-        const isLocalRuntime =
-          existing.baseUrl.includes('localhost') ||
-          existing.baseUrl.includes('127.0.0.1') ||
-          existing.type === 'ollama';
-        current[remote.id] = {
-          ...existing,
-          enabled: remote.enabled,
-          baseUrl: remote.baseUrl || existing.baseUrl,
-          apiKey: existing.apiKey || (remote.hasCredential ? '••••••••' : undefined),
-          status: remote.hasCredential || isLocalRuntime ? 'ready' : existing.status,
-        };
-        dirty = true;
-      } else {
-        current[remote.id] = {
-          id: remote.id,
-          name: remote.name || remote.id,
-          type: 'custom',
-          apiType: 'openai-compatible',
-          enabled: remote.enabled,
-          isCustom: true,
-          baseUrl: remote.baseUrl || '',
-          apiKey: remote.hasCredential ? '••••••••' : undefined,
-          priority: 90,
-          models: (remote.models || []).map((id: string) => ({ id, name: id })),
-          status: remote.hasCredential ? 'ready' : 'offline',
-          updatedAt: new Date().toISOString(),
-        };
-        dirty = true;
-      }
+      const base = existing
+        ?? (() => {
+          const catalog = findCatalogProvider(remote.id);
+          return catalog
+            ? descriptorToRecord(catalog, new Date().toISOString())
+            : buildCustomRecordFromPersisted(
+                remote.id,
+                {
+                  name: remote.name ?? remote.id,
+                  enabled: false,
+                  baseUrl: remote.baseUrl ?? '',
+                  models: (remote.models ?? []).map((id: string) => ({ id, name: id })),
+                },
+                new Date().toISOString(),
+              );
+        })();
+
+      const credentialState = credentialStateFor(base, Boolean(remote.hasCredential));
+      const configured = remote.enabled && (credentialState === 'present'
+        || credentialState === 'not-required'
+        || base.isCustom);
+
+      const baseById = new Map(base.models.map((entry) => [entry.id, entry]));
+      const detailById = new Map((remote.modelDetails ?? []).map((entry) => [entry.id, entry]));
+      const nextModels = remote.models?.length
+        ? remote.models.map((id: string) => {
+            const baseEntry = baseById.get(id);
+            const detail = detailById.get(id);
+            return {
+              ...(baseEntry ?? { id, name: id }),
+              id,
+              name: detail?.name || baseEntry?.name || id,
+              ...(detail?.contextLength !== undefined ? { contextLength: detail.contextLength } : {}),
+              ...(detail?.reasoning !== undefined ? { reasoning: detail.reasoning } : {}),
+              ...(detail?.reasoningEfforts && detail.reasoningEfforts.length > 0
+                ? { reasoningEfforts: detail.reasoningEfforts }
+                : {}),
+            };
+          })
+        : base.models;
+
+      current[remote.id] = {
+        ...base,
+        name: remote.name || base.name,
+        enabled: remote.enabled,
+        baseUrl: remote.baseUrl || base.baseUrl,
+        credentialState,
+        models: nextModels,
+        status: configured ? 'configured' : 'unconfigured',
+        latencyMs: undefined,
+        ttftMs: undefined,
+        lastProbeAt: undefined,
+        healthError: undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      dirty = true;
     }
 
     if (dirty) {
       $providers.set(current);
       persistProviders(current);
     }
-  } catch (err) {
-    console.warn('[ProvidersBus] Harness provider sync failed:', err);
+    $providerSyncError.set(null);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    $providerSyncError.set(message);
+    throw error;
   }
 }
 
@@ -661,7 +506,7 @@ function syncProviderUpdateToHarness(record: ProviderRecord, explicitApiKey?: st
     baseUrl: record.baseUrl,
     apiKey: sanitizedKey,
     defaultModel: record.models[0]?.id,
-    models: record.models.map((m) => m.id),
+    models: record.models.map((model) => model.id),
     isCustom: record.isCustom,
   });
 }
@@ -733,12 +578,6 @@ function persistProviders(current: Record<string, ProviderRecord>): void {
   }
 }
 
-export interface ProviderMutationResult {
-  readonly ok: boolean;
-  readonly errorCode?: string;
-  readonly record?: ProviderRecord;
-}
-
 export async function setProviderApiKeyInVault(
   providerId: string,
   apiKey: string,
@@ -756,40 +595,74 @@ export async function setProviderApiKeyInVault(
   return { ok: res.ok, errorCode: res.ok ? undefined : 'vault.save_failed' };
 }
 
+/**
+ * Restores secrets from the vault into memory.
+ *
+ * A missing secret is not silently treated as present: the credential state
+ * is downgraded so the selector stops offering the provider until a gateway
+ * sync or a new save proves otherwise.
+ */
 export async function hydrateProviderSecretsFromVault(): Promise<void> {
   const cap = await getVaultCapability();
   if (!cap.available) return;
+
   const current = $providers.get();
   const next: Record<string, ProviderRecord> = { ...current };
   let changed = false;
-  for (const id of Object.keys(current)) {
+
+  for (const [id, provider] of Object.entries(current)) {
     const secret = await getVaultSecret(`${PROVIDER_VAULT_KEY_PREFIX}${id}`);
-    if (secret && secret.ok && typeof secret.value === 'string' && secret.value.length > 0) {
-      next[id] = { ...current[id]!, apiKey: secret.value };
+    if (secret.ok && typeof secret.value === 'string' && secret.value.length > 0) {
+      next[id] = {
+        ...provider,
+        apiKey: secret.value,
+        credentialState: 'present',
+        status: statusAfterConfiguration({ ...provider, credentialState: 'present' }),
+        updatedAt: new Date().toISOString(),
+      };
       changed = true;
+      continue;
+    }
+
+    if (secret.ok && provider.apiKey !== '••••••••') {
+      const credentialState = credentialStateFor(provider, false);
+      if (provider.credentialState !== credentialState) {
+        next[id] = {
+          ...provider,
+          apiKey: undefined,
+          credentialState,
+          updatedAt: new Date().toISOString(),
+        };
+        changed = true;
+      }
     }
   }
+
   if (changed) {
     $providers.set(next);
   }
 }
 
-/** Enable or disable a provider dynamically. */
+/** Enable or disable a provider without inventing a health state. */
 export function toggleProvider(providerId: string, enabled: boolean): void {
   const current = $providers.get();
   const target = current[providerId];
   if (!target) return;
 
-  const updated: ProviderRecord = {
+  const updated = clearMeasuredHealth({
     ...target,
     enabled,
     updatedAt: new Date().toISOString(),
-  };
+  });
 
   const next = { ...current, [providerId]: updated };
   $providers.set(next);
   persistProviders(next);
   syncProviderUpdateToHarness(updated);
+
+  if (desktopBridge.isElectron && isProviderConfigured(updated)) {
+    void probeProviderLatency(providerId);
+  }
 }
 
 /** Update settings (e.g. baseUrl, apiKey, priority) of an existing provider. */
@@ -811,17 +684,36 @@ export async function updateProviderConfig(
   const { apiKey, ...configuration } = updates;
   const latest = $providers.get();
   const latestTarget = latest[providerId] ?? target;
-  const updated: ProviderRecord = {
+
+  const nextCredentialState: ProviderCredentialState =
+    apiKey === undefined
+      ? latestTarget.credentialState
+      : apiKey.trim()
+        ? 'present'
+        : isLocalProvider(latestTarget)
+          ? 'not-required'
+          : 'missing';
+
+  const updated = clearMeasuredHealth({
     ...latestTarget,
     ...configuration,
-    ...(apiKey === undefined ? {} : apiKey.trim() ? { apiKey: apiKey.trim() } : { apiKey: undefined }),
+    ...(apiKey === undefined
+      ? {}
+      : apiKey.trim()
+        ? { apiKey: apiKey.trim() }
+        : { apiKey: undefined }),
+    credentialState: nextCredentialState,
     updatedAt: new Date().toISOString(),
-  };
+  });
 
   const next = { ...latest, [providerId]: updated };
   $providers.set(next);
   persistProviders(next);
   syncProviderUpdateToHarness(updated, updates.apiKey);
+
+  if (desktopBridge.isElectron && isProviderConfigured(updated)) {
+    void probeProviderLatency(providerId);
+  }
   return { ok: true, record: updated };
 }
 
@@ -842,9 +734,9 @@ export async function addCustomProvider(
 
   const customModels: ProviderModelItem[] = (payload.models && payload.models.length > 0
     ? payload.models
-    : [`${id}-general`]
+    : []
   ).map((modelName) => ({
-    id: `${payload.prefix ? payload.prefix + '/' : ''}${modelName.trim()}`,
+    id: `${payload.prefix ? `${payload.prefix}/` : ''}${modelName.trim()}`,
     name: modelName.trim(),
   }));
 
@@ -857,14 +749,17 @@ export async function addCustomProvider(
     isCustom: true,
     baseUrl: payload.baseUrl,
     apiKey: payload.apiKey,
+    credentialState: payload.apiKey?.trim()
+      ? 'present'
+      : payload.baseUrl.includes('localhost') || payload.baseUrl.includes('127.0.0.1')
+        ? 'not-required'
+        : 'unknown',
     priority: 90,
     chatPath: payload.chatPath || (payload.apiType === 'openai-compatible' ? '/chat/completions' : '/generate'),
     modelsPath: payload.modelsPath || (payload.apiType === 'openai-compatible' ? '/models' : '/list'),
     headers: payload.customHeaders,
     models: customModels,
-    status: 'ready',
-    latencyMs: 80,
-    ttftMs: 120,
+    status: 'configured',
     updatedAt: now,
   };
 
@@ -872,6 +767,10 @@ export async function addCustomProvider(
   $providers.set(next);
   persistProviders(next);
   syncProviderUpdateToHarness(newRecord, payload.apiKey);
+
+  if (desktopBridge.isElectron) {
+    void probeProviderLatency(id);
+  }
   return { ok: true, record: newRecord };
 }
 
@@ -898,75 +797,105 @@ export async function removeCustomProvider(providerId: string): Promise<Provider
   return { ok: true };
 }
 
-/** Test / probe provider latency and health metrics. */
+function applyProbeResult(providerId: string, update: Partial<ProviderRecord>): void {
+  const latest = $providers.get();
+  const target = latest[providerId];
+  if (!target) return;
+  const next = {
+    ...latest,
+    [providerId]: {
+      ...target,
+      ...update,
+      updatedAt: new Date().toISOString(),
+    },
+  };
+  $providers.set(next);
+  persistProviders(next);
+}
+
+function normalizeProbeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+
+/**
+ * Probes a provider and records only measured values.
+ *
+ * A failed probe produces `status: 'error'` and no latency. The previous
+ * implementation stored 999 ms and a TTFT derived from ping, which made an
+ * unreachable provider look measurable. Unknown stays unknown.
+ */
 export async function probeProviderLatency(providerId: string): Promise<ProviderLatencyMetric> {
   const current = $providers.get();
   const target = current[providerId];
-  const startTime = Date.now();
+  const measuredAt = new Date().toISOString();
 
   if (!target) {
     return {
       providerId,
-      pingMs: 0,
-      ttftMs: 0,
-      measuredAt: new Date().toISOString(),
+      measuredAt,
       isHealthy: false,
-      errorMessage: 'Provider not found in registry',
+      errorMessage: 'provider.not_found',
     };
   }
 
-  // Update status to connecting while probing
   $providers.set({
     ...current,
-    [providerId]: { ...target, status: 'connecting' },
+    [providerId]: { ...target, status: 'connecting', healthError: undefined },
   });
 
+  const startedAt = Date.now();
+
   try {
-    // Attempt harness connection test first when running in Electron
-    let pingMs = 45;
-    let ttftMs = 70;
+    let pingMs: number | undefined;
+    let ttftMs: number | undefined;
 
     if (desktopBridge.isElectron) {
-      const probeResult = await desktopBridge.providersTest({
+      const result = await desktopBridge.providersTest({
         id: providerId,
         baseUrl: target.baseUrl,
         apiKey: target.apiKey && target.apiKey !== '••••••••' ? target.apiKey : undefined,
         defaultModel: target.models[0]?.id,
       });
-      if (!probeResult.ok) {
-        throw new Error(probeResult.error || 'Harness provider test failed');
+      if (!result.ok) {
+        throw new Error(result.error || 'provider.probe.failed');
       }
-      pingMs = probeResult.latencyMs ?? 45;
-      ttftMs = Math.round(pingMs * 1.35);
-    } else if (target.baseUrl.startsWith('http')) {
+      pingMs = typeof result.latencyMs === 'number' ? result.latencyMs : Date.now() - startedAt;
+      const measuredTtft = (result as { ttftMs?: unknown }).ttftMs;
+      ttftMs = typeof measuredTtft === 'number' ? measuredTtft : undefined;
+    } else {
+      if (!/^https?:\/\//i.test(target.baseUrl)) {
+        throw new Error('provider.probe.requires_desktop');
+      }
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3500);
-
       try {
-        const probeUrl = target.baseUrl.replace(/\/$/, '') + (target.modelsPath || '');
-        const res = await fetch(probeUrl, {
+        const probeUrl = `${target.baseUrl.replace(/\/$/, '')}${target.modelsPath ?? ''}`;
+        const response = await fetch(probeUrl, {
           method: 'GET',
           headers: {
-            ...(target.apiKey ? { Authorization: `Bearer ${target.apiKey}` } : {}),
-            ...(target.headers || {}),
+            ...(target.apiKey && target.apiKey !== '••••••••'
+              ? { Authorization: `Bearer ${target.apiKey}` }
+              : {}),
+            ...(target.headers ?? {}),
           },
           signal: controller.signal,
         });
+        pingMs = Math.max(1, Date.now() - startedAt);
 
-        clearTimeout(timeoutId);
-        pingMs = Math.max(12, Date.now() - startTime);
-        ttftMs = Math.round(pingMs * 1.35);
-
-        if (!res.ok && res.status !== 401 && res.status !== 404) {
-          throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        if (response.status === 401 || response.status === 403) {
+          throw new Error(`provider.probe.credential_rejected (HTTP ${response.status})`);
         }
-      } catch (networkErr: unknown) {
-        clearTimeout(timeoutId);
-        const errMsg = networkErr instanceof Error ? networkErr.message : String(networkErr);
-        if (errMsg.includes('aborted')) {
-          throw new Error('Connection timeout (3500ms)');
+        if (!response.ok) {
+          throw new Error(`provider.probe.http_${response.status}`);
         }
-        throw new Error(`Provider probe failed: ${errMsg}`);
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          throw new Error('provider.probe.timeout');
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeoutId);
       }
     }
 
@@ -974,59 +903,47 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
       providerId,
       pingMs,
       ttftMs,
-      measuredAt: new Date().toISOString(),
+      measuredAt,
       isHealthy: true,
     };
 
-    const latest = $providers.get();
-    if (latest[providerId]) {
-      const updated: ProviderRecord = {
-        ...latest[providerId],
-        status: 'ready',
-        latencyMs: pingMs,
-        ttftMs,
-        updatedAt: new Date().toISOString(),
-      };
-      const next = { ...latest, [providerId]: updated };
-      $providers.set(next);
-      persistProviders(next);
-    }
+    applyProbeResult(providerId, {
+      status: 'connected',
+      latencyMs: pingMs,
+      ttftMs,
+      lastProbeAt: measuredAt,
+      healthError: undefined,
+    });
 
     return metric;
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : 'Unknown connection failure';
-    const latest = $providers.get();
-    if (latest[providerId]) {
-      const updated: ProviderRecord = {
-        ...latest[providerId],
-        status: 'degraded',
-        latencyMs: 999,
-        ttftMs: 999,
-        updatedAt: new Date().toISOString(),
-      };
-      const next = { ...latest, [providerId]: updated };
-      $providers.set(next);
-      persistProviders(next);
-    }
+  } catch (error: unknown) {
+    const errorMessage = normalizeProbeError(error);
+    applyProbeResult(providerId, {
+      status: 'error',
+      latencyMs: undefined,
+      ttftMs: undefined,
+      lastProbeAt: measuredAt,
+      healthError: errorMessage,
+    });
 
     return {
       providerId,
-      pingMs: 999,
-      ttftMs: 999,
-      measuredAt: new Date().toISOString(),
+      measuredAt,
       isHealthy: false,
-      errorMessage: errorMsg,
+      errorMessage,
     };
   }
 }
 
-/** Probe all enabled providers concurrently. */
-export async function probeAllProviders(): Promise<readonly ProviderLatencyMetric[]> {
+/** Probes every provider that is enabled and configured. */
+export async function probeConfiguredProviders(): Promise<readonly ProviderLatencyMetric[]> {
   const current = $providers.get();
-  const enabledProviders = Object.values(current).filter((p) => p.enabled);
-  const promises = enabledProviders.map((p) => probeProviderLatency(p.id));
-  return Promise.all(promises);
+  const probeable = Object.values(current).filter(isProviderConfigured);
+  return Promise.all(probeable.map((provider) => probeProviderLatency(provider.id)));
 }
+
+/** Backwards-compatible alias. New code should use `probeConfiguredProviders`. */
+export const probeAllProviders = probeConfiguredProviders;
 
 export const $providerFallbackOrder = atom<readonly string[]>([]);
 
