@@ -479,6 +479,14 @@ export type MarketplaceToolPermissionsMap = Readonly<
   Record<string, Readonly<Record<string, 'allow' | 'approval' | 'deny'>>>
 >;
 
+export interface HarnessProviderModelDetail {
+  readonly id: string;
+  readonly name?: string;
+  readonly reasoning?: boolean;
+  readonly reasoningEfforts?: readonly string[];
+  readonly contextLength?: number;
+}
+
 export interface HarnessProviderSummary {
   readonly id: string;
   readonly name?: string;
@@ -488,6 +496,7 @@ export interface HarnessProviderSummary {
   readonly baseUrl?: string;
   readonly defaultModel?: string;
   readonly models?: readonly string[];
+  readonly modelDetails?: readonly HarnessProviderModelDetail[];
 }
 
 export interface HarnessProviderSavePayload {

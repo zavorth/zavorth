@@ -45,7 +45,8 @@ export interface ReasoningTelemetry {
   readonly tokensPerSecond: number;
   readonly usage: TokenUsage;
   readonly savings: TokenSavings;
-  readonly estimatedCostUsd: number;
+  /** `null` when neither the provider nor the reference table supplies a price. */
+  readonly estimatedCostUsd: number | null;
   readonly isThinkingActive: boolean;
   readonly thinkingContent?: string;
 }
@@ -57,7 +58,8 @@ export interface TurnTokenomicsRecord {
   readonly usage: TokenUsage;
   readonly savings: TokenSavings;
   readonly projections: ContextWindowProjections;
-  readonly costUsd: number;
+  /** `null` when the price is unknown; never a fabricated zero. */
+  readonly costUsd: number | null;
   readonly durationMs: number;
   readonly timestamp: number;
 }
@@ -68,7 +70,8 @@ export interface SessionCumulativeTokenomics {
   readonly totalOutputTokens: number;
   readonly totalCacheReadTokens: number;
   readonly totalTokens: number;
-  readonly totalCostUsd: number;
+  /** `null` when any recorded turn lacks price evidence. */
+  readonly totalCostUsd: number | null;
   readonly totalSavedTokens: number;
   readonly turnsCount: number;
 }
@@ -99,14 +102,20 @@ const LOCAL_RATES: ModelPricingRates = {
   contextWindowTokens: 32_000,
 };
 
-const DEFAULT_RATES: ModelPricingRates = {
+/** Used when the model has no reference price. Zero is a placeholder, not a quote. */
+const UNKNOWN_MODEL_RATES: ModelPricingRates = {
   inputPerMillionUsd: 0,
   outputPerMillionUsd: 0,
   cacheReadPerMillionUsd: 0,
   contextWindowTokens: 200_000,
 };
 
-const FOUNDATIONAL_MODEL_RATES = new Map<string, ModelPricingRates>([
+/**
+ * Static reference list prices shipped with the app, not live provider quotes.
+ * They may lag provider pricing, so every derived number is labeled an estimate
+ * in the UI, and a model without an entry produces no cost at all.
+ */
+const REFERENCE_MODEL_RATES = new Map<string, ModelPricingRates>([
   ['claude-3-7-sonnet', { inputPerMillionUsd: 3.0, outputPerMillionUsd: 15.0, cacheReadPerMillionUsd: 0.3, contextWindowTokens: 200_000 }],
   ['claude-3-5-sonnet', { inputPerMillionUsd: 3.0, outputPerMillionUsd: 15.0, cacheReadPerMillionUsd: 0.3, contextWindowTokens: 200_000 }],
   ['claude-3-5-haiku', { inputPerMillionUsd: 0.8, outputPerMillionUsd: 4.0, cacheReadPerMillionUsd: 0.08, contextWindowTokens: 200_000 }],
@@ -155,7 +164,21 @@ export function resolveModelPricingRates(modelName: string): ModelPricingRates {
   const custom = lookupPricingMap(customPricingRegistry, normalized);
   if (custom) return custom;
   if (isLocalModelName(normalized)) return LOCAL_RATES;
-  return lookupPricingMap(FOUNDATIONAL_MODEL_RATES, normalized) ?? DEFAULT_RATES;
+  return lookupPricingMap(REFERENCE_MODEL_RATES, normalized) ?? UNKNOWN_MODEL_RATES;
+}
+
+/**
+ * True when a model has a reference price or is a free local runtime.
+ *
+ * False means the app has no price evidence for this model; callers must not
+ * present the zero fallback as a real cost.
+ */
+export function hasKnownModelPricing(modelName: string): boolean {
+  const normalized = (modelName ?? '').trim().toLowerCase();
+  if (normalized.length === 0) return false;
+  if (lookupPricingMap(customPricingRegistry, normalized)) return true;
+  if (isLocalModelName(normalized)) return true;
+  return lookupPricingMap(REFERENCE_MODEL_RATES, normalized) !== undefined;
 }
 
 /** Registers custom model pricing rates for cost estimation. */
@@ -170,8 +193,14 @@ export function registerModelPricingRates(modelName: string, rates: ModelPricing
   });
 }
 
-/** Calculates estimated USD cost for a token usage record and model. */
-export function calculateTokenCostUsd(usage: TokenUsage, modelName: string): number {
+/**
+ * Calculates estimated USD cost for a token usage record and model.
+ *
+ * Returns `null` when the model has no custom or reference price. A numeric
+ * zero is reserved for genuinely free local runtimes.
+ */
+export function calculateTokenCostUsd(usage: TokenUsage, modelName: string): number | null {
+  if (!hasKnownModelPricing(modelName)) return null;
   const rates = resolveModelPricingRates(modelName);
   const inputCost = (usage.inputTokens / 1_000_000) * rates.inputPerMillionUsd;
   const outputCost = (usage.outputTokens / 1_000_000) * rates.outputPerMillionUsd;
@@ -292,6 +321,7 @@ function summarizeSessionHistory(sessionId: string, history: readonly TurnTokeno
   let totalCacheReadTokens = 0;
   let totalTokens = 0;
   let totalCostUsd = 0;
+  let costIncomplete = false;
   let totalSavedTokens = 0;
 
   for (const turn of sessionTurns) {
@@ -299,7 +329,8 @@ function summarizeSessionHistory(sessionId: string, history: readonly TurnTokeno
     totalOutputTokens += turn.usage.outputTokens;
     totalCacheReadTokens += turn.usage.cacheReadTokens;
     totalTokens += turn.usage.totalTokens;
-    totalCostUsd += turn.costUsd;
+    if (turn.costUsd === null) costIncomplete = true;
+    else totalCostUsd += turn.costUsd;
     totalSavedTokens += turn.savings.savedTokens;
   }
 
@@ -309,7 +340,8 @@ function summarizeSessionHistory(sessionId: string, history: readonly TurnTokeno
     totalOutputTokens,
     totalCacheReadTokens,
     totalTokens,
-    totalCostUsd: Number(totalCostUsd.toFixed(6)),
+    totalCostUsd:
+      costIncomplete || sessionTurns.length === 0 ? null : Number(totalCostUsd.toFixed(6)),
     totalSavedTokens,
     turnsCount: sessionTurns.length,
   };

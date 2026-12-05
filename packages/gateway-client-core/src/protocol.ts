@@ -1435,7 +1435,8 @@ export type GatewayEventName =
   | 'voice.interrupted'
   | 'todo.updated'
   | 'review.summary'
-  | 'request.cancel';
+  | 'request.cancel'
+  | 'disconnected';
 
 export interface GatewayEventMap {
   'message.delta': StreamDeltaPayload;

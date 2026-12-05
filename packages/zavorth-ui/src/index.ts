@@ -241,6 +241,7 @@ export {
   AnimatedInt,
   GlyphSpinner,
   AnimatedIcon,
+  TruthValue,
 } from './primitives';
 export type {
   ApprovalCardProps,
@@ -328,7 +329,20 @@ export type {
   GlyphSpinnerProps,
   AnimatedIconProps,
   IconAnimationVariant,
+  TruthValueProps,
+  TruthValueLabels,
 } from './primitives';
+
+export {
+  truthCached,
+  truthError,
+  truthHasValue,
+  truthLive,
+  truthNeedsSetup,
+  truthUnavailable,
+  truthValueOrUndefined,
+} from './truth';
+export type { Truth, TruthState } from './truth';
 
 export { CommandPalette } from './features/command-palette';
 export type { CommandPaletteProps } from './features/command-palette';

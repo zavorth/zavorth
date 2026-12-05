@@ -1,0 +1,45 @@
+/*
+ * Update notice card — the floating layer.
+ *
+ * Two things live here that a utility class cannot carry:
+ *
+ * 1. The entrance. A short translate and fade, timed with the motion
+ *    tokens, so the card arrives instead of simply appearing.
+ * 2. The radius and the elevation. `zv-card` is an unlayered rule in the
+ *    shared stylesheet, and unlayered rules outrank Tailwind's layered
+ *    utilities — so the notice pins its own `2xl` radius and the raised
+ *    shadow here, scoped to this card.
+ *
+ * Every property below is direction-agnostic: the card is anchored with
+ * logical utilities, and the entrance moves along the block axis, so the
+ * notice reads the same in every locale.
+ */
+
+.zv-update-notice {
+  animation: zvUpdateNoticeEnter var(--zv-motion-duration-base) var(--zv-motion-ease-emphasis) both;
+  will-change: transform, opacity;
+}
+
+.zv-update-notice .zv-update-notice__card {
+  border-radius: var(--zv-radius-xl);
+  box-shadow: var(--zv-alias-shadow-lg);
+}
+
+@keyframes zvUpdateNoticeEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-update-notice {
+    animation: none;
+    will-change: auto;
+  }
+}

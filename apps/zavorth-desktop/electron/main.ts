@@ -4,6 +4,11 @@ import { fileURLToPath } from 'url';
 import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
 import { handleExternalWindowOpen } from './bridge/SystemFileBridge.js';
 import { IPC_CHANNELS } from './bridge/IpcContracts.js';
+import { APP_LIFECYCLE_IPC_CHANNELS } from './bridge/AppLifecycleIpc.js';
+import { installAppLifecycle } from './app-lifecycle.js';
+import { installTray, type TrayHandle } from './tray.js';
+import { registerUpdateIpc } from './updater/update-service.js';
+import type { DeepLinkTarget } from './deep-link.js';
 import { registerLocalizationBridge } from './bridge/LocalizationBridge.js';
 import { initializeGatewayIpcBridge } from './bridge/gateway/GatewayIpcBridge.js';
 import { registerSecretsVaultHandlers } from './bridge/SecretsVaultBridge.js';
@@ -57,11 +62,27 @@ let introRevealController: ReturnType<typeof createIntroRevealWindowController> 
 let wakeIndicatorController: ReturnType<typeof createWakeIndicatorWindowController> | null = null;
 let cleanupSecretsVault: (() => void) | null = null;
 let cleanupConversationBridge: (() => void) | null = null;
+let trayHandle: TrayHandle | null = null;
+let cleanupUpdateIpc: (() => void) | null = null;
 
 const isDev =
   process.env.ZAVORTH_FORCE_DIST !== '1' &&
   (process.env.NODE_ENV === 'development' || !app.isPackaged);
 const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
+
+function dispatchDeepLink(target: DeepLinkTarget): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send(APP_LIFECYCLE_IPC_CHANNELS.DEEP_LINK, target);
+}
+
+const appLifecycle = installAppLifecycle(app, {
+  getMainWindow: () => mainWindow,
+  dispatchDeepLink,
+  isDev,
+});
+
+ipcMain.on(APP_LIFECYCLE_IPC_CHANNELS.DEEP_LINK_READY, () => appLifecycle.markRendererReady());
+cleanupUpdateIpc = registerUpdateIpc({ ipcMain, app });
 
 function cleanupRegisteredBridges(): void {
   if (cleanupBridge) {
@@ -494,6 +515,37 @@ app.whenReady().then(async () => {
   cleanupSecretsVault = registerSecretsVaultHandlers();
   mainWindow = await createMainWindow();
 
+  trayHandle = installTray({
+    iconPath: path.join(
+      app.getAppPath(),
+      'assets',
+      process.platform === 'win32' ? 'icon.ico' : 'icon.png',
+    ),
+    onOpen: () => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    },
+    onSettings: () => {
+      dispatchDeepLink({
+        kind: 'settings',
+        name: null,
+        params: {},
+        raw: 'zavorth://settings',
+      });
+    },
+    onCheckUpdates: () => {
+      dispatchDeepLink({
+        kind: 'settings',
+        name: 'about',
+        params: {},
+        raw: 'zavorth://settings/about',
+      });
+    },
+    onQuit: () => app.quit(),
+  });
+
   app.on('activate', async () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       mainWindow = await createMainWindow();
@@ -506,6 +558,13 @@ app.on('before-quit', () => {
 });
 
 app.on('will-quit', () => {
+  trayHandle?.destroy();
+  trayHandle = null;
+  if (cleanupUpdateIpc) {
+    cleanupUpdateIpc();
+    cleanupUpdateIpc = null;
+  }
+  appLifecycle.dispose();
   disposeAllResources();
   try {
     globalShortcut.unregisterAll();

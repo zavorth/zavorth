@@ -690,16 +690,34 @@ let activeChatHandlersCleanup: (() => void) | null = null;
 const activeTaskStatusItems = new Map<string, StatusStackItem>();
 const activeSubagentStatusItems = new Map<string, StatusStackItem>();
 
-async function subscribeSessionOnClient(
+const pendingSessionSubscriptions = new Map<string, Promise<void>>();
+const subscribedSessionIds = new Set<string>();
+let subscriptionEpoch = 0;
+
+function subscribeSessionOnClient(
   client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
   sessionId: string,
 ): Promise<void> {
-  if (typeof client.subscribeSession !== 'function') return;
-  try {
-    await client.subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' });
-  } catch (error: unknown) {
-    console.error('[GatewayStores] Failed to subscribe session:', error);
-  }
+  if (typeof client.subscribeSession !== 'function') return Promise.resolve();
+  const existing = pendingSessionSubscriptions.get(sessionId);
+  if (existing) return existing;
+  const epoch = subscriptionEpoch;
+  const subscription = client
+    .subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' })
+    .then(() => {
+      if (epoch === subscriptionEpoch) subscribedSessionIds.add(sessionId);
+    })
+    .catch((error: unknown) => {
+      if (epoch === subscriptionEpoch) subscribedSessionIds.delete(sessionId);
+      console.error('[GatewayStores] Failed to subscribe session:', error);
+    })
+    .finally(() => {
+      if (pendingSessionSubscriptions.get(sessionId) === subscription) {
+        pendingSessionSubscriptions.delete(sessionId);
+      }
+    });
+  pendingSessionSubscriptions.set(sessionId, subscription);
+  return subscription;
 }
 
 export async function ensureChatSessionSubscription(sessionId: string): Promise<void> {
@@ -1827,15 +1845,36 @@ export function setupChatEventHandlers(
   };
 
   const unsubscribers = [
-    client.on('gateway.ready', () => {
+    client.on('gateway.ready', (payload) => {
+      const readySessionId =
+        typeof (payload as { sessionId?: unknown } | null)?.sessionId === 'string'
+          ? String((payload as { sessionId: string }).sessionId)
+          : '';
       const activeId = chatSessionIdStore.get();
       if (activeId) {
-        subscribeSessionOnClient(client, activeId);
+        const staleActivation =
+          readySessionId.length > 0 && readySessionId !== activeId;
+        const alreadySubscribed =
+          subscribedSessionIds.has(activeId) ||
+          pendingSessionSubscriptions.has(activeId);
+        if (staleActivation || !alreadySubscribed) {
+          void subscribeSessionOnClient(client, activeId);
+        }
         return;
       }
       for (const memberSessionId of activeGroupMembersStore.get() ?? []) {
-        subscribeSessionOnClient(client, memberSessionId);
+        if (
+          !subscribedSessionIds.has(memberSessionId) &&
+          !pendingSessionSubscriptions.has(memberSessionId)
+        ) {
+          void subscribeSessionOnClient(client, memberSessionId);
+        }
       }
+    }),
+    client.on('disconnected', () => {
+      subscriptionEpoch += 1;
+      subscribedSessionIds.clear();
+      pendingSessionSubscriptions.clear();
     }),
     ...subscribeRoomEvents(client),
     ...subscribeMessageAndReasoningEvents(client, isRelevantSession),
