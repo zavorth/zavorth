@@ -131,7 +131,7 @@ export const PersonalizationChatStep: React.FC<PersonalizationChatStepProps> = (
       return preset ? preset.name : t('avatar.picker.none');
     }
     if (raw.startsWith('emoji:')) return t('avatar.tab.emoji');
-    if (raw.startsWith('image:')) return t('avatar.image.currentLabel');
+    if (raw.startsWith('image:')) return t('avatar.tab.image');
     return t('avatar.picker.none');
   }, [currentAvatar, t]);
 
@@ -283,6 +283,7 @@ export const PersonalizationChatStep: React.FC<PersonalizationChatStepProps> = (
               <AssistantAvatarPicker
                 value={currentAvatar}
                 name={assistantName}
+                showHeader={false}
                 onChange={handleAvatarChange}
                 onReset={handleAvatarReset}
               />

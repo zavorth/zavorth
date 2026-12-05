@@ -124,7 +124,7 @@ export const ChannelWelcomeHero: React.FC<{
           <ConversationAvatar
             kind={channel.sessionId || dmBot ? 'agent' : 'person'}
             name={dmBot?.name ?? channel.name}
-            size={48}
+            size={36}
             bot={dmBot}
           />
         ) : (

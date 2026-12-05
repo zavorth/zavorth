@@ -19,6 +19,7 @@ import { AssistantAvatar } from './AssistantAvatar';
 import type { AssistantAvatarSize } from './AssistantAvatar';
 import { AVATAR_EMOJI } from './avatarEmoji';
 import { AVATAR_PRESETS } from './avatarPresets';
+import { parseAssistantAvatarValue } from './avatarValue';
 
 /** The three sources the picker offers. */
 export type AssistantAvatarTabId = 'emoji' | 'presets' | 'image';
@@ -32,6 +33,10 @@ export interface AssistantAvatarPickerProps {
   readonly onChange: (value: string) => void;
   /** Called when the operator clears the choice. */
   readonly onReset?: (() => void) | undefined;
+  /** Resolves an `image:` artifact to a URL for the preview. */
+  readonly resolveImage?: ((artifactId: string) => string | null | undefined) | undefined;
+  /** Whether the picker renders its own title and description. */
+  readonly showHeader?: boolean | undefined;
   /** Extra class names on the wrapper. */
   readonly className?: string | undefined;
 }
@@ -44,6 +49,8 @@ export function AssistantAvatarPicker({
   name,
   onChange,
   onReset,
+  resolveImage,
+  showHeader = true,
   className = '',
 }: AssistantAvatarPickerProps): React.ReactElement {
   const t = useTranslator();
@@ -51,6 +58,8 @@ export function AssistantAvatarPicker({
   const baseId = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [activeTab, setActiveTab] = useState<AssistantAvatarTabId>('emoji');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const parsedValue = parseAssistantAvatarValue(value);
+  const imageArtifactId = parsedValue?.kind === 'image' ? parsedValue.payload : null;
 
   const tabs = useMemo(
     () =>
@@ -61,12 +70,6 @@ export function AssistantAvatarPicker({
       ],
     [t],
   );
-
-  const imageArtifactId = useMemo(() => {
-    if (!value || !value.startsWith('image:')) return null;
-    const artifactId = value.slice('image:'.length).trim();
-    return artifactId.length > 0 ? artifactId : null;
-  }, [value]);
 
   const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     const currentIndex = tabs.findIndex((tab) => tab.id === activeTab);
@@ -94,29 +97,37 @@ export function AssistantAvatarPicker({
   return (
     <section
       className={cx('zv-avatar-picker', className)}
-      aria-labelledby={`${baseId}-title`}
+      aria-labelledby={showHeader ? `${baseId}-title` : undefined}
+      aria-label={showHeader ? undefined : t('avatar.picker.title')}
     >
-      <header className="zv-avatar-picker__header">
-        <h4 id={`${baseId}-title`} className="zv-avatar-picker__title">
-          {t('avatar.picker.title')}
-        </h4>
-        <p className="zv-avatar-picker__description">{t('avatar.picker.description')}</p>
-      </header>
+      {showHeader ? (
+        <header className="zv-avatar-picker__header">
+          <h4 id={`${baseId}-title`} className="zv-avatar-picker__title">
+            {t('avatar.picker.title')}
+          </h4>
+          <p className="zv-avatar-picker__description">{t('avatar.picker.description')}</p>
+        </header>
+      ) : null}
 
       <div
         className="zv-avatar-picker__preview"
         role="group"
-        aria-label={t('avatar.preview.label')}
+        aria-label={t('avatar.picker.title')}
       >
-        <AssistantAvatar value={value} name={name} size={64} />
+        <AssistantAvatar value={value} name={name} size={64} resolveImage={resolveImage} />
         <div className="zv-avatar-picker__preview-sizes">
           {PREVIEW_SIZES.filter((size) => size !== 64).map((size) => (
             <span
               key={size}
               className="zv-avatar-picker__preview-size"
-              title={t('avatar.preview.sizeLabel', { size })}
+              title={`${size} px`}
             >
-              <AssistantAvatar value={value} name={name} size={size} />
+              <AssistantAvatar
+                value={value}
+                name={name}
+                size={size}
+                resolveImage={resolveImage}
+              />
             </span>
           ))}
         </div>
@@ -163,7 +174,7 @@ export function AssistantAvatarPicker({
         <div
           className="zv-avatar-picker__grid"
           role="group"
-          aria-label={t('avatar.emoji.groupLabel')}
+          aria-label={t('avatar.tab.emoji')}
         >
           {AVATAR_EMOJI.map((emoji) => {
             const selected = value === `emoji:${emoji}`;
@@ -201,7 +212,7 @@ export function AssistantAvatarPicker({
         <div
           className="zv-avatar-picker__grid zv-avatar-picker__grid--presets"
           role="group"
-          aria-label={t('avatar.preset.groupLabel')}
+          aria-label={t('avatar.tab.presets')}
         >
           {AVATAR_PRESETS.map((preset) => {
             const selected = value === `preset:${preset.id}`;
@@ -247,10 +258,7 @@ export function AssistantAvatarPicker({
             <p className="zv-avatar-picker__image-description">
               {t('avatar.image.description')}
             </p>
-            <p
-              id={`${baseId}-agent-hint`}
-              className="zv-avatar-picker__image-hint"
-            >
+            <p id={`${baseId}-agent-hint`} className="zv-avatar-picker__image-hint">
               {t('avatar.image.agentHint')}
             </p>
           </div>

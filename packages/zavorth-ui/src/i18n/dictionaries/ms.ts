@@ -2974,4 +2974,17 @@ export const ms = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Minta ejen mereka bentuk wajah untuk pembantu. Ia muncul di sini selepas anda menggunakannya.',
+  'avatar.picker.choose': 'Pilih wajah',
+  'avatar.picker.description': 'Pilih wajah yang dibawa pembantu ke mana-mana ia muncul.',
+  'avatar.picker.none': 'Belum ada wajah dipilih',
+  'avatar.picker.saving': 'Menyimpan…',
+  'avatar.picker.title': 'Wajah pembantu',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Imej',
+  'avatar.tab.presets': 'Reka bentuk',
 });

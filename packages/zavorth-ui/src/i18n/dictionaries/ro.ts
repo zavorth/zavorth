@@ -2974,4 +2974,17 @@ export const ro = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Cere agentului să proiecteze o față pentru asistent. Aceasta apare aici după ce o aplici.',
+  'avatar.picker.choose': 'Alege o față',
+  'avatar.picker.description': 'Alege fața pe care asistentul o poartă oriunde apare.',
+  'avatar.picker.none': 'Nicio față aleasă încă',
+  'avatar.picker.saving': 'Se salvează…',
+  'avatar.picker.title': 'Fața asistentului',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Imagine',
+  'avatar.tab.presets': 'Modele',
 });

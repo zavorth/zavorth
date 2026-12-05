@@ -207,7 +207,7 @@ export const QuickChannelSwitcher: React.FC<QuickChannelSwitcherProps> = ({
                         <ConversationAvatar
                           kind={ch.sessionId || dmBot ? 'agent' : 'person'}
                           name={dmBot?.name ?? ch.name}
-                          size={20}
+                          size={24}
                           bot={dmBot}
                         />
                       ) : ch.icon ? (

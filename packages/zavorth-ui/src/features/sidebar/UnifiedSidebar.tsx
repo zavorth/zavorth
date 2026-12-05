@@ -34,6 +34,7 @@ import { SessionsSidebar } from './SessionsSidebar';
 import { BotsSidebar } from './BotsSidebar';
 import { useTranslator } from '../../i18n';
 import { ProjectsSidebar } from './ProjectsSidebar';
+import { AssistantAvatar } from '../avatar/AssistantAvatar';
 
 export { DISPLAY_OPTIONS_POPOVER_ID };
 
@@ -125,6 +126,9 @@ export interface UnifiedSidebarProps {
    */
   readonly userName?: string | undefined;
   readonly userRole?: string | undefined;
+  /** The assistant's own face, shown above the conversation list. */
+  readonly assistantAvatar?: string | null | undefined;
+  readonly assistantName?: string | undefined;
 }
 
 export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
@@ -196,6 +200,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   displayOptionsOpen = false,
   userName,
   userRole,
+  assistantAvatar,
+  assistantName,
 }) => {
   const t = useTranslator();
   const [internalTab, setInternalTab] = useState<SidebarTab>('sessions');
@@ -285,6 +291,26 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             </button>
           </div>
         </div>
+
+        {assistantName ? (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-start transition-colors hover:bg-zv-hover/60 cursor-pointer"
+            title={assistantName}
+            aria-label={assistantName}
+            data-testid="sidebar-assistant-identity"
+          >
+            <AssistantAvatar
+              value={assistantAvatar ?? null}
+              name={assistantName}
+              size={24}
+            />
+            <span className="min-w-0 truncate text-[12.5px] font-medium text-zv-primary">
+              {assistantName}
+            </span>
+          </button>
+        ) : null}
 
         {/* Studio Quick Command / Search Trigger Pill */}
         {onOpenSearch && (

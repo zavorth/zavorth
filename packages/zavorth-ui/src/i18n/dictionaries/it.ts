@@ -2974,4 +2974,17 @@ export const it = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Chiedi all\'agente di disegnare un volto per l\'assistente. Appare qui quando lo applichi.',
+  'avatar.picker.choose': 'Scegli un volto',
+  'avatar.picker.description': 'Scegli il volto che l\'assistente porta ovunque appaia.',
+  'avatar.picker.none': 'Nessun volto scelto',
+  'avatar.picker.saving': 'Salvataggio…',
+  'avatar.picker.title': 'Volto dell\'assistente',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Immagine',
+  'avatar.tab.presets': 'Design',
 });

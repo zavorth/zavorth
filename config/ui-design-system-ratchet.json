@@ -88,6 +88,18 @@
         "svg"
       ]
     },
+    "packages/zavorth-ui/src/features/avatar/avatarPresets.tsx": {
+      "reason": "Artwork: the original assistant face designs, drawn with the product's own tokens. Each one is a composition — a horizon, a prism, a crest, a sprout — rather than an interface icon, so the geometry cannot come from an icon set.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "packages/zavorth-ui/src/features/avatar/avatarEmoji.ts": {
+      "reason": "Curated data: the twenty-five emoji faces the assistant may be given. A glyph here is the face itself and the operator's own choice, not a decorative icon substituting for a real one.",
+      "categories": [
+        "emoji"
+      ]
+    },
     "packages/zavorth-ui/src/primitives/Loader.tsx": {
       "reason": "Artwork: sovereign quantum telemetry orbital indicator drawn with SVG vector geometry.",
       "categories": [

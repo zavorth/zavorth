@@ -2974,4 +2974,17 @@ export const zh = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': '让代理为助手设计一张脸。应用后会显示在这里。',
+  'avatar.picker.choose': '选择一张脸',
+  'avatar.picker.description': '选择助手在所有出现的地方使用的脸。',
+  'avatar.picker.none': '尚未选择脸',
+  'avatar.picker.saving': '正在保存…',
+  'avatar.picker.title': '助手脸',
+  'avatar.tab.emoji': '表情符号',
+  'avatar.tab.image': '图片',
+  'avatar.tab.presets': '设计',
 });

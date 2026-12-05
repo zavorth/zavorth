@@ -282,15 +282,12 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
         onSent?.(result);
         return true;
       }
-      if (result.status === 'queued') {
-        clearPendingIntent();
-        setDraftAttachments([]);
-        setStatusNotice(t('conversations.queuedOffline'));
-        onSent?.(result);
-        return true;
-      }
-      if (result.status === 'failed' || result.status === 'rejected') {
-        setStatusError(result.error ?? t('conversations.sendFailed'));
+      if (result.status === 'rejected') {
+        const rejectionError =
+          'error' in result.raw && typeof result.raw.error === 'string'
+            ? result.raw.error
+            : null;
+        setStatusError(rejectionError ?? t('conversations.sendFailed'));
         return false;
       }
       setStatusNotice(t('conversations.deliveryUncertain'));
@@ -298,8 +295,8 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
     } catch (err) {
       if (err instanceof ComposerUploadError) {
         setStatusError(err.message);
-      } else if (err instanceof ConversationServiceError && err.code === 'UNSUPPORTED_BINARY_ATTACHMENT') {
-        setStatusError(t('conversations.unsupportedBinaryAttachment'));
+      } else if (err instanceof ConversationServiceError && err.code === 'delivery_rejected') {
+        setStatusError(err.message || t('conversations.sendFailed'));
       } else {
         setStatusError(err instanceof Error ? err.message : t('conversations.sendFailed'));
       }

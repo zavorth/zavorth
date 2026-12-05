@@ -156,6 +156,11 @@ export const WorkspaceShell: React.FC = () => {
       new URLSearchParams(initialSearch).get('surface') === 'conversations'
     ) {
       openSurface('conversations');
+    } else if (
+      typeof window !== 'undefined' &&
+      new URLSearchParams(initialSearch).get('surface') === 'artifacts'
+    ) {
+      openSurface('artifacts');
     }
 
     // First-run goes straight to onboarding; the Intro film is explicit-only.

@@ -159,9 +159,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
     whoSeesTitle: uiT('conversations.ui.who_sees_this_channel'),
     whoSeesDesc:
       channel.visibility === 'private'
-        ? isPt
-          ? `Sala privada · Apenas os ${members.length} membros convidados podem ver e responder.`
-          : `Private channel · Only the ${members.length} invited members can view and reply.`
+        ? `${uiT('conversations.ui.private')} · ${members.length} ${uiT('conversations.ui.target_members').toLowerCase()}`
         : channel.visibility === 'role_restricted'
           ? uiT('conversations.ui.role_restricted_visible_to_invited_m')
           : uiT('conversations.ui.public_channel_everyone_in_the_works'),

@@ -1,8 +1,8 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator } from '@zavorth/ui';
+import { AssistantAvatar, useTranslator } from '@zavorth/ui';
 import { IconFolder, IconFolderPlus, IconCheck } from '@tabler/icons-react';
-import { ZavorthMascot } from '../../components/ZavorthMascot';
+import { useAssistantAvatar } from '../../../core/personalization/useAssistantAvatar';
 import {
   activeWorkspaceStore,
   projectsStore,
@@ -20,6 +20,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
   const t = useTranslator();
   const activeWorkspace = useStore(activeWorkspaceStore);
   const projects = useStore(projectsStore);
+  const assistantAvatar = useAssistantAvatar();
 
   const trimmedName = activeWorkspace?.name?.trim() ?? '';
   const headline = trimmedName
@@ -37,7 +38,12 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
       <div className="flex flex-col items-center text-center gap-5 max-w-[420px] w-full">
         <div className="relative group cursor-pointer transition-transform hover:scale-105 duration-300">
           <div className="absolute -inset-4 rounded-full bg-zv-accent/10 blur-2xl opacity-20 pointer-events-none" />
-          <ZavorthMascot size={46} />
+          <AssistantAvatar
+            value={assistantAvatar.value}
+            name={assistantAvatar.name}
+            size={40}
+            resolveImage={assistantAvatar.resolveImage}
+          />
         </div>
 
         <div className="flex flex-col gap-1">

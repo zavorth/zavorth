@@ -2974,4 +2974,17 @@ export const el = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Ζήτησε από τον πράκτορα να σχεδιάσει ένα πρόσωπο για τον βοηθό. Εμφανίζεται εδώ μόλις το εφαρμόσεις.',
+  'avatar.picker.choose': 'Επιλογή προσώπου',
+  'avatar.picker.description': 'Διάλεξε το πρόσωπο που φοράει ο βοηθός παντού όπου εμφανίζεται.',
+  'avatar.picker.none': 'Δεν έχει επιλεγεί πρόσωπο ακόμη',
+  'avatar.picker.saving': 'Αποθήκευση…',
+  'avatar.picker.title': 'Πρόσωπο βοηθού',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Εικόνα',
+  'avatar.tab.presets': 'Σχέδια',
 });

@@ -547,6 +547,28 @@ describe('Unified Onboarding Phase 2 — Catalog API, i18n, Client & UI', () => 
       });
     });
 
+    it('carries the assistant avatar across a merge without widening the answer keys', () => {
+      const merged = mergePersonalizationAnswers(
+        { agentName: 'Zavorth', avatar: 'emoji:🦊' },
+        { preferredTone: 'direct' },
+      );
+
+      expect(merged).toEqual({
+        agentName: 'Zavorth',
+        avatar: 'emoji:🦊',
+        preferredTone: 'direct',
+      });
+    });
+
+    it('clears the assistant avatar only when it is explicitly passed null', () => {
+      const merged = mergePersonalizationAnswers(
+        { agentName: 'Zavorth', avatar: 'preset:aurora' },
+        { avatar: null },
+      );
+
+      expect(merged).toEqual({ agentName: 'Zavorth' });
+    });
+
     it('normalizes 400, 401, 403, 409, 500, and network errors and preserves replayed: true', async () => {
       const cases: Array<{ status: number; expectedKind: string }> = [
         { status: 400, expectedKind: 'validation' },

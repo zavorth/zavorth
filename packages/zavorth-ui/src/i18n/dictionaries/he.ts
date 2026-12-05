@@ -2974,4 +2974,17 @@ export const he = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'בקש מהסוכן לעצב פנים לעוזר. הן יופיעו כאן לאחר שתחיל אותם.',
+  'avatar.picker.choose': 'בחירת פנים',
+  'avatar.picker.description': 'בחר את הפנים שהעוזר נושא בכל מקום שבו הוא מופיע.',
+  'avatar.picker.none': 'עדיין לא נבחרו פנים',
+  'avatar.picker.saving': 'שומר…',
+  'avatar.picker.title': 'הפנים של העוזר',
+  'avatar.tab.emoji': 'אימוג\'י',
+  'avatar.tab.image': 'תמונה',
+  'avatar.tab.presets': 'עיצובים',
 });

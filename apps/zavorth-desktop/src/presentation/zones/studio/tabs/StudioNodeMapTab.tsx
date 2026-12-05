@@ -12,6 +12,7 @@ import {
   IconCheck,
   IconX,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import type { StudioSpatialNode } from '../../../../core/studio/StudioContracts';
 
 export interface StudioNodeMapTabProps {
@@ -23,6 +24,7 @@ export const StudioNodeMapTab: React.FC<StudioNodeMapTabProps> = ({
   nodes,
   onUpdatePosition,
 }) => {
+  const t = useTranslator();
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [kindFilter, setKindFilter] = useState<'all' | 'agent' | 'tool' | 'gate' | 'service' | 'model'>('all');
   const [search, setSearch] = useState<string>('');

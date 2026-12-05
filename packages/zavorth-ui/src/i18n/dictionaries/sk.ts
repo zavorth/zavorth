@@ -2974,4 +2974,17 @@ export const sk = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Požiadajte agenta, aby navrhol tvár pre asistenta. Zobrazí sa tu po použití.',
+  'avatar.picker.choose': 'Vybrať tvár',
+  'avatar.picker.description': 'Vyberte tvár, ktorú asistent nosí všade, kde sa objaví.',
+  'avatar.picker.none': 'Zatiaľ nie je vybraná žiadna tvár',
+  'avatar.picker.saving': 'Ukladá sa…',
+  'avatar.picker.title': 'Tvár asistenta',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Obrázok',
+  'avatar.tab.presets': 'Návrhy',
 });

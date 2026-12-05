@@ -2974,4 +2974,17 @@ export const hu = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Kérd meg az ügynököt, hogy tervezzen arcot az asszisztensnek. Az alkalmazás után itt jelenik meg.',
+  'avatar.picker.choose': 'Arc kiválasztása',
+  'avatar.picker.description': 'Válaszd ki az arcot, amelyet az asszisztens mindenhol visel, ahol megjelenik.',
+  'avatar.picker.none': 'Még nincs kiválasztott arc',
+  'avatar.picker.saving': 'Mentés…',
+  'avatar.picker.title': 'Az asszisztens arca',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Kép',
+  'avatar.tab.presets': 'Tervek',
 });

@@ -131,7 +131,7 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
           <ConversationAvatar
             kind="agent"
             name={senderBot?.name ?? exchange.fromName}
-            size={20}
+            size={24}
             bot={senderBot}
             motion={isRunning ? 'stage' : 'idle'}
           />
@@ -159,7 +159,7 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
                   key={target.id}
                   kind="agent"
                   name={targetBot?.name ?? target.name}
-                  size={18}
+                  size={24}
                   bot={targetBot}
                   motion={target.status === 'working' ? 'stage' : 'idle'}
                   className="ring-2 ring-zv-canvas"
@@ -232,7 +232,7 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
                       <ConversationAvatar
                         kind="agent"
                         name={targetBot?.name ?? target.name}
-                        size={18}
+                        size={24}
                         bot={targetBot}
                         motion={working ? 'stage' : 'idle'}
                         className="mt-0.5"

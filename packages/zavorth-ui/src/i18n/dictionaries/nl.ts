@@ -2974,4 +2974,17 @@ export const nl = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Vraag de agent om een gezicht voor de assistent te ontwerpen. Het verschijnt hier zodra je het toepast.',
+  'avatar.picker.choose': 'Kies een gezicht',
+  'avatar.picker.description': 'Kies het gezicht dat de assistent overal draagt waar hij verschijnt.',
+  'avatar.picker.none': 'Nog geen gezicht gekozen',
+  'avatar.picker.saving': 'Opslaan…',
+  'avatar.picker.title': 'Gezicht van de assistent',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Afbeelding',
+  'avatar.tab.presets': 'Ontwerpen',
 });

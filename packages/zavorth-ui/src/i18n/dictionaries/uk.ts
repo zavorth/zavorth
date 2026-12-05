@@ -2974,4 +2974,17 @@ export const uk = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Попросіть агента намалювати обличчя для асистента. Воно з\'явиться тут після застосування.',
+  'avatar.picker.choose': 'Вибрати обличчя',
+  'avatar.picker.description': 'Виберіть обличчя, яке асистент носить усюди, де з\'являється.',
+  'avatar.picker.none': 'Обличчя ще не вибрано',
+  'avatar.picker.saving': 'Збереження…',
+  'avatar.picker.title': 'Обличчя асистента',
+  'avatar.tab.emoji': 'Емодзі',
+  'avatar.tab.image': 'Зображення',
+  'avatar.tab.presets': 'Дизайни',
 });

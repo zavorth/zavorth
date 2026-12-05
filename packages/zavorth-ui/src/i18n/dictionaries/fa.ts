@@ -2974,4 +2974,17 @@ export const fa = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'از عامل بخواه چهره‌ای برای دستیار طراحی کند. پس از اعمال، اینجا نمایش داده می‌شود.',
+  'avatar.picker.choose': 'انتخاب چهره',
+  'avatar.picker.description': 'چهره‌ای را انتخاب کنید که دستیار در همه‌جا با خود می‌برد.',
+  'avatar.picker.none': 'هنوز چهره‌ای انتخاب نشده است',
+  'avatar.picker.saving': 'در حال ذخیره…',
+  'avatar.picker.title': 'چهره دستیار',
+  'avatar.tab.emoji': 'ایموجی',
+  'avatar.tab.image': 'تصویر',
+  'avatar.tab.presets': 'طرح‌ها',
 });

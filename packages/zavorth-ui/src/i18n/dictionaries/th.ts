@@ -2974,4 +2974,17 @@ export const th = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'ขอให้เอเจนต์ออกแบบใบหน้าสำหรับผู้ช่วย ใบหน้าจะปรากฏที่นี่เมื่อคุณนำไปใช้',
+  'avatar.picker.choose': 'เลือกใบหน้า',
+  'avatar.picker.description': 'เลือกใบหน้าที่ผู้ช่วยใช้ทุกที่ที่ปรากฏ',
+  'avatar.picker.none': 'ยังไม่ได้เลือกใบหน้า',
+  'avatar.picker.saving': 'กำลังบันทึก…',
+  'avatar.picker.title': 'ใบหน้าผู้ช่วย',
+  'avatar.tab.emoji': 'อีโมจิ',
+  'avatar.tab.image': 'รูปภาพ',
+  'avatar.tab.presets': 'ดีไซน์',
 });

@@ -41,6 +41,13 @@ const PERSONALIZATION_ANSWER_KEYS: readonly (keyof OnboardingPersonalizationAnsw
   'timezone',
 ];
 
+/**
+ * The assistant avatar is not one of the sixteen personalization answers: it
+ * is a compact selection (ADR-054) that travels alongside them. It is merged
+ * on its own so the answer list stays exactly sixteen entries.
+ */
+const AVATAR_ANSWER_KEY = 'avatar';
+
 export interface UnifiedOnboardingClientOptions {
   baseUrl?: string;
   fetchImpl?: typeof fetch;
@@ -255,7 +262,44 @@ export function mergePersonalizationAnswers(
     }
   }
 
+  mergeAvatarAnswer(merged, existing, patch);
+
   return merged;
+}
+
+/**
+ * Carries the assistant avatar across a merge without joining the sixteen
+ * personalization answer keys. The avatar is preserved when a patch omits it
+ * and removed only when it is explicitly passed `null`.
+ */
+function mergeAvatarAnswer(
+  merged: OnboardingPersonalizationAnswers,
+  existing: OnboardingPersonalizationAnswers | null | undefined,
+  patch: OnboardingPersonalizationAnswers,
+): void {
+  const existingAvatar = existing?.[AVATAR_ANSWER_KEY];
+  if (typeof existingAvatar === 'string') {
+    const trimmed = existingAvatar.trim();
+    if (trimmed.length > 0) {
+      merged[AVATAR_ANSWER_KEY] = trimmed;
+    }
+  }
+
+  if (!Object.prototype.hasOwnProperty.call(patch, AVATAR_ANSWER_KEY)) {
+    return;
+  }
+
+  const nextValue = patch[AVATAR_ANSWER_KEY];
+  if (nextValue === null) {
+    delete merged[AVATAR_ANSWER_KEY];
+    return;
+  }
+  if (typeof nextValue === 'string') {
+    const trimmed = nextValue.trim();
+    if (trimmed.length > 0) {
+      merged[AVATAR_ANSWER_KEY] = trimmed;
+    }
+  }
 }
 
 /**

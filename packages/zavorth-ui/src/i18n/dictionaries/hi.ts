@@ -2974,4 +2974,17 @@ export const hi = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'एजेंट से सहायक के लिए एक चेहरा डिज़ाइन करने को कहें। लागू करने पर यह यहाँ दिखेगा।',
+  'avatar.picker.choose': 'चेहरा चुनें',
+  'avatar.picker.description': 'वह चेहरा चुनें जो सहायक जहाँ भी दिखता है, वहाँ साथ ले जाता है।',
+  'avatar.picker.none': 'अभी कोई चेहरा नहीं चुना गया',
+  'avatar.picker.saving': 'सहेजा जा रहा है…',
+  'avatar.picker.title': 'सहायक का चेहरा',
+  'avatar.tab.emoji': 'इमोजी',
+  'avatar.tab.image': 'छवि',
+  'avatar.tab.presets': 'डिज़ाइन',
 });

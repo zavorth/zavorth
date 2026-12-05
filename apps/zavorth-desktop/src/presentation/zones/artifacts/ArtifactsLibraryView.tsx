@@ -23,6 +23,7 @@ import {
   openUrlInEmbeddedBrowser,
 } from '@/core/workspace/surfaceNavigationStore';
 import { openSurface } from '@/core/shell/SurfaceBus';
+import { StarmapView } from '@/app/starmap';
 
 export interface ArtifactsLibraryViewProps {
   readonly onNavigateBack?: () => void;
@@ -30,7 +31,7 @@ export interface ArtifactsLibraryViewProps {
   readonly className?: string;
 }
 
-type LibraryFilter = 'all' | ArtifactCategory;
+type LibraryFilter = 'all' | ArtifactCategory | 'graph';
 
 function renderCategoryIcon(category: ArtifactCategory): React.ReactNode {
   if (category === 'image') return <IconPhoto size={15} />;
@@ -90,6 +91,7 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
     { id: 'image', label: t('blocoC.artifacts.filterImages') },
     { id: 'file', label: t('blocoC.artifacts.filterFiles') },
     { id: 'link', label: t('blocoC.artifacts.filterLinks') },
+    { id: 'graph', label: t('starmap.openNav') },
   ];
 
   return (
@@ -184,7 +186,12 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
         </div>
       </div>
 
-      <div className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}>
+      {filter === 'graph' ? (
+        <div className="flex-1 min-h-0 flex flex-col">
+          <StarmapView className="flex-1 min-h-0" />
+        </div>
+      ) : (
+        <div className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}>
         {state.error ? (
           <div className="mb-3 text-[11.5px] text-zv-muted">
             {t('blocoC.usage.offlineNotice')}
@@ -282,7 +289,8 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
             ))}
           </div>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,7 +1,12 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
 import { IconChevronDown } from '@tabler/icons-react';
-import { SettingsSection, useTranslator } from '@zavorth/ui';
+import {
+  AssistantAvatarPicker,
+  SettingsSection,
+  useTranslator,
+} from '@zavorth/ui';
+import { useAssistantAvatar } from '@/core/personalization/useAssistantAvatar';
 import {
   typographySettingsStore,
   updateTypographySettings,
@@ -115,6 +120,7 @@ export const AppearancePanel: React.FC = () => {
   const t = useTranslator();
   const typography = useStore(typographySettingsStore);
   const desktopPrefs = useStore(desktopPreferencesStore);
+  const assistantAvatar = useAssistantAvatar();
 
   const materialOptions: readonly { readonly value: WindowMaterialOption; readonly label: string }[] = [
     { value: 'none', label: t('settings.appearance.windowMaterialOff') },
@@ -124,6 +130,36 @@ export const AppearancePanel: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6" data-testid="desktop-appearance-typography-panel">
+      <SettingsSection
+        title={t('avatar.picker.title')}
+        description={t('avatar.picker.description')}
+      >
+        <div className="flex flex-col gap-3" data-testid="appearance-assistant-avatar">
+          <AssistantAvatarPicker
+            value={assistantAvatar.value}
+            name={assistantAvatar.name}
+            onChange={(next) => void assistantAvatar.setAvatar(next)}
+            onReset={() => void assistantAvatar.reset()}
+            resolveImage={assistantAvatar.resolveImage}
+            showHeader={false}
+          />
+          {assistantAvatar.status === 'saving' ? (
+            <p className="text-[11.5px] text-zv-muted" role="status">
+              {t('avatar.picker.saving')}
+            </p>
+          ) : null}
+          {assistantAvatar.error ? (
+            <p
+              className="text-[11.5px] text-zv-danger"
+              role="alert"
+              title={assistantAvatar.error}
+            >
+              {t('common.error')}
+            </p>
+          ) : null}
+        </div>
+      </SettingsSection>
+
       <SettingsSection
         title={t('settings.appearance.typographyTitle')}
         description={t('settings.appearance.typographyDescription')}

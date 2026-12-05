@@ -226,7 +226,9 @@ export function mergePersonalizationAnswers(
   existing: OnboardingPersonalizationAnswers | null | undefined,
   patch: OnboardingPersonalizationAnswers,
 ): OnboardingPersonalizationAnswers {
-  const merged: OnboardingPersonalizationAnswers = {};
+  const merged: {
+    -readonly [K in keyof OnboardingPersonalizationAnswers]: OnboardingPersonalizationAnswers[K];
+  } = {};
 
   if (existing) {
     for (const key of PERSONALIZATION_ANSWER_KEYS) {

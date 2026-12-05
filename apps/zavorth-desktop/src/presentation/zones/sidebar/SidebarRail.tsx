@@ -12,6 +12,7 @@ import {
   type SessionSource,
   type SidebarActiveFilterChip,
 } from '@zavorth/ui';
+import { useAssistantAvatar } from '@/core/personalization/useAssistantAvatar';
 import {
   sessionsStore,
   botSessionsStore,
@@ -147,6 +148,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   onOpenCommandPalette,
 }) => {
   const t = useTranslator();
+  const assistantAvatar = useAssistantAvatar();
   const layout = useStore($workspaceLayout);
   const sessions = useStore(sessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
@@ -770,6 +772,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
                 setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))
               }
               displayOptionsOpen={displayOptionsTrigger !== null}
+              assistantAvatar={assistantAvatar.value}
+              assistantName={assistantAvatar.name}
             />
           </div>
         </aside>

@@ -548,13 +548,11 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                 channel={channel}
                 dmBot={dmBot}
                 onOpenSettings={onOpenSettings}
-                onQuickPrompt={(text) => void service.send({ target, text })}
+                onQuickPrompt={(text) => void service.send({ target, message: text })}
               />
             ) : null}
 
             {viewMode === 'gallery' && visibleMessages.length > 0 ? (() => {
-              const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
-  const uiT = useTranslator();
               const mediaItems: {
                 readonly id: string;
                 readonly kind: 'image' | 'video';
@@ -593,7 +591,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                   {mediaItems.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-14 text-center text-zv-muted">
                       <IconPhoto size={28} stroke={1.4} className="mb-2 opacity-60" />
-                      <p className="text-xs">{uiT('conversations.ui.no_media_shared_in_this_channel_yet')}</p>
+                      <p className="text-xs">{translate('conversations.ui.no_media_shared_in_this_channel_yet')}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -605,7 +603,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                           {item.kind === 'image' ? (
                             <button
                               type="button"
-                              onClick={() => openMediaLightbox({ kind: 'image', src: item.src, title: item.title })}
+                              onClick={() => openMediaLightbox({ src: item.src, alt: item.title, name: item.title })}
                               className="block aspect-video w-full overflow-hidden bg-zv-sunken"
                             >
                               <img src={item.src} alt={item.title} className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
@@ -872,7 +870,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                             resolveFaviconUrl={resolveFaviconDataUrl}
                             onWidgetIntent={(prompt) => {
                               if (target) {
-                                void service.send({ target, text: prompt });
+                                void service.send({ target, message: prompt });
                               }
                             }}
                           />

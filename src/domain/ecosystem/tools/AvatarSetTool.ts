@@ -97,14 +97,17 @@ export class AvatarSetTool extends BaseTool {
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
+    const service = this.resolveService();
     const parsed = avatarSetArgsSchema.safeParse(args);
     if (!parsed.success) {
       const detail = parsed.error.issues.map((issue) => issue.message).join('; ');
-      return this.formatRejection(`Invalid avatar_set request: ${detail}.`, this.readCurrentAvatar());
+      return this.formatRejection(
+        `Invalid avatar_set request: ${detail}.`,
+        this.readCurrentAvatar(service),
+      );
     }
 
     const { action, value } = parsed.data;
-    const service = this.resolveService();
 
     try {
       if (action === 'reset') {
@@ -118,7 +121,7 @@ export class AvatarSetTool extends BaseTool {
         error instanceof AssistantAvatarValidationError
           ? error.message
           : `The avatar could not be saved: ${error instanceof Error ? error.message : String(error)}`;
-      return this.formatRejection(reason, this.readCurrentAvatar());
+      return this.formatRejection(reason, this.readCurrentAvatar(service));
     }
   }
 
@@ -131,9 +134,9 @@ export class AvatarSetTool extends BaseTool {
       : new FirstRunPersonalizationService();
   }
 
-  private readCurrentAvatar(): string | null {
+  private readCurrentAvatar(service: AvatarPersistencePort): string | null {
     try {
-      return this.resolveService().getAvatar();
+      return service.getAvatar();
     } catch {
       return null;
     }

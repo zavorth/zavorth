@@ -2974,4 +2974,17 @@ export const ru = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Попросите агента нарисовать лицо для ассистента. Оно появится здесь после применения.',
+  'avatar.picker.choose': 'Выбрать лицо',
+  'avatar.picker.description': 'Выберите лицо, которое ассистент носит везде, где появляется.',
+  'avatar.picker.none': 'Лицо ещё не выбрано',
+  'avatar.picker.saving': 'Сохранение…',
+  'avatar.picker.title': 'Лицо ассистента',
+  'avatar.tab.emoji': 'Эмодзи',
+  'avatar.tab.image': 'Изображение',
+  'avatar.tab.presets': 'Дизайны',
 });

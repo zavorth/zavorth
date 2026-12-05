@@ -8,6 +8,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { IconArrowRight, IconUserCircle } from '@tabler/icons-react';
+import { AssistantAvatar } from '@zavorth/ui';
 
 import { findOnboardingCredentialField } from '@/core/onboarding/onboardingClient';
 import type { OnboardingCopy } from '@/core/onboarding/onboardingI18n';
@@ -15,7 +16,6 @@ import type {
   OnboardingJourneySnapshot,
   OnboardingPersonalizationAnswers,
 } from '@/core/onboarding/onboardingTypes';
-import { ZavorthMascot } from '@/presentation/components/ZavorthMascot';
 
 export interface IdentityStepProps {
   readonly snapshot: OnboardingJourneySnapshot | null;
@@ -41,6 +41,11 @@ export const IdentityStep: React.FC<IdentityStepProps> = ({
     savedAnswers.preferredTone ?? '',
   );
   const [credentialError, setCredentialError] = useState<string | null>(null);
+
+  /** The face the assistant already carries, if one was ever chosen. */
+  const avatar = savedAnswers.avatar ?? null;
+  /** The name the assistant answers to, and the initials of its fallback face. */
+  const assistantName = agentName.trim() || 'Zavorth';
 
   const toneSuggestions = useMemo(
     () => stepCopy.fields.preferredTone.suggestions ?? [],
@@ -71,7 +76,7 @@ export const IdentityStep: React.FC<IdentityStepProps> = ({
   return (
     <section aria-labelledby="desktop-onboarding-quick-identity-heading" className="space-y-5">
       <div className="flex items-start gap-3">
-        <ZavorthMascot size={38} className="mt-0.5 shrink-0" />
+        <AssistantAvatar value={avatar} name={assistantName} size={40} className="mt-0.5 shrink-0" />
         <div className="space-y-1 text-start">
           <h2
             id="desktop-onboarding-quick-identity-heading"

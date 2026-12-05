@@ -2974,4 +2974,17 @@ export const tr = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Asistan için bir yüz tasarlaması için ajana sor. Uyguladığında burada görünür.',
+  'avatar.picker.choose': 'Bir yüz seç',
+  'avatar.picker.description': 'Asistanın göründüğü her yerde taşıdığı yüzü seç.',
+  'avatar.picker.none': 'Henüz bir yüz seçilmedi',
+  'avatar.picker.saving': 'Kaydediliyor…',
+  'avatar.picker.title': 'Asistan yüzü',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Görsel',
+  'avatar.tab.presets': 'Tasarımlar',
 });

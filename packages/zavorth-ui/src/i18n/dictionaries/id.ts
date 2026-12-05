@@ -2974,4 +2974,17 @@ export const id = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Minta agen merancang wajah untuk asisten. Wajah muncul di sini setelah Anda menerapkannya.',
+  'avatar.picker.choose': 'Pilih wajah',
+  'avatar.picker.description': 'Pilih wajah yang dibawa asisten ke mana pun ia muncul.',
+  'avatar.picker.none': 'Belum ada wajah yang dipilih',
+  'avatar.picker.saving': 'Menyimpan…',
+  'avatar.picker.title': 'Wajah asisten',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Gambar',
+  'avatar.tab.presets': 'Desain',
 });

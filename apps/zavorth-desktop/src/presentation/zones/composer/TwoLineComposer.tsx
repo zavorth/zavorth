@@ -689,10 +689,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     () =>
       conversationMode?.mentionOptions
         ? conversationMode.mentionOptions.map((option): MentionCandidate => ({
-            botId: option.id,
+            id: option.id,
             handle: option.handle,
             name: option.label,
-            role: option.type,
+            role: option.type ?? '',
           }))
         : openRoomId
           ? buildRoomMentionCandidates(roomMembers.members, (sessionId) => {
@@ -2508,7 +2508,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     <div className="absolute bottom-full right-0 mb-2 z-50">
                       <EffortPopover
                         currentEffort={effort}
-                        supportedEfforts={selectedModel.reasoningEfforts}
                         onSelectEffort={(lvl) => {
                           updateEffortLevel(lvl);
                           setIsEffortPanelOpen(false);

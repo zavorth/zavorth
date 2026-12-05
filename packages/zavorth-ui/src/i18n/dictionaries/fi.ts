@@ -2974,4 +2974,17 @@ export const fi = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Pyydä agenttia suunnittelemaan kasvot avustajalle. Ne näkyvät täällä, kun otat ne käyttöön.',
+  'avatar.picker.choose': 'Valitse kasvot',
+  'avatar.picker.description': 'Valitse kasvot, joita avustaja kantaa kaikkialla, missä se esiintyy.',
+  'avatar.picker.none': 'Kasvoja ei ole vielä valittu',
+  'avatar.picker.saving': 'Tallennetaan…',
+  'avatar.picker.title': 'Avustajan kasvot',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Kuva',
+  'avatar.tab.presets': 'Mallit',
 });

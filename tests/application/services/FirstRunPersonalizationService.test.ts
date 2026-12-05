@@ -209,6 +209,63 @@ describe('FirstRunPersonalizationService', () => {
     expect(service.getAvatar()).toBe('emoji:🦊');
   });
 
+  it('sets the avatar through setAvatar and reports the previous and current value', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+    const identityPath = path.join(tempDir, 'IDENTITY.md');
+
+    const first = service.setAvatar('preset:aurora');
+
+    expect(first).toEqual({ previous: null, current: 'preset:aurora' });
+    expect(fs.readFileSync(identityPath, 'utf8')).toContain('- **Avatar:** preset:aurora');
+    expect(service.getAvatar()).toBe('preset:aurora');
+
+    const second = service.setAvatar('emoji:🦊');
+
+    expect(second).toEqual({ previous: 'preset:aurora', current: 'emoji:🦊' });
+    expect(fs.readFileSync(identityPath, 'utf8')).toContain('- **Avatar:** emoji:🦊');
+    expect(service.getAvatar()).toBe('emoji:🦊');
+  });
+
+  it('removes the avatar field when the avatar is set to null', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+    const identityPath = path.join(tempDir, 'IDENTITY.md');
+    service.setAvatar('preset:aurora');
+
+    const result = service.setAvatar(null);
+
+    expect(result).toEqual({ previous: 'preset:aurora', current: null });
+    expect(fs.readFileSync(identityPath, 'utf8')).not.toContain('- **Avatar:**');
+    expect(service.getAvatar()).toBeNull();
+  });
+
+  it('clears the avatar through clearAvatar without touching the other identity fields', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+    const identityPath = path.join(tempDir, 'IDENTITY.md');
+    service.setAvatar('image:avatar-01HXYZ');
+
+    const result = service.clearAvatar();
+
+    expect(result).toEqual({ previous: 'image:avatar-01HXYZ', current: null });
+    const identityContent = fs.readFileSync(identityPath, 'utf8');
+    expect(identityContent).not.toContain('- **Avatar:**');
+    expect(identityContent).toContain('- **Primary name:** Zavorth');
+  });
+
+  it('rejects an invalid avatar without corrupting the identity file', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+    const identityPath = path.join(tempDir, 'IDENTITY.md');
+    service.setAvatar('emoji:🦊');
+    const identityBefore = fs.readFileSync(identityPath, 'utf8');
+
+    expect(() => service.setAvatar('https://example.com/avatar.png')).toThrow();
+    expect(() => service.setAvatar('emoji:\n🦊')).toThrow();
+    expect(() => service.setAvatar('data:image/png;base64,AAAA')).toThrow();
+    expect(() => service.setAvatar('image:OPENAI_API_KEY')).toThrow();
+
+    expect(fs.readFileSync(identityPath, 'utf8')).toBe(identityBefore);
+    expect(service.getAvatar()).toBe('emoji:🦊');
+  });
+
   it('marks personalization complete when bootstrap removal is explicitly approved', () => {
     const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
 

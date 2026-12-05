@@ -2974,4 +2974,17 @@ export const ja = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'エージェントにアシスタントの顔をデザインしてもらいましょう。適用するとここに表示されます。',
+  'avatar.picker.choose': '顔を選ぶ',
+  'avatar.picker.description': 'アシスタントが表示されるあらゆる場所で使う顔を選びます。',
+  'avatar.picker.none': 'まだ顔が選ばれていません',
+  'avatar.picker.saving': '保存中…',
+  'avatar.picker.title': 'アシスタントの顔',
+  'avatar.tab.emoji': '絵文字',
+  'avatar.tab.image': '画像',
+  'avatar.tab.presets': 'デザイン',
 });

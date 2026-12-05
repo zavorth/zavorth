@@ -2974,4 +2974,17 @@ export const fil = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Hilingin sa ahente na magdisenyo ng mukha para sa assistant. Lalabas ito rito kapag inilapat mo.',
+  'avatar.picker.choose': 'Pumili ng mukha',
+  'avatar.picker.description': 'Piliin ang mukhang dala ng assistant saan man ito lumabas.',
+  'avatar.picker.none': 'Wala pang napiling mukha',
+  'avatar.picker.saving': 'Sine-save…',
+  'avatar.picker.title': 'Mukha ng assistant',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Larawan',
+  'avatar.tab.presets': 'Mga disenyo',
 });

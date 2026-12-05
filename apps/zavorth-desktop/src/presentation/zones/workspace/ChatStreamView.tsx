@@ -42,6 +42,7 @@ import {
 } from '../../../core/session/SessionBus';
 import {
   ActionApprovalCard,
+  AssistantAvatar,
   TurnTokenomicsBadge,
   ChannelClusterAvatar,
   ProceduralAvatar,
@@ -68,6 +69,8 @@ import {
 import { roomPolicyLabel } from '../../../core/gateway/roomPolicyLabel';
 import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
 import { useUnifiedChat, type UnifiedChatMessage } from '../../../core/gateway/useUnifiedChat';
+import { useAssistantAvatar } from '../../../core/personalization/useAssistantAvatar';
+import { refreshAssistantAvatar } from '../../../core/personalization/AssistantAvatarStore';
 import { $sessionSlices, patchSessionSlice } from '../../../core/session/sessionSliceStore';
 import { $activeReasoningTelemetry } from '../../../core/tokens/tokenomicsStore';
 import type { ToolCallExecution, WorkspaceMessage, WorkspaceSession } from '../../../core/session/types';
@@ -385,6 +388,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 }) => {
   const t = useTranslator();
   const toast = useToast();
+  const assistantAvatar = useAssistantAvatar();
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
   const allSessions = useMemo(() => [...sessions, ...botSessions], [sessions, botSessions]);
@@ -527,6 +531,26 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     }
     return activeSession?.messages ?? [];
   }, [unifiedChat.messages, activeSession?.messages]);
+
+  /**
+   * When the agent applies an avatar through `avatar_set`, the persona file
+   * changed behind the store's back. Re-read it once per successful call so
+   * the new face appears in this transcript without a relaunch.
+   */
+  const appliedAvatarCallRef = useRef<string | null>(null);
+  useEffect(() => {
+    let appliedCallId: string | null = null;
+    for (const message of rawMessages) {
+      for (const call of message.toolCalls ?? []) {
+        if (call.toolName === 'avatar_set' && call.status === 'success') {
+          appliedCallId = call.id;
+        }
+      }
+    }
+    if (!appliedCallId || appliedCallId === appliedAvatarCallRef.current) return;
+    appliedAvatarCallRef.current = appliedCallId;
+    void refreshAssistantAvatar();
+  }, [rawMessages]);
 
   // Windowing state: start with DEFAULT_WINDOW_SIZE (120)
   const [visibleCount, setVisibleCount] = useState<number>(DEFAULT_WINDOW_SIZE);
@@ -1715,6 +1739,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             shape={activeBot.shape}
                             color={activeBot.color}
                             motion="idle"
+                          />
+                        </div>
+                      )}
+                      {!isBotSession && (
+                        <div className="shrink-0 mt-1" data-testid="assistant-message-avatar">
+                          <AssistantAvatar
+                            value={assistantAvatar.value}
+                            name={assistantAvatar.name}
+                            size={24}
+                            resolveImage={assistantAvatar.resolveImage}
                           />
                         </div>
                       )}

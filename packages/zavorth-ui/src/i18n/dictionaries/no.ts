@@ -2974,4 +2974,17 @@ export const no = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Be agenten designe et ansikt for assistenten. Det vises her når du bruker det.',
+  'avatar.picker.choose': 'Velg et ansikt',
+  'avatar.picker.description': 'Velg ansiktet assistenten bærer overalt der den vises.',
+  'avatar.picker.none': 'Ingen ansikt valgt ennå',
+  'avatar.picker.saving': 'Lagrer…',
+  'avatar.picker.title': 'Assistentens ansikt',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Bilde',
+  'avatar.tab.presets': 'Design',
 });

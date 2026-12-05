@@ -58,24 +58,6 @@ export const pt = defineLocale({
   'approval.sendInstructions': 'Enviar instruções',
   'approval.sendInstructionsHint': 'Forneça orientação/instruções escritas em vez de aprovar como está',
   'approval.title': 'Aprovação necessária',
-  'avatar.emoji.groupLabel': 'Escolha um emoji',
-  'avatar.image.agentAction': 'Criar uma imagem com o agente',
-  'avatar.image.agentHint': 'Peça ao agente para desenhar um rosto e escolha-o aqui. Os envios estarão disponíveis na próxima versão.',
-  'avatar.image.comingSoon': 'Em breve',
-  'avatar.image.currentLabel': 'Imagem atual',
-  'avatar.image.description': 'Dê um rosto próprio ao assistente — um desenhado pelo agente ou um carregado por si.',
-  'avatar.image.title': 'Um rosto próprio',
-  'avatar.image.uploadAction': 'Carregar uma imagem',
-  'avatar.picker.choose': 'Escolher um rosto',
-  'avatar.picker.none': 'Nenhum rosto escolhido ainda',
-  'avatar.picker.description': 'Escolha o rosto que o assistente apresentará em todo o lado onde aparecer.',
-  'avatar.picker.title': 'Rosto do assistente',
-  'avatar.preset.groupLabel': 'Escolha um design',
-  'avatar.preview.label': 'Pré-visualização do rosto do assistente',
-  'avatar.preview.sizeLabel': 'A {size} pixels',
-  'avatar.tab.emoji': 'Emoji',
-  'avatar.tab.image': 'Imagem',
-  'avatar.tab.presets': 'Designs',
   'bots.avatar.color.amber': 'Âmbar',
   'bots.avatar.color.blue': 'Azul',
   'bots.avatar.color.brown': 'Café',
@@ -3109,4 +3091,44 @@ export const pt = defineLocale({
   'conversations.ui.target_members': 'Membros',
   'conversations.ui.target_admins': 'Administradores',
   'conversations.ui.target_agents': 'Agentes (Bots)',
+  'starmap.inspector.relatedActivity': 'Conversas e artefatos ligados',
+  'starmap.inspector.noRelatedActivity': 'Nenhuma conversa ou artefato ligado ainda.',
+  'conversations.sendFailed': 'Falha ao enviar mensagem.',
+  'conversations.deliveryUncertain': 'Não foi possível confirmar a entrega da mensagem.',
+  'conversations.removeAttachment': 'Remover anexo',
+  'conversations.noReplies': 'Nenhuma resposta ainda',
+  'conversations.unreadAria': '{count} não lidas',
+  'conversations.ui.hide_spaces_rail': 'Ocultar barra de espaços',
+  'conversations.ui.show_spaces_rail': 'Mostrar barra de espaços',
+  'conversations.ui.space_transport_desc': 'Escolha como outros dispositivos e Zavorths alcançam este espaço. Arquitetura agnóstica: LAN, Tailscale, WireGuard ou qualquer túnel/URL própria.',
+  'conversations.ui.custom_endpoint_tunnel': 'Endpoint customizado / Túnel (Cloudflare, Caddy, WireGuard, ngrok...)',
+  'conversations.ui.delete_space': 'Excluir espaço',
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  'avatar.image.description': 'Peça ao agente para desenhar um rosto para o assistente. Ele aparece aqui quando você aplicar.',
+  'avatar.picker.choose': 'Escolher um rosto',
+  'avatar.picker.description': 'Escolha o rosto que o assistente leva para todos os lugares em que aparece.',
+  'avatar.picker.none': 'Nenhum rosto escolhido ainda',
+  'avatar.picker.saving': 'Salvando…',
+  'avatar.picker.title': 'Rosto do assistente',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Imagem',
+  'avatar.tab.presets': 'Designs',
 });

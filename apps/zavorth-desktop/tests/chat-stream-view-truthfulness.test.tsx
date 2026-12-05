@@ -22,12 +22,30 @@ import {
 import type { WorkspaceSession } from '../src/core/session/types';
 import { ChatStreamView } from '../src/presentation/zones/workspace/ChatStreamView';
 
-const { sendConversationMessageMock } = vi.hoisted(() => ({
+const { sendConversationMessageMock, refreshAssistantAvatarMock } = vi.hoisted(() => ({
   sendConversationMessageMock: vi.fn(),
+  refreshAssistantAvatarMock: vi.fn(),
 }));
 
 vi.mock('../src/core/conversation/DesktopConversationService', () => ({
   sendConversationMessage: sendConversationMessageMock,
+}));
+
+vi.mock('../src/core/personalization/AssistantAvatarStore', () => ({
+  refreshAssistantAvatar: refreshAssistantAvatarMock,
+}));
+
+vi.mock('../src/core/personalization/useAssistantAvatar', () => ({
+  useAssistantAvatar: () => ({
+    value: null,
+    name: 'Zavorth',
+    status: 'ready',
+    error: null,
+    imageUrl: null,
+    resolveImage: () => null,
+    setAvatar: async () => true,
+    reset: async () => true,
+  }),
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -164,6 +182,7 @@ describe('ChatStreamView authoritative runtime records', () => {
   beforeEach(() => {
     sendConversationMessageMock.mockReset();
     sendConversationMessageMock.mockResolvedValue({ status: 'dispatched' });
+    refreshAssistantAvatarMock.mockReset();
     sessionsStore.set([]);
     botSessionsStore.set([]);
     gatewayBotsStore.set([]);
@@ -231,6 +250,58 @@ describe('ChatStreamView authoritative runtime records', () => {
     expect(renderedText()).toContain('Researcher');
     expect(renderedText()).toContain('Investigate the regression in the renderer');
     expect(renderedText()).not.toContain('Used spawn_agent');
+
+    view.unmount();
+  });
+
+  it('refreshes the assistant avatar only after an avatar_set call succeeds, once per call', () => {
+    const avatarSession = (status: 'running' | 'success'): WorkspaceSession => ({
+      ...suppliedRecordsSession,
+      messages: [
+        {
+          id: 'avatar-user-record',
+          role: 'user',
+          content: 'Give yourself a fox face.',
+          timestamp: 1,
+        },
+        {
+          id: 'avatar-assistant-record',
+          role: 'assistant',
+          content: 'The avatar is applied.',
+          timestamp: 2,
+          toolCalls: [
+            {
+              id: 'avatar-set-call',
+              toolName: 'avatar_set',
+              args: { action: 'apply', value: 'emoji:🦊' },
+              status,
+              ...(status === 'success' ? { result: 'Avatar applied.' } : {}),
+            },
+          ],
+        },
+      ],
+    });
+
+    sessionsStore.set([avatarSession('running')]);
+    const view = renderNode(
+      <I18nProvider locale="en">
+        <ChatStreamView sessionId="eng-400" />
+      </I18nProvider>,
+    );
+
+    expect(refreshAssistantAvatarMock).not.toHaveBeenCalled();
+    expect(view.container.querySelector('[data-testid="assistant-message-avatar"]')).not.toBeNull();
+
+    act(() => {
+      sessionsStore.set([avatarSession('success')]);
+    });
+    expect(refreshAssistantAvatarMock).toHaveBeenCalledTimes(1);
+
+    // The same completed call arriving in a fresh array must not trigger a refetch loop.
+    act(() => {
+      sessionsStore.set([avatarSession('success')]);
+    });
+    expect(refreshAssistantAvatarMock).toHaveBeenCalledTimes(1);
 
     view.unmount();
   });

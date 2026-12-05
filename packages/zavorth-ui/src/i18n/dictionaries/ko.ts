@@ -2974,4 +2974,17 @@ export const ko = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': '에이전트에게 어시스턴트의 얼굴을 디자인해 달라고 요청하세요. 적용하면 여기에 표시됩니다.',
+  'avatar.picker.choose': '얼굴 선택',
+  'avatar.picker.description': '어시스턴트가 나타나는 모든 곳에서 사용할 얼굴을 선택하세요.',
+  'avatar.picker.none': '아직 선택한 얼굴이 없습니다',
+  'avatar.picker.saving': '저장 중…',
+  'avatar.picker.title': '어시스턴트 얼굴',
+  'avatar.tab.emoji': '이모지',
+  'avatar.tab.image': '이미지',
+  'avatar.tab.presets': '디자인',
 });

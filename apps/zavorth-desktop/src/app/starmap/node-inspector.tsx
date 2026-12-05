@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
-import { IconCheck, IconCopy, IconFocus2, IconLink, IconX } from '@tabler/icons-react';
+import { IconCheck, IconCopy, IconFiles, IconFocus2, IconLink, IconMessageCircle, IconX } from '@tabler/icons-react';
+import { $artifactsLibrary } from '@/core/artifacts/ArtifactsLibraryBus';
+import { sessionsStore, setActiveSession } from '@/core/session/SessionBus';
+import { openSurface } from '@/core/shell/SurfaceBus';
 import { getLearningNode } from '@/core/starmap/StarmapBus';
 import type { StarmapNode } from '@/core/starmap/StarmapContracts';
 import { formatDate } from './text';
@@ -24,9 +28,30 @@ export function NodeInspector({
   onSelectNode,
 }: NodeInspectorProps) {
   const t = useTranslator();
+  const sessions = useStore(sessionsStore);
+  const artifactsState = useStore($artifactsLibrary);
   const [copied, setCopied] = useState(false);
   const [nodeContent, setNodeContent] = useState<string>('');
   const [loadingContent, setLoadingContent] = useState(false);
+
+  const relatedItems = useMemo(() => {
+    if (!node) return { sessions: [], artifacts: [] };
+    const slug = node.id.replace(/^(?:skill:|memory:)/, '').toLowerCase();
+    const label = node.label.toLowerCase();
+    const matchesQuery = (text: string) => {
+      const lower = text.toLowerCase();
+      return (slug.length > 2 && lower.includes(slug)) || (label.length > 2 && lower.includes(label));
+    };
+
+    const matchedSessions = sessions
+      .filter((s) => matchesQuery(s.title) || s.messages.some((m) => matchesQuery(m.content)))
+      .slice(0, 3);
+    const matchedArtifacts = artifactsState.items
+      .filter((a) => matchesQuery(a.title) || matchesQuery(a.contentUri) || matchesQuery(a.summary || ''))
+      .slice(0, 3);
+
+    return { sessions: matchedSessions, artifacts: matchedArtifacts };
+  }, [node, sessions, artifactsState.items]);
 
   useEffect(() => {
     if (!node) {
@@ -177,6 +202,47 @@ export function NodeInspector({
             </div>
           ) : (
             <p className="text-xs text-zv-muted py-1">{t('starmap.inspector.noLinks')}</p>
+          )}
+        </div>
+
+        <div className="border-t border-zv-line/60 pt-4">
+          <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
+            <span>{t('starmap.inspector.relatedActivity')}</span>
+            <span>{relatedItems.sessions.length + relatedItems.artifacts.length}</span>
+          </div>
+
+          {relatedItems.sessions.length === 0 && relatedItems.artifacts.length === 0 ? (
+            <p className="text-xs text-zv-muted py-1">{t('starmap.inspector.noRelatedActivity')}</p>
+          ) : (
+            <div className="flex flex-col gap-1">
+              {relatedItems.sessions.map((sess) => (
+                <button
+                  key={sess.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveSession(sess.id);
+                    openSurface('workspace');
+                  }}
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                >
+                  <IconMessageCircle size={13} className="text-zv-accent shrink-0" />
+                  <span className="truncate font-medium">{sess.title}</span>
+                </button>
+              ))}
+              {relatedItems.artifacts.map((art) => (
+                <button
+                  key={art.id}
+                  type="button"
+                  onClick={() => {
+                    openSurface('artifacts');
+                  }}
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                >
+                  <IconFiles size={13} className="text-zv-muted shrink-0" />
+                  <span className="truncate">{art.title}</span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
       </div>

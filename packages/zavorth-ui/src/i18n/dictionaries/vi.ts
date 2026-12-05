@@ -2974,4 +2974,17 @@ export const vi = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Yêu cầu tác nhân thiết kế một khuôn mặt cho trợ lý. Khuôn mặt sẽ xuất hiện ở đây sau khi bạn áp dụng.',
+  'avatar.picker.choose': 'Chọn một khuôn mặt',
+  'avatar.picker.description': 'Chọn khuôn mặt mà trợ lý mang theo ở mọi nơi nó xuất hiện.',
+  'avatar.picker.none': 'Chưa chọn khuôn mặt nào',
+  'avatar.picker.saving': 'Đang lưu…',
+  'avatar.picker.title': 'Khuôn mặt trợ lý',
+  'avatar.tab.emoji': 'Biểu tượng cảm xúc',
+  'avatar.tab.image': 'Hình ảnh',
+  'avatar.tab.presets': 'Thiết kế',
 });

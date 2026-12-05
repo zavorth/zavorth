@@ -2974,4 +2974,17 @@ export const ga = defineLocale({
   'settings.boundaries.protectedPaths': 'Protected paths (comma-separated)',
   'preview.recordFlow': 'Record flow to send to chat',
   'preview.stopRecording': 'Stop recording & attach to chat',
+  'starmap.inspector.relatedActivity': 'Related chats & artifacts',
+  'starmap.inspector.noRelatedActivity': 'No chats or artifacts linked yet.',
+  
+  
+  'avatar.image.description': 'Iarr ar an ngníomhaire aghaidh a dhearadh don chúntóir. Taispeánfar í anseo nuair a chuireann tú i bhfeidhm í.',
+  'avatar.picker.choose': 'Roghnaigh aghaidh',
+  'avatar.picker.description': 'Roghnaigh an aghaidh a iompraíonn an cúntóir i ngach áit a bhfuil sé le feiceáil.',
+  'avatar.picker.none': 'Níor roghnaíodh aghaidh fós',
+  'avatar.picker.saving': 'Á shábháil…',
+  'avatar.picker.title': 'Aghaidh an chúntóra',
+  'avatar.tab.emoji': 'Emoji',
+  'avatar.tab.image': 'Íomhá',
+  'avatar.tab.presets': 'Dearthaí',
 });
