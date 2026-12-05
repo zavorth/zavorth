@@ -99,9 +99,21 @@ export interface OnboardingScope {
   workspaceId: string;
 }
 
+/**
+ * The answers the personalization step collects.
+ *
+ * The sixteen answer keys are the questions the step asks. The avatar is not
+ * one of them: it is a choice the operator makes beside the questions, so it
+ * travels with the answers but never becomes a question of its own.
+ */
 export type OnboardingPersonalizationAnswers = Partial<
   Record<PersonalizationAnswerKey, string | null>
->;
+> & {
+  /**
+   * The assistant's face: `emoji:<char>`, `preset:<id>` or `image:<artifactId>`.
+   */
+  readonly avatar?: string | null;
+};
 
 export type SecurityOperationalPresetId = 'personal' | 'professional' | 'enterprise';
 export type PresetSecurityProfileId = 'personal' | 'professional' | 'enterprise';

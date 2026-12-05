@@ -40,8 +40,6 @@ export const SpaceSettingsModal: React.FC<SpaceSettingsModalProps> = ({
   onClose,
 }) => {
   const uiT = useTranslator();
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
-  const uiT = useTranslator();
   const [tab, setTab] = useState<'general' | 'members'>('general');
   const [name, setName] = useState(space.name);
   const [description, setDescription] = useState(space.description ?? '');
@@ -265,8 +263,6 @@ export interface CreateSpaceModalProps {
 
 export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({ onCreate, onClose }) => {
   const uiT = useTranslator();
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
-  const uiT = useTranslator();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [icon, setIcon] = useState<string | null>(null);
@@ -433,8 +429,6 @@ export const SpaceInviteDialog: React.FC<SpaceInviteDialogProps> = ({
   onAcceptInvite,
   onClose,
 }) => {
-  const uiT = useTranslator();
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const uiT = useTranslator();
   const [tab, setTab] = useState<'person' | 'zavorth_peer' | 'join'>(initialTab);
   const [invites, setInvites] = useState<readonly SpaceInvite[]>([]);

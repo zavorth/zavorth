@@ -12,6 +12,7 @@ import {
 } from '@/presentation/surfaces';
 import { PetOverlayApp } from '@/app/pet-overlay/pet-overlay-app';
 import { IntroRevealSurface } from '@/app/intro-reveal/intro-reveal-surface';
+import { UpdateNoticeHost } from '@/presentation/shell/UpdateNoticeHost';
 import { getSurfaceDesktopApi } from '@/app/surface-bridge';
 
 const DEDICATED_SURFACE_TYPES: readonly FloatingSurfaceType[] = [
@@ -122,6 +123,7 @@ export const App: React.FC = () => {
     <>
       <WorkspaceShell />
       <FeatureFlagsPanel isOpen={showFeatureFlags} onClose={() => setShowFeatureFlags(false)} />
+      <UpdateNoticeHost />
     </>
   );
 };

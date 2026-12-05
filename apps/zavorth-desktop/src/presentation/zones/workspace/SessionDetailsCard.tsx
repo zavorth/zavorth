@@ -362,7 +362,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({
                   </span>
                 </button>
               )}
-              {summary?.totalCostUsd !== undefined && summary.totalCostUsd > 0 && (
+              {summary?.totalCostUsd != null && summary.totalCostUsd > 0 && (
                 <div className="flex justify-between items-baseline">
                   <span className="text-zv-muted">{t('session.cost')}</span>
                   <span className="font-mono text-zv-primary tabular-nums">

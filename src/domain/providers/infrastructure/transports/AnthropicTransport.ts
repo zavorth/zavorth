@@ -69,7 +69,8 @@ export class AnthropicTransport implements TransportAdapter {
 
       if (thinkingHint) {
         requestParams.thinking = thinkingHint;
-        requestParams.max_tokens = Math.max(8192, thinkingHint.budget_tokens + 1024);
+        const thinkingBudget = thinkingHint.type === 'enabled' ? thinkingHint.budget_tokens : 4096;
+        requestParams.max_tokens = Math.max(8192, thinkingBudget + 1024);
       }
 
       const response = await client.messages.create(
@@ -115,7 +116,8 @@ export class AnthropicTransport implements TransportAdapter {
 
     if (thinkingHint) {
       requestParams.thinking = thinkingHint;
-      requestParams.max_tokens = Math.max(8192, thinkingHint.budget_tokens + 1024);
+      const thinkingBudget = thinkingHint.type === 'enabled' ? thinkingHint.budget_tokens : 4096;
+      requestParams.max_tokens = Math.max(8192, thinkingBudget + 1024);
     }
 
     const operation: StreamingKeyOperation<Anthropic, AnthropicStreamEvent, AnthropicStreamEvent> = {

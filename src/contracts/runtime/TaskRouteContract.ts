@@ -1,4 +1,13 @@
-export type TaskRouteEffort = 'none' | 'low' | 'medium' | 'high' | 'xhigh';
+export type TaskRouteEffort =
+  | 'none'
+  | 'minimal'
+  | 'low'
+  | 'medium'
+  | 'high'
+  | 'xhigh'
+  | 'max'
+  | 'adaptive'
+  | 'enabled';
 
 export type TaskRouteRole = 'default' | 'strong' | 'background';
 
@@ -20,10 +29,14 @@ export type TaskRouteTable = {
 
 export const TASK_ROUTE_EFFORTS: readonly TaskRouteEffort[] = [
   'none',
+  'minimal',
   'low',
   'medium',
   'high',
   'xhigh',
+  'max',
+  'adaptive',
+  'enabled',
 ];
 
 export const TASK_ROUTE_ROLES: readonly TaskRouteRole[] = [

@@ -25,14 +25,19 @@ import {
 } from '@/core/onboarding/onboardingI18n';
 import { localeOverridesStore, localeStore, setLocale } from '@/core/i18n/LocaleBus';
 import { useUnifiedOnboarding } from '@/core/onboarding/useUnifiedOnboarding';
+import type { OnboardingPersonalizationAnswers } from '@/core/onboarding/onboardingTypes';
 import { OnboardingStepRail } from './OnboardingStepRail';
+import { QuickStepRail, type QuickStepId } from './QuickStepRail';
 import { StatusPill } from './StatusPill';
 import { ChannelsStep } from './steps/ChannelsStep';
 import { FirstMissionStep } from './steps/FirstMissionStep';
+import { IdentityStep } from './steps/IdentityStep';
 import { InstallationStep } from './steps/InstallationStep';
 import { PersonalizationChatStep } from './steps/PersonalizationChatStep';
 import { ProfileStep } from './steps/ProfileStep';
 import { ProviderStep } from './steps/ProviderStep';
+import { QuickConnectStep } from './steps/QuickConnectStep';
+import { QuickMissionStep } from './steps/QuickMissionStep';
 import { SecurityStep } from './steps/SecurityStep';
 import './onboarding.css';
 
@@ -40,12 +45,19 @@ export interface OnboardingSurfaceProps {
   readonly onNavigateBack?: () => void;
   readonly className?: string;
   readonly baseUrl?: string;
+  /**
+   * `quick` is the three-step first-run path. `full` keeps the seven-step
+   * journey for operators who want to decide profile, security and channels
+   * up front.
+   */
+  readonly variant?: 'quick' | 'full';
 }
 
 export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
   onNavigateBack,
   className = '',
   baseUrl,
+  variant = 'quick',
 }) => {
   const {
     snapshot,
@@ -137,14 +149,6 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
   );
 
   useEffect(() => {
-    if (typeof document === 'undefined') {
-      return;
-    }
-    document.documentElement.lang = copy.locale;
-    document.documentElement.dir = copy.isRtl ? 'rtl' : 'ltr';
-  }, [copy.locale, copy.isRtl]);
-
-  useEffect(() => {
     if (!resetDialogOpen) {
       return;
     }
@@ -192,6 +196,91 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
     const raw = catalog?.locales.supported ?? SUPPORTED_LOCALES;
     return Array.from(new Set(raw.map((loc) => resolveOnboardingLocale(loc))));
   }, [catalog?.locales.supported]);
+
+  const [quickStep, setQuickStep] = useState<QuickStepId>('connect');
+
+  useEffect(() => {
+    if (variant !== 'quick' || !snapshot || snapshot.firstMissionReceipt) return;
+    if (snapshot.personalization?.ready) {
+      setQuickStep('mission');
+      return;
+    }
+    const providerStep = snapshot.steps.find((step) => step.id === 'provider');
+    const providerSettled =
+      Boolean(snapshot.provider?.ready) ||
+      providerStep?.status === 'done' ||
+      providerStep?.status === 'deferred' ||
+      providerStep?.status === 'skipped';
+    if (providerSettled) {
+      setQuickStep('identity');
+    }
+  }, [
+    snapshot,
+    snapshot?.firstMissionReceipt,
+    snapshot?.personalization?.ready,
+    snapshot?.provider?.ready,
+    variant,
+  ]);
+
+  const quickStepLabels = useMemo(
+    () => ({
+      connect: copy.steps.provider.title,
+      identity: copy.steps.personalization.title,
+      mission: copy.steps['first-mission'].title,
+    }),
+    [copy],
+  );
+
+  const handleQuickStart = async (): Promise<void> => {
+    await startJourney({ surface: snapshot?.surface ?? 'desktop', locale: copy.locale });
+  };
+
+  const handleQuickConnect = async (
+    providerId: string,
+    modelId: string | null,
+    credential?: string,
+  ): Promise<unknown> => {
+    const saved = await saveProviderDraft(providerId, modelId);
+    if (!saved) return null;
+    const result = await applyStep({
+      step: 'provider',
+      providerId,
+      modelId,
+      ...(credential ? { credential } : {}),
+    });
+    if (result) setQuickStep('identity');
+    return result;
+  };
+
+  const handleQuickDeferProvider = async (): Promise<unknown> => {
+    const result = await deferStep('provider');
+    if (result) setQuickStep('identity');
+    return result;
+  };
+
+  const handleQuickIdentity = async (
+    answers: OnboardingPersonalizationAnswers,
+  ): Promise<unknown> => {
+    const saved = await savePersonalizationDraft(answers);
+    if (!saved) return null;
+    const result = await applyStep({ step: 'personalization', answers });
+    if (result) setQuickStep('mission');
+    return result;
+  };
+
+  const handleQuickMission = async (templateId: string): Promise<unknown> => {
+    const saved = await saveFirstMissionDraft(templateId);
+    if (!saved) return null;
+    const result = await executeFirstMission(templateId);
+    if (result) onNavigateBack?.();
+    return result;
+  };
+
+  const handleQuickSayHi = async (): Promise<unknown> => {
+    const result = await deferStep('first-mission');
+    if (result) onNavigateBack?.();
+    return result;
+  };
 
   const handleConfirmReset = async () => {
     setResetDialogOpen(false);
@@ -445,6 +534,50 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
               {copy.shell.refreshButton}
             </button>
           </div>
+        ) : variant === 'quick' ? (
+          <>
+            <QuickStepRail
+              activeStep={quickStep}
+              labels={quickStepLabels}
+              ariaLabel={copy.shell.stepRailAriaLabel}
+              onSelectStep={setQuickStep}
+            />
+
+            <div key={quickStep} className="zv-onboarding-stage-enter pt-1">
+              {quickStep === 'connect' && (
+                <QuickConnectStep
+                  providers={catalog.providers}
+                  snapshot={snapshot}
+                  copy={copy}
+                  mutating={mutating}
+                  onStart={handleQuickStart}
+                  onConnect={handleQuickConnect}
+                  onDefer={handleQuickDeferProvider}
+                />
+              )}
+
+              {quickStep === 'identity' && (
+                <IdentityStep
+                  snapshot={snapshot}
+                  copy={copy}
+                  mutating={mutating}
+                  onSaveAndContinue={handleQuickIdentity}
+                />
+              )}
+
+              {quickStep === 'mission' && (
+                <QuickMissionStep
+                  templates={catalog.missionTemplates}
+                  selectedProfile={selectedProfile}
+                  snapshot={snapshot}
+                  copy={copy}
+                  mutating={mutating}
+                  onStartMission={handleQuickMission}
+                  onSayHi={handleQuickSayHi}
+                />
+              )}
+            </div>
+          </>
         ) : (
           <>
             <OnboardingStepRail

@@ -1,3 +1,4 @@
+import { useTranslator } from '@zavorth/ui';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
@@ -36,6 +37,7 @@ export const QuickChannelSwitcher: React.FC<QuickChannelSwitcherProps> = ({
   onClose,
 }) => {
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const uiT = useTranslator();
   const bots = useStore(botsStore);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -70,14 +72,14 @@ export const QuickChannelSwitcher: React.FC<QuickChannelSwitcherProps> = ({
       actions.push({
         kind: 'action',
         id: 'new-channel',
-        label: isPt ? 'Criar nova sala' : 'Create new channel',
+        label: uiT('conversations.ui.create_new_channel'),
       });
     }
     if (onCreateCategory) {
       actions.push({
         kind: 'action',
         id: 'new-category',
-        label: isPt ? 'Criar nova categoria' : 'Create new category',
+        label: uiT('conversations.ui.create_new_category'),
       });
     }
     return [...matchedChannels, ...actions];
@@ -115,7 +117,7 @@ export const QuickChannelSwitcher: React.FC<QuickChannelSwitcherProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={isPt ? 'Ir para sala ou conversa' : 'Jump to channel or conversation'}
+      aria-label={uiT('conversations.ui.jump_to_channel_or_conversation')}
       data-testid="quick-channel-switcher"
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-4 pt-[14vh] backdrop-blur-[2px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
       onMouseDown={(e) => {
@@ -145,7 +147,7 @@ export const QuickChannelSwitcher: React.FC<QuickChannelSwitcherProps> = ({
                 executeItem(items[activeIndex]);
               }
             }}
-            placeholder={isPt ? 'Ir para sala, categoria ou DM…' : 'Jump to channel, category, or DM…'}
+            placeholder={uiT('conversations.ui.jump_to_channel_category_or_dm')}
             data-testid="quick-switcher-input"
             className="min-w-0 flex-1 bg-transparent text-[14px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
           />
@@ -157,7 +159,7 @@ export const QuickChannelSwitcher: React.FC<QuickChannelSwitcherProps> = ({
         <ul className="max-h-72 overflow-y-auto p-1.5">
           {items.length === 0 ? (
             <li className="px-3 py-6 text-center text-xs text-zv-muted">
-              {isPt ? 'Nenhuma sala encontrada.' : 'No matching channels.'}
+              {uiT('conversations.ui.no_matching_channels')}
             </li>
           ) : (
             items.map((item, idx) => {

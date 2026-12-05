@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { IconChevronDown, IconPlayerStop, IconSend2 } from '@tabler/icons-react';
+import { IconChevronDown, IconLoader2, IconPlayerStop, IconSend2 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import type { BotSummary } from '@zavorth/ui';
 import { ConversationAvatar } from './ConversationAvatar';
 
@@ -31,14 +32,11 @@ export const AwaitingRepliesBar: React.FC<AwaitingRepliesBarProps> = ({
   if (items.length === 0) return null;
 
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const uiT = useTranslator();
   const completedCount = items.filter(
     (item) => item.status === 'replied' || item.status === 'failed' || item.status === 'stopped',
   ).length;
   const activeItem = items.find((item) => item.status === 'working' || item.status === 'queued') ?? items[0];
-  const progress = items.length > 0 ? completedCount / items.length : 0;
-  const radius = 6.5;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - progress);
 
   return (
     <div
@@ -53,29 +51,16 @@ export const AwaitingRepliesBar: React.FC<AwaitingRepliesBarProps> = ({
           className="flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left transition-colors hover:bg-zv-hover/50"
         >
           <div className="flex min-w-0 items-center gap-2">
-            <svg width="16" height="16" viewBox="0 0 16 16" className="shrink-0 -rotate-90" aria-hidden="true">
-              <circle
-                cx="8"
-                cy="8"
-                r={radius}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                className="text-zv-line-strong"
-              />
-              <circle
-                cx="8"
-                cy="8"
-                r={radius}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={dashOffset}
-                className="text-zv-primary transition-[stroke-dashoffset] duration-300 ease-out"
-              />
-            </svg>
+            <IconLoader2
+              size={15}
+              stroke={1.9}
+              aria-hidden="true"
+              className={
+                completedCount < items.length
+                  ? 'shrink-0 text-zv-accent animate-spin'
+                  : 'shrink-0 text-zv-success'
+              }
+            />
             <span className="tabular-nums text-[11px] font-semibold text-zv-secondary">
               {completedCount}/{items.length}
             </span>
@@ -90,9 +75,7 @@ export const AwaitingRepliesBar: React.FC<AwaitingRepliesBarProps> = ({
                 ? isPt
                   ? `Trabalhando: ${activeItem.agentName}`
                   : `Working: ${activeItem.agentName}`
-                : isPt
-                  ? 'Respostas delegadas concluídas'
-                  : 'Delegated replies complete'}
+                : uiT('conversations.ui.delegated_replies_complete')}
             </span>
           </div>
           <IconChevronDown
@@ -155,32 +138,22 @@ export const AwaitingRepliesBar: React.FC<AwaitingRepliesBarProps> = ({
                         }`}
                       >
                         {item.status === 'working'
-                          ? isPt
-                            ? 'executando'
-                            : 'working'
+                          ? uiT('conversations.ui.working')
                           : item.status === 'queued'
-                            ? isPt
-                              ? 'na fila'
-                              : 'queued'
+                            ? uiT('conversations.ui.queued')
                             : item.status === 'replied'
-                              ? isPt
-                                ? 'respondeu'
-                                : 'replied'
+                              ? uiT('conversations.ui.replied')
                               : item.status === 'failed'
-                                ? isPt
-                                  ? 'falhou'
-                                  : 'failed'
-                                : isPt
-                                  ? 'parado'
-                                  : 'stopped'}
+                                ? uiT('conversations.ui.failed')
+                                : uiT('conversations.ui.stopped')}
                       </span>
 
                       {isWorking && onSteerItem ? (
                         <button
                           type="button"
                           onClick={() => onSteerItem(item)}
-                          title={isPt ? 'Direcionar agente' : 'Steer agent'}
-                          aria-label={isPt ? 'Direcionar agente' : 'Steer agent'}
+                          title={uiT('conversations.ui.steer_agent')}
+                          aria-label={uiT('conversations.ui.steer_agent')}
                           className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted opacity-0 transition-all hover:bg-zv-hover hover:text-zv-primary group-hover/row:opacity-100 focus:opacity-100"
                         >
                           <IconSend2 size={12.5} stroke={1.7} />
@@ -191,8 +164,8 @@ export const AwaitingRepliesBar: React.FC<AwaitingRepliesBarProps> = ({
                         <button
                           type="button"
                           onClick={() => onStopItem(item.id)}
-                          title={isPt ? 'Parar execução' : 'Stop run'}
-                          aria-label={isPt ? 'Parar execução' : 'Stop run'}
+                          title={uiT('conversations.ui.stop_run')}
+                          aria-label={uiT('conversations.ui.stop_run')}
                           className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zv-muted opacity-0 transition-all hover:bg-zv-danger-soft hover:text-zv-danger group-hover/row:opacity-100 focus:opacity-100"
                         >
                           <IconPlayerStop size={12.5} stroke={1.8} />

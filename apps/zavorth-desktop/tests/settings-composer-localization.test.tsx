@@ -18,6 +18,7 @@ import {
 } from '../src/presentation/zones/composer/EffortPopover';
 import { EFFORT_STEPS, EffortSlider } from '../src/presentation/zones/composer/EffortSlider';
 import { ModelSelectorPopover } from '../src/presentation/zones/composer/ModelSelectorPopover';
+import { $providers } from '../src/core/providers/ProvidersBus';
 import {
   PermissionPopover,
   ZAVORTH_PERMISSION_MODES,
@@ -213,25 +214,54 @@ describe('typed settings and composer localization', () => {
   });
 
   it('localizes the current effort in the model selector without changing its technical value', () => {
-    const overrides = {
-      'effort.selector.label': 'Esforço localizado',
-      'effort.option.high.label': 'Alto localizado',
-    } satisfies LocaleDictionary;
-    const view = renderNode(
-      <I18nProvider locale="pt" overrides={overrides}>
-        <ModelSelectorPopover
-          currentModelId="openai-gpt4o"
-          currentEffort="high"
-          onSelectModel={vi.fn()}
-          onSelectEffort={vi.fn()}
-          onClose={vi.fn()}
-        />
-      </I18nProvider>,
-    );
+    const previousProviders = $providers.get();
+    $providers.set({
+      openai: {
+        id: 'openai',
+        name: 'OpenAI',
+        type: 'openai',
+        apiType: 'openai-compatible',
+        enabled: true,
+        isCustom: false,
+        baseUrl: 'https://api.openai.com/v1',
+        credentialState: 'present',
+        priority: 1,
+        status: 'connected',
+        latencyMs: 42,
+        models: [
+          {
+            id: 'openai-gpt4o',
+            name: 'GPT-4o',
+            reasoning: true,
+            modalities: ['text', 'tools'],
+          },
+        ],
+        updatedAt: '2026-12-05T00:00:00.000Z',
+      },
+    });
+    try {
+      const overrides = {
+        'effort.selector.label': 'Esforço localizado',
+        'effort.option.high.label': 'Alto localizado',
+      } satisfies LocaleDictionary;
+      const view = renderNode(
+        <I18nProvider locale="pt" overrides={overrides}>
+          <ModelSelectorPopover
+            currentModelId="openai-gpt4o"
+            currentEffort="high"
+            onSelectModel={vi.fn()}
+            onSelectEffort={vi.fn()}
+            onClose={vi.fn()}
+          />
+        </I18nProvider>,
+      );
 
-    expect(view.textContent).toContain('Esforço localizado');
-    expect(view.textContent).toContain('Alto localizado');
-    expect(EFFORT_STEPS.find((step) => step.value === 'high')?.labelKey).toBe('effort.option.high.label');
+      expect(view.textContent).toContain('Esforço localizado');
+      expect(view.textContent).toContain('Alto localizado');
+      expect(EFFORT_STEPS.find((step) => step.value === 'high')?.labelKey).toBe('effort.option.high.label');
+    } finally {
+      $providers.set(previousProviders);
+    }
   });
 
   it('uses distinct permission mode titles and descriptions while preserving mode ids and callbacks', () => {

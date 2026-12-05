@@ -26,13 +26,6 @@ export type ModelVariantInput = {
 
 const DEFAULT_EFFORT_LEVELS = ['low', 'medium', 'high'] as const;
 
-const PROVIDER_EFFORT_OVERRIDES: Array<{ match: RegExp; levels: readonly string[] }> = [
-  { match: /^gpt-5/i, levels: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'] },
-  { match: /^o[134]/i, levels: ['low', 'medium', 'high'] },
-  { match: /^claude-(opus|sonnet|haiku)/i, levels: ['adaptive', 'low', 'medium', 'high'] },
-  { match: /^deepseek-reasoner/i, levels: ['enabled'] },
-];
-
 function normalizeEffortLabel(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
@@ -80,8 +73,21 @@ export class ModelReasoningVariantService {
     return [];
   }
 
-  private resolveDefaultEffortLevels(modelId: string): readonly string[] {
-    const override = PROVIDER_EFFORT_OVERRIDES.find((entry) => entry.match.test(modelId));
-    return override?.levels ?? DEFAULT_EFFORT_LEVELS;
+  private resolveDefaultEffortLevels(_modelId: string): readonly string[] {
+    return DEFAULT_EFFORT_LEVELS;
+  }
+
+  /**
+   * Resolves effort level strings strictly from explicit catalog declarations
+   * (`reasoning` / `reasoningOptions`). Never guesses by model ID regex.
+   */
+  public resolveEffortLevels(input: ModelVariantInput): string[] {
+    if (!input.reasoning) {
+      return [];
+    }
+    const variants = this.computeVariants(input);
+    return variants
+      .map((variant) => variant.effort)
+      .filter((effort): effort is string => typeof effort === 'string' && effort.length > 0);
   }
 }

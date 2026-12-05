@@ -165,8 +165,6 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
-  const uiT = useTranslator();
   const bots = useStore(botsStore);
   const [creatingChannel, setCreatingChannel] = useState(false);
   const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);

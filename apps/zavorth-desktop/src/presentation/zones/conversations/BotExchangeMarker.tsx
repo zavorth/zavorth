@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { IconAlertCircle, IconCheck, IconChevronDown, IconLoader2 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import type { BotSummary } from '@zavorth/ui';
 import { ConversationAvatar } from './ConversationAvatar';
 
@@ -86,6 +87,7 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(false);
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const uiT = useTranslator();
 
   const findBot = (id: string, name: string): BotSummary | undefined =>
     bots.find((b) => b.id === id || b.name.toLowerCase() === name.toLowerCase());
@@ -121,7 +123,7 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
     <div
       data-testid="bot-exchange-marker"
       role="group"
-      aria-label={`${senderBot?.name ?? exchange.fromName} ${isPt ? 'enviou para' : 'messaged'} ${targetSummaryLabel}`}
+      aria-label={`${senderBot?.name ?? exchange.fromName} ${uiT('conversations.ui.messaged')} ${targetSummaryLabel}`}
       className="zv-msg-enter my-1.5 px-3 py-1"
     >
       <div className="flex flex-wrap items-center gap-2 text-[12.5px] leading-snug text-zv-muted">
@@ -137,7 +139,7 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
         </span>
 
         <span className="text-[12px] text-zv-muted">
-          {isPt ? 'enviou para' : 'messaged'}
+          {uiT('conversations.ui.messaged')}
         </span>
 
         <button
@@ -178,12 +180,12 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
         {isRunning ? (
           <span className="zv-activity-shine inline-flex items-center gap-1 text-[11.5px] font-medium text-zv-secondary">
             <IconLoader2 size={11.5} className="animate-spin" aria-hidden="true" />
-            {isPt ? 'em andamento' : 'working'}
+            {uiT('conversations.ui.working')}
           </span>
         ) : isFailed ? (
           <span className="inline-flex items-center gap-1 text-[11.5px] text-zv-danger">
             <IconAlertCircle size={12} stroke={1.8} />
-            {isPt ? 'falhou' : 'failed'}
+            {uiT('conversations.ui.failed')}
           </span>
         ) : (
           <span className="inline-flex items-center gap-0.5 text-[11.5px] text-zv-muted/80">
@@ -205,7 +207,7 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
           <div className="overflow-hidden">
             <ol
               className="ml-2.5 space-y-2 border-l border-zv-line/90 pl-4 text-xs"
-              aria-label={isPt ? 'Histórico da troca entre agentes' : 'Agent exchange entries'}
+              aria-label={uiT('conversations.ui.agent_exchange_entries')}
             >
               {exchange.summary ? (
                 <li className="text-[12px] leading-relaxed text-zv-secondary">
@@ -254,20 +256,12 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
                       }`}
                     >
                       {target.status === 'working'
-                        ? isPt
-                          ? 'pensando…'
-                          : 'thinking…'
+                        ? uiT('conversations.ui.thinking')
                         : target.status === 'queued'
-                          ? isPt
-                            ? 'na fila'
-                            : 'queued'
+                          ? uiT('conversations.ui.queued')
                           : target.status === 'failed'
-                            ? isPt
-                              ? 'falhou'
-                              : 'failed'
-                            : isPt
-                              ? 'respondeu'
-                              : 'replied'}
+                            ? uiT('conversations.ui.failed')
+                            : uiT('conversations.ui.replied')}
                     </span>
                   </li>
                 );

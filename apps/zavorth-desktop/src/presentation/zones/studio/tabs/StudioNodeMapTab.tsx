@@ -121,7 +121,7 @@ export const StudioNodeMapTab: React.FC<StudioNodeMapTabProps> = ({
             <IconNetwork size={16} className="text-zv-accent" />
             <span>2D Mesh Topology</span>
             <span className="text-[10px] font-mono text-zv-muted bg-zv-sunken px-1.5 py-0.2 rounded border border-zv-line">
-              {nodes.length} nodes
+              {nodes.length} {t('starmap.nodesStat')}
             </span>
           </div>
 

@@ -11,6 +11,7 @@ import {
   IconSparkles,
   IconUsers,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import type { BotSummary } from '@zavorth/ui';
 import type { Channel } from '@zavorth/gateway-client-core';
 import { renderCustomGlyph } from './CategorySettingsDialog';
@@ -33,8 +34,9 @@ export function formatDayLabel(timestamp: number): string {
 
   const locale = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en';
   const isPt = locale.toLowerCase().startsWith('pt');
-  if (targetKey === todayKey) return isPt ? 'Hoje' : 'Today';
-  if (targetKey === yesterdayKey) return isPt ? 'Ontem' : 'Yesterday';
+  const uiT = useTranslator();
+  if (targetKey === todayKey) return uiT('conversations.ui.today');
+  if (targetKey === yesterdayKey) return uiT('common.yesterday');
 
   try {
     return new Intl.DateTimeFormat(locale, {
@@ -64,20 +66,15 @@ export const ChannelWelcomeHero: React.FC<{
   readonly onOpenSettings?: () => void;
 }> = ({ channel, dmBot, onQuickPrompt, onOpenSettings }) => {
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const uiT = useTranslator();
   const isPrivate = channel.visibility === 'private';
   const accentColor = channel.color ?? null;
   const visibilityBadge =
     channel.visibility === 'private'
-      ? isPt
-        ? 'Privada'
-        : 'Private'
+      ? uiT('conversations.ui.private')
       : channel.visibility === 'role_restricted'
-        ? isPt
-          ? 'Por papel'
-          : 'Role-restricted'
-        : isPt
-          ? 'Pública'
-          : 'Public';
+        ? uiT('conversations.ui.role_restricted')
+        : uiT('conversations.ui.public');
 
   const actionRows = [
     ...(onQuickPrompt
@@ -85,25 +82,21 @@ export const ChannelWelcomeHero: React.FC<{
           {
             id: 'align',
             icon: IconCompass,
-            title: isPt ? 'Alinhar objetivo da sala' : 'Align on channel goals',
-            hint: isPt ? 'Resumir metas e próximos passos' : 'Summarize goals & next steps',
+            title: uiT('conversations.ui.align_on_channel_goals'),
+            hint: uiT('conversations.ui.summarize_goals_next_steps'),
             action: () =>
               onQuickPrompt(
-                isPt
-                  ? 'Resuma o objetivo e os próximos passos prioritários desta sala.'
-                  : 'Summarize the goal and priority next steps for this channel.',
+                uiT('conversations.ui.summarize_the_goal_and_priority_next'),
               ),
           },
           {
             id: 'plan',
             icon: IconSparkles,
-            title: isPt ? 'Planejar tarefas com @Zavorth' : 'Plan tasks with @Zavorth',
-            hint: isPt ? 'Estruturar prioridades com agentes' : 'Structure priorities with agents',
+            title: uiT('conversations.ui.plan_tasks_with_zavorth'),
+            hint: uiT('conversations.ui.structure_priorities_with_agents'),
             action: () =>
               onQuickPrompt(
-                isPt
-                  ? '@Zavorth ajude a planejar as tarefas e prioridades deste canal.'
-                  : '@Zavorth help plan the tasks and priorities for this channel.',
+                uiT('conversations.ui.zavorth_help_plan_the_tasks_and_prio'),
               ),
           },
         ]
@@ -113,8 +106,8 @@ export const ChannelWelcomeHero: React.FC<{
           {
             id: 'settings',
             icon: IconUsers,
-            title: isPt ? 'Configurar membros e permissões' : 'Configure members & permissions',
-            hint: isPt ? 'Convidar agentes, pessoas e regras de acesso' : 'Invite agents, people & access rules',
+            title: uiT('conversations.ui.configure_members_permissions'),
+            hint: uiT('conversations.ui.invite_agents_people_access_rules'),
             action: onOpenSettings,
           },
         ]
@@ -217,6 +210,7 @@ export const MessageThreadLine: React.FC<{
   const t = useConversationText();
   const locale = typeof navigator !== 'undefined' && navigator.language ? navigator.language.toLowerCase() : 'en';
   const isPt = locale.startsWith('pt');
+  const uiT = useTranslator();
   const label =
     replyCount > 0
       ? isPt

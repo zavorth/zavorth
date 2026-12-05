@@ -60,8 +60,7 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
   onClose,
 }) => {
   const uiT = useTranslator();
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
-  const [activeTab, setActiveTab] = useState<'general' | 'permissions'>('general');
+    const [activeTab, setActiveTab] = useState<'general' | 'permissions'>('general');
   const [name, setName] = useState(category?.name ?? '');
   const [icon, setIcon] = useState<string | null>(category?.icon ?? null);
   const [color, setColor] = useState<string | null>(category?.color ?? null);
@@ -109,7 +108,7 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={isEditing ? category.name : isPt ? 'Nova categoria' : 'New category'}
+      aria-label={isEditing ? category.name : uiT('conversations.ui.new_category')}
       data-testid="category-settings-dialog"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[3px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
       onMouseDown={(e) => {
@@ -121,17 +120,11 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
           <div>
             <h3 className="text-[15.5px] font-semibold tracking-tight text-zv-primary">
               {isEditing
-                ? isPt
-                  ? 'Configurar categoria'
-                  : 'Category settings'
-                : isPt
-                  ? 'Nova categoria'
-                  : 'New category'}
+                ? uiT('conversations.ui.category_settings')
+                : uiT('conversations.ui.new_category')}
             </h3>
             <p className="mt-0.5 text-[12px] text-zv-muted">
-              {isPt
-                ? 'Clique no ícone para escolher entre 53 opções e cor.'
-                : 'Click the icon badge to pick from 53 icons and custom color.'}
+              {uiT('conversations.ui.click_the_icon_badge_to_pick_from_53')}
             </p>
           </div>
           <button
@@ -155,7 +148,7 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
                   : 'text-zv-secondary hover:text-zv-primary'
               }`}
             >
-              {isPt ? 'Geral' : 'General'}
+              {uiT('settings.tab.general')}
             </button>
             <button
               type="button"
@@ -167,7 +160,7 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
                   : 'text-zv-secondary hover:text-zv-primary'
               }`}
             >
-              {isPt ? 'Permissões' : 'Permissions'}
+              {uiT('conversations.ui.permissions')}
             </button>
           </div>
         ) : null}
@@ -187,7 +180,7 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
                 onClick={onClose}
                 className="rounded-xl bg-zv-primary px-4 py-2 text-xs font-semibold text-zv-canvas hover:opacity-90"
               >
-                {isPt ? 'Concluir' : 'Done'}
+                {uiT('action.done')}
               </button>
             </div>
           </div>
@@ -196,7 +189,7 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
             <div className="space-y-4">
               <div>
                 <label htmlFor="zv-category-name" className="mb-1.5 block text-xs font-medium text-zv-secondary">
-                  {isPt ? 'Ícone e nome' : 'Icon & name'}
+                  {uiT('conversations.ui.icon_name')}
                 </label>
                 <div className="flex items-center gap-2">
                   <IconColorPickerTrigger
@@ -214,7 +207,7 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
                     autoFocus
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder={isPt ? 'Ex.: Engenharia, Mídias, Produto...' : 'e.g. Engineering, Media, Product...'}
+                    placeholder={uiT('conversations.ui.e_g_engineering_media_product')}
                     className="h-10 min-w-0 flex-1 rounded-xl border border-zv-line bg-zv-surface px-3 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
                   />
                 </div>
@@ -222,23 +215,17 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
 
               <div>
                 <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                  {isPt ? 'Visibilidade padrão para novas salas' : 'Default visibility for new channels'}
+                  {uiT('conversations.ui.default_visibility_for_new_channels')}
                 </div>
                 <div className="grid grid-cols-3 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1">
                   {(['public', 'private', 'role_restricted'] as const).map((vis) => {
                     const selected = defaultVisibility === vis;
                     const label =
                       vis === 'public'
-                        ? isPt
-                          ? 'Público'
-                          : 'Public'
+                        ? uiT('conversations.ui.public')
                         : vis === 'private'
-                          ? isPt
-                            ? 'Privado'
-                            : 'Private'
-                          : isPt
-                            ? 'Por papel'
-                            : 'Role';
+                          ? uiT('conversations.ui.private')
+                          : uiT('conversations.ui.role');
                     return (
                       <button
                         key={vis}
@@ -267,9 +254,9 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
                       disabled={busy}
                       data-testid="category-confirm-delete"
                       onClick={() => void handleDelete()}
-                      className="rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                      className="rounded-lg bg-zv-danger px-2.5 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
                     >
-                      {isPt ? 'Confirmar exclusão' : 'Confirm delete'}
+                      {uiT('conversations.ui.confirm_delete')}
                     </button>
                     <button
                       type="button"
@@ -284,10 +271,10 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
                     type="button"
                     data-testid="category-delete-button"
                     onClick={() => setConfirmDelete(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-500 transition-colors hover:bg-red-500/10"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zv-danger transition-colors hover:bg-zv-danger-soft"
                   >
                     <IconTrash size={13.5} stroke={1.7} />
-                    <span>{isPt ? 'Excluir' : 'Delete'}</span>
+                    <span>{uiT('codex.settings.deleteConfirmButton')}</span>
                   </button>
                 )
               ) : (

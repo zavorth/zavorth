@@ -2,6 +2,8 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useStore } from '@nanostores/react';
+import { I18nProvider } from '@zavorth/ui';
 import {
   activeSurfaceStore,
   closeSurface,
@@ -1232,8 +1234,17 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
     document.body.appendChild(container);
     let root = createRoot(container);
 
+    const LiveOnboardingHost: React.FC = () => {
+      const liveLocale = useStore(localeStore);
+      return React.createElement(
+        I18nProvider,
+        { locale: liveLocale },
+        React.createElement(OnboardingSurface, { onNavigateBack: () => {}, variant: 'full' }),
+      );
+    };
+
     await act(async () => {
-      root.render(React.createElement(OnboardingSurface, { onNavigateBack: () => {} }));
+      root.render(React.createElement(LiveOnboardingHost));
     });
     await flush();
 
@@ -1362,8 +1373,9 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
       root.unmount();
     });
     root = createRoot(container);
+
     await act(async () => {
-      root.render(React.createElement(OnboardingSurface, { onNavigateBack: () => {} }));
+      root.render(React.createElement(LiveOnboardingHost));
     });
     await flush();
 

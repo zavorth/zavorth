@@ -554,6 +554,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
 
             {viewMode === 'gallery' && visibleMessages.length > 0 ? (() => {
               const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const uiT = useTranslator();
               const mediaItems: {
                 readonly id: string;
                 readonly kind: 'image' | 'video';
@@ -592,7 +593,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                   {mediaItems.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-14 text-center text-zv-muted">
                       <IconPhoto size={28} stroke={1.4} className="mb-2 opacity-60" />
-                      <p className="text-xs">{isPt ? 'Nenhuma mídia compartilhada nesta sala ainda.' : 'No media shared in this channel yet.'}</p>
+                      <p className="text-xs">{uiT('conversations.ui.no_media_shared_in_this_channel_yet')}</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -628,6 +629,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
 
             {viewMode === 'topics' && visibleMessages.length > 0 ? (() => {
               const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const uiT = useTranslator();
               const topicRoots = visibleMessages.filter((m) => !extractBotExchange(m.metadata));
               return (
                 <div data-testid="channel-topics-view" className="space-y-2 py-2">
@@ -655,7 +657,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                         </div>
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zv-surface px-2.5 py-1 text-[11px] font-medium text-zv-secondary ring-1 ring-zv-line/70">
                           <IconMessageCircle size={12} stroke={1.8} />
-                          <span>{replies > 0 ? `${replies} ${isPt ? (replies === 1 ? 'resposta' : 'respostas') : (replies === 1 ? 'reply' : 'replies')}` : isPt ? 'Abrir' : 'Open'}</span>
+                          <span>{replies > 0 ? `${replies} ${isPt ? (replies === 1 ? 'resposta' : 'respostas') : (replies === 1 ? 'reply' : 'replies')}` : uiT('action.open')}</span>
                         </span>
                       </button>
                     );
@@ -975,7 +977,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                       className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-zv-muted opacity-0 transition-all hover:bg-zv-danger-soft hover:text-zv-danger group-hover/thinking:opacity-100 focus-visible:opacity-100"
                     >
                       <IconPlayerStop size={11.5} stroke={1.8} />
-                      <span>{translate('action.stop')}</span>
+                      <span>{translate('action.cancel')}</span>
                     </button>
                   ) : null}
                 </div>
@@ -1066,7 +1068,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover"
             >
               <IconCopy size={13.5} stroke={1.7} className="text-zv-muted" />
-              <span>Copy</span>
+              <span>{translate('action.copy')}</span>
             </button>
             {onOpenThread ? (
               <button

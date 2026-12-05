@@ -43,7 +43,15 @@ export type DesktopSettingsTabId =
   | 'pet'
   | 'plugins'
   | 'computer-use'
-  | 'terminal-backend';
+  | 'terminal-backend'
+  /** The Models & Providers group. */
+  | 'models'
+  /** The Connections group. */
+  | 'connections-group'
+  /** The Privacy & Security group. */
+  | 'privacy'
+  /** The Advanced group. */
+  | 'advanced';
 
 export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'general',
@@ -74,6 +82,10 @@ export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'plugins',
   'computer-use',
   'terminal-backend',
+  'models',
+  'connections-group',
+  'privacy',
+  'advanced',
   'about',
 ];
 
@@ -221,6 +233,30 @@ export const SETTINGS_PANELS_METADATA: readonly SettingsPanelSearchMeta[] = [
   { id: 'plugins', titleKey: 'settings.panel.plugins.title', searchText: 'Installed plugins, trust status, and extension runtime.', keywords: ['plugins', 'extensions', 'install', 'marketplace'] },
   { id: 'computer-use', titleKey: 'settings.panel.computer-use.title', searchText: 'Desktop GUI automation and screen control permissions.', keywords: ['computer use', 'gui', 'automation', 'screen'] },
   { id: 'terminal-backend', titleKey: 'settings.panel.terminal-backend.title', searchText: 'Interactive PTY shell backend and encoding.', keywords: ['terminal', 'pty', 'shell', 'backend'] },
+  {
+    id: 'models',
+    titleKey: 'settings.tab.providers',
+    searchText: 'Models, providers, endpoints, local runtimes, usage and cost.',
+    keywords: ['models', 'providers', 'usage', 'cost', 'endpoints', 'local', 'ollama'],
+  },
+  {
+    id: 'connections-group',
+    titleKey: 'settings.panel.connections.title',
+    searchText: 'Channels, gateway, voice, browser, notifications and companion.',
+    keywords: ['connections', 'channels', 'gateway', 'voice', 'browser', 'notifications'],
+  },
+  {
+    id: 'privacy',
+    titleKey: 'settings.panel.safety.title',
+    searchText: 'Safety, vault, memory, retention, permissions and computer use.',
+    keywords: ['privacy', 'security', 'safety', 'vault', 'memory', 'permissions'],
+  },
+  {
+    id: 'advanced',
+    titleKey: 'settings.panel.advanced.title',
+    searchText: 'Advanced panels, instructions, workspace, artifacts, shortcuts and logs.',
+    keywords: ['advanced', 'instructions', 'logs', 'terminal', 'plugins', 'experimental'],
+  },
 ];
 
 /** Search query for filtering settings panels */
@@ -295,11 +331,10 @@ export function parseDesktopSettingsTab(
 ): DesktopSettingsTabId | null {
   if (typeof value !== 'string') return null;
   const normalized = value.trim().toLowerCase();
-  if (normalized === 'connections') return 'gateway';
-  if (normalized === 'mcp') return 'toolset';
   if ((DESKTOP_SETTINGS_TABS as readonly string[]).includes(normalized)) {
     return normalized as DesktopSettingsTabId;
   }
+  if (normalized === 'mcp') return 'toolset';
   if (normalized in LEGACY_TAB_ALIASES) {
     return LEGACY_TAB_ALIASES[normalized];
   }

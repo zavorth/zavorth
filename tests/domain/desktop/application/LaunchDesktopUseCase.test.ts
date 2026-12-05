@@ -95,10 +95,22 @@ describe('ElectronDesktopLauncherAdapter', () => {
   });
 
   it('scans standard Windows AppData and Program Files locations', async () => {
-    const expected = 'C:\\Users\\test\\AppData\\Local\\Programs\\Zavorth\\Zavorth.exe';
+    const expected = 'C:\\Users\\test\\AppData\\Local\\Programs\\Zavorth\\apps\\zavorth-desktop\\Zavorth Desktop.exe';
     const adapter = new ElectronDesktopLauncherAdapter({
       platform: 'win32',
       env: { LOCALAPPDATA: 'C:\\Users\\test\\AppData\\Local' },
+      fsExistsSync: (p) => p === expected,
+    });
+
+    const binary = await adapter.locateDesktopBinary();
+    expect(binary).toBe(expected);
+  });
+
+  it('keeps the legacy Zavorth.exe installation as a fallback', async () => {
+    const expected = 'C:\\Program Files\\Zavorth\\Zavorth.exe';
+    const adapter = new ElectronDesktopLauncherAdapter({
+      platform: 'win32',
+      env: { ProgramFiles: 'C:\\Program Files' },
       fsExistsSync: (p) => p === expected,
     });
 
@@ -113,7 +125,7 @@ describe('ElectronDesktopLauncherAdapter', () => {
       unref: unrefMock,
     });
 
-    const expected = 'C:\\Users\\test\\AppData\\Local\\Programs\\Zavorth\\Zavorth.exe';
+    const expected = 'C:\\Users\\test\\AppData\\Local\\Programs\\Zavorth\\apps\\zavorth-desktop\\Zavorth Desktop.exe';
     const adapter = new ElectronDesktopLauncherAdapter({
       platform: 'win32',
       env: { LOCALAPPDATA: 'C:\\Users\\test\\AppData\\Local' },

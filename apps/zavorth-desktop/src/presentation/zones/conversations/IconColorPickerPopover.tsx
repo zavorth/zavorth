@@ -1,3 +1,4 @@
+import { useTranslator } from '@zavorth/ui';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconActivity,
@@ -85,10 +86,10 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
   // Dev & AI
   { key: 'code', group: 'dev', keywords: 'code codigo dev engenharia software' },
   { key: 'terminal', group: 'dev', keywords: 'terminal cli console shell' },
-  { key: 'cpu', group: 'dev', keywords: 'cpu hardware sistema core infra' },
+  { key: 'cpu', group: 'dev', keywords: 'cpu hardware system core infra' },
   { key: 'database', group: 'dev', keywords: 'database banco dados sql storage' },
   { key: 'git', group: 'dev', keywords: 'git branch versao deploy pr' },
-  { key: 'bug', group: 'dev', keywords: 'bug erro debug issue qa' },
+  { key: 'bug', group: 'dev', keywords: 'bug error debug issue qa' },
   { key: 'cloud', group: 'dev', keywords: 'cloud nuvem servidor ops' },
   { key: 'robot', group: 'dev', keywords: 'robot bot agente ia ai automacao' },
   { key: 'brain', group: 'dev', keywords: 'brain cerebro ia memoria pesquisa' },
@@ -123,7 +124,7 @@ export const ICON_CATALOG: readonly IconCatalogEntry[] = [
   { key: 'flame', group: 'creative', keywords: 'flame fogo quente urgente trend' },
   { key: 'bolt', group: 'creative', keywords: 'bolt raio rapido energia' },
   { key: 'compass', group: 'creative', keywords: 'compass bussola explorar guia' },
-  { key: 'layers', group: 'creative', keywords: 'layers camadas layout sistema' },
+  { key: 'layers', group: 'creative', keywords: 'layers stack layout system' },
   { key: 'award', group: 'creative', keywords: 'award premio conquista qualidade' },
   { key: 'tag', group: 'creative', keywords: 'tag etiqueta categoria label' },
   { key: 'heart', group: 'creative', keywords: 'heart coracao favorito bem estar' },
@@ -229,6 +230,7 @@ export const IconColorPickerTrigger: React.FC<IconColorPickerTriggerProps> = ({
   testId = 'icon-color-picker-trigger',
 }) => {
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const uiT = useTranslator();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [group, setGroup] = useState<IconGroupId>('all');
@@ -257,12 +259,12 @@ export const IconColorPickerTrigger: React.FC<IconColorPickerTriggerProps> = ({
   const isCustomColor = Boolean(color && !CUSTOM_COLOR_SWATCHES.some((s) => s.value === color));
 
   const groups: readonly { readonly id: IconGroupId; readonly label: string }[] = [
-    { id: 'all', label: isPt ? 'Todos' : 'All' },
-    { id: 'general', label: isPt ? 'Geral' : 'General' },
+    { id: 'all', label: uiT('common.all') },
+    { id: 'general', label: uiT('settings.tab.general') },
     { id: 'dev', label: 'Dev & IA' },
-    { id: 'media', label: isPt ? 'Mídia' : 'Media' },
-    { id: 'work', label: isPt ? 'Trabalho' : 'Work' },
-    { id: 'creative', label: isPt ? 'Criativo' : 'Creative' },
+    { id: 'media', label: uiT('conversations.ui.media') },
+    { id: 'work', label: uiT('conversations.ui.work') },
+    { id: 'creative', label: uiT('conversations.ui.creative') },
   ];
 
   return (
@@ -271,8 +273,8 @@ export const IconColorPickerTrigger: React.FC<IconColorPickerTriggerProps> = ({
         type="button"
         data-testid={testId}
         aria-expanded={open}
-        aria-label={isPt ? 'Escolher ícone e cor' : 'Pick icon and color'}
-        title={isPt ? 'Clique para personalizar ícone e cor' : 'Click to customize icon and color'}
+        aria-label={uiT('conversations.ui.pick_icon_and_color')}
+        title={uiT('conversations.ui.click_to_customize_icon_and_color')}
         onClick={() => setOpen((v) => !v)}
         className="group inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zv-line bg-zv-surface text-zv-secondary transition-all hover:border-zv-line-strong hover:bg-zv-hover"
         style={color ? { borderColor: `${color}45`, backgroundColor: `${color}12` } : undefined}
@@ -292,7 +294,7 @@ export const IconColorPickerTrigger: React.FC<IconColorPickerTriggerProps> = ({
               autoFocus
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={isPt ? `Buscar ${ICON_CATALOG.length} ícones…` : `Search ${ICON_CATALOG.length} icons…`}
+              placeholder={uiT('conversations.ui.search_icons_count', { count: String(ICON_CATALOG.length) })}
               className="min-w-0 flex-1 bg-transparent text-xs text-zv-primary placeholder:text-zv-muted focus:outline-none"
             />
             {icon ? (
@@ -301,7 +303,7 @@ export const IconColorPickerTrigger: React.FC<IconColorPickerTriggerProps> = ({
                 onClick={() => onChangeIcon(null)}
                 className="shrink-0 text-[10.5px] font-medium text-zv-muted hover:text-zv-primary"
               >
-                {isPt ? 'Limpar' : 'Clear'}
+                {uiT('onboarding.shell.clearSearchLabel')}
               </button>
             ) : null}
           </div>
@@ -345,7 +347,7 @@ export const IconColorPickerTrigger: React.FC<IconColorPickerTriggerProps> = ({
             })}
             {filteredIcons.length === 0 ? (
               <div className="col-span-8 py-4 text-center text-[11px] text-zv-muted">
-                {isPt ? 'Nenhum ícone encontrado.' : 'No matching icons.'}
+                {uiT('conversations.ui.no_matching_icons')}
               </div>
             ) : null}
           </div>
@@ -364,14 +366,14 @@ export const IconColorPickerTrigger: React.FC<IconColorPickerTriggerProps> = ({
                     className={`flex h-5 w-5 items-center justify-center rounded-full border transition-transform hover:scale-110 ${
                       selected ? 'ring-2 ring-zv-primary ring-offset-1 ring-offset-zv-canvas' : 'border-zv-line'
                     }`}
-                    style={{ backgroundColor: swatch.value ?? 'var(--zv-surface)' }}
+                    style={{ backgroundColor: swatch.value ?? 'var(--zv-alias-surface-raised)' }}
                   >
                     {swatch.value === null ? <span className="h-1.5 w-1.5 rounded-full bg-zv-muted/60" /> : null}
                   </button>
                 );
               })}
               <label
-                title={isPt ? 'Cor personalizada' : 'Custom color'}
+                title={uiT('conversations.ui.custom_color')}
                 className={`relative ml-auto inline-flex h-5 cursor-pointer items-center gap-1 rounded-full border px-2 text-[10.5px] font-medium transition-colors ${
                   isCustomColor
                     ? 'border-zv-primary bg-zv-surface text-zv-primary'
@@ -380,11 +382,11 @@ export const IconColorPickerTrigger: React.FC<IconColorPickerTriggerProps> = ({
               >
                 <IconColorPicker size={11} stroke={1.8} style={isCustomColor && color ? { color } : undefined} />
                 <span className="font-mono text-[10px]">
-                  {isCustomColor && color ? color.toUpperCase() : isPt ? 'Hex' : 'Hex'}
+                  {isCustomColor && color ? color.toUpperCase() : uiT('conversations.ui.hex')}
                 </span>
                 <input
                   type="color"
-                  aria-label={isPt ? 'Cor personalizada' : 'Custom color'}
+                  aria-label={uiT('conversations.ui.custom_color')}
                   value={color ?? '#6366f1'}
                   onChange={(e) => onChangeColor(e.target.value)}
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"

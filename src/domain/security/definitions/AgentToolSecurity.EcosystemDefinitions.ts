@@ -29,6 +29,15 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     description: 'Live task checklist - publishes step-by-step progress for the active chat session; advisory UI state only, with no world-side effects.',
   },
   {
+    toolName: 'avatar_set',
+    surface: 'native-tool',
+    capabilities: ['filesystem', 'configuration'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    canMutateHost: false,
+    description: 'Assistant avatar selection - applies or clears the compact assistant avatar value in the local persona identity file; presentation only, never generates an image and grants no capability, and it must run after the user has confirmed a preview.',
+  },
+  {
     toolName: 'zavorth_provider_connect',
     surface: 'native-tool',
     capabilities: ['network', 'encryption', 'filesystem'],

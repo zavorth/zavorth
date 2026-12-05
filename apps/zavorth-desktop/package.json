@@ -10,8 +10,10 @@
     "dev": "vite",
     "dev:electron": "node scripts/build-electron.mjs && electron .",
     "build": "tsc -p tsconfig.json --noEmit && node scripts/build-electron.mjs && vite build",
+    "package:desktop": "node scripts/package-desktop.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "preview": "vite preview",
+    "truth:check": "node scripts/check-truth-contract.mjs",
     "test": "vitest run --configLoader runner"
   },
   "dependencies": {

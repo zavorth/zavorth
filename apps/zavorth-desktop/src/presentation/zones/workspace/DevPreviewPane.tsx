@@ -23,6 +23,9 @@ import {
   IconBook,
   IconMessagePlus,
   IconDeviceDesktop,
+  IconDeviceMobile,
+  IconPlayerRecord,
+  IconPlayerStop,
 } from '@tabler/icons-react';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
@@ -242,7 +245,40 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
   const [webviewCanGoBack, setWebviewCanGoBack] = useState(false);
   const [webviewCanGoForward, setWebviewCanGoForward] = useState(false);
   const [isAskingPage, setIsAskingPage] = useState(false);
+  const [viewportMode, setViewportMode] = useState<'desktop' | 'mobile'>('desktop');
+  const [isRecordingFlow, setIsRecordingFlow] = useState(false);
+  const [recordedSteps, setRecordedSteps] = useState<readonly string[]>([]);
   const activeFaviconUrl = useFaviconUrl(activeUrl);
+
+  useEffect(() => {
+    if (!isRecordingFlow || !activeUrl) return;
+    setRecordedSteps((prev) =>
+      prev[prev.length - 1] === activeUrl ? prev : [...prev, activeUrl],
+    );
+  }, [isRecordingFlow, activeUrl]);
+
+  const handleToggleRecordFlow = async () => {
+    if (!isRecordingFlow) {
+      setRecordedSteps(activeUrl ? [activeUrl] : []);
+      setIsRecordingFlow(true);
+      return;
+    }
+    setIsRecordingFlow(false);
+    const steps = recordedSteps.length > 0 ? recordedSteps : activeUrl ? [activeUrl] : [];
+    if (steps.length === 0) return;
+    const summary = steps.map((u, i) => `${i + 1}. Navigate to ${u}`).join('\n');
+    const built = await buildSmartPasteAttachment({
+      text: `# Recorded Browser Flow\n\n${summary}\n`,
+      workspacePath: activeWorkspaceStore.get()?.path,
+      preferredTitle: 'Recorded Browser Flow',
+      sourceUrl: steps[0],
+    });
+    injectComposerAttachment({
+      attachment: built.attachment,
+      rawText: built.rawText,
+      lineCount: built.lineCount,
+    });
+  };
   const webviewRef = useRef<ElectronWebviewElement | null>(null);
   const logSeqRef = useRef(0);
 
@@ -763,6 +799,40 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             <IconDeviceDesktop size={13} />
           </button>
 
+          {activeUrl && (
+            <button
+              type="button"
+              data-testid="browser-viewport-toggle-btn"
+              onClick={() => setViewportMode((prev) => (prev === 'desktop' ? 'mobile' : 'desktop'))}
+              className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+                viewportMode === 'mobile'
+                  ? 'bg-zv-raised text-zv-primary border-zv-line'
+                  : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+              }`}
+              title={viewportMode === 'mobile' ? 'Desktop' : 'Mobile (390px)'}
+              aria-label={viewportMode === 'mobile' ? 'Desktop' : 'Mobile (390px)'}
+            >
+              <IconDeviceMobile size={13} />
+            </button>
+          )}
+
+          {activeUrl && (
+            <button
+              type="button"
+              data-testid="browser-record-flow-btn"
+              onClick={() => void handleToggleRecordFlow()}
+              className={`zv-tactile size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+                isRecordingFlow
+                  ? 'zv-voice-ring bg-zv-danger-soft text-zv-danger border-zv-line-danger'
+                  : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+              }`}
+              title={isRecordingFlow ? t('preview.stopRecording') : t('preview.recordFlow')}
+              aria-label={isRecordingFlow ? t('preview.stopRecording') : t('preview.recordFlow')}
+            >
+              {isRecordingFlow ? <IconPlayerStop size={13} /> : <IconPlayerRecord size={13} />}
+            </button>
+          )}
+
         {activeUrl && (isLocal || isConsoleOpen || issueCount > 0) && (
           <button
             type="button"
@@ -833,12 +903,14 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             }}
           />
         ) : desktopBridge.isElectron ? (
-          React.createElement('webview', {
-            ref: webviewRef,
-            src: activeUrl,
-            style: { width: '100%', height: '100%', border: 'none' },
-            allowpopups: 'true',
-          })
+          <div className={`h-full transition-all duration-200 ${viewportMode === 'mobile' ? 'w-[390px] max-w-full mx-auto border-x border-zv-line shadow-sm' : 'w-full'}`}>
+            {React.createElement('webview', {
+              ref: webviewRef,
+              src: activeUrl,
+              style: { width: '100%', height: '100%', border: 'none' },
+              allowpopups: 'true',
+            })}
+          </div>
         ) : !isLocal && isLoadingReader && browserMode === 'auto' ? (
           <BrowserReaderView
             url={activeUrl}
@@ -849,13 +921,15 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             onSwitchToLive={() => setBrowserMode('live')}
           />
         ) : (
-          <iframe
-            key={reloadNonce}
-            src={activeUrl}
-            title="Dev Preview"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-            className="w-full h-full border-none bg-zv-canvas"
-          />
+          <div className={`h-full transition-all duration-200 ${viewportMode === 'mobile' ? 'w-[390px] max-w-full mx-auto border-x border-zv-line shadow-sm' : 'w-full'}`}>
+            <iframe
+              key={reloadNonce}
+              src={activeUrl}
+              title="Dev Preview"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              className="w-full h-full border-none bg-zv-canvas"
+            />
+          </div>
         )}
       </div>
 

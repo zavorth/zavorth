@@ -4,12 +4,15 @@ import {
   IconAlertCircle,
   IconArrowLeft,
   IconClock,
+  IconList,
+  IconNetwork,
   IconPlayerPlay,
   IconPlus,
   IconSearch,
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
+import { ScheduleWorkflowCanvas } from './ScheduleWorkflowCanvas';
 import {
   listCronJobs,
   createCronJob,
@@ -88,6 +91,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'workflows'>('list');
   const [isCreating, setIsCreating] = useState(false);
 
   const [newName, setNewName] = useState('');
@@ -266,8 +270,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   return (
     <div className={`flex flex-col h-full w-full bg-zv-canvas text-zv-primary overflow-hidden select-none font-sans zv-animate-fade ${className || ''}`}>
-      <div className="flex-1 overflow-y-auto px-6 sm:px-10 py-8 scrollbar-thin">
-        <div className="max-w-3xl mx-auto flex flex-col gap-6">
+      <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-7 scrollbar-thin">
+        <div className={`${viewMode === 'workflows' ? 'max-w-6xl' : 'max-w-3xl'} mx-auto flex flex-col gap-6 transition-all duration-200`}>
           {/* Header Row */}
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
@@ -316,30 +320,73 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               />
             </div>
 
-            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-zv-surface/75 self-start sm:self-auto">
-              {(['all', 'active', 'paused'] as const).map((tab) => (
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-zv-surface/75">
+                {(['all', 'active', 'paused'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setFilter(tab)}
+                    className={`px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
+                      filter === tab
+                        ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                        : 'text-zv-muted hover:text-zv-primary'
+                    }`}
+                  >
+                    {tab === 'all'
+                      ? t('schedule.filter.all')
+                      : tab === 'active'
+                      ? t('schedule.filter.active')
+                      : t('schedule.filter.paused')}
+                  </button>
+                ))}
+              </div>
+
+              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-zv-surface/75">
                 <button
-                  key={tab}
                   type="button"
-                  onClick={() => setFilter(tab)}
-                  className={`px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
-                    filter === tab
+                  onClick={() => setViewMode('list')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
+                    viewMode === 'list'
                       ? 'bg-zv-canvas text-zv-primary shadow-xs'
                       : 'text-zv-muted hover:text-zv-primary'
                   }`}
                 >
-                  {tab === 'all'
-                    ? t('schedule.filter.all')
-                    : tab === 'active'
-                    ? t('schedule.filter.active')
-                    : t('schedule.filter.paused')}
+                  <IconList size={13} />
+                  <span>{t('schedule.view.list')}</span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  data-testid="schedule-workflows-toggle"
+                  onClick={() => setViewMode('workflows')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
+                    viewMode === 'workflows'
+                      ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  <IconNetwork size={13} />
+                  <span>{t('schedule.view.workflows')}</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Structured Clean List (Scales to any count without clutter) */}
-          {isLoading ? (
+          {viewMode === 'workflows' ? (
+            <ScheduleWorkflowCanvas
+              jobs={filteredJobs}
+              totalJobsCount={jobs.length}
+              busyIds={busyIds}
+              formatCadence={(expr) => formatCadenceLabel(expr, t)}
+              onTrigger={(job) => void handleTrigger(job)}
+              onToggle={(job) => void handleTogglePause(job)}
+              onCreateNew={() => setIsCreateOpen(true)}
+              onClearFilters={() => {
+                setSearchQuery('');
+                setFilter('all');
+              }}
+            />
+          ) : isLoading ? (
             <div className="flex flex-col gap-2">
               {[0, 1, 2].map((idx) => (
                 <div

@@ -1,0 +1,783 @@
+/*
+ * The assistant's face, and the panel that chooses it.
+ *
+ * Two decisions live here:
+ *
+ *   - the avatar itself: a plate, a glyph, a picture;
+ *   - the picker: a preview, three sources, a grid of choices.
+ *
+ * Every colour is a token. There is no raw colour in this file, so the face
+ * follows the theme into light, into dark and into a high-contrast skin
+ * without a second thought.
+ */
+
+/* ---------------------------------------------------------------- avatar -- */
+
+.zv-assistant-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--zv-radius-lg);
+  background-color: var(--zv-alias-surface-sunken);
+  background-image: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--zv-avatar-tone-a, var(--zv-alias-accent-solid)) 24%, var(--zv-alias-surface-raised)),
+    color-mix(in srgb, var(--zv-avatar-tone-b, var(--zv-alias-accent-solid)) 16%, var(--zv-alias-surface-raised))
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zv-alias-text-primary) 8%, transparent);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.zv-assistant-avatar--24 {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--zv-radius-sm);
+  --avatar-glyph: 14px;
+  --avatar-initials: 11px;
+}
+
+.zv-assistant-avatar--32 {
+  width: 32px;
+  height: 32px;
+  --avatar-glyph: 18px;
+  --avatar-initials: 13px;
+}
+
+.zv-assistant-avatar--40 {
+  width: 40px;
+  height: 40px;
+  --avatar-glyph: 23px;
+  --avatar-initials: 16px;
+}
+
+.zv-assistant-avatar--64 {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--zv-radius-xl);
+  --avatar-glyph: 36px;
+  --avatar-initials: 24px;
+}
+
+.zv-assistant-avatar__emoji {
+  display: block;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Segoe UI Symbol', sans-serif;
+  font-size: var(--avatar-glyph);
+  line-height: 1;
+}
+
+.zv-assistant-avatar__initials {
+  display: block;
+  color: var(--zv-alias-text-primary);
+  font-family: var(--zv-font-sans);
+  font-size: var(--avatar-initials);
+  font-weight: var(--zv-font-weight-semibold);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.zv-assistant-avatar__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.zv-assistant-avatar__preset {
+  display: block;
+  width: 100%;
+  height: 100%;
+  line-height: 0;
+}
+
+.zv-avatar-preset {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * The curated backgrounds.
+ *
+ * Eight plates, each a pair of product hues. The same emoji always lands on
+ * the same plate, so the face of an assistant never changes between screens.
+ */
+.zv-avatar-tone--0 {
+  --zv-avatar-tone-a: var(--zv-alias-accent-solid);
+  --zv-avatar-tone-b: var(--zv-alias-violet-solid);
+}
+
+.zv-avatar-tone--1 {
+  --zv-avatar-tone-a: var(--zv-alias-info-solid);
+  --zv-avatar-tone-b: var(--zv-alias-accent-solid);
+}
+
+.zv-avatar-tone--2 {
+  --zv-avatar-tone-a: var(--zv-alias-success-solid);
+  --zv-avatar-tone-b: var(--zv-alias-info-solid);
+}
+
+.zv-avatar-tone--3 {
+  --zv-avatar-tone-a: var(--zv-alias-warning-solid);
+  --zv-avatar-tone-b: var(--zv-alias-success-solid);
+}
+
+.zv-avatar-tone--4 {
+  --zv-avatar-tone-a: var(--zv-alias-danger-solid);
+  --zv-avatar-tone-b: var(--zv-alias-warning-solid);
+}
+
+.zv-avatar-tone--5 {
+  --zv-avatar-tone-a: var(--zv-alias-violet-solid);
+  --zv-avatar-tone-b: var(--zv-alias-danger-solid);
+}
+
+.zv-avatar-tone--6 {
+  --zv-avatar-tone-a: var(--zv-alias-series-5);
+  --zv-avatar-tone-b: var(--zv-alias-success-solid);
+}
+
+.zv-avatar-tone--7 {
+  --zv-avatar-tone-a: var(--zv-alias-series-6);
+  --zv-avatar-tone-b: var(--zv-alias-accent-solid);
+}
+
+/* --------------------------------------------------------------- presets -- */
+
+.zv-avatar-preset__field-from {
+  stop-color: var(--zv-alias-accent-solid);
+}
+
+.zv-avatar-preset__field-to {
+  stop-color: var(--zv-alias-violet-solid);
+}
+
+.zv-avatar-preset__bloom-from {
+  stop-color: var(--zv-alias-success-bright);
+}
+
+.zv-avatar-preset__bloom-to {
+  stop-color: var(--zv-alias-success-solid);
+}
+
+/* Aurora — the northern lights over a ridge. */
+.zv-avatar-preset--aurora .zv-avatar-preset__field-from {
+  stop-color: var(--zv-alias-accent-solid);
+}
+
+.zv-avatar-preset--aurora .zv-avatar-preset__field-to {
+  stop-color: var(--zv-alias-violet-solid);
+}
+
+.zv-avatar-preset--aurora .zv-avatar-preset__stars circle {
+  fill: var(--zv-alias-text-primary);
+  opacity: 0.5;
+}
+
+.zv-avatar-preset--aurora .zv-avatar-preset__band {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.zv-avatar-preset--aurora .zv-avatar-preset__band--a {
+  stroke: var(--zv-alias-success-bright);
+  stroke-width: 8;
+  opacity: 0.42;
+}
+
+.zv-avatar-preset--aurora .zv-avatar-preset__band--b {
+  stroke: var(--zv-alias-info-solid);
+  stroke-width: 5;
+  opacity: 0.45;
+}
+
+.zv-avatar-preset--aurora .zv-avatar-preset__band--c {
+  stroke: var(--zv-alias-violet-solid);
+  stroke-width: 3.5;
+  opacity: 0.55;
+}
+
+.zv-avatar-preset--aurora .zv-avatar-preset__ridge {
+  fill: var(--zv-alias-surface-canvas);
+  opacity: 0.94;
+}
+
+/* Beacon — a lantern on a tower, answering the dark. */
+.zv-avatar-preset--beacon .zv-avatar-preset__field-from {
+  stop-color: color-mix(in srgb, var(--zv-alias-accent-solid) 58%, var(--zv-alias-surface-canvas));
+}
+
+.zv-avatar-preset--beacon .zv-avatar-preset__field-to {
+  stop-color: var(--zv-alias-surface-canvas);
+}
+
+.zv-avatar-preset--beacon .zv-avatar-preset__halo {
+  fill: var(--zv-alias-warning-solid);
+  opacity: 0.16;
+}
+
+.zv-avatar-preset--beacon .zv-avatar-preset__ray {
+  fill: none;
+  stroke: var(--zv-alias-warning-solid);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+
+.zv-avatar-preset--beacon .zv-avatar-preset__lantern {
+  fill: var(--zv-alias-warning-solid);
+}
+
+.zv-avatar-preset--beacon .zv-avatar-preset__tower {
+  fill: var(--zv-alias-text-primary);
+  opacity: 0.9;
+}
+
+.zv-avatar-preset--beacon .zv-avatar-preset__base {
+  fill: var(--zv-alias-text-primary);
+  opacity: 0.7;
+}
+
+/* Cipher — a glyph matrix that reads as a letterform. */
+.zv-avatar-preset--cipher .zv-avatar-preset__field-from {
+  stop-color: color-mix(in srgb, var(--zv-alias-accent-solid) 16%, var(--zv-alias-surface-canvas));
+}
+
+.zv-avatar-preset--cipher .zv-avatar-preset__field-to {
+  stop-color: var(--zv-alias-surface-canvas);
+}
+
+.zv-avatar-preset--cipher .zv-avatar-preset__cell--on {
+  fill: var(--zv-alias-accent-solid);
+}
+
+.zv-avatar-preset--cipher .zv-avatar-preset__cell--off {
+  fill: none;
+  stroke: var(--zv-alias-accent-solid);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+
+/* Flora — a bloom with a lit heart. */
+.zv-avatar-preset--flora .zv-avatar-preset__field-from {
+  stop-color: color-mix(in srgb, var(--zv-alias-success-solid) 24%, var(--zv-alias-surface-canvas));
+}
+
+.zv-avatar-preset--flora .zv-avatar-preset__field-to {
+  stop-color: color-mix(in srgb, var(--zv-alias-info-solid) 20%, var(--zv-alias-surface-canvas));
+}
+
+.zv-avatar-preset--flora .zv-avatar-preset__heart {
+  fill: var(--zv-alias-warning-solid);
+}
+
+/* Nexus — a mesh with one hub. */
+.zv-avatar-preset--nexus .zv-avatar-preset__field-from {
+  stop-color: var(--zv-alias-violet-solid);
+}
+
+.zv-avatar-preset--nexus .zv-avatar-preset__field-to {
+  stop-color: var(--zv-alias-accent-solid);
+}
+
+.zv-avatar-preset--nexus .zv-avatar-preset__links path {
+  fill: none;
+  stroke: var(--zv-alias-text-primary);
+  stroke-width: 1.4;
+  opacity: 0.4;
+}
+
+.zv-avatar-preset--nexus .zv-avatar-preset__nodes circle {
+  fill: var(--zv-alias-text-primary);
+  opacity: 0.85;
+}
+
+.zv-avatar-preset--nexus .zv-avatar-preset__hub-ring {
+  fill: var(--zv-alias-text-primary);
+  opacity: 0.18;
+}
+
+.zv-avatar-preset--nexus .zv-avatar-preset__hub {
+  fill: var(--zv-alias-text-primary);
+}
+
+/* Prism — one beam in, a spectrum out. */
+.zv-avatar-preset--prism .zv-avatar-preset__field-from {
+  stop-color: color-mix(in srgb, var(--zv-alias-info-solid) 22%, var(--zv-alias-surface-canvas));
+}
+
+.zv-avatar-preset--prism .zv-avatar-preset__field-to {
+  stop-color: color-mix(in srgb, var(--zv-alias-accent-solid) 18%, var(--zv-alias-surface-canvas));
+}
+
+.zv-avatar-preset--prism .zv-avatar-preset__beam {
+  fill: none;
+  stroke: var(--zv-alias-text-primary);
+  stroke-width: 2;
+  opacity: 0.75;
+}
+
+.zv-avatar-preset--prism .zv-avatar-preset__spectrum {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.zv-avatar-preset--prism .zv-avatar-preset__spectrum--a {
+  stroke: var(--zv-alias-danger-solid);
+}
+
+.zv-avatar-preset--prism .zv-avatar-preset__spectrum--b {
+  stroke: var(--zv-alias-warning-solid);
+}
+
+.zv-avatar-preset--prism .zv-avatar-preset__spectrum--c {
+  stroke: var(--zv-alias-success-solid);
+}
+
+.zv-avatar-preset--prism .zv-avatar-preset__prism-shape {
+  fill: none;
+  stroke: var(--zv-alias-accent-solid);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+/* Sentinel — a crest with a seam down the middle. */
+.zv-avatar-preset--sentinel .zv-avatar-preset__field-from {
+  stop-color: var(--zv-alias-accent-solid);
+}
+
+.zv-avatar-preset--sentinel .zv-avatar-preset__field-to {
+  stop-color: var(--zv-alias-violet-solid);
+}
+
+.zv-avatar-preset--sentinel .zv-avatar-preset__crest {
+  fill: var(--zv-alias-surface-canvas);
+  fill-opacity: 0.22;
+  stroke: var(--zv-alias-text-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.zv-avatar-preset--sentinel .zv-avatar-preset__seam {
+  fill: none;
+  stroke: var(--zv-alias-text-primary);
+  stroke-width: 1.6;
+  opacity: 0.55;
+}
+
+.zv-avatar-preset--sentinel .zv-avatar-preset__chevron {
+  fill: none;
+  stroke: var(--zv-alias-text-primary);
+  stroke-width: 2.2;
+  opacity: 0.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Verdant — the sprout, the oldest mark of a thing that grows. */
+.zv-avatar-preset--verdant .zv-avatar-preset__field-from {
+  stop-color: color-mix(in srgb, var(--zv-alias-success-solid) 62%, var(--zv-alias-accent-solid));
+}
+
+.zv-avatar-preset--verdant .zv-avatar-preset__field-to {
+  stop-color: color-mix(in srgb, var(--zv-alias-success-deep) 72%, var(--zv-alias-accent-solid));
+}
+
+.zv-avatar-preset--verdant .zv-avatar-preset__stem {
+  fill: none;
+  stroke: var(--zv-alias-success-bright);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+
+.zv-avatar-preset--verdant .zv-avatar-preset__leaf--a {
+  fill: var(--zv-alias-success-solid);
+}
+
+.zv-avatar-preset--verdant .zv-avatar-preset__leaf--b {
+  fill: var(--zv-alias-success-bright);
+}
+
+.zv-avatar-preset--verdant .zv-avatar-preset__bud {
+  fill: var(--zv-alias-success-bright);
+}
+
+.zv-avatar-preset--verdant .zv-avatar-preset__bud-glow {
+  fill: var(--zv-alias-success-bright);
+  opacity: 0.2;
+}
+
+/* ---------------------------------------------------------------- picker -- */
+
+.zv-avatar-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zv-space-5);
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-avatar-picker__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zv-space-2);
+}
+
+.zv-avatar-picker__title {
+  margin: 0;
+  color: var(--zv-alias-text-primary);
+  font-size: var(--zv-font-size-lg);
+  font-weight: var(--zv-font-weight-semibold);
+  line-height: var(--zv-line-height-tight);
+}
+
+.zv-avatar-picker__description {
+  margin: 0;
+  color: var(--zv-alias-text-secondary);
+  font-size: var(--zv-font-size-sm);
+  line-height: var(--zv-line-height-normal);
+}
+
+.zv-avatar-picker__preview {
+  display: flex;
+  align-items: center;
+  gap: var(--zv-space-5);
+  padding: var(--zv-space-5);
+  border-radius: var(--zv-radius-lg);
+  background: var(--zv-alias-surface-raised);
+  border: 1px solid var(--zv-alias-border-subtle);
+}
+
+.zv-avatar-picker__preview-sizes {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--zv-space-3);
+}
+
+.zv-avatar-picker__preview-size {
+  display: inline-flex;
+}
+
+.zv-avatar-picker__preview-name {
+  margin-inline-start: auto;
+  color: var(--zv-alias-text-secondary);
+  font-size: var(--zv-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.zv-avatar-picker__tabs {
+  display: flex;
+  gap: var(--zv-space-1);
+  padding: var(--zv-space-1);
+  border-radius: var(--zv-radius-lg);
+  background: var(--zv-alias-surface-sunken);
+  border: 1px solid var(--zv-alias-border-subtle);
+}
+
+.zv-avatar-picker__tab {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 var(--zv-space-4);
+  border: 0;
+  border-radius: var(--zv-radius-md);
+  background: transparent;
+  color: var(--zv-alias-text-secondary);
+  font-family: inherit;
+  font-size: var(--zv-font-size-sm);
+  font-weight: var(--zv-font-weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-avatar-picker__tab:hover {
+  background: var(--zv-alias-surface-hover);
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-avatar-picker__tab[aria-selected='true'] {
+  background: var(--zv-alias-surface-raised);
+  color: var(--zv-alias-text-primary);
+  box-shadow: var(--zv-alias-shadow-sm);
+}
+
+.zv-avatar-picker__tab:focus-visible {
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: 2px;
+}
+
+.zv-avatar-picker__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zv-space-4);
+  border-radius: var(--zv-radius-md);
+}
+
+.zv-avatar-picker__panel[hidden] {
+  display: none;
+}
+
+.zv-avatar-picker__panel:focus-visible {
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: 4px;
+}
+
+.zv-avatar-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: var(--zv-space-3);
+}
+
+.zv-avatar-picker__grid--presets {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+
+.zv-avatar-picker__option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--zv-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--zv-radius-md);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-avatar-picker__option:hover {
+  background: var(--zv-alias-surface-hover);
+  border-color: var(--zv-alias-border-default);
+}
+
+.zv-avatar-picker__option[aria-pressed='true'] {
+  background: var(--zv-alias-accent-soft);
+  border-color: var(--zv-alias-border-accent);
+}
+
+.zv-avatar-picker__option:focus-visible {
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: 2px;
+}
+
+.zv-avatar-picker__option-art {
+  display: inline-flex;
+}
+
+.zv-avatar-picker__option--preset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zv-space-2);
+  padding: var(--zv-space-3) var(--zv-space-2);
+}
+
+.zv-avatar-picker__option-name {
+  color: var(--zv-alias-text-muted);
+  font-size: var(--zv-font-size-2xs);
+  letter-spacing: 0.03em;
+  line-height: var(--zv-line-height-tight);
+}
+
+.zv-avatar-picker__option[aria-pressed='true'] .zv-avatar-picker__option-name {
+  color: var(--zv-alias-text-accent);
+}
+
+.zv-avatar-picker__option-check {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--zv-radius-pill);
+  background: var(--zv-alias-accent-solid);
+  color: var(--zv-alias-accent-contrast);
+  box-shadow: 0 0 0 2px var(--zv-alias-surface-canvas);
+}
+
+.zv-avatar-picker__image {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--zv-space-4);
+  padding: var(--zv-space-5);
+  border-radius: var(--zv-radius-lg);
+  border: 1px dashed var(--zv-alias-border-strong);
+  background: var(--zv-alias-surface-sunken);
+}
+
+.zv-avatar-picker__image-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--zv-radius-md);
+  background: var(--zv-alias-surface-raised);
+  border: 1px solid var(--zv-alias-border-subtle);
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-avatar-picker__image-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zv-space-2);
+  min-width: 0;
+}
+
+.zv-avatar-picker__image-title {
+  margin: 0;
+  color: var(--zv-alias-text-primary);
+  font-size: var(--zv-font-size-md);
+  font-weight: var(--zv-font-weight-semibold);
+  line-height: var(--zv-line-height-tight);
+}
+
+.zv-avatar-picker__image-description {
+  margin: 0;
+  color: var(--zv-alias-text-secondary);
+  font-size: var(--zv-font-size-sm);
+  line-height: var(--zv-line-height-normal);
+}
+
+.zv-avatar-picker__image-hint {
+  margin: 0;
+  color: var(--zv-alias-text-muted);
+  font-size: var(--zv-font-size-xs);
+  line-height: var(--zv-line-height-normal);
+}
+
+.zv-avatar-picker__image-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zv-space-3);
+}
+
+.zv-avatar-picker__action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zv-space-2);
+  min-height: 44px;
+  padding: 0 var(--zv-space-4);
+  border: 1px solid var(--zv-alias-border-default);
+  border-radius: var(--zv-radius-md);
+  background: var(--zv-alias-surface-raised);
+  color: var(--zv-alias-text-secondary);
+  font-family: inherit;
+  font-size: var(--zv-font-size-sm);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.zv-avatar-picker__badge {
+  padding: 1px var(--zv-space-2);
+  border-radius: var(--zv-radius-pill);
+  background: var(--zv-alias-surface-hover);
+  color: var(--zv-alias-text-muted);
+  font-size: var(--zv-font-size-2xs);
+  letter-spacing: 0.02em;
+}
+
+.zv-avatar-picker__current-image {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--zv-space-2);
+  padding: var(--zv-space-3);
+  border-radius: var(--zv-radius-md);
+  background: var(--zv-alias-surface-raised);
+  border: 1px solid var(--zv-alias-border-subtle);
+  color: var(--zv-alias-text-secondary);
+  font-size: var(--zv-font-size-xs);
+}
+
+.zv-avatar-picker__current-image-label {
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-avatar-picker__current-image-id {
+  color: var(--zv-alias-text-secondary);
+  font-family: var(--zv-font-mono);
+  font-size: var(--zv-font-size-2xs);
+  overflow-wrap: anywhere;
+}
+
+.zv-avatar-picker__footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.zv-avatar-picker__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zv-space-2);
+  min-height: 44px;
+  padding: 0 var(--zv-space-4);
+  border: 0;
+  border-radius: var(--zv-radius-md);
+  background: transparent;
+  color: var(--zv-alias-text-secondary);
+  font-family: inherit;
+  font-size: var(--zv-font-size-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-avatar-picker__reset:hover:not(:disabled) {
+  background: var(--zv-alias-surface-hover);
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-avatar-picker__reset:disabled {
+  color: var(--zv-alias-text-disabled);
+  cursor: not-allowed;
+}
+
+.zv-avatar-picker__reset:focus-visible {
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------- overrides -- */
+
+/*
+ * The system asked for less movement. The picker keeps every state change —
+ * only the travel goes away.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .zv-avatar-picker__option,
+  .zv-avatar-picker__tab,
+  .zv-avatar-picker__reset {
+    transition: none;
+  }
+}
+
+/*
+ * A high-contrast system paints its own colours. The face keeps its shape
+ * and the chosen state keeps its mark, because both would otherwise vanish
+ * into the background.
+ */
+@media (forced-colors: active) {
+  .zv-assistant-avatar {
+    border: 1px solid CanvasText;
+  }
+
+  .zv-avatar-picker__option[aria-pressed='true'],
+  .zv-avatar-picker__tab[aria-selected='true'] {
+    outline: 2px solid Highlight;
+  }
+
+  .zv-avatar-picker__option-check {
+    border: 1px solid CanvasText;
+  }
+}

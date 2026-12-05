@@ -7,6 +7,7 @@
  * shared by the decomposed runtime modules.
  */
 
+import type { TaskRouteEffort } from '../../../../../contracts/runtime/TaskRouteContract.js';
 import type {
   ChatMessage,
   ILlmProvider,
@@ -47,7 +48,7 @@ export type LlmRunOptions = {
   fallbackOrder?: string[];
   providerNativeTools?: ProviderChatOptions['providerNativeTools'];
   /** Provider-facing reasoning effort parameter. */
-  reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh';
+  reasoningEffort?: TaskRouteEffort;
   /** Optional hard completion budget in tokens (propagated to the provider). */
   maxTokens?: number;
   /** Optional sampling temperature (propagated to providers whose protocol supports it). */

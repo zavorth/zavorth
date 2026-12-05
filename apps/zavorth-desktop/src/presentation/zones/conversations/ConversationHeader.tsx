@@ -13,6 +13,7 @@ import {
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import type { BotSummary } from '@zavorth/ui';
 import type { Channel, ChannelViewMode, Message, MessageId } from '@zavorth/gateway-client-core';
 import { renderCustomGlyph } from './CategorySettingsDialog';
@@ -114,7 +115,7 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
   }, [searchOpen]);
 
   const isPrivate = channel.visibility === 'private';
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+    const uiT = useTranslator();
 
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-zv-line bg-zv-canvas px-5">
@@ -162,15 +163,15 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
         {channel.kind === 'channel' && onChangeViewMode ? (
           <div
             role="tablist"
-            aria-label={isPt ? 'Modo de visualização' : 'Channel view mode'}
+            aria-label={uiT('conversations.ui.channel_view_mode')}
             data-testid="channel-view-switcher"
             className="mr-1 hidden items-center rounded-lg border border-zv-line/80 bg-zv-surface/70 p-0.5 sm:inline-flex"
           >
             {(
               [
                 { id: 'stream', label: 'Stream', Icon: IconMessage },
-                { id: 'gallery', label: isPt ? 'Galeria' : 'Gallery', Icon: IconLayoutGrid },
-                { id: 'topics', label: isPt ? 'Tópicos' : 'Topics', Icon: IconListDetails },
+                { id: 'gallery', label: uiT('conversations.ui.gallery'), Icon: IconLayoutGrid },
+                { id: 'topics', label: uiT('conversations.ui.topics'), Icon: IconListDetails },
               ] as const
             ).map(({ id, label, Icon: ViewIcon }) => {
               const active = viewMode === id;

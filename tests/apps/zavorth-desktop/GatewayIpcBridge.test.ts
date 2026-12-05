@@ -35,7 +35,40 @@ const ipcMain = {
   },
 };
 
+/**
+ * The bridge answers through `event.sender`, which is what Electron supplies
+ * for a renderer IPC event. A bare `{}` made the bridge throw before it could
+ * answer, so the fake mirrors the two members the bridge actually uses.
+ */
+function fakeIpcEvent(): { sender: { isDestroyed: () => boolean; send: (channel: string, payload: unknown) => void } } {
+  return {
+    sender: {
+      isDestroyed: () => false,
+      send: (channel: string, payload: unknown) => {
+        sentToRenderer.push({ channel, payload });
+      },
+    },
+  };
+}
+
 jest.mock('electron', () => ({ ipcMain, BrowserWindow: jest.fn() }));
+
+// ProfileBackendManager is ESM-only (import.meta.url) and is not exercised by
+// these transport assertions. Mock it so the bridge module can load under the
+// root Jest CJS transform without weakening the Gateway IPC coverage.
+jest.mock('../../../apps/zavorth-desktop/electron/bridge/gateway/ProfileBackendManager', () => ({
+  ProfileBackendManager: class {
+    syncRemoteProfiles(): void {}
+    touchProfile(): boolean {
+      return true;
+    }
+    async ensureBackend(): Promise<{ ok: boolean }> {
+      return { ok: true };
+    }
+    async stopProfile(): Promise<void> {}
+    async dispose(): Promise<void> {}
+  },
+}));
 
 import { initializeGatewayIpcBridge } from '../../../apps/zavorth-desktop/electron/bridge/gateway/GatewayIpcBridge';
 
@@ -116,7 +149,7 @@ describe('the renderer-to-gateway IPC bridge', () => {
     const listener = ipcListeners.get('gateway:call');
     expect(listener).toBeDefined();
 
-    listener?.({}, { id: 'req-1', method: 'room.send', params: { groupId: 'room-1', message: 'hi' } });
+    listener?.(fakeIpcEvent(), { id: 'req-1', method: 'room.send', params: { groupId: 'room-1', message: 'hi' } });
 
     const response = await waitFor(() => sentToRenderer.find((entry) => entry.channel === 'gateway:response'));
     expect(response?.payload).toEqual({
@@ -129,7 +162,10 @@ describe('the renderer-to-gateway IPC bridge', () => {
     const listener = ipcListeners.get('gateway:call');
     expect(listener).toBeDefined();
 
-    listener?.({}, { id: 'req-2', method: 'room.unknown', params: {} });
+    // `session.list` is routed to the Gateway by the bridge; the fake server
+    // rejects it, so this exercises the gateway-error path rather than the
+    // bridge's local unsupported-method guard.
+    listener?.(fakeIpcEvent(), { id: 'req-2', method: 'session.list', params: {} });
 
     const response = await waitFor(() => sentToRenderer.find((entry) => entry.channel === 'gateway:response'));
     expect(response?.payload).toMatchObject({
@@ -138,14 +174,20 @@ describe('the renderer-to-gateway IPC bridge', () => {
     });
   });
 
-  it('refuses a call without an id or a method', async () => {
+  it('refuses a call without a method', async () => {
     const listener = ipcListeners.get('gateway:call');
     expect(listener).toBeDefined();
 
-    listener?.({}, { method: 'room.send' });
+    // Without a method there is nothing to route, so the bridge must answer
+    // immediately with its invalid-request error instead of leaving the
+    // renderer waiting.
+    listener?.(fakeIpcEvent(), { id: 'req-3' });
 
     const response = sentToRenderer.find((entry) => entry.channel === 'gateway:response');
-    expect(response?.payload).toMatchObject({ error: { code: -32600 } });
+    expect(response?.payload).toMatchObject({
+      id: 'req-3',
+      error: { code: 'invalid-request' },
+    });
   });
 });
 

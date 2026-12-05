@@ -2,6 +2,7 @@ import * as http from 'http';
 
 import { ExperienceSkillLearningLoopService } from '../../../execution/application/ExperienceSkillLearningLoopService.js';
 import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId, isLearningWriteAllowed } from '../../../security/application/ZavorthLearningWriteAuth.js';
+import { WebAppRuntimeLearningGraphService } from './WebAppRuntimeLearningGraphService.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';
@@ -395,6 +396,84 @@ export class WebAppRuntimeLearningRouteService {
       const sessionId = deps.resolveSessionId(url);
       const sources = await helpers.listGatewayMemorySources({ sessionId });
       deps.writeJson(res, sources, 200);
+      return true;
+    }
+
+    if (pathname === '/api/learning/graph' && req.method === 'GET') {
+      const sessionId = deps.resolveSessionId(url);
+      const memResult = (await helpers.listGatewayMemorySources({ sessionId }).catch(() => ({}))) as {
+        readonly sources?: ReadonlyArray<{
+          readonly title?: string;
+          readonly label?: string;
+          readonly source?: string;
+          readonly content?: string;
+          readonly snippet?: string;
+          readonly timestamp?: number | null;
+        }>;
+      };
+      const graphService = new WebAppRuntimeLearningGraphService();
+      const graph = graphService.buildGraph(Array.isArray(memResult?.sources) ? memResult.sources : []);
+      deps.writeJson(res, graph, 200);
+      return true;
+    }
+
+    if (pathname === '/api/learning/node' && req.method === 'GET') {
+      const nodeId = String(url.searchParams.get('id') || '').trim();
+      if (!nodeId) {
+        deps.writeJson(res, { ok: false, error: 'id required' }, 400);
+        return true;
+      }
+      const sessionId = deps.resolveSessionId(url);
+      const memResult = (await helpers.listGatewayMemorySources({ sessionId }).catch(() => ({}))) as {
+        readonly sources?: ReadonlyArray<{
+          readonly title?: string;
+          readonly label?: string;
+          readonly content?: string;
+          readonly snippet?: string;
+        }>;
+      };
+      const graphService = new WebAppRuntimeLearningGraphService();
+      const detail = graphService.getNodeDetail(nodeId, Array.isArray(memResult?.sources) ? memResult.sources : []);
+      if (!detail) {
+        deps.writeJson(res, { ok: false, error: 'not_found' }, 404);
+        return true;
+      }
+      deps.writeJson(res, detail, 200);
+      return true;
+    }
+
+    if (pathname === '/api/learning/node' && (req.method === 'PUT' || req.method === 'DELETE')) {
+      const isLoopback = isLoopbackRemoteAddress(req.socket?.remoteAddress);
+      const authIdentity = deps.auth?.resolveAuthenticatedIdentity?.(req) || null;
+      const authUserId = authIdentity ? String(authIdentity.userId || '').trim() : '';
+      const resolved = resolveLearningLoopApiUserId({
+        requestedUserId: '',
+        authUserId,
+        allowLocalUiWithoutAuth: isLoopback,
+      });
+      if (
+        resolved.ok === false ||
+        !isLearningWriteAllowed({
+          surface: isLoopback ? 'control' : 'control-api',
+          userId: resolved.userId,
+          allowLearningWrite: isLoopback || Boolean(authUserId) || null,
+          actorRole: 'owner',
+        })
+      ) {
+        deps.writeJson(res, { ok: false, message: 'Authentication required' }, 401);
+        return true;
+      }
+      const body = await deps.readJsonBody(req);
+      const nodeId = String(body?.id || '').trim();
+      const graphService = new WebAppRuntimeLearningGraphService();
+      if (req.method === 'PUT') {
+        const content = typeof body?.content === 'string' ? body.content : '';
+        const result = graphService.editNode(nodeId, content);
+        deps.writeJson(res, result, result.ok ? 200 : 400);
+        return true;
+      }
+      const result = graphService.archiveSkillNode(nodeId);
+      deps.writeJson(res, result, result.ok ? 200 : 400);
       return true;
     }
 

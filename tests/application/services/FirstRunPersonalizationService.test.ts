@@ -189,6 +189,26 @@ describe('FirstRunPersonalizationService', () => {
     expect(fs.readFileSync(path.join(snapshotDir, snapshots[0]!), 'utf8')).toBe('pending\n');
   });
 
+  it('persists a typed avatar and keeps it when a later apply omits it', () => {
+    const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
+
+    service.applyAnswers({
+      agentName: 'Zavorth',
+      preferredAddress: 'Ermeson',
+      avatar: 'emoji:🦊',
+    });
+    const identityPath = path.join(tempDir, 'IDENTITY.md');
+    expect(fs.readFileSync(identityPath, 'utf8')).toContain('- **Avatar:** emoji:🦊');
+    expect(service.getAvatar()).toBe('emoji:🦊');
+
+    service.applyAnswers({
+      agentName: 'Zavorth',
+      preferredAddress: 'Ermeson',
+    });
+    expect(fs.readFileSync(identityPath, 'utf8')).toContain('- **Avatar:** emoji:🦊');
+    expect(service.getAvatar()).toBe('emoji:🦊');
+  });
+
   it('marks personalization complete when bootstrap removal is explicitly approved', () => {
     const service = new FirstRunPersonalizationService({ projectRoot: tempDir });
 

@@ -500,7 +500,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
-                Hex
+                {t('conversations.ui.hex')}
               </button>
             )}
 

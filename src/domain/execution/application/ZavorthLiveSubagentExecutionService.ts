@@ -38,6 +38,7 @@ import { getUnifiedApprovalHarness } from '../../governance/infrastructure/appro
 type LlmRuntimeLike = Pick<LlmRuntimeService, 'chatDetailed' | 'getPreferredProviderName'>;
 type SubagentToolRuntimeLike = {
   getToolDefinitions(): ToolDefinition[];
+  getDeferredCompactToolDefinitions?(): ToolDefinition[];
   executeTool(toolName: string, args: unknown): Promise<string>;
 };
 
@@ -618,7 +619,10 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
       return [];
     }
     const task = stripAccents(input.task.toLowerCase());
-    const definitions = this.toolRuntime.getToolDefinitions();
+    const definitions =
+      typeof this.toolRuntime.getDeferredCompactToolDefinitions === 'function'
+        ? this.toolRuntime.getDeferredCompactToolDefinitions()
+        : this.toolRuntime.getToolDefinitions();
     const allowedNames = new Set(SUBAGENT_READ_ONLY_TOOL_NAMES);
     return definitions
       .filter((tool) => allowedNames.has(tool.name))

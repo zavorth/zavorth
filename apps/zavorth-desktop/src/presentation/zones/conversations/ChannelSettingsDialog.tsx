@@ -123,7 +123,6 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const [settingsTab, setSettingsTab] = useState<'members' | 'permissions'>('members');
   const bots = useStore(botsStore);
   const [memberType, setMemberType] = useState<'agent' | 'person'>('agent');
@@ -151,40 +150,30 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
   const activeBot = availableBots.find((b) => b.id === selectedBotId) ?? availableBots[0];
 
   const labels = {
-    autoReply: isPt ? 'Resposta automática' : 'Auto-reply',
-    leave: isPt ? 'Sair da sala' : 'Leave channel',
+    autoReply: uiT('conversations.ui.auto_reply'),
+    leave: uiT('conversations.ui.leave_channel'),
     addButton: uiT('action.add'),
-    noAgentsLeft: isPt ? 'Todos os agentes já estão nesta sala' : 'All agents already added',
-    personPlaceholder: isPt ? 'ID ou @usuário...' : 'User ID or handle...',
-    removeLabel: isPt ? 'Remover' : 'Remove',
-    whoSeesTitle: isPt ? 'Quem vê esta sala' : 'Who sees this channel',
+    noAgentsLeft: uiT('conversations.ui.all_agents_already_added'),
+    personPlaceholder: uiT('conversations.ui.user_id_or_handle'),
+    removeLabel: uiT('cockpit.devices.remove'),
+    whoSeesTitle: uiT('conversations.ui.who_sees_this_channel'),
     whoSeesDesc:
       channel.visibility === 'private'
         ? isPt
           ? `Sala privada · Apenas os ${members.length} membros convidados podem ver e responder.`
           : `Private channel · Only the ${members.length} invited members can view and reply.`
         : channel.visibility === 'role_restricted'
-          ? isPt
-            ? 'Por papel · Visível para membros convidados e papéis autorizados.'
-            : 'Role-restricted · Visible to invited members and matching workspace roles.'
-          : isPt
-            ? 'Sala pública · Todos no workspace podem ler e participar.'
-            : 'Public channel · Everyone in the workspace can read and participate.',
-    editChannel: isPt ? 'Editar sala' : 'Edit channel',
-    channelNamePlaceholder: isPt ? 'Nome da sala...' : 'Channel name...',
-    channelTopicPlaceholder: isPt ? 'Descrição ou propósito da sala...' : 'Channel topic or purpose...',
+          ? uiT('conversations.ui.role_restricted_visible_to_invited_m')
+          : uiT('conversations.ui.public_channel_everyone_in_the_works'),
+    editChannel: uiT('conversations.ui.edit_channel'),
+    channelNamePlaceholder: uiT('conversations.ui.channel_name'),
+    channelTopicPlaceholder: uiT('conversations.ui.channel_topic_or_purpose'),
     visibilityLabel:
       channel.visibility === 'private'
-        ? isPt
-          ? 'Privada'
-          : 'Private'
+        ? uiT('conversations.ui.private')
         : channel.visibility === 'role_restricted'
-          ? isPt
-            ? 'Por papel'
-            : 'Role'
-          : isPt
-            ? 'Pública'
-            : 'Public',
+          ? uiT('conversations.ui.role')
+          : uiT('conversations.ui.public'),
   };
 
   const handleSaveChannelInfo = async (e: React.FormEvent): Promise<void> => {
@@ -337,10 +326,10 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 <select
                   value={draftCategoryId ?? ''}
                   onChange={(e) => setDraftCategoryId(e.target.value || null)}
-                  aria-label="Category"
+                  aria-label={uiT('conversations.ui.category')}
                   className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2 text-xs text-zv-primary focus:border-zv-line-strong focus:outline-none"
                 >
-                  <option value="">Uncategorized</option>
+                  <option value="">{uiT('conversations.ui.uncategorized')}</option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name}
@@ -360,19 +349,19 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                         : 'text-zv-secondary hover:bg-zv-hover'
                     }`}
                   >
-                    {view === 'stream' ? 'Stream' : view === 'gallery' ? (isPt ? 'Galeria' : 'Gallery') : isPt ? 'Tópicos' : 'Topics'}
+                    {view === 'stream' ? 'Stream' : view === 'gallery' ? uiT('conversations.ui.gallery') : uiT('conversations.ui.topics')}
                   </button>
                 ))}
               </div>
               <div className="flex items-center justify-between gap-2 rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-xs">
-                <span className="text-zv-secondary">{isPt ? 'Modo lento' : 'Slowmode'}</span>
+                <span className="text-zv-secondary">{uiT('conversations.ui.slowmode')}</span>
                 <select
                   value={draftSlowmode}
                   onChange={(e) => setDraftSlowmode(Number(e.target.value))}
-                  aria-label={isPt ? 'Modo lento' : 'Slowmode'}
+                  aria-label={uiT('conversations.ui.slowmode')}
                   className="bg-transparent text-xs font-medium text-zv-primary focus:outline-none"
                 >
-                  <option value={0}>{isPt ? 'Desativado' : 'Off'}</option>
+                  <option value={0}>{uiT('effort.option.off.label')}</option>
                   <option value={5}>5s</option>
                   <option value={15}>15s</option>
                   <option value={30}>30s</option>
@@ -445,7 +434,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                     : 'text-zv-secondary hover:text-zv-primary'
                 }`}
               >
-                {isPt ? 'Permissões' : 'Permissions'}
+                {uiT('conversations.ui.permissions')}
               </button>
             </div>
           </div>
@@ -478,7 +467,7 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
               >
                 <IconPlus size={12.5} stroke={1.8} />
-                <span>{addOpen ? (isPt ? 'Ocultar' : 'Hide') : isPt ? 'Adicionar participante' : 'Add participant'}</span>
+                <span>{addOpen ? uiT('action.hide') : uiT('conversations.ui.add_participant')}</span>
               </button>
             ) : null}
           </div>
@@ -716,12 +705,12 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                   {channel.archivedAt ? (
                     <>
                       <IconArchiveOff size={13.5} stroke={1.8} />
-                      <span>{isPt ? 'Desarquivar' : 'Unarchive'}</span>
+                      <span>{uiT('conversations.ui.unarchive')}</span>
                     </>
                   ) : (
                     <>
                       <IconArchive size={13.5} stroke={1.8} />
-                      <span>{isPt ? 'Arquivar' : 'Archive'}</span>
+                      <span>{uiT('conversations.ui.archive')}</span>
                     </>
                   )}
                 </button>
