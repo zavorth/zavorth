@@ -5,9 +5,6 @@ import {
   IconRobot,
   IconChevronRight,
   IconChevronDown,
-  IconFolderPlus,
-  IconHash,
-  IconMessageCircleQuestion,
   IconPencil,
   IconPin,
   IconUsers,
@@ -25,8 +22,6 @@ export interface BotsSidebarProps {
   readonly selectedBotId?: string | undefined;
   readonly selectedGroupId?: string | undefined;
   readonly pinnedIds?: readonly string[] | undefined;
-  readonly workingBotIds?: ReadonlySet<string> | undefined;
-  readonly waitingBotIds?: ReadonlySet<string> | undefined;
   readonly onSelectBot?: ((id: string) => void) | undefined;
   readonly onSelectGroup?: ((id: string) => void) | undefined;
   readonly onSpawnBotSession: (id: string) => void;
@@ -34,7 +29,6 @@ export interface BotsSidebarProps {
   readonly onAddToSwarm?: ((id: string) => void) | undefined;
   readonly onCreateBot?: (() => void) | undefined;
   readonly onCreateGroup?: (() => void) | undefined;
-  readonly onCreateFolder?: (() => void) | undefined;
   readonly onEditBot?: ((bot: BotSummary) => void) | undefined;
   readonly onOpenStudio?: (() => void) | undefined;
 }
@@ -51,8 +45,6 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
   selectedBotId,
   selectedGroupId,
   pinnedIds = [],
-  workingBotIds,
-  waitingBotIds,
   onSelectBot,
   onSelectGroup,
   onSpawnBotSession,
@@ -60,12 +52,10 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
   onAddToSwarm,
   onCreateBot,
   onCreateGroup,
-  onCreateFolder,
   onEditBot,
   onOpenStudio,
 }) => {
   const t = useTranslator();
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const [searchQuery, setSearchQuery] = useState('');
   const [isAgentsCollapsed, setIsAgentsCollapsed] = useState(false);
   const [isGroupsCollapsed, setIsGroupsCollapsed] = useState(false);
@@ -114,11 +104,6 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
     [visibleGroups, pinnedSet],
   );
 
-  const waitingBots = useMemo(
-    () => visibleBots.filter((bot) => waitingBotIds?.has(bot.id)),
-    [visibleBots, waitingBotIds],
-  );
-
   const hasPinned = pinnedBots.length > 0 || pinnedGroups.length > 0;
 
   const handleSelectBot = (id: string): void => {
@@ -157,94 +142,35 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
           )}
         </div>
 
-        {(onCreateBot || onCreateGroup || onCreateFolder) && (
-          <Menu
-            align="end"
-            trigger={({ ref: menuRef, ...restTriggerProps }) => (
-              <button
-                ref={menuRef as React.Ref<HTMLButtonElement>}
-                {...restTriggerProps}
-                type="button"
-                className="w-7 h-7 rounded-md bg-zv-raised/80 hover:bg-zv-hover hover:text-zv-primary border border-zv-line text-zv-secondary flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-zv-sm"
-                title={isPt ? 'Criar novo' : 'Create new'}
-                aria-label={isPt ? 'Criar novo' : 'Create new'}
-                data-testid="bots-unified-create-trigger"
-              >
-                <IconPlus size={14} />
-              </button>
-            )}
+        {onCreateBot && (
+          <button
+            type="button"
+            onClick={onCreateBot}
+            className="w-7 h-7 rounded-md bg-zv-raised/80 hover:bg-zv-hover hover:text-zv-primary border border-zv-line text-zv-secondary flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-zv-sm"
+            title={t('sidebar.botCreate')}
+            data-testid="bots-create-bot"
           >
-            {onCreateBot && (
-              <MenuItem onSelect={onCreateBot} data-testid="bots-create-bot">
-                <span className="inline-flex items-center gap-2">
-                  <IconRobot size={14} stroke={1.8} />
-                  <span>{isPt ? 'Novo agente' : 'New agent'}</span>
-                </span>
-              </MenuItem>
-            )}
-            {onCreateGroup && (
-              <MenuItem onSelect={onCreateGroup} data-testid="bots-create-group">
-                <span className="inline-flex items-center gap-2">
-                  <IconHash size={14} stroke={1.8} />
-                  <span>{isPt ? 'Novo canal' : 'New channel'}</span>
-                </span>
-              </MenuItem>
-            )}
-            {onCreateFolder && (
-              <MenuItem onSelect={onCreateFolder} data-testid="bots-create-folder">
-                <span className="inline-flex items-center gap-2">
-                  <IconFolderPlus size={14} stroke={1.8} />
-                  <span>{isPt ? 'Nova pasta' : 'New folder'}</span>
-                </span>
-              </MenuItem>
-            )}
-          </Menu>
+            <IconPlus size={14} />
+            <span className="sr-only">{t('sidebar.botCreate')}</span>
+          </button>
+        )}
+
+        {onCreateGroup && (
+          <button
+            type="button"
+            onClick={onCreateGroup}
+            className="w-7 h-7 rounded-md bg-zv-raised/80 hover:bg-zv-hover hover:text-zv-primary border border-zv-line text-zv-secondary flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-zv-sm"
+            title={t('bots.sidebar.createGroup')}
+            data-testid="bots-create-group"
+          >
+            <IconUsers size={14} />
+            <span className="sr-only">{t('bots.sidebar.createGroup')}</span>
+          </button>
         )}
       </div>
 
       {/* Roster of Agents & Multi-Agent Groups */}
       <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-thin">
-        {waitingBots.length > 0 && (
-          <div
-            data-testid="sidebar-needs-you-group"
-            className="flex flex-col gap-1 rounded-xl border border-amber-500/20 bg-amber-500/[0.05] p-1.5"
-          >
-            <div className="flex items-center gap-1.5 px-1.5 py-0.5 text-[11px] font-semibold text-zv-secondary">
-              <span>{isPt ? 'Precisa de você' : 'Needs you'}</span>
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
-                {waitingBots.length}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              {waitingBots.map((bot) => (
-                <button
-                  key={`waiting-${bot.id}`}
-                  type="button"
-                  onClick={() => handleSelectBot(bot.id)}
-                  className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-zv-hover/80"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <ProceduralAvatar
-                      size={26}
-                      name={bot.name}
-                      shape={bot.shape}
-                      color={bot.color}
-                      motion="idle"
-                      mood="waiting"
-                    />
-                    <span className="truncate text-[12px] font-semibold text-zv-primary">
-                      {bot.name}
-                    </span>
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">
-                    <IconMessageCircleQuestion size={11.5} stroke={2} />
-                    <span>{isPt ? 'Responder' : 'Reply'}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
         {visibleBots.length === 0 && visibleGroups.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-8 text-center text-zv-muted gap-2">
             <IconRobot size={28} className="text-zv-disabled" />
@@ -270,7 +196,6 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
                       bot={bot}
                       isSelected={bot.id === selectedBotId}
                       isPinned={true}
-                      isWorking={workingBotIds?.has(bot.id)}
                       onSelect={() => handleSelectBot(bot.id)}
                       onTogglePin={() => onTogglePin?.(bot.id)}
                       onEditBot={onEditBot ? () => onEditBot(bot) : undefined}
@@ -323,7 +248,6 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
                       bot={bot}
                       isSelected={bot.id === selectedBotId}
                       isPinned={false}
-                      isWorking={workingBotIds?.has(bot.id)}
                       onSelect={() => handleSelectBot(bot.id)}
                       onTogglePin={() => onTogglePin?.(bot.id)}
                       onEditBot={onEditBot ? () => onEditBot(bot) : undefined}
@@ -386,7 +310,6 @@ interface BotRowProps {
   readonly bot: BotSummary;
   readonly isSelected: boolean;
   readonly isPinned: boolean;
-  readonly isWorking?: boolean | undefined;
   readonly onSelect: () => void;
   readonly onTogglePin?: (() => void) | undefined;
   readonly onEditBot?: (() => void) | undefined;
@@ -398,7 +321,6 @@ const BotRow: React.FC<BotRowProps> = ({
   bot,
   isSelected,
   isPinned,
-  isWorking = false,
   onSelect,
   onTogglePin,
   onEditBot,
@@ -425,9 +347,7 @@ const BotRow: React.FC<BotRowProps> = ({
           name={bot.name}
           shape={bot.shape}
           color={bot.color}
-          motion={isWorking ? 'stage' : 'idle'}
-          mood={isWorking ? 'thinking' : 'idle'}
-          showWorkingBadge={isWorking}
+          motion="idle"
         />
       </div>
       <div className="flex flex-col min-w-0 flex-1">

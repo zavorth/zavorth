@@ -22,10 +22,8 @@ import {
   IconArrowDown,
   IconGitBranch,
   IconLoader2,
-  IconMessageCircleQuestion,
 } from '@tabler/icons-react';
 import { useTranslator } from '../../i18n';
-import { SidebarWorkingBallsBadge } from '../bots/ProceduralAvatar';
 import {
   DISPLAY_OPTIONS_POPOVER_ID,
   type SessionSummary,
@@ -492,7 +490,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           className="inline-flex items-center justify-center text-zv-accent group-hover:hidden shrink-0"
           aria-label={t('sidebar.triage.working')}
         >
-          <SidebarWorkingBallsBadge />
+          <IconLoader2 size={13} stroke={2} className="motion-safe:animate-spin" />
         </span>
       );
     }
@@ -948,44 +946,6 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       )}
 
       <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-none">
-        {(() => {
-          const needsAttentionList = sessions.filter(
-            (s) => !s.isArchived && resolveSessionTriage(s) === 'needs-attention',
-          );
-          if (needsAttentionList.length === 0) return null;
-          const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
-          return (
-            <div
-              data-testid="sidebar-needs-you-sessions"
-              className="flex flex-col gap-1 rounded-xl border border-amber-500/20 bg-amber-500/[0.05] p-1.5"
-            >
-              <div className="flex items-center gap-1.5 px-1.5 py-0.5 text-[11px] font-semibold text-zv-secondary">
-                <span>{isPt ? 'Precisa de você' : 'Needs you'}</span>
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
-                  {needsAttentionList.length}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                {needsAttentionList.map((session) => (
-                  <button
-                    key={`needs-you-${session.id}`}
-                    type="button"
-                    onClick={() => onSelectSession(session.id)}
-                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-zv-hover/80"
-                  >
-                    <span className="truncate text-[12px] font-medium text-zv-primary">
-                      {session.title}
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">
-                      <IconMessageCircleQuestion size={11.5} stroke={2} />
-                      <span>{isPt ? 'Responder' : 'Reply'}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
         {pinnedSessions.length > 0 && (
           <div className="flex flex-col gap-0.5">
             <button

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import {
   buildBodyPath,
   buildAvatarSvg,
@@ -17,20 +17,6 @@ import {
  * geometry comes from the identity module, which means the same agent always
  * renders the same face.
  */
-export type AvatarMood =
-  | 'idle'
-  | 'thinking'
-  | 'working'
-  | 'waiting'
-  | 'searching'
-  | 'browsing'
-  | 'running'
-  | 'editing'
-  | 'delegating'
-  | 'responded'
-  | 'failed'
-  | 'asleep';
-
 export interface ProceduralAvatarProps {
   /** Agent name — the seed of the identity. */
   readonly name?: string | undefined;
@@ -44,29 +30,11 @@ export interface ProceduralAvatarProps {
   readonly interactive?: boolean | undefined;
   /** Motion level of the avatar. */
   readonly motion?: 'none' | 'idle' | 'stage' | undefined;
-  /** Semantic mood / live activity expression. */
-  readonly mood?: AvatarMood | undefined;
-  /** Overlay the 3-ball hopping badge when the agent is actively working. */
-  readonly showWorkingBadge?: boolean | undefined;
   /** Extra class names on the wrapper. */
   readonly className?: string | undefined;
   /** Accessible label. */
   readonly title?: string | undefined;
 }
-
-export const SidebarWorkingBallsBadge: React.FC<{ readonly className?: string }> = ({
-  className = '',
-}) => (
-  <span
-    aria-hidden="true"
-    data-testid="avatar-working-balls"
-    className={`zv-working-balls ${className}`.trim()}
-  >
-    <span className="zv-working-balls__dot zv-working-balls__dot--1" />
-    <span className="zv-working-balls__dot zv-working-balls__dot--2" />
-    <span className="zv-working-balls__dot zv-working-balls__dot--3" />
-  </span>
-);
 
 /** Neutral gaze: eyes look straight ahead. */
 const DEFAULT_GAZE: AvatarGaze = NEUTRAL_GAZE;
@@ -78,31 +46,12 @@ export function ProceduralAvatar({
   size = 48,
   interactive = false,
   motion = 'none',
-  mood = 'idle',
-  showWorkingBadge = false,
   className = '',
   title,
 }: ProceduralAvatarProps): React.ReactElement {
-  const _gradientId = useId().replace(/:/g, '');
-  void _gradientId;
+  const gradientId = useId().replace(/:/g, '');
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [gaze, setGaze] = useState<AvatarGaze>(DEFAULT_GAZE);
-  const [offscreen, setOffscreen] = useState(false);
-  const [hoverWink, setHoverWink] = useState(false);
-
-  useEffect(() => {
-    const el = hostRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setOffscreen(!entry.isIntersecting);
-      },
-      { threshold: 0.01 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   const dna = useMemo(
     () => synthesizeAvatarDna(name, { color, shape: resolveAvatarShape(shape) }),
@@ -126,32 +75,16 @@ export function ProceduralAvatar({
     });
   };
 
-  const handlePointerEnter = (): void => {
-    if (mood === 'asleep') return;
-    setHoverWink(true);
-    setTimeout(() => setHoverWink(false), 600);
-  };
-
   const handlePointerLeave = (): void => {
     if (!interactive) return;
     setGaze(DEFAULT_GAZE);
   };
 
-  const isBusyMood =
-    mood === 'thinking' ||
-    mood === 'working' ||
-    mood === 'searching' ||
-    mood === 'browsing' ||
-    mood === 'running' ||
-    mood === 'editing';
-
   const motionClasses = [
-    'zv-avatar relative',
+    'zv-avatar',
     className,
     motion === 'idle' ? 'zv-avatar--idle' : '',
     motion === 'stage' ? 'zv-avatar--stage' : '',
-    mood !== 'idle' ? `zv-avatar--mood-${mood}` : '',
-    hoverWink ? 'zv-avatar--hover-wink' : '',
     interactive ? 'zv-avatar--interactive' : '',
   ]
     .filter(Boolean)
@@ -163,12 +96,9 @@ export function ProceduralAvatar({
       className={motionClasses}
       style={{ width: size, height: size }}
       title={title ?? dna.name}
-      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       data-agent-fingerprint={dna.fingerprint}
-      data-avatar-mood={mood}
-      data-offscreen={offscreen ? 'true' : undefined}
     >
       <svg viewBox="0 0 100 100" className="zv-avatar__canvas" role="presentation" focusable="false">
         <g transform={`rotate(${dna.tilt.toFixed(2)} 50 50)`}>
@@ -186,7 +116,7 @@ export function ProceduralAvatar({
                 height={eyes.height.toFixed(2)}
                 rx={(eyes.leftWidth / 2).toFixed(2)}
                 fill="#ffffff"
-                className="zv-avatar__eye zv-avatar__eye--left"
+                className="zv-avatar__eye"
               />
               <rect
                 x={(eyes.rightX - eyes.rightWidth / 2).toFixed(2)}
@@ -195,17 +125,12 @@ export function ProceduralAvatar({
                 height={eyes.height.toFixed(2)}
                 rx={(eyes.rightWidth / 2).toFixed(2)}
                 fill="#ffffff"
-                className="zv-avatar__eye zv-avatar__eye--right"
+                className="zv-avatar__eye"
               />
             </g>
           </g>
         </g>
       </svg>
-      {showWorkingBadge || isBusyMood ? (
-        showWorkingBadge ? (
-          <SidebarWorkingBallsBadge className="pointer-events-none absolute -bottom-1 -right-1.5" />
-        ) : null
-      ) : null}
     </div>
   );
 }
