@@ -12,6 +12,7 @@
 @import './styles/primitives/failure-card.css';
 @import './themes/theme-picker.css';
 @import './features/bots/avatar.css';
+@import './features/avatar/avatar.css';
 @import './features/settings/settings.css';
 @import './features/command-palette/command-palette.css';
 @import './surfaces/surfaces.css';

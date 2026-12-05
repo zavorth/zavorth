@@ -44,6 +44,18 @@ export interface AssistantAvatarPickerProps {
 /** The sizes the preview shows, largest first. */
 const PREVIEW_SIZES: readonly AssistantAvatarSize[] = [64, 40, 32, 24];
 
+/**
+ * Opens the panel on the source that produced the face the operator already
+ * has. Starting on Emoji while the avatar is a design hides the selected
+ * choice and reads as if nothing were chosen.
+ */
+function initialTabFromValue(value: string | null | undefined): AssistantAvatarTabId {
+  const parsed = parseAssistantAvatarValue(value);
+  if (parsed?.kind === 'preset') return 'presets';
+  if (parsed?.kind === 'image') return 'image';
+  return 'emoji';
+}
+
 export function AssistantAvatarPicker({
   value,
   name,
@@ -56,7 +68,7 @@ export function AssistantAvatarPicker({
   const t = useTranslator();
   const direction = useDirection();
   const baseId = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const [activeTab, setActiveTab] = useState<AssistantAvatarTabId>('emoji');
+  const [activeTab, setActiveTab] = useState<AssistantAvatarTabId>(() => initialTabFromValue(value));
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const parsedValue = parseAssistantAvatarValue(value);
   const imageArtifactId = parsedValue?.kind === 'image' ? parsedValue.payload : null;

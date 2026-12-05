@@ -128,6 +128,19 @@ describe('the avatar picker', () => {
     view.unmount();
   });
 
+  it('opens on the source that produced the current face', async () => {
+    const view = await render(
+      <AssistantAvatarPicker value="preset:beacon" name="Nova" onChange={() => undefined} />,
+    );
+    const tabs = [...view.container.querySelectorAll('[role="tab"]')];
+    const presetOptions = [...view.container.querySelectorAll('.zv-avatar-picker__option')];
+    const beacon = presetOptions.find((option) => option.getAttribute('aria-label') === 'Beacon');
+
+    expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(beacon?.getAttribute('aria-pressed')).toBe('true');
+    view.unmount();
+  });
+
   it('previews the chosen face at every size the product renders it', async () => {
     const view = await render(
       <AssistantAvatarPicker value="emoji:🦊" name="Nova" onChange={() => undefined} />,
