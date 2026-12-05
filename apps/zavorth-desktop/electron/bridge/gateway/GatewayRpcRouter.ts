@@ -1,5 +1,125 @@
 import type { GatewayClient } from '@zavorth/gateway-client-core';
 
+/**
+ * Trust boundary for renderer-originated gateway calls.
+ *
+ * The Electron main process is not the authorization authority: the host derives
+ * the actor, organization, and space scope from the authenticated connection and
+ * re-checks every operation. This router only enforces what is knowable before
+ * the call leaves the process:
+ *
+ * - the method must be one of the explicit wire methods below;
+ * - params must be a plain, safely-shaped object (no prototype-pollution keys,
+ *   no unbounded nesting);
+ * - tenant identity (`orgId`, `tenantId`) can never be overridden by the
+ *   renderer, because the host must derive it from the connection;
+ * - an optional `spaceId` must be a non-empty string when supplied.
+ *
+ * Keeping these checks here prevents a compromised renderer from probing the
+ * host with malformed envelopes while leaving organization/space authorization
+ * where it belongs: in the host, against the authenticated actor.
+ */
+export class GatewayRpcRouterError extends Error {
+  readonly code: 'invalid_params' | 'forbidden' | 'unsupported_method';
+
+  constructor(code: GatewayRpcRouterError['code'], message: string) {
+    super(message);
+    this.name = 'GatewayRpcRouterError';
+    this.code = code;
+  }
+}
+
+const TENANT_SCOPED_METHOD_PREFIXES = [
+  'conversation.',
+  'category.',
+  'space.',
+  'permission.',
+  'invite.',
+  'thread.',
+  'message.',
+  'pin.',
+  'reaction.',
+  'follow.',
+  'mention.',
+  'decision.',
+] as const;
+
+const TENANT_IDENTITY_KEYS = ['orgId', 'tenantId'] as const;
+const FORBIDDEN_PARAM_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+const MAX_PARAM_DEPTH = 32;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function assertSafeParamValue(value: unknown, path: string, depth: number): void {
+  if (depth > MAX_PARAM_DEPTH) {
+    throw new GatewayRpcRouterError(
+      'invalid_params',
+      `Gateway RPC params exceed the maximum nesting depth at ${path}.`,
+    );
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => assertSafeParamValue(item, `${path}[${index}]`, depth + 1));
+    return;
+  }
+  if (!isPlainRecord(value)) return;
+  for (const [key, child] of Object.entries(value)) {
+    if (FORBIDDEN_PARAM_KEYS.has(key)) {
+      throw new GatewayRpcRouterError(
+        'invalid_params',
+        `Gateway RPC params contain the forbidden key "${key}" at ${path}.`,
+      );
+    }
+    assertSafeParamValue(child, `${path}.${key}`, depth + 1);
+  }
+}
+
+function validateGatewayRpcRequest(request: GatewayRpcRequest): unknown {
+  if (!request || typeof request.method !== 'string' || !request.method.trim()) {
+    throw new GatewayRpcRouterError('invalid_params', 'Gateway RPC request requires a non-empty method.');
+  }
+  if (request.method !== request.method.trim()) {
+    throw new GatewayRpcRouterError(
+      'invalid_params',
+      'Gateway RPC method must not contain leading or trailing whitespace.',
+    );
+  }
+  if (request.params === undefined || request.params === null) return undefined;
+  if (!isPlainRecord(request.params)) {
+    throw new GatewayRpcRouterError(
+      'invalid_params',
+      `Gateway RPC params for ${request.method} must be a plain object.`,
+    );
+  }
+  assertSafeParamValue(request.params, 'params', 0);
+
+  if (TENANT_SCOPED_METHOD_PREFIXES.some((prefix) => request.method.startsWith(prefix))) {
+    for (const key of TENANT_IDENTITY_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(request.params, key)) {
+        throw new GatewayRpcRouterError(
+          'forbidden',
+          `Gateway RPC params for ${request.method} must not override "${key}"; the host derives it from the authenticated connection.`,
+        );
+      }
+    }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(request.params, 'spaceId')) {
+    const spaceId = request.params.spaceId;
+    if (spaceId !== undefined && (typeof spaceId !== 'string' || !spaceId.trim())) {
+      throw new GatewayRpcRouterError(
+        'invalid_params',
+        `Gateway RPC params for ${request.method} require spaceId to be a non-empty string when supplied.`,
+      );
+    }
+  }
+
+  return request.params;
+}
+
 export interface GatewayRpcRequest {
   readonly id?: string | number;
   readonly method: string;
@@ -18,7 +138,7 @@ function requireMethod<T extends (...args: never[]) => unknown>(fn: T | undefine
 
 /** Routes the renderer's wire method to the same main-process Gateway client used by native bridges. */
 export async function dispatchGatewayRpc(client: GatewayClient, request: GatewayRpcRequest): Promise<unknown> {
-  const params = request.params;
+  const params = validateGatewayRpcRequest(request);
   switch (request.method) {
     case 'gateway.ready': return client.waitUntilReady();
     case 'gateway.capabilities': return client.getCapabilities();
@@ -308,6 +428,9 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.reconcileDecision, request.method).call(client, params as Params<'reconcileDecision'>);
     case 'codex.artifacts.synthesize':
       return requireMethod(client.synthesizeCodexArtifact, request.method).call(client, params as OptionalParams<'synthesizeCodexArtifact'>);
-    default: throw new Error(`Unsupported gateway method: ${request.method}`);
+    default: throw new GatewayRpcRouterError(
+      'unsupported_method',
+      `Unsupported gateway method: ${request.method}`,
+    );
   }
 }

@@ -39,6 +39,7 @@ type RoutedMethod =
   | 'markConversationThreadRead'
   | 'setConversationPresence'
   | 'sendConversationMessage'
+  | 'removeSpaceMember'
   | 'listConversationApprovals'
   | 'resolveApproval'
   | 'requestSpendApproval'
@@ -90,6 +91,7 @@ const routedMethods: readonly RoutedMethod[] = [
   'markConversationThreadRead',
   'setConversationPresence',
   'sendConversationMessage',
+  'removeSpaceMember',
   'listConversationApprovals',
   'resolveApproval',
   'requestSpendApproval',
@@ -209,8 +211,66 @@ describe('Gateway RPC router', () => {
     const { client, spies } = clientDouble();
 
     await expect(dispatchGatewayRpc(client, { method: 'gateway.not-real', params: {} }))
-      .rejects.toThrow('Unsupported gateway method: gateway.not-real');
+      .rejects.toMatchObject({
+        code: 'unsupported_method',
+        message: 'Unsupported gateway method: gateway.not-real',
+      });
     for (const spy of Object.values(spies)) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('rejects malformed params and tenant overrides at the IPC trust boundary', async () => {
+    const { client, spies } = clientDouble();
+
+    await expect(dispatchGatewayRpc(client, {
+      method: 'conversation.list',
+      params: [] as unknown as Record<string, unknown>,
+    })).rejects.toMatchObject({ code: 'invalid_params' });
+
+    await expect(dispatchGatewayRpc(client, {
+      method: 'conversation.send',
+      params: {
+        conversationId: 'conv-1',
+        clientId: 'client-1',
+        body: 'hello',
+        orgId: 'org-other',
+      },
+    })).rejects.toMatchObject({ code: 'forbidden' });
+
+    await expect(dispatchGatewayRpc(client, {
+      method: 'space.delete',
+      params: { spaceId: 'space-1', tenantId: 'tenant-other' },
+    })).rejects.toMatchObject({ code: 'forbidden' });
+
+    await expect(dispatchGatewayRpc(client, {
+      method: 'conversation.list',
+      params: { spaceId: 42 },
+    })).rejects.toMatchObject({ code: 'invalid_params' });
+
+    await expect(dispatchGatewayRpc(client, {
+      method: 'conversation.list',
+      params: JSON.parse('{"__proto__":{"polluted":true}}') as Record<string, unknown>,
+    })).rejects.toMatchObject({ code: 'invalid_params' });
+
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+    expect(spies.listConversations).not.toHaveBeenCalled();
+    expect(spies.sendConversationMessage).not.toHaveBeenCalled();
+  });
+
+  it('forwards a valid space scope and keeps legitimate member targets intact', async () => {
+    const { client, spies } = clientDouble();
+
+    await dispatchGatewayRpc(client, {
+      method: 'conversation.list',
+      params: { spaceId: 'space-1' },
+    });
+    expect(spies.listConversations).toHaveBeenCalledWith({ spaceId: 'space-1' });
+
+    const memberParams = { spaceId: 'space-1', userId: 'person-2' };
+    await dispatchGatewayRpc(client, {
+      method: 'space.members.remove',
+      params: memberParams,
+    });
+    expect(spies.removeSpaceMember).toHaveBeenCalledWith(memberParams);
   });
 
   it('preserves domain failures for the IPC boundary to structure', async () => {
