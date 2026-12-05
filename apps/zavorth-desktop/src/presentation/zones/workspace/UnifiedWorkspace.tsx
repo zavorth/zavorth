@@ -7,7 +7,6 @@ import { ChatStreamView } from './ChatStreamView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';
 import { TrajectoryInspectorDrawer } from './TrajectoryInspectorDrawer';
-import { WorkspaceConversationsView } from '@/presentation/zones/conversations/WorkspaceConversationsView';
 import type { ThinkingStep } from './thinking/ThinkingStepNode';
 import type { ToolCallExecution, WorkspaceMessage } from '@/core/session/types';
 import {
@@ -121,7 +120,6 @@ function synthesizeRecordFromMessage(
 }
 
 export const UnifiedWorkspace: React.FC = () => {
-  const conversationMode = useStore(workspaceConversationModeStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const splitSessionId = useStore(splitSessionIdStore);
   const sessions = useStore(sessionsStore);
@@ -426,18 +424,6 @@ export const UnifiedWorkspace: React.FC = () => {
     }
   };
 
-  if (conversationMode === 'conversations') {
-    return (
-      <div
-        ref={workspaceRootRef}
-        data-testid="workspace-conversations-root"
-        className="flex-1 min-w-0 h-full flex overflow-hidden bg-zv-canvas relative"
-      >
-        <WorkspaceConversationsView />
-      </div>
-    );
-  }
-
   return (
     <div
       ref={workspaceRootRef}
@@ -555,7 +541,7 @@ export const UnifiedWorkspace: React.FC = () => {
             ref={rightPaneContainerRef}
             style={{
               width: isMaximized ? '75%' : `${rightPaneWidth}px`,
-              maxWidth: isMaximized ? '75%' : 'min(460px, calc(100% - 420px))',
+              maxWidth: isMaximized ? '75%' : 'calc(100% - 280px)',
               transition: 'none',
             }}
             className="flex flex-col h-full shrink-0 min-w-[240px] select-none overflow-hidden"

@@ -46,7 +46,6 @@ import {
   requireConversationMemberRole,
   requireConversationMemberType,
   type ConversationAuthContext,
-  type ConversationSendReceipt,
 } from '../application/GatewayConversationService.js';
 import {
   GatewayConversationRealtimeService,
@@ -559,21 +558,6 @@ async function buildRuntimeForSession(
     chatId: deps.getChatId(sessionId),
     userId: deps.getUserId(),
   });
-}
-
-/**
- * Detects database adapter failures so their raw SQL/schema details never
- * reach the client. Node's node:sqlite exposes ERR_SQLITE_ERROR plus errcode;
- * better-sqlite3-compatible adapters expose SQLITE_* codes or sqlMessage.
- */
-function isStorageError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const record = error as Record<string, unknown>;
-  const code = typeof record.code === 'string' ? record.code : '';
-  return code === 'ERR_SQLITE_ERROR'
-    || code.startsWith('SQLITE_')
-    || typeof record.errcode === 'number'
-    || typeof record.sqlMessage === 'string';
 }
 
 export async function handleGatewayControlSocketMessage(input: {
@@ -1508,12 +1492,9 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (
       method.startsWith('conversation.')
-      || method.startsWith('message.')
       || method.startsWith('thread.')
       || method.startsWith('pin.')
       || method.startsWith('follow.')
-      || method.startsWith('mention.')
-      || method.startsWith('reaction.')
       || method.startsWith('decision.')
     ) {
       const handled = await handleConversationRpc({
@@ -1715,14 +1696,6 @@ export async function handleGatewayControlSocketMessage(input: {
     );
   } catch (error: unknown) {
     const err = asErrorLike(error);
-    if (isStorageError(error)) {
-      input.sendError(
-        requestId,
-        'request_failed',
-        'The gateway could not complete the request.',
-      );
-      return;
-    }
     const message = error instanceof Error ? err.message : 'Failed to run o metodo do gateway.';
     input.sendError(
       requestId,
@@ -2219,7 +2192,7 @@ async function executeApprovedConversationActionWithDeps(
     }
     case 'conversation_send': {
       const conversationService = resolveConversationService(deps);
-      const receipt = await conversationService.sendMessage(
+      await conversationService.sendMessage(
         authContext,
         {
           conversationId: command.conversationId,
@@ -2236,11 +2209,6 @@ async function executeApprovedConversationActionWithDeps(
           idempotencyKey,
         }),
       );
-      publishConversationSendReceipt(deps, authContext, {
-        conversationId: command.conversationId,
-        threadId: command.threadId,
-        receipt,
-      });
       return;
     }
     case 'room_send': {
@@ -2276,11 +2244,8 @@ async function executeApprovedConversationActionWithDeps(
 
 let defaultGatewayConversationStore: SqliteGatewayConversationStore | null = null;
 let defaultGatewayConversationService: GatewayConversationService | null = null;
+let defaultGatewayRealtimeService: GatewayConversationRealtimeService | null = null;
 let defaultGatewayThreadService: GatewayThreadPinFollowService | null = null;
-const defaultGatewayRealtimeServices = new WeakMap<
-  GatewayConversationService,
-  GatewayConversationRealtimeService
->();
 const defaultGatewayApprovalServices = new WeakMap<
   GatewayConversationService,
   { service: GatewayConversationApprovalService; depsRef: { current: GatewayControlSocketDeps } }
@@ -2307,45 +2272,13 @@ function resolveConversationService(deps: GatewayControlSocketDeps): GatewayConv
 
 function resolveRealtimeService(deps: GatewayControlSocketDeps): GatewayConversationRealtimeService {
   if (deps.realtimeService) return deps.realtimeService;
-  const conversationService = resolveConversationService(deps);
-  const existing = defaultGatewayRealtimeServices.get(conversationService);
-  if (existing) return existing;
-  const realtime = new GatewayConversationRealtimeService(conversationService, {
-    persistence: conversationService.store,
-  });
-  defaultGatewayRealtimeServices.set(conversationService, realtime);
-  return realtime;
-}
-
-function publishConversationSendReceipt(
-  deps: GatewayControlSocketDeps,
-  ctx: ConversationAuthContext,
-  input: {
-    readonly conversationId: ConversationId;
-    readonly threadId: string | null;
-    readonly receipt: ConversationSendReceipt;
-  },
-): void {
-  if (input.receipt.replayed) return;
-  const result = input.receipt.result;
-  const record = result && typeof result === 'object'
-    ? (result as Record<string, unknown>)
-    : {};
-  // A delivery that reports failure must never surface a ghost message.
-  if (record.ok === false) return;
-  const messageId = typeof record.messageId === 'string' ? record.messageId.trim() : '';
-  // Publication is only truthful when delivery reports the persisted message id;
-  // never invent an id for the realtime event.
-  if (!messageId) return;
-  resolveRealtimeService(deps).recordMessageCreated({
-    id: messageId as MessageId,
-    orgId: ctx.orgId,
-    conversationId: input.conversationId,
-    threadId: input.threadId ? (input.threadId as MessageId) : null,
-    authorType: 'person',
-    authorId: ctx.userId,
-    createdAt: Date.now(),
-  });
+  if (!defaultGatewayRealtimeService) {
+    const conversationService = resolveConversationService(deps);
+    defaultGatewayRealtimeService = new GatewayConversationRealtimeService(conversationService, {
+      persistence: conversationService.store,
+    });
+  }
+  return defaultGatewayRealtimeService;
 }
 
 function resolveThreadService(deps: GatewayControlSocketDeps): GatewayThreadPinFollowService {
@@ -2354,8 +2287,6 @@ function resolveThreadService(deps: GatewayControlSocketDeps): GatewayThreadPinF
     defaultGatewayThreadService = new GatewayThreadPinFollowService(
       resolveConversationService(deps),
       resolveRealtimeService(deps),
-      () => Date.now(),
-      resolveConversationStore(),
     );
   }
   return defaultGatewayThreadService;
@@ -2548,16 +2479,6 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { presence });
       return true;
     }
-    if (method === 'conversation.typing.set') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const event = resolveRealtimeService(deps).setTyping(ctx, {
-        conversationId: id,
-        active: Boolean(params.active),
-        threadId: parseOptionalMessageId(params.threadId, 'threadId'),
-      });
-      input.sendResponse(requestId, { event });
-      return true;
-    }
     if (method === 'conversation.get') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       input.sendResponse(requestId, {
@@ -2582,29 +2503,6 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { conversation: channel });
       return true;
     }
-    if (method === 'conversation.update') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      if (!id) {
-        input.sendError(requestId, 'invalid_params', 'conversationId is required');
-        return true;
-      }
-      const conversation = resolveConversationService(deps).updateChannel(ctx, id, {
-        ...(typeof params.name === 'string' ? { name: params.name } : {}),
-        ...(typeof params.topic === 'string' ? { topic: params.topic } : {}),
-        ...(typeof params.visibility === 'string'
-          ? { visibility: params.visibility as 'public' | 'private' | 'role_restricted' | 'user_only' }
-          : {}),
-      });
-      resolveRealtimeService(deps).publishEvent({
-        orgId: ctx.orgId,
-        conversationId: conversation.id,
-        type: 'conversation.updated',
-        payload: { conversation },
-      });
-      input.sendResponse(requestId, { conversation });
-      return true;
-    }
-
     if (method === 'conversation.dm') {
       const rawParticipants = Array.isArray(params.participants) ? params.participants : [];
       const participants = rawParticipants.map((p) => {
@@ -2702,11 +2600,24 @@ async function handleConversationRpc(input: {
           platform: String(params.platform ?? 'web'),
         }),
       );
-      publishConversationSendReceipt(deps, ctx, {
-        conversationId: id,
-        threadId: threadId ?? null,
-        receipt,
-      });
+      if (!receipt.replayed) {
+        const rawResult = receipt.result;
+        const result = rawResult && typeof rawResult === 'object'
+          ? (rawResult as Record<string, unknown>)
+          : {};
+        const hostMessageId = typeof result.messageId === 'string' && result.messageId.trim()
+          ? result.messageId.trim()
+          : null;
+        resolveRealtimeService(deps).recordMessageCreated({
+          id: (hostMessageId ?? `msg-${receipt.clientId}`) as MessageId,
+          orgId: ctx.orgId,
+          conversationId: id,
+          threadId,
+          authorType: 'person',
+          authorId: ctx.userId,
+          createdAt: Date.now(),
+        });
+      }
       input.sendResponse(requestId, receipt);
       return true;
     }
@@ -2720,42 +2631,12 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { events: service.listAuditEvents(ctx, id) });
       return true;
     }
-    if (method === 'message.list') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      input.sendResponse(requestId, {
-        messages: resolveThreadService(deps).listConversationMessages(ctx, id),
-      });
-      return true;
-    }
     if (method === 'thread.list') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       const rootMessageId = String(params.rootMessageId ?? '').trim() as MessageId;
       input.sendResponse(requestId, {
         messages: resolveThreadService(deps).listThreadMessages(ctx, id, rootMessageId),
       });
-      return true;
-    }
-    if (method === 'message.update') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const messageId = String(params.messageId ?? '').trim() as MessageId;
-      const body = typeof params.body === 'string' ? params.body : '';
-      if (!id || !messageId || !body.trim()) {
-        input.sendError(requestId, 'invalid_params', 'conversationId, messageId, and body are required');
-        return true;
-      }
-      const message = resolveThreadService(deps).updateMessage(ctx, id, messageId, body);
-      input.sendResponse(requestId, { message });
-      return true;
-    }
-    if (method === 'message.delete') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const messageId = String(params.messageId ?? '').trim() as MessageId;
-      if (!id || !messageId) {
-        input.sendError(requestId, 'invalid_params', 'conversationId and messageId are required');
-        return true;
-      }
-      const res = resolveThreadService(deps).deleteMessage(ctx, id, messageId);
-      input.sendResponse(requestId, res);
       return true;
     }
     if (method === 'thread.reply') {
@@ -2789,27 +2670,6 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { pins: resolveThreadService(deps).listPins(ctx, id) });
       return true;
     }
-    if (method === 'reaction.toggle') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const messageId = String(params.messageId ?? '').trim() as MessageId;
-      const emoji = typeof params.emoji === 'string' ? params.emoji.trim() : '';
-      if (!id || !messageId || !emoji) {
-        input.sendError(requestId, 'invalid_params', 'conversationId, messageId, and emoji are required');
-        return true;
-      }
-      const res = resolveThreadService(deps).toggleReaction(ctx, id, messageId, emoji);
-      input.sendResponse(requestId, res);
-      return true;
-    }
-    if (method === 'reaction.list') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      if (!id) {
-        input.sendError(requestId, 'invalid_params', 'conversationId is required');
-        return true;
-      }
-      input.sendResponse(requestId, { reactions: resolveThreadService(deps).listReactions(ctx, id) });
-      return true;
-    }
     if (method === 'follow.set') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       const threadId = typeof params.threadId === 'string' && params.threadId.trim()
@@ -2828,23 +2688,6 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { threads: resolveThreadService(deps).listFollowedThreads(ctx) });
       return true;
     }
-    if (method === 'mention.list') {
-      const unreadOnly = params.unreadOnly === true;
-      input.sendResponse(requestId, {
-        notifications: resolveThreadService(deps).listMentionNotifications(ctx, unreadOnly),
-      });
-      return true;
-    }
-    if (method === 'mention.read') {
-      const notificationId = typeof params.notificationId === 'string' ? params.notificationId.trim() : '';
-      if (!notificationId) {
-        input.sendError(requestId, 'invalid_params', 'notificationId is required');
-        return true;
-      }
-      resolveThreadService(deps).markMentionRead(ctx, notificationId);
-      input.sendResponse(requestId, { ok: true, notificationId });
-      return true;
-    }
     if (method === 'conversation.approval.list') {
       const id = String(params.conversationId ?? '').trim() as ConversationId;
       const surface = typeof params.surface === 'string' ? params.surface.trim() : '';
@@ -2858,16 +2701,8 @@ async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.approval.decide') {
-      const approvalId = typeof params.approvalId === 'string' ? params.approvalId.trim() : '';
-      if (!approvalId) {
-        input.sendError(requestId, 'invalid_params', 'approvalId is required');
-        return true;
-      }
-      if (params.decision !== 'approve' && params.decision !== 'reject') {
-        input.sendError(requestId, 'invalid_params', 'decision must be "approve" or "reject"');
-        return true;
-      }
-      const decision = params.decision;
+      const approvalId = String(params.approvalId ?? '').trim();
+      const decision = params.decision === 'reject' ? 'reject' : 'approve';
       const idempotencyKey = typeof params.idempotencyKey === 'string' && params.idempotencyKey.trim()
         ? params.idempotencyKey.trim()
         : undefined;
@@ -2881,16 +2716,8 @@ async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.approval.reconcile') {
-      const approvalId = typeof params.approvalId === 'string' ? params.approvalId.trim() : '';
-      if (!approvalId) {
-        input.sendError(requestId, 'invalid_params', 'approvalId is required');
-        return true;
-      }
-      if (params.outcome !== 'succeeded' && params.outcome !== 'failed') {
-        input.sendError(requestId, 'invalid_params', 'outcome must be "succeeded" or "failed"');
-        return true;
-      }
-      const outcome = params.outcome;
+      const approvalId = String(params.approvalId ?? '').trim();
+      const outcome = params.outcome === 'succeeded' ? 'succeeded' : 'failed';
       const error = typeof params.error === 'string' ? params.error : undefined;
       const reconciled = resolveApprovalService(deps).reconcileExecution(ctx, {
         approvalId,
@@ -2898,17 +2725,6 @@ async function handleConversationRpc(input: {
         ...(error ? { error } : {}),
       });
       input.sendResponse(requestId, { approval: reconciled });
-      return true;
-    }
-    if (method === 'conversation.approval.audit.list') {
-      const approvalId = typeof params.approvalId === 'string' ? params.approvalId.trim() : '';
-      if (!approvalId) {
-        input.sendError(requestId, 'invalid_params', 'approvalId is required');
-        return true;
-      }
-      input.sendResponse(requestId, {
-        audit: resolveApprovalService(deps).listAudit(ctx, approvalId),
-      });
       return true;
     }
     if (method === 'decision.list') {
@@ -3057,9 +2873,7 @@ const READ_ONLY_GATEWAY_METHODS = new Set<string>([
   'thread.list',
   'pin.list',
   'follow.list',
-  'mention.list',
   'conversation.approval.list',
-  'conversation.approval.audit.list',
   'decision.list',
   'decision.get',
   'ops.status',

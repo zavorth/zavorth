@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { useStore } from '@nanostores/react';
 import type {
   Channel,
@@ -17,16 +17,8 @@ import {
   selectRoomConversation,
 } from '@/core/conversation/ConversationStore';
 import { AccessContextPanel } from './AccessContextPanel';
-import { ActiveConversation, type LiveConversationAgentRun } from './ActiveConversation';
-import { ChannelSettingsDialog, type AddMemberInput, type UpdateChannelInput } from './ChannelSettingsDialog';
-import type { MentionInboxItem } from './ConversationHeader';
-import type { ReactionEntry } from './MessageReactions';
-import {
-  ConversationList,
-  type CreateChannelInput,
-  type CreateDmInput,
-  type FollowedThreadSummary,
-} from './ConversationList';
+import { ActiveConversation } from './ActiveConversation';
+import { ConversationList, type FollowedThreadSummary } from './ConversationList';
 import type { MentionOption } from './MentionAutocomplete';
 import { ThreadPanel } from './ThreadPanel';
 
@@ -36,17 +28,12 @@ export interface ConversationsShellProps {
   readonly messages: readonly Message[];
   readonly followedThreads?: readonly FollowedThreadSummary[];
   readonly pinnedMessageIds?: ReadonlySet<MessageId>;
-  readonly threadReplyCounts?: ReadonlyMap<MessageId, number>;
-  readonly reactionsByMessage?: Readonly<Record<string, readonly ReactionEntry[]>>;
-  readonly mentions?: readonly MentionInboxItem[];
   readonly approvals?: readonly ConversationApprovalItem[];
   readonly busyApprovalIds?: ReadonlySet<string>;
   readonly unreadByConversation?: ReadonlyMap<ConversationId, number>;
   readonly presenceBySubject?: ReadonlyMap<string, PresenceStatus>;
   readonly typers?: readonly string[];
-  readonly liveAgentRun?: LiveConversationAgentRun | null;
   readonly mentionOptions?: readonly MentionOption[];
-  readonly onTypingChange?: (typing: boolean) => void;
   readonly activeThread?: {
     readonly rootMessage: Message;
     readonly replies: readonly Message[];
@@ -59,18 +46,6 @@ export interface ConversationsShellProps {
   readonly reconnecting?: boolean;
   readonly error?: string | null;
   readonly onSelectChannel?: (channel: Channel) => void;
-  readonly onSelectThread?: (conversationId: ConversationId, threadId: MessageId) => void;
-  readonly onCreateChannel?: (input: CreateChannelInput) => Promise<void> | void;
-  readonly onCreateDm?: (input: CreateDmInput) => Promise<void> | void;
-  readonly onUpdateChannel?: (patch: UpdateChannelInput) => Promise<void> | void;
-  readonly onAddMember?: (input: AddMemberInput) => Promise<void> | void;
-  readonly onRemoveMember?: (memberType: 'person' | 'agent', memberId: string) => Promise<void> | void;
-  readonly onToggleAutoReply?: (memberId: string, nextAutoReply: boolean) => Promise<void> | void;
-  readonly onLeaveChannel?: () => Promise<void> | void;
-  readonly onToggleReaction?: (messageId: MessageId, emoji: string) => void;
-  readonly onMarkMentionRead?: (notificationId: string) => void;
-  readonly onEditMessage?: (messageId: MessageId, body: string) => Promise<void> | void;
-  readonly onDeleteMessage?: (messageId: MessageId) => Promise<void> | void;
   readonly onLoadOlder?: () => void;
   readonly onOpenThread?: (message: Message) => void;
   readonly onCloseThread?: () => void;
@@ -114,17 +89,12 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   messages,
   followedThreads,
   pinnedMessageIds,
-  threadReplyCounts,
-  reactionsByMessage,
-  mentions,
   approvals,
   busyApprovalIds,
   unreadByConversation,
   presenceBySubject,
   typers,
-  liveAgentRun,
   mentionOptions,
-  onTypingChange,
   activeThread,
   service,
   loading,
@@ -132,18 +102,6 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   reconnecting,
   error,
   onSelectChannel,
-  onSelectThread,
-  onCreateChannel,
-  onCreateDm,
-  onUpdateChannel,
-  onAddMember,
-  onRemoveMember,
-  onToggleAutoReply,
-  onLeaveChannel,
-  onToggleReaction,
-  onMarkMentionRead,
-  onEditMessage,
-  onDeleteMessage,
   onLoadOlder,
   onOpenThread,
   onCloseThread,
@@ -158,12 +116,6 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
 }) => {
   const selectedTarget = useStore(selectedConversationStore);
   const selectedChannel = channels.find((c) => c.id === selectedTarget?.id) ?? null;
-  const [showContextPanel, setShowContextPanel] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const followedThreadIds = useMemo(
-    () => new Set((followedThreads ?? []).map((item) => item.threadId)),
-    [followedThreads],
-  );
 
   const handleSelect = (channel: Channel): void => {
     if (channel.kind === 'dm') {
@@ -183,33 +135,10 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
     onSelectChannel?.(channel);
   };
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        if (settingsOpen) {
-          setSettingsOpen(false);
-        } else if (activeThread) {
-          onCloseThread?.();
-        }
-        return;
-      }
-      if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && channels.length > 1) {
-        event.preventDefault();
-        const currentIdx = channels.findIndex((c) => c.id === selectedTarget?.id);
-        const delta = event.key === 'ArrowDown' ? 1 : -1;
-        const nextIdx = currentIdx === -1 ? 0 : (currentIdx + delta + channels.length) % channels.length;
-        const next = channels[nextIdx];
-        if (next) handleSelect(next);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [channels, selectedTarget?.id, settingsOpen, activeThread, onCloseThread]);
-
   return (
     <div
       data-testid="conversations-shell"
-      className="flex h-full w-full overflow-hidden bg-zv-canvas text-zv-primary"
+      className="flex h-full w-full overflow-hidden bg-zinc-950 text-zinc-100"
     >
       <ConversationList
         channels={channels}
@@ -218,9 +147,6 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         unreadByConversation={unreadByConversation}
         presenceBySubject={presenceBySubject}
         onSelectConversation={handleSelect}
-        onSelectThread={onSelectThread}
-        onCreateChannel={onCreateChannel}
-        onCreateDm={onCreateDm}
       />
 
       <ActiveConversation
@@ -228,32 +154,10 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         target={selectedTarget}
         messages={messages}
         pinnedMessageIds={pinnedMessageIds}
-        followedThreadIds={followedThreadIds}
-        threadReplyCounts={threadReplyCounts}
-        activeThreadRootId={activeThread?.rootMessage.id ?? null}
-        reactionsByMessage={reactionsByMessage}
-        onToggleReaction={onToggleReaction}
-        mentions={mentions}
-        onMarkMentionRead={onMarkMentionRead}
-        onEditMessage={onEditMessage}
-        onDeleteMessage={onDeleteMessage}
-        memberCount={members.length}
-        showContextPanel={!activeThread && showContextPanel}
-        onOpenSettings={selectedChannel ? () => setSettingsOpen(true) : undefined}
-        onToggleContextPanel={() => {
-          if (activeThread) {
-            onCloseThread?.();
-            setShowContextPanel(true);
-          } else {
-            setShowContextPanel((open) => !open);
-          }
-        }}
         approvals={approvals}
         busyApprovalIds={busyApprovalIds}
         typers={typers}
-        liveAgentRun={liveAgentRun}
         mentionOptions={mentionOptions}
-        onTypingChange={onTypingChange}
         service={service}
         loading={loading}
         hasMore={hasMore}
@@ -269,6 +173,13 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onSent={onSent}
       />
 
+      <AccessContextPanel
+        channel={selectedChannel}
+        members={members}
+        approvals={approvals}
+        presenceBySubject={presenceBySubject}
+      />
+
       {activeThread ? (
         <ThreadPanel
           rootMessage={activeThread.rootMessage}
@@ -276,28 +187,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
           followed={activeThread.followed}
           unreadCount={activeThread.unreadCount}
           onToggleFollow={(id) => onToggleFollowThread?.(id)}
-          onReply={(body) => onReplyThread?.(activeThread.rootMessage.id, body)}
+          onReply={(id, body) => onReplyThread?.(id, body)}
           onClose={() => onCloseThread?.()}
-        />
-      ) : showContextPanel ? (
-        <AccessContextPanel
-          channel={selectedChannel}
-          members={members}
-          approvals={approvals}
-          presenceBySubject={presenceBySubject}
-        />
-      ) : null}
-
-      {settingsOpen && selectedChannel ? (
-        <ChannelSettingsDialog
-          channel={selectedChannel}
-          members={members}
-          onUpdateChannel={onUpdateChannel}
-          onAddMember={onAddMember}
-          onRemoveMember={onRemoveMember}
-          onToggleAutoReply={onToggleAutoReply}
-          onLeaveChannel={onLeaveChannel}
-          onClose={() => setSettingsOpen(false)}
         />
       ) : null}
     </div>

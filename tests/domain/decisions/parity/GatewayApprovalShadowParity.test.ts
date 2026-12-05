@@ -11,7 +11,6 @@ import {
   GatewayConversationApprovalService,
 } from '../../../../src/domain/gateway/application/GatewayConversationApprovalService.js';
 import { GatewayConversationRealtimeService } from '../../../../src/domain/gateway/application/GatewayConversationRealtimeService.js';
-import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/infrastructure/SqliteGatewayConversationStore.js';
 import {
   GatewayConversationService,
   type ConversationAuthContext,
@@ -32,7 +31,7 @@ function ctx(
 
 describe('Phase 2 — GatewayConversationApprovalService Facade <-> DecisionService Single Source of Truth & Parity', () => {
   it('uses DecisionService as single source of truth, delivers legacy actionPayload to executor, emits unified stream, and prevents legacy divergence', async () => {
-    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
+    const conv = new GatewayConversationService();
     const realtime = new GatewayConversationRealtimeService(conv);
     const receivedPayloads: Array<Readonly<Record<string, unknown>>> = [];
     const realtimeEvents: Array<{ type: string; payload: Readonly<Record<string, unknown>> }> = [];
@@ -175,7 +174,7 @@ describe('Phase 2 — GatewayConversationApprovalService Facade <-> DecisionServ
   });
 
   it('does not let a rejected duplicate ID overwrite the original executable action metadata', async () => {
-    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
+    const conv = new GatewayConversationService();
     const realtime = new GatewayConversationRealtimeService(conv);
     const receivedPayloads: Array<Readonly<Record<string, unknown>>> = [];
     const approvals = new GatewayConversationApprovalService(conv, realtime, {
@@ -213,7 +212,7 @@ describe('Phase 2 — GatewayConversationApprovalService Facade <-> DecisionServ
   });
 
   it('projects conversation approvals for the viewer surface without changing the legacy list contract', async () => {
-    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
+    const conv = new GatewayConversationService();
     const realtime = new GatewayConversationRealtimeService(conv);
     const approvals = new GatewayConversationApprovalService(conv, realtime);
     const alice = ctx('alice', 'org-acme', 'owner');
@@ -274,7 +273,7 @@ describe('Phase 2 — GatewayConversationApprovalService Facade <-> DecisionServ
   });
 
   it('enforces the binary approval boundary through RPC and marks only facade-owned realtime events', async () => {
-    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
+    const conv = new GatewayConversationService();
     const realtime = new GatewayConversationRealtimeService(conv);
     const approvals = new GatewayConversationApprovalService(conv, realtime);
     const alice = ctx('alice', 'org-acme', 'owner');
@@ -392,7 +391,7 @@ describe('Phase 2 — GatewayConversationApprovalService Facade <-> DecisionServ
   });
 
   it('supports auto_allow policy via requestApprovalAsync with real execution and blocks decision.answer from stranding execution-backed approvals', async () => {
-    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
+    const conv = new GatewayConversationService();
     const realtime = new GatewayConversationRealtimeService(conv);
     const alice = ctx('alice', 'org-acme', 'owner');
     const channel = conv.createChannel(alice, { name: 'auto-and-rpc', visibility: 'public' });

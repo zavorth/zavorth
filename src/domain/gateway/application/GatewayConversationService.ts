@@ -14,7 +14,7 @@ import type {
   SessionId,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
-import type { GatewayConversationStorePort } from './GatewayConversationStorePort.js';
+import { SqliteGatewayConversationStore } from '../infrastructure/SqliteGatewayConversationStore.js';
 
 export type GatewayConversationErrorCode =
   | 'invalid_params'
@@ -134,23 +134,27 @@ export function buildDmKey(participants: readonly DmParticipant[]): string {
 
 /**
  * Server-side multi-tenant conversation, membership, authorization, audit,
- * and durable idempotency service. Persistence is injected through
- * GatewayConversationStorePort so the application layer does not depend on a
- * concrete database adapter.
+ * and durable idempotency service backed by node:sqlite.
  */
 export class GatewayConversationService {
-  readonly #store: GatewayConversationStorePort;
+  readonly #store: SqliteGatewayConversationStore;
   readonly #now: () => number;
 
-  constructor(options: {
-    readonly store: GatewayConversationStorePort;
-    readonly now?: () => number;
-  }) {
-    this.#now = options.now ?? (() => Date.now());
-    this.#store = options.store;
+  constructor(
+    nowOrOptions:
+      | (() => number)
+      | { readonly now?: () => number; readonly store?: SqliteGatewayConversationStore } = () => Date.now(),
+  ) {
+    if (typeof nowOrOptions === 'function') {
+      this.#now = nowOrOptions;
+      this.#store = new SqliteGatewayConversationStore(':memory:');
+    } else {
+      this.#now = nowOrOptions.now ?? (() => Date.now());
+      this.#store = nowOrOptions.store ?? new SqliteGatewayConversationStore(':memory:');
+    }
   }
 
-  get store(): GatewayConversationStorePort {
+  get store(): SqliteGatewayConversationStore {
     return this.#store;
   }
 
@@ -330,37 +334,6 @@ export class GatewayConversationService {
     return channel;
   }
 
-  updateChannel(
-    ctx: ConversationAuthContext,
-    conversationId: ConversationId,
-    patch: {
-      readonly name?: string;
-      readonly topic?: string;
-      readonly visibility?: ChannelVisibility;
-    },
-  ): Channel {
-    const channel = this.#requireChannel(ctx.orgId, conversationId);
-    if (channel.kind !== 'channel') {
-      throw new GatewayConversationError('invalid_params', 'Only channels can be updated.');
-    }
-    this.#requireManageAccess(ctx, channel);
-    const nextName = patch.name !== undefined ? patch.name.trim() : channel.name;
-    if (!nextName) {
-      throw new GatewayConversationError('invalid_params', 'Channel name must not be empty.');
-    }
-    const nextTopic = patch.topic !== undefined ? patch.topic.trim() : channel.topic;
-    const nextVisibility = patch.visibility !== undefined ? requireChannelVisibility(patch.visibility) : channel.visibility;
-    const updated: Channel = {
-      ...channel,
-      name: nextName,
-      ...(nextTopic ? { topic: nextTopic } : { topic: undefined }),
-      visibility: nextVisibility,
-      updatedAt: this.#now(),
-    };
-    this.#store.saveChannel(updated);
-    return updated;
-  }
-
   listMembers(ctx: ConversationAuthContext, conversationId: ConversationId): readonly ConversationMember[] {
     const channel = this.getConversation(ctx, conversationId);
     return this.#store.listMembers(channel.orgId, channel.id);
@@ -494,12 +467,6 @@ export class GatewayConversationService {
   ): ConversationMember {
     const channel = this.#requireChannel(ctx.orgId, conversationId);
     this.#requireManageAccess(ctx, channel);
-    if (channel.kind === 'dm' || channel.visibility === 'user_only') {
-      throw new GatewayConversationError(
-        'forbidden',
-        'Membership cannot be modified for direct messages or user-only conversations.',
-      );
-    }
     const existing = this.#store.getMember(ctx.orgId, conversationId, 'agent', agentId.trim());
     if (!existing || existing.leftAt) {
       throw new GatewayConversationError('not_found', 'Agent is not an active member of this conversation.');
@@ -724,10 +691,7 @@ export class GatewayConversationService {
     if (channel.orgId !== ctx.orgId) {
       throw new GatewayConversationError('forbidden', 'Cross-organization access denied.');
     }
-    if (channel.kind === 'dm') {
-      if (this.#isActivePersonMember(channel, ctx.userId)) return;
-      throw new GatewayConversationError('forbidden', 'Insufficient permissions to manage channel.');
-    }
+    if (channel.kind === 'dm') return;
     if (ctx.orgRole === 'owner' || ctx.orgRole === 'admin') return;
     const member = this.#store.getMember(channel.orgId, channel.id, 'person', ctx.userId);
     if (member && !member.leftAt && (member.role === 'owner' || member.role === 'admin')) {

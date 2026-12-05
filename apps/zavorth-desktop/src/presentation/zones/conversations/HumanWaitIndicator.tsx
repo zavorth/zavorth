@@ -1,5 +1,4 @@
 import React from 'react';
-import { IconClock } from '@tabler/icons-react';
 import { useConversationText } from './conversationsI18n';
 
 export interface HumanWaitIndicatorProps {
@@ -15,12 +14,11 @@ export const HumanWaitIndicator: React.FC<HumanWaitIndicatorProps> = ({ pendingC
       role="status"
       aria-live="polite"
       data-testid="human-wait-indicator"
-      className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-zv-secondary"
+      className="flex items-center gap-2 rounded-md border border-zv-line-warning bg-zv-warning-soft px-3 py-1.5 text-xs font-medium text-zv-warning"
     >
-      <IconClock size={13} stroke={1.7} className="shrink-0 text-zv-muted" aria-hidden="true" />
-      <span className="truncate">{t('conversations.humanWaiting')}</span>
-      <span className="tabular-nums text-[11px] font-semibold text-zv-primary">
-        {pendingCount}
+      <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-zv-warning-solid" />
+      <span>
+        {t('conversations.humanWaiting')} ({pendingCount})
       </span>
     </div>
   );

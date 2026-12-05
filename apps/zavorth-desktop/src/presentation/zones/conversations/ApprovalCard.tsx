@@ -75,7 +75,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       : null;
 
   const requesterLabel = approval.requestedByDisplayName ?? t('conversations.authorAgent');
-  const approverLabel = approval.requestedToDisplayName ?? undefined;
+  const approverLabel = approval.requestedToDisplayName ?? t('conversations.authorHuman');
 
   // Rejecting an approval that carries questions must still reach the host
   // reject handler whenever one is provided — the question flow keeps its own
@@ -88,12 +88,11 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       : undefined;
 
   return (
-    <>
-      <span className="sr-only">{requesterLabel}</span>
-      <DecisionCard
-        id={approval.id}
-        title={approval.action}
-        description={approval.description}
+    <DecisionCard
+      id={approval.id}
+      title={approval.action}
+      description={approval.description}
+      requesterLabel={requesterLabel}
       approverLabel={approverLabel}
       status={resolveCardStatus(approval, isUnknownExecution, isFailedExecution)}
       statusLabel={statusLabel}
@@ -127,6 +126,5 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       }
       onReconcile={onReconcile ? (outcome) => onReconcile(approval.id, outcome) : undefined}
     />
-    </>
   );
 };

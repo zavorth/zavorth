@@ -10,7 +10,6 @@ import {
   type ConversationRealtimeEvent,
 } from '../../../../src/domain/gateway/application/GatewayConversationRealtimeService.js';
 import { GatewayThreadPinFollowService } from '../../../../src/domain/gateway/application/GatewayThreadPinFollowService.js';
-import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/infrastructure/SqliteGatewayConversationStore.js';
 
 function ctx(userId: string, orgId: string): ConversationAuthContext {
   return { userId: userId as UserId, orgId: orgId as OrgId, orgRole: 'member', roles: [] };
@@ -19,7 +18,7 @@ function ctx(userId: string, orgId: string): ConversationAuthContext {
 describe('Phase 4 — Threads, pins, follows, and mentions', () => {
   it('associates replies to root message, tracks independent thread reads, and preserves muted mention unreads', () => {
     let now = 100;
-    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:'), now: () => now });
+    const conv = new GatewayConversationService(() => now);
     const realtime = new GatewayConversationRealtimeService(conv, () => now);
     const service = new GatewayThreadPinFollowService(conv, realtime, () => now);
 
@@ -27,10 +26,6 @@ describe('Phase 4 — Threads, pins, follows, and mentions', () => {
     const bob = ctx('bob', 'org-a');
     const channel = conv.createChannel(alice, { name: 'eng', visibility: 'public' });
     conv.joinConversation(bob, channel.id);
-
-    const bobEvents: ConversationRealtimeEvent[] = [];
-    const bobSub = realtime.connect(bob, (e) => bobEvents.push(e));
-    realtime.subscribeChannel(bobSub, channel.id);
 
     // Bob mutes the channel.
     realtime.markChannelRead(bob, {
@@ -45,17 +40,12 @@ describe('Phase 4 — Threads, pins, follows, and mentions', () => {
       id: 'root-1' as MessageId,
       conversationId: channel.id,
       body: 'Hey @bob check this',
-      mentions: [
-        { type: 'person', id: 'alice' },
-        { type: 'person', id: 'bob' },
-      ],
+      mentions: [{ type: 'person', id: 'bob' }],
     });
 
-    // Even with muted channel, mention keeps channel unread = 1, creates notification, and emits mention.created (not for self).
+    // Even with muted channel, mention keeps channel unread = 1 and creates notification.
     expect(realtime.getUnreadCount(bob, channel.id)).toBe(1);
     expect(service.listMentionNotifications(bob, true)).toHaveLength(1);
-    expect(service.listMentionNotifications(alice, true)).toHaveLength(0);
-    expect(bobEvents.filter((e) => e.type === 'mention.created')).toHaveLength(1);
 
     // Bob follows thread and replies arrive.
     service.follow(bob, channel.id, 'root-1' as MessageId);
@@ -83,7 +73,7 @@ describe('Phase 4 — Threads, pins, follows, and mentions', () => {
   });
 
   it('enforces authorization on pins/unpins and prevents duplicate pin events', () => {
-    const conv = new GatewayConversationService({ store: new SqliteGatewayConversationStore(':memory:') });
+    const conv = new GatewayConversationService();
     const realtime = new GatewayConversationRealtimeService(conv);
     const service = new GatewayThreadPinFollowService(conv, realtime);
 

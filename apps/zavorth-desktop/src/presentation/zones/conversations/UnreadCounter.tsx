@@ -8,14 +8,14 @@ export interface UnreadCounterProps {
 export const UnreadCounter: React.FC<UnreadCounterProps> = ({ count }) => {
   const t = useConversationText();
   if (count <= 0) return null;
-  const label = count > 99 ? '99+' : String(count);
+  const display = count > 99 ? '99+' : String(count);
   return (
     <span
+      className="inline-flex min-w-5 items-center justify-center rounded-full bg-zv-accent-solid px-1.5 py-0.5 text-[11px] font-semibold text-white"
+      aria-label={t('conversations.unreadLabel', { count })}
       data-testid="unread-counter"
-      aria-label={t('conversations.unreadAria', { count })}
-      className="shrink-0 text-[11px] font-semibold tabular-nums leading-none text-zv-muted"
     >
-      {label}
+      {display}
     </span>
   );
 };

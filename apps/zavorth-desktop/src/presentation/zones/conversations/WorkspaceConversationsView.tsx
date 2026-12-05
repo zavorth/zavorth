@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { useToast, useTranslator } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 import { hasCustomDecisionQuestions } from '@zavorth/ui/features/decision';
 import type {
   Channel,
@@ -27,7 +27,6 @@ import type { OutboxRecoveryService } from '@/core/conversation/OutboxRecoverySe
 import {
   LOCAL_USER_ID,
   PERSONAL_ORG_ID,
-  pendingBotDmStore,
   selectedConversationStore,
 } from '@/core/conversation/ConversationStore';
 import {
@@ -36,14 +35,12 @@ import {
   gatewayConnectionStateStore,
   gatewayGroupsStore,
   loadOlderGatewayMessages,
-  sessionSubagentsStore,
 } from '@/core/gateway/GatewayStores';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import {
   botSessionsStore,
   sessionsStore,
 } from '@/core/session/SessionBus';
-import { $sessionSlices } from '@/core/session/sessionSliceStore';
 import { gatewayStatusStore, refreshGatewayStatus } from '@/core/shell/LayoutBus';
 import { loadOlderSessionMessages } from '@/core/conversation/SessionConversationHistory';
 import type {
@@ -53,23 +50,13 @@ import type {
   DecisionAnswerSubmission,
   DecisionQuestionItem,
 } from '@/core/approval/ConversationApprovalContract';
-import { threadUnreadKey } from '@/core/realtime/RealtimeClient';
 import type {
   RealtimeClient,
   RealtimeSnapshotState,
   RealtimeTransportEvent,
   RealtimeTransportPort,
 } from '@/core/realtime/RealtimeClient';
-import {
-  selectDirectConversation,
-  selectRoomConversation,
-} from '@/core/conversation/ConversationStore';
 import { ConversationsShell } from './ConversationsShell';
-import type { LiveConversationAgentRun, LiveDelegatedAgentStatus } from './ActiveConversation';
-import type { ThinkingStep } from '../workspace/thinking/ThinkingStepNode';
-import type { MentionInboxItem } from './ConversationHeader';
-import type { CreateChannelInput, CreateDmInput } from './ConversationList';
-import type { ReactionEntry } from './MessageReactions';
 import { useConversationText } from './conversationsI18n';
 
 const GATEWAY_POLL_INTERVAL_MS = 250;
@@ -106,24 +93,6 @@ export interface ConversationHostRpcClient extends Pick<
     readonly participants: readonly { readonly type: 'person' | 'agent'; readonly id: string }[];
     readonly name?: string;
   }): Promise<{ readonly conversation: Channel }>;
-  addConversationMember?(params: {
-    readonly conversationId: string;
-    readonly memberType: 'person' | 'agent';
-    readonly memberId: string;
-    readonly role?: 'owner' | 'admin' | 'member';
-    readonly autoReply?: boolean;
-  }): Promise<unknown>;
-  removeConversationMember?(params: {
-    readonly conversationId: string;
-    readonly memberType: 'person' | 'agent';
-    readonly memberId: string;
-  }): Promise<unknown>;
-  updateConversationMember?(params: {
-    readonly conversationId: string;
-    readonly memberType: 'person' | 'agent';
-    readonly memberId: string;
-    readonly autoReply?: boolean;
-  }): Promise<unknown>;
   listConversationApprovals?(params: {
     readonly conversationId: string;
     readonly surface?: 'desktop';
@@ -151,67 +120,7 @@ export interface ConversationHostRpcClient extends Pick<
   listPins?(params: {
     readonly conversationId: string;
   }): Promise<{ readonly pins: readonly Record<string, unknown>[] }>;
-  listConversationMessages?(params: {
-    readonly conversationId: string;
-  }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
-  listFollowedThreads?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
-  leaveConversation?(params: { readonly conversationId: string }): Promise<unknown>;
-  markConversationRead?(params: {
-    readonly conversationId: string;
-    readonly lastReadMessageId?: string | null;
-  }): Promise<unknown>;
-  markThreadRead?(params: {
-    readonly conversationId: string;
-    readonly threadId: string;
-    readonly lastReadMessageId?: string | null;
-  }): Promise<unknown>;
-  listMessageReactions?(params: {
-    readonly conversationId: string;
-  }): Promise<{
-    readonly reactions: readonly {
-      readonly messageId: string;
-      readonly emoji: string;
-      readonly count: number;
-      readonly reacted: boolean;
-    }[];
-  }>;
-  toggleMessageReaction?(params: {
-    readonly conversationId: string;
-    readonly messageId: string;
-    readonly emoji: string;
-  }): Promise<{
-    readonly reacted: boolean;
-    readonly reactions: readonly {
-      readonly messageId: string;
-      readonly emoji: string;
-      readonly count: number;
-      readonly reacted: boolean;
-    }[];
-  }>;
-  listMentionNotifications?(params?: {
-    readonly unreadOnly?: boolean;
-  }): Promise<{ readonly notifications: readonly Record<string, unknown>[] }>;
-  markMentionRead?(params: { readonly notificationId: string }): Promise<unknown>;
   listFollows?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
-  updateConversation?(params: {
-    readonly conversationId: string;
-    readonly name?: string;
-    readonly topic?: string;
-  }): Promise<{ readonly conversation: Record<string, unknown> }>;
-  updateConversationMessage?(params: {
-    readonly conversationId: string;
-    readonly messageId: string;
-    readonly body: string;
-  }): Promise<{ readonly message: Record<string, unknown> }>;
-  deleteConversationMessage?(params: {
-    readonly conversationId: string;
-    readonly messageId: string;
-  }): Promise<{ readonly deleted: boolean; readonly messageId: string }>;
-  setConversationTyping?(params: {
-    readonly conversationId: string;
-    readonly active: boolean;
-    readonly threadId?: string | null;
-  }): Promise<unknown>;
   call?<T = unknown>(method: string, params: Record<string, unknown>): Promise<T>;
 }
 
@@ -276,7 +185,6 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
 }) => {
   const t = useConversationText();
   const uiT = useTranslator();
-  const toast = useToast();
   const groups = useStore(gatewayGroupsStore);
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
@@ -285,17 +193,8 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const selected = useStore(selectedConversationStore);
   const gatewayConnectionState = useStore(gatewayConnectionStateStore);
   const gatewayStatus = useStore(gatewayStatusStore);
-  const sessionSlices = useStore($sessionSlices);
-  const sessionSubagents = useStore(sessionSubagentsStore);
 
   const [pinnedIds, setPinnedIds] = useState<Set<MessageId>>(() => new Set());
-  const [reactionsByMessage, setReactionsByMessage] = useState<Record<string, readonly ReactionEntry[]>>({});
-  const [mentionInbox, setMentionInbox] = useState<readonly MentionInboxItem[]>([]);
-  const [threadReplyCounts, setThreadReplyCounts] = useState<ReadonlyMap<MessageId, number>>(() => new Map());
-  const [remoteChannels, setRemoteChannels] = useState<readonly Channel[]>([]);
-  const [hostMessagesByConversation, setHostMessagesByConversation] = useState<
-    ReadonlyMap<ConversationId, readonly Message[]>
-  >(() => new Map());
   const [activeThreadRoot, setActiveThreadRoot] = useState<Message | null>(null);
   const [threadReplies, setThreadReplies] = useState<Message[]>([]);
   const [followedThreads, setFollowedThreads] = useState<Set<MessageId>>(() => new Set());
@@ -688,21 +587,12 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       updatedAt: session.updatedAt,
     }));
 
-    const mergedById = new Map<string, Channel>();
-    for (const hostChannel of remoteChannels) {
-      mergedById.set(hostChannel.id, hostChannel);
-    }
-    for (const localChannel of [...roomChannels, ...dmChannels]) {
-      if (!mergedById.has(localChannel.id)) {
-        mergedById.set(localChannel.id, localChannel);
-      }
-    }
-    return [...mergedById.values()];
-  }, [actorUserId, botSessions, groups, remoteChannels, sessions]);
+    return [...roomChannels, ...dmChannels];
+  }, [actorUserId, botSessions, groups, sessions]);
 
   useEffect(() => {
     const client = resolveClient();
-    if (!client) return;
+    if (!client || channels.length === 0) return;
 
     let cancelled = false;
     void (async () => {
@@ -718,22 +608,13 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         if (cancelled) return;
 
         const hostChannels = listed?.conversations ?? [];
-        setRemoteChannels((prev) => {
-          if (
-            prev.length === hostChannels.length &&
-            prev.every((item, idx) => item.id === hostChannels[idx]?.id && item.updatedAt === hostChannels[idx]?.updatedAt)
-          ) {
-            return prev;
-          }
-          return hostChannels;
-        });
         const hostById = new Map<string, Channel>();
         const hostDmByAgent = new Map<string, Channel>();
 
         for (const hostChannel of hostChannels) {
           hostById.set(hostChannel.id, hostChannel);
           if (hostChannel.kind === 'dm') {
-            for (const sid of hostChannel.memberSessionIds ?? []) {
+            for (const sid of hostChannel.memberSessionIds) {
               hostDmByAgent.set(String(sid), hostChannel);
             }
           }
@@ -818,58 +699,6 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           realtimeRef.current.subscribeChannel(hostId);
         }
 
-        if (client.listConversationMessages || client.call) {
-          try {
-            const msgResult = client.listConversationMessages
-              ? await client.listConversationMessages({ conversationId: hostId })
-              : await client.call!<{ readonly messages?: readonly Record<string, unknown>[] }>(
-                  'message.list',
-                  { conversationId: hostId },
-                );
-            if (!cancelled && msgResult && Array.isArray(msgResult.messages)) {
-              const normalized: Message[] = msgResult.messages
-                .filter((raw) => raw && typeof raw.id === 'string' && !raw.rootMessageId && !raw.threadId)
-                .map((raw) => {
-                  const authorObj = (raw.author && typeof raw.author === 'object'
-                    ? raw.author
-                    : null) as { readonly type?: string; readonly id?: string } | null;
-                  const authorType =
-                    authorObj?.type === 'agent' || raw.authorType === 'agent'
-                      ? 'agent'
-                      : authorObj?.type === 'system' || raw.authorType === 'system'
-                        ? 'system'
-                        : 'person';
-                  const authorId =
-                    typeof authorObj?.id === 'string'
-                      ? authorObj.id
-                      : typeof raw.authorId === 'string'
-                        ? raw.authorId
-                        : authorType === 'agent'
-                          ? 'agent'
-                          : actorUserId;
-                  const createdAt = typeof raw.createdAt === 'number' ? raw.createdAt : Date.now();
-                  return {
-                    id: raw.id as MessageId,
-                    orgId: (typeof raw.orgId === 'string' ? raw.orgId : activeChannel.orgId) as OrgId,
-                    channelId: activeChannel.id,
-                    author: { type: authorType, id: authorId },
-                    role: authorType === 'agent' ? 'assistant' : authorType === 'system' ? 'system' : 'user',
-                    body: typeof raw.body === 'string' ? raw.body : String(raw.content ?? ''),
-                    createdAt,
-                    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : createdAt,
-                  };
-                });
-              setHostMessagesByConversation((prev) => {
-                const next = new Map(prev);
-                next.set(activeChannel.id, normalized);
-                return next;
-              });
-            }
-          } catch (msgErr: unknown) {
-            console.warn('[WorkspaceConversationsView] Failed to load host messages:', msgErr);
-          }
-        }
-
         const pinsResult = client.listPins
           ? await client.listPins({ conversationId: hostId })
           : client.call
@@ -887,16 +716,14 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           setPinnedIds(nextPins);
         }
 
-        const followsResult = client.listFollowedThreads
-          ? await client.listFollowedThreads()
-          : client.listFollows
-            ? await client.listFollows()
-            : client.call
-              ? await client.call<{ readonly threads: readonly Record<string, unknown>[] }>(
-                  'follow.list',
-                  {},
-                )
-              : null;
+        const followsResult = client.listFollows
+          ? await client.listFollows()
+          : client.call
+            ? await client.call<{ readonly threads: readonly Record<string, unknown>[] }>(
+                'follow.list',
+                {},
+              )
+            : null;
         if (!cancelled && followsResult && Array.isArray(followsResult.threads)) {
           const nextFollows = new Set<MessageId>();
           for (const item of followsResult.threads) {
@@ -997,7 +824,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         joinedAt: activeChannel.createdAt,
       },
     ];
-    for (const sid of activeChannel.memberSessionIds ?? []) {
+    for (const sid of activeChannel.memberSessionIds) {
       base.push({
         conversationId: activeChannel.id,
         orgId: activeChannel.orgId,
@@ -1013,60 +840,36 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
 
   const messages = useMemo<Message[]>(() => {
     if (!activeChannel) return [];
-    const hostMsgs = hostMessagesByConversation.get(activeChannel.id) ?? [];
-    const localMsgs: Message[] =
-      activeChannel.kind === 'channel'
-        ? gatewayMessages.map((msg) => ({
-            id: msg.id as MessageId,
-            orgId: activeChannel.orgId,
-            channelId: activeChannel.id,
-            author: {
-              type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
-              id: msg.role === 'user' ? actorUserId : msg.author ?? 'agent',
-            },
-            role: msg.role,
-            body: msg.content,
-            createdAt: msg.timestamp,
-            updatedAt: msg.timestamp,
-          }))
-        : (() => {
-            const localSession = [...sessions, ...botSessions].find((s) => s.id === activeChannel.id);
-            return (localSession?.messages ?? []).map((msg) => ({
-              id: msg.id as MessageId,
-              orgId: activeChannel.orgId,
-              channelId: activeChannel.id,
-              author: {
-                type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
-                id: msg.role === 'user' ? actorUserId : localSession?.botId ?? activeChannel.id,
-              },
-              role: msg.role,
-              body: msg.content,
-              createdAt: msg.timestamp,
-              updatedAt: msg.timestamp,
-            }));
-          })();
-    const byId = new Map<string, Message>();
-    for (const m of hostMsgs) byId.set(m.id, m);
-    for (const m of localMsgs) {
-      if (!byId.has(m.id)) byId.set(m.id, m);
+    if (activeChannel.kind === 'channel') {
+      return gatewayMessages.map((msg) => ({
+        id: msg.id as MessageId,
+        orgId: activeChannel.orgId,
+        channelId: activeChannel.id,
+        author: {
+          type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
+          id: msg.role === 'user' ? actorUserId : msg.author ?? 'agent',
+        },
+        role: msg.role,
+        body: msg.content,
+        createdAt: msg.timestamp,
+        updatedAt: msg.timestamp,
+      }));
     }
-    const hostId = hostChannelIdsRef.current.get(activeChannel.id) ?? activeChannel.id;
-    const deletedIds = realtimeState?.deletedMessageIds;
-    const updatedMap = realtimeState?.updatedMessages;
-    const resolved: Message[] = [];
-    for (const m of byId.values()) {
-      const keyA = `${hostId}::${m.id}`;
-      const keyB = `${activeChannel.id}::${m.id}`;
-      if (deletedIds?.has(keyA) || deletedIds?.has(keyB)) continue;
-      const patch = updatedMap?.get(keyA) ?? updatedMap?.get(keyB);
-      if (patch) {
-        resolved.push({ ...m, body: patch.body, updatedAt: patch.updatedAt });
-      } else {
-        resolved.push(m);
-      }
-    }
-    return resolved.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-  }, [activeChannel, actorUserId, botSessions, gatewayMessages, hostMessagesByConversation, realtimeState, sessions]);
+    const localSession = [...sessions, ...botSessions].find((s) => s.id === activeChannel.id);
+    return (localSession?.messages ?? []).map((msg) => ({
+      id: msg.id as MessageId,
+      orgId: activeChannel.orgId,
+      channelId: activeChannel.id,
+      author: {
+        type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
+        id: msg.role === 'user' ? actorUserId : localSession?.botId ?? activeChannel.id,
+      },
+      role: msg.role,
+      body: msg.content,
+      createdAt: msg.timestamp,
+      updatedAt: msg.timestamp,
+    }));
+  }, [activeChannel, actorUserId, botSessions, gatewayMessages, sessions]);
 
   const approvals = useMemo<ConversationApprovalItem[]>(() => {
     if (!activeChannel) return [];
@@ -1390,465 +1193,12 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     ? (hostChannelIdsRef.current.get(selected.id) ?? selected.id)
     : null;
 
-  const followedThreadSummaries = useMemo(() => {
-    if (!selected || followedThreads.size === 0) return [];
-    const hostId = activeHostConversationId ?? selected.id;
-    return [...followedThreads].map((threadId) => {
-      const rootMsg = messages.find((m) => m.id === threadId);
-      const title = rootMsg?.body?.trim() ? rootMsg.body.trim().slice(0, 48) : `#${threadId}`;
-      const unreadCount =
-        realtimeState?.unreadByThread.get(threadUnreadKey(hostId, threadId)) ?? 0;
-      return {
-        conversationId: selected.id,
-        threadId,
-        title,
-        unreadCount,
-      };
-    });
-  }, [activeHostConversationId, followedThreads, messages, realtimeState?.unreadByThread, selected]);
-
-  const mentionOptions = useMemo(
-    () =>
-      members.map((member) => ({
-        id: member.memberId,
-        handle: member.memberId,
-        label: member.memberId,
-        type: member.memberType,
-      })),
-    [members],
-  );
-
-  const handleCreateChannel = async (input: CreateChannelInput): Promise<void> => {
-    const client = resolveClient();
-    if (!client) {
-      setErrorMessage(uiT('settings.gateway.disconnected'));
-      return;
-    }
-    setErrorMessage(null);
-    try {
-      const created = client.createConversation
-        ? await client.createConversation({
-            name: input.name,
-            visibility: input.visibility,
-            ...(input.topic ? { topic: input.topic } : {}),
-            ...(input.visibility === 'role_restricted' ? { audienceRoleIds: ['member'] } : {}),
-          })
-        : client.call
-          ? await client.call<{ readonly conversation: Channel }>('conversation.create', {
-              name: input.name,
-              visibility: input.visibility,
-              ...(input.topic ? { topic: input.topic } : {}),
-              ...(input.visibility === 'role_restricted' ? { audienceRoleIds: ['member'] } : {}),
-            })
-          : null;
-      const channel = created?.conversation;
-      if (!channel) return;
-      hostChannelIdsRef.current.set(channel.id, channel.id);
-      setHostChannelMapVersion((v) => v + 1);
-      setRemoteChannels((prev) => [channel, ...prev.filter((c) => c.id !== channel.id)]);
-      selectRoomConversation({
-        id: channel.id,
-        memberSessionIds: channel.memberSessionIds,
-        backend: channel.backend,
-        orgId: channel.orgId,
-      });
-    } catch (error: unknown) {
-      setErrorMessage(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  const handleCreateDm = async (input: CreateDmInput): Promise<void> => {
-    const client = resolveClient();
-    if (!client) {
-      setErrorMessage(uiT('settings.gateway.disconnected'));
-      return;
-    }
-    setErrorMessage(null);
-    try {
-      const dmParticipants: readonly { readonly type: 'person' | 'agent'; readonly id: string }[] = [
-        { type: 'person', id: actorUserId },
-        { type: input.participantType, id: input.participantId },
-      ];
-      const created = client.createOrGetDm
-        ? await client.createOrGetDm({
-            participants: dmParticipants,
-            ...(input.name ? { name: input.name } : {}),
-          })
-        : client.call
-          ? await client.call<{ readonly conversation: Channel }>('conversation.dm', {
-              participants: dmParticipants,
-              ...(input.name ? { name: input.name } : {}),
-            })
-          : null;
-      const dm = created?.conversation;
-      if (!dm) return;
-      hostChannelIdsRef.current.set(dm.id, dm.id);
-      setHostChannelMapVersion((v) => v + 1);
-      setRemoteChannels((prev) => [dm, ...prev.filter((c) => c.id !== dm.id)]);
-      selectDirectConversation({
-        id: dm.sessionId ?? dm.id,
-        backend: dm.backend,
-        orgId: dm.orgId,
-      });
-    } catch (error: unknown) {
-      setErrorMessage(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  const pendingBotDm = useStore(pendingBotDmStore);
-  useEffect(() => {
-    if (!pendingBotDm) return;
-    pendingBotDmStore.set(null);
-    void handleCreateDm({
-      participantType: 'agent',
-      participantId: pendingBotDm.botId,
-      name: pendingBotDm.botName,
-    });
-  }, [pendingBotDm]);
-
-  const handleAddMember = async (input: {
-    readonly memberType: 'person' | 'agent';
-    readonly memberId: string;
-    readonly autoReply?: boolean;
-  }): Promise<void> => {
-    const client = resolveClient();
-    if (!client || !activeChannel || !client.addConversationMember) return;
-    const hostId = await ensureHostConversationId(activeChannel, client);
-    await client.addConversationMember({
-      conversationId: hostId,
-      memberType: input.memberType,
-      memberId: input.memberId,
-      ...(input.autoReply !== undefined ? { autoReply: input.autoReply } : {}),
-    });
-    if (client.listConversations) {
-      const res = await client.listConversations();
-      setRemoteChannels(res.conversations);
-    }
-    toast.success(`${input.memberId}`);
-  };
-
-  const handleRemoveMember = async (
-    memberType: 'person' | 'agent',
-    memberId: string,
-  ): Promise<void> => {
-    const client = resolveClient();
-    if (!client || !activeChannel || !client.removeConversationMember) return;
-    const hostId = await ensureHostConversationId(activeChannel, client);
-    await client.removeConversationMember({
-      conversationId: hostId,
-      memberType,
-      memberId,
-    });
-    if (client.listConversations) {
-      const res = await client.listConversations();
-      setRemoteChannels(res.conversations);
-    }
-    toast.info(`${memberId}`);
-  };
-
-  const handleToggleAutoReply = async (
-    memberId: string,
-    nextAutoReply: boolean,
-  ): Promise<void> => {
-    const client = resolveClient();
-    if (!client || !activeChannel || !client.updateConversationMember) return;
-    const hostId = await ensureHostConversationId(activeChannel, client);
-    await client.updateConversationMember({
-      conversationId: hostId,
-      memberType: 'agent',
-      memberId,
-      autoReply: nextAutoReply,
-    });
-    if (client.listConversations) {
-      const res = await client.listConversations();
-      setRemoteChannels(res.conversations);
-    }
-  };
-
-  const handleUpdateChannel = async (patch: {
-    readonly name?: string;
-    readonly topic?: string;
-    readonly visibility?: 'public' | 'private' | 'role_restricted';
-  }): Promise<void> => {
-    const client = resolveClient();
-    if (!client || !activeChannel) {
-      setErrorMessage(uiT('settings.gateway.disconnected'));
-      return;
-    }
-    const hostId = await ensureHostConversationId(activeChannel, client);
-    if (client.updateConversation) {
-      await client.updateConversation({ conversationId: hostId, ...patch });
-    } else if (client.call) {
-      await client.call('conversation.update', { conversationId: hostId, ...patch });
-    }
-    if (client.listConversations) {
-      const res = await client.listConversations();
-      setRemoteChannels(res.conversations);
-    }
-    toast.success(patch.name?.trim() || activeChannel.name);
-  };
-
-  const handleLeaveChannel = async (): Promise<void> => {
-    const client = resolveClient();
-    if (!client || !activeChannel || !client.leaveConversation) return;
-    const hostId = await ensureHostConversationId(activeChannel, client);
-    await client.leaveConversation({ conversationId: hostId });
-    if (client.listConversations) {
-      const res = await client.listConversations();
-      setRemoteChannels(res.conversations);
-    }
-    toast.info(activeChannel.name);
-  };
-
-  const handleToggleReaction = (messageId: MessageId, emoji: string): void => {
-    const client = resolveClient();
-    if (!client || !activeChannel || !client.toggleMessageReaction) return;
-    void (async () => {
-      try {
-        const hostId = await ensureHostConversationId(activeChannel, client);
-        const res = await client.toggleMessageReaction!({
-          conversationId: hostId,
-          messageId,
-          emoji,
-        });
-        setReactionsByMessage((prev) => ({
-          ...prev,
-          [messageId]: res.reactions.map((r) => ({
-            emoji: r.emoji,
-            count: r.count,
-            reacted: r.reacted,
-          })),
-        }));
-      } catch (err) {
-        setErrorMessage(formatError(err));
-      }
-    })();
-  };
-
-  const handleMarkMentionRead = (notificationId: string): void => {
-    const client = resolveClient();
-    setMentionInbox((prev) =>
-      prev.map((item) => (item.id === notificationId ? { ...item, read: true } : item)),
-    );
-    if (!client?.markMentionRead) return;
-    void client.markMentionRead({ notificationId }).catch(() => {
-      // Ignore transient read-ack failure; server state reconciles on next hydration.
-    });
-  };
-
-  const handleEditMessage = async (messageId: MessageId, body: string): Promise<void> => {
-    const client = resolveClient();
-    if (!client || !activeChannel) {
-      setErrorMessage(uiT('settings.gateway.disconnected'));
-      return;
-    }
-    const cleanBody = body.trim();
-    if (!cleanBody) return;
-    try {
-      const hostId = await ensureHostConversationId(activeChannel, client);
-      const res = client.updateConversationMessage
-        ? await client.updateConversationMessage({ conversationId: hostId, messageId, body: cleanBody })
-        : client.call
-          ? await client.call<{ readonly message: Record<string, unknown> }>('message.update', {
-              conversationId: hostId,
-              messageId,
-              body: cleanBody,
-            })
-          : null;
-      const updatedAt = Number(res?.message?.updatedAt ?? Date.now());
-      setHostMessagesByConversation((prev) => {
-        const next = new Map(prev);
-        const list = next.get(activeChannel.id) ?? [];
-        next.set(
-          activeChannel.id,
-          list.map((m) => (m.id === messageId ? { ...m, body: cleanBody, updatedAt } : m)),
-        );
-        return next;
-      });
-    } catch (err) {
-      setErrorMessage(formatError(err));
-    }
-  };
-
-  const handleDeleteMessage = async (messageId: MessageId): Promise<void> => {
-    const client = resolveClient();
-    if (!client || !activeChannel) {
-      setErrorMessage(uiT('settings.gateway.disconnected'));
-      return;
-    }
-    try {
-      const hostId = await ensureHostConversationId(activeChannel, client);
-      if (client.deleteConversationMessage) {
-        await client.deleteConversationMessage({ conversationId: hostId, messageId });
-      } else if (client.call) {
-        await client.call('message.delete', { conversationId: hostId, messageId });
-      }
-      setHostMessagesByConversation((prev) => {
-        const next = new Map(prev);
-        const list = next.get(activeChannel.id) ?? [];
-        next.set(
-          activeChannel.id,
-          list.filter((m) => m.id !== messageId),
-        );
-        return next;
-      });
-    } catch (err) {
-      setErrorMessage(formatError(err));
-    }
-  };
-
-  const handleTypingChange = (active: boolean): void => {
-    const client = resolveClient();
-    if (!client || !activeHostConversationId) return;
-    const call = client.setConversationTyping
-      ? client.setConversationTyping({ conversationId: activeHostConversationId, active })
-      : client.call
-        ? client.call('conversation.typing.set', { conversationId: activeHostConversationId, active })
-        : null;
-    if (call) {
-      void call.catch(() => {
-        // Non-fatal typing broadcast failure.
-      });
-    }
-  };
-
-  const liveAgentRun = useMemo<LiveConversationAgentRun | null>(() => {
-    if (!activeChannel) return null;
-    const candidateSessionIds = [
-      ...(activeChannel.sessionId ? [activeChannel.sessionId] : []),
-      ...(activeChannel.memberSessionIds ?? []),
-    ];
-    for (const sid of candidateSessionIds) {
-      const slice = sessionSlices[sid];
-      const subagents = sessionSubagents[sid] ?? slice?.subagents ?? [];
-      const hasInProgressStep = Boolean(slice?.liveSteps?.steps.some((s) => s.status === 'in_progress'));
-      const isActive = Boolean(slice && (slice.busy || slice.awaitingResponse || hasInProgressStep));
-      if (!isActive && subagents.every((sub) => sub.status !== 'running' && sub.status !== 'spawning')) {
-        continue;
-      }
-      const matchedBot =
-        bots.find((b) => b.id === sid || b.name.toLowerCase() === (activeChannel.name ?? '').toLowerCase()) ??
-        bots[0];
-      const steps: ThinkingStep[] = (slice?.toolCalls ?? []).map((tc, idx) => ({
-        id: tc.id ?? `tc-${idx}-${tc.toolName}`,
-        type: 'execute',
-        label: `Used ${tc.toolName}`,
-        shortName: tc.toolName,
-        output: tc.result,
-        status: tc.status === 'running' || tc.status === 'pending' ? 'running' : 'completed',
-      }));
-      const delegatedTo: LiveDelegatedAgentStatus[] = subagents
-        .filter((sub) => sub.status === 'running' || sub.status === 'spawning')
-        .map((sub) => ({
-          id: sub.id,
-          name: sub.label || sub.role || sub.agentName || sub.id,
-          status: sub.status,
-          modelLabel: sub.model ?? null,
-        }));
-      return {
-        agentId: matchedBot?.id ?? sid,
-        agentName: matchedBot?.name ?? activeChannel.name,
-        modelLabel: matchedBot?.modelPreference ?? (slice?.model || null),
-        bot: matchedBot,
-        thinkingText: slice?.thinking ?? '',
-        activeStatusText: slice?.statusMessage ?? undefined,
-        steps,
-        liveSteps: slice?.liveSteps ?? null,
-        delegatedTo,
-      };
-    }
-    return null;
-  }, [activeChannel, bots, sessionSlices, sessionSubagents]);
-
-  const mergedReactionsByMessage = useMemo<Record<string, readonly ReactionEntry[]>>(() => {
-    if (!realtimeState?.reactionsByMessage || realtimeState.reactionsByMessage.size === 0) {
-      return reactionsByMessage;
-    }
-    const merged: Record<string, readonly ReactionEntry[]> = { ...reactionsByMessage };
-    const hostId = activeHostConversationId ?? activeChannel?.id ?? '';
-    const prefix = `${hostId}::`;
-    for (const [key, list] of realtimeState.reactionsByMessage.entries()) {
-      if (key.startsWith(prefix)) {
-        const msgId = key.slice(prefix.length);
-        merged[msgId] = list;
-      }
-    }
-    return merged;
-  }, [activeChannel?.id, activeHostConversationId, reactionsByMessage, realtimeState]);
-
-  // Auto-mark active conversation read when messages are visible so unread badges clear in real time.
-  const lastVisibleMessageId = messages.length > 0 ? messages[messages.length - 1]!.id : null;
-  useEffect(() => {
-    const client = resolveClient();
-    if (!client?.markConversationRead || !activeHostConversationId || !lastVisibleMessageId) return;
-    const unread = realtimeState?.unreadByConversation.get(activeHostConversationId) ?? 0;
-    if (unread <= 0) return;
-    void client
-      .markConversationRead({
-        conversationId: activeHostConversationId,
-        lastReadMessageId: lastVisibleMessageId,
-      })
-      .catch(() => {
-        // Non-fatal: unread reconciles on next event.
-      });
-  }, [activeHostConversationId, lastVisibleMessageId, realtimeState]);
-
-  // Hydrate persisted SQLite reactions and mention notifications when active conversation changes.
-  useEffect(() => {
-    const client = resolveClient();
-    if (!client || !activeHostConversationId) {
-      setReactionsByMessage({});
-      return;
-    }
-    let cancelled = false;
-    if (client.listMessageReactions) {
-      void client
-        .listMessageReactions({ conversationId: activeHostConversationId })
-        .then((res) => {
-          if (cancelled) return;
-          const grouped: Record<string, ReactionEntry[]> = {};
-          for (const entry of res.reactions) {
-            const list = grouped[entry.messageId] ?? [];
-            list.push({ emoji: entry.emoji, count: entry.count, reacted: entry.reacted });
-            grouped[entry.messageId] = list;
-          }
-          setReactionsByMessage(grouped);
-        })
-        .catch(() => {});
-    }
-    if (client.listMentionNotifications) {
-      void client
-        .listMentionNotifications({ unreadOnly: false })
-        .then((res) => {
-          if (cancelled) return;
-          setMentionInbox(
-            res.notifications.map((raw, idx) => ({
-              id: String(raw.id ?? `mention-${idx}`),
-              conversationId: String(raw.conversationId ?? activeHostConversationId),
-              messageId: String(raw.messageId ?? '') as MessageId,
-              authorId: String(raw.authorId ?? 'agent'),
-              read: Boolean(raw.read),
-              createdAt: Number(raw.createdAt ?? Date.now()),
-            })),
-          );
-        })
-        .catch(() => {});
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [activeHostConversationId]);
-
   return (
     <ConversationsShell
       channels={channels}
       members={members}
       messages={messages}
-      followedThreads={followedThreadSummaries}
       pinnedMessageIds={pinnedIds}
-      threadReplyCounts={threadReplyCounts}
-      reactionsByMessage={mergedReactionsByMessage}
-      mentions={mentionInbox}
       approvals={approvals}
       busyApprovalIds={busyApprovals}
       unreadByConversation={realtimeState?.unreadByConversation}
@@ -1858,33 +1208,15 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           ? (realtimeState?.typingByConversation.get(activeHostConversationId) ?? [])
           : []
       }
-      liveAgentRun={liveAgentRun}
-      mentionOptions={mentionOptions}
       error={errorMessage}
       reconnecting={realtimeState !== null && !realtimeState.connected}
-      onTypingChange={handleTypingChange}
-      onCreateChannel={handleCreateChannel}
-      onCreateDm={handleCreateDm}
-      onUpdateChannel={handleUpdateChannel}
-      onAddMember={handleAddMember}
-      onRemoveMember={handleRemoveMember}
-      onToggleAutoReply={handleToggleAutoReply}
-      onLeaveChannel={handleLeaveChannel}
-      onToggleReaction={handleToggleReaction}
-      onMarkMentionRead={handleMarkMentionRead}
-      onEditMessage={handleEditMessage}
-      onDeleteMessage={handleDeleteMessage}
       activeThread={
         activeThreadRoot
           ? {
               rootMessage: activeThreadRoot,
               replies: threadReplies,
               followed: followedThreads.has(activeThreadRoot.id),
-              unreadCount: activeHostConversationId
-                ? (realtimeState?.unreadByThread.get(
-                    threadUnreadKey(activeHostConversationId, activeThreadRoot.id),
-                  ) ?? 0)
-                : 0,
+              unreadCount: 0,
             }
           : null
       }
@@ -1906,25 +1238,11 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
             rootMessageId: msg.id,
           });
           if (activeThreadRootRef.current?.id !== msg.id) return;
-          const mappedReplies = res.messages.map((raw, idx) =>
-            mapThreadReplyMessage(raw, selected.orgId, selected.id, msg.id, actorUserId, `reply-${idx}`),
+          setThreadReplies(
+            res.messages.map((raw, idx) =>
+              mapThreadReplyMessage(raw, selected.orgId, selected.id, msg.id, actorUserId, `reply-${idx}`),
+            ),
           );
-          setThreadReplies(mappedReplies);
-          setThreadReplyCounts((prev) => {
-            const next = new Map(prev);
-            next.set(msg.id, mappedReplies.length);
-            return next;
-          });
-          if (client.markThreadRead) {
-            const lastReplyId = mappedReplies.length > 0 ? mappedReplies[mappedReplies.length - 1]!.id : msg.id;
-            void client
-              .markThreadRead({
-                conversationId: hostId,
-                threadId: msg.id,
-                lastReadMessageId: lastReplyId,
-              })
-              .catch(() => {});
-          }
         } catch (error: unknown) {
           setErrorMessage(formatError(error));
         }
@@ -2177,14 +1495,12 @@ function appendRealtimeTicket(baseUrl: string, ticket: string): string {
 async function resolveAuthenticatedRealtimeUrl(baseUrl: string, token: string): Promise<string> {
   if (desktopBridge.isElectron) {
     try {
-      const result = await desktopBridge.sendIpc<{ readonly ticket?: unknown; readonly wsUrl?: unknown }>(
+      const result = await desktopBridge.sendIpc<{ readonly ticket?: unknown }>(
         'gateway:realtime-ticket',
       );
-      const targetBase =
-        typeof result.wsUrl === 'string' && result.wsUrl.trim() ? result.wsUrl : baseUrl;
       return typeof result.ticket === 'string' && result.ticket.trim()
-        ? appendRealtimeTicket(targetBase, result.ticket)
-        : targetBase;
+        ? appendRealtimeTicket(baseUrl, result.ticket)
+        : baseUrl;
     } catch (error: unknown) {
       console.warn('[WorkspaceConversationsView] Realtime upgrade ticket IPC failed:', error);
       throw error;

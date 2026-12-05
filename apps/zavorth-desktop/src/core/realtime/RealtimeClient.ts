@@ -41,17 +41,6 @@ export interface RealtimeClientOptions {
   readonly outboxRecovery?: Pick<OutboxRecoveryService, 'recoverPending'>;
 }
 
-export interface RealtimeReactionEntry {
-  readonly emoji: string;
-  readonly count: number;
-  readonly reacted: boolean;
-}
-
-export interface RealtimeUpdatedMessage {
-  readonly body: string;
-  readonly updatedAt: number;
-}
-
 export interface RealtimeSnapshotState {
   readonly connected: boolean;
   readonly orgId: OrgId;
@@ -60,16 +49,7 @@ export interface RealtimeSnapshotState {
   readonly presenceBySubject: ReadonlyMap<string, { readonly status: PresenceStatus; readonly updatedAt: number }>;
   readonly typingByConversation: ReadonlyMap<ConversationId, readonly string[]>;
   readonly unreadByConversation: ReadonlyMap<ConversationId, number>;
-  readonly unreadByThread: ReadonlyMap<string, number>;
-  readonly mentionNotifications: readonly Readonly<Record<string, unknown>>[];
   readonly approvalEventsByConversation: ReadonlyMap<ConversationId, readonly Readonly<Record<string, unknown>>[]>;
-  readonly reactionsByMessage: ReadonlyMap<string, readonly RealtimeReactionEntry[]>;
-  readonly updatedMessages: ReadonlyMap<string, RealtimeUpdatedMessage>;
-  readonly deletedMessageIds: ReadonlySet<string>;
-}
-
-export function threadUnreadKey(conversationId: ConversationId, threadId: MessageId): string {
-  return `${conversationId}::${threadId}`;
 }
 
 /**
@@ -106,12 +86,7 @@ export class RealtimeClient {
   readonly #presenceBySubject = new Map<string, { status: PresenceStatus; updatedAt: number }>();
   readonly #typingByConversation = new Map<ConversationId, Set<string>>();
   readonly #unreadByConversation = new Map<ConversationId, number>();
-  readonly #unreadByThread = new Map<string, number>();
-  readonly #mentionNotifications = new Map<string, Readonly<Record<string, unknown>>>();
   readonly #approvalEventsByConversation = new Map<ConversationId, Map<string, Record<string, unknown>>>();
-  readonly #reactionsByMessage = new Map<string, readonly RealtimeReactionEntry[]>();
-  readonly #updatedMessages = new Map<string, RealtimeUpdatedMessage>();
-  readonly #deletedMessageIds = new Set<string>();
   readonly #listeners = new Set<(state: RealtimeSnapshotState) => void>();
   #connected = false;
   #lastSeq = 0;
@@ -141,12 +116,7 @@ export class RealtimeClient {
       presenceBySubject: new Map(this.#presenceBySubject),
       typingByConversation: typing,
       unreadByConversation: new Map(this.#unreadByConversation),
-      unreadByThread: new Map(this.#unreadByThread),
-      mentionNotifications: [...this.#mentionNotifications.values()],
       approvalEventsByConversation: approvals,
-      reactionsByMessage: new Map(this.#reactionsByMessage),
-      updatedMessages: new Map(this.#updatedMessages),
-      deletedMessageIds: new Set(this.#deletedMessageIds),
     };
   }
 
@@ -213,11 +183,6 @@ export class RealtimeClient {
     this.#emit();
   }
 
-  setThreadUnreadCount(conversationId: ConversationId, threadId: MessageId, count: number): void {
-    this.#unreadByThread.set(threadUnreadKey(conversationId, threadId), Math.max(0, count));
-    this.#emit();
-  }
-
   async #applyResume(events: readonly RealtimeTransportEvent[], cursor: number): Promise<void> {
     for (const event of events) {
       await this.applyEvent(event);
@@ -274,80 +239,12 @@ export class RealtimeClient {
         muted: Boolean(event.payload.muted),
         updatedAt: event.createdAt,
       });
-    } else if (event.type === 'thread.read' && event.conversationId) {
-      const threadId = String(event.payload.threadId ?? '') as MessageId;
-      const readUserId = String(event.payload.userId ?? '') as UserId;
-      if (threadId) {
-        if (readUserId === this.#userId) {
-          this.#unreadByThread.set(threadUnreadKey(event.conversationId, threadId), 0);
-        }
-        await this.#persistence?.upsertThreadReads({
-          orgId: this.#orgId,
-          channelId: event.conversationId,
-          threadId,
-          userId: readUserId,
-          lastReadMessageId: (event.payload.lastReadMessageId as MessageId | null) ?? null,
-          lastReadAt: Number(event.payload.lastReadAt ?? event.createdAt),
-          updatedAt: event.createdAt,
-        });
-      }
     } else if (event.type === 'message.created' && event.conversationId) {
       const authorId = String(event.payload.authorId ?? '');
       const authorType = String(event.payload.authorType ?? 'person');
-      const threadId =
-        typeof event.payload.threadId === 'string' && event.payload.threadId.length > 0
-          ? (event.payload.threadId as MessageId)
-          : null;
       if (!(authorType === 'person' && authorId === this.#userId)) {
-        if (threadId) {
-          const key = threadUnreadKey(event.conversationId, threadId);
-          const current = this.#unreadByThread.get(key) ?? 0;
-          this.#unreadByThread.set(key, current + 1);
-        } else {
-          const current = this.#unreadByConversation.get(event.conversationId) ?? 0;
-          this.#unreadByConversation.set(event.conversationId, current + 1);
-        }
-      }
-    } else if (event.type === 'mention.created' && event.conversationId) {
-      const targetUserId = String(event.payload.userId ?? '');
-      const notificationId = String(event.payload.notificationId ?? '');
-      if (notificationId && targetUserId === this.#userId) {
-        this.#mentionNotifications.set(notificationId, {
-          ...event.payload,
-          id: notificationId,
-          orgId: event.orgId,
-          conversationId: event.conversationId,
-          createdAt: event.createdAt,
-        });
-      }
-    } else if (event.type === 'reaction.updated' && event.conversationId) {
-      const messageId = String(event.payload.messageId ?? '');
-      const rawReactions = event.payload.reactions;
-      if (messageId && Array.isArray(rawReactions)) {
-        const parsed: RealtimeReactionEntry[] = [];
-        for (const item of rawReactions) {
-          if (!item || typeof item !== 'object') continue;
-          const record = item as Record<string, unknown>;
-          const emoji = String(record.emoji ?? '').trim();
-          const count = Number(record.count ?? 0);
-          if (!emoji || !Number.isFinite(count) || count <= 0) continue;
-          const userIds = Array.isArray(record.userIds) ? record.userIds.map((u) => String(u)) : [];
-          const reacted = typeof record.reacted === 'boolean' ? record.reacted : userIds.includes(this.#userId);
-          parsed.push({ emoji, count, reacted });
-        }
-        this.#reactionsByMessage.set(`${event.conversationId}::${messageId}`, parsed);
-      }
-    } else if (event.type === 'message.updated' && event.conversationId) {
-      const messageId = String(event.payload.messageId ?? '');
-      const body = typeof event.payload.body === 'string' ? event.payload.body : '';
-      const updatedAt = Number(event.payload.updatedAt ?? event.createdAt);
-      if (messageId && body) {
-        this.#updatedMessages.set(`${event.conversationId}::${messageId}`, { body, updatedAt });
-      }
-    } else if (event.type === 'message.deleted' && event.conversationId) {
-      const messageId = String(event.payload.messageId ?? '');
-      if (messageId) {
-        this.#deletedMessageIds.add(`${event.conversationId}::${messageId}`);
+        const current = this.#unreadByConversation.get(event.conversationId) ?? 0;
+        this.#unreadByConversation.set(event.conversationId, current + 1);
       }
     } else if (
       (event.type === 'approval.requested' || event.type === 'approval.decided') &&

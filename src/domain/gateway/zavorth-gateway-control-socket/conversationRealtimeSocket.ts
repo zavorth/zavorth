@@ -23,12 +23,6 @@ export interface ConversationRealtimeSocketOptions {
   readonly presenceTtlMs?: number;
   /** Sweep cadence for stale presence. Set to 0 to disable the timer. */
   readonly presenceSweepIntervalMs?: number;
-  /** Maximum size of a single inbound frame. Defaults to 1 MiB. */
-  readonly maxPayloadBytes?: number;
-  /** Inbound frames allowed per connection per minute. Set to 0 to disable. */
-  readonly messageRateLimitPerMinute?: number;
-  /** Ping cadence for stale-connection detection. Set to 0 to disable. */
-  readonly pingIntervalMs?: number;
 }
 
 export interface ConversationRealtimeSocketServer {
@@ -39,41 +33,13 @@ export interface ConversationRealtimeSocketServer {
 
 const DEFAULT_PRESENCE_TTL_MS = 90_000;
 const DEFAULT_PRESENCE_SWEEP_INTERVAL_MS = 30_000;
-const DEFAULT_MAX_PAYLOAD_BYTES = 1024 * 1024;
-const DEFAULT_MESSAGE_RATE_LIMIT_PER_MINUTE = 600;
-const DEFAULT_PING_INTERVAL_MS = 30_000;
 
 export function createConversationRealtimeSocketServer(
   options: ConversationRealtimeSocketOptions,
 ): ConversationRealtimeSocketServer {
-  const wss = new WebSocketServer({
-    noServer: true,
-    maxPayload: options.maxPayloadBytes ?? DEFAULT_MAX_PAYLOAD_BYTES,
-  });
+  const wss = new WebSocketServer({ noServer: true });
   const presenceTtlMs = options.presenceTtlMs ?? DEFAULT_PRESENCE_TTL_MS;
   const sweepIntervalMs = options.presenceSweepIntervalMs ?? DEFAULT_PRESENCE_SWEEP_INTERVAL_MS;
-  const rateLimit = options.messageRateLimitPerMinute ?? DEFAULT_MESSAGE_RATE_LIMIT_PER_MINUTE;
-  const pingIntervalMs = options.pingIntervalMs ?? DEFAULT_PING_INTERVAL_MS;
-  const alive = new WeakSet<WebSocket>();
-
-  let pinger: NodeJS.Timeout | null = null;
-  if (pingIntervalMs > 0) {
-    pinger = setInterval(() => {
-      for (const client of wss.clients) {
-        if (!alive.has(client)) {
-          client.terminate();
-          continue;
-        }
-        alive.delete(client);
-        try {
-          client.ping();
-        } catch {
-          client.terminate();
-        }
-      }
-    }, pingIntervalMs);
-    pinger.unref();
-  }
 
   let sweeper: NodeJS.Timeout | null = null;
   if (sweepIntervalMs > 0) {
@@ -106,30 +72,9 @@ export function createConversationRealtimeSocketServer(
       send({ type: 'event', event });
     });
 
-    // Protocol and payload-size errors are terminal; the close event performs
-    // the subscription cleanup. Without this listener ws would crash the host.
-    ws.on('error', () => undefined);
-    alive.add(ws);
-    ws.on('pong', () => alive.add(ws));
-
     send({ type: 'ready', orgId: ctx.orgId, userId: ctx.userId, deviceId });
 
-    let windowStartedAt = Date.now();
-    let windowCount = 0;
     ws.on('message', (raw) => {
-      if (ws.readyState !== ws.OPEN) return;
-      if (rateLimit > 0) {
-        const now = Date.now();
-        if (now - windowStartedAt >= 60_000) {
-          windowStartedAt = now;
-          windowCount = 0;
-        }
-        windowCount += 1;
-        if (windowCount > rateLimit) {
-          ws.close(4008, 'Rate limit exceeded');
-          return;
-        }
-      }
       try {
         const msg = JSON.parse(String(raw)) as Record<string, unknown>;
         const action = String(msg.type ?? '');
@@ -157,15 +102,10 @@ export function createConversationRealtimeSocketServer(
           }
           const cursor = options.realtime.acknowledgeDeviceCursor(ctx, deviceId, msg.seq);
           send({ type: 'ack', cursor });
-        } else if (action === 'heartbeat') {
-          const presence = msg.status === undefined
-            ? options.realtime.heartbeatPersonPresence(ctx)
-            : options.realtime.setPersonPresence(ctx, requirePresenceStatus(msg.status));
-          send({ type: 'presence', presence });
-        } else if (action === 'presence.set') {
+        } else if (action === 'heartbeat' || action === 'presence.set') {
           const presence = options.realtime.setPersonPresence(
             ctx,
-            requirePresenceStatus(msg.status),
+            requirePresenceStatus(msg.status ?? 'online'),
           );
           send({ type: 'presence', presence });
         } else if (action === 'typing') {
@@ -215,7 +155,6 @@ export function createConversationRealtimeSocketServer(
     });
 
     ws.on('close', () => {
-      alive.delete(ws);
       options.realtime.disconnect(subId);
     });
   });
@@ -231,10 +170,6 @@ export function createConversationRealtimeSocketServer(
       if (sweeper) {
         clearInterval(sweeper);
         sweeper = null;
-      }
-      if (pinger) {
-        clearInterval(pinger);
-        pinger = null;
       }
       return new Promise((resolve) => wss.close(() => resolve()));
     },

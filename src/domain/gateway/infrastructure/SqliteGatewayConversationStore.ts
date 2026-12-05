@@ -23,13 +23,8 @@ import type {
   ConversationApprovalRecord,
   ConversationApprovalStatus,
 } from '../application/GatewayConversationApprovalService.js';
-import type { ConversationEventSeq } from '../application/GatewayConversationRealtimeService.js';
-import type {
-  GatewayConversationStorePort,
-  HostStoredSubmission,
-} from '../application/GatewayConversationStorePort.js';
 
-const CURRENT_SCHEMA_VERSION = 4;
+const CURRENT_SCHEMA_VERSION = 3;
 
 const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   org_id TEXT NOT NULL,
@@ -57,13 +52,22 @@ interface SqliteUserVersionRow {
   readonly user_version: number;
 }
 
-export type { HostStoredSubmission } from '../application/GatewayConversationStorePort.js';
+export interface HostStoredSubmission {
+  readonly orgId: OrgId;
+  readonly userId: UserId;
+  readonly clientId: ClientId;
+  readonly fingerprint: string;
+  readonly state: 'in_flight' | 'completed' | 'indeterminate';
+  readonly result?: unknown;
+  readonly errorMessage?: string | null;
+  readonly updatedAt: number;
+}
 
 /**
  * Durable SQLite store for host-side multi-tenant conversations, members,
  * idempotency receipts, audit logs, and approvals using Node's built-in node:sqlite.
  */
-export class SqliteGatewayConversationStore implements GatewayConversationStorePort {
+export class SqliteGatewayConversationStore {
   readonly databasePath: string;
   readonly #db: DatabaseSync;
   #closed = false;
@@ -175,11 +179,6 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         PRIMARY KEY (org_id, subject_type, subject_id)
       ) STRICT;
 
-      CREATE TABLE IF NOT EXISTS host_conversation_event_seq (
-        org_id TEXT NOT NULL PRIMARY KEY,
-        seq INTEGER NOT NULL
-      ) STRICT;
-
       CREATE TABLE IF NOT EXISTS host_submissions (${HOST_SUBMISSIONS_V2_COLUMNS_DDL}) STRICT;
 
       CREATE TABLE IF NOT EXISTS host_audit (
@@ -219,47 +218,6 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         conversation_id TEXT NOT NULL,
         actor_user_id TEXT NOT NULL,
         event TEXT NOT NULL,
-        created_at INTEGER NOT NULL
-      ) STRICT;
-
-      CREATE TABLE IF NOT EXISTS host_message_reactions (
-        org_id TEXT NOT NULL,
-        conversation_id TEXT NOT NULL,
-        message_id TEXT NOT NULL,
-        user_id TEXT NOT NULL,
-        emoji TEXT NOT NULL,
-        created_at INTEGER NOT NULL,
-        PRIMARY KEY (org_id, conversation_id, message_id, user_id, emoji)
-      ) STRICT;
-
-      CREATE TABLE IF NOT EXISTS host_pins (
-        org_id TEXT NOT NULL,
-        conversation_id TEXT NOT NULL,
-        message_id TEXT NOT NULL,
-        pinned_by TEXT NOT NULL,
-        pinned_at INTEGER NOT NULL,
-        PRIMARY KEY (org_id, conversation_id, message_id)
-      ) STRICT;
-
-      CREATE TABLE IF NOT EXISTS host_follows (
-        org_id TEXT NOT NULL,
-        user_id TEXT NOT NULL,
-        conversation_id TEXT NOT NULL,
-        thread_key TEXT NOT NULL,
-        thread_id TEXT,
-        followed_at INTEGER NOT NULL,
-        PRIMARY KEY (org_id, user_id, conversation_id, thread_key)
-      ) STRICT;
-
-      CREATE TABLE IF NOT EXISTS host_mention_notifications (
-        id TEXT NOT NULL PRIMARY KEY,
-        org_id TEXT NOT NULL,
-        user_id TEXT NOT NULL,
-        conversation_id TEXT NOT NULL,
-        message_id TEXT NOT NULL,
-        thread_id TEXT,
-        author_id TEXT NOT NULL,
-        read INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL
       ) STRICT;
     `);
@@ -546,23 +504,6 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
     return rows.map(presenceFromRow);
   }
 
-  saveEventSeq(orgId: OrgId, seq: number): void {
-    this.#db.prepare(`
-      INSERT INTO host_conversation_event_seq (org_id, seq) VALUES (?, ?)
-      ON CONFLICT (org_id) DO UPDATE SET seq = MAX(host_conversation_event_seq.seq, excluded.seq);
-    `).run(orgId, seq);
-  }
-
-  listAllEventSeqs(): readonly ConversationEventSeq[] {
-    const rows = this.#db
-      .prepare('SELECT org_id, seq FROM host_conversation_event_seq ORDER BY org_id ASC;')
-      .all() as unknown as Record<string, unknown>[];
-    return rows.map((row) => ({
-      orgId: String(row.org_id) as OrgId,
-      seq: Number(row.seq),
-    }));
-  }
-
   getSubmission(orgId: OrgId, userId: UserId, clientId: ClientId): HostStoredSubmission | null {
     const row = this.#db.prepare(`
       SELECT * FROM host_submissions WHERE org_id = ? AND user_id = ? AND client_id = ?;
@@ -744,257 +685,6 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         createdAt: Number(row.created_at),
       })),
     };
-  }
-
-  toggleMessageReaction(input: {
-    readonly orgId: OrgId;
-    readonly conversationId: ConversationId;
-    readonly messageId: MessageId;
-    readonly userId: UserId;
-    readonly emoji: string;
-    readonly createdAt: number;
-  }): boolean {
-    const existing = this.#db
-      .prepare(
-        `SELECT 1 FROM host_message_reactions
-         WHERE org_id = ? AND conversation_id = ? AND message_id = ? AND user_id = ? AND emoji = ?;`,
-      )
-      .get(input.orgId, input.conversationId, input.messageId, input.userId, input.emoji);
-    if (existing) {
-      this.#db
-        .prepare(
-          `DELETE FROM host_message_reactions
-           WHERE org_id = ? AND conversation_id = ? AND message_id = ? AND user_id = ? AND emoji = ?;`,
-        )
-        .run(input.orgId, input.conversationId, input.messageId, input.userId, input.emoji);
-      return false;
-    }
-    this.#db
-      .prepare(
-        `INSERT INTO host_message_reactions (org_id, conversation_id, message_id, user_id, emoji, created_at)
-         VALUES (?, ?, ?, ?, ?, ?);`,
-      )
-      .run(
-        input.orgId,
-        input.conversationId,
-        input.messageId,
-        input.userId,
-        input.emoji,
-        input.createdAt,
-      );
-    return true;
-  }
-
-  listMessageReactions(
-    orgId: OrgId,
-    conversationId: ConversationId,
-  ): readonly {
-    readonly messageId: MessageId;
-    readonly userId: UserId;
-    readonly emoji: string;
-  }[] {
-    const rows = this.#db
-      .prepare(
-        `SELECT message_id, user_id, emoji
-         FROM host_message_reactions
-         WHERE org_id = ? AND conversation_id = ?
-         ORDER BY created_at ASC;`,
-      )
-      .all(orgId, conversationId) as unknown as Record<string, unknown>[];
-    return rows.map((row) => ({
-      messageId: String(row.message_id) as MessageId,
-      userId: String(row.user_id) as UserId,
-      emoji: String(row.emoji),
-    }));
-  }
-
-  upsertPin(pin: {
-    readonly orgId: OrgId;
-    readonly conversationId: ConversationId;
-    readonly messageId: MessageId;
-    readonly pinnedBy: UserId;
-    readonly pinnedAt: number;
-  }): void {
-    this.#db
-      .prepare(
-        `INSERT OR IGNORE INTO host_pins (org_id, conversation_id, message_id, pinned_by, pinned_at)
-         VALUES (?, ?, ?, ?, ?);`,
-      )
-      .run(pin.orgId, pin.conversationId, pin.messageId, pin.pinnedBy, pin.pinnedAt);
-  }
-
-  deletePin(orgId: OrgId, conversationId: ConversationId, messageId: MessageId): boolean {
-    const res = this.#db
-      .prepare(`DELETE FROM host_pins WHERE org_id = ? AND conversation_id = ? AND message_id = ?;`)
-      .run(orgId, conversationId, messageId);
-    return Number(res.changes) > 0;
-  }
-
-  listPins(
-    orgId: OrgId,
-    conversationId: ConversationId,
-  ): readonly {
-    readonly orgId: OrgId;
-    readonly conversationId: ConversationId;
-    readonly messageId: MessageId;
-    readonly pinnedBy: UserId;
-    readonly pinnedAt: number;
-  }[] {
-    const rows = this.#db
-      .prepare(
-        `SELECT org_id, conversation_id, message_id, pinned_by, pinned_at
-         FROM host_pins
-         WHERE org_id = ? AND conversation_id = ?
-         ORDER BY pinned_at DESC;`,
-      )
-      .all(orgId, conversationId) as unknown as Record<string, unknown>[];
-    return rows.map((row) => ({
-      orgId: String(row.org_id) as OrgId,
-      conversationId: String(row.conversation_id) as ConversationId,
-      messageId: String(row.message_id) as MessageId,
-      pinnedBy: String(row.pinned_by) as UserId,
-      pinnedAt: Number(row.pinned_at),
-    }));
-  }
-
-  upsertFollow(follow: {
-    readonly orgId: OrgId;
-    readonly userId: UserId;
-    readonly conversationId: ConversationId;
-    readonly threadId: MessageId | null;
-    readonly followedAt: number;
-  }): void {
-    this.#db
-      .prepare(
-        `INSERT OR IGNORE INTO host_follows (org_id, user_id, conversation_id, thread_key, thread_id, followed_at)
-         VALUES (?, ?, ?, ?, ?, ?);`,
-      )
-      .run(
-        follow.orgId,
-        follow.userId,
-        follow.conversationId,
-        follow.threadId ?? 'channel',
-        follow.threadId,
-        follow.followedAt,
-      );
-  }
-
-  deleteFollow(
-    orgId: OrgId,
-    userId: UserId,
-    conversationId: ConversationId,
-    threadId: MessageId | null,
-  ): boolean {
-    const res = this.#db
-      .prepare(
-        `DELETE FROM host_follows
-         WHERE org_id = ? AND user_id = ? AND conversation_id = ? AND thread_key = ?;`,
-      )
-      .run(orgId, userId, conversationId, threadId ?? 'channel');
-    return Number(res.changes) > 0;
-  }
-
-  listFollows(
-    orgId: OrgId,
-    userId: UserId,
-  ): readonly {
-    readonly orgId: OrgId;
-    readonly userId: UserId;
-    readonly conversationId: ConversationId;
-    readonly threadId: MessageId | null;
-    readonly followedAt: number;
-  }[] {
-    const rows = this.#db
-      .prepare(
-        `SELECT org_id, user_id, conversation_id, thread_id, followed_at
-         FROM host_follows
-         WHERE org_id = ? AND user_id = ?
-         ORDER BY followed_at DESC;`,
-      )
-      .all(orgId, userId) as unknown as Record<string, unknown>[];
-    return rows.map((row) => ({
-      orgId: String(row.org_id) as OrgId,
-      userId: String(row.user_id) as UserId,
-      conversationId: String(row.conversation_id) as ConversationId,
-      threadId: row.thread_id === null || row.thread_id === undefined ? null : (String(row.thread_id) as MessageId),
-      followedAt: Number(row.followed_at),
-    }));
-  }
-
-  upsertMentionNotification(notif: {
-    readonly id: string;
-    readonly orgId: OrgId;
-    readonly userId: UserId;
-    readonly conversationId: ConversationId;
-    readonly messageId: MessageId;
-    readonly threadId: MessageId | null;
-    readonly authorId: string;
-    readonly read: boolean;
-    readonly createdAt: number;
-  }): void {
-    this.#db
-      .prepare(
-        `INSERT OR REPLACE INTO host_mention_notifications
-         (id, org_id, user_id, conversation_id, message_id, thread_id, author_id, read, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-      )
-      .run(
-        notif.id,
-        notif.orgId,
-        notif.userId,
-        notif.conversationId,
-        notif.messageId,
-        notif.threadId,
-        notif.authorId,
-        notif.read ? 1 : 0,
-        notif.createdAt,
-      );
-  }
-
-  listMentionNotifications(
-    orgId: OrgId,
-    userId: UserId,
-    unreadOnly = false,
-  ): readonly {
-    readonly id: string;
-    readonly orgId: OrgId;
-    readonly userId: UserId;
-    readonly conversationId: ConversationId;
-    readonly messageId: MessageId;
-    readonly threadId: MessageId | null;
-    readonly authorId: string;
-    readonly read: boolean;
-    readonly createdAt: number;
-  }[] {
-    const rows = this.#db
-      .prepare(
-        `SELECT id, org_id, user_id, conversation_id, message_id, thread_id, author_id, read, created_at
-         FROM host_mention_notifications
-         WHERE org_id = ? AND user_id = ? ${unreadOnly ? 'AND read = 0' : ''}
-         ORDER BY created_at DESC;`,
-      )
-      .all(orgId, userId) as unknown as Record<string, unknown>[];
-    return rows.map((row) => ({
-      id: String(row.id),
-      orgId: String(row.org_id) as OrgId,
-      userId: String(row.user_id) as UserId,
-      conversationId: String(row.conversation_id) as ConversationId,
-      messageId: String(row.message_id) as MessageId,
-      threadId: row.thread_id === null || row.thread_id === undefined ? null : (String(row.thread_id) as MessageId),
-      authorId: String(row.author_id),
-      read: Number(row.read) === 1,
-      createdAt: Number(row.created_at),
-    }));
-  }
-
-  markMentionNotificationRead(orgId: OrgId, userId: UserId, notificationId: string): boolean {
-    const res = this.#db
-      .prepare(
-        `UPDATE host_mention_notifications SET read = 1
-         WHERE id = ? AND org_id = ? AND user_id = ?;`,
-      )
-      .run(notificationId, orgId, userId);
-    return Number(res.changes) > 0;
   }
 }
 

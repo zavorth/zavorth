@@ -90,11 +90,11 @@ import {
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
+import { SidebarConnectionStatus } from './SidebarConnectionStatus';
 import {
   $workspaceLayout,
   setLeftSidebarWidthAction,
   startHorizontalDrag,
-  DEFAULT_SIDEBAR_WIDTH,
   MIN_SIDEBAR_WIDTH,
   MAX_SIDEBAR_WIDTH,
 } from '@/core/workspace/workspaceLayoutStorage';
@@ -198,13 +198,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
 
   const handleSidebarResizeStart = (e: React.MouseEvent) => {
     e.preventDefault();
-    // The drag shield covers the handle while a drag is active, so the second
-    // click of a double-click never reaches onDoubleClick. Detect it on mousedown
-    // and reset instead of starting another drag.
-    if (e.detail === 2) {
-      handleSidebarResizeReset();
-      return;
-    }
     dragCleanupRef.current?.();
     setIsDraggingWidth(true);
     const startW = asideRef.current?.getBoundingClientRect().width ?? layout.leftSidebarWidth;
@@ -224,27 +217,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         setIsDraggingWidth(false);
       },
     );
-  };
-
-  const handleSidebarResizeReset = (): void => {
-    setLeftSidebarWidthAction(DEFAULT_SIDEBAR_WIDTH);
-  };
-
-  const handleSidebarResizeKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
-    const step = e.shiftKey ? 32 : 16;
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      setLeftSidebarWidthAction(Math.max(layout.leftSidebarWidth - step, MIN_SIDEBAR_WIDTH));
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      setLeftSidebarWidthAction(Math.min(layout.leftSidebarWidth + step, MAX_SIDEBAR_WIDTH));
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      setLeftSidebarWidthAction(MIN_SIDEBAR_WIDTH);
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      setLeftSidebarWidthAction(MAX_SIDEBAR_WIDTH);
-    }
   };
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
@@ -614,182 +586,176 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         />
       )}
 
-      <div className="relative flex h-full min-w-0 shrink-0">
-        <aside
-          ref={asideRef}
-          style={{
-            width: `${layout.leftSidebarWidth}px`,
-            minWidth: `${MIN_SIDEBAR_WIDTH}px`,
-            maxWidth: `${MAX_SIDEBAR_WIDTH}px`,
-          }}
-          className="h-full min-w-0 bg-zv-sunken flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
-          data-testid="sidebar-rail-host"
-        >
-          <div className="flex-1 min-h-0 min-w-0 flex flex-col [&>aside]:w-full [&>aside]:flex-1 [&>aside]:min-h-0 [&>aside]:border-r-0 [&>aside]:bg-transparent">
-            <UnifiedSidebar
-              activeTab={activeTab}
-              onTabChange={(tab) => {
-                setSidebarTab(tab);
-                if (tab === 'sessions') {
-                  openSurface('workspace');
-                  const currentActiveId = activeSessionIdStore.get();
-                  const isBot = botSessionsStore.get().some((b: { id: string }) => b.id === currentActiveId);
-                  if (isBot) {
-                    const normalSessions = sessionsStore.get();
-                    if (normalSessions.length > 0) {
-                      activeSessionIdStore.set(normalSessions[0].id);
-                    } else {
-                      activeSessionIdStore.set('');
-                    }
-                  }
-                } else if (tab === 'bots') {
-                  setSelectedBotId(null);
-                  openSurface('bots');
-                }
-              }}
-              onToggleCollapse={onToggleCollapse}
-              canGoBack={canGoBack}
-              canGoForward={canGoForward}
-              onGoBack={goBack}
-              onGoForward={goForward}
-              layoutVariant="legacy-tree"
-              sessions={filteredSessions}
-              activeSessionId={activeSessionId}
-              triagePills={triagePills}
-              activeTriageFilter={triageFilter}
-              onSelectTriageFilter={setTriageFilter}
-              onSelectSession={handleSelectSession}
-              onTogglePin={togglePinSession}
-              onRenameSession={renameSession}
-              onDeleteSession={deleteSession}
-              onArchiveSession={archiveSession}
-              onUnarchiveSession={unarchiveSession}
-              sessionGroupingMode={groupBy}
-              sessionSortOrder={sortOrder}
-              projectSortOrder={projectSortOrder}
-              customSessionOrder={customSessionOrder}
-              customProjectOrder={customProjectOrder}
-              onMoveSession={moveSessionInCustomOrder}
-              onMoveProject={moveProjectInCustomOrder}
-              archivedOnly={archivedOnly}
-              displayFlags={displayFlags}
-              activeFilterChips={activeFilterChips}
-              hasActiveFilters={hasActiveFilters}
-              onNewSession={() => {
+      <aside
+        ref={asideRef}
+        style={{
+          width: `${layout.leftSidebarWidth}px`,
+          minWidth: `${MIN_SIDEBAR_WIDTH}px`,
+          maxWidth: `${MAX_SIDEBAR_WIDTH}px`,
+        }}
+        className="h-full bg-zv-sunken flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
+        data-testid="sidebar-rail-host"
+      >
+
+        <div className="flex-1 min-h-0 flex flex-col [&>aside]:w-full [&>aside]:flex-1 [&>aside]:min-h-0 [&>aside]:border-r-0 [&>aside]:bg-transparent">
+          <UnifiedSidebar
+            activeTab={activeTab}
+            onTabChange={(tab) => {
+              setSidebarTab(tab);
+              if (tab === 'sessions') {
                 openSurface('workspace');
-                void createNewSession().catch((err: unknown) => {
-                  console.error('[SidebarRail] Failed to create new session:', err);
-                });
-              }}
-              bots={bots ?? []}
-              groups={botGroups}
-              selectedBotId={selectedBotId ?? undefined}
-              selectedGroupId={selectedGroupId ?? undefined}
-              pinnedBotIds={pinnedBotIds}
-              onSelectBot={(id) => {
+                const currentActiveId = activeSessionIdStore.get();
+                const isBot = botSessionsStore.get().some((b: { id: string }) => b.id === currentActiveId);
+                if (isBot) {
+                  const normalSessions = sessionsStore.get();
+                  if (normalSessions.length > 0) {
+                    activeSessionIdStore.set(normalSessions[0].id);
+                  } else {
+                    activeSessionIdStore.set('');
+                  }
+                }
+              } else if (tab === 'bots') {
+                setSelectedBotId(null);
+                openSurface('bots');
+              }
+            }}
+            onToggleCollapse={onToggleCollapse}
+            canGoBack={canGoBack}
+            canGoForward={canGoForward}
+            onGoBack={goBack}
+            onGoForward={goForward}
+            layoutVariant="legacy-tree"
+            sessions={filteredSessions}
+            activeSessionId={activeSessionId}
+            triagePills={triagePills}
+            activeTriageFilter={triageFilter}
+            onSelectTriageFilter={setTriageFilter}
+            onSelectSession={handleSelectSession}
+            onTogglePin={togglePinSession}
+            onRenameSession={renameSession}
+            onDeleteSession={deleteSession}
+            onArchiveSession={archiveSession}
+            onUnarchiveSession={unarchiveSession}
+            sessionGroupingMode={groupBy}
+            sessionSortOrder={sortOrder}
+            projectSortOrder={projectSortOrder}
+            customSessionOrder={customSessionOrder}
+            customProjectOrder={customProjectOrder}
+            onMoveSession={moveSessionInCustomOrder}
+            onMoveProject={moveProjectInCustomOrder}
+            archivedOnly={archivedOnly}
+            displayFlags={displayFlags}
+            activeFilterChips={activeFilterChips}
+            hasActiveFilters={hasActiveFilters}
+            onNewSession={() => {
+              openSurface('workspace');
+              void createNewSession().catch((err: unknown) => {
+                console.error('[SidebarRail] Failed to create new session:', err);
+              });
+            }}
+            bots={bots ?? []}
+            groups={botGroups}
+            selectedBotId={selectedBotId ?? undefined}
+            selectedGroupId={selectedGroupId ?? undefined}
+            pinnedBotIds={pinnedBotIds}
+            onSelectBot={(id) => {
+              setSelectedBotId(id);
+              selectedGroupIdStore.set(null);
+              openSurface('workspace');
+              void spawnBotSession(id);
+            }}
+            onSelectGroup={(groupId) => {
+              selectedGroupIdStore.set(groupId);
+              selectedBotIdStore.set(null);
+              openSurface('workspace');
+              const room = gatewayGroups.find((group) => group.id === groupId);
+              if (room) {
+                openGroupChatSession(room.id, room.memberIds);
+                return;
+              }
+              void spawnBotGroupSession(groupId);
+            }}
+            onSpawnBotSession={(id) => {
+              const room = gatewayGroups.find((group) => group.id === id);
+              if (room) {
+                selectedGroupIdStore.set(room.id);
+                selectedBotIdStore.set(null);
+                openSurface('workspace');
+                openGroupChatSession(room.id, room.memberIds);
+              } else if (id.startsWith('bot-group-')) {
+                const grpId = id.replace(/^bot-group-/, '');
+                selectedGroupIdStore.set(grpId);
+                selectedBotIdStore.set(null);
+                openSurface('workspace');
+                void spawnBotGroupSession(grpId);
+              } else {
                 setSelectedBotId(id);
                 selectedGroupIdStore.set(null);
                 openSurface('workspace');
                 void spawnBotSession(id);
-              }}
-              onSelectGroup={(groupId) => {
-                selectedGroupIdStore.set(groupId);
-                selectedBotIdStore.set(null);
-                openSurface('workspace');
-                const room = gatewayGroups.find((group) => group.id === groupId);
-                if (room) {
-                  openGroupChatSession(room.id, room.memberIds);
-                  return;
-                }
-                void spawnBotGroupSession(groupId);
-              }}
-              onSpawnBotSession={(id) => {
-                const room = gatewayGroups.find((group) => group.id === id);
-                if (room) {
-                  selectedGroupIdStore.set(room.id);
-                  selectedBotIdStore.set(null);
-                  openSurface('workspace');
-                  openGroupChatSession(room.id, room.memberIds);
-                } else if (id.startsWith('bot-group-')) {
-                  const grpId = id.replace(/^bot-group-/, '');
-                  selectedGroupIdStore.set(grpId);
-                  selectedBotIdStore.set(null);
-                  openSurface('workspace');
-                  void spawnBotGroupSession(grpId);
-                } else {
-                  setSelectedBotId(id);
-                  selectedGroupIdStore.set(null);
-                  openSurface('workspace');
-                  void spawnBotSession(id);
-                }
-              }}
-              onTogglePinBot={togglePinBot}
-              onAddToSwarm={addBotToSwarm}
-              onOpenBotsStudio={() => {
-                setSidebarTab('bots');
-                openBotCreator();
-              }}
-              onCreateBot={() => {
-                setSidebarTab('bots');
-                openBotCreator();
-              }}
-              onCreateGroup={() => {
-                const memberIds = activeSessionId ? [activeSessionId] : [];
-                void createGatewayGroup(t('bots.sidebar.createGroup'), memberIds)
-                  .then((group) => {
-                    setSidebarTab('bots');
-                    selectedBotIdStore.set(null);
-                    selectedGroupIdStore.set(group.id);
-                    openSurface('workspace');
-                  })
-                  .catch((error: unknown) => {
-                    console.error('[SidebarRail] Failed to create gateway group:', error);
-                  });
-              }}
-              onEditBot={(bot) => {
-                setSidebarTab('bots');
-                openBotEditor(bot);
-              }}
-              isBotsActive={activeTab === 'bots'}
-              projects={mappedProjects}
-              activeProjectId={activeWorkspace?.id}
-              onSelectProject={handleSelectProject}
-              onOpenFolderDialog={() => void promptOpenProjectFolder(t('sidebar.openProjectFolder'))}
-              onOpenTerminal={openProjectInTerminal}
-              onOpenExplorer={openProjectInExplorer}
-              onNewSessionInProject={handleNewSessionInProject}
-              onOpenProjectContextMenu={handleOpenContextMenu}
-              onOpenMarketplace={() => openSurface('marketplace')}
-              isMarketplaceActive={activeSurface === 'marketplace'}
-              onOpenScheduled={() => openSurface('scheduled')}
-              isScheduledActive={activeSurface === 'scheduled'}
-              onOpenRooms={() => openSurface('conversations')}
-              isRoomsActive={activeSurface === 'rooms' || activeSurface === 'conversations'}
-              onOpenSettings={() => openSettings()}
-              onOpenDisplayOptions={(trigger) =>
-                setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))
               }
-              displayOptionsOpen={displayOptionsTrigger !== null}
-            />
-          </div>
-        </aside>
-
-        <div className="relative z-30 h-full w-0 shrink-0">
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-valuemin={MIN_SIDEBAR_WIDTH}
-            aria-valuemax={MAX_SIDEBAR_WIDTH}
-            aria-valuenow={Math.round(layout.leftSidebarWidth)}
-            tabIndex={0}
-            data-testid="left-sidebar-resize-handle"
-            onMouseDown={handleSidebarResizeStart}
-            onKeyDown={handleSidebarResizeKeyDown}
-            className="group absolute inset-y-0 -right-[3px] w-[6px] cursor-col-resize flex items-stretch justify-center z-30 select-none outline-none focus-visible:ring-1 focus-visible:ring-zv-primary/60"
-          >
-            <div className="w-px h-full bg-zv-line/80 group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
-          </div>
+            }}
+            onTogglePinBot={togglePinBot}
+            onAddToSwarm={addBotToSwarm}
+            onOpenBotsStudio={() => {
+              setSidebarTab('bots');
+              openBotCreator();
+            }}
+            onCreateBot={() => {
+              setSidebarTab('bots');
+              openBotCreator();
+            }}
+            onCreateGroup={() => {
+              const memberIds = activeSessionId ? [activeSessionId] : [];
+              void createGatewayGroup(t('bots.sidebar.createGroup'), memberIds)
+                .then((group) => {
+                  setSidebarTab('bots');
+                  selectedBotIdStore.set(null);
+                  selectedGroupIdStore.set(group.id);
+                  openSurface('workspace');
+                })
+                .catch((error: unknown) => {
+                  console.error('[SidebarRail] Failed to create gateway group:', error);
+                });
+            }}
+            onEditBot={(bot) => {
+              setSidebarTab('bots');
+              openBotEditor(bot);
+            }}
+            isBotsActive={activeTab === 'bots'}
+            projects={mappedProjects}
+            activeProjectId={activeWorkspace?.id}
+            onSelectProject={handleSelectProject}
+            onOpenFolderDialog={() => void promptOpenProjectFolder(t('sidebar.openProjectFolder'))}
+            onOpenTerminal={openProjectInTerminal}
+            onOpenExplorer={openProjectInExplorer}
+            onNewSessionInProject={handleNewSessionInProject}
+            onOpenProjectContextMenu={handleOpenContextMenu}
+            onOpenMarketplace={() => openSurface('marketplace')}
+            isMarketplaceActive={activeSurface === 'marketplace'}
+            onOpenScheduled={() => openSurface('scheduled')}
+            isScheduledActive={activeSurface === 'scheduled'}
+            onOpenRooms={() => openSurface('rooms')}
+            isRoomsActive={activeSurface === 'rooms'}
+            onOpenSettings={() => openSettings()}
+            onOpenSearch={onOpenCommandPalette}
+            onOpenDisplayOptions={(trigger) =>
+              setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))
+            }
+            displayOptionsOpen={displayOptionsTrigger !== null}
+          />
+          <SidebarConnectionStatus />
         </div>
+      </aside>
+
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        data-testid="left-sidebar-resize-handle"
+        onMouseDown={handleSidebarResizeStart}
+        className="group relative w-[7px] -ml-[3px] -mr-[3px] h-full cursor-col-resize flex items-stretch justify-center shrink-0 z-30 select-none"
+      >
+        <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
       </div>
 
       {displayOptionsTrigger && (

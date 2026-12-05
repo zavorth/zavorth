@@ -24,7 +24,7 @@ export const MentionAutocomplete: React.FC<MentionAutocompleteProps> = ({
     <ul
       role="listbox"
       aria-label="Mention candidates"
-      className="mb-1 max-h-48 overflow-y-auto rounded-lg border border-zv-line-strong bg-zv-surface p-1 shadow-lg"
+      className="mb-1 max-h-48 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-lg"
     >
       {options.map((option, index) => {
         const selected = index === activeIndex;
@@ -34,7 +34,7 @@ export const MentionAutocomplete: React.FC<MentionAutocompleteProps> = ({
             role="option"
             aria-selected={selected}
             className={`flex cursor-pointer items-center justify-between rounded px-2 py-1 text-xs ${
-              selected ? 'bg-zv-accent-solid text-white' : 'text-zv-primary hover:bg-zv-hover'
+              selected ? 'bg-zv-accent-solid text-white' : 'text-zinc-200 hover:bg-zinc-800'
             }`}
             onMouseDown={(event) => {
               event.preventDefault();

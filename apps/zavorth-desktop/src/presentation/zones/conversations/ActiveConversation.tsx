@@ -1,11 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { useStore } from '@nanostores/react';
-import { IconAlertCircle, IconCheck, IconChecks, IconCopy, IconCornerUpLeft, IconMessageCircle, IconPencil, IconTrash } from '@tabler/icons-react';
-import { useTranslator, type BotSummary } from '@zavorth/ui';
-import type { ChatAttachment } from '@zavorth/ui/features/chat';
-import type { SessionLiveSteps } from '@/core/session/sessionSliceStore';
-import { ThinkingTimeline } from '../workspace/thinking/ThinkingTimeline';
-import type { ThinkingStep } from '../workspace/thinking/ThinkingStepNode';
+import React from 'react';
 import type {
   Channel,
   ConversationTarget,
@@ -14,92 +7,22 @@ import type {
 } from '@zavorth/gateway-client-core';
 import type { ConversationApprovalItem } from '@/core/approval/ConversationApprovalContract';
 import type { ConversationService, ConversationServiceSendResult } from '@/core/conversation/ConversationService';
-import { botsStore } from '@/core/session/SessionBus';
-import {
-  openFileExternally,
-  openFileInSidePanel,
-  openMediaLightbox,
-  openSourcesInRightRail,
-  openUrlExternally,
-  openUrlInEmbeddedBrowser,
-  resolveFaviconDataUrl,
-} from '@/core/workspace/surfaceNavigationStore';
-import { UnifiedComposer, type QuotedComposerMessage } from '../composer/UnifiedComposer';
-import { MarkdownRenderer } from '../workspace/MarkdownRenderer';
+import { UnifiedComposer } from '../composer/UnifiedComposer';
 import { ApprovalCard } from './ApprovalCard';
-import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
-import { ConversationHeader, type ChatLookMode, type MentionInboxItem } from './ConversationHeader';
-import {
-  ChannelWelcomeHero,
-  DayDivider,
-  formatDayKey,
-  MessageThreadLine,
-  ScrollToLatestButton,
-} from './ConversationStreamParts';
 import { useConversationText } from './conversationsI18n';
+import { HumanWaitIndicator } from './HumanWaitIndicator';
 import type { MentionOption } from './MentionAutocomplete';
-import { ReactionBar, ReactionPickerButton, type ReactionEntry } from './MessageReactions';
 import { PinButton } from './PinButton';
 import { TypingIndicator } from './TypingIndicator';
-
-function extractMessageWidgets(metadata: Readonly<Record<string, unknown>> | undefined): readonly string[] | undefined {
-  if (!metadata || !Array.isArray(metadata.widgetIds)) return undefined;
-  const ids = metadata.widgetIds.filter((item): item is string => typeof item === 'string' && item.length > 0);
-  return ids.length > 0 ? ids : undefined;
-}
-
-function extractMessageAttachments(
-  metadata: Readonly<Record<string, unknown>> | undefined,
-): readonly ChatAttachment[] | undefined {
-  if (!metadata || !Array.isArray(metadata.attachments)) return undefined;
-  const items = metadata.attachments.filter(
-    (item): item is ChatAttachment =>
-      typeof item === 'object' && item !== null && 'name' in item && 'mimeType' in item,
-  );
-  return items.length > 0 ? items : undefined;
-}
-
-const GROUP_WINDOW_MS = 5 * 60 * 1000;
-
-export interface LiveDelegatedAgentStatus {
-  readonly id: string;
-  readonly name: string;
-  readonly status: string;
-  readonly modelLabel?: string | null;
-}
-
-export interface LiveConversationAgentRun {
-  readonly agentId: string;
-  readonly agentName: string;
-  readonly modelLabel?: string | null;
-  readonly bot?: BotSummary;
-  readonly thinkingText?: string;
-  readonly activeStatusText?: string;
-  readonly steps?: readonly ThinkingStep[];
-  readonly liveSteps?: SessionLiveSteps | null;
-  readonly delegatedTo?: readonly LiveDelegatedAgentStatus[];
-}
 
 export interface ActiveConversationProps {
   readonly channel: Channel | null;
   readonly target: ConversationTarget | null;
   readonly messages: readonly Message[];
   readonly pinnedMessageIds?: ReadonlySet<MessageId>;
-  readonly followedThreadIds?: ReadonlySet<MessageId>;
-  readonly threadReplyCounts?: ReadonlyMap<MessageId, number>;
-  readonly activeThreadRootId?: MessageId | null;
-  readonly reactionsByMessage?: Readonly<Record<string, readonly ReactionEntry[]>>;
-  readonly onToggleReaction?: (messageId: MessageId, emoji: string) => void;
-  readonly mentions?: readonly MentionInboxItem[];
-  readonly onMarkMentionRead?: (notificationId: string) => void;
-  readonly memberCount?: number;
-  readonly showContextPanel?: boolean;
-  readonly onToggleContextPanel?: () => void;
-  readonly onOpenSettings?: () => void;
   readonly approvals?: readonly ConversationApprovalItem[];
   readonly busyApprovalIds?: ReadonlySet<string>;
   readonly typers?: readonly string[];
-  readonly liveAgentRun?: LiveConversationAgentRun | null;
   readonly mentionOptions?: readonly MentionOption[];
   readonly service: Pick<ConversationService, 'send'>;
   readonly loading?: boolean;
@@ -109,9 +32,6 @@ export interface ActiveConversationProps {
   readonly onLoadOlder?: () => void;
   readonly onOpenThread?: (message: Message) => void;
   readonly onTogglePin?: (messageId: MessageId) => void;
-  readonly onEditMessage?: (messageId: MessageId, body: string) => Promise<void> | void;
-  readonly onDeleteMessage?: (messageId: MessageId) => Promise<void> | void;
-  readonly onTypingChange?: (typing: boolean) => void;
   readonly onApprove?: (approvalId: string) => void;
   readonly onReject?: (approvalId: string) => void;
   readonly onAnswerDecision?: (
@@ -128,21 +48,9 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   target,
   messages,
   pinnedMessageIds = new Set(),
-  followedThreadIds = new Set(),
-  threadReplyCounts = new Map(),
-  activeThreadRootId = null,
-  reactionsByMessage: externalReactions,
-  onToggleReaction,
-  mentions = [],
-  onMarkMentionRead,
-  memberCount = 0,
-  showContextPanel = true,
-  onToggleContextPanel,
-  onOpenSettings,
   approvals = [],
   busyApprovalIds = new Set(),
   typers = [],
-  liveAgentRun = null,
   mentionOptions = [],
   service,
   loading = false,
@@ -152,9 +60,6 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   onLoadOlder,
   onOpenThread,
   onTogglePin,
-  onEditMessage,
-  onDeleteMessage,
-  onTypingChange,
   onApprove,
   onReject,
   onAnswerDecision,
@@ -162,627 +67,123 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   onSent,
 }) => {
   const t = useConversationText();
-  const translate = useTranslator();
-  const bots = useStore(botsStore);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [editingMessageId, setEditingMessageId] = useState<MessageId | null>(null);
-  const [editingDraft, setEditingDraft] = useState('');
-  const [savingEdit, setSavingEdit] = useState(false);
-  const [highlightedApprovalId, setHighlightedApprovalId] = useState<string | null>(null);
-  const [showToLatest, setShowToLatest] = useState(false);
-  const [lookMode, setLookMode] = useState<ChatLookMode>(() => {
-    try {
-      const saved = typeof window !== 'undefined' ? window.localStorage.getItem('zavorth.conversations.look') : null;
-      if (saved === 'compact' || saved === 'bubbles' || saved === 'comfortable') return saved;
-    } catch {
-      // Ignore storage read failure in restricted environments.
-    }
-    return 'comfortable';
-  });
-
-  const handleChangeLookMode = (mode: ChatLookMode): void => {
-    setLookMode(mode);
-    try {
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('zavorth.conversations.look', mode);
-      }
-    } catch {
-      // Ignore storage write failure.
-    }
-  };
-  const [quotedMessage, setQuotedMessage] = useState<QuotedComposerMessage | null>(null);
-  const [localReactions, setLocalReactions] = useState<Record<string, readonly ReactionEntry[]>>({});
-  const reactionsByMessage = externalReactions ?? localReactions;
-  const scrollerRef = useRef<HTMLDivElement>(null);
-
-  const toggleReaction = (messageId: MessageId, emoji: string): void => {
-    if (onToggleReaction) {
-      onToggleReaction(messageId, emoji);
-      return;
-    }
-    setLocalReactions((prev) => {
-      const current = prev[messageId] ?? [];
-      const existing = current.find((entry) => entry.emoji === emoji);
-      let next: ReactionEntry[];
-      if (existing) {
-        next = existing.reacted
-          ? current
-              .map((entry) =>
-                entry.emoji === emoji ? { ...entry, count: entry.count - 1, reacted: false } : entry,
-              )
-              .filter((entry) => entry.count > 0)
-          : current.map((entry) =>
-              entry.emoji === emoji ? { ...entry, count: entry.count + 1, reacted: true } : entry,
-            );
-      } else {
-        next = [...current, { emoji, count: 1, reacted: true }];
-      }
-      return { ...prev, [messageId]: next };
-    });
-  };
-
   const pendingApprovals = approvals.filter((a) => a.status === 'pending' && a.humanWaiting);
-
-  const pinnedMessages = useMemo(
-    () => messages.filter((msg) => pinnedMessageIds.has(msg.id)),
-    [messages, pinnedMessageIds],
-  );
-
-  const visibleMessages = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return messages;
-    return messages.filter((msg) => msg.body.toLowerCase().includes(q));
-  }, [messages, searchQuery]);
-
-  const handleCopy = (msg: Message): void => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(msg.body);
-    }
-    setCopiedId(msg.id);
-    window.setTimeout(() => {
-      setCopiedId((current) => (current === msg.id ? null : current));
-    }, 1400);
-  };
-
-  const handleStartEdit = (msg: Message): void => {
-    setEditingMessageId(msg.id);
-    setEditingDraft(msg.body);
-  };
-
-  const handleCancelEdit = (): void => {
-    setEditingMessageId(null);
-    setEditingDraft('');
-  };
-
-  const handleCommitEdit = async (messageId: MessageId): Promise<void> => {
-    if (!onEditMessage || savingEdit) return;
-    const clean = editingDraft.trim();
-    if (!clean) return;
-    setSavingEdit(true);
-    try {
-      await onEditMessage(messageId, clean);
-      setEditingMessageId(null);
-      setEditingDraft('');
-    } finally {
-      setSavingEdit(false);
-    }
-  };
-
-  const renderMessageHoverActions = (
-    msg: Message,
-    authorName: string,
-    isPinned: boolean,
-  ): React.ReactNode => (
-    <div
-      className="pointer-events-none absolute -top-3 right-3 z-20 flex items-center gap-0.5 rounded-full border border-zv-line/90 bg-zv-canvas/95 px-1.5 py-0.5 opacity-0 shadow-[0_4px_14px_rgba(0,0,0,0.08)] backdrop-blur-md transition-all duration-150 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
-    >
-      <ReactionPickerButton onPick={(emoji) => toggleReaction(msg.id, emoji)} />
-      <button
-        type="button"
-        onClick={() =>
-          setQuotedMessage({
-            authorName,
-            excerpt: msg.body.slice(0, 140),
-          })
-        }
-        aria-label="Reply with quote"
-        title="Reply with quote"
-        className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-      >
-        <IconCornerUpLeft size={13.5} stroke={1.7} />
-      </button>
-      <button
-        type="button"
-        onClick={() => handleCopy(msg)}
-        aria-label="Copy message"
-        title="Copy message"
-        className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-      >
-        {copiedId === msg.id ? (
-          <IconCheck size={13.5} stroke={2} className="text-emerald-600" />
-        ) : (
-          <IconCopy size={13.5} stroke={1.7} />
-        )}
-      </button>
-      {msg.author.type === 'person' && (onEditMessage || onDeleteMessage) ? (
-        <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-zv-line/80" />
-      ) : null}
-      {msg.author.type === 'person' && onEditMessage ? (
-        <button
-          type="button"
-          onClick={() => handleStartEdit(msg)}
-          aria-label={translate('bots.chat.edit')}
-          title={translate('bots.chat.edit')}
-          className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-        >
-          <IconPencil size={13.5} stroke={1.7} />
-        </button>
-      ) : null}
-      {msg.author.type === 'person' && onDeleteMessage ? (
-        <button
-          type="button"
-          onClick={() => void onDeleteMessage(msg.id)}
-          aria-label={translate('schedule.delete')}
-          title={translate('schedule.delete')}
-          className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-danger-soft hover:text-zv-danger"
-        >
-          <IconTrash size={13.5} stroke={1.7} />
-        </button>
-      ) : null}
-      {(onTogglePin || onOpenThread) ? (
-        <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-zv-line/80" />
-      ) : null}
-      {onTogglePin ? (
-        <PinButton pinned={isPinned} onToggle={() => onTogglePin(msg.id)} />
-      ) : null}
-      {onOpenThread ? (
-        <button
-          type="button"
-          onClick={() => onOpenThread(msg)}
-          aria-label={t('conversations.threadTitle')}
-          title={t('conversations.threadTitle')}
-          className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-        >
-          <IconMessageCircle size={13.5} stroke={1.7} aria-hidden="true" />
-          <span className="sr-only">{t('conversations.threadTitle')}</span>
-        </button>
-      ) : null}
-    </div>
-  );
-
-  const handleJumpToMessage = (messageId: MessageId): void => {
-    const node = scrollerRef.current?.querySelector(`[data-message-id="${messageId}"]`);
-    if (node instanceof HTMLElement && typeof node.scrollIntoView === 'function') {
-      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  };
-
-  const handleJumpToApproval = (): void => {
-    const targetApproval = pendingApprovals[0] ?? approvals[0];
-    if (!targetApproval) return;
-    const node = scrollerRef.current?.querySelector(`[data-approval-id="${targetApproval.id}"]`);
-    if (node instanceof HTMLElement && typeof node.scrollIntoView === 'function') {
-      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    setHighlightedApprovalId(targetApproval.id);
-    window.setTimeout(() => {
-      setHighlightedApprovalId((curr) => (curr === targetApproval.id ? null : curr));
-    }, 1500);
-  };
-
-  const handleScroll = (): void => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setShowToLatest(distanceFromBottom > 220);
-  };
-
-  const scrollToLatest = (): void => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-  };
 
   if (!channel || !target) {
     return (
       <main
         data-testid="active-conversation"
-        className="flex flex-1 items-center justify-center bg-zv-canvas p-6 text-sm text-zv-muted"
+        className="flex flex-1 items-center justify-center bg-zinc-950 p-6 text-sm text-zinc-400"
       >
         {t('conversations.selectPrompt')}
       </main>
     );
   }
 
-  const dmBot =
-    channel.kind === 'dm'
-      ? bots.find(
-          (b) =>
-            (channel.sessionId && b.id === channel.sessionId) ||
-            b.name.toLowerCase() === channel.name.toLowerCase(),
-        )
-      : undefined;
-
   return (
     <main
       data-testid="active-conversation"
-      className="flex min-w-0 flex-1 flex-col bg-zv-canvas text-zv-primary"
+      className="flex min-w-0 flex-1 flex-col bg-zinc-950 text-zinc-100"
     >
-      <ConversationHeader
-        channel={channel}
-        dmBot={dmBot}
-        bots={bots}
-        pendingApprovalCount={pendingApprovals.length}
-        pinnedMessages={pinnedMessages}
-        mentions={mentions}
-        searchQuery={searchQuery}
-        searchMatchCount={visibleMessages.length}
-        memberCount={memberCount}
-        showContextPanel={showContextPanel}
-        lookMode={lookMode}
-        onChangeLookMode={handleChangeLookMode}
-        onSearchChange={setSearchQuery}
-        onJumpToMessage={handleJumpToMessage}
-        onJumpToApproval={pendingApprovals.length > 0 ? handleJumpToApproval : undefined}
-        onMarkMentionRead={onMarkMentionRead}
-        onToggleContextPanel={onToggleContextPanel}
-        onOpenSettings={onOpenSettings}
-      />
+      <header className="flex items-center justify-between border-b border-zinc-800 px-4 py-2.5">
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-semibold">
+            {channel.kind === 'channel' ? `# ${channel.name}` : channel.name}
+          </h1>
+          {channel.topic ? (
+            <p className="truncate text-xs text-zinc-400">{channel.topic}</p>
+          ) : null}
+        </div>
+        <HumanWaitIndicator pendingCount={pendingApprovals.length} />
+      </header>
 
       {reconnecting ? (
-        <div role="status" className="border-b border-zv-line bg-zv-sunken px-6 py-1.5 text-xs text-zv-secondary">
+        <div role="status" className="border-b border-zv-line-warning bg-zv-warning-soft px-4 py-1 text-xs text-zv-warning">
           {t('conversations.reconnecting')}
         </div>
       ) : null}
 
       {error ? (
-        <div role="alert" className="border-b border-zv-line-danger bg-zv-danger-soft px-6 py-1.5 text-xs text-zv-danger">
+        <div role="alert" className="border-b border-zv-line-danger bg-zv-danger-soft px-4 py-1.5 text-xs text-zv-danger">
           {t('conversations.errorPrefix')} {error}
         </div>
       ) : null}
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <div
-          ref={scrollerRef}
-          onScroll={handleScroll}
-          className="flex-1 overflow-y-auto px-6 py-5"
-        >
-          <div
-            key={channel.id}
-            className="mx-auto flex w-full max-w-[780px] flex-col motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
-          >
-            {hasMore ? (
-              <div className="flex justify-center pb-3">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={onLoadOlder}
-                  className="rounded-full border border-zv-line px-3.5 py-1 text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover disabled:opacity-50"
-                >
-                  {t('conversations.loadOlder')}
-                </button>
-              </div>
-            ) : null}
+      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        {hasMore ? (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onLoadOlder}
+              className="rounded border border-zinc-700 px-3 py-1 text-xs text-zinc-300 hover:bg-zinc-900 disabled:opacity-50"
+            >
+              {t('conversations.loadOlder')}
+            </button>
+          </div>
+        ) : null}
 
-            {loading && messages.length === 0 ? (
-              <div className="px-2 py-6 text-xs text-zv-muted">{t('conversations.loading')}</div>
-            ) : null}
+        {loading && messages.length === 0 ? (
+          <div className="text-xs text-zinc-400">{t('conversations.loading')}</div>
+        ) : null}
 
-            {!loading && visibleMessages.length === 0 ? (
-              <ChannelWelcomeHero
-                channel={channel}
-                dmBot={dmBot}
-                onOpenSettings={onOpenSettings}
-                onQuickPrompt={(text) => void service.send({ target, text })}
-              />
-            ) : null}
+        {!loading && messages.length === 0 ? (
+          <div className="text-xs text-zinc-500">{t('conversations.empty')}</div>
+        ) : null}
 
-            {visibleMessages.map((msg, index) => {
-              const prev = index > 0 ? visibleMessages[index - 1] : null;
-              const currentDay = Number.isFinite(msg.createdAt) ? formatDayKey(msg.createdAt) : null;
-              const prevDay = prev && Number.isFinite(prev.createdAt) ? formatDayKey(prev.createdAt) : null;
-              const showDayDivider = currentDay !== null && currentDay !== prevDay;
-
-              const grouped =
-                !showDayDivider &&
-                prev !== null &&
-                prev.author.type === msg.author.type &&
-                prev.author.id === msg.author.id &&
-                Math.abs(msg.createdAt - prev.createdAt) < GROUP_WINDOW_MS;
-              const author = resolveAuthorPresentation(msg, bots);
-              const isPinned = pinnedMessageIds.has(msg.id);
-              const hasThreadLine =
-                Boolean(onOpenThread) &&
-                (followedThreadIds.has(msg.id) || activeThreadRootId === msg.id);
-              const timeLabel = Number.isFinite(msg.createdAt)
-                ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                : '';
-
-              return (
-                <React.Fragment key={msg.id}>
-                  {showDayDivider ? <DayDivider timestamp={msg.createdAt} /> : null}
-                  <article
-                    data-message-id={msg.id}
-                    data-author-type={msg.author.type}
-                    className={`zv-msg-enter group relative flex items-start gap-3.5 rounded-xl px-3 transition-colors hover:bg-zv-hover/45 ${
-                      lookMode === 'compact'
-                        ? grouped
-                          ? 'py-0.5'
-                          : 'mt-1 py-1 first:mt-0'
-                        : grouped
-                          ? 'py-1'
-                          : 'mt-2.5 py-2 first:mt-0'
+        {messages.map((msg) => {
+          const isAgent = msg.author.type === 'agent';
+          const isPinned = pinnedMessageIds.has(msg.id);
+          return (
+            <article
+              key={msg.id}
+              data-author-type={msg.author.type}
+              className={`rounded-lg border p-3 text-sm ${
+                isAgent ? 'border-zv-line-accent bg-zv-accent-soft' : 'border-zinc-800 bg-zinc-900/60'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-zinc-100">{msg.author.id}</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${
+                      isAgent ? 'bg-zv-accent-soft text-zv-accent' : 'bg-zinc-800 text-zinc-300'
                     }`}
                   >
-                    {grouped ? (
-                      <div className="flex w-9 shrink-0 items-center justify-end pt-1">
-                        {timeLabel ? (
-                          <time className="text-[10.5px] tabular-nums text-zv-muted opacity-0 transition-opacity group-hover:opacity-100">
-                            {timeLabel}
-                          </time>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <ConversationAvatar
-                        kind={author.isAgent ? 'agent' : 'person'}
-                        name={author.displayName}
-                        size={36}
-                        bot={author.bot}
-                        className="mt-0.5"
-                      />
-                    )}
-
-                    <div className="min-w-0 flex-1">
-                      {!grouped ? (
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                            <span className="truncate text-[13.5px] font-semibold tracking-tight text-zv-primary">
-                              {author.displayName}
-                            </span>
-                            {author.isAgent ? (
-                              <>
-                                <span className="sr-only">{t('conversations.authorAgent')}</span>
-                                {author.modelLabel ? (
-                                  <span className="rounded-md border border-zv-line/80 bg-zv-surface px-1.5 py-[1px] font-mono text-[10px] font-normal text-zv-muted">
-                                    {author.modelLabel}
-                                  </span>
-                                ) : null}
-                              </>
-                            ) : (
-                              <span className="sr-only">{t('conversations.authorHuman')}</span>
-                            )}
-                            {timeLabel ? (
-                              <time className="text-[11px] tabular-nums text-zv-muted">{timeLabel}</time>
-                            ) : null}
-                            {msg.updatedAt > msg.createdAt ? (
-                              <span className="text-[10.5px] text-zv-muted/80">
-                                ({(typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt') ? 'editado' : 'edited'})
-                              </span>
-                            ) : null}
-                            {msg.author.type === 'person' ? (
-                              (() => {
-                                const deliveryState =
-                                  typeof msg.metadata?.deliveryState === 'string'
-                                    ? msg.metadata.deliveryState
-                                    : msg.metadata?.readAt
-                                      ? 'read'
-                                      : 'sent';
-                                if (deliveryState === 'failed') {
-                                  return <IconAlertCircle size={11.5} stroke={1.8} className="text-zv-danger" aria-label="Failed" />;
-                                }
-                                if (deliveryState === 'sending') {
-                                  return <span className="inline-block h-1.5 w-1.5 rounded-full bg-zv-muted animate-pulse" aria-label="Sending" />;
-                                }
-                                if (deliveryState === 'read') {
-                                  return <IconChecks size={12} stroke={1.8} className="text-zv-accent" aria-label="Read" />;
-                                }
-                                return <IconCheck size={11.5} stroke={1.8} className="text-zv-muted/75" aria-label="Sent" />;
-                              })()
-                            ) : null}
-                          </div>
-                          {renderMessageHoverActions(msg, author.displayName, isPinned)}
-                        </div>
-                      ) : (
-                        renderMessageHoverActions(msg, author.displayName, isPinned)
-                      )}
-
-                      <div
-                        onDoubleClick={() => {
-                          if (msg.author.type === 'person' && onEditMessage && editingMessageId !== msg.id) {
-                            handleStartEdit(msg);
-                          }
-                        }}
-                        className={`${grouped ? '' : 'mt-0.5'} text-[14px] leading-[1.6] text-zv-primary ${
-                          lookMode === 'bubbles'
-                            ? msg.author.type === 'person'
-                              ? 'inline-block max-w-full rounded-2xl rounded-tl-[4px] border border-zv-line/75 bg-zv-surface/75 px-3.5 py-2'
-                              : 'inline-block max-w-full rounded-2xl rounded-tl-[4px] border border-zv-line/65 bg-zv-canvas px-3.5 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
-                            : ''
-                        }`}
-                      >
-                        {author.isAgent &&
-                        (typeof msg.metadata?.thinking === 'string' || Boolean(msg.metadata?.liveSteps)) ? (
-                          <div className="mb-1.5">
-                            <ThinkingTimeline
-                              isCompleted={true}
-                              thinkingText={typeof msg.metadata?.thinking === 'string' ? msg.metadata.thinking : ''}
-                              liveSteps={(msg.metadata?.liveSteps as SessionLiveSteps | undefined) ?? null}
-                            />
-                          </div>
-                        ) : null}
-                        {editingMessageId === msg.id ? (
-                          <div className="space-y-2 rounded-lg border border-zv-line bg-zv-surface p-2">
-                            <textarea
-                              value={editingDraft}
-                              onChange={(event) => setEditingDraft(event.target.value)}
-                              onKeyDown={(event) => {
-                                if (event.key === 'Escape') {
-                                  event.preventDefault();
-                                  handleCancelEdit();
-                                } else if (event.key === 'Enter' && !event.shiftKey) {
-                                  event.preventDefault();
-                                  void handleCommitEdit(msg.id);
-                                }
-                              }}
-                              rows={2}
-                              aria-label={translate('bots.chat.edit')}
-                              className="w-full resize-none rounded border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-sm text-zv-primary focus:outline-none focus:ring-1 focus:ring-zv-accent"
-                            />
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={handleCancelEdit}
-                                className="rounded-md border border-zv-line px-2.5 py-1 text-xs font-medium text-zv-secondary hover:bg-zv-hover"
-                              >
-                                {translate('action.cancel')}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={savingEdit || !editingDraft.trim()}
-                                onClick={() => void handleCommitEdit(msg.id)}
-                                className="rounded-md bg-zv-accent px-2.5 py-1 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
-                              >
-                                {translate('action.save')}
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <MarkdownRenderer
-                            content={msg.body}
-                            attachments={extractMessageAttachments(msg.metadata)}
-                            widgetIds={extractMessageWidgets(msg.metadata)}
-                            onOpenLightbox={openMediaLightbox}
-                            onOpenInFiles={openFileInSidePanel}
-                            onOpenFileExternal={openFileExternally}
-                            onOpenUrl={openUrlInEmbeddedBrowser}
-                            onOpenExternalUrl={openUrlExternally}
-                            onOpenSources={openSourcesInRightRail}
-                            resolveFaviconUrl={resolveFaviconDataUrl}
-                          />
-                        )}
-                      </div>
-
-                      <ReactionBar
-                        reactions={reactionsByMessage[msg.id] ?? []}
-                        onToggle={(emoji) => toggleReaction(msg.id, emoji)}
-                      />
-
-                      {hasThreadLine && onOpenThread ? (
-                        <MessageThreadLine
-                          active={activeThreadRootId === msg.id}
-                          replyCount={threadReplyCounts.get(msg.id) ?? 0}
-                          onClick={() => onOpenThread(msg)}
-                        />
-                      ) : null}
-                    </div>
-                  </article>
-                </React.Fragment>
-              );
-            })}
-
-            {approvals.length > 0 ? (
-              <div className="mt-3 space-y-2.5">
-                {approvals.map((approval) => {
-                  const requesterName = approval.requestedByDisplayName ?? t('conversations.authorAgent');
-                  const requesterBot = bots.find(
-                    (b) =>
-                      b.id === approval.requestedBy ||
-                      b.name.toLowerCase() === requesterName.toLowerCase(),
-                  );
-                  return (
-                    <div
-                      key={approval.id}
-                      data-approval-id={approval.id}
-                      className={`flex items-start gap-3.5 rounded-2xl px-3 py-1.5 transition-all ${
-                        approval.status !== 'pending' ? 'opacity-80' : ''
-                      } ${highlightedApprovalId === approval.id ? 'ring-2 ring-zv-accent/35 bg-zv-accent/5' : ''}`}
+                    {isAgent ? t('conversations.authorAgent') : t('conversations.authorHuman')}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {onTogglePin ? (
+                    <PinButton pinned={isPinned} onToggle={() => onTogglePin(msg.id)} />
+                  ) : null}
+                  {onOpenThread ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenThread(msg)}
+                      className="rounded px-2 py-0.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                     >
-                      <ConversationAvatar
-                        kind="agent"
-                        name={requesterBot?.name ?? requesterName}
-                        size={36}
-                        bot={requesterBot}
-                        className="mt-0.5"
-                      />
-                      <div className="min-w-0 max-w-[540px] flex-1 [&>*]:!rounded-2xl [&>*]:!rounded-tl-[4px] [&>*]:!border-zv-line/80 [&>*]:!bg-zv-surface/55 [&>*]:!shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
-                        <ApprovalCard
-                          approval={approval}
-                          busy={busyApprovalIds.has(approval.id)}
-                          onApprove={(id) => onApprove?.(id)}
-                          onReject={(id) => onReject?.(id)}
-                          onAnswerDecision={onAnswerDecision}
-                          onReconcile={onReconcile}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : null}
-
-            {liveAgentRun ? (
-              <div
-                data-testid="live-agent-run"
-                className="mt-3 flex items-start gap-3.5 rounded-xl px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
-              >
-                <ConversationAvatar
-                  kind="agent"
-                  name={liveAgentRun.agentName}
-                  size={36}
-                  bot={liveAgentRun.bot}
-                  motion="stage"
-                  className="mt-0.5"
-                />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[13.5px] font-semibold tracking-tight text-zv-primary">
-                      {liveAgentRun.agentName}
-                    </span>
-                    {liveAgentRun.modelLabel ? (
-                      <span className="rounded-md border border-zv-line/80 bg-zv-surface px-1.5 py-[1px] font-mono text-[10px] text-zv-muted">
-                        {liveAgentRun.modelLabel}
-                      </span>
-                    ) : null}
-                  </div>
-                  <ThinkingTimeline
-                    isCompleted={false}
-                    activeStatusText={liveAgentRun.activeStatusText ?? translate('chat.thinking.active')}
-                    thinkingText={liveAgentRun.thinkingText ?? ''}
-                    steps={liveAgentRun.steps ?? []}
-                    liveSteps={liveAgentRun.liveSteps ?? null}
-                  />
-                  {liveAgentRun.delegatedTo && liveAgentRun.delegatedTo.length > 0 ? (
-                    <div className="space-y-1 pl-1">
-                      {liveAgentRun.delegatedTo.map((sub) => (
-                        <div
-                          key={sub.id}
-                          className="inline-flex items-center gap-2 rounded-lg border border-zv-line/70 bg-zv-surface/65 px-2.5 py-1 text-xs text-zv-secondary"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              sub.status === 'running' || sub.status === 'spawning' || sub.status === 'in_progress'
-                                ? 'bg-emerald-500 animate-pulse'
-                                : 'bg-zv-muted'
-                            }`}
-                          />
-                          <span className="font-medium text-zv-primary">{sub.name}</span>
-                          {sub.modelLabel ? (
-                            <span className="font-mono text-[10px] text-zv-muted">{sub.modelLabel}</span>
-                          ) : null}
-                          <span className="text-[11px] text-zv-muted">{sub.status}</span>
-                        </div>
-                      ))}
-                    </div>
+                      {t('conversations.threadTitle')}
+                    </button>
                   ) : null}
                 </div>
               </div>
-            ) : null}
-          </div>
-        </div>
+              <div className="mt-1.5 whitespace-pre-wrap text-zinc-100">{msg.body}</div>
+            </article>
+          );
+        })}
 
-        <ScrollToLatestButton shown={showToLatest} onClick={scrollToLatest} />
+        {approvals.map((approval) => (
+          <ApprovalCard
+            key={approval.id}
+            approval={approval}
+            busy={busyApprovalIds.has(approval.id)}
+            onApprove={(id) => onApprove?.(id)}
+            onReject={(id) => onReject?.(id)}
+            onAnswerDecision={onAnswerDecision}
+            onReconcile={onReconcile}
+          />
+        ))}
       </div>
 
       <TypingIndicator typers={typers} />
@@ -791,9 +192,6 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
         service={service}
         target={target}
         mentionOptions={mentionOptions}
-        quotedMessage={quotedMessage}
-        onClearQuote={() => setQuotedMessage(null)}
-        onTypingChange={onTypingChange}
         onSent={onSent}
       />
     </main>

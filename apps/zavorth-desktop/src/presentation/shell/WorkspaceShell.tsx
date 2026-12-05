@@ -13,7 +13,6 @@ import { OnboardingSurface } from '@/presentation/zones/onboarding/OnboardingSur
 import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
 import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
 import { SwarmRoomsView } from '@/presentation/zones/rooms/SwarmRoomsView';
-import { WorkspaceConversationsView } from '@/presentation/zones/conversations/WorkspaceConversationsView';
 import { UsageAndCostsView } from '@/presentation/zones/usage/UsageAndCostsView';
 import { ArtifactsLibraryView } from '@/presentation/zones/artifacts/ArtifactsLibraryView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
@@ -23,7 +22,7 @@ import { Titlebar } from '@/presentation/zones/chrome/Titlebar';
 import { Statusbar } from '@/presentation/zones/chrome/Statusbar';
 import { FindBar } from '@/presentation/zones/chrome/FindBar';
 import { FloatingSurfacesHost } from '@/presentation/surfaces';
-import { $providersList, isProviderConfigured } from '@/core/providers/ProvidersBus';
+import { $providersList } from '@/core/providers/ProvidersBus';
 import {
   activeSessionIdStore,
   botSessionsStore,
@@ -53,7 +52,9 @@ import {
   refreshGatewayStatus,
   setRightRailOpen,
   setSidebarOpen,
+  setSidebarWidth,
   sidebarOpenStore,
+  sidebarWidthStore,
   findBarQueryStore,
   toggleHudMode,
   toggleRightRail,
@@ -81,6 +82,7 @@ import {
   startTypographyPreferenceSync,
 } from '@/core/settings/DomainRuntimeConsumers';
 import { startDesktopOnboardingAutoOpen } from '@/core/shell/DesktopOnboardingAutoOpen';
+import { startQuickEntryBridge } from '@/core/surfaces/QuickEntryBridge';
 import { startDesktopShellOutboxRecovery } from '@/core/conversation/DesktopConversationRuntime';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import { workspaceConnectionStatusStore } from '@/core/gateway/IWorkspaceGatewayPort';
@@ -110,6 +112,7 @@ export function shouldAutoOpenDesktopOnboarding(
 
 export const WorkspaceShell: React.FC = () => {
   const isSidebarOpen = useStore(sidebarOpenStore);
+  const sidebarWidth = useStore(sidebarWidthStore);
   const isPaletteOpen = useStore(commandPaletteOpenStore);
   const [isHoverPeeking, setIsHoverPeeking] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -120,7 +123,7 @@ export const WorkspaceShell: React.FC = () => {
   const workspaceLayout = useStore($workspaceLayout);
 
   const activeProvidersCount = useMemo(
-    () => providersList.filter(isProviderConfigured).length,
+    () => providersList.filter((provider) => provider.enabled).length,
     [providersList],
   );
 
@@ -138,6 +141,7 @@ export const WorkspaceShell: React.FC = () => {
     });
     openSettingsFromLink();
     const stopSettingsLocationSync = startSettingsLocationSync();
+    const stopQuickEntryBridge = startQuickEntryBridge();
     const stopShellOutboxRecovery = startDesktopShellOutboxRecovery(
       () => getRendererGatewayClient() as Parameters<typeof startDesktopShellOutboxRecovery>[0] extends () => infer R ? R : never,
     );
@@ -151,11 +155,6 @@ export const WorkspaceShell: React.FC = () => {
     const openedFromLink = openOnboardingFromLink();
     if (openedFromLink) {
       setSidebarOpen(false);
-    } else if (
-      typeof window !== 'undefined' &&
-      new URLSearchParams(initialSearch).get('surface') === 'conversations'
-    ) {
-      openSurface('conversations');
     }
 
     // First-run goes straight to onboarding; the Intro film is explicit-only.
@@ -177,6 +176,7 @@ export const WorkspaceShell: React.FC = () => {
       stopReasoningPreferenceSync();
       stopTypographyPreferenceSync();
       stopSettingsLocationSync();
+      stopQuickEntryBridge();
       stopShellOutboxRecovery();
       offGatewayStatusState?.();
     };
@@ -343,6 +343,24 @@ export const WorkspaceShell: React.FC = () => {
     return () => window.removeEventListener('mousemove', handlePointerMove);
   }, [isSidebarOpen, isHoverPeeking]);
 
+  const handleSidebarResizeStart = (event: React.MouseEvent): void => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = sidebarWidth;
+
+    const onMouseMove = (moveEvent: MouseEvent): void => {
+      setSidebarWidth(startWidth + (moveEvent.clientX - startX));
+    };
+
+    const onMouseUp = (): void => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  };
+
   return (
     <div className="flex flex-col h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
       {activeSurface !== 'onboarding' && <Titlebar />}
@@ -373,10 +391,23 @@ export const WorkspaceShell: React.FC = () => {
         )}
 
         {isSidebarOpen && activeSurface !== 'onboarding' && (
-          <SidebarRail
-            onToggleCollapse={() => setSidebarOpen(false)}
-            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-          />
+          <div className="flex h-full shrink-0">
+            <div
+              style={{ width: `${sidebarWidth}px` }}
+              className="h-full flex shrink-0 overflow-hidden"
+            >
+              <SidebarRail
+                onToggleCollapse={() => setSidebarOpen(false)}
+                onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+              />
+            </div>
+            <div
+              onMouseDown={handleSidebarResizeStart}
+              data-testid="sidebar-resizer"
+              className="w-1 cursor-col-resize hover:bg-[var(--zv-alias-accent-solid)]/60 transition-colors bg-transparent shrink-0"
+              title="Drag to resize sidebar"
+            />
+          </div>
         )}
 
         <main id="workspace-main-content" className="flex-1 flex overflow-hidden min-w-0">
@@ -421,8 +452,6 @@ export const WorkspaceShell: React.FC = () => {
             <ArtifactsLibraryView onNavigateBack={closeSurface} className="flex-1" />
           ) : activeSurface === 'rooms' ? (
             <SwarmRoomsView onNavigateBack={closeSurface} className="flex-1" />
-          ) : activeSurface === 'conversations' ? (
-            <WorkspaceConversationsView />
           ) : activeSurface === 'codex' ? (
             <CodexView onNavigateBack={closeSurface} />
           ) : (

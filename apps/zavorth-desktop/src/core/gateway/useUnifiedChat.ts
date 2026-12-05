@@ -8,6 +8,7 @@ import { isFeatureEnabled } from './FeatureFlags';
 import {
   activeSessionIdStore,
   botSessionsStore,
+  dispatchPromptToSession,
   isStreamingStore,
   sessionsStore,
 } from '../session/SessionBus';
@@ -18,11 +19,9 @@ import {
   closeChatSession,
   getSessionHistoryFromGateway,
   openChatSession,
+  sendChatMessage,
   setupChatEventHandlers,
 } from './GatewayStores';
-import { sendConversationMessage } from '../conversation/DesktopConversationService';
-import { toConversationAttachments } from '../conversation/ConversationService';
-import { createDirectConversationTarget } from '../conversation/ConversationStore';
 import { getWorkspaceGatewayPort } from './IWorkspaceGatewayPort';
 import type { ToolCallExecution, WorkspaceMessage, WorkspaceSession } from '../session/types';
 
@@ -195,25 +194,23 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
       if (!sessionId) {
         throw new Error('No active session available to send message');
       }
-      const target = createDirectConversationTarget({
-        id: sessionId,
-        backend: useGateway ? 'gateway' : 'local',
-      });
-      const conversationAttachments = toConversationAttachments(attachments);
-      const result = await sendConversationMessage({
-        target,
-        message: content,
-        ...(conversationAttachments ? { attachments: conversationAttachments } : {}),
-      });
       if (useGateway) {
+        const raw = await sendChatMessage(content, attachments);
+        const rec = raw && typeof raw === 'object' && !Array.isArray(raw)
+          ? (raw as unknown as Record<string, unknown>)
+          : undefined;
         return {
           mode: 'gateway',
           sessionId,
-          messageId: result.messageId ?? `gw-${Date.now()}`,
-          status: result.status,
-          raw: result.raw as UnifiedSendResult['raw'],
+          messageId:
+            typeof rec?.messageId === 'string' && rec.messageId
+              ? rec.messageId
+              : `gw-${Date.now()}`,
+          status: typeof rec?.status === 'string' && rec.status ? rec.status : 'accepted',
+          raw,
         };
       }
+      await dispatchPromptToSession(sessionId, content, undefined, attachments);
       const updated = sessionsStore.get().find((s) => s.id === sessionId);
       const lastUser = updated?.messages
         .slice()
@@ -222,8 +219,8 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
       return {
         mode: 'local',
         sessionId,
-        messageId: lastUser?.id ?? result.messageId ?? `local-${Date.now()}`,
-        status: result.status === 'accepted' ? 'dispatched' : result.status,
+        messageId: lastUser?.id ?? `local-${Date.now()}`,
+        status: 'dispatched',
       };
     },
     [useGateway, sessionId],

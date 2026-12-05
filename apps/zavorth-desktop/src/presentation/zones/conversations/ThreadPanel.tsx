@@ -1,18 +1,6 @@
 import React, { useState } from 'react';
-import { useStore } from '@nanostores/react';
+import { Icon, useTranslator } from '@zavorth/ui';
 import type { Message, MessageId } from '@zavorth/gateway-client-core';
-import { botsStore } from '@/core/session/SessionBus';
-import {
-  openFileExternally,
-  openFileInSidePanel,
-  openMediaLightbox,
-  openSourcesInRightRail,
-  openUrlExternally,
-  openUrlInEmbeddedBrowser,
-  resolveFaviconDataUrl,
-} from '@/core/workspace/surfaceNavigationStore';
-import { MarkdownRenderer } from '../workspace/MarkdownRenderer';
-import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { UnreadCounter } from './UnreadCounter';
 
@@ -20,11 +8,12 @@ export interface ThreadPanelProps {
   readonly rootMessage: Message;
   readonly replies: readonly Message[];
   readonly followed: boolean;
-  readonly unreadCount?: number;
-  readonly sending?: boolean;
+  readonly unreadCount: number;
+  readonly loading?: boolean;
+  readonly busyFollow?: boolean;
   readonly error?: string | null;
-  readonly onReply: (body: string) => Promise<void> | void;
-  readonly onToggleFollow: (threadId: MessageId, nextFollowed: boolean) => void;
+  readonly onToggleFollow: (threadId: MessageId) => Promise<void> | void;
+  readonly onReply: (threadId: MessageId, body: string) => Promise<void> | void;
   readonly onClose: () => void;
 }
 
@@ -32,56 +21,55 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
   rootMessage,
   replies,
   followed,
-  unreadCount = 0,
-  sending = false,
+  unreadCount,
+  loading = false,
+  busyFollow = false,
   error = null,
-  onReply,
   onToggleFollow,
+  onReply,
   onClose,
 }) => {
   const t = useConversationText();
-  const bots = useStore(botsStore);
+  const uiT = useTranslator();
   const [draft, setDraft] = useState('');
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault();
+  const submitReply = async (): Promise<void> => {
     const trimmed = draft.trim();
     if (!trimmed || sending) return;
-    setSubmitError(null);
+    setSending(true);
+    setReplyError(null);
     try {
-      await onReply(trimmed);
+      await onReply(rootMessage.id, trimmed);
       setDraft('');
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : t('conversations.sendFailed'));
+    } catch (err: unknown) {
+      setReplyError(err instanceof Error && err.message.trim() ? err.message : uiT('common.error'));
+    } finally {
+      setSending(false);
     }
   };
 
-  const rootAuthor = resolveAuthorPresentation(rootMessage, bots);
+  const visibleError = error ?? replyError;
 
   return (
     <aside
-      data-testid="thread-panel"
       aria-label={t('conversations.threadTitle')}
-      className="flex w-[360px] shrink-0 flex-col border-l border-zv-line bg-zv-canvas text-zv-primary motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-3 motion-safe:duration-200"
+      data-testid="thread-panel"
+      className="flex h-full w-80 flex-col border-l border-zinc-800 bg-zinc-950 text-zinc-100"
     >
-      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-zv-line px-4">
+      <header className="flex items-center justify-between border-b border-zinc-800 px-3 py-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-[13.5px] font-semibold tracking-tight text-zv-primary">
-            {t('conversations.threadTitle')}
-          </h2>
+          <h2 className="text-sm font-semibold">{t('conversations.threadTitle')}</h2>
           <UnreadCounter count={unreadCount} />
         </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => onToggleFollow(rootMessage.id, !followed)}
+            disabled={busyFollow}
+            onClick={() => void onToggleFollow(rootMessage.id)}
             aria-pressed={followed}
-            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-              followed
-                ? 'border border-zv-line bg-zv-sunken text-zv-primary hover:bg-zv-hover'
-                : 'border border-zv-line text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
+            className="rounded border border-zinc-700 px-2 py-0.5 text-xs hover:bg-zinc-800 disabled:opacity-50"
           >
             {followed ? t('conversations.unfollowThread') : t('conversations.followThread')}
           </button>
@@ -89,145 +77,66 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t('conversations.closeThread')}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+            className="rounded px-2 py-0.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-white inline-flex items-center"
           >
-            ×
+            <Icon name="chrome.x" size={12} />
           </button>
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4">
-        <div className="flex items-start gap-3">
-          <ConversationAvatar
-            kind={rootAuthor.isAgent ? 'agent' : 'person'}
-            name={rootAuthor.displayName}
-            size={32}
-            bot={rootAuthor.bot}
-            className="mt-0.5"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[13px] font-semibold text-zv-primary">
-                {rootAuthor.displayName}
-              </span>
-              {rootAuthor.isAgent && rootAuthor.modelLabel ? (
-                <span className="rounded-md border border-zv-line/80 bg-zv-surface px-1.5 py-[1px] font-mono text-[10px] font-normal text-zv-muted">
-                  {rootAuthor.modelLabel}
-                </span>
-              ) : null}
-            </div>
-            <div className="mt-1 text-[13.5px] leading-[1.55] text-zv-primary">
-              <MarkdownRenderer
-                content={rootMessage.body}
-                onOpenLightbox={openMediaLightbox}
-                onOpenInFiles={openFileInSidePanel}
-                onOpenFileExternal={openFileExternally}
-                onOpenUrl={openUrlInEmbeddedBrowser}
-                onOpenExternalUrl={openUrlExternally}
-                onOpenSources={openSourcesInRightRail}
-                resolveFaviconUrl={resolveFaviconDataUrl}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="my-4 flex items-center gap-2.5">
-          <span className="h-px flex-1 bg-zv-line" />
-          <span className="text-[11px] font-medium text-zv-muted">
-            {replies.length === 0
-              ? t('conversations.noReplies')
-              : `${replies.length} ${replies.length === 1 ? 'resposta' : 'respostas'}`}
-          </span>
-          <span className="h-px flex-1 bg-zv-line" />
-        </div>
-
-        <div className="space-y-3.5">
-          {replies.map((reply) => {
-            const replyAuthor = resolveAuthorPresentation(reply, bots);
-            return (
-              <article key={reply.id} className="flex items-start gap-2.5">
-                <ConversationAvatar
-                  kind={replyAuthor.isAgent ? 'agent' : 'person'}
-                  name={replyAuthor.displayName}
-                  size={28}
-                  bot={replyAuthor.bot}
-                  className="mt-0.5"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[12.5px] font-semibold text-zv-primary">
-                      {replyAuthor.displayName}
-                    </span>
-                    {replyAuthor.isAgent && replyAuthor.modelLabel ? (
-                      <span className="rounded-md border border-zv-line/80 bg-zv-surface px-1.5 py-[1px] font-mono text-[9.5px] font-normal text-zv-muted">
-                        {replyAuthor.modelLabel}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-0.5 text-[13px] leading-[1.55] text-zv-primary">
-                    <MarkdownRenderer
-                      content={reply.body}
-                      onOpenLightbox={openMediaLightbox}
-                      onOpenInFiles={openFileInSidePanel}
-                      onOpenFileExternal={openFileExternally}
-                      onOpenUrl={openUrlInEmbeddedBrowser}
-                      onOpenExternalUrl={openUrlExternally}
-                      onOpenSources={openSourcesInRightRail}
-                      resolveFaviconUrl={resolveFaviconDataUrl}
-                    />
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </div>
-
-      {error || submitError ? (
+      {visibleError ? (
         <div
           role="alert"
           data-testid="thread-panel-error"
-          className="mx-4 mb-2 rounded-lg bg-zv-danger-soft px-3 py-1.5 text-xs text-zv-danger"
+          className="border-b border-zv-line-danger bg-zv-danger-soft px-3 py-1.5 text-xs text-zv-danger"
         >
-          {error ?? submitError}
+          {t('conversations.errorPrefix')} {visibleError}
         </div>
       ) : null}
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="shrink-0 px-3 pb-3 pt-1">
-        <div className="flex items-center gap-1.5 rounded-[20px] border border-zv-line bg-zv-surface px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.04)] transition-colors focus-within:border-zv-line-strong">
+      <div className="flex-1 space-y-2 overflow-y-auto p-3 text-xs">
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-2">
+          <div className="font-semibold text-zinc-300">{rootMessage.author.id}</div>
+          <div className="mt-1 whitespace-pre-wrap text-zinc-100">{rootMessage.body}</div>
+        </div>
+        {loading && replies.length === 0 ? (
+          <div className="text-zinc-400">{t('conversations.loading')}</div>
+        ) : null}
+        {replies.map((reply) => (
+          <div key={reply.id} className="rounded-lg bg-zinc-900/60 p-2">
+            <div className="font-medium text-zinc-400">{reply.author.id}</div>
+            <div className="mt-0.5 whitespace-pre-wrap text-zinc-100">{reply.body}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="border-t border-zinc-800 p-2">
+        <div className="flex gap-1.5">
           <input
             type="text"
             value={draft}
             disabled={sending}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (replyError) setReplyError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void submitReply();
+            }}
             placeholder={t('conversations.replyInThread')}
             aria-label={t('conversations.replyInThread')}
-            className="min-w-0 flex-1 bg-transparent py-0.5 text-[13px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
+            className="flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-100 focus:outline-none"
           />
           <button
-            type="submit"
+            type="button"
             disabled={sending || !draft.trim()}
-            aria-label={t('conversations.send')}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zv-primary text-zv-canvas transition-opacity hover:opacity-90 disabled:opacity-35"
+            onClick={() => void submitReply()}
+            className="rounded bg-zv-accent-solid px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
           >
-            <svg
-              aria-hidden="true"
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 19V5" />
-              <path d="m5 12 7-7 7 7" />
-            </svg>
-            <span className="sr-only">{t('conversations.send')}</span>
+            {t('conversations.send')}
           </button>
         </div>
-      </form>
+      </div>
     </aside>
   );
 };

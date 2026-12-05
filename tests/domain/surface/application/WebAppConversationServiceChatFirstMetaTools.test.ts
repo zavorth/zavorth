@@ -16,7 +16,7 @@ function createRealtimeMock() {
     getChatId: jest.fn((sessionId: string) => `web:${sessionId}`),
     recordUserMessage: jest.fn((_sessionId: string, content: string) => {
       messages.push({ role: 'user', content });
-      return { id: `msg-user-${messages.length}`, role: 'user', content };
+      return messages[messages.length - 1];
     }),
     recordAssistantMessage: jest.fn(
       (_sessionId: string, content: string, _taskId?: string | null, kind?: string | null) => {

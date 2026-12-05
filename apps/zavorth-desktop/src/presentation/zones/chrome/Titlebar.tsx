@@ -1,7 +1,7 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
 import { defaultActionRegistry } from '@zavorth/core';
-import { Icon, useTranslator } from '@zavorth/ui';
+import { Icon, TipKeybindLabel, useTranslator } from '@zavorth/ui';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import {
   activeSessionIdStore,
@@ -89,6 +89,20 @@ export const Titlebar: React.FC = () => {
             </>
           )}
         </div>
+      </div>
+
+      {/* Center: Command Palette Quick Trigger */}
+      <div className="flex items-center" style={NO_DRAG_STYLE}>
+        <button
+          type="button"
+          data-testid="titlebar-command-palette"
+          onClick={() => handleAction('nav.commandPalette')}
+          className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:border-[var(--zv-alias-border-default)] transition-colors"
+        >
+          <Icon name="chrome.search" size={13} />
+          <span>{t('commandPalette.placeholder')}</span>
+          <TipKeybindLabel actionId="nav.commandPalette" />
+        </button>
       </div>
 
       {/* Right: Find, Right Rail, HUD, Settings, Window Controls */}

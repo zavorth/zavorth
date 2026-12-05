@@ -31,8 +31,6 @@ export type RealtimeEventType =
   | 'thread.updated'
   | 'pin.added'
   | 'pin.removed'
-  | 'reaction.updated'
-  | 'mention.created'
   | 'approval.requested'
   | 'approval.decided'
   | DecisionEventType;
@@ -78,12 +76,6 @@ export interface ServerMessageRecord {
   readonly mentionedUserIds?: readonly string[];
 }
 
-/** Durable per-organization realtime event sequence checkpoint. */
-export interface ConversationEventSeq {
-  readonly orgId: OrgId;
-  readonly seq: number;
-}
-
 /** Durable subset of realtime state owned by the host store. */
 export interface ConversationRealtimePersistence {
   saveChannelRead(read: ChannelReads): void;
@@ -92,17 +84,11 @@ export interface ConversationRealtimePersistence {
   listAllThreadReads(): readonly ThreadReads[];
   savePresence(presence: Presence): void;
   listAllPresence(): readonly Presence[];
-  saveEventSeq(orgId: OrgId, seq: number): void;
-  listAllEventSeqs(): readonly ConversationEventSeq[];
 }
 
 export interface GatewayConversationRealtimeOptions {
   readonly now?: () => number;
   readonly persistence?: ConversationRealtimePersistence;
-  /** Maximum retained messages per conversation. Defaults to 5,000. */
-  readonly maxMessagesPerConversation?: number;
-  /** Maximum retained device cursors. Defaults to 10,000. */
-  readonly maxDeviceCursors?: number;
 }
 
 export interface ConversationUnreadSummary {
@@ -144,7 +130,6 @@ export class GatewayConversationRealtimeService {
   readonly #persistence?: ConversationRealtimePersistence;
   readonly #orgSeq = new Map<OrgId, number>();
   readonly #eventLog = new Map<OrgId, ConversationRealtimeEvent[]>();
-  readonly #eventTargets = new Map<string, readonly UserId[]>();
   readonly #subscriptions = new Map<string, SubscriptionEntry>();
   readonly #presence = new Map<string, Presence>();
   readonly #agentActiveRuns = new Map<string, number>();
@@ -152,8 +137,6 @@ export class GatewayConversationRealtimeService {
   readonly #threadReads = new Map<string, ThreadReadState>();
   readonly #deviceCursors = new Map<string, number>();
   readonly #messages = new Map<string, ServerMessageRecord[]>();
-  readonly #maxMessagesPerConversation: number;
-  readonly #maxDeviceCursors: number;
 
   constructor(
     conversations: GatewayConversationService,
@@ -163,18 +146,7 @@ export class GatewayConversationRealtimeService {
     this.#conversations = conversations;
     this.#now = options.now ?? (() => Date.now());
     this.#persistence = options.persistence;
-    this.#maxMessagesPerConversation = Math.max(1, options.maxMessagesPerConversation ?? 5_000);
-    this.#maxDeviceCursors = Math.max(1, options.maxDeviceCursors ?? 10_000);
     this.#hydrateFromPersistence();
-  }
-
-  #setDeviceCursor(key: string, value: number): void {
-    this.#deviceCursors.set(key, value);
-    while (this.#deviceCursors.size > this.#maxDeviceCursors) {
-      const oldest = this.#deviceCursors.keys().next().value;
-      if (oldest === undefined || oldest === key) break;
-      this.#deviceCursors.delete(oldest);
-    }
   }
 
   #hydrateFromPersistence(): void {
@@ -212,11 +184,6 @@ export class GatewayConversationRealtimeService {
         presenceKey(presence.orgId, presence.subject.type, presence.subject.id),
         presence,
       );
-    }
-    for (const checkpoint of this.#persistence.listAllEventSeqs()) {
-      if (checkpoint.seq > (this.#orgSeq.get(checkpoint.orgId) ?? 0)) {
-        this.#orgSeq.set(checkpoint.orgId, checkpoint.seq);
-      }
     }
   }
 
@@ -270,7 +237,6 @@ export class GatewayConversationRealtimeService {
   }): ConversationRealtimeEvent {
     const nextSeq = (this.#orgSeq.get(input.orgId) ?? 0) + 1;
     this.#orgSeq.set(input.orgId, nextSeq);
-    this.#persistence?.saveEventSeq(input.orgId, nextSeq);
 
     const event: ConversationRealtimeEvent = {
       id: `evt-${input.orgId}-${nextSeq}`,
@@ -284,12 +250,8 @@ export class GatewayConversationRealtimeService {
 
     const log = this.#eventLog.get(input.orgId) ?? [];
     log.push(event);
-    if (input.targetUserIds) {
-      this.#eventTargets.set(event.id, [...new Set(input.targetUserIds)]);
-    }
     if (log.length > 10_000) {
-      const evicted = log.splice(0, log.length - 10_000);
-      for (const old of evicted) this.#eventTargets.delete(old.id);
+      log.splice(0, log.length - 10_000);
     }
     this.#eventLog.set(input.orgId, log);
 
@@ -318,9 +280,6 @@ export class GatewayConversationRealtimeService {
     const list = this.#messages.get(key) ?? [];
     if (!list.some((m) => m.id === message.id)) {
       list.push(message);
-      if (list.length > this.#maxMessagesPerConversation) {
-        list.splice(0, list.length - this.#maxMessagesPerConversation);
-      }
       this.#messages.set(key, list);
     }
     return this.publishEvent({
@@ -350,8 +309,6 @@ export class GatewayConversationRealtimeService {
 
     for (const event of log) {
       if (event.seq <= sinceSeq) continue;
-      const targets = this.#eventTargets.get(event.id);
-      if (targets && !targets.includes(ctx.userId)) continue;
       if (event.conversationId) {
         try {
           this.#conversations.getConversation(ctx, event.conversationId);
@@ -363,7 +320,7 @@ export class GatewayConversationRealtimeService {
     }
 
     const latestSeq = log.length > 0 ? log[log.length - 1]!.seq : sinceSeq;
-    this.#setDeviceCursor(cursorKey, latestSeq);
+    this.#deviceCursors.set(cursorKey, latestSeq);
     return { cursor: latestSeq, events: replay };
   }
 
@@ -371,7 +328,7 @@ export class GatewayConversationRealtimeService {
     const cursorKey = `${ctx.orgId}::${ctx.userId}::${deviceId}`;
     const current = this.#deviceCursors.get(cursorKey) ?? 0;
     const next = Math.max(current, seq);
-    this.#setDeviceCursor(cursorKey, next);
+    this.#deviceCursors.set(cursorKey, next);
     return next;
   }
 
@@ -392,11 +349,6 @@ export class GatewayConversationRealtimeService {
     this.#presence.set(key, record);
     this.#persistence?.savePresence(record);
 
-    // A keepalive must refresh liveness without rebroadcasting an unchanged status.
-    if (existing?.status === status) {
-      return record;
-    }
-
     // Hidden never leaks online status to other users.
     const observedStatus: PresenceStatus = status === 'hidden' ? 'offline' : status;
     this.publishEvent({
@@ -412,19 +364,10 @@ export class GatewayConversationRealtimeService {
     return record;
   }
 
-  heartbeatPersonPresence(ctx: ConversationAuthContext): Presence {
-    const key = presenceKey(ctx.orgId, 'person', ctx.userId);
-    return this.setPersonPresence(ctx, this.#presence.get(key)?.status ?? 'online');
-  }
-
   setAgentRunState(orgId: OrgId, agentId: string, delta: 1 | -1): Presence {
     const key = presenceKey(orgId, 'agent', agentId);
     const nextRuns = Math.max(0, (this.#agentActiveRuns.get(key) ?? 0) + delta);
-    if (nextRuns === 0) {
-      this.#agentActiveRuns.delete(key);
-    } else {
-      this.#agentActiveRuns.set(key, nextRuns);
-    }
+    this.#agentActiveRuns.set(key, nextRuns);
     const now = this.#now();
     const status: PresenceStatus = nextRuns > 0 ? 'busy' : 'online';
     const record: Presence = {

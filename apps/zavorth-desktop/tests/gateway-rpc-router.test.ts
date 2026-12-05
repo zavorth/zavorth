@@ -38,7 +38,6 @@ type RoutedMethod =
   | 'markConversationRead'
   | 'markConversationThreadRead'
   | 'setConversationPresence'
-  | 'sendConversationMessage'
   | 'listConversationApprovals'
   | 'resolveApproval'
   | 'requestSpendApproval'
@@ -89,7 +88,6 @@ const routedMethods: readonly RoutedMethod[] = [
   'markConversationRead',
   'markConversationThreadRead',
   'setConversationPresence',
-  'sendConversationMessage',
   'listConversationApprovals',
   'resolveApproval',
   'requestSpendApproval',
@@ -142,7 +140,6 @@ const directRoutes = [
   ['conversation.read', 'markConversationRead'],
   ['conversation.thread.read', 'markConversationThreadRead'],
   ['conversation.presence.set', 'setConversationPresence'],
-  ['conversation.send', 'sendConversationMessage'],
   ['conversation.approval.list', 'listConversationApprovals'],
   ['approval.resolve', 'resolveApproval'],
   ['mcp.spend.approve', 'requestSpendApproval'],
@@ -166,7 +163,7 @@ describe('Gateway RPC router', () => {
       expect(spies[clientMethod]).toHaveBeenCalledExactlyOnceWith(params);
     }
 
-    expect(directRoutes).toHaveLength(40);
+    expect(directRoutes).toHaveLength(39);
   });
 
   it('invokes parameterless reads without fabricating arguments', async () => {

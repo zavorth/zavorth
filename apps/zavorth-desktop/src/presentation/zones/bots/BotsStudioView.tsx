@@ -4,7 +4,6 @@ import { IconDotsVertical, IconPlus, IconRobot, IconSearch, IconArrowLeft } from
 import type { BotSummary } from '@zavorth/ui';
 import { ProceduralAvatar, Menu, MenuItem, MenuSeparator, useToast, useTranslator } from '@zavorth/ui';
 import { botsStore, spawnBotSession, addBotToSwarm, saveBot, deleteBot } from '@/core/session/SessionBus';
-import { requestBotConversationDm } from '@/core/conversation/ConversationStore';
 import { activeSurfaceStore } from '@/core/shell/SurfaceBus';
 import { BotForgeModal } from './BotForgeModal';
 
@@ -196,8 +195,6 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                     icon="chrome.users"
                     onSelect={() => {
                       addBotToSwarm(bot.id);
-                      requestBotConversationDm(bot.id, bot.name);
-                      activeSurfaceStore.set('conversations');
                       toast.info(`${bot.name} — ${t('bots.card.dispatch')}`);
                     }}
                   >

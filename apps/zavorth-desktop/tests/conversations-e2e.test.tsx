@@ -131,10 +131,6 @@ describe('E2E — End-to-end send with real attachment, read, thread, approval, 
     act(() => {
       channelBtn.click();
     });
-    const membersBtn = rootEl.querySelector('button[aria-label="Members"]') as HTMLButtonElement | null;
-    act(() => {
-      membersBtn?.click();
-    });
     const activeContext = rootEl.querySelector('[data-testid="access-context-panel"]');
     expect(activeContext?.className).toContain('lg:flex');
 

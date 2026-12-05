@@ -525,18 +525,6 @@ export function toChatAttachments(
   });
 }
 
-export function toConversationAttachments(
-  attachments?: readonly ChatAttachment[],
-): readonly ConversationAttachment[] | undefined {
-  if (!attachments?.length) return undefined;
-  return attachments.map((item) => ({
-    name: item.name,
-    mimeType: item.mimeType || 'application/octet-stream',
-    size: item.sizeBytes ?? 0,
-    ...(item.previewText !== undefined ? { textContent: item.previewText } : {}),
-  }));
-}
-
 export function serializeWireAttachments(
   attachments?: readonly ConversationAttachment[],
 ): readonly Record<string, unknown>[] | undefined {

@@ -149,10 +149,6 @@ sendConversationMessage(params: {
 }>
 ```
 
-The desktop client exposes this RPC as `sendConversationMessage`. Adapter-only payloads
-continue to use `LogicalConversationSendParams/Result`; the old
-`ConversationSendParams/Result` names remain as deprecated aliases.
-
 ### `conversation.reconcile`
 
 Looks up a previous submission after a reconnect or restart.

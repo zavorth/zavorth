@@ -179,15 +179,3 @@ function requiredId(value: string, label: string): string {
 function normalizeSessionIds(ids: readonly string[]): readonly SessionId[] {
   return [...new Set(ids.map((id) => id.trim()).filter(Boolean))] as SessionId[];
 }
-
-
-export interface PendingBotDmRequest {
-  readonly botId: string;
-  readonly botName: string;
-}
-
-export const pendingBotDmStore = atom<PendingBotDmRequest | null>(null);
-
-export function requestBotConversationDm(botId: string, botName: string): void {
-  pendingBotDmStore.set({ botId, botName });
-}
