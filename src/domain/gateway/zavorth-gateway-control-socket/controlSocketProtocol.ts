@@ -48,6 +48,8 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'permission.delete',
   'space.list',
   'space.create',
+  'space.update',
+  'space.members.list',
   'invite.list',
   'invite.create',
   'invite.revoke',

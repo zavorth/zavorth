@@ -23,6 +23,7 @@ import type {
   SessionId,
   SpaceInvite,
   SpaceInviteKind,
+  SpaceMember,
   UserId,
 } from '@zavorth/gateway-client-core';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
@@ -117,6 +118,15 @@ export interface ConversationHostRpcClient extends Pick<
     readonly color?: string | null;
     readonly allowExternalZavorthPeers?: boolean;
   }): Promise<{ readonly space: ConversationSpace }>;
+  updateSpace?(params: {
+    readonly spaceId: string;
+    readonly name?: string;
+    readonly description?: string | null;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly allowExternalZavorthPeers?: boolean;
+  }): Promise<{ readonly space: ConversationSpace }>;
+  listSpaceMembers?(params?: { readonly spaceId?: string }): Promise<{ readonly members: readonly SpaceMember[] }>;
   listSpaceInvites?(params?: { readonly spaceId?: string }): Promise<{ readonly invites: readonly SpaceInvite[] }>;
   createSpaceInvite?(params: {
     readonly spaceId?: string;
@@ -372,7 +382,14 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const [remoteChannels, setRemoteChannels] = useState<readonly Channel[]>([]);
   const [categories, setCategories] = useState<readonly ConversationCategory[]>([]);
   const [spaces, setSpaces] = useState<readonly ConversationSpace[]>([]);
-  const [activeSpaceId, setActiveSpaceId] = useState<OrgId | null>(null);
+  const [activeSpaceId, setActiveSpaceId] = useState<OrgId | null>(() => {
+    try {
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('zavorth:active-space-id') : null;
+      return saved ? (saved as OrgId) : null;
+    } catch {
+      return null;
+    }
+  });
   const [hostMessagesByConversation, setHostMessagesByConversation] = useState<
     ReadonlyMap<ConversationId, readonly Message[]>
   >(() => new Map());
@@ -768,6 +785,12 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       updatedAt: session.updatedAt,
     }));
 
+    const isNonDefaultSpace = Boolean(activeSpaceId && spaces.length > 0 && activeSpaceId !== spaces[0]?.id);
+    if (isNonDefaultSpace) {
+      // Strictly isolate non-primary Spaces: never bleed default workspace groups/sessions across Spaces!
+      return remoteChannels.filter((c) => c.orgId === activeSpaceId);
+    }
+
     const mergedById = new Map<string, Channel>();
     for (const hostChannel of remoteChannels) {
       mergedById.set(hostChannel.id, hostChannel);
@@ -778,7 +801,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       }
     }
     return [...mergedById.values()];
-  }, [actorUserId, botSessions, groups, remoteChannels, sessions]);
+  }, [activeSpaceId, actorUserId, botSessions, groups, remoteChannels, sessions, spaces]);
 
   useEffect(() => {
     const client = resolveClient();
@@ -794,8 +817,22 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
               ? await client.call<{ readonly spaces?: readonly ConversationSpace[] }>('space.list', {})
               : null;
           if (!cancelled && spListed?.spaces && spListed.spaces.length > 0) {
-            setSpaces(spListed.spaces);
-            setActiveSpaceId((prev) => prev ?? spListed.spaces![0].id);
+            const nextSpaces = spListed.spaces;
+            setSpaces((prev) => {
+              if (
+                prev.length === nextSpaces.length &&
+                prev.every(
+                  (item, idx) =>
+                    item.id === nextSpaces[idx]?.id &&
+                    item.name === nextSpaces[idx]?.name &&
+                    item.updatedAt === nextSpaces[idx]?.updatedAt,
+                )
+              ) {
+                return prev;
+              }
+              return nextSpaces;
+            });
+            setActiveSpaceId((prev) => prev ?? nextSpaces[0].id);
           }
         } catch {
           // Older hosts without space.list degrade cleanly.
@@ -819,7 +856,21 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
               ? await client.call<{ readonly categories?: readonly ConversationCategory[] }>('category.list', spaceParam ?? {})
               : null;
           if (!cancelled && catListed?.categories) {
-            setCategories(catListed.categories);
+            const nextCats = catListed.categories;
+            setCategories((prev) => {
+              if (
+                prev.length === nextCats.length &&
+                prev.every(
+                  (item, idx) =>
+                    item.id === nextCats[idx]?.id &&
+                    item.name === nextCats[idx]?.name &&
+                    item.updatedAt === nextCats[idx]?.updatedAt,
+                )
+              ) {
+                return prev;
+              }
+              return nextCats;
+            });
           }
         } catch {
           // Older hosts without category.list degrade cleanly to uncategorized channels.
@@ -883,7 +934,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     return () => {
       cancelled = true;
     };
-  }, [channels, ensureHostConversationId, gatewayEpoch, isGatewayConnected, resolveClient]);
+  }, [activeSpaceId, channels, ensureHostConversationId, gatewayEpoch, isGatewayConnected, resolveClient]);
 
   const activeChannel = channels.find((c) => c.id === selected?.id) ?? null;
   const activeHostId = activeChannel
@@ -1741,6 +1792,11 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const handleSelectSpace = useCallback(
     async (spaceId: OrgId): Promise<void> => {
       setActiveSpaceId(spaceId);
+      try {
+        localStorage.setItem('zavorth:active-space-id', spaceId);
+      } catch {
+        // Ignore storage quota issues.
+      }
       const client = resolveClient();
       if (!client) return;
       try {
@@ -1795,6 +1851,44 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       }
     },
     [resolveClient, handleSelectSpace, toast],
+  );
+
+  const handleUpdateSpace = useCallback(
+    async (params: {
+      readonly spaceId: string;
+      readonly name?: string;
+      readonly description?: string | null;
+      readonly icon?: string | null;
+      readonly color?: string | null;
+      readonly allowExternalZavorthPeers?: boolean;
+    }): Promise<void> => {
+      const client = resolveClient();
+      if (!client) return;
+      const res = client.updateSpace
+        ? await client.updateSpace(params)
+        : client.call
+          ? await client.call<{ readonly space?: ConversationSpace }>('space.update', { ...params })
+          : null;
+      if (res?.space) {
+        setSpaces((prev) => prev.map((s) => (s.id === res.space!.id ? res.space! : s)));
+        toast.success(res.space.name);
+      }
+    },
+    [resolveClient, toast],
+  );
+
+  const handleLoadSpaceMembers = useCallback(
+    async (spaceId: string): Promise<readonly SpaceMember[]> => {
+      const client = resolveClient();
+      if (!client) return [];
+      const res = client.listSpaceMembers
+        ? await client.listSpaceMembers({ spaceId })
+        : client.call
+          ? await client.call<{ readonly members?: readonly SpaceMember[] }>('space.members.list', { spaceId })
+          : null;
+      return res?.members ?? [];
+    },
+    [resolveClient],
   );
 
   const handleLoadSpaceInvites = useCallback(
@@ -2333,6 +2427,8 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       activeSpaceId={activeSpaceId}
       onSelectSpace={(id) => void handleSelectSpace(id)}
       onCreateSpace={handleCreateSpace}
+      onUpdateSpace={handleUpdateSpace}
+      onLoadSpaceMembers={handleLoadSpaceMembers}
       onLoadSpaceInvites={handleLoadSpaceInvites}
       onCreateSpaceInvite={handleCreateSpaceInvite}
       onRevokeSpaceInvite={handleRevokeSpaceInvite}

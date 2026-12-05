@@ -24,6 +24,7 @@ import type {
   SessionId,
   SpaceInvite,
   SpaceInviteKind,
+  SpaceMember,
   ThreadReads,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
@@ -38,7 +39,7 @@ import type {
   HostStoredSubmission,
 } from '../application/GatewayConversationStorePort.js';
 
-const CURRENT_SCHEMA_VERSION = 7;
+const CURRENT_SCHEMA_VERSION = 8;
 
 const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   org_id TEXT NOT NULL,
@@ -52,7 +53,7 @@ const HOST_SUBMISSIONS_V2_COLUMNS_DDL = `
   PRIMARY KEY (org_id, user_id, client_id)
 `;
 
-type MigratableTableName = 'host_submissions' | 'host_approvals';
+type MigratableTableName = 'host_submissions' | 'host_approvals' | 'host_invites';
 
 interface SqliteTableInfoRow {
   readonly name: string;
@@ -113,6 +114,7 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
     this.#runInTransaction(() => {
       this.#ensureBaseTables();
       this.#migrateHostChannelsColumns();
+      this.#migrateHostInvitesColumns();
       this.#migrateHostSubmissionsTable();
       this.#migrateHostApprovalsTable();
       this.#db.exec(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION};`);
@@ -296,12 +298,26 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
         kind TEXT NOT NULL CHECK (kind IN ('person', 'zavorth_peer')),
         role TEXT NOT NULL,
         label TEXT,
+        node_id TEXT,
+        host_endpoint TEXT,
         max_uses INTEGER,
         uses INTEGER NOT NULL DEFAULT 0,
         expires_at INTEGER,
         revoked_at INTEGER,
         created_by_user_id TEXT NOT NULL,
         created_at INTEGER NOT NULL
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS host_space_members (
+        space_id TEXT NOT NULL,
+        member_type TEXT NOT NULL CHECK (member_type IN ('person', 'zavorth_peer')),
+        member_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        node_id TEXT,
+        peer_label TEXT,
+        peer_endpoint TEXT,
+        joined_at INTEGER NOT NULL,
+        PRIMARY KEY (space_id, member_type, member_id)
       ) STRICT;
 
       CREATE TABLE IF NOT EXISTS host_pins (
@@ -379,6 +395,18 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
 
     if (!columns.has('execution_error')) {
       this.#db.exec('ALTER TABLE host_approvals ADD COLUMN execution_error TEXT;');
+    }
+  }
+
+  #migrateHostInvitesColumns(): void {
+    const columns = this.#readTableColumns('host_invites');
+
+    if (!columns.has('node_id')) {
+      this.#db.exec('ALTER TABLE host_invites ADD COLUMN node_id TEXT;');
+    }
+
+    if (!columns.has('host_endpoint')) {
+      this.#db.exec('ALTER TABLE host_invites ADD COLUMN host_endpoint TEXT;');
     }
   }
 
@@ -701,6 +729,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       kind: String(row.kind) as SpaceInviteKind,
       role: String(row.role) as ConversationMemberRole,
       label: row.label ? String(row.label) : null,
+      nodeId: row.node_id ? String(row.node_id) : null,
+      hostEndpoint: row.host_endpoint ? String(row.host_endpoint) : null,
       maxUses: row.max_uses !== null && row.max_uses !== undefined ? Number(row.max_uses) : null,
       uses: Number(row.uses ?? 0),
       expiresAt: row.expires_at !== null && row.expires_at !== undefined ? Number(row.expires_at) : null,
@@ -721,6 +751,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       kind: String(row.kind) as SpaceInviteKind,
       role: String(row.role) as ConversationMemberRole,
       label: row.label ? String(row.label) : null,
+      nodeId: row.node_id ? String(row.node_id) : null,
+      hostEndpoint: row.host_endpoint ? String(row.host_endpoint) : null,
       maxUses: row.max_uses !== null && row.max_uses !== undefined ? Number(row.max_uses) : null,
       uses: Number(row.uses ?? 0),
       expiresAt: row.expires_at !== null && row.expires_at !== undefined ? Number(row.expires_at) : null,
@@ -733,9 +765,9 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
   saveInvite(invite: SpaceInvite): void {
     this.#db.prepare(`
       INSERT INTO host_invites (
-        code, space_id, kind, role, label, max_uses, uses, expires_at, revoked_at,
+        code, space_id, kind, role, label, node_id, host_endpoint, max_uses, uses, expires_at, revoked_at,
         created_by_user_id, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (code) DO UPDATE SET
         uses = excluded.uses,
         revoked_at = excluded.revoked_at;
@@ -745,6 +777,8 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       invite.kind,
       invite.role,
       invite.label ?? null,
+      invite.nodeId ?? null,
+      invite.hostEndpoint ?? null,
       invite.maxUses ?? null,
       invite.uses,
       invite.expiresAt ?? null,
@@ -752,6 +786,51 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
       invite.createdByUserId,
       invite.createdAt,
     );
+  }
+
+  listSpaceMembers(spaceId: OrgId): readonly SpaceMember[] {
+    const rows = this.#db
+      .prepare('SELECT * FROM host_space_members WHERE space_id = ? ORDER BY joined_at ASC;')
+      .all(spaceId) as unknown as Record<string, unknown>[];
+    return rows.map((row) => ({
+      spaceId: String(row.space_id) as OrgId,
+      memberType: String(row.member_type) === 'zavorth_peer' ? 'zavorth_peer' : 'person',
+      memberId: String(row.member_id),
+      role: String(row.role) as ConversationMemberRole,
+      nodeId: row.node_id ? String(row.node_id) : null,
+      peerLabel: row.peer_label ? String(row.peer_label) : null,
+      peerEndpoint: row.peer_endpoint ? String(row.peer_endpoint) : null,
+      joinedAt: Number(row.joined_at),
+    }));
+  }
+
+  saveSpaceMember(member: SpaceMember): void {
+    this.#db.prepare(`
+      INSERT INTO host_space_members (
+        space_id, member_type, member_id, role, node_id, peer_label, peer_endpoint, joined_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (space_id, member_type, member_id) DO UPDATE SET
+        role = excluded.role,
+        node_id = excluded.node_id,
+        peer_label = excluded.peer_label,
+        peer_endpoint = excluded.peer_endpoint;
+    `).run(
+      member.spaceId,
+      member.memberType,
+      member.memberId,
+      member.role,
+      member.nodeId ?? null,
+      member.peerLabel ?? null,
+      member.peerEndpoint ?? null,
+      member.joinedAt,
+    );
+  }
+
+  findChannelOrgId(channelId: ConversationId): OrgId | null {
+    const row = this.#db
+      .prepare('SELECT org_id FROM host_channels WHERE id = ? LIMIT 1;')
+      .get(channelId) as Record<string, unknown> | undefined;
+    return row?.org_id ? (String(row.org_id) as OrgId) : null;
   }
 
   saveMember(member: ConversationMember): void {

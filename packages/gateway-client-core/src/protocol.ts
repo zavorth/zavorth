@@ -134,7 +134,9 @@ export interface ConversationCategory {
   readonly position: number;
   readonly defaultVisibility?: ChannelVisibility;
   readonly audienceRoleIds?: readonly string[];
+  readonly defaultAudienceRoleIds?: readonly string[];
   readonly collapsedDefault?: boolean;
+  readonly createdByUserId?: UserId;
   readonly createdAt: number;
   readonly updatedAt: number;
 }
@@ -340,12 +342,34 @@ export interface SpaceInvite {
   readonly kind: SpaceInviteKind;
   readonly role: ConversationMemberRole;
   readonly label?: string | null;
+  readonly nodeId?: string | null;
+  readonly hostEndpoint?: string | null;
   readonly maxUses: number | null;
   readonly uses: number;
   readonly expiresAt: number | null;
   readonly revokedAt: number | null;
   readonly createdByUserId: UserId;
   readonly createdAt: number;
+}
+
+export interface SpaceMember {
+  readonly spaceId: OrgId;
+  readonly memberType: 'person' | 'zavorth_peer';
+  readonly memberId: string;
+  readonly role: ConversationMemberRole;
+  readonly nodeId?: string | null;
+  readonly peerLabel?: string | null;
+  readonly peerEndpoint?: string | null;
+  readonly joinedAt: number;
+}
+
+export interface SpaceUpdateParams {
+  readonly spaceId: string;
+  readonly name?: string;
+  readonly description?: string | null;
+  readonly icon?: string | null;
+  readonly color?: string | null;
+  readonly allowExternalZavorthPeers?: boolean;
 }
 
 export interface SpaceCreateParams {
@@ -1600,7 +1624,8 @@ export type GatewayEventName =
   | 'voice.interrupted'
   | 'todo.updated'
   | 'review.summary'
-  | 'request.cancel';
+  | 'request.cancel'
+  | 'disconnected';
 
 export interface GatewayEventMap {
   'message.delta': StreamDeltaPayload;

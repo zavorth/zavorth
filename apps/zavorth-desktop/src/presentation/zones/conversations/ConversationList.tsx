@@ -33,6 +33,7 @@ import type {
   PresenceStatus,
   SpaceInvite,
   SpaceInviteKind,
+  SpaceMember,
 } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
 import {
@@ -41,7 +42,7 @@ import {
   renderCustomGlyph,
   type SaveCategoryInput,
 } from './CategorySettingsDialog';
-import { CreateSpaceModal, SpaceInviteDialog } from './SpaceInviteDialog';
+import { CreateSpaceModal, SpaceInviteDialog, SpaceSettingsModal } from './SpaceInviteDialog';
 import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { PresenceBadge } from './PresenceBadge';
@@ -83,6 +84,15 @@ export interface ConversationListProps {
     readonly color?: string | null;
     readonly allowExternalZavorthPeers?: boolean;
   }) => Promise<void>;
+  readonly onUpdateSpace?: (params: {
+    readonly spaceId: string;
+    readonly name?: string;
+    readonly description?: string | null;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly allowExternalZavorthPeers?: boolean;
+  }) => Promise<void>;
+  readonly onLoadSpaceMembers?: (spaceId: string) => Promise<readonly SpaceMember[]>;
   readonly onLoadSpaceInvites?: (spaceId: string) => Promise<readonly SpaceInvite[]>;
   readonly onCreateSpaceInvite?: (params: {
     readonly spaceId: string;
@@ -130,6 +140,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   activeSpaceId = null,
   onSelectSpace,
   onCreateSpace,
+  onUpdateSpace,
+  onLoadSpaceMembers,
   onLoadSpaceInvites,
   onCreateSpaceInvite,
   onRevokeSpaceInvite,
@@ -154,10 +166,12 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const t = useConversationText();
   const uiT = useTranslator();
   const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
+  const uiT = useTranslator();
   const bots = useStore(botsStore);
   const [creatingChannel, setCreatingChannel] = useState(false);
   const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);
   const [createSpaceOpen, setCreateSpaceOpen] = useState(false);
+  const [spaceSettingsOpen, setSpaceSettingsOpen] = useState(false);
   const [inviteDialogState, setInviteDialogState] = useState<
     | { readonly open: false }
     | { readonly open: true; readonly initialTab: 'person' | 'zavorth_peer' | 'join' }
@@ -404,109 +418,162 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         className="flex h-full w-60 shrink-0 flex-col border-r border-zv-line bg-zv-surface/40 px-2.5 py-3 text-zv-secondary"
       >
         {activeSpace ? (
-          <div className="relative mb-2.5 flex items-center gap-1 px-0.5">
-            <button
-              type="button"
-              data-testid="space-switcher-button"
-              aria-expanded={spaceMenuOpen}
-              onClick={() => setSpaceMenuOpen((v) => !v)}
-              className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-zv-hover/75"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-zv-canvas text-zv-primary ring-1 ring-zv-line/80">
-                  {renderCustomGlyph(activeSpace.icon, 13.5, activeSpace.color, 'folder')}
-                </span>
-                <span className="truncate text-[13px] font-semibold tracking-tight text-zv-primary">
-                  {activeSpace.name}
-                </span>
-              </span>
-              <IconChevronDown
-                size={13}
-                stroke={2}
-                className={`shrink-0 text-zv-muted transition-transform duration-150 ${spaceMenuOpen ? 'rotate-180' : ''}`}
-              />
-            </button>
-
-            {onCreateSpaceInvite && onLoadSpaceInvites && onRevokeSpaceInvite && onAcceptSpaceInvite ? (
-              <button
-                type="button"
-                data-testid="space-invite-button"
-                title={isPt ? 'Convidar pessoas ou outro Zavorth' : 'Invite people or another Zavorth'}
-                aria-label={isPt ? 'Convidar pessoas ou outro Zavorth' : 'Invite people or another Zavorth'}
-                onClick={() => {
-                  setSpaceMenuOpen(false);
-                  setInviteDialogState({ open: true, initialTab: 'person' });
-                }}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
-              >
-                <IconUserPlus size={14.5} stroke={1.75} />
-              </button>
-            ) : null}
-
-            {spaceMenuOpen ? (
+          <div className="mb-2.5 space-y-2 px-0.5">
+            {spaces.length > 1 ? (
               <div
-                data-testid="space-switcher-menu"
-                className="absolute left-0 right-0 top-10 z-40 rounded-2xl border border-zv-line bg-zv-canvas p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)] motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150"
+                data-testid="space-quick-pills"
+                className="flex items-center gap-1 overflow-x-auto pb-0.5"
               >
-                <div className="mb-1 px-2 pt-1 text-[10.5px] font-semibold uppercase tracking-wider text-zv-muted">
-                  {isPt ? 'Seus espaços' : 'Your spaces'}
-                </div>
-                <ul className="max-h-48 space-y-0.5 overflow-y-auto">
-                  {spaces.map((sp) => {
-                    const isCurrent = sp.id === activeSpace.id;
-                    return (
-                      <li key={sp.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectSpace?.(sp.id);
-                            setSpaceMenuOpen(false);
-                          }}
-                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-xs transition-colors ${
-                            isCurrent ? 'bg-zv-hover font-medium text-zv-primary' : 'text-zv-secondary hover:bg-zv-hover/65 hover:text-zv-primary'
-                          }`}
-                        >
-                          <span className="flex min-w-0 items-center gap-2">
-                            {renderCustomGlyph(sp.icon, 13.5, sp.color, 'folder')}
-                            <span className="truncate">{sp.name}</span>
-                          </span>
-                          {isCurrent ? <IconCheck size={13} stroke={2} className="shrink-0 text-zv-primary" /> : null}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="mt-1.5 space-y-0.5 border-t border-zv-line/70 pt-1.5">
-                  {onCreateSpace ? (
+                {spaces.map((sp) => {
+                  const isCurrent = sp.id === activeSpace.id;
+                  return (
                     <button
+                      key={sp.id}
                       type="button"
-                      data-testid="new-space-button"
-                      onClick={() => {
-                        setSpaceMenuOpen(false);
-                        setCreateSpaceOpen(true);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                      title={sp.name}
+                      onClick={() => onSelectSpace?.(sp.id)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[11.5px] font-medium transition-colors ${
+                        isCurrent
+                          ? 'bg-zv-hover text-zv-primary ring-1 ring-zv-line/80'
+                          : 'text-zv-muted hover:bg-zv-hover/55 hover:text-zv-primary'
+                      }`}
                     >
-                      <IconPlus size={13.5} stroke={1.8} />
-                      <span>{isPt ? 'Novo espaço / servidor' : 'New space / server'}</span>
+                      {renderCustomGlyph(sp.icon, 12.5, sp.color, 'folder')}
+                      <span className="max-w-[84px] truncate">{sp.name}</span>
                     </button>
-                  ) : null}
-                  {onAcceptSpaceInvite && onCreateSpaceInvite && onLoadSpaceInvites && onRevokeSpaceInvite ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSpaceMenuOpen(false);
-                        setInviteDialogState({ open: true, initialTab: 'join' });
-                      }}
-                      className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
-                    >
-                      <IconKey size={13.5} stroke={1.8} />
-                      <span>{isPt ? 'Entrar com convite' : 'Join with invite'}</span>
-                    </button>
-                  ) : null}
-                </div>
+                  );
+                })}
+                {onCreateSpace ? (
+                  <button
+                    type="button"
+                    title={uiT('conversations.ui.new_space')}
+                    onClick={() => setCreateSpaceOpen(true)}
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
+                  >
+                    <IconPlus size={12.5} stroke={2} />
+                  </button>
+                ) : null}
               </div>
             ) : null}
+
+            <div className="relative flex items-center gap-1">
+              <button
+                type="button"
+                data-testid="space-switcher-button"
+                aria-expanded={spaceMenuOpen}
+                onClick={() => setSpaceMenuOpen((v) => !v)}
+                className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-zv-hover/75"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-zv-canvas text-zv-primary ring-1 ring-zv-line/80">
+                    {renderCustomGlyph(activeSpace.icon, 13.5, activeSpace.color, 'folder')}
+                  </span>
+                  <span className="truncate text-[13px] font-semibold tracking-tight text-zv-primary">
+                    {activeSpace.name}
+                  </span>
+                </span>
+                <IconChevronDown
+                  size={13}
+                  stroke={2}
+                  className={`shrink-0 text-zv-muted transition-transform duration-150 ${spaceMenuOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {onCreateSpaceInvite && onLoadSpaceInvites && onRevokeSpaceInvite && onAcceptSpaceInvite ? (
+                <button
+                  type="button"
+                  data-testid="space-invite-button"
+                  title={uiT('conversations.ui.invite_people_or_another_zavorth')}
+                  aria-label={uiT('conversations.ui.invite_people_or_another_zavorth')}
+                  onClick={() => {
+                    setSpaceMenuOpen(false);
+                    setInviteDialogState({ open: true, initialTab: 'person' });
+                  }}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                >
+                  <IconUserPlus size={14.5} stroke={1.75} />
+                </button>
+              ) : null}
+
+              {spaceMenuOpen ? (
+                <div
+                  data-testid="space-switcher-menu"
+                  className="absolute left-0 right-0 top-10 z-40 rounded-2xl border border-zv-line bg-zv-canvas p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)] motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150"
+                >
+                  <div className="mb-1 px-2 pt-1 text-[10.5px] font-semibold uppercase tracking-wider text-zv-muted">
+                    {uiT('conversations.ui.your_spaces')}
+                  </div>
+                  <ul className="max-h-48 space-y-0.5 overflow-y-auto">
+                    {spaces.map((sp) => {
+                      const isCurrent = sp.id === activeSpace.id;
+                      return (
+                        <li key={sp.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectSpace?.(sp.id);
+                              setSpaceMenuOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-xs transition-colors ${
+                              isCurrent ? 'bg-zv-hover font-medium text-zv-primary' : 'text-zv-secondary hover:bg-zv-hover/65 hover:text-zv-primary'
+                            }`}
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              {renderCustomGlyph(sp.icon, 13.5, sp.color, 'folder')}
+                              <span className="truncate">{sp.name}</span>
+                            </span>
+                            {isCurrent ? <IconCheck size={13} stroke={2} className="shrink-0 text-zv-primary" /> : null}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="mt-1.5 space-y-0.5 border-t border-zv-line/70 pt-1.5">
+                    {onUpdateSpace && onLoadSpaceMembers ? (
+                      <button
+                        type="button"
+                        data-testid="space-settings-button"
+                        onClick={() => {
+                          setSpaceMenuOpen(false);
+                          setSpaceSettingsOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                      >
+                        <IconSettings size={13.5} stroke={1.8} />
+                        <span>{uiT('conversations.ui.space_settings')}</span>
+                      </button>
+                    ) : null}
+                    {onCreateSpace ? (
+                      <button
+                        type="button"
+                        data-testid="new-space-button"
+                        onClick={() => {
+                          setSpaceMenuOpen(false);
+                          setCreateSpaceOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                      >
+                        <IconPlus size={13.5} stroke={1.8} />
+                        <span>{uiT('conversations.ui.new_space_server')}</span>
+                      </button>
+                    ) : null}
+                    {onAcceptSpaceInvite && onCreateSpaceInvite && onLoadSpaceInvites && onRevokeSpaceInvite ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSpaceMenuOpen(false);
+                          setInviteDialogState({ open: true, initialTab: 'join' });
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
+                      >
+                        <IconKey size={13.5} stroke={1.8} />
+                        <span>{uiT('conversations.ui.join_with_invite')}</span>
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
           </div>
         ) : null}
         {channels.length >= 3 ? (
@@ -529,7 +596,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   type="button"
                   data-testid="quick-switcher-trigger"
                   onClick={onOpenQuickSwitcher}
-                  title={isPt ? 'Ir rápido (Ctrl+J)' : 'Quick jump (Ctrl+J)'}
+                  title={uiT('conversations.ui.quick_jump_ctrl_j')}
                   className="shrink-0 rounded border border-zv-line bg-zv-surface px-1 py-[1px] font-mono text-[9.5px] text-zv-muted transition-colors hover:border-zv-line-strong hover:text-zv-primary"
                 >
                   ⌘J
@@ -582,8 +649,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   <button
                     type="button"
                     data-testid="new-category-button"
-                    title={isPt ? 'Nova categoria' : 'New category'}
-                    aria-label={isPt ? 'Nova categoria' : 'New category'}
+                    title={uiT('conversations.ui.new_category')}
+                    aria-label={uiT('conversations.ui.new_category')}
                     onClick={() => setCategoryDialogState({ open: true, category: null })}
                     className="inline-flex h-5 w-5 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary"
                   >
@@ -690,7 +757,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                         </ul>
                       ) : (
                         <div className="px-2.5 py-1 text-[11px] italic text-zv-muted/70">
-                          {isPt ? 'Arraste uma sala ou clique em +' : 'Drag a channel here or click +'}
+                          {uiT('conversations.ui.drag_a_channel_here_or_click')}
                         </div>
                       )
                     ) : null}
@@ -851,12 +918,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             <div className="mb-4 flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-[15.5px] font-semibold tracking-tight text-zv-primary">
-                  {isPt ? 'Nova sala' : 'New channel'}
+                  {uiT('conversations.ui.new_channel')}
                 </h3>
                 <p className="mt-0.5 text-[12px] text-zv-muted">
-                  {isPt
-                    ? 'Clique no ícone para escolher entre 53 opções e cor.'
-                    : 'Click the icon badge to pick from 53 icons and custom color.'}
+                  {uiT('conversations.ui.click_the_icon_badge_to_pick_from_53')}
                 </p>
               </div>
               <button
@@ -875,7 +940,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   htmlFor="zv-new-channel-name"
                   className="mb-1.5 block text-xs font-medium text-zv-secondary"
                 >
-                  {isPt ? 'Ícone e nome' : 'Icon & name'}
+                  {uiT('conversations.ui.icon_name')}
                 </label>
                 <div className="flex items-center gap-2">
                   <IconColorPickerTrigger
@@ -904,14 +969,14 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   htmlFor="zv-new-channel-topic"
                   className="mb-1.5 block text-xs font-medium text-zv-secondary"
                 >
-                  {isPt ? 'Descrição (opcional)' : 'Topic (optional)'}
+                  {uiT('conversations.ui.topic_optional')}
                 </label>
                 <input
                   id="zv-new-channel-topic"
                   type="text"
                   value={channelTopic}
                   onChange={(e) => setChannelTopic(e.target.value)}
-                  placeholder={isPt ? 'Coordenação, design, mídia...' : 'Coordination, design, media...'}
+                  placeholder={uiT('conversations.ui.coordination_design_media')}
                   data-testid="new-channel-topic-input"
                   className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
                 />
@@ -920,7 +985,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               {sortedCategories.length > 0 ? (
                 <div>
                   <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                    {isPt ? 'Categoria' : 'Category'}
+                    {uiT('conversations.ui.category')}
                   </div>
                   <div
                     data-testid="new-channel-category-pills"
@@ -935,7 +1000,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                           : 'border-zv-line bg-zv-surface text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary'
                       }`}
                     >
-                      <span>{isPt ? 'Sem categoria' : 'Uncategorized'}</span>
+                      <span>{uiT('conversations.ui.uncategorized')}</span>
                     </button>
                     {sortedCategories.map((cat) => {
                       const active = channelCategoryId === cat.id;
@@ -963,7 +1028,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                    {isPt ? 'Visualização inicial' : 'Initial view'}
+                    {uiT('conversations.ui.initial_view')}
                   </div>
                   <div className="grid grid-cols-3 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1">
                     {(['stream', 'gallery', 'topics'] as const).map((view) => {
@@ -972,12 +1037,8 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                         view === 'stream'
                           ? 'Stream'
                           : view === 'gallery'
-                            ? isPt
-                              ? 'Galeria'
-                              : 'Gallery'
-                            : isPt
-                              ? 'Tópicos'
-                              : 'Topics';
+                            ? uiT('conversations.ui.gallery')
+                            : uiT('conversations.ui.topics');
                       return (
                         <button
                           key={view}
@@ -1009,16 +1070,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                       const selected = channelVisibility === vis;
                       const visLabel =
                         vis === 'public'
-                          ? isPt
-                            ? 'Público'
-                            : 'Public'
+                          ? uiT('conversations.ui.public')
                           : vis === 'private'
-                            ? isPt
-                              ? 'Privado'
-                              : 'Private'
-                            : isPt
-                              ? 'Papel'
-                              : 'Role';
+                            ? uiT('conversations.ui.private')
+                            : uiT('conversations.ui.role');
                       return (
                         <button
                           key={vis}
@@ -1172,6 +1227,15 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         <CreateSpaceModal
           onCreate={onCreateSpace}
           onClose={() => setCreateSpaceOpen(false)}
+        />
+      ) : null}
+
+      {spaceSettingsOpen && activeSpace && onUpdateSpace && onLoadSpaceMembers ? (
+        <SpaceSettingsModal
+          space={activeSpace}
+          loadMembers={onLoadSpaceMembers}
+          onUpdateSpace={onUpdateSpace}
+          onClose={() => setSpaceSettingsOpen(false)}
         />
       ) : null}
 

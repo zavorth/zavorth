@@ -644,10 +644,17 @@ export interface GatewayClient {
   deletePermissionOverride?(params: import('./protocol.js').PermissionDeleteParams): Promise<{ readonly ok: boolean }>;
   listSpaces?(): Promise<{ readonly spaces: readonly import('./protocol.js').ConversationSpace[] }>;
   createSpace?(params: import('./protocol.js').SpaceCreateParams): Promise<{ readonly space: import('./protocol.js').ConversationSpace }>;
+  updateSpace?(params: import('./protocol.js').SpaceUpdateParams): Promise<{ readonly space: import('./protocol.js').ConversationSpace }>;
+  listSpaceMembers?(params?: { readonly spaceId?: string }): Promise<{ readonly members: readonly import('./protocol.js').SpaceMember[] }>;
   listSpaceInvites?(params?: { readonly spaceId?: string }): Promise<{ readonly invites: readonly import('./protocol.js').SpaceInvite[] }>;
   createSpaceInvite?(params: import('./protocol.js').SpaceInviteCreateParams): Promise<{ readonly invite: import('./protocol.js').SpaceInvite }>;
   revokeSpaceInvite?(params: { readonly code: string }): Promise<{ readonly ok: boolean }>;
-  acceptSpaceInvite?(params: import('./protocol.js').SpaceInviteAcceptParams): Promise<{ readonly space: import('./protocol.js').ConversationSpace; readonly invite: import('./protocol.js').SpaceInvite }>;
+  acceptSpaceInvite?(params: import('./protocol.js').SpaceInviteAcceptParams): Promise<{
+    readonly space: import('./protocol.js').ConversationSpace;
+    readonly invite: import('./protocol.js').SpaceInvite;
+    readonly member?: import('./protocol.js').SpaceMember;
+    readonly pairingClaim?: { readonly nodeId: string; readonly sharedSecret: string; readonly claimedAt: string } | null;
+  }>;
   createOrGetDm(params: ConversationDmParams): Promise<ConversationDmResult>;
   getConversation(params: ConversationGetParams): Promise<ConversationGetResult>;
   joinConversation(params: ConversationJoinParams): Promise<ConversationJoinResult>;

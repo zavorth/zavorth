@@ -21,8 +21,10 @@ import type {
   SessionId,
   SpaceInvite,
   SpaceInviteKind,
+  SpaceMember,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
+import { NodePairingService } from '../../../application/services/NodePairingService.js';
 import type { GatewayConversationStorePort } from './GatewayConversationStorePort.js';
 
 export type GatewayConversationErrorCode =
@@ -189,13 +191,24 @@ export class GatewayConversationService {
   readonly #fallbackPermissions = new Map<string, PermissionOverride>();
   readonly #fallbackSpaces = new Map<string, ConversationSpace>();
   readonly #fallbackInvites = new Map<string, SpaceInvite>();
+  readonly #fallbackSpaceMembers = new Map<string, SpaceMember>();
+  #nodePairingService: NodePairingService | null = null;
 
   constructor(options: {
     readonly store: GatewayConversationStorePort;
     readonly now?: () => number;
+    readonly nodePairingService?: NodePairingService;
   }) {
     this.#now = options.now ?? (() => Date.now());
     this.#store = options.store;
+    this.#nodePairingService = options.nodePairingService ?? null;
+  }
+
+  #getNodePairingService(): NodePairingService {
+    if (!this.#nodePairingService) {
+      this.#nodePairingService = new NodePairingService();
+    }
+    return this.#nodePairingService;
   }
 
   get store(): GatewayConversationStorePort {
@@ -706,6 +719,16 @@ export class GatewayConversationService {
     if (this.#store.saveSpace) this.#store.saveSpace(space);
     else this.#fallbackSpaces.set(space.id, space);
 
+    const ownerMember: SpaceMember = {
+      spaceId: space.id,
+      memberType: 'person',
+      memberId: ctx.userId,
+      role: 'owner',
+      joinedAt: now,
+    };
+    if (this.#store.saveSpaceMember) this.#store.saveSpaceMember(ownerMember);
+    else this.#fallbackSpaceMembers.set(`${space.id}:person:${ctx.userId}`, ownerMember);
+
     // Seed a clean default #geral channel inside every newly created Space.
     this.createChannel({ ...ctx, orgId: space.id }, {
       name: 'geral',
@@ -713,6 +736,64 @@ export class GatewayConversationService {
       topic: space.description ?? undefined,
     });
     return space;
+  }
+
+  updateSpace(
+    ctx: ConversationAuthContext,
+    spaceId: string,
+    patch: {
+      readonly name?: string;
+      readonly description?: string | null;
+      readonly icon?: string | null;
+      readonly color?: string | null;
+      readonly allowExternalZavorthPeers?: boolean;
+    },
+  ): ConversationSpace {
+    const id = spaceId.trim() as OrgId;
+    const existing = this.#store.getSpace
+      ? this.#store.getSpace(id)
+      : (this.#fallbackSpaces.get(id) ?? null);
+    if (!existing) {
+      throw new GatewayConversationError('not_found', `Space ${id} was not found.`);
+    }
+    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
+    if (!nextName) {
+      throw new GatewayConversationError('invalid_params', 'Space name must not be empty.');
+    }
+    const updated: ConversationSpace = {
+      ...existing,
+      name: nextName,
+      description: patch.description !== undefined ? (patch.description?.trim() || null) : existing.description,
+      icon: patch.icon !== undefined ? (patch.icon?.trim() || null) : existing.icon,
+      color: patch.color !== undefined ? (patch.color?.trim() || null) : existing.color,
+      allowExternalZavorthPeers:
+        patch.allowExternalZavorthPeers !== undefined
+          ? Boolean(patch.allowExternalZavorthPeers)
+          : existing.allowExternalZavorthPeers,
+      updatedAt: this.#now(),
+    };
+    if (this.#store.saveSpace) this.#store.saveSpace(updated);
+    else this.#fallbackSpaces.set(updated.id, updated);
+    return updated;
+  }
+
+  listSpaceMembers(ctx: ConversationAuthContext, spaceId?: string): readonly SpaceMember[] {
+    const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
+    const list = this.#store.listSpaceMembers
+      ? [...this.#store.listSpaceMembers(targetSpaceId)]
+      : [...this.#fallbackSpaceMembers.values()].filter((m) => m.spaceId === targetSpaceId);
+    if (list.length === 0) {
+      return [
+        {
+          spaceId: targetSpaceId,
+          memberType: 'person',
+          memberId: ctx.userId,
+          role: 'owner',
+          joinedAt: this.#now(),
+        },
+      ];
+    }
+    return list;
   }
 
   listSpaceInvites(ctx: ConversationAuthContext, spaceId?: string): readonly SpaceInvite[] {
@@ -730,20 +811,39 @@ export class GatewayConversationService {
       readonly kind: SpaceInviteKind;
       readonly role?: ConversationMemberRole;
       readonly label?: string | null;
+      readonly hostEndpoint?: string | null;
       readonly maxUses?: number | null;
       readonly expiresInHours?: number | null;
     },
   ): SpaceInvite {
     const spaceId = (input.spaceId?.trim() || ctx.orgId) as OrgId;
     const now = this.#now();
-    const rawCode = crypto.randomBytes(4).toString('hex').toUpperCase();
-    const code = input.kind === 'zavorth_peer' ? `ZAV-${rawCode}` : `INV-${rawCode}`;
+    const kind: SpaceInviteKind = input.kind === 'zavorth_peer' ? 'zavorth_peer' : 'person';
+
+    let code = `INV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    let nodeId: string | null = null;
+    if (kind === 'zavorth_peer') {
+      try {
+        const draft = this.#getNodePairingService().createPairingDraft({
+          label: input.label?.trim() || `Zavorth Peer (${spaceId})`,
+          requestedBy: ctx.userId,
+          notes: [`Federated Space peer invite for ${spaceId}`],
+        });
+        code = draft.pairingCode;
+        nodeId = draft.entry.id;
+      } catch {
+        code = `ZAV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      }
+    }
+
     const invite: SpaceInvite = {
       code,
       spaceId,
-      kind: input.kind === 'zavorth_peer' ? 'zavorth_peer' : 'person',
+      kind,
       role: input.role ? requireConversationMemberRole(input.role) : 'member',
       label: input.label?.trim() || null,
+      nodeId,
+      hostEndpoint: input.hostEndpoint?.trim() || null,
       maxUses: input.maxUses !== undefined && input.maxUses !== null && Number.isFinite(input.maxUses)
         ? Math.max(1, Math.trunc(input.maxUses))
         : null,
@@ -764,6 +864,13 @@ export class GatewayConversationService {
     const clean = code.trim();
     const existing = this.#store.getInvite ? this.#store.getInvite(clean) : (this.#fallbackInvites.get(clean) ?? null);
     if (!existing) return false;
+    if (existing.nodeId) {
+      try {
+        this.#getNodePairingService().revokePairing(existing.nodeId, 'Space invite revoked');
+      } catch {
+        // Ignore if node was already cleaned up.
+      }
+    }
     const updated: SpaceInvite = { ...existing, revokedAt: this.#now() };
     if (this.#store.saveInvite) this.#store.saveInvite(updated);
     else this.#fallbackInvites.set(updated.code, updated);
@@ -773,10 +880,18 @@ export class GatewayConversationService {
   acceptSpaceInvite(
     ctx: ConversationAuthContext,
     rawCode: string,
-  ): { readonly space: ConversationSpace; readonly invite: SpaceInvite } {
+    peerLabel?: string,
+  ): {
+    readonly space: ConversationSpace;
+    readonly invite: SpaceInvite;
+    readonly member: SpaceMember;
+    readonly pairingClaim: { readonly nodeId: string; readonly sharedSecret: string; readonly claimedAt: string } | null;
+  } {
     const cleaned = rawCode
       .trim()
-      .replace(/^zavorth:\/\/(?:join|pair)\/?\??(?:code=)?/i, '')
+      .replace(/^zavorth:\/\/(?:join|pair)\/?\??/i, '')
+      .replace(/^.*(?:code=)/i, '')
+      .split('&')[0]
       .trim();
     const existing = this.#store.getInvite
       ? this.#store.getInvite(cleaned)
@@ -794,9 +909,59 @@ export class GatewayConversationService {
     if (existing.maxUses !== null && existing.uses >= existing.maxUses) {
       throw new GatewayConversationError('forbidden', 'Invite usage limit reached.');
     }
+
+    let pairingClaim: { readonly nodeId: string; readonly sharedSecret: string; readonly claimedAt: string } | null = null;
+    if (existing.kind === 'zavorth_peer' && existing.nodeId) {
+      try {
+        const claimed = this.#getNodePairingService().claimPairing(existing.nodeId, {
+          pairingCode: existing.code,
+          operatorSummary: `Paired Zavorth peer (${peerLabel?.trim() || ctx.userId}) into Space ${existing.spaceId}`,
+        });
+        if (claimed) {
+          pairingClaim = {
+            nodeId: claimed.node.id,
+            sharedSecret: claimed.sharedSecret,
+            claimedAt: claimed.claimedAt,
+          };
+        }
+      } catch {
+        // Non-fatal if pairing code was already claimed on a multi-use peer invite.
+      }
+    }
+
     const updatedInvite: SpaceInvite = { ...existing, uses: existing.uses + 1 };
     if (this.#store.saveInvite) this.#store.saveInvite(updatedInvite);
     else this.#fallbackInvites.set(updatedInvite.code, updatedInvite);
+
+    const member: SpaceMember = {
+      spaceId: existing.spaceId,
+      memberType: existing.kind === 'zavorth_peer' ? 'zavorth_peer' : 'person',
+      memberId: existing.kind === 'zavorth_peer' ? (existing.nodeId ?? `peer-${ctx.userId}`) : ctx.userId,
+      role: existing.role,
+      nodeId: existing.nodeId ?? null,
+      peerLabel: peerLabel?.trim() || existing.label || (existing.kind === 'zavorth_peer' ? `Zavorth (${ctx.userId})` : null),
+      peerEndpoint: existing.hostEndpoint ?? null,
+      joinedAt: now,
+    };
+    if (this.#store.saveSpaceMember) this.#store.saveSpaceMember(member);
+    else this.#fallbackSpaceMembers.set(`${member.spaceId}:${member.memberType}:${member.memberId}`, member);
+
+    // Auto-enroll accepted member/peer into the Space's public channels.
+    const publicChannels = this.#store
+      .listChannelsByOrg(existing.spaceId)
+      .filter((ch) => ch.kind === 'channel' && ch.visibility === 'public' && !ch.archivedAt);
+    for (const ch of publicChannels) {
+      this.#store.saveMember({
+        conversationId: ch.id,
+        orgId: existing.spaceId,
+        memberType: existing.kind === 'zavorth_peer' ? 'agent' : 'person',
+        memberId: member.memberId,
+        role: existing.role,
+        ...(existing.kind === 'zavorth_peer' ? { autoReply: false } : {}),
+        joinedAt: now,
+        leftAt: null,
+      });
+    }
 
     const space = (this.#store.getSpace ? this.#store.getSpace(existing.spaceId) : this.#fallbackSpaces.get(existing.spaceId)) ?? {
       id: existing.spaceId,
@@ -809,7 +974,7 @@ export class GatewayConversationService {
       createdAt: existing.createdAt,
       updatedAt: now,
     };
-    return { space, invite: updatedInvite };
+    return { space, invite: updatedInvite, member, pairingClaim };
   }
 
   listMembers(ctx: ConversationAuthContext, conversationId: ConversationId): readonly ConversationMember[] {

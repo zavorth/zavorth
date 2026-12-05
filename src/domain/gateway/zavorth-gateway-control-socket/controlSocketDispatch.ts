@@ -2532,7 +2532,28 @@ async function handleConversationRpc(input: {
     const requestedSpaceId = typeof params.spaceId === 'string' && params.spaceId.trim()
       ? (params.spaceId.trim() as OrgId)
       : null;
-    const ctx = requestedSpaceId ? { ...baseCtx, orgId: requestedSpaceId } : baseCtx;
+    const channelIdForOrg = typeof params.conversationId === 'string' && params.conversationId.trim()
+      ? (params.conversationId.trim() as ConversationId)
+      : null;
+    const resolvedChannelOrg =
+      !requestedSpaceId && channelIdForOrg && service.store.findChannelOrgId
+        ? service.store.findChannelOrgId(channelIdForOrg)
+        : null;
+    const candidateOrgId = requestedSpaceId ?? resolvedChannelOrg;
+    let effectiveOrgId: OrgId = baseCtx.orgId;
+    if (candidateOrgId && candidateOrgId !== baseCtx.orgId) {
+      const targetSpace = service.store.getSpace?.(candidateOrgId);
+      const isSpaceCreator = targetSpace?.createdByUserId === baseCtx.userId;
+      const isSpaceMember =
+        Boolean(targetSpace) &&
+        (service.store.listSpaceMembers?.(candidateOrgId) ?? []).some(
+          (member) => member.memberType === 'person' && member.memberId === baseCtx.userId,
+        );
+      if (isSpaceCreator || isSpaceMember) {
+        effectiveOrgId = candidateOrgId;
+      }
+    }
+    const ctx = effectiveOrgId !== baseCtx.orgId ? { ...baseCtx, orgId: effectiveOrgId } : baseCtx;
     if (method === 'conversation.list') {
       input.sendResponse(requestId, { conversations: service.listConversations(ctx) });
       return true;
@@ -2699,6 +2720,30 @@ async function handleConversationRpc(input: {
       input.sendResponse(requestId, { space });
       return true;
     }
+    if (method === 'space.update') {
+      const spaceId = String(params.spaceId ?? '').trim();
+      if (!spaceId) {
+        input.sendError(requestId, 'invalid_params', 'spaceId is required');
+        return true;
+      }
+      const space = service.updateSpace(baseCtx, spaceId, {
+        ...(typeof params.name === 'string' ? { name: params.name } : {}),
+        ...(typeof params.description === 'string' || params.description === null ? { description: params.description as string | null } : {}),
+        ...(typeof params.icon === 'string' || params.icon === null ? { icon: params.icon as string | null } : {}),
+        ...(typeof params.color === 'string' || params.color === null ? { color: params.color as string | null } : {}),
+        ...(typeof params.allowExternalZavorthPeers === 'boolean'
+          ? { allowExternalZavorthPeers: params.allowExternalZavorthPeers }
+          : {}),
+      });
+      input.sendResponse(requestId, { space });
+      return true;
+    }
+    if (method === 'space.members.list') {
+      input.sendResponse(requestId, {
+        members: service.listSpaceMembers(ctx, typeof params.spaceId === 'string' ? params.spaceId : undefined),
+      });
+      return true;
+    }
     if (method === 'invite.list') {
       input.sendResponse(requestId, {
         invites: service.listSpaceInvites(ctx, typeof params.spaceId === 'string' ? params.spaceId : undefined),
@@ -2725,7 +2770,11 @@ async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'invite.accept') {
-      const result = service.acceptSpaceInvite(baseCtx, String(params.code ?? ''));
+      const result = service.acceptSpaceInvite(
+        baseCtx,
+        String(params.code ?? ''),
+        typeof params.peerLabel === 'string' ? params.peerLabel : undefined,
+      );
       input.sendResponse(requestId, result);
       return true;
     }

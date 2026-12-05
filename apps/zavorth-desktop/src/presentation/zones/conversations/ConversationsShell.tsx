@@ -19,6 +19,7 @@ import type {
   PresenceStatus,
   SpaceInvite,
   SpaceInviteKind,
+  SpaceMember,
 } from '@zavorth/gateway-client-core';
 import type { ConversationApprovalItem } from '@/core/approval/ConversationApprovalContract';
 import type { ConversationService, ConversationServiceSendResult } from '@/core/conversation/ConversationService';
@@ -63,6 +64,15 @@ export interface ConversationsShellProps {
     readonly color?: string | null;
     readonly allowExternalZavorthPeers?: boolean;
   }) => Promise<void>;
+  readonly onUpdateSpace?: (params: {
+    readonly spaceId: string;
+    readonly name?: string;
+    readonly description?: string | null;
+    readonly icon?: string | null;
+    readonly color?: string | null;
+    readonly allowExternalZavorthPeers?: boolean;
+  }) => Promise<void>;
+  readonly onLoadSpaceMembers?: (spaceId: string) => Promise<readonly SpaceMember[]>;
   readonly onLoadSpaceInvites?: (spaceId: string) => Promise<readonly SpaceInvite[]>;
   readonly onCreateSpaceInvite?: (params: {
     readonly spaceId: string;
@@ -178,6 +188,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   activeSpaceId,
   onSelectSpace,
   onCreateSpace,
+  onUpdateSpace,
+  onLoadSpaceMembers,
   onLoadSpaceInvites,
   onCreateSpaceInvite,
   onRevokeSpaceInvite,
@@ -309,6 +321,8 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         activeSpaceId={activeSpaceId}
         onSelectSpace={onSelectSpace}
         onCreateSpace={onCreateSpace}
+        onUpdateSpace={onUpdateSpace}
+        onLoadSpaceMembers={onLoadSpaceMembers}
         onLoadSpaceInvites={onLoadSpaceInvites}
         onCreateSpaceInvite={onCreateSpaceInvite}
         onRevokeSpaceInvite={onRevokeSpaceInvite}
