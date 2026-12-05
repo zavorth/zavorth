@@ -1,6 +1,16 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconAlertCircle, IconCheck, IconChecks, IconCopy, IconCornerUpLeft, IconMessageCircle, IconPencil, IconTrash } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconCheck,
+  IconChecks,
+  IconCopy,
+  IconCornerUpLeft,
+  IconMessageCircle,
+  IconPencil,
+  IconPlayerStop,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useTranslator, type BotSummary } from '@zavorth/ui';
 import type { ChatAttachment } from '@zavorth/ui/features/chat';
 import type { SessionLiveSteps } from '@/core/session/sessionSliceStore';
@@ -27,6 +37,9 @@ import {
 import { UnifiedComposer, type QuotedComposerMessage } from '../composer/UnifiedComposer';
 import { MarkdownRenderer } from '../workspace/MarkdownRenderer';
 import { ApprovalCard } from './ApprovalCard';
+import { AwaitingRepliesBar, type AwaitingReplyItem } from './AwaitingRepliesBar';
+import { BotExchangeMarker, extractBotExchange } from './BotExchangeMarker';
+import { ChatScrollRail, type ScrollRailTurn } from './ChatScrollRail';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
 import { ConversationHeader, type ChatLookMode, type MentionInboxItem } from './ConversationHeader';
 import {
@@ -100,6 +113,7 @@ export interface ActiveConversationProps {
   readonly busyApprovalIds?: ReadonlySet<string>;
   readonly typers?: readonly string[];
   readonly liveAgentRun?: LiveConversationAgentRun | null;
+  readonly awaitingReplies?: readonly AwaitingReplyItem[];
   readonly mentionOptions?: readonly MentionOption[];
   readonly service: Pick<ConversationService, 'send'>;
   readonly loading?: boolean;
@@ -112,6 +126,8 @@ export interface ActiveConversationProps {
   readonly onEditMessage?: (messageId: MessageId, body: string) => Promise<void> | void;
   readonly onDeleteMessage?: (messageId: MessageId) => Promise<void> | void;
   readonly onTypingChange?: (typing: boolean) => void;
+  readonly onStopAgentRun?: (agentId?: string) => void;
+  readonly onSelectBot?: (botId: string) => void;
   readonly onApprove?: (approvalId: string) => void;
   readonly onReject?: (approvalId: string) => void;
   readonly onAnswerDecision?: (
@@ -143,6 +159,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   busyApprovalIds = new Set(),
   typers = [],
   liveAgentRun = null,
+  awaitingReplies = [],
   mentionOptions = [],
   service,
   loading = false,
@@ -155,6 +172,8 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   onEditMessage,
   onDeleteMessage,
   onTypingChange,
+  onStopAgentRun,
+  onSelectBot,
   onApprove,
   onReject,
   onAnswerDecision,
@@ -170,6 +189,14 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   const [editingDraft, setEditingDraft] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [highlightedApprovalId, setHighlightedApprovalId] = useState<string | null>(null);
+  const [flashedMessageId, setFlashedMessageId] = useState<MessageId | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    readonly x: number;
+    readonly y: number;
+    readonly msg: Message;
+    readonly authorName: string;
+    readonly isPinned: boolean;
+  } | null>(null);
   const [showToLatest, setShowToLatest] = useState(false);
   const [lookMode, setLookMode] = useState<ChatLookMode>(() => {
     try {
@@ -356,7 +383,44 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
     if (node instanceof HTMLElement && typeof node.scrollIntoView === 'function') {
       node.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+    setFlashedMessageId(messageId);
+    window.setTimeout(() => {
+      setFlashedMessageId((curr) => (curr === messageId ? null : curr));
+    }, 1450);
   };
+
+  const scrollRailTurns = useMemo<readonly ScrollRailTurn[]>(
+    () =>
+      visibleMessages.map((msg) => {
+        const author = resolveAuthorPresentation(msg, bots);
+        return {
+          id: msg.id,
+          authorName: author.displayName,
+          isAgent: author.isAgent,
+          excerpt: msg.body.replace(/\s+/g, ' ').trim().slice(0, 80) || '…',
+        };
+      }),
+    [visibleMessages, bots],
+  );
+
+  const effectiveAwaitingReplies = useMemo<readonly AwaitingReplyItem[]>(() => {
+    if (awaitingReplies.length > 0) return awaitingReplies;
+    if (!liveAgentRun?.delegatedTo || liveAgentRun.delegatedTo.length === 0) return [];
+    return liveAgentRun.delegatedTo.map((sub) => ({
+      id: sub.id,
+      agentId: sub.id,
+      agentName: sub.name,
+      status:
+        sub.status === 'running' || sub.status === 'in_progress'
+          ? 'working'
+          : sub.status === 'spawning' || sub.status === 'queued'
+            ? 'queued'
+            : sub.status === 'failed'
+              ? 'failed'
+              : 'replied',
+      modelLabel: sub.modelLabel,
+    }));
+  }, [awaitingReplies, liveAgentRun]);
 
   const handleJumpToApproval = (): void => {
     const targetApproval = pendingApprovals[0] ?? approvals[0];
@@ -491,6 +555,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                 prev.author.id === msg.author.id &&
                 Math.abs(msg.createdAt - prev.createdAt) < GROUP_WINDOW_MS;
               const author = resolveAuthorPresentation(msg, bots);
+              const botExchange = extractBotExchange(msg.metadata);
               const isPinned = pinnedMessageIds.has(msg.id);
               const hasThreadLine =
                 Boolean(onOpenThread) &&
@@ -502,10 +567,29 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
               return (
                 <React.Fragment key={msg.id}>
                   {showDayDivider ? <DayDivider timestamp={msg.createdAt} /> : null}
+                  {botExchange ? (
+                    <BotExchangeMarker
+                      exchange={botExchange}
+                      bots={bots}
+                      onSelectBot={onSelectBot}
+                    />
+                  ) : null}
                   <article
                     data-message-id={msg.id}
                     data-author-type={msg.author.type}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      setContextMenu({
+                        x: event.clientX,
+                        y: event.clientY,
+                        msg,
+                        authorName: author.displayName,
+                        isPinned,
+                      });
+                    }}
                     className={`zv-msg-enter group relative flex items-start gap-3.5 rounded-xl px-3 transition-colors hover:bg-zv-hover/45 ${
+                      flashedMessageId === msg.id ? 'zv-reply-flash ' : ''
+                    }${
                       lookMode === 'compact'
                         ? grouped
                           ? 'py-0.5'
@@ -743,14 +827,29 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                   className="mt-0.5"
                 />
                 <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[13.5px] font-semibold tracking-tight text-zv-primary">
-                      {liveAgentRun.agentName}
-                    </span>
-                    {liveAgentRun.modelLabel ? (
-                      <span className="rounded-md border border-zv-line/80 bg-zv-surface px-1.5 py-[1px] font-mono text-[10px] text-zv-muted">
-                        {liveAgentRun.modelLabel}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[13.5px] font-semibold tracking-tight text-zv-primary">
+                        {liveAgentRun.agentName}
                       </span>
+                      {liveAgentRun.modelLabel ? (
+                        <span className="rounded-md border border-zv-line/80 bg-zv-surface px-1.5 py-[1px] font-mono text-[10px] text-zv-muted">
+                          {liveAgentRun.modelLabel}
+                        </span>
+                      ) : null}
+                      <span className="zv-activity-shine text-[11px] font-medium text-zv-secondary">
+                        {liveAgentRun.activeStatusText ?? translate('chat.thinking.active')}
+                      </span>
+                    </div>
+                    {onStopAgentRun ? (
+                      <button
+                        type="button"
+                        onClick={() => onStopAgentRun(liveAgentRun.agentId)}
+                        className="inline-flex items-center gap-1 rounded-full border border-zv-line bg-zv-canvas px-2.5 py-0.5 text-[11px] font-medium text-zv-secondary transition-colors hover:border-zv-line-danger hover:bg-zv-danger-soft hover:text-zv-danger"
+                      >
+                        <IconPlayerStop size={11.5} stroke={1.8} />
+                        <span>{translate('action.stop')}</span>
+                      </button>
                     ) : null}
                   </div>
                   <ThinkingTimeline
@@ -790,10 +889,129 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
           </div>
         </div>
 
+        <ChatScrollRail turns={scrollRailTurns} onJumpToTurn={handleJumpToMessage} />
+
         <ScrollToLatestButton shown={showToLatest} onClick={scrollToLatest} />
       </div>
 
+      {contextMenu ? (
+        <div
+          className="fixed inset-0 z-50"
+          onClick={() => setContextMenu(null)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setContextMenu(null);
+          }}
+        >
+          <div
+            role="menu"
+            style={{
+              left: Math.min(contextMenu.x, typeof window !== 'undefined' ? window.innerWidth - 190 : contextMenu.x),
+              top: Math.min(contextMenu.y, typeof window !== 'undefined' ? window.innerHeight - 220 : contextMenu.y),
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed w-44 rounded-xl border border-zv-line bg-zv-canvas/95 p-1 text-xs shadow-xl backdrop-blur-md motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-100"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setQuotedMessage({
+                  authorName: contextMenu.authorName,
+                  excerpt: contextMenu.msg.body.slice(0, 140),
+                });
+                setContextMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover"
+            >
+              <IconCornerUpLeft size={13.5} stroke={1.7} className="text-zv-muted" />
+              <span>Reply</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                handleCopy(contextMenu.msg);
+                setContextMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover"
+            >
+              <IconCopy size={13.5} stroke={1.7} className="text-zv-muted" />
+              <span>Copy</span>
+            </button>
+            {onOpenThread ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onOpenThread(contextMenu.msg);
+                  setContextMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover"
+              >
+                <IconMessageCircle size={13.5} stroke={1.7} className="text-zv-muted" />
+                <span>{t('conversations.threadTitle')}</span>
+              </button>
+            ) : null}
+            {onTogglePin ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onTogglePin(contextMenu.msg.id);
+                  setContextMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover"
+              >
+                <span>{contextMenu.isPinned ? t('conversations.unpin') : t('conversations.pin')}</span>
+              </button>
+            ) : null}
+            {contextMenu.msg.author.type === 'person' && onEditMessage ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  handleStartEdit(contextMenu.msg);
+                  setContextMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover"
+              >
+                <IconPencil size={13.5} stroke={1.7} className="text-zv-muted" />
+                <span>{translate('bots.chat.edit')}</span>
+              </button>
+            ) : null}
+            {contextMenu.msg.author.type === 'person' && onDeleteMessage ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  void onDeleteMessage(contextMenu.msg.id);
+                  setContextMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-danger hover:bg-zv-danger-soft"
+              >
+                <IconTrash size={13.5} stroke={1.7} />
+                <span>{translate('schedule.delete')}</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       <TypingIndicator typers={typers} />
+
+      <AwaitingRepliesBar
+        items={effectiveAwaitingReplies}
+        bots={bots}
+        onStopItem={onStopAgentRun}
+        onOpenAgent={onSelectBot}
+        onSteerItem={(item) => {
+          setQuotedMessage({
+            authorName: item.agentName,
+            excerpt: item.preview ?? `@${item.agentName}`,
+          });
+        }}
+      />
 
       <UnifiedComposer
         service={service}

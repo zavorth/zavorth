@@ -25,6 +25,7 @@ import {
 } from '@/core/workspace/surfaceNavigationStore';
 import { AccessContextPanel } from './AccessContextPanel';
 import { ActiveConversation, type LiveConversationAgentRun } from './ActiveConversation';
+import type { AwaitingReplyItem } from './AwaitingRepliesBar';
 import { ChannelSettingsDialog, type AddMemberInput, type UpdateChannelInput } from './ChannelSettingsDialog';
 import type { MentionInboxItem } from './ConversationHeader';
 import type { ReactionEntry } from './MessageReactions';
@@ -52,8 +53,11 @@ export interface ConversationsShellProps {
   readonly presenceBySubject?: ReadonlyMap<string, PresenceStatus>;
   readonly typers?: readonly string[];
   readonly liveAgentRun?: LiveConversationAgentRun | null;
+  readonly awaitingReplies?: readonly AwaitingReplyItem[];
   readonly mentionOptions?: readonly MentionOption[];
   readonly onTypingChange?: (typing: boolean) => void;
+  readonly onStopAgentRun?: (agentId?: string) => void;
+  readonly onSelectBot?: (botId: string) => void;
   readonly activeThread?: {
     readonly rootMessage: Message;
     readonly replies: readonly Message[];
@@ -130,8 +134,11 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   presenceBySubject,
   typers,
   liveAgentRun,
+  awaitingReplies,
   mentionOptions,
   onTypingChange,
+  onStopAgentRun,
+  onSelectBot,
   activeThread,
   service,
   loading,
@@ -260,8 +267,11 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         busyApprovalIds={busyApprovalIds}
         typers={typers}
         liveAgentRun={liveAgentRun}
+        awaitingReplies={awaitingReplies}
         mentionOptions={mentionOptions}
         onTypingChange={onTypingChange}
+        onStopAgentRun={onStopAgentRun}
+        onSelectBot={onSelectBot}
         service={service}
         loading={loading}
         hasMore={hasMore}

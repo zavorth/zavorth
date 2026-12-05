@@ -66,6 +66,8 @@ import {
 } from '@/core/conversation/ConversationStore';
 import { ConversationsShell } from './ConversationsShell';
 import type { LiveConversationAgentRun, LiveDelegatedAgentStatus } from './ActiveConversation';
+import type { AwaitingReplyItem } from './AwaitingRepliesBar';
+import { extractBotExchange } from './BotExchangeMarker';
 import type { ThinkingStep } from '../workspace/thinking/ThinkingStepNode';
 import type { MentionInboxItem } from './ConversationHeader';
 import type { CreateChannelInput, CreateDmInput } from './ConversationList';
@@ -1821,6 +1823,44 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     return null;
   }, [activeChannel, bots, sessionSlices, sessionSubagents]);
 
+  const awaitingReplies = useMemo<readonly AwaitingReplyItem[]>(() => {
+    const items: AwaitingReplyItem[] = [];
+    for (const msg of messages) {
+      const exchange = extractBotExchange(msg.metadata);
+      if (!exchange) continue;
+      for (const target of exchange.targets) {
+        if (target.status === 'working' || target.status === 'queued') {
+          items.push({
+            id: `${msg.id}:${target.id}`,
+            agentId: target.id,
+            agentName: target.name,
+            status: target.status,
+            preview: target.preview ?? exchange.summary,
+          });
+        }
+      }
+    }
+    return items;
+  }, [messages]);
+
+  const handleSelectBot = (botId: string): void => {
+    const matched = bots.find((b) => b.id === botId || b.name.toLowerCase() === botId.toLowerCase());
+    pendingBotDmStore.set({
+      botId: matched?.id ?? botId,
+      botName: matched?.name ?? botId,
+    });
+  };
+
+  const handleStopAgentRun = (): void => {
+    const client = resolveClient();
+    if (!client?.call || !activeChannel) return;
+    const sessionId = activeChannel.sessionId ?? activeChannel.memberSessionIds?.[0];
+    if (!sessionId) return;
+    void client.call('chat.abort', { sessionId }).catch(() => {
+      // Non-fatal abort request failure.
+    });
+  };
+
   const mergedReactionsByMessage = useMemo<Record<string, readonly ReactionEntry[]>>(() => {
     if (!realtimeState?.reactionsByMessage || realtimeState.reactionsByMessage.size === 0) {
       return reactionsByMessage;
@@ -1920,10 +1960,13 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           : []
       }
       liveAgentRun={liveAgentRun}
+      awaitingReplies={awaitingReplies}
       mentionOptions={mentionOptions}
       error={errorMessage}
       reconnecting={realtimeState !== null && !realtimeState.connected}
       onTypingChange={handleTypingChange}
+      onStopAgentRun={handleStopAgentRun}
+      onSelectBot={handleSelectBot}
       onCreateChannel={handleCreateChannel}
       onCreateDm={handleCreateDm}
       onUpdateChannel={handleUpdateChannel}
