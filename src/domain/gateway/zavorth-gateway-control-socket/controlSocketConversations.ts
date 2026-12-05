@@ -14,6 +14,7 @@ import type { GatewayOpsControlHandler } from './controlSocketOpsManage.js';
 import {
   GatewayConversationError,
   requireChannelVisibility,
+  requireConversationMemberRole,
   requireConversationMemberType,
 } from '../application/GatewayConversationService.js';
 import { requirePresenceStatus } from '../application/GatewayConversationRealtimeService.js';
@@ -21,6 +22,8 @@ import {
   parseOptionalBoolean,
   parseOptionalMessageId,
   parseOptionalTimestamp,
+  readString,
+  readStringArray,
   requireMessageId,
 } from './conversationRealtimeValidation.js';
 import type {
@@ -93,7 +96,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.read') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       const muted = parseOptionalBoolean(params.muted, 'muted');
       const read = resolveRealtimeService(deps).markChannelRead(ctx, {
         conversationId: id,
@@ -105,7 +108,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.thread.read') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       const read = resolveRealtimeService(deps).markThreadRead(ctx, {
         conversationId: id,
         threadId: requireMessageId(params.threadId, 'threadId'),
@@ -124,17 +127,17 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.typing.set') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       const event = resolveRealtimeService(deps).setTyping(ctx, {
         conversationId: id,
-        active: Boolean(params.active),
+        active: params.active === undefined ? false : requireBoolean(params.active, 'active'),
         threadId: parseOptionalMessageId(params.threadId, 'threadId'),
       });
       input.sendResponse(requestId, { event });
       return true;
     }
     if (method === 'conversation.get') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       input.sendResponse(requestId, {
         conversation: service.getConversation(ctx, id),
         members: service.listMembers(ctx, id),
@@ -148,7 +151,7 @@ export async function handleConversationRpc(input: {
     if (method === 'category.create') {
       const category = service.createCategory(ctx, {
         ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() } : {}),
-        name: String(params.name ?? ''),
+        name: readString(params.name, 'name'),
         ...(typeof params.icon === 'string' || params.icon === null ? { icon: params.icon as string | null } : {}),
         ...(typeof params.color === 'string' || params.color === null ? { color: params.color as string | null } : {}),
         ...(typeof params.position === 'number' ? { position: params.position } : {}),
@@ -156,7 +159,7 @@ export async function handleConversationRpc(input: {
           ? { defaultVisibility: requireChannelVisibility(params.defaultVisibility) }
           : {}),
         ...(Array.isArray(params.defaultAudienceRoleIds)
-          ? { defaultAudienceRoleIds: params.defaultAudienceRoleIds.map((r) => String(r)) }
+          ? { defaultAudienceRoleIds: readStringArray(params.defaultAudienceRoleIds, 'defaultAudienceRoleIds') ?? [] }
           : {}),
         ...(typeof params.collapsedDefault === 'boolean' ? { collapsedDefault: params.collapsedDefault } : {}),
       });
@@ -164,7 +167,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'category.update') {
-      const categoryId = String(params.categoryId ?? '').trim();
+      const categoryId = readString(params.categoryId, 'categoryId');
       if (!categoryId) {
         input.sendError(requestId, 'invalid_params', 'categoryId is required');
         return true;
@@ -178,7 +181,7 @@ export async function handleConversationRpc(input: {
           ? { defaultVisibility: requireChannelVisibility(params.defaultVisibility) }
           : {}),
         ...(Array.isArray(params.defaultAudienceRoleIds)
-          ? { defaultAudienceRoleIds: params.defaultAudienceRoleIds.map((r) => String(r)) }
+          ? { defaultAudienceRoleIds: readStringArray(params.defaultAudienceRoleIds, 'defaultAudienceRoleIds') ?? [] }
           : {}),
         ...(typeof params.collapsedDefault === 'boolean' ? { collapsedDefault: params.collapsedDefault } : {}),
       });
@@ -186,7 +189,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'category.delete') {
-      const categoryId = String(params.categoryId ?? '').trim();
+      const categoryId = readString(params.categoryId, 'categoryId');
       if (!categoryId) {
         input.sendError(requestId, 'invalid_params', 'categoryId is required');
         return true;
@@ -197,7 +200,7 @@ export async function handleConversationRpc(input: {
     }
     if (method === 'permission.list') {
       const scopeType = params.scopeType === 'category' ? 'category' : 'channel';
-      const scopeId = String(params.scopeId ?? '').trim();
+      const scopeId = readString(params.scopeId, 'scopeId');
       if (!scopeId) {
         input.sendError(requestId, 'invalid_params', 'scopeId is required');
         return true;
@@ -210,11 +213,11 @@ export async function handleConversationRpc(input: {
       const targetType = params.targetType === 'role' || params.targetType === 'agent' ? params.targetType : 'member';
       const override = service.setPermissionOverride(ctx, {
         scopeType,
-        scopeId: String(params.scopeId ?? ''),
+        scopeId: readString(params.scopeId, 'scopeId'),
         targetType,
-        targetId: String(params.targetId ?? ''),
-        allow: Array.isArray(params.allow) ? params.allow.map((f) => String(f) as import('../../../../packages/gateway-client-core/src/protocol.js').PermissionFlag) : [],
-        deny: Array.isArray(params.deny) ? params.deny.map((f) => String(f) as import('../../../../packages/gateway-client-core/src/protocol.js').PermissionFlag) : [],
+        targetId: readString(params.targetId, 'targetId'),
+        allow: (readStringArray(params.allow, 'allow') ?? []) as import('../../../../packages/gateway-client-core/src/protocol.js').PermissionFlag[],
+        deny: (readStringArray(params.deny, 'deny') ?? []) as import('../../../../packages/gateway-client-core/src/protocol.js').PermissionFlag[],
       });
       input.sendResponse(requestId, { override });
       return true;
@@ -225,9 +228,9 @@ export async function handleConversationRpc(input: {
       const ok = service.deletePermissionOverride(
         ctx,
         scopeType,
-        String(params.scopeId ?? ''),
+        readString(params.scopeId, 'scopeId'),
         targetType,
-        String(params.targetId ?? ''),
+        readString(params.targetId, 'targetId'),
       );
       input.sendResponse(requestId, { ok });
       return true;
@@ -239,7 +242,7 @@ export async function handleConversationRpc(input: {
     if (method === 'space.create') {
       const space = service.createSpace(baseCtx, {
         ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() } : {}),
-        name: String(params.name ?? ''),
+        name: readString(params.name, 'name'),
         ...(typeof params.description === 'string' || params.description === null ? { description: params.description as string | null } : {}),
         ...(typeof params.icon === 'string' || params.icon === null ? { icon: params.icon as string | null } : {}),
         ...(typeof params.color === 'string' || params.color === null ? { color: params.color as string | null } : {}),
@@ -261,7 +264,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'space.update') {
-      const spaceId = String(params.spaceId ?? '').trim();
+      const spaceId = readString(params.spaceId, 'spaceId');
       if (!spaceId) {
         input.sendError(requestId, 'invalid_params', 'spaceId is required');
         return true;
@@ -289,7 +292,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'space.delete') {
-      const spaceId = String(params.spaceId ?? '').trim();
+      const spaceId = readString(params.spaceId, 'spaceId');
       if (!spaceId) {
         input.sendError(requestId, 'invalid_params', 'spaceId is required');
         return true;
@@ -318,10 +321,10 @@ export async function handleConversationRpc(input: {
     if (method === 'space.members.updateRole') {
       const member = service.updateSpaceMemberRole(
         ctx,
-        String(params.spaceId ?? ctx.orgId),
+        readString(params.spaceId, 'spaceId', ctx.orgId),
         params.memberType === 'zavorth_peer' ? 'zavorth_peer' : 'person',
-        String(params.memberId ?? ''),
-        String(params.role ?? 'member') as ConversationMemberRole,
+        readString(params.memberId, 'memberId'),
+        params.role === undefined ? 'member' : requireConversationMemberRole(params.role),
       );
       input.sendResponse(requestId, { member });
       return true;
@@ -329,9 +332,9 @@ export async function handleConversationRpc(input: {
     if (method === 'space.members.remove') {
       const removed = service.removeSpaceMember(
         ctx,
-        String(params.spaceId ?? ctx.orgId),
+        readString(params.spaceId, 'spaceId', ctx.orgId),
         params.memberType === 'zavorth_peer' ? 'zavorth_peer' : 'person',
-        String(params.memberId ?? ''),
+        readString(params.memberId, 'memberId'),
       );
       input.sendResponse(requestId, { removed });
       return true;
@@ -339,8 +342,8 @@ export async function handleConversationRpc(input: {
     if (method === 'space.peer.ping') {
       const ping = await service.pingSpacePeer(
         ctx,
-        String(params.spaceId ?? ctx.orgId),
-        String(params.memberId ?? ''),
+        readString(params.spaceId, 'spaceId', ctx.orgId),
+        readString(params.memberId, 'memberId'),
       );
       input.sendResponse(requestId, { ping });
       return true;
@@ -369,14 +372,14 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'invite.revoke') {
-      const ok = service.revokeSpaceInvite(ctx, String(params.code ?? ''));
+      const ok = service.revokeSpaceInvite(ctx, readString(params.code, 'code'));
       input.sendResponse(requestId, { ok });
       return true;
     }
     if (method === 'invite.accept') {
       const result = service.acceptSpaceInvite(
         baseCtx,
-        String(params.code ?? ''),
+        readString(params.code, 'code'),
         typeof params.peerLabel === 'string' ? params.peerLabel : undefined,
       );
       input.sendResponse(requestId, result);
@@ -387,11 +390,11 @@ export async function handleConversationRpc(input: {
       const members = parseConversationMembers(params.members);
       const channel = service.createChannel(ctx, {
         ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() as ConversationId } : {}),
-        name: String(params.name ?? ''),
+        name: readString(params.name, 'name'),
         visibility,
         ...(typeof params.topic === 'string' ? { topic: params.topic } : {}),
         ...(Array.isArray(params.audienceRoleIds)
-          ? { audienceRoleIds: params.audienceRoleIds.map((r) => String(r)) }
+          ? { audienceRoleIds: readStringArray(params.audienceRoleIds, 'audienceRoleIds') ?? [] }
           : {}),
         ...(typeof params.categoryId === 'string' || params.categoryId === null
           ? { categoryId: params.categoryId as string | null }
@@ -414,7 +417,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.update') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       if (!id) {
         input.sendError(requestId, 'invalid_params', 'conversationId is required');
         return true;
@@ -460,7 +463,7 @@ export async function handleConversationRpc(input: {
         const rec = p && typeof p === 'object' ? (p as Record<string, unknown>) : {};
         return {
           type: requireConversationMemberType(rec.type),
-          id: String(rec.id ?? ''),
+          id: readString(rec.id, 'participants[].id'),
         };
       });
       const channel = service.createOrGetDm(ctx, {
@@ -471,35 +474,35 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.join') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       input.sendResponse(requestId, { member: service.joinConversation(ctx, id) });
       return true;
     }
     if (method === 'conversation.leave') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       service.leaveConversation(ctx, id);
       input.sendResponse(requestId, { ok: true, conversationId: id });
       return true;
     }
     if (method === 'conversation.members.add') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       const member = service.addMember(ctx, id, parseConversationMember(params));
       input.sendResponse(requestId, { member });
       return true;
     }
     if (method === 'conversation.members.remove') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       service.removeMember(
         ctx,
         id,
         requireConversationMemberType(params.memberType),
-        String(params.memberId ?? ''),
+        readString(params.memberId, 'memberId'),
       );
       input.sendResponse(requestId, { ok: true, conversationId: id });
       return true;
     }
     if (method === 'conversation.members.update') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       const memberType = requireConversationMemberType(params.memberType);
       if (memberType !== 'agent') {
         throw new GatewayConversationError(
@@ -510,16 +513,16 @@ export async function handleConversationRpc(input: {
       const member = service.updateAgentAutoReply(
         ctx,
         id,
-        String(params.memberId ?? ''),
+        readString(params.memberId, 'memberId'),
         requireBoolean(params.autoReply, 'autoReply'),
       );
       input.sendResponse(requestId, { member });
       return true;
     }
     if (method === 'conversation.send') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const clientId = String(params.clientId ?? '').trim() as ClientId;
-      const body = String(params.body ?? params.message ?? '').trim();
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
+      const clientId = readString(params.clientId, 'clientId') as ClientId;
+      const body = readString(params.body ?? params.message, 'body');
       const threadId = parseOptionalMessageId(params.threadId, 'threadId');
       const claimedOrgId = typeof params.orgId === 'string' && params.orgId.trim()
         ? (params.orgId.trim() as OrgId)
@@ -545,10 +548,10 @@ export async function handleConversationRpc(input: {
         },
         async () => deps.processChatSend({
           ...dispatchParams,
-          sessionId: String(params.sessionId ?? id),
+          sessionId: readString(params.sessionId, 'sessionId', id),
           message: body,
           text: body,
-          platform: String(params.platform ?? 'web'),
+          platform: readString(params.platform, 'platform', 'web'),
         }),
       );
       publishConversationSendReceipt(deps, ctx, {
@@ -567,33 +570,33 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.reconcile') {
-      const clientId = String(params.clientId ?? '').trim() as ClientId;
+      const clientId = readString(params.clientId, 'clientId') as ClientId;
       input.sendResponse(requestId, service.reconcileSubmission(ctx, clientId));
       return true;
     }
     if (method === 'conversation.audit.list') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       input.sendResponse(requestId, { events: service.listAuditEvents(ctx, id) });
       return true;
     }
     if (method === 'message.list') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       input.sendResponse(requestId, {
         messages: resolveThreadService(deps).listConversationMessages(ctx, id),
       });
       return true;
     }
     if (method === 'thread.list') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const rootMessageId = String(params.rootMessageId ?? '').trim() as MessageId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
+      const rootMessageId = readString(params.rootMessageId, 'rootMessageId') as MessageId;
       input.sendResponse(requestId, {
         messages: resolveThreadService(deps).listThreadMessages(ctx, id, rootMessageId),
       });
       return true;
     }
     if (method === 'message.update') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
+      const messageId = readString(params.messageId, 'messageId') as MessageId;
       const body = typeof params.body === 'string' ? params.body : '';
       if (!id || !messageId || !body.trim()) {
         input.sendError(requestId, 'invalid_params', 'conversationId, messageId, and body are required');
@@ -604,8 +607,8 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'message.delete') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
+      const messageId = readString(params.messageId, 'messageId') as MessageId;
       if (!id || !messageId) {
         input.sendError(requestId, 'invalid_params', 'conversationId and messageId are required');
         return true;
@@ -615,10 +618,10 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'thread.reply') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const rootMessageId = String(params.rootMessageId ?? '').trim() as MessageId;
-      const messageId = (String(params.messageId ?? '').trim() || `msg-${Date.now()}`) as MessageId;
-      const body = String(params.body ?? '').trim();
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
+      const rootMessageId = readString(params.rootMessageId, 'rootMessageId') as MessageId;
+      const messageId = (readString(params.messageId, 'messageId') || `msg-${Date.now()}`) as MessageId;
+      const body = readString(params.body, 'body');
       const message = resolveThreadService(deps).registerMessage(ctx, {
         id: messageId,
         conversationId: id,
@@ -629,25 +632,25 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'pin.add') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
+      const messageId = readString(params.messageId, 'messageId') as MessageId;
       input.sendResponse(requestId, { pin: resolveThreadService(deps).pinMessage(ctx, id, messageId) });
       return true;
     }
     if (method === 'pin.remove') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
+      const messageId = readString(params.messageId, 'messageId') as MessageId;
       input.sendResponse(requestId, { removed: resolveThreadService(deps).unpinMessage(ctx, id, messageId) });
       return true;
     }
     if (method === 'pin.list') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       input.sendResponse(requestId, { pins: resolveThreadService(deps).listPins(ctx, id) });
       return true;
     }
     if (method === 'reaction.toggle') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
-      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
+      const messageId = readString(params.messageId, 'messageId') as MessageId;
       const emoji = typeof params.emoji === 'string' ? params.emoji.trim() : '';
       if (!id || !messageId || !emoji) {
         input.sendError(requestId, 'invalid_params', 'conversationId, messageId, and emoji are required');
@@ -658,7 +661,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'reaction.list') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       if (!id) {
         input.sendError(requestId, 'invalid_params', 'conversationId is required');
         return true;
@@ -667,7 +670,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'follow.set') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       const threadId = typeof params.threadId === 'string' && params.threadId.trim()
         ? (params.threadId.trim() as MessageId)
         : null;
@@ -702,7 +705,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'conversation.approval.list') {
-      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const id = readString(params.conversationId, 'conversationId') as ConversationId;
       const surface = typeof params.surface === 'string' ? params.surface.trim() : '';
       const approvalService = resolveApprovalService(deps);
       input.sendResponse(
@@ -789,7 +792,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'decision.get') {
-      const decisionId = String(params.decisionId ?? '').trim();
+      const decisionId = readString(params.decisionId, 'decisionId');
       const decision = resolveApprovalService(deps).decisions.getRequest(
         { orgId: ctx.orgId, userId: ctx.userId, orgRole: ctx.orgRole, roles: ctx.roles },
         decisionId,
@@ -798,7 +801,7 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'decision.answer') {
-      const decisionId = String(params.decisionId ?? '').trim();
+      const decisionId = readString(params.decisionId, 'decisionId');
       const revision = Number(params.revision ?? 1);
       const deny = params.deny === true;
       const decisionCtx = {
@@ -821,10 +824,8 @@ export async function handleConversationRpc(input: {
       const answers = rawAnswers.map((item) => {
         const rec = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
         return {
-          questionId: String(rec.questionId ?? '').trim(),
-          selectedOptionIds: Array.isArray(rec.selectedOptionIds)
-            ? rec.selectedOptionIds.map((id) => String(id))
-            : [],
+          questionId: readString(rec.questionId, 'questionId'),
+          selectedOptionIds: readStringArray(rec.selectedOptionIds, 'selectedOptionIds') ?? [],
           ...(typeof rec.writeInText === 'string' ? { writeInText: rec.writeInText } : {}),
         };
       });
@@ -836,9 +837,9 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'decision.reconcile') {
-      const decisionId = String(params.decisionId ?? '').trim();
+      const decisionId = readString(params.decisionId, 'decisionId');
       const outcome = params.outcome === 'completed' ? 'completed' : 'failed';
-      const evidence = String(params.evidence ?? '').trim() || `Reconciled as ${outcome}.`;
+      const evidence = readString(params.evidence, 'evidence') || `Reconciled as ${outcome}.`;
       const reconciled = resolveApprovalService(deps).decisions.reconcile(
         { orgId: ctx.orgId, userId: ctx.userId, orgRole: ctx.orgRole, roles: ctx.roles },
         { decisionId, outcome, evidence },
@@ -847,8 +848,8 @@ export async function handleConversationRpc(input: {
       return true;
     }
     if (method === 'decision.cancel') {
-      const decisionId = String(params.decisionId ?? '').trim();
-      const reason = String(params.reason ?? '').trim() || 'Cancelled via control socket.';
+      const decisionId = readString(params.decisionId, 'decisionId');
+      const reason = readString(params.reason, 'reason') || 'Cancelled via control socket.';
       const cancelled = resolveApprovalService(deps).decisions.cancel(
         { orgId: ctx.orgId, userId: ctx.userId, orgRole: ctx.orgRole, roles: ctx.roles },
         decisionId,

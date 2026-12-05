@@ -12,6 +12,7 @@ import type {
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import type { ConversationApprovalRecord } from '../../../../src/domain/gateway/application/GatewayConversationApprovalService.js';
 import {
+  GatewayConversationError,
   GatewayConversationService,
   type ConversationAuthContext,
 } from '../../../../src/domain/gateway/application/GatewayConversationService.js';
@@ -50,6 +51,7 @@ function actor(
 
 const alice = actor('alice', 'org-rpc', 'owner');
 const bob = actor('bob', 'org-rpc');
+const carol = actor('carol', 'org-rpc');
 const orgAdmin = actor('admin-rpc', 'org-rpc', 'admin');
 const outsideAdmin = actor('mallory', 'org-rpc-b', 'admin');
 const engineer = actor('eng-rpc', 'org-rpc', 'member', ['eng']);
@@ -124,6 +126,15 @@ function listedIds(result: RpcResult): readonly string[] {
 function membersOf(result: RpcResult): readonly ConversationMember[] {
   expect(result.error).toBeUndefined();
   return (result.response as { members: readonly ConversationMember[] }).members;
+}
+
+function thrownCode(run: () => unknown): string | null {
+  try {
+    run();
+    return null;
+  } catch (error: unknown) {
+    return error instanceof GatewayConversationError ? error.code : 'unexpected';
+  }
 }
 
 describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
@@ -592,5 +603,168 @@ describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
       status: 'found_completed',
       result: { ok: true, messageId: 'host-durable rpc message' },
     });
+  });
+
+  it('rejects non-string wire values instead of silently coercing them', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const deps = createDeps(new GatewayConversationService({ store }));
+    const channel = createdChannel(await rpc(deps, 'conversation.create', {
+      name: 'strict-strings',
+      visibility: 'public',
+    }));
+
+    const invalid: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
+      ['conversation.get', { conversationId: 123 }],
+      ['conversation.update', { conversationId: { id: channel.id }, name: 'renamed' }],
+      ['conversation.members.add', {
+        conversationId: channel.id,
+        memberType: 'person',
+        memberId: 42,
+      }],
+      ['conversation.send', { conversationId: channel.id, clientId: 42, body: 'hi' }],
+      ['conversation.send', {
+        conversationId: channel.id,
+        clientId: 'client-strict',
+        body: { text: 'hi' },
+      }],
+      ['conversation.typing.set', { conversationId: channel.id, active: 'yes' }],
+      ['thread.reply', { conversationId: channel.id, rootMessageId: 'root-1', body: 42 }],
+      ['message.update', { conversationId: channel.id, messageId: {}, body: 'edited' }],
+      ['invite.revoke', { code: 99 }],
+      ['decision.get', { decisionId: 7 }],
+      ['space.members.updateRole', { spaceId: 7, memberId: 'bob', role: 'member' }],
+      ['conversation.create', {
+        name: 'bad-audience',
+        visibility: 'role_restricted',
+        audienceRoleIds: [42],
+      }],
+    ];
+
+    for (const [method, params] of invalid) {
+      const result = await rpc(deps, method, params);
+      expect({ method, code: result.error?.code }).toEqual({ method, code: 'invalid_params' });
+    }
+
+    expect((await rpc(deps, 'conversation.get', { conversationId: channel.id })).error)
+      .toBeUndefined();
+  });
+
+  it('refuses DM updates and protects the last owner from removal', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const aliceDeps = createDeps(service, alice);
+
+    const dm = createdChannel(await rpc(aliceDeps, 'conversation.dm', {
+      participants: [
+        { type: 'person', id: 'alice' },
+        { type: 'person', id: 'bob' },
+      ],
+    }));
+    expect((await rpc(aliceDeps, 'conversation.update', {
+      conversationId: dm.id,
+      name: 'renamed-dm',
+    })).error?.code).toBe('invalid_params');
+    expect((await rpc(aliceDeps, 'conversation.get', { conversationId: dm.id }))
+      .response).toMatchObject({ conversation: { name: dm.name } });
+
+    const channel = createdChannel(await rpc(aliceDeps, 'conversation.create', {
+      name: 'owners',
+      visibility: 'public',
+    }));
+    expect((await rpc(aliceDeps, 'conversation.members.remove', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'alice',
+    })).error?.code).toBe('forbidden');
+    expect(store.getMember(alice.orgId, channel.id, 'person', 'alice')?.leftAt).toBeNull();
+
+    expect((await rpc(aliceDeps, 'conversation.members.add', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'bob',
+      role: 'admin',
+    })).error).toBeUndefined();
+
+    const bobDeps = createDeps(service, bob);
+    expect((await rpc(bobDeps, 'conversation.members.remove', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'alice',
+    })).error?.code).toBe('forbidden');
+    expect((await rpc(bobDeps, 'conversation.members.remove', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'bob',
+    })).error?.code).toBe('forbidden');
+
+    expect((await rpc(bobDeps, 'conversation.members.add', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'carol',
+    })).error).toBeUndefined();
+
+    // Revoking bob's admin role removes his management access.
+    expect((await rpc(aliceDeps, 'conversation.members.remove', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'bob',
+    })).error).toBeUndefined();
+    expect((await rpc(bobDeps, 'conversation.members.remove', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'carol',
+    })).error?.code).toBe('forbidden');
+  });
+
+  it('enforces space membership authorization and role revocation', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const owner = actor('alice', 'org-rpc', 'owner');
+    const space = service.createSpace(owner, { name: 'Strict Space' });
+
+    const bobInvite = service.createSpaceInvite(owner, {
+      spaceId: space.id,
+      kind: 'person',
+      role: 'member',
+    });
+    service.acceptSpaceInvite(bob, bobInvite.code);
+    const carolInvite = service.createSpaceInvite(owner, {
+      spaceId: space.id,
+      kind: 'person',
+      role: 'member',
+    });
+    service.acceptSpaceInvite(carol, carolInvite.code);
+
+    service.updateSpaceMemberRole(owner, space.id, 'person', 'bob', 'admin');
+    expect(thrownCode(() =>
+      service.updateSpaceMemberRole(bob, space.id, 'person', 'carol', 'admin'),
+    )).toBeNull();
+
+    service.updateSpaceMemberRole(owner, space.id, 'person', 'bob', 'member');
+    expect(thrownCode(() =>
+      service.updateSpaceMemberRole(bob, space.id, 'person', 'carol', 'member'),
+    )).toBe('forbidden');
+    expect(thrownCode(() =>
+      service.removeSpaceMember(bob, space.id, 'person', 'carol'),
+    )).toBe('forbidden');
+
+    expect(thrownCode(() =>
+      service.updateSpaceMemberRole(owner, space.id, 'person', 'alice', 'member'),
+    )).toBe('forbidden');
+    expect(thrownCode(() =>
+      service.removeSpaceMember(owner, space.id, 'person', 'alice'),
+    )).toBe('forbidden');
+
+    const outsideDeps = createDeps(service, outsideAdmin);
+    expect((await rpc(outsideDeps, 'space.members.list', { spaceId: space.id }))
+      .error?.code).toBe('forbidden');
+    expect((await rpc(outsideDeps, 'space.members.remove', {
+      spaceId: space.id,
+      memberType: 'person',
+      memberId: 'carol',
+    })).error?.code).toBe('forbidden');
   });
 });

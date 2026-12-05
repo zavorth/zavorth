@@ -768,6 +768,7 @@ export class GatewayConversationService {
     if (!existing) {
       throw new GatewayConversationError('not_found', `Space ${id} was not found.`);
     }
+    this.#requireSpaceManageAccess(ctx, id);
     const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
     if (!nextName) {
       throw new GatewayConversationError('invalid_params', 'Space name must not be empty.');
@@ -817,9 +818,7 @@ export class GatewayConversationService {
     if (!existing) {
       throw new GatewayConversationError('not_found', `Space ${id} was not found.`);
     }
-    if (existing.createdByUserId !== ctx.userId && ctx.orgRole !== 'owner' && ctx.orgRole !== 'admin') {
-      throw new GatewayConversationError('forbidden', 'Only the space owner can delete this space.');
-    }
+    this.#requireSpaceManageAccess(ctx, id);
     if (this.#store.deleteSpace) {
       return this.#store.deleteSpace(id);
     }
@@ -835,6 +834,7 @@ export class GatewayConversationService {
     },
   ): readonly HostEndpointCandidate[] {
     const targetSpaceId = (input?.spaceId?.trim() || ctx.orgId) as OrgId;
+    this.#requireSpaceAccess(ctx, targetSpaceId);
     const space = this.#store.getSpace
       ? this.#store.getSpace(targetSpaceId)
       : (this.#fallbackSpaces.get(targetSpaceId) ?? null);
@@ -846,9 +846,7 @@ export class GatewayConversationService {
 
   listSpaceMembers(ctx: ConversationAuthContext, spaceId?: string): readonly SpaceMember[] {
     const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
-    const list = this.#store.listSpaceMembers
-      ? [...this.#store.listSpaceMembers(targetSpaceId)]
-      : [...this.#fallbackSpaceMembers.values()].filter((m) => m.spaceId === targetSpaceId);
+    const list = this.#requireSpaceAccess(ctx, targetSpaceId);
     if (list.length === 0) {
       return [
         {
@@ -871,7 +869,7 @@ export class GatewayConversationService {
     role: ConversationMemberRole,
   ): SpaceMember {
     const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
-    const members = this.listSpaceMembers(ctx, targetSpaceId);
+    const members = this.#requireSpaceManageAccess(ctx, targetSpaceId);
     const existing = members.find((m) => m.memberType === memberType && m.memberId === memberId);
     if (!existing) {
       throw new GatewayConversationError('not_found', 'Space member not found.');
@@ -893,7 +891,7 @@ export class GatewayConversationService {
     memberId: string,
   ): boolean {
     const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
-    const members = this.listSpaceMembers(ctx, targetSpaceId);
+    const members = this.#requireSpaceManageAccess(ctx, targetSpaceId);
     const existing = members.find((m) => m.memberType === memberType && m.memberId === memberId);
     if (!existing) {
       throw new GatewayConversationError('not_found', 'Space member not found.');
@@ -920,7 +918,7 @@ export class GatewayConversationService {
     memberId: string,
   ): Promise<FederatedPeerPingResult> {
     const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
-    const members = this.listSpaceMembers(ctx, targetSpaceId);
+    const members = this.#requireSpaceAccess(ctx, targetSpaceId);
     const existing = members.find((m) => m.memberType === 'zavorth_peer' && m.memberId === memberId);
     if (!existing) {
       throw new GatewayConversationError('not_found', 'Federated Zavorth peer not found in this Space.');
@@ -971,6 +969,7 @@ export class GatewayConversationService {
 
   listSpaceInvites(ctx: ConversationAuthContext, spaceId?: string): readonly SpaceInvite[] {
     const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
+    this.#requireSpaceAccess(ctx, targetSpaceId);
     if (this.#store.listInvitesBySpace) {
       return this.#store.listInvitesBySpace(targetSpaceId);
     }
@@ -990,6 +989,7 @@ export class GatewayConversationService {
     },
   ): SpaceInvite {
     const spaceId = (input.spaceId?.trim() || ctx.orgId) as OrgId;
+    this.#requireSpaceManageAccess(ctx, spaceId);
     const now = this.#now();
     const kind: SpaceInviteKind = input.kind === 'zavorth_peer' ? 'zavorth_peer' : 'person';
 
@@ -1042,6 +1042,7 @@ export class GatewayConversationService {
     const clean = code.trim();
     const existing = this.#store.getInvite ? this.#store.getInvite(clean) : (this.#fallbackInvites.get(clean) ?? null);
     if (!existing) return false;
+    this.#requireSpaceManageAccess(ctx, existing.spaceId);
     if (existing.nodeId) {
       try {
         this.#getNodePairingService().revokePairing(existing.nodeId, 'Space invite revoked');
@@ -1270,6 +1271,23 @@ export class GatewayConversationService {
     const existing = this.#store.getMember(ctx.orgId, conversationId, memberType, memberId.trim());
     if (!existing || existing.leftAt) {
       throw new GatewayConversationError('not_found', 'Member not found in this channel.');
+    }
+    if (memberType === 'person' && existing.memberId === ctx.userId) {
+      throw new GatewayConversationError(
+        'forbidden',
+        'Members cannot remove themselves; use conversation.leave.',
+      );
+    }
+    if (existing.role === 'owner') {
+      const activeOwners = this.#store
+        .listMembers(ctx.orgId, conversationId)
+        .filter((member) => !member.leftAt && member.role === 'owner');
+      if (activeOwners.length <= 1) {
+        throw new GatewayConversationError(
+          'forbidden',
+          'Cannot remove the last owner of this conversation.',
+        );
+      }
     }
     const now = this.#now();
     this.#store.saveMember({ ...existing, leftAt: now });
@@ -1528,6 +1546,47 @@ export class GatewayConversationService {
       return;
     }
     throw new GatewayConversationError('forbidden', 'Insufficient permissions to manage channel.');
+  }
+
+  #listSpaceMembersRaw(spaceId: OrgId): readonly SpaceMember[] {
+    return this.#store.listSpaceMembers
+      ? [...this.#store.listSpaceMembers(spaceId)]
+      : [...this.#fallbackSpaceMembers.values()].filter((member) => member.spaceId === spaceId);
+  }
+
+  #requireSpaceAccess(ctx: ConversationAuthContext, spaceId: OrgId): readonly SpaceMember[] {
+    const members = this.#listSpaceMembersRaw(spaceId);
+    if (spaceId === ctx.orgId) return members;
+    const space = this.#store.getSpace
+      ? this.#store.getSpace(spaceId)
+      : (this.#fallbackSpaces.get(spaceId) ?? null);
+    const actor = members.find(
+      (member) => member.memberType === 'person' && member.memberId === ctx.userId,
+    );
+    if (space?.createdByUserId === ctx.userId || actor) return members;
+    throw new GatewayConversationError('forbidden', 'Access to this Space is denied.');
+  }
+
+  #requireSpaceManageAccess(
+    ctx: ConversationAuthContext,
+    spaceId: OrgId,
+  ): readonly SpaceMember[] {
+    const members = this.#requireSpaceAccess(ctx, spaceId);
+    if (spaceId === ctx.orgId && (ctx.orgRole === 'owner' || ctx.orgRole === 'admin')) {
+      return members;
+    }
+    const space = this.#store.getSpace
+      ? this.#store.getSpace(spaceId)
+      : (this.#fallbackSpaces.get(spaceId) ?? null);
+    if (space?.createdByUserId === ctx.userId) return members;
+    const actor = members.find(
+      (member) => member.memberType === 'person' && member.memberId === ctx.userId,
+    );
+    if (actor && (actor.role === 'owner' || actor.role === 'admin')) return members;
+    throw new GatewayConversationError(
+      'forbidden',
+      'Insufficient permissions to manage this Space.',
+    );
   }
 
   #isActivePersonMember(channel: Channel, userId: UserId): boolean {

@@ -220,14 +220,22 @@ export function createConversationRealtimeSocketServer(
     });
   });
 
+  let closed = false;
+
   return {
     wss,
     handleUpgrade(req, socket, head) {
+      if (closed) {
+        socket.destroy();
+        return;
+      }
       wss.handleUpgrade(req, socket, head, (ws) => {
         wss.emit('connection', ws, req);
       });
     },
     close() {
+      if (closed) return Promise.resolve();
+      closed = true;
       if (sweeper) {
         clearInterval(sweeper);
         sweeper = null;
@@ -235,6 +243,16 @@ export function createConversationRealtimeSocketServer(
       if (pinger) {
         clearInterval(pinger);
         pinger = null;
+      }
+      // `wss.close` waits for every client to disconnect before invoking its
+      // callback. Terminate them explicitly so host shutdown cannot hang on a
+      // connected desktop client.
+      for (const client of wss.clients) {
+        try {
+          client.terminate();
+        } catch {
+          // The client may already be closing.
+        }
       }
       return new Promise((resolve) => wss.close(() => resolve()));
     },

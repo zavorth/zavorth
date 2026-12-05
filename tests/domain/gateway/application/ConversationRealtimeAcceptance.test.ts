@@ -96,6 +96,22 @@ async function startSocketServer(
   return { port: address.port };
 }
 
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out`)), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 interface WsHarness {
   readonly ws: WebSocket;
   readonly frames: Record<string, unknown>[];
@@ -733,5 +749,20 @@ describe('Phase 3 — Realtime and presence acceptance', () => {
 
     await expect(harness.waitFor((frame) => frame.type === 'snapshot')).resolves.toBeDefined();
     await harness.close();
+  });
+
+  it('closes the server even while clients remain connected', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const realtime = new GatewayConversationRealtimeService(service, { persistence: store });
+    const { port } = await startSocketServer(realtime, () => 'alice');
+    const harness = await openRealtimeSocket(port, 'alice', 'close-device');
+    await harness.waitFor((frame) => frame.type === 'ready');
+
+    const socketServer = socketServers[socketServers.length - 1]!;
+    await expect(withTimeout(socketServer.close(), 2_000, 'socket server close'))
+      .resolves.toBeUndefined();
+    await expect(harness.close()).resolves.toBeUndefined();
   });
 });

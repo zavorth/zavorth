@@ -29,6 +29,7 @@ import {
 } from '../application/GatewayConversationRealtimeService.js';
 import { GatewayThreadPinFollowService } from '../application/GatewayThreadPinFollowService.js';
 import { SqliteGatewayConversationStore } from '../infrastructure/SqliteGatewayConversationStore.js';
+import { readString } from './conversationRealtimeValidation.js';
 
 let defaultGatewayConversationStore: SqliteGatewayConversationStore | null = null;
 let defaultGatewayConversationService: GatewayConversationService | null = null;
@@ -156,7 +157,7 @@ export function requireBoolean(value: unknown, field: string): boolean {
 
 export function parseConversationMember(value: unknown): ConversationMemberInput {
   const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-  const memberId = String(record.memberId ?? '').trim();
+  const memberId = readString(record.memberId, 'memberId');
   if (!memberId) {
     throw new GatewayConversationError('invalid_params', 'memberId must not be empty.');
   }
