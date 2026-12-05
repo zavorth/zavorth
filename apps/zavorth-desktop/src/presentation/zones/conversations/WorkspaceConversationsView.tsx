@@ -249,6 +249,7 @@ export interface ConversationHostRpcClient extends Pick<
     readonly color?: string | null;
     readonly defaultView?: ChannelViewMode;
     readonly slowmodeSeconds?: number;
+    readonly archivedAt?: number | null;
   }): Promise<{ readonly conversation: Record<string, unknown> }>;
   updateConversationMessage?(params: {
     readonly conversationId: string;
@@ -1827,6 +1828,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     readonly color?: string | null;
     readonly defaultView?: ChannelViewMode;
     readonly slowmodeSeconds?: number;
+    readonly archivedAt?: number | null;
   }): Promise<void> => {
     const client = resolveClient();
     if (!client || !activeChannel) {

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
+  IconArchive,
+  IconArchiveOff,
   IconCheck,
   IconChevronDown,
   IconEye,
@@ -27,7 +29,7 @@ import type {
   PermissionTargetType,
 } from '@zavorth/gateway-client-core';
 import { botsStore } from '@/core/session/SessionBus';
-import { CUSTOM_ICON_KEYS, CustomColorPickerRow, renderCustomGlyph } from './CategorySettingsDialog';
+import { IconColorPickerTrigger } from './CategorySettingsDialog';
 import { PermissionOverrideEditor } from './PermissionOverrideEditor';
 import { ConversationAvatar } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
@@ -47,6 +49,7 @@ export interface UpdateChannelInput {
   readonly color?: string | null;
   readonly defaultView?: ChannelViewMode;
   readonly slowmodeSeconds?: number;
+  readonly archivedAt?: number | null;
 }
 
 export interface ChannelSettingsDialogProps {
@@ -286,13 +289,23 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
         <div className="border-b border-zv-line/70 bg-zv-surface/35 px-5 py-3">
           {editingInfo && channel.kind === 'channel' && onUpdateChannel ? (
             <form onSubmit={(e) => void handleSaveChannelInfo(e)} className="space-y-2.5">
-              <input
-                type="text"
-                value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
-                placeholder={labels.channelNamePlaceholder}
-                className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
-              />
+              <div className="flex items-center gap-2">
+                <IconColorPickerTrigger
+                  icon={draftIcon}
+                  color={draftColor}
+                  fallback="hash"
+                  onChangeIcon={setDraftIcon}
+                  onChangeColor={setDraftColor}
+                  testId="channel-edit-icon-picker"
+                />
+                <input
+                  type="text"
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  placeholder={labels.channelNamePlaceholder}
+                  className="h-10 min-w-0 flex-1 rounded-xl border border-zv-line bg-zv-canvas px-3 text-xs text-zv-primary transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
+                />
+              </div>
               <div className="grid grid-cols-3 gap-1 rounded-lg border border-zv-line bg-zv-canvas p-0.5">
                 {(['public', 'private', 'role_restricted'] as const).map((vis) => (
                   <button
@@ -335,29 +348,6 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
                   ))}
                 </select>
               ) : null}
-              <div className="space-y-2">
-                <div className="grid grid-cols-8 gap-1 rounded-lg border border-zv-line bg-zv-canvas p-1">
-                  {CUSTOM_ICON_KEYS.slice(0, 16).map((key) => {
-                    const active = draftIcon === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-label={key}
-                        onClick={() => setDraftIcon(active ? null : key)}
-                        className={`inline-flex h-6 items-center justify-center rounded-md transition-colors ${
-                          active
-                            ? 'bg-zv-primary text-zv-canvas'
-                            : 'text-zv-secondary hover:bg-zv-hover'
-                        }`}
-                      >
-                        {renderCustomGlyph(key, 12.5, active ? undefined : draftColor)}
-                      </button>
-                    );
-                  })}
-                </div>
-                <CustomColorPickerRow value={draftColor} onChange={setDraftColor} />
-              </div>
               <div className="grid grid-cols-3 gap-1 rounded-lg border border-zv-line bg-zv-canvas p-0.5">
                 {(['stream', 'gallery', 'topics'] as const).map((view) => (
                   <button
@@ -699,28 +689,66 @@ export const ChannelSettingsDialog: React.FC<ChannelSettingsDialogProps> = ({
         )}
 
         {/* Footer */}
-        {onLeaveChannel && channel.kind === 'channel' ? (
-          <div className="flex items-center justify-between border-t border-zv-line/80 bg-zv-surface/35 px-5 py-3 rounded-b-2xl">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setError(null);
-                try {
-                  await onLeaveChannel();
-                  onClose();
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : t('conversations.sendFailed'));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zv-danger transition-colors hover:bg-zv-danger-soft disabled:opacity-40"
-            >
-              <IconLogout size={13.5} stroke={1.8} />
-              <span>{labels.leave}</span>
-            </button>
+        {(onLeaveChannel || onUpdateChannel) && channel.kind === 'channel' ? (
+          <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-zv-line/80 bg-zv-surface/35 px-5 py-3">
+            <div className="flex items-center gap-1">
+              {onUpdateChannel ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  data-testid="channel-archive-toggle"
+                  onClick={async () => {
+                    setBusy(true);
+                    setError(null);
+                    try {
+                      await onUpdateChannel({
+                        archivedAt: channel.archivedAt ? null : Date.now(),
+                      });
+                      onClose();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : t('conversations.sendFailed'));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary disabled:opacity-40"
+                >
+                  {channel.archivedAt ? (
+                    <>
+                      <IconArchiveOff size={13.5} stroke={1.8} />
+                      <span>{isPt ? 'Desarquivar' : 'Unarchive'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <IconArchive size={13.5} stroke={1.8} />
+                      <span>{isPt ? 'Arquivar' : 'Archive'}</span>
+                    </>
+                  )}
+                </button>
+              ) : null}
+              {onLeaveChannel ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError(null);
+                    try {
+                      await onLeaveChannel();
+                      onClose();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : t('conversations.sendFailed'));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zv-danger transition-colors hover:bg-zv-danger-soft disabled:opacity-40"
+                >
+                  <IconLogout size={13.5} stroke={1.8} />
+                  <span>{labels.leave}</span>
+                </button>
+              ) : null}
+            </div>
             <button
               type="button"
               onClick={onClose}

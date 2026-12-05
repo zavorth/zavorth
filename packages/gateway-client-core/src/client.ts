@@ -665,6 +665,7 @@ export class GatewayClientImpl implements GatewayClient {
     readonly position?: number;
     readonly syncPermissions?: boolean;
     readonly slowmodeSeconds?: number;
+    readonly archivedAt?: number | null;
   }): Promise<{ readonly conversation: Channel }> {
     return this.#transport.call('conversation.update', params);
   }

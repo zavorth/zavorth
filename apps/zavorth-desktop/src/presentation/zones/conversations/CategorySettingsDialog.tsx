@@ -1,36 +1,5 @@
 import React, { useState } from 'react';
-import {
-  IconBook,
-  IconBriefcase,
-  IconBug,
-  IconBulb,
-  IconChartBar,
-  IconCode,
-  IconColorPicker,
-  IconCompass,
-  IconCpu,
-  IconDatabase,
-  IconFlame,
-  IconFolder,
-  IconHash,
-  IconHeart,
-  IconLayoutGrid,
-  IconListDetails,
-  IconLock,
-  IconMessage,
-  IconMusic,
-  IconPalette,
-  IconPhoto,
-  IconRocket,
-  IconShield,
-  IconSparkles,
-  IconSpeakerphone,
-  IconTerminal2,
-  IconTrash,
-  IconVideo,
-  IconWorld,
-  IconX,
-} from '@tabler/icons-react';
+import { IconTrash, IconX } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import type {
   ChannelVisibility,
@@ -40,166 +9,17 @@ import type {
   PermissionScopeType,
   PermissionTargetType,
 } from '@zavorth/gateway-client-core';
+import {
+  CUSTOM_COLOR_SWATCHES,
+  ICON_CATALOG,
+  IconColorPickerTrigger,
+  renderCatalogGlyph,
+} from './IconColorPickerPopover';
 import { PermissionOverrideEditor } from './PermissionOverrideEditor';
 
-export const CUSTOM_ICON_KEYS = [
-  'folder',
-  'hash',
-  'code',
-  'terminal',
-  'photo',
-  'video',
-  'sparkles',
-  'rocket',
-  'speakerphone',
-  'book',
-  'bulb',
-  'flame',
-  'shield',
-  'cpu',
-  'database',
-  'chart',
-  'palette',
-  'music',
-  'briefcase',
-  'compass',
-  'world',
-  'bug',
-  'heart',
-  'lock',
-] as const;
-
-export type CustomIconKey = (typeof CUSTOM_ICON_KEYS)[number];
-
-export const CUSTOM_COLOR_SWATCHES = [
-  { id: 'default', value: null, label: 'Default' },
-  { id: 'indigo', value: '#6366f1', label: 'Indigo' },
-  { id: 'emerald', value: '#10b981', label: 'Emerald' },
-  { id: 'amber', value: '#f59e0b', label: 'Amber' },
-  { id: 'rose', value: '#f43f5e', label: 'Rose' },
-  { id: 'violet', value: '#8b5cf6', label: 'Violet' },
-  { id: 'cyan', value: '#06b6d4', label: 'Cyan' },
-  { id: 'orange', value: '#f97316', label: 'Orange' },
-] as const;
-
-export function renderCustomGlyph(
-  icon: string | null | undefined,
-  size = 13,
-  color?: string | null,
-  fallback: 'folder' | 'hash' = 'hash',
-): React.ReactNode {
-  const key = icon || fallback;
-  const style = color ? { color } : undefined;
-  const props = { size, stroke: 1.75, style, 'aria-hidden': true as const, className: 'shrink-0' };
-  switch (key) {
-    case 'folder':
-      return <IconFolder {...props} />;
-    case 'code':
-      return <IconCode {...props} />;
-    case 'terminal':
-      return <IconTerminal2 {...props} />;
-    case 'photo':
-      return <IconPhoto {...props} />;
-    case 'video':
-      return <IconVideo {...props} />;
-    case 'sparkles':
-      return <IconSparkles {...props} />;
-    case 'speakerphone':
-      return <IconSpeakerphone {...props} />;
-    case 'book':
-      return <IconBook {...props} />;
-    case 'bulb':
-      return <IconBulb {...props} />;
-    case 'flame':
-      return <IconFlame {...props} />;
-    case 'rocket':
-      return <IconRocket {...props} />;
-    case 'shield':
-      return <IconShield {...props} />;
-    case 'cpu':
-      return <IconCpu {...props} />;
-    case 'database':
-      return <IconDatabase {...props} />;
-    case 'chart':
-      return <IconChartBar {...props} />;
-    case 'palette':
-      return <IconPalette {...props} />;
-    case 'music':
-      return <IconMusic {...props} />;
-    case 'briefcase':
-      return <IconBriefcase {...props} />;
-    case 'compass':
-      return <IconCompass {...props} />;
-    case 'world':
-      return <IconWorld {...props} />;
-    case 'bug':
-      return <IconBug {...props} />;
-    case 'heart':
-      return <IconHeart {...props} />;
-    case 'lock':
-      return <IconLock {...props} />;
-    case 'gallery':
-      return <IconLayoutGrid {...props} />;
-    case 'topics':
-      return <IconListDetails {...props} />;
-    case 'stream':
-      return <IconMessage {...props} />;
-    case 'hash':
-    default:
-      return <IconHash {...props} />;
-  }
-}
-
-export const CustomColorPickerRow: React.FC<{
-  readonly value: string | null;
-  readonly onChange: (color: string | null) => void;
-}> = ({ value, onChange }) => {
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
-  const isCustomColor = Boolean(value && !CUSTOM_COLOR_SWATCHES.some((s) => s.value === value));
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {CUSTOM_COLOR_SWATCHES.map((swatch) => {
-        const selected = value === swatch.value;
-        return (
-          <button
-            key={swatch.id}
-            type="button"
-            aria-label={swatch.label}
-            aria-pressed={selected}
-            onClick={() => onChange(swatch.value)}
-            className={`flex h-6 w-6 items-center justify-center rounded-full border transition-transform hover:scale-105 ${
-              selected ? 'ring-2 ring-zv-primary ring-offset-2 ring-offset-zv-canvas' : 'border-zv-line'
-            }`}
-            style={{ backgroundColor: swatch.value ?? 'var(--zv-surface)' }}
-          >
-            {swatch.value === null ? <span className="h-2 w-2 rounded-full bg-zv-muted/60" /> : null}
-          </button>
-        );
-      })}
-      <label
-        title={isPt ? 'Cor personalizada' : 'Custom color'}
-        className={`relative inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors ${
-          isCustomColor
-            ? 'border-zv-primary bg-zv-surface text-zv-primary ring-2 ring-zv-primary/25'
-            : 'border-zv-line bg-zv-surface text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary'
-        }`}
-      >
-        <IconColorPicker size={12} stroke={1.8} style={isCustomColor && value ? { color: value } : undefined} />
-        <span className="font-mono text-[10.5px]">
-          {isCustomColor && value ? value.toUpperCase() : isPt ? 'Personalizar' : 'Custom'}
-        </span>
-        <input
-          type="color"
-          aria-label={isPt ? 'Cor personalizada' : 'Custom color'}
-          value={value ?? '#6366f1'}
-          onChange={(e) => onChange(e.target.value)}
-          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-        />
-      </label>
-    </div>
-  );
-};
+export { CUSTOM_COLOR_SWATCHES, IconColorPickerTrigger };
+export const CUSTOM_ICON_KEYS = ICON_CATALOG.map((entry) => entry.key);
+export const renderCustomGlyph = renderCatalogGlyph;
 
 export interface SaveCategoryInput {
   readonly name: string;
@@ -291,36 +111,28 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
       aria-modal="true"
       aria-label={isEditing ? category.name : isPt ? 'Nova categoria' : 'New category'}
       data-testid="category-settings-dialog"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[3px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[3px] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[480px] rounded-2xl border border-zv-line bg-zv-canvas p-5 text-zv-primary shadow-[0_20px_50px_rgba(0,0,0,0.16)] motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-150">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zv-line bg-zv-surface text-zv-secondary"
-              style={color ? { borderColor: `${color}45`, backgroundColor: `${color}14` } : undefined}
-            >
-              {renderCustomGlyph(icon, 18, color, 'folder')}
-            </span>
-            <div>
-              <h3 className="text-[15.5px] font-semibold tracking-tight text-zv-primary">
-                {isEditing
-                  ? isPt
-                    ? 'Configurar categoria'
-                    : 'Category settings'
-                  : isPt
-                    ? 'Nova categoria'
-                    : 'New category'}
-              </h3>
-              <p className="text-[11.5px] text-zv-muted">
-                {isPt
-                  ? 'Personalize nome, ícone, cor e permissões herdadas.'
-                  : 'Customize name, icon, color, and inherited permissions.'}
-              </p>
-            </div>
+      <div className="w-full max-w-[420px] rounded-2xl border border-zv-line bg-zv-canvas p-5 text-zv-primary shadow-[0_24px_60px_rgba(0,0,0,0.16)] motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-150">
+        <div className="mb-4 flex items-start justify-between gap-2">
+          <div>
+            <h3 className="text-[15.5px] font-semibold tracking-tight text-zv-primary">
+              {isEditing
+                ? isPt
+                  ? 'Configurar categoria'
+                  : 'Category settings'
+                : isPt
+                  ? 'Nova categoria'
+                  : 'New category'}
+            </h3>
+            <p className="mt-0.5 text-[12px] text-zv-muted">
+              {isPt
+                ? 'Clique no ícone para escolher entre 53 opções e cor.'
+                : 'Click the icon badge to pick from 53 icons and custom color.'}
+            </p>
           </div>
           <button
             type="button"
@@ -384,68 +196,35 @@ export const CategorySettingsDialog: React.FC<CategorySettingsDialogProps> = ({
             <div className="space-y-4">
               <div>
                 <label htmlFor="zv-category-name" className="mb-1.5 block text-xs font-medium text-zv-secondary">
-                  {isPt ? 'Nome da categoria' : 'Category name'}
+                  {isPt ? 'Ícone e nome' : 'Icon & name'}
                 </label>
-                <input
-                  id="zv-category-name"
-                  data-testid="category-name-input"
-                  type="text"
-                  autoFocus
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={isPt ? 'Ex.: Engenharia, Mídias, Produto...' : 'e.g. Engineering, Media, Product...'}
-                  className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-zv-secondary">
-                  <span>{isPt ? 'Ícone (opcional)' : 'Icon (optional)'}</span>
-                  {icon ? (
-                    <button
-                      type="button"
-                      onClick={() => setIcon(null)}
-                      className="text-[11px] font-normal text-zv-muted hover:text-zv-primary"
-                    >
-                      {isPt ? 'Remover ícone' : 'Clear icon'}
-                    </button>
-                  ) : null}
+                <div className="flex items-center gap-2">
+                  <IconColorPickerTrigger
+                    icon={icon}
+                    color={color}
+                    fallback="folder"
+                    onChangeIcon={setIcon}
+                    onChangeColor={setColor}
+                    testId="category-icon-picker-trigger"
+                  />
+                  <input
+                    id="zv-category-name"
+                    data-testid="category-name-input"
+                    type="text"
+                    autoFocus
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={isPt ? 'Ex.: Engenharia, Mídias, Produto...' : 'e.g. Engineering, Media, Product...'}
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-zv-line bg-zv-surface px-3 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
+                  />
                 </div>
-                <div className="grid grid-cols-8 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1.5">
-                  {CUSTOM_ICON_KEYS.map((key) => {
-                    const selected = icon === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-label={key}
-                        aria-pressed={selected}
-                        onClick={() => setIcon(selected ? null : key)}
-                        className={`flex h-8 items-center justify-center rounded-lg transition-colors ${
-                          selected
-                            ? 'bg-zv-primary text-zv-canvas shadow-xs'
-                            : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                        }`}
-                      >
-                        {renderCustomGlyph(key, 15, selected ? undefined : color)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                  {isPt ? 'Cor de destaque' : 'Accent color'}
-                </div>
-                <CustomColorPickerRow value={color} onChange={setColor} />
               </div>
 
               <div>
                 <div className="mb-1.5 text-xs font-medium text-zv-secondary">
                   {isPt ? 'Visibilidade padrão para novas salas' : 'Default visibility for new channels'}
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-zv-line bg-zv-surface p-1">
+                <div className="grid grid-cols-3 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1">
                   {(['public', 'private', 'role_restricted'] as const).map((vis) => {
                     const selected = defaultVisibility === vis;
                     const label =

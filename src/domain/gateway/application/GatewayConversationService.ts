@@ -396,6 +396,7 @@ export class GatewayConversationService {
       readonly position?: number;
       readonly syncPermissions?: boolean;
       readonly slowmodeSeconds?: number;
+      readonly archivedAt?: number | null;
     },
   ): Channel {
     const channel = this.#requireChannel(ctx.orgId, conversationId);
@@ -420,6 +421,9 @@ export class GatewayConversationService {
     const nextSlowmodeSeconds = patch.slowmodeSeconds !== undefined && Number.isFinite(patch.slowmodeSeconds)
       ? Math.max(0, Math.trunc(patch.slowmodeSeconds))
       : channel.slowmodeSeconds;
+    const nextArchivedAt = patch.archivedAt !== undefined
+      ? (patch.archivedAt === null ? null : Math.trunc(patch.archivedAt))
+      : channel.archivedAt;
 
     const updated: Channel = {
       ...channel,
@@ -433,6 +437,7 @@ export class GatewayConversationService {
       ...(nextPosition !== undefined ? { position: nextPosition } : {}),
       ...(nextSyncPermissions !== undefined ? { syncPermissions: nextSyncPermissions } : {}),
       ...(nextSlowmodeSeconds !== undefined ? { slowmodeSeconds: nextSlowmodeSeconds } : {}),
+      ...(nextArchivedAt !== undefined ? { archivedAt: nextArchivedAt } : {}),
       updatedAt: this.#now(),
     };
     this.#store.saveChannel(updated);

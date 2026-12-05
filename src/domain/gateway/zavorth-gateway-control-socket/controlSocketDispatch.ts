@@ -2733,6 +2733,9 @@ async function handleConversationRpc(input: {
         ...(typeof params.position === 'number' ? { position: params.position } : {}),
         ...(typeof params.syncPermissions === 'boolean' ? { syncPermissions: params.syncPermissions } : {}),
         ...(typeof params.slowmodeSeconds === 'number' ? { slowmodeSeconds: params.slowmodeSeconds } : {}),
+        ...(typeof params.archivedAt === 'number' || params.archivedAt === null
+          ? { archivedAt: params.archivedAt as number | null }
+          : {}),
       });
       resolveRealtimeService(deps).publishEvent({
         orgId: ctx.orgId,

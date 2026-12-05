@@ -633,6 +633,7 @@ export interface GatewayClient {
     readonly position?: number;
     readonly syncPermissions?: boolean;
     readonly slowmodeSeconds?: number;
+    readonly archivedAt?: number | null;
   }): Promise<{ readonly conversation: import('./protocol.js').Channel }>;
   listCategories?(): Promise<import('./protocol.js').CategoryListResult>;
   createCategory?(params: import('./protocol.js').CategoryCreateParams): Promise<{ readonly category: import('./protocol.js').ConversationCategory }>;

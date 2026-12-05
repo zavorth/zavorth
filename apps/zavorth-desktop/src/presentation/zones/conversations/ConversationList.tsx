@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { Icon, useTranslator } from '@zavorth/ui';
 import {
+  IconArchive,
   IconChevronDown,
   IconCornerDownRight,
   IconFolderPlus,
@@ -28,8 +29,7 @@ import type {
 import { botsStore } from '@/core/session/SessionBus';
 import {
   CategorySettingsDialog,
-  CUSTOM_ICON_KEYS,
-  CustomColorPickerRow,
+  IconColorPickerTrigger,
   renderCustomGlyph,
   type SaveCategoryInput,
 } from './CategorySettingsDialog';
@@ -124,6 +124,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
     | { readonly open: true; readonly category: ConversationCategory | null }
   >({ open: false });
   const [channelsCollapsed, setChannelsCollapsed] = useState(false);
+  const [archivedCollapsed, setArchivedCollapsed] = useState(true);
   const [collapsedCategories, setCollapsedCategories] = useState<ReadonlySet<string>>(() => new Set());
   const [dmsCollapsed, setDmsCollapsed] = useState(false);
   const [draggingChannelId, setDraggingChannelId] = useState<ConversationId | null>(null);
@@ -174,9 +175,13 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         a.createdAt - b.createdAt,
     );
   const validCategoryIds = new Set(categories.map((cat) => cat.id));
+  const activeChannelList = channels.filter((c) => c.kind === 'channel' && !c.archivedAt);
+  const archivedChannels = sortChannels(
+    channels.filter((c) => c.kind === 'channel' && Boolean(c.archivedAt) && matchesFilter(c)),
+  );
   const groupChannels = sortChannels(
-    channels.filter(
-      (c) => c.kind === 'channel' && matchesFilter(c) && (!c.categoryId || !validCategoryIds.has(c.categoryId)),
+    activeChannelList.filter(
+      (c) => matchesFilter(c) && (!c.categoryId || !validCategoryIds.has(c.categoryId)),
     ),
   );
   const sortedCategories = [...categories].sort(
@@ -186,7 +191,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   for (const cat of sortedCategories) {
     channelsByCategory.set(
       cat.id,
-      sortChannels(channels.filter((c) => c.kind === 'channel' && c.categoryId === cat.id && matchesFilter(c))),
+      sortChannels(activeChannelList.filter((c) => c.categoryId === cat.id && matchesFilter(c))),
     );
   }
   const dms = channels.filter((c) => c.kind === 'dm' && matchesFilter(c));
@@ -267,17 +272,12 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           type="button"
           aria-current={active ? 'page' : undefined}
           onClick={() => onSelectConversation(channel)}
-          style={
-            active && channel.color
-              ? { backgroundColor: `color-mix(in srgb, ${channel.color} 10%, var(--zv-raised))` }
-              : undefined
-          }
           className={`group flex h-[34px] w-full items-center justify-between rounded-lg px-2.5 text-left text-[13.5px] transition-colors ${
             active
-              ? 'bg-zv-hover font-medium text-zv-primary'
+              ? 'bg-zv-hover/90 font-medium text-zv-primary'
               : unread > 0
-                ? 'font-medium text-zv-primary hover:bg-zv-hover/65'
-                : 'text-zv-secondary hover:bg-zv-hover/65 hover:text-zv-primary'
+                ? 'font-medium text-zv-primary hover:bg-zv-hover/55'
+                : 'text-zv-secondary hover:bg-zv-hover/55 hover:text-zv-primary'
           }`}
         >
           <span className="flex min-w-0 items-center gap-2 truncate">
@@ -653,6 +653,33 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               </ul>
             </div>
           ) : null}
+
+          {archivedChannels.length > 0 ? (
+            <div className="border-t border-zv-line/60 pt-4">
+              <button
+                type="button"
+                onClick={() => setArchivedCollapsed((c) => !c)}
+                aria-expanded={!archivedCollapsed}
+                className="mb-1.5 flex w-full items-center justify-between px-1.5 text-[11.5px] font-semibold tracking-tight text-zv-muted transition-colors hover:text-zv-primary"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <IconArchive size={12.5} stroke={1.7} aria-hidden="true" />
+                  <span>{isPt ? `Arquivadas (${archivedChannels.length})` : `Archived (${archivedChannels.length})`}</span>
+                </span>
+                <IconChevronDown
+                  size={11}
+                  stroke={2}
+                  className={`opacity-70 transition-transform duration-150 ${archivedCollapsed ? '-rotate-90' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+              {!archivedCollapsed ? (
+                <ul className="space-y-0.5 opacity-75">
+                  {archivedChannels.map((channel) => renderChannelRow(channel))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </nav>
 
@@ -669,28 +696,18 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             aria-label={t('conversations.channels')}
             data-testid="new-channel-form"
             onSubmit={(e) => void submitChannel(e)}
-            className="w-full max-w-[490px] rounded-2xl border border-zv-line bg-zv-canvas p-5 shadow-2xl"
+            className="w-full max-w-[440px] rounded-2xl border border-zv-line bg-zv-canvas p-5 shadow-[0_24px_60px_rgba(0,0,0,0.16)]"
           >
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zv-line bg-zv-surface text-zv-secondary"
-                  style={channelColor ? { borderColor: `${channelColor}45`, backgroundColor: `${channelColor}14` } : undefined}
-                >
-                  {renderCustomGlyph(channelIcon, 18, channelColor, 'hash')}
-                </span>
-                <div>
-                  <h3 className="text-[15.5px] font-semibold tracking-tight text-zv-primary">
-                    {isPt ? 'Nova sala' : 'New channel'}
-                  </h3>
-                  <p className="text-[11.5px] text-zv-muted">
-                    {channelName.trim()
-                      ? channelName.trim()
-                      : isPt
-                        ? 'Personalize categoria, ícone, cor e visualização.'
-                        : 'Customize category, icon, color, and initial view.'}
-                  </p>
-                </div>
+            <div className="mb-4 flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-[15.5px] font-semibold tracking-tight text-zv-primary">
+                  {isPt ? 'Nova sala' : 'New channel'}
+                </h3>
+                <p className="mt-0.5 text-[12px] text-zv-muted">
+                  {isPt
+                    ? 'Clique no ícone para escolher entre 53 opções e cor.'
+                    : 'Click the icon badge to pick from 53 icons and custom color.'}
+                </p>
               </div>
               <button
                 type="button"
@@ -703,46 +720,51 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             </div>
 
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="zv-new-channel-name"
-                    className="mb-1.5 block text-xs font-medium text-zv-secondary"
-                  >
-                    {isPt ? 'Nome' : 'Name'}
-                  </label>
-                  <div className="flex items-center gap-1.5 rounded-xl border border-zv-line bg-zv-surface px-3 py-2 transition-shadow focus-within:border-zv-line-strong focus-within:ring-2 focus-within:ring-zv-primary/10">
-                    {renderCustomGlyph(channelIcon, 14, channelColor, 'hash')}
-                    <input
-                      id="zv-new-channel-name"
-                      type="text"
-                      autoFocus
-                      value={channelName}
-                      onChange={(e) => setChannelName(e.target.value)}
-                      placeholder="releases-v2"
-                      data-testid="new-channel-name-input"
-                      className="w-full bg-transparent text-[13.5px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="zv-new-channel-topic"
-                    className="mb-1.5 block text-xs font-medium text-zv-secondary"
-                  >
-                    {isPt ? 'Descrição (opcional)' : 'Topic (optional)'}
-                  </label>
+              <div>
+                <label
+                  htmlFor="zv-new-channel-name"
+                  className="mb-1.5 block text-xs font-medium text-zv-secondary"
+                >
+                  {isPt ? 'Ícone e nome' : 'Icon & name'}
+                </label>
+                <div className="flex items-center gap-2">
+                  <IconColorPickerTrigger
+                    icon={channelIcon}
+                    color={channelColor}
+                    fallback="hash"
+                    onChangeIcon={setChannelIcon}
+                    onChangeColor={setChannelColor}
+                    testId="channel-icon-picker-trigger"
+                  />
                   <input
-                    id="zv-new-channel-topic"
+                    id="zv-new-channel-name"
                     type="text"
-                    value={channelTopic}
-                    onChange={(e) => setChannelTopic(e.target.value)}
-                    placeholder={isPt ? 'Coordenação, design, mídia...' : 'Coordination, design, media...'}
-                    data-testid="new-channel-topic-input"
-                    className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
+                    autoFocus
+                    value={channelName}
+                    onChange={(e) => setChannelName(e.target.value)}
+                    placeholder="releases-v2"
+                    data-testid="new-channel-name-input"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-zv-line bg-zv-surface px-3 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="zv-new-channel-topic"
+                  className="mb-1.5 block text-xs font-medium text-zv-secondary"
+                >
+                  {isPt ? 'Descrição (opcional)' : 'Topic (optional)'}
+                </label>
+                <input
+                  id="zv-new-channel-topic"
+                  type="text"
+                  value={channelTopic}
+                  onChange={(e) => setChannelTopic(e.target.value)}
+                  placeholder={isPt ? 'Coordenação, design, mídia...' : 'Coordination, design, media...'}
+                  data-testid="new-channel-topic-input"
+                  className="w-full rounded-xl border border-zv-line bg-zv-surface px-3 py-2 text-[13.5px] text-zv-primary placeholder:text-zv-muted transition-shadow focus:border-zv-line-strong focus:outline-none focus:ring-2 focus:ring-zv-primary/10"
+                />
               </div>
 
               {sortedCategories.length > 0 ? (
@@ -779,7 +801,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                               : 'border-zv-line bg-zv-surface text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary'
                           }`}
                         >
-                          {renderCustomGlyph(cat.icon, 12.5, active ? undefined : cat.color, 'folder')}
+                          {cat.icon ? renderCustomGlyph(cat.icon, 12.5, active ? undefined : cat.color, 'folder') : null}
                           <span>{cat.name}</span>
                         </button>
                       );
@@ -787,40 +809,6 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   </div>
                 </div>
               ) : null}
-
-              <div>
-                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                  {isPt ? 'Ícone' : 'Icon'}
-                </div>
-                <div className="grid grid-cols-8 gap-1 rounded-xl border border-zv-line bg-zv-surface p-1.5">
-                  {CUSTOM_ICON_KEYS.map((key) => {
-                    const active = channelIcon === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-label={key}
-                        aria-pressed={active}
-                        onClick={() => setChannelIcon(active ? null : key)}
-                        className={`flex h-8 items-center justify-center rounded-lg transition-colors ${
-                          active
-                            ? 'bg-zv-primary text-zv-canvas shadow-xs'
-                            : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                        }`}
-                      >
-                        {renderCustomGlyph(key, 15, active ? undefined : channelColor)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1.5 text-xs font-medium text-zv-secondary">
-                  {isPt ? 'Cor de destaque' : 'Accent color'}
-                </div>
-                <CustomColorPickerRow value={channelColor} onChange={setChannelColor} />
-              </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
