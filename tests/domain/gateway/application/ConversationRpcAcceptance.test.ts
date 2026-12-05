@@ -19,6 +19,7 @@ import {
 import { GatewayConversationRealtimeService } from '../../../../src/domain/gateway/application/GatewayConversationRealtimeService.js';
 import { SqliteGatewayConversationStore } from '../../../../src/domain/gateway/infrastructure/SqliteGatewayConversationStore.js';
 import { handleGatewayControlSocketMessage } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.js';
+import { resolveThreadService } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketConversationSupport.js';
 import type { GatewayControlSocketDeps } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketTypes.js';
 
 const tempDirs: string[] = [];
@@ -505,6 +506,58 @@ describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
     expect(JSON.stringify(created)).not.toContain('host-failed');
   });
 
+  it('parses local member mentions on conversation.send and notifies only addressed people', async () => {
+    const store = new SqliteGatewayConversationStore(tempDbPath());
+    stores.push(store);
+    const service = new GatewayConversationService({ store });
+    const realtime = new GatewayConversationRealtimeService(service, { persistence: store });
+    const deps = createDeps(service, alice, defaultProcessChatSend, { realtimeService: realtime });
+    const channel = createdChannel(await rpc(deps, 'conversation.create', {
+      name: 'mentions',
+      visibility: 'public',
+    }));
+    await rpc(deps, 'conversation.members.add', {
+      conversationId: channel.id,
+      memberType: 'person',
+      memberId: 'bob',
+    });
+    await rpc(deps, 'conversation.members.add', {
+      conversationId: channel.id,
+      memberType: 'agent',
+      memberId: 'agent-session-1',
+    });
+
+    const body = 'hello @bob, @agent-session-1 and @ghost, not mail@bob';
+    const sent = await rpc(deps, 'conversation.send', {
+      conversationId: channel.id,
+      clientId: 'client-mentions',
+      body,
+    });
+    expect(sent.error).toBeUndefined();
+
+    const [message] = resolveThreadService(deps).listConversationMessages(alice, channel.id);
+    expect(message?.mentions).toEqual([
+      { type: 'person', id: 'bob' },
+      { type: 'agent', id: 'agent-session-1' },
+    ]);
+
+    const notifications = store.listMentionNotifications(alice.orgId, 'bob' as UserId, true);
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      conversationId: channel.id,
+      messageId: `host-${body}`,
+      authorId: 'alice',
+    });
+
+    const { events } = realtime.resumeFromCursor(bob, 'device-bob-mentions', 0);
+    const created = events.filter((event) => event.type === 'message.created');
+    expect(created).toHaveLength(1);
+    expect(created[0]!.payload).toMatchObject({ mentionedUserIds: ['bob'] });
+    const mentionEvents = events.filter((event) => event.type === 'mention.created');
+    expect(mentionEvents).toHaveLength(1);
+    expect(mentionEvents[0]!.payload).toMatchObject({ userId: 'bob' });
+  });
+
   it('sanitizes unexpected storage errors instead of leaking SQL internals', async () => {
     const store = new SqliteGatewayConversationStore(tempDbPath());
     stores.push(store);
@@ -550,6 +603,7 @@ describe('Conversation RPC acceptance — phases 0, 1 and 2', () => {
       decidedAt: null,
       decidedBy: null,
       executedAt: null,
+      revision: 1,
     };
     store.saveApproval(approval);
     const processChatSend = jest.fn(async () => ({

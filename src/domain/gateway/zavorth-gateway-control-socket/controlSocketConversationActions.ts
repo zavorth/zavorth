@@ -4,7 +4,11 @@
  * and execute approved actions through this module.
  */
 import type { GatewayControlSocketDeps } from './controlSocketTypes.js';
-import type { ClientId, ConversationId } from '../../../../packages/gateway-client-core/src/protocol.js';
+import type {
+  ClientId,
+  ConversationId,
+  MessageId,
+} from '../../../../packages/gateway-client-core/src/protocol.js';
 import {
   ApprovalPreExecutionError,
   buildApprovalIdempotencyKey,
@@ -21,6 +25,7 @@ import {
   resolveConversationAuthContext,
   resolveConversationService,
   resolveRealtimeService,
+  resolveThreadService,
 } from './controlSocketConversationSupport.js';
 
 export type ApprovedConversationAction =
@@ -413,6 +418,13 @@ async function executeApprovedConversationActionWithDeps(
       return;
     }
     case 'conversation_send': {
+      if (command.threadId) {
+        resolveThreadService(deps).assertThreadRoot(
+          authContext,
+          command.conversationId,
+          command.threadId as MessageId,
+        );
+      }
       const conversationService = resolveConversationService(deps);
       const receipt = await conversationService.sendMessage(
         authContext,
@@ -434,6 +446,7 @@ async function executeApprovedConversationActionWithDeps(
       publishConversationSendReceipt(deps, authContext, {
         conversationId: command.conversationId,
         threadId: command.threadId,
+        body: command.body,
         receipt,
       });
       return;

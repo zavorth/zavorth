@@ -20,6 +20,7 @@ import type {
   ConversationApprovalRecord,
 } from './GatewayConversationApprovalService.js';
 import type { ConversationRealtimePersistence } from './GatewayConversationRealtimeService.js';
+import type { ThreadPinFollowPersistencePort } from './GatewayThreadPinFollowService.js';
 
 /** Durable delivery record used to replay or reconcile client submissions. */
 export interface HostStoredSubmission {
@@ -38,7 +39,8 @@ export interface HostStoredSubmission {
  * SQLite adapter is the production implementation; tests may inject any
  * conforming store without coupling the application layer to node:sqlite.
  */
-export interface GatewayConversationStorePort extends ConversationRealtimePersistence {
+export interface GatewayConversationStorePort
+  extends ConversationRealtimePersistence, ThreadPinFollowPersistencePort {
   getChannel(orgId: OrgId, id: ConversationId): Channel | null;
   getChannelByDmKey(orgId: OrgId, dmKey: string): Channel | null;
   listChannelsByOrg(orgId: OrgId): readonly Channel[];

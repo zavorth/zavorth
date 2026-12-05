@@ -4,6 +4,7 @@
  * Extracted from controlSocketDispatch so the send pipeline and its approval
  * path live next to the publication contract they must honor.
  */
+import crypto from 'node:crypto';
 import type {
   GatewayControlSocketDeps,
   GatewayControlSocketSendError,
@@ -524,6 +525,9 @@ export async function handleConversationRpc(input: {
       const clientId = readString(params.clientId, 'clientId') as ClientId;
       const body = readString(params.body ?? params.message, 'body');
       const threadId = parseOptionalMessageId(params.threadId, 'threadId');
+      if (threadId) {
+        resolveThreadService(deps).assertThreadRoot(ctx, id, threadId);
+      }
       const claimedOrgId = typeof params.orgId === 'string' && params.orgId.trim()
         ? (params.orgId.trim() as OrgId)
         : undefined;
@@ -557,6 +561,7 @@ export async function handleConversationRpc(input: {
       publishConversationSendReceipt(deps, ctx, {
         conversationId: id,
         threadId: threadId ?? null,
+        body,
         receipt,
       });
       void service
@@ -597,8 +602,8 @@ export async function handleConversationRpc(input: {
     if (method === 'message.update') {
       const id = readString(params.conversationId, 'conversationId') as ConversationId;
       const messageId = readString(params.messageId, 'messageId') as MessageId;
-      const body = typeof params.body === 'string' ? params.body : '';
-      if (!id || !messageId || !body.trim()) {
+      const body = readString(params.body, 'body');
+      if (!id || !messageId || !body) {
         input.sendError(requestId, 'invalid_params', 'conversationId, messageId, and body are required');
         return true;
       }
@@ -620,7 +625,10 @@ export async function handleConversationRpc(input: {
     if (method === 'thread.reply') {
       const id = readString(params.conversationId, 'conversationId') as ConversationId;
       const rootMessageId = readString(params.rootMessageId, 'rootMessageId') as MessageId;
-      const messageId = (readString(params.messageId, 'messageId') || `msg-${Date.now()}`) as MessageId;
+      const explicitMessageId = readString(params.messageId, 'messageId');
+      // Idempotent when the caller retries with the same id; generated otherwise
+      // so two replies in the same millisecond can never collide.
+      const messageId = (explicitMessageId || crypto.randomUUID()) as MessageId;
       const body = readString(params.body, 'body');
       const message = resolveThreadService(deps).registerMessage(ctx, {
         id: messageId,
@@ -674,9 +682,10 @@ export async function handleConversationRpc(input: {
       const threadId = typeof params.threadId === 'string' && params.threadId.trim()
         ? (params.threadId.trim() as MessageId)
         : null;
-      const follow = params.follow !== false;
+      const follow = requireBoolean(params.follow, 'follow');
       const svc = resolveThreadService(deps);
       if (follow) {
+        if (threadId) svc.assertThreadRoot(ctx, id, threadId);
         input.sendResponse(requestId, { follow: svc.follow(ctx, id, threadId) });
       } else {
         input.sendResponse(requestId, { unfollowed: svc.unfollow(ctx, id, threadId) });

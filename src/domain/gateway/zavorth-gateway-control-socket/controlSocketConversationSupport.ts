@@ -8,6 +8,7 @@ import { envEntry } from '@zavorth/config/processEnvironment.js';
 import type { GatewayControlSocketDeps } from './controlSocketTypes.js';
 import type {
   ConversationId,
+  ConversationMember,
   ConversationMemberRole,
   ConversationMemberType,
   MessageId,
@@ -33,10 +34,13 @@ import { readString } from './conversationRealtimeValidation.js';
 
 let defaultGatewayConversationStore: SqliteGatewayConversationStore | null = null;
 let defaultGatewayConversationService: GatewayConversationService | null = null;
-let defaultGatewayThreadService: GatewayThreadPinFollowService | null = null;
 const defaultGatewayRealtimeServices = new WeakMap<
   GatewayConversationService,
   GatewayConversationRealtimeService
+>();
+const defaultGatewayThreadServices = new WeakMap<
+  GatewayConversationService,
+  GatewayThreadPinFollowService
 >();
 
 function resolveConversationStore(): SqliteGatewayConversationStore {
@@ -70,12 +74,51 @@ export function resolveRealtimeService(deps: GatewayControlSocketDeps): GatewayC
   return realtime;
 }
 
+const MENTION_TOKEN_PATTERN = /@([A-Za-z0-9._-]+)/g;
+const MENTION_BOUNDARY_WORD = /[A-Za-z0-9_]/;
+
+/**
+ * Extracts the local members addressed by a conversation body.
+ *
+ * Mirrors the composer grammar: a handle starts at an `@` that is not glued to
+ * a word (e-mail), another `@`, or inline code, and runs over
+ * `[A-Za-z0-9._-]`. Handles are matched case-insensitively against the ids of
+ * live person/agent members; a handle that names nobody is ordinary prose.
+ */
+export function parseConversationMentions(
+  body: string,
+  members: readonly ConversationMember[],
+): readonly { readonly type: 'person' | 'agent'; readonly id: string }[] {
+  const byHandle = new Map<string, ConversationMember>();
+  for (const member of members) {
+    if (member.leftAt) continue;
+    byHandle.set(member.memberId.toLowerCase(), member);
+  }
+  if (byHandle.size === 0) return [];
+
+  const mentions: { type: 'person' | 'agent'; id: string }[] = [];
+  const addressed = new Set<string>();
+  for (const match of body.matchAll(MENTION_TOKEN_PATTERN)) {
+    const start = match.index ?? 0;
+    if (start > 0) {
+      const previous = body[start - 1] ?? '';
+      if (MENTION_BOUNDARY_WORD.test(previous) || previous === '@' || previous === '`') continue;
+    }
+    const member = byHandle.get((match[1] ?? '').toLowerCase());
+    if (!member || addressed.has(member.memberId)) continue;
+    addressed.add(member.memberId);
+    mentions.push({ type: member.memberType, id: member.memberId });
+  }
+  return mentions;
+}
+
 export function publishConversationSendReceipt(
   deps: GatewayControlSocketDeps,
   ctx: ConversationAuthContext,
   input: {
     readonly conversationId: ConversationId;
     readonly threadId: string | null;
+    readonly body: string;
     readonly receipt: ConversationSendReceipt;
   },
 ): void {
@@ -90,28 +133,31 @@ export function publishConversationSendReceipt(
   // Publication is only truthful when delivery reports the persisted message id;
   // never invent an id for the realtime event.
   if (!messageId) return;
-  resolveRealtimeService(deps).recordMessageCreated({
+  const members = resolveConversationService(deps).listMembers(ctx, input.conversationId);
+  resolveThreadService(deps).registerMessage(ctx, {
     id: messageId as MessageId,
-    orgId: ctx.orgId,
     conversationId: input.conversationId,
-    threadId: input.threadId ? (input.threadId as MessageId) : null,
+    rootMessageId: input.threadId ? (input.threadId as MessageId) : null,
     authorType: 'person',
     authorId: ctx.userId,
-    createdAt: Date.now(),
+    body: input.body,
+    mentions: parseConversationMentions(input.body, members),
   });
 }
 
 export function resolveThreadService(deps: GatewayControlSocketDeps): GatewayThreadPinFollowService {
   if (deps.threadService) return deps.threadService;
-  if (!defaultGatewayThreadService) {
-    defaultGatewayThreadService = new GatewayThreadPinFollowService(
-      resolveConversationService(deps),
-      resolveRealtimeService(deps),
-      () => Date.now(),
-      resolveConversationStore(),
-    );
-  }
-  return defaultGatewayThreadService;
+  const conversationService = resolveConversationService(deps);
+  const existing = defaultGatewayThreadServices.get(conversationService);
+  if (existing) return existing;
+  const threadService = new GatewayThreadPinFollowService(
+    conversationService,
+    resolveRealtimeService(deps),
+    () => Date.now(),
+    conversationService.store,
+  );
+  defaultGatewayThreadServices.set(conversationService, threadService);
+  return threadService;
 }
 
 export function resolveConversationAuthContext(deps: GatewayControlSocketDeps): ConversationAuthContext {

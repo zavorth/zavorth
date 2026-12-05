@@ -410,6 +410,29 @@ export class GatewayConversationService {
     return channel;
   }
 
+  /** Readable conversation that also accepts new content from the actor. */
+  assertCanWriteConversation(ctx: ConversationAuthContext, conversationId: ConversationId): Channel {
+    const channel = this.getConversation(ctx, conversationId);
+    if (!this.#canWrite(ctx, channel)) {
+      throw new GatewayConversationError('forbidden', 'Write access to this conversation is denied.');
+    }
+    return channel;
+  }
+
+  /** Whether the actor may moderate the conversation (org or channel owner/admin). */
+  canManageConversation(ctx: ConversationAuthContext, conversationId: ConversationId): boolean {
+    const channel = this.getConversation(ctx, conversationId);
+    try {
+      this.#requireManageAccess(ctx, channel);
+      return true;
+    } catch (error: unknown) {
+      if (error instanceof GatewayConversationError && error.code === 'forbidden') {
+        return false;
+      }
+      throw error;
+    }
+  }
+
   updateChannel(
     ctx: ConversationAuthContext,
     conversationId: ConversationId,
