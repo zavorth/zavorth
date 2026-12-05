@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconAlertCircle, IconCheck, IconChevronDown, IconLoader2 } from '@tabler/icons-react';
+import { IconAlertCircle, IconChevronDown, IconLoader2 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import type { BotSummary } from '@zavorth/ui';
 import { ConversationAvatar } from './ConversationAvatar';
@@ -77,8 +77,9 @@ export interface BotExchangeMarkerProps {
 }
 
 /**
- * OpenBot-style borderless inline action marker and collapsible vertical exchange list.
- * Renders directly in the message stream without heavy card framing.
+ * Borderless inline inter-bot action marker and collapsible vertical exchange list.
+ * Supports single-target ("Mensagem enviada a <avatar> CTO 15:31") and grouped
+ * multi-agent ("N mensagens com <stacked avatars> N agentes 15:32") formats.
  */
 export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
   exchange,
@@ -95,7 +96,6 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
   const senderBot = findBot(exchange.fromId, exchange.fromName);
   const primaryTarget = exchange.targets[0];
   const primaryTargetBot = primaryTarget ? findBot(primaryTarget.id, primaryTarget.name) : undefined;
-  const tintColor = primaryTargetBot?.color ?? '#6366f1';
 
   const isRunning =
     exchange.status === 'working' ||
@@ -119,37 +119,30 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
         ? `${exchange.targets.length} agentes`
         : `${exchange.targets.length} agents`;
 
+  const actionLeadLabel =
+    exchange.targets.length === 1
+      ? isPt
+        ? 'Mensagem enviada a'
+        : 'Message sent to'
+      : isPt
+        ? `${exchange.targets.length} mensagens com`
+        : `${exchange.targets.length} messages with`;
+
   return (
     <div
       data-testid="bot-exchange-marker"
       role="group"
-      aria-label={`${senderBot?.name ?? exchange.fromName} ${uiT('conversations.ui.messaged')} ${targetSummaryLabel}`}
+      aria-label={`${senderBot?.name ?? exchange.fromName} ${actionLeadLabel} ${targetSummaryLabel}`}
       className="zv-msg-enter my-1.5 px-3 py-1"
     >
-      <div className="flex flex-wrap items-center gap-2 text-[12.5px] leading-snug text-zv-muted">
-        <span className="inline-flex items-center gap-1.5 font-medium text-zv-secondary">
-          <ConversationAvatar
-            kind="agent"
-            name={senderBot?.name ?? exchange.fromName}
-            size={24}
-            bot={senderBot}
-            motion={isRunning ? 'stage' : 'idle'}
-          />
-          <span>{senderBot?.name ?? exchange.fromName}</span>
-        </span>
-
-        <span className="text-[12px] text-zv-muted">
-          {uiT('conversations.ui.messaged')}
-        </span>
+      <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] leading-snug text-zv-muted">
+        <span className="text-[12.5px] text-zv-muted">{actionLeadLabel}</span>
 
         <button
           type="button"
           aria-expanded={expanded}
           onClick={() => hasExpandable && setExpanded((v) => !v)}
-          style={{
-            backgroundColor: `color-mix(in srgb, ${tintColor} 10%, transparent)`,
-          }}
-          className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium text-zv-primary transition-opacity hover:opacity-85"
+          className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-[12.5px] font-semibold text-zv-primary transition-colors hover:bg-zv-hover/70"
         >
           <span className="flex -space-x-1.5" aria-hidden="true">
             {exchange.targets.slice(0, 3).map((target) => {
@@ -168,9 +161,12 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
             })}
           </span>
           <span>{targetSummaryLabel}</span>
+          {timeLabel ? (
+            <time className="font-normal tabular-nums text-[11.5px] text-zv-muted/75">{timeLabel}</time>
+          ) : null}
           {hasExpandable ? (
             <IconChevronDown
-              size={12}
+              size={13}
               stroke={2}
               className={`text-zv-muted transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
             />
@@ -187,14 +183,6 @@ export const BotExchangeMarker: React.FC<BotExchangeMarkerProps> = ({
             <IconAlertCircle size={12} stroke={1.8} />
             {uiT('conversations.ui.failed')}
           </span>
-        ) : (
-          <span className="inline-flex items-center gap-0.5 text-[11.5px] text-zv-muted/80">
-            <IconCheck size={12} stroke={2} />
-          </span>
-        )}
-
-        {timeLabel ? (
-          <time className="text-[11px] tabular-nums text-zv-muted/70">{timeLabel}</time>
         ) : null}
       </div>
 

@@ -1,8 +1,8 @@
 export { AvatarForge } from './AvatarForge';
 export type { AvatarForgeProps } from './AvatarForge';
 
-export { ProceduralAvatar, renderAvatarSvg } from './ProceduralAvatar';
-export type { ProceduralAvatarProps } from './ProceduralAvatar';
+export { ProceduralAvatar, SidebarWorkingBallsBadge, renderAvatarSvg } from './ProceduralAvatar';
+export type { AvatarMood, ProceduralAvatarProps } from './ProceduralAvatar';
 
 export {
   AVATAR_PALETTE,

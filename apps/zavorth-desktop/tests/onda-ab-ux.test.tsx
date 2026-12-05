@@ -1,0 +1,148 @@
+import React from 'react';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  BotsSidebar,
+  DecisionCard,
+  I18nProvider,
+  ProceduralAvatar,
+  SidebarWorkingBallsBadge,
+  type BotSummary,
+} from '@zavorth/ui';
+import { BotExchangeMarker } from '../src/presentation/zones/conversations/BotExchangeMarker';
+
+describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, DecisionCard A/B/C/D + Timer, BotExchangeMarker', () => {
+  let container: HTMLDivElement | null = null;
+  let root: Root | null = null;
+
+  afterEach(() => {
+    if (root) {
+      act(() => root?.unmount());
+      root = null;
+    }
+    container?.remove();
+    container = null;
+  });
+
+  const mount = (node: React.ReactElement): HTMLDivElement => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root!.render(<I18nProvider locale="pt">{node}</I18nProvider>);
+    });
+    return container;
+  };
+
+  it('renders ProceduralAvatar moods and SidebarWorkingBallsBadge', () => {
+    const el = mount(
+      <div>
+        <ProceduralAvatar name="CTO" mood="thinking" showWorkingBadge={true} />
+        <SidebarWorkingBallsBadge />
+      </div>,
+    );
+    const avatar = el.querySelector('[data-avatar-mood="thinking"]');
+    expect(avatar).toBeTruthy();
+    expect(el.querySelectorAll('[data-testid="avatar-working-balls"]').length).toBe(2);
+  });
+
+  it('renders DecisionCard A/B/C/D keycaps, supports letter keyboard shortcut, and shows live waiting timer', () => {
+    const onSubmit = vi.fn();
+    const el = mount(
+      <DecisionCard
+        id="dec-abcd-1"
+        title="Por onde você quer começar?"
+        status="pending"
+        statusLabel="Pendente"
+        createdAt={Date.now() - 12_000}
+        questions={[
+          {
+            id: 'q1',
+            question: 'Por onde você quer começar?',
+            isMultiSelect: false,
+            allowWriteIn: true,
+            options: [
+              { id: 'opt-a', label: 'Organizar minhas tarefas', description: 'Listar e priorizar' },
+              { id: 'opt-b', label: 'Pesquisar um tema', description: 'Buscar informações' },
+              { id: 'opt-c', label: 'Criar um documento', description: 'Texto ou relatório' },
+            ],
+          },
+        ]}
+        onSubmitAnswers={onSubmit}
+      />,
+    );
+
+    expect(el.querySelector('[data-testid="decision-option-keycap-A"]')?.textContent).toBe('A');
+    expect(el.querySelector('[data-testid="decision-option-keycap-B"]')?.textContent).toBe('B');
+    expect(el.querySelector('[data-testid="decision-option-keycap-C"]')?.textContent).toBe('C');
+
+    const timer = el.querySelector('[data-testid="decision-wait-timer-dec-abcd-1"]');
+    expect(timer?.textContent).toContain('Aguardando sua resposta');
+
+    const card = el.querySelector('section')!;
+    act(() => {
+      card.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true }));
+    });
+    const pressedBtn = el.querySelector('button[aria-pressed="true"]');
+    expect(pressedBtn?.textContent).toContain('Pesquisar um tema');
+  });
+
+  it('renders BotsSidebar Needs-You group, working balls badge on busy bot, and unified + menu', () => {
+    const bots: BotSummary[] = [
+      { id: 'bot-1', name: 'Organizador', role: 'Tasks', color: '#3b82f6' },
+      { id: 'bot-2', name: 'CTO', role: 'Architecture', color: '#ef4444' },
+    ];
+    const el = mount(
+      <BotsSidebar
+        bots={bots}
+        waitingBotIds={new Set(['bot-1'])}
+        workingBotIds={new Set(['bot-2'])}
+        onSpawnBotSession={vi.fn()}
+        onCreateBot={vi.fn()}
+        onCreateGroup={vi.fn()}
+        onCreateFolder={vi.fn()}
+      />,
+    );
+
+    expect(el.querySelector('[data-testid="sidebar-needs-you-group"]')?.textContent).toContain('Organizador');
+    expect(el.querySelector('[data-testid="bots-unified-create-trigger"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="avatar-working-balls"]')).toBeTruthy();
+  });
+
+  it('renders BotExchangeMarker in both single and grouped multi-agent formats', () => {
+    const bots: BotSummary[] = [
+      { id: 'cto', name: 'CTO', role: 'Tech', color: '#ef4444' },
+      { id: 'qa', name: 'QA', role: 'Quality', color: '#3b82f6' },
+    ];
+    const el = mount(
+      <div>
+        <BotExchangeMarker
+          bots={bots}
+          exchange={{
+            fromId: 'zavorth',
+            fromName: 'Zavorth',
+            targets: [{ id: 'cto', name: 'CTO', status: 'completed' }],
+            timestamp: 1700000000000,
+          }}
+        />
+        <BotExchangeMarker
+          bots={bots}
+          exchange={{
+            fromId: 'zavorth',
+            fromName: 'Zavorth',
+            targets: [
+              { id: 'cto', name: 'CTO', status: 'completed' },
+              { id: 'qa', name: 'QA', status: 'working' },
+            ],
+            timestamp: 1700000000000,
+          }}
+        />
+      </div>,
+    );
+    const markers = el.querySelectorAll('[data-testid="bot-exchange-marker"]');
+    expect(markers).toHaveLength(2);
+    expect(markers[0]?.textContent).toContain('CTO');
+    expect(markers[1]?.textContent).toMatch(/2 (agentes|agents)/);
+  });
+});

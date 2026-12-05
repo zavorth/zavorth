@@ -461,6 +461,7 @@ export type {
 export {
   AvatarForge,
   ProceduralAvatar,
+  SidebarWorkingBallsBadge,
   renderAvatarSvg,
   AVATAR_PALETTE,
   AVATAR_SHAPE_IDS,
@@ -488,6 +489,7 @@ export type {
   AvatarShapeId,
   AvatarGaze,
   AvatarEyeProjection,
+  AvatarMood,
   ProceduralAvatarProps,
   ChannelMemberAvatar,
   ChannelClusterAvatarProps,
@@ -507,6 +509,7 @@ export {
   parseAssistantAvatarValue,
 } from './features/avatar';
 export type {
+  AssistantAvatarImageOption,
   AssistantAvatarKind,
   AssistantAvatarPickerProps,
   AssistantAvatarProps,
