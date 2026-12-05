@@ -152,4 +152,55 @@ export class RemotePeerFederationBridge {
   }
 }
 
+export const FEDERATED_REPLAY_WINDOW_MS = 5 * 60 * 1000;
+
+export function parseFederatedEnvelope(raw: unknown): FederatedPeerEnvelope | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const rec = raw as Record<string, unknown>;
+  const spaceId = typeof rec.spaceId === 'string' ? rec.spaceId.trim() : '';
+  const conversationId = typeof rec.conversationId === 'string' ? rec.conversationId.trim() : '';
+  const nodeId = typeof rec.nodeId === 'string' ? rec.nodeId.trim() : '';
+  const senderUserId = typeof rec.senderUserId === 'string' ? rec.senderUserId.trim() : '';
+  const body = typeof rec.body === 'string' ? rec.body.trim() : '';
+  const timestamp = typeof rec.timestamp === 'number' && Number.isFinite(rec.timestamp) ? rec.timestamp : NaN;
+  if (!spaceId || !conversationId || !nodeId || !senderUserId || !body || !Number.isFinite(timestamp)) {
+    return null;
+  }
+  return { spaceId, conversationId, nodeId, senderUserId, body, timestamp };
+}
+
+export type InboundFederatedVerificationResult =
+  | { readonly ok: true; readonly envelope: FederatedPeerEnvelope }
+  | { readonly ok: false; readonly statusCode: 400 | 401 | 403; readonly error: string };
+
+export function verifyInboundFederatedRequest(input: {
+  readonly rawBody: unknown;
+  readonly signature: string | null | undefined;
+  readonly resolveSharedSecret: (nodeId: string) => string | null;
+  readonly now?: number;
+  readonly maxSkewMs?: number;
+}): InboundFederatedVerificationResult {
+  const envelope = parseFederatedEnvelope(input.rawBody);
+  if (!envelope) {
+    return { ok: false, statusCode: 400, error: 'Invalid federated message envelope.' };
+  }
+  const signature = typeof input.signature === 'string' ? input.signature.trim() : '';
+  if (!signature || !/^[0-9a-f]{64}$/i.test(signature)) {
+    return { ok: false, statusCode: 401, error: 'Missing or malformed HMAC-SHA256 signature.' };
+  }
+  const now = input.now ?? Date.now();
+  const maxSkew = input.maxSkewMs ?? FEDERATED_REPLAY_WINDOW_MS;
+  if (Math.abs(now - envelope.timestamp) > maxSkew) {
+    return { ok: false, statusCode: 401, error: 'Federated message timestamp outside replay window.' };
+  }
+  const sharedSecret = input.resolveSharedSecret(envelope.nodeId);
+  if (!sharedSecret) {
+    return { ok: false, statusCode: 403, error: 'Unknown or revoked federated peer nodeId.' };
+  }
+  if (!verifyFederatedEnvelopeSignature(envelope, sharedSecret, signature)) {
+    return { ok: false, statusCode: 401, error: 'Invalid federated message HMAC-SHA256 signature.' };
+  }
+  return { ok: true, envelope };
+}
+
 export const defaultRemotePeerBridge = new RemotePeerFederationBridge();

@@ -510,7 +510,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                       {sp.hostEndpoint ? (
                         <span
                           aria-hidden="true"
-                          className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-zv-surface"
+                          className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-zv-success ring-2 ring-zv-surface"
                         />
                       ) : null}
                     </button>
@@ -640,7 +640,14 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                               {renderCustomGlyph(sp.icon, 13.5, sp.color, 'folder')}
                               <span className="truncate">{sp.name}</span>
                             </span>
-                            {isCurrent ? <IconCheck size={13} stroke={2} className="shrink-0 text-zv-primary" /> : null}
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              {sp.hostEndpoint ? (
+                                <span className="rounded-full bg-zv-success-soft px-1.5 py-0.5 text-[9.5px] font-medium text-zv-success">
+                                  {isPt ? 'Federado' : 'Federated'}
+                                </span>
+                              ) : null}
+                              {isCurrent ? <IconCheck size={13} stroke={2} className="shrink-0 text-zv-primary" /> : null}
+                            </span>
                           </button>
                         </li>
                       );

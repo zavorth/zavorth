@@ -1,5 +1,9 @@
 import type { NodeHeartbeatService } from '../../../application/services/NodeHeartbeatService.js';
 import type { NodeMeshStatus } from '../../../contracts/core/NodeMeshContract.js';
+import {
+  verifyInboundFederatedRequest,
+  type FederatedPeerEnvelope,
+} from './RemotePeerFederationBridge.js';
 
 type NodeMeshLike = {
   buildSnapshot: (input: { selectedNodeId: string }) => unknown;
@@ -10,6 +14,8 @@ type NodeHeartbeatLike = Pick<NodeHeartbeatService, 'claimPairing' | 'receiveHea
 export type NodeMeshTransportRouteDeps = {
   nodeHeartbeat: NodeHeartbeatLike;
   nodeMesh?: NodeMeshLike | null;
+  resolvePeerSharedSecret?: (nodeId: string) => string | null;
+  onFederatedMessage?: (envelope: FederatedPeerEnvelope) => Promise<{ readonly messageId: string }> | { readonly messageId: string };
 };
 
 export type NodeMeshTransportRouteResponse = {
@@ -75,6 +81,41 @@ export class NodeMeshTransportRouteService {
         ok: true,
         heartbeat,
         nodeMesh: deps.nodeMesh?.buildSnapshot({ selectedNodeId: heartbeat.node.id }) || null,
+      },
+    };
+  }
+
+  public async handleFederatedMessage(
+    body: Record<string, unknown>,
+    signature: string | null | undefined,
+    deps: NodeMeshTransportRouteDeps,
+  ): Promise<NodeMeshTransportRouteResponse> {
+    if (!deps.resolvePeerSharedSecret || !deps.onFederatedMessage) {
+      return {
+        statusCode: 501,
+        body: { ok: false, error: 'Federated message ingestion is not configured on this host.' },
+      };
+    }
+    const verified = verifyInboundFederatedRequest({
+      rawBody: body,
+      signature,
+      resolveSharedSecret: deps.resolvePeerSharedSecret,
+    });
+    if (!verified.ok) {
+      return {
+        statusCode: verified.statusCode,
+        body: { ok: false, error: verified.error },
+      };
+    }
+    const persisted = await deps.onFederatedMessage(verified.envelope);
+    return {
+      statusCode: 200,
+      body: {
+        ok: true,
+        messageId: persisted.messageId,
+        spaceId: verified.envelope.spaceId,
+        conversationId: verified.envelope.conversationId,
+        nodeId: verified.envelope.nodeId,
       },
     };
   }

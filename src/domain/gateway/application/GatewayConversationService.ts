@@ -928,6 +928,47 @@ export class GatewayConversationService {
     return defaultRemotePeerBridge.pingPeer(existing);
   }
 
+  async dispatchFederatedMentions(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+    body: string,
+    resolveSharedSecret: (nodeId: string) => string | null,
+  ): Promise<readonly { readonly nodeId: string; readonly ok: boolean; readonly detail: string }[]> {
+    const members = this.listSpaceMembers(ctx, ctx.orgId).filter(
+      (m) => m.memberType === 'zavorth_peer' && Boolean(m.peerEndpoint),
+    );
+    if (members.length === 0) return [];
+    const lowerBody = body.toLowerCase();
+    const results: { readonly nodeId: string; readonly ok: boolean; readonly detail: string }[] = [];
+    for (const peer of members) {
+      const nodeId = peer.nodeId ?? peer.memberId;
+      const labelHandle = peer.peerLabel ? `@${peer.peerLabel.toLowerCase()}` : null;
+      const nodeHandle = `@${nodeId.toLowerCase()}`;
+      if (!lowerBody.includes(nodeHandle) && (!labelHandle || !lowerBody.includes(labelHandle))) {
+        continue;
+      }
+      const secret = resolveSharedSecret(nodeId);
+      if (!secret) {
+        results.push({ nodeId, ok: false, detail: 'Missing sharedSecret for peer.' });
+        continue;
+      }
+      const res = await defaultRemotePeerBridge.dispatchMention(
+        peer,
+        {
+          spaceId: ctx.orgId,
+          conversationId,
+          nodeId,
+          senderUserId: ctx.userId,
+          body,
+          timestamp: this.#now(),
+        },
+        secret,
+      );
+      results.push({ nodeId, ok: res.ok, detail: res.detail });
+    }
+    return results;
+  }
+
   listSpaceInvites(ctx: ConversationAuthContext, spaceId?: string): readonly SpaceInvite[] {
     const targetSpaceId = (spaceId?.trim() || ctx.orgId) as OrgId;
     if (this.#store.listInvitesBySpace) {
