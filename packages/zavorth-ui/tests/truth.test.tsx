@@ -22,6 +22,9 @@ describe('Truth contract', () => {
       value: { answer: 42 },
       fetchedAt: '2026-12-03T10:00:00.000Z',
     });
+    if (cached.state !== 'cached') {
+      throw new Error('expected a cached truth value');
+    }
     expect(cached.stale).toBe(true);
     expect(truthHasValue(live)).toBe(true);
     expect(truthHasValue(cached)).toBe(true);

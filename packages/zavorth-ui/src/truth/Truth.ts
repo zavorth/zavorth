@@ -41,11 +41,11 @@ export function truthNeedsSetup<T = never>(reason: string, action: string): Trut
 }
 
 export function truthUnavailable<T = never>(reason: string, retry?: () => void): Truth<T> {
-  return { state: 'unavailable', reason, retry };
+  return { state: 'unavailable', reason, ...(retry ? { retry } : {}) };
 }
 
 export function truthError<T = never>(message: string, retry?: () => void): Truth<T> {
-  return { state: 'error', message, retry };
+  return { state: 'error', message, ...(retry ? { retry } : {}) };
 }
 
 /** True only for states that carry a real value. */
