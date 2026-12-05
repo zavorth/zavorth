@@ -50,7 +50,6 @@ export type { ApprovedConversationAction } from './controlSocketConversationActi
 import { GatewayConversationError } from '../application/GatewayConversationService.js';
 import type {
   ClientId,
-  UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
 import {
   STUDIO_CANVAS_DOCUMENT_MAX_CHARS,
