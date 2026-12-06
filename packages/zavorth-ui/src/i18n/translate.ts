@@ -2,7 +2,6 @@ import { ENGLISH_DICTIONARY, mergeDictionary } from './dictionary';
 import type { CompleteLocaleDictionary, LocaleDictionary } from './dictionary';
 import { DEFAULT_LOCALE } from './locales';
 import type { ZavorthLocale } from './locales';
-import { DICTIONARIES } from './dictionaries';
 import type { MessageKey, MessageValues } from './catalog';
 
 const PLACEHOLDER_PATTERN = /\{(\w+)\}/g;
@@ -78,5 +77,5 @@ export function createTranslator(
 
 /** Creates a translator for the default locale. */
 export function createDefaultTranslator(): Translator {
-  return createTranslator(DEFAULT_LOCALE, DICTIONARIES[DEFAULT_LOCALE]);
+  return createTranslator(DEFAULT_LOCALE, ENGLISH_DICTIONARY);
 }

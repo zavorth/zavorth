@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { DICTIONARIES } from './dictionaries';
+import { getLoadedLocaleDictionary, loadLocaleDictionary } from './dictionaries/lazyLoader';
 import { createTranslator } from './translate';
 import type { Translator } from './translate';
 import type { LocaleDictionary } from './dictionary';
@@ -30,9 +30,27 @@ export interface I18nProviderProps {
  * is a host decision and never a component decision.
  */
 export function I18nProvider({ locale, overrides, children }: I18nProviderProps): ReactElement {
+  const [loadedDict, setLoadedDict] = useState<LocaleDictionary>(() =>
+    getLoadedLocaleDictionary(locale),
+  );
+
+  useEffect(() => {
+    setLoadedDict(getLoadedLocaleDictionary(locale));
+    if (locale === 'en') return;
+    let cancelled = false;
+    void loadLocaleDictionary(locale).then((dict) => {
+      if (!cancelled) {
+        setLoadedDict(dict);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
   const translator = useMemo(
-    () => createTranslator(locale, DICTIONARIES[locale], overrides),
-    [locale, overrides],
+    () => createTranslator(locale, loadedDict, overrides),
+    [locale, loadedDict, overrides],
   );
 
   useEffect(() => {

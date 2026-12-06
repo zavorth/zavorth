@@ -141,7 +141,8 @@ export type {
 } from './icons';
 
 export {
-  DICTIONARIES,
+  getLoadedLocaleDictionary,
+  loadLocaleDictionary,
   DEFAULT_LOCALE,
   ENGLISH_DICTIONARY,
   EN_MESSAGES,

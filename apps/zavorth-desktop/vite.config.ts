@@ -102,9 +102,6 @@ export default defineConfig({
           if (id.includes('node_modules/@tabler/icons-react') || id.includes('node_modules/lucide-react')) {
             return 'vendor-icons';
           }
-          if (id.includes('packages/zavorth-ui/src/i18n/dictionaries/')) {
-            return 'zavorth-i18n-locales';
-          }
           if (id.includes('node_modules/zod') || id.includes('node_modules/nanostores')) {
             return 'vendor-state';
           }
