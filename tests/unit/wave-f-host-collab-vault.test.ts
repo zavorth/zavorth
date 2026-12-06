@@ -7,7 +7,7 @@ import { DesktopRoomCollaborationBridgeService } from '../../src/domain/surface/
 import {
   AccessDeniedError,
   UserCredentialVaultService,
-} from '../../src/domain/security/vault/UserCredentialVaultService';
+} from '../../src/domain/security/vault/UserCredentialVaultService.ts';
 
 describe('Wave F — SQLite Host Room Sync & Runtime Vault Per-Agent Policy Enforcement', () => {
   const tempDirs: string[] = [];
