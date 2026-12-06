@@ -244,6 +244,61 @@ describe('SQLite conversation persistence', () => {
     expect(reopened.beginSubmission(failed)).toEqual({ status: 'failed', error: 'connection lost' });
   });
 
+  it('lets the recorded owner finish after its lease expires but rejects another worker', () => {
+    const repository = openRepository(temporaryDatabase());
+    const longTurn = submission('client-long-turn', 'a real model call outlives the lease');
+    expect(repository.beginSubmission(longTurn)).toEqual({ status: 'started' });
+    expect(repository.claimOutboxSubmission({
+      key: longTurn.key,
+      workerId: 'live-worker',
+      leaseDurationMs: 1000,
+      now: 1_000,
+    })).not.toBeNull();
+
+    expect(() => repository.completeSubmission({
+      key: longTurn.key,
+      resultJson: '{"ok":true}',
+      updatedAt: 3_000,
+      workerId: 'live-worker',
+    })).not.toThrow();
+
+    const stolen = submission('client-stolen-lease', 'another worker must fail closed');
+    expect(repository.beginSubmission(stolen)).toEqual({ status: 'started' });
+    expect(repository.claimOutboxSubmission({
+      key: stolen.key,
+      workerId: 'worker-a',
+      leaseDurationMs: 1000,
+      now: 1_000,
+    })).not.toBeNull();
+
+    expect(() => repository.completeSubmission({
+      key: stolen.key,
+      resultJson: '{"ok":true}',
+      updatedAt: 3_000,
+      workerId: 'worker-b',
+    })).toThrow(/lease/i);
+  });
+
+  it('lets the owner defer a failed long turn after lease expiry', () => {
+    const repository = openRepository(temporaryDatabase());
+    const input = submission('client-long-turn-failure', 'provider timeout after the lease');
+    expect(repository.beginSubmission(input)).toEqual({ status: 'started' });
+    expect(repository.claimOutboxSubmission({
+      key: input.key,
+      workerId: 'live-worker',
+      leaseDurationMs: 1000,
+      now: 1_000,
+    })).not.toBeNull();
+
+    expect(() => repository.markSubmissionNeedsReconciliation({
+      key: input.key,
+      workerId: 'live-worker',
+      error: 'provider timed out',
+      nextAttemptAt: 2_000,
+      updatedAt: 3_000,
+    })).not.toThrow();
+  });
+
   it('preserves submission identity and merges metadata when transcript mirrors upsert a message', () => {
     const repository = openRepository(temporaryDatabase());
     const direct = channel('org-a', 'session-a');

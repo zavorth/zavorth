@@ -969,17 +969,24 @@ private readonly audioTranscription = new AudioTranscriptionService({
     }
 
     const prompt = this.buildMediaAttachmentPrompt(message, mediaAttachments);
-    const results = await Promise.all(
-      mediaAttachments
-        .slice(0, 3)
-        .map((attachment) => this.analyzeInlineMediaAttachment(sessionId, attachment, message)),
-    );
-    const successful = results.filter((result) => result.ok);
+    const hasAudio = mediaAttachments.some((attachment) => this.isAudioAttachment(attachment));
+    // Audio is a first-class model input: it must reach the connected model as
+    // real bytes, not be transcribed by a side STT provider first. The
+    // transcription pre-pass stays for images/other media and as the final
+    // honest fallback when no agent runtime can carry the payload.
+    const preflightResults = hasAudio
+      ? []
+      : await Promise.all(
+          mediaAttachments
+            .slice(0, 3)
+            .map((attachment) => this.analyzeInlineMediaAttachment(sessionId, attachment, message)),
+        );
+    const successful = preflightResults.filter((result) => result.ok);
 
     if (successful.length > 0) {
       this.deps.realtime.recordAssistantMessage(
         sessionId,
-        this.renderMediaUnderstandingReply(message, mediaAttachments, results),
+        this.renderMediaUnderstandingReply(message, mediaAttachments, preflightResults),
         null,
         'media-understanding',
       );
@@ -989,7 +996,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     const handledByAgentGateway = await this.maybeHandleDirectAgentConversation({
       sessionId,
       message: prompt,
-      requestedTools: ['media.understand'],
+      requestedTools: hasAudio ? [] : ['media.understand'],
       responseDecision: null,
       composerPayload: {
         mentions: payload.mentions,
@@ -1002,7 +1009,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       },
       resourceImpact: null,
       userVisibleText: message,
-      kind: 'media-understanding',
+      kind: hasAudio ? 'media-native-audio' : 'media-understanding',
     });
     if (handledByAgentGateway) {
       return true;
@@ -1023,20 +1030,32 @@ private readonly audioTranscription = new AudioTranscriptionService({
       },
       {
         userVisibleText: message,
-        kind: 'media-understanding',
+        kind: hasAudio ? 'media-native-audio' : 'media-understanding',
       },
     );
     if (handledByGateway) {
       return true;
     }
 
+    const fallbackResults = preflightResults.length > 0
+      ? preflightResults
+      : await Promise.all(
+          mediaAttachments
+            .slice(0, 3)
+            .map((attachment) => this.analyzeInlineMediaAttachment(sessionId, attachment, message)),
+        );
     this.deps.realtime.recordAssistantMessage(
       sessionId,
-      this.renderMediaUnderstandingReply(message, mediaAttachments, results),
+      this.renderMediaUnderstandingReply(message, mediaAttachments, fallbackResults),
       null,
       'media-understanding',
     );
     return true;
+  }
+
+  private isAudioAttachment(attachment: WebComposerAttachment): boolean {
+    return String(attachment.media?.kind || '').toLowerCase() === 'audio'
+      || /^audio\//i.test(String(attachment.media?.mimeType || attachment.type || ''));
   }
 
   private async analyzeInlineMediaAttachment(sessionId: string, attachment: WebComposerAttachment, message: string) {
@@ -1216,6 +1235,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
         text,
         workspace: resourceWorkspace(input.resourceImpact),
         requestedTools,
+        inlineData: extractInlineDataFromComposerPayload(input.composerPayload),
         modelProfile: {
           providerLabel: this.resolveCurrentProviderLabel(),
           modelLabel: this.resolveCurrentModelLabel(),
@@ -1286,6 +1306,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       text,
       workspace: resourceWorkspace(input.resourceImpact),
       requestedTools: input.requestedTools,
+      inlineData: extractInlineDataFromComposerPayload(input.composerPayload),
       modelProfile: {
         providerLabel: this.resolveCurrentProviderLabel(),
         modelLabel: this.resolveCurrentModelLabel(),

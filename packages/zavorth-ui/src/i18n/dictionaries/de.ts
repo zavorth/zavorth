@@ -3137,6 +3137,8 @@ export const de = defineLocale({
   'starmap.forces.linkDistance': 'Link-Abstand',
   'starmap.forces.alwaysLabels': 'Beschriftungen immer zeigen',
   'starmap.forces.webglMode': 'WebGL-GPU-Modus',
+  'sideQuestion.ariaLabel': 'Schnelle Fragen',
+  'sideQuestion.emptyTitle': 'Fragen stellen, ohne den Thread zu überladen',
   'starmap.inspector.centrality': 'Zentralität',
   'conversations.sendFailed': 'Fehler beim Senden der Nachricht.',
   'conversations.deliveryUncertain': 'Die Nachrichtenzustellung konnte nicht bestätigt werden.',

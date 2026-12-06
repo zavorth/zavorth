@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 
 <#
 .SYNOPSIS
@@ -8,11 +8,11 @@
     Produces a distributable Windows installer for Zavorth CLI + Desktop.
 
     Priority 1: NSIS (.nsi) -> makensis.exe -> Zavorth-Setup-<version>.exe
-    Priority 2: Fallback zip portável (sem makensis) -> Zavorth-Portable-<version>.zip
+    Priority 2: Fallback zip portÃ¡vel (sem makensis) -> Zavorth-Portable-<version>.zip
 
     The installer packages:
       - dist-standalone/   (CLI standalone: zavorth.exe, bundle, native/, launchers, manifest)
-      - apps/zavorth-desktop/dist/  (Electron desktop app, if built)
+      - apps/zavorth-desktop/release/Zavorth-win32-x64/ (packaged Electron desktop)
 
 .EXAMPLE
     pwsh scripts/build-installer.ps1
@@ -44,12 +44,13 @@ $ErrorActionPreference = 'Stop'
 $script:projectRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $script:distStandalone = Join-Path $script:projectRoot "dist-standalone"
 $script:desktopDist = Join-Path $script:projectRoot "apps\zavorth-desktop\dist"
+$script:desktopPortable = Join-Path $script:projectRoot "apps\zavorth-desktop\release\Zavorth-win32-x64"
 $script:releaseDir = Join-Path $script:projectRoot $OutputDir
 
 function Write-Info([string]$msg) { Write-Host "[build-installer] $msg" -ForegroundColor Cyan }
-function Write-Ok([string]$msg)  { Write-Host "[build-installer] ✅ $msg" -ForegroundColor Green }
-function Write-Err([string]$msg) { Write-Host "[build-installer] ❌ $msg" -ForegroundColor Red }
-function Write-Warn([string]$msg) { Write-Host "[build-installer] ⚠️  $msg" -ForegroundColor Yellow }
+function Write-Ok([string]$msg)  { Write-Host "[build-installer] âœ… $msg" -ForegroundColor Green }
+function Write-Err([string]$msg) { Write-Host "[build-installer] âŒ $msg" -ForegroundColor Red }
+function Write-Warn([string]$msg) { Write-Host "[build-installer] âš ï¸  $msg" -ForegroundColor Yellow }
 
 #----------------------------------------------------------------------------
 # Resolve version
@@ -72,14 +73,14 @@ if (-not (Test-Path (Join-Path $script:distStandalone "zavorth.exe"))) {
     exit 1
 }
 
-$desktopPackaged = $false
+$desktopPortableReady = $false
 if (-not $NoDesktop) {
-    $desktopPackage = Join-Path $script:desktopDist "Zavorth.exe"
-    if (Test-Path $desktopPackage) {
-        $desktopPackaged = $true
-        Write-Ok "Packaged Desktop app found: $desktopPackage"
+    $portableExe = Join-Path $script:desktopPortable "Zavorth Desktop.exe"
+    if (Test-Path $portableExe) {
+        $desktopPortableReady = $true
+        Write-Ok "Packaged Desktop app found: $portableExe"
     } elseif (Test-Path $script:desktopDist) {
-        Write-Warn "Desktop renderer found at $script:desktopDist, but no packaged executable (Zavorth.exe). Installer will be CLI-only."
+        Write-Warn "Desktop renderer found at $script:desktopDist, but no packaged executable. Run npm run package:desktop in apps/zavorth-desktop. Installer will be CLI-only."
     } else {
         Write-Warn "Desktop build not found at $script:desktopDist. Installer will be CLI-only."
     }
@@ -126,8 +127,8 @@ function Build-NsisInstaller {
     $defines = @(
         "/DPRODUCT_VERSION=$Version"
     )
-    if ($desktopPackaged) {
-        $defines += "/DINCLUDE_DESKTOP=1"
+    if ($desktopPortableReady) {
+        $defines += "/DINCLUDE_DESKTOP_PORTABLE=1"
     }
 
     # Quote paths that contain spaces so NSIS receives them as a single argument
@@ -168,13 +169,12 @@ function Build-ZipPortable {
         @{ Source = $_.FullName; Dest = "Zavorth-Portable\$rel" }
     }
 
-    if ($desktopPackaged) {
-        $items += Get-ChildItem $script:desktopDist -Recurse | ForEach-Object {
-            $rel = $_.FullName.Substring($script:desktopDist.Length).TrimStart("\")
+    if ($desktopPortableReady) {
+        $items += Get-ChildItem $script:desktopPortable -Recurse | ForEach-Object {
+            $rel = $_.FullName.Substring($script:desktopPortable.Length).TrimStart("\")
             @{ Source = $_.FullName; Dest = "Zavorth-Portable\desktop\$rel" }
         }
     }
-
     # Compress-Archive doesn't support arbitrary source/dest mapping easily;
     # we stage into a temp folder then zip.
     $stageDir = Join-Path $env:TEMP "zavorth-installer-stage-$Version"
@@ -186,10 +186,10 @@ function Build-ZipPortable {
 
     Copy-Item -Path (Join-Path $script:distStandalone "*") -Destination $cliStage -Recurse -Force
 
-    if ($desktopPackaged) {
+    if ($desktopPortableReady) {
         $desktopStage = Join-Path $cliStage "desktop"
         New-Item -ItemType Directory -Path $desktopStage | Out-Null
-        Copy-Item -Path (Join-Path $script:desktopDist "*") -Destination $desktopStage -Recurse -Force
+        Copy-Item -Path (Join-Path $script:desktopPortable "*") -Destination $desktopStage -Recurse -Force
     }
 
     # Create a portable launcher .cmd

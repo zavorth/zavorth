@@ -3137,6 +3137,8 @@ export const hu = defineLocale({
   'starmap.forces.linkDistance': 'Link distance',
   'starmap.forces.alwaysLabels': 'Always show labels',
   'starmap.forces.webglMode': 'WebGL GPU mode',
+  'sideQuestion.ariaLabel': 'Side questions',
+  'sideQuestion.emptyTitle': 'Ask without cluttering the thread',
   'starmap.inspector.centrality': 'Centrality',
   'conversations.sendFailed': 'Az üzenet küldése sikertelen.',
   'conversations.deliveryUncertain': 'Az üzenet kézbesítését nem sikerült megerősíteni.',

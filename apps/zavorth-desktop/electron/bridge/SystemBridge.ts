@@ -2309,6 +2309,22 @@ export function registerSystemBridge(
     return result !== null;
   };
 
+  /**
+   * The Companion records audio with MediaRecorder. On macOS the operating
+   * system owns the microphone prompt; elsewhere the Chromium permission is
+   * enough. The renderer asks here first, so the card can show a localized
+   * message instead of a raw NotAllowedError, and the request never hits an
+   * unregistered IPC channel.
+   */
+  const handleRequestMicrophoneAccess = async (): Promise<boolean> => {
+    if (process.platform !== 'darwin') return true;
+    try {
+      return await systemPreferences.askForMediaAccess('microphone');
+    } catch {
+      return false;
+    }
+  };
+
   const handleDispatchPrompt = async (
     _event: Electron.IpcMainInvokeEvent,
     payload: GatewayPromptDispatchPayload,
@@ -3225,6 +3241,7 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.WINDOW_SET_ACTIVE_TASKS, handleSetActiveTasks);
   registerHandler(IPC_CHANNELS.NOTIFY_SHOW, handleShowNotification);
   registerHandler(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, handleDispatchPrompt);
+  registerHandler(IPC_CHANNELS.REQUEST_MICROPHONE_ACCESS, handleRequestMicrophoneAccess);
   registerHandler(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT, handleCancelPrompt);
   registerHandler(IPC_CHANNELS.GATEWAY_GET_STATUS, handleGetGatewayStatus);
   registerHandler(IPC_CHANNELS.DEVSERVER_LIST, handleDevServerList);

@@ -3137,6 +3137,8 @@ export const ko = defineLocale({
   'starmap.forces.linkDistance': 'Link distance',
   'starmap.forces.alwaysLabels': 'Always show labels',
   'starmap.forces.webglMode': 'WebGL GPU mode',
+  'sideQuestion.ariaLabel': 'Side questions',
+  'sideQuestion.emptyTitle': 'Ask without cluttering the thread',
   'starmap.inspector.centrality': 'Centrality',
   'conversations.sendFailed': '메시지를 보내지 못했습니다.',
   'conversations.deliveryUncertain': '메시지 전달 여부를 확인할 수 없습니다.',

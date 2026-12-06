@@ -16,6 +16,8 @@ import type { ProviderErrorDetails } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
 import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 import { buildOpenAiReasoningEffortBody } from './reasoningEffortPayload.js';
+import { buildOpenAIUserContent } from '../utils/openaiConversion.js';
+import type OpenAI from 'openai';
 
 /** Raw OpenAI-style usage object as returned by chat-completions or responses APIs. */
 export interface OpenAiUsage {
@@ -48,7 +50,7 @@ export function parseOpenAiUsage(usage: OpenAiUsage | undefined): TokenUsage {
 
 interface OpenAIChatMessage {
   role: string;
-  content: string;
+  content: string | OpenAI.ChatCompletionContentPart[];
   tool_call_id?: string;
   name?: string;
   tool_calls?: Array<{
@@ -123,7 +125,10 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
     const body: OpenAIChatRequest = {
       model: options?.modelName ?? config.defaultModel,
       messages: messages.map((m) => {
-        const mapped: OpenAIChatMessage = { role: m.role, content: m.content ?? '' };
+        const mapped: OpenAIChatMessage = {
+          role: m.role,
+          content: m.role === 'user' ? buildOpenAIUserContent(m) : (m.content ?? ''),
+        };
         if (m.role === 'tool') {
           // Strict OpenAI-compatible providers (e.g. NVIDIA) reject tool-role
           // messages that carry no originating tool_call_id (HTTP 400

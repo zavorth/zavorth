@@ -3137,6 +3137,8 @@ export const bg = defineLocale({
   'starmap.forces.linkDistance': 'Link distance',
   'starmap.forces.alwaysLabels': 'Always show labels',
   'starmap.forces.webglMode': 'WebGL GPU mode',
+  'sideQuestion.ariaLabel': 'Side questions',
+  'sideQuestion.emptyTitle': 'Ask without cluttering the thread',
   'starmap.inspector.centrality': 'Centrality',
   'conversations.sendFailed': 'Неуспешно изпращане на съобщението.',
   'conversations.deliveryUncertain': 'Доставката на съобщението не можа да бъде потвърдена.',

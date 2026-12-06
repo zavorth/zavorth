@@ -207,11 +207,11 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
         {waitingBots.length > 0 && (
           <section
             data-testid="sidebar-needs-you-group"
-            aria-label={isPt ? 'Precisa de você' : 'Needs you'}
+            aria-label={t('sidebar.triage.needsAttention')}
             className="flex flex-col gap-1 border-b border-zv-line pb-2.5"
           >
             <header className="flex items-center gap-2 px-2 py-0.5 text-[11.5px] font-normal text-zv-secondary">
-              <span>{isPt ? 'Precisa de você' : 'Needs you'}</span>
+              <span>{t('sidebar.triage.needsAttention')}</span>
               <span className="inline-grid h-4 min-w-4 place-items-center rounded-full bg-zv-warning-solid px-1 text-[10px] font-semibold leading-none text-white tabular-nums">
                 {waitingBots.length}
               </span>

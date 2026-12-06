@@ -945,7 +945,7 @@ export const SpaceInviteDialog: React.FC<SpaceInviteDialogProps> = ({
                     </div>
                   ) : null}
                   {parsedEndpoint ? (
-                    <div className="truncate font-mono text-[10.5px] text-emerald-700 dark:text-emerald-300">
+                    <div className="truncate font-mono text-[10.5px] text-zv-success">
                       Endpoint: {parsedEndpoint}
                     </div>
                   ) : null}
@@ -1035,7 +1035,7 @@ export const SpaceInviteDialog: React.FC<SpaceInviteDialogProps> = ({
                             onClick={() => void handleCopy(inv)}
                             className="inline-flex h-7 items-center gap-1 rounded-lg border border-zv-line bg-zv-canvas px-2 text-[11px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary"
                           >
-                            {copied ? <IconCheck size={12} className="text-emerald-600" /> : <IconCopy size={12} />}
+                            {copied ? <IconCheck size={12} className="text-zv-success" /> : <IconCopy size={12} />}
                             <span>{copied ? uiT('action.copied') : uiT('action.copy')}</span>
                           </button>
                           <button
@@ -1044,7 +1044,7 @@ export const SpaceInviteDialog: React.FC<SpaceInviteDialogProps> = ({
                             onClick={() => {
                               void onRevokeInvite(inv.code).then(() => refresh());
                             }}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted hover:bg-red-500/10 hover:text-zv-danger"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted hover:bg-zv-danger/10 hover:text-zv-danger"
                           >
                             <IconTrash size={13} stroke={1.7} />
                           </button>

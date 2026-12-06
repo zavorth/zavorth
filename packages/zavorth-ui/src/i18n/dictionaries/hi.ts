@@ -3137,6 +3137,8 @@ export const hi = defineLocale({
   'starmap.forces.linkDistance': 'Link distance',
   'starmap.forces.alwaysLabels': 'Always show labels',
   'starmap.forces.webglMode': 'WebGL GPU mode',
+  'sideQuestion.ariaLabel': 'Side questions',
+  'sideQuestion.emptyTitle': 'Ask without cluttering the thread',
   'starmap.inspector.centrality': 'Centrality',
   'conversations.sendFailed': 'संदेश भेजने में विफल।',
   'conversations.deliveryUncertain': 'संदेश डिलीवरी की पुष्टि नहीं की जा सकी।',

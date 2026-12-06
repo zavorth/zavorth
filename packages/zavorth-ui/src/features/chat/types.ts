@@ -43,6 +43,19 @@ export interface ToolCallItem {
 
 export type ChatAttachmentKind = 'image' | 'audio' | 'video' | 'file';
 
+/**
+ * Completed Gateway upload record for an attachment whose bytes live on the
+ * host. The control socket reads the real file only when this identity travels
+ * with the attachment; without it the model receives a 0-byte metadata stub.
+ */
+export interface ChatAttachmentUpload {
+  readonly uploadId: string;
+  readonly filePath: string;
+  readonly byteSize: number;
+  readonly sha256: string;
+  readonly mimeType: string;
+}
+
 export interface ChatAttachment {
   readonly id: string;
   readonly kind: ChatAttachmentKind;
@@ -58,6 +71,10 @@ export interface ChatAttachment {
   readonly height?: number;
   readonly previewText?: string;
   readonly origin?: 'upload' | 'paste' | 'agent' | 'artifact';
+  /** Upload identity the Gateway control socket resolves to the stored bytes. */
+  readonly uploadId?: string;
+  /** Full upload receipt, including the checksum the host verifies. */
+  readonly uploadReceipt?: ChatAttachmentUpload;
 }
 
 export interface ChatMessage {

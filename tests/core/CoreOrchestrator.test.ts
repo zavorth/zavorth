@@ -212,6 +212,74 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     expect(dispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
   });
 
+  it('forwards real inline audio bytes from central ingress to ZavorthAgentGateway', async () => {
+    const logRepo = createTestLogRepo();
+    const surfaceOperationalIntentService = {
+      decideResponse: jest.fn().mockResolvedValue({
+        schemaVersion: 1,
+        mode: 'conversation',
+        confidence: 'high',
+        reason: 'Respond as normal chat.',
+        sourceReason: 'conversation-only',
+        target: { type: 'none', value: null },
+        requestedTools: [],
+        responsePath: 'fast-chat',
+        shouldCreateArtifact: false,
+        shouldShowArtifactInChat: false,
+        artifactPolicy: {
+          shouldCreateArtifact: false,
+          shouldShowArtifactInChat: false,
+          reason: 'conversation-response-does-not-create-artifact',
+        },
+        diagnostics: {
+          surface: 'web',
+          shouldExecute: false,
+          semantic: false,
+        },
+      }),
+    };
+    const orchestrator = new CoreOrchestrator(
+      logRepo,
+      new DiscordSurfacePolicyService({
+        publicServerMode: false,
+        commandExposure: 'operator',
+      }),
+      surfaceOperationalIntentService,
+    );
+    const agentGateway = {
+      handle: jest.fn(async () => ({
+        ok: true,
+        run: { summary: 'heard the audio' },
+        replies: [{ text: 'I heard the audio.' }],
+      })),
+    };
+    orchestrator.attachAgentGateway(asPartial(agentGateway));
+
+    const audioBytes = {
+      mimeType: 'audio/wav',
+      data: 'UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=',
+    };
+    await orchestrator.processMessage({
+      platform: 'web',
+      userId: 'web-user',
+      chatId: 'web:session-1',
+      isGroup: false,
+      transport: 'text',
+      rawText: 'Please listen to the attached audio and respond.',
+      inlineData: [audioBytes],
+      reply: jest.fn().mockResolvedValue(undefined),
+      editMessage: jest.fn().mockResolvedValue(undefined),
+    });
+
+    expect(agentGateway.handle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: 'web',
+        inlineData: [audioBytes],
+      }),
+      expect.anything(),
+    );
+  });
+
   it('wraps execution-intent natural messages in ZavorthAgentGateway before calling SurfaceTaskDispatchService', async () => {
     const logRepo = createTestLogRepo();
     const surfaceOperationalIntentService = {

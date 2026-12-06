@@ -719,7 +719,7 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
               <button
                 type="button"
                 onClick={onDelete}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-rose-500 hover:bg-rose-500/10 text-xs font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-zv-danger hover:bg-zv-danger/10 text-xs font-medium transition-colors cursor-pointer"
               >
                 <IconTrash size={13} />
                 <span>{t('marketplace.action.delete')}</span>
@@ -869,7 +869,7 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-500 text-xs">
+          <div className="px-3 py-2 rounded-xl bg-zv-danger/10 text-zv-danger text-xs">
             {errorMsg}
           </div>
         )}

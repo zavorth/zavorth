@@ -953,15 +953,14 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
             (s) => !s.isArchived && resolveSessionTriage(s) === 'needs-attention',
           );
           if (needsAttentionList.length === 0) return null;
-          const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
           return (
             <section
               data-testid="sidebar-needs-you-sessions"
-              aria-label={isPt ? 'Precisa de você' : 'Needs you'}
+              aria-label={t('sidebar.triage.needsAttention')}
               className="flex flex-col gap-1 border-b border-zv-line pb-2.5"
             >
               <header className="flex items-center gap-2 px-2 py-0.5 text-[11.5px] font-normal text-zv-secondary">
-                <span>{isPt ? 'Precisa de você' : 'Needs you'}</span>
+                <span>{t('sidebar.triage.needsAttention')}</span>
                 <span className="inline-grid h-4 min-w-4 place-items-center rounded-full bg-zv-warning-solid px-1 text-[10px] font-semibold leading-none text-white tabular-nums">
                   {needsAttentionList.length}
                 </span>
@@ -979,7 +978,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                     </span>
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zv-warning-soft px-2 py-0.5 text-[10.5px] font-medium text-zv-warning">
                       <IconMessageCircleQuestion size={11} stroke={2} />
-                      <span>{isPt ? 'Responder' : 'Reply'}</span>
+                      <span>{t('action.open')}</span>
                     </span>
                   </button>
                 ))}

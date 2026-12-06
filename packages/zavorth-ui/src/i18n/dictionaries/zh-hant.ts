@@ -3137,6 +3137,8 @@ export const zhHant = defineLocale({
   'starmap.forces.linkDistance': 'Link distance',
   'starmap.forces.alwaysLabels': 'Always show labels',
   'starmap.forces.webglMode': 'WebGL GPU mode',
+  'sideQuestion.ariaLabel': 'Side questions',
+  'sideQuestion.emptyTitle': 'Ask without cluttering the thread',
   'starmap.inspector.centrality': 'Centrality',
   'conversations.sendFailed': '傳送訊息失敗。',
   'conversations.deliveryUncertain': '無法確認訊息是否已送達。',

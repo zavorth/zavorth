@@ -3138,6 +3138,8 @@ export const fr = defineLocale({
   'starmap.forces.linkDistance': 'Distance des liens',
   'starmap.forces.alwaysLabels': 'Toujours afficher les libellés',
   'starmap.forces.webglMode': 'Mode GPU WebGL',
+  'sideQuestion.ariaLabel': 'Questions rapides',
+  'sideQuestion.emptyTitle': 'Posez une question sans encombrer le fil',
   'starmap.inspector.centrality': 'Centralité',
   'conversations.sendFailed': 'Échec de l\'envoi du message.',
   'conversations.deliveryUncertain': 'Impossible de confirmer la distribution du message.',

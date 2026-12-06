@@ -3137,6 +3137,8 @@ export const ru = defineLocale({
   'starmap.forces.linkDistance': 'Link distance',
   'starmap.forces.alwaysLabels': 'Always show labels',
   'starmap.forces.webglMode': 'WebGL GPU mode',
+  'sideQuestion.ariaLabel': 'Side questions',
+  'sideQuestion.emptyTitle': 'Ask without cluttering the thread',
   'starmap.inspector.centrality': 'Centrality',
   'conversations.sendFailed': 'Не удалось отправить сообщение.',
   'conversations.deliveryUncertain': 'Не удалось подтвердить доставку сообщения.',

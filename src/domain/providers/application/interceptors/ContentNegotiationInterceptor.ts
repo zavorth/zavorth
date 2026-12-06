@@ -189,6 +189,40 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
     return visionKeywords.some((kw) => normalizedModel.includes(kw));
   }
 
+  /**
+   * Audio is a first-class provider input, not a document to extract. Gemini
+   * (and the few other audio-capable chat models) must receive the bytes
+   * inline; text-only routes keep the document-extraction fallback.
+   */
+  public resolveModelSupportsAudio(modelName?: string, options?: ProviderChatOptions): boolean {
+    if (options?.multimodalFallbackRequired === true) {
+      return false;
+    }
+    const normalizedModel = (modelName || this.defaultModelName || '').trim().toLowerCase();
+    if (!normalizedModel) {
+      return false;
+    }
+    try {
+      const catalogModel = DynamicModelCatalogService.getModel(normalizedModel, this.providerType || '');
+      if (catalogModel?.modalities?.input?.includes('audio')) {
+        return true;
+      }
+    } catch {
+      // Dynamic catalog lookup uninitialized or failed; use known model families.
+    }
+    const audioKeywords = [
+      'gemini',
+      'gpt-4o-audio',
+      'gpt-4o-realtime',
+      'omni',
+      'qwen-audio',
+      'qwen2-audio',
+      'native-audio',
+      'audio-preview',
+    ];
+    return audioKeywords.some((keyword) => normalizedModel.includes(keyword));
+  }
+
   public async chat(
     messages: ChatMessage[],
     tools?: ToolDefinition[],
@@ -207,17 +241,23 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
       (sessionId ? this.hasSessionMultimodalFallback(sessionId) : false);
 
     const supportsVision = !isMultimodalFallbackActive && this.resolveModelSupportsVision(modelName, options);
+    const supportsAudio = !isMultimodalFallbackActive && this.resolveModelSupportsAudio(modelName, options);
 
-    if (!supportsVision) {
+    if (!supportsVision && !supportsAudio) {
       const textMessages = await this.negotiateToTextMessages(messages);
       return this.downstream.chat(textMessages, tools, options);
     }
 
-    const nativeMessages = await this.negotiateToNativeMessages(messages);
+    const nativeMessages = await this.negotiateToNativeMessages(messages, supportsAudio, supportsVision);
 
     try {
       return await this.downstream.chat(nativeMessages, tools, options);
     } catch (error: unknown) {
+      // An audio-capable route must surface the provider's real rejection.
+      // Silently extracting binary audio as text would hide the failure.
+      if (supportsAudio && hasAudioAttachments(messages)) {
+        throw error;
+      }
       if (isMultimodalRejection(error, messages)) {
         logger.warn(
           `[ContentNegotiationInterceptor] Multimodal dispatch rejected by provider for model "${modelName}". Initiating optimistic rollback to pure text mode.`,
@@ -271,14 +311,15 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
       (sessionId ? this.hasSessionMultimodalFallback(sessionId) : false);
 
     const supportsVision = !isMultimodalFallbackActive && this.resolveModelSupportsVision(modelName, options);
+    const supportsAudio = !isMultimodalFallbackActive && this.resolveModelSupportsAudio(modelName, options);
 
-    if (!supportsVision) {
+    if (!supportsVision && !supportsAudio) {
       const textMessages = await this.negotiateToTextMessages(messages);
       yield* this.downstream.streamChat(textMessages, tools, options);
       return;
     }
 
-    const nativeMessages = await this.negotiateToNativeMessages(messages);
+    const nativeMessages = await this.negotiateToNativeMessages(messages, supportsAudio, supportsVision);
 
     try {
       const stream = this.downstream.streamChat(nativeMessages, tools, options);
@@ -293,6 +334,9 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
         yield next.value;
       }
     } catch (error: unknown) {
+      if (supportsAudio && hasAudioAttachments(messages)) {
+        throw error;
+      }
       if (isMultimodalRejection(error, messages)) {
         logger.warn(
           `[ContentNegotiationInterceptor] Multimodal stream rejected for model "${modelName}". Initiating optimistic rollback to text stream.`,
@@ -317,7 +361,11 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
     }
   }
 
-  private async negotiateToNativeMessages(messages: readonly ChatMessage[]): Promise<ChatMessage[]> {
+  private async negotiateToNativeMessages(
+    messages: readonly ChatMessage[],
+    supportsAudio: boolean,
+    supportsVision: boolean,
+  ): Promise<ChatMessage[]> {
     const result: ChatMessage[] = [];
 
     for (const msg of messages) {
@@ -331,13 +379,21 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
 
       for (const item of msg.inlineData) {
         const mime = item.mimeType.toLowerCase();
-        const isVisual = mime.startsWith('image/') || mime === 'application/pdf';
+        const fileName = item.fileName || 'attachment';
+        const isImage = mime.startsWith('image/');
+        const isVisual = supportsVision && (isImage || mime === 'application/pdf');
+        const isNativeAudio = supportsAudio && mime.startsWith('audio/');
 
-        if (isVisual) {
+        if (isVisual || isNativeAudio) {
           nativeAttachments.push(item);
+        } else if (mime.startsWith('audio/')) {
+          // Never dump raw audio bytes into the prompt as a fake document.
+          extractedDocumentBlocks.push(unsupportedAudioMarker(fileName, item.mimeType));
+        } else if (isImage) {
+          // A model without vision must not receive binary image bytes as text.
+          extractedDocumentBlocks.push(unsupportedImageMarker(fileName, item.mimeType));
         } else {
           const rawBuffer = Buffer.from(item.data, 'base64');
-          const fileName = item.fileName || 'attachment';
           try {
             const extracted = await this.extractor.extract({
               bytes: rawBuffer,
@@ -383,6 +439,10 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
       for (const item of msg.inlineData) {
         const rawBuffer = Buffer.from(item.data, 'base64');
         const fileName = item.fileName || 'attachment';
+        if (item.mimeType.toLowerCase().startsWith('audio/')) {
+          extractedDocumentBlocks.push(unsupportedAudioMarker(fileName, item.mimeType));
+          continue;
+        }
         try {
           const extracted = await this.extractor.extract({
             bytes: rawBuffer,
@@ -412,4 +472,18 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
 
     return result;
   }
+}
+
+function hasAudioAttachments(messages: readonly ChatMessage[]): boolean {
+  return messages.some(
+    (message) => message.inlineData?.some((item) => /^audio\//i.test(item.mimeType)) ?? false,
+  );
+}
+
+function unsupportedAudioMarker(fileName: string, mimeType: string): string {
+  return `[Audio attachment: ${fileName} (${mimeType}) was not sent because the active model/provider does not accept audio input.]`;
+}
+
+function unsupportedImageMarker(fileName: string, mimeType: string): string {
+  return `[Image attachment: ${fileName} (${mimeType}) was not sent because the active model/provider does not accept image input.]`;
 }

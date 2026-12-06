@@ -400,6 +400,7 @@ export type {
   ApprovalStatus,
   ChatAttachment,
   ChatAttachmentKind,
+  ChatAttachmentUpload,
   ChatMessage,
   ChatThreadProps,
   EffortConfig,

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { IconArrowUp, IconMessageCircleQuestion, IconX } from '@tabler/icons-react';
-import { ProceduralAvatar, useLocale, type BotSummary } from '@zavorth/ui';
+import { ProceduralAvatar, useLocale, useTranslator, type BotSummary } from '@zavorth/ui';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 
 export interface SideQuestionExchange {
@@ -74,6 +74,7 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
   if (!open) return null;
 
   const agentLabel = agent?.name ?? channelName;
+  const t = useTranslator();
 
   const handleSubmit = async (): Promise<void> => {
     const trimmed = draft.trim();
@@ -123,7 +124,7 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
     <aside
       id="side-question-panel"
       data-testid="side-question-panel"
-      aria-label={isPt ? 'Perguntas rápidas' : 'Side questions'}
+      aria-label={t('sideQuestion.ariaLabel')}
       className="flex h-full w-[320px] shrink-0 flex-col border-l border-zv-line bg-zv-canvas"
     >
       <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-zv-line px-4">
@@ -156,7 +157,7 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
               <IconMessageCircleQuestion size={20} stroke={1.6} />
             </span>
             <strong className="text-[13px] font-semibold text-zv-primary">
-              {isPt ? 'Tire dúvidas sem poluir o chat' : 'Ask without cluttering the thread'}
+              {t('sideQuestion.emptyTitle')}
             </strong>
             <p className="m-0 text-[12px] leading-relaxed text-zv-muted">
               {isPt

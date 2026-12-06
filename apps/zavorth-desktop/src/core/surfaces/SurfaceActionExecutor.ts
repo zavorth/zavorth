@@ -242,6 +242,7 @@ async function deliverSurfaceMessage(
     console.error('[SurfaceActionExecutor] Gateway rejected surface message delivery.', {
       sessionId: result.conversationId,
       status: result.status,
+      raw: result.raw,
     });
   }
   return result.status !== 'rejected';

@@ -324,9 +324,13 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
         response = await adapter.chat(callConfig, finalMessages, tools, finalOptions);
       } catch (error) {
         const hasMedia = messages.some((message) => (message.inlineData?.length ?? 0) > 0);
+        const hasAudio = messages.some((message) =>
+          (message.inlineData?.some((item) => /^audio\//i.test(item.mimeType)) ?? false)
+        );
         if (
           isMultimodalRejectionError(error)
           && hasMedia
+          && !hasAudio
           && !isMultimodalFallbackRequired(this.getNegotiationTarget(options))
         ) {
           logger.warn(
@@ -385,9 +389,13 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
         yield* adapter.streamChat(callConfig, finalMessages, tools, finalOptions);
       } catch (error) {
         const hasMedia = messages.some((message) => (message.inlineData?.length ?? 0) > 0);
+        const hasAudio = messages.some((message) =>
+          (message.inlineData?.some((item) => /^audio\//i.test(item.mimeType)) ?? false)
+        );
         if (
           isMultimodalRejectionError(error)
           && hasMedia
+          && !hasAudio
           && !isMultimodalFallbackRequired(this.getNegotiationTarget(options))
         ) {
           logger.warn(

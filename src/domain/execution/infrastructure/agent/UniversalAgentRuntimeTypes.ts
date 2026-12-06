@@ -72,6 +72,12 @@ export type UniversalAgentRequest = {
   workspace?: string | null;
   replyPort?: UniversalReplyPort;
   requestedTools?: string[];
+  /**
+   * Real media bytes attached to this request. Providers that accept inline
+   * media receive them as native content; providers that do not surface their
+   * own error instead of a metadata-only description.
+   */
+  inlineData?: Array<{ mimeType: string; data: string }>;
   modelProfile?: Partial<UniversalAgentModelProfile>;
   metadata?: Record<string, unknown>;
 };

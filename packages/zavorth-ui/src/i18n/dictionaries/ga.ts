@@ -3137,6 +3137,8 @@ export const ga = defineLocale({
   'starmap.forces.linkDistance': 'Link distance',
   'starmap.forces.alwaysLabels': 'Always show labels',
   'starmap.forces.webglMode': 'WebGL GPU mode',
+  'sideQuestion.ariaLabel': 'Side questions',
+  'sideQuestion.emptyTitle': 'Ask without cluttering the thread',
   'starmap.inspector.centrality': 'Centrality',
   'conversations.sendFailed': 'Teip ar sheoladh an teachtaireachta.',
   'conversations.deliveryUncertain': 'Níorbh fhéidir seachadadh an teachtaireachta a dheimhniú.',

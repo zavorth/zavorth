@@ -595,6 +595,7 @@ export class CoreOrchestrator implements IMessageBroker {
           workspace: null,
           replyPort: this.buildAgentReplyPort(ctx, channel),
           requestedTools: responseDecision.requestedTools,
+          inlineData: ctx.inlineData,
           modelProfile: {
             routingPolicy: 'gateway',
             supportsTools: true,

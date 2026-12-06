@@ -4,7 +4,7 @@
 ; Builds: Zavorth-Setup-<version>.exe
 ; Installs: Zavorth CLI standalone + Zavorth Desktop Electron
 ;   - dist-standalone/  (zavorth.exe, zavorth-bundle.cjs, native/, launchers, manifest)
-;   - apps/zavorth-desktop/dist/ (desktop app)
+;   - apps/zavorth-desktop/release/Zavorth-win32-x64/ (packaged desktop app)
 ; Registers: zavorth in system PATH, Start Menu shortcuts, clean uninstaller.
 ;==========================================================================
 
@@ -83,11 +83,11 @@ Section "Zavorth CLI + Desktop" SecMain
   File /r /x "*.tmp" /x "*.old-*" "..\dist-standalone\*.*"
 
   ; Copy the packaged Desktop app only when the build script verified that a
-  ; runnable Electron executable exists. The plain Vite renderer (index.html +
-  ; assets) is not a Desktop app and must not produce a shortcut.
-!ifdef INCLUDE_DESKTOP
-  SetOutPath "$INSTDIR\apps\zavorth-desktop\dist"
-  File /r "..\apps\zavorth-desktop\dist\*.*"
+  ; runnable Electron executable exists. The portable tree is self-contained:
+  ; executable, resources/app, and node-pty beside it.
+!ifdef INCLUDE_DESKTOP_PORTABLE
+  SetOutPath "$INSTDIR\desktop"
+  File /r "..\apps\zavorth-desktop\release\Zavorth-win32-x64\*.*"
   SetOutPath "$INSTDIR"
 !endif
 
@@ -112,8 +112,8 @@ Section "Zavorth CLI + Desktop" SecMain
   ; Create Start Menu shortcuts
   CreateDirectory "$SMPROGRAMS\Zavorth"
   CreateShortCut "$SMPROGRAMS\Zavorth\Zavorth CLI.lnk" "$INSTDIR\zavorth.cmd" "" "$INSTDIR\zavorth.exe" 0
-!ifdef INCLUDE_DESKTOP
-  CreateShortCut "$SMPROGRAMS\Zavorth\Zavorth Desktop.lnk" "$INSTDIR\apps\zavorth-desktop\dist\Zavorth.exe" "" "$INSTDIR\apps\zavorth-desktop\dist\Zavorth.exe" 0
+!ifdef INCLUDE_DESKTOP_PORTABLE
+  CreateShortCut "$SMPROGRAMS\Zavorth\Zavorth Desktop.lnk" "$INSTDIR\desktop\Zavorth Desktop.exe" "" "$INSTDIR\desktop\Zavorth Desktop.exe" 0
 !endif
   CreateShortCut "$SMPROGRAMS\Zavorth\Uninstall Zavorth.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\Uninstall.exe" 0
 
@@ -145,6 +145,7 @@ Section "Uninstall"
   path_done:
 
   ; Remove installed files, including the nested Desktop and addon trees
+  RMDir /r "$INSTDIR\desktop"
   RMDir /r "$INSTDIR\apps"
   RMDir /r "$INSTDIR\native"
   RMDir /r "$INSTDIR\node_modules"

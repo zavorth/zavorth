@@ -3107,6 +3107,8 @@ export const pt = defineLocale({
   'starmap.forces.linkDistance': 'Distância das conexões',
   'starmap.forces.alwaysLabels': 'Sempre mostrar rótulos',
   'starmap.forces.webglMode': 'Modo GPU WebGL',
+  'sideQuestion.ariaLabel': 'Perguntas rápidas',
+  'sideQuestion.emptyTitle': 'Tire dúvidas sem poluir o chat',
   'starmap.inspector.centrality': 'Relevância',
   'conversations.sendFailed': 'Falha ao enviar mensagem.',
   'conversations.deliveryUncertain': 'Não foi possível confirmar a entrega da mensagem.',

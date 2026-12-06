@@ -14,7 +14,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "preview": "vite preview",
     "truth:check": "node scripts/check-truth-contract.mjs",
-    "test": "vitest run --configLoader runner"
+    "test": "vitest run --configLoader runner",
+    "test:e2e": "node tests/e2e/starmap.e2e.mjs"
   },
   "dependencies": {
     "@nanostores/react": "^1.1.0",

@@ -203,6 +203,57 @@ describe('ContentNegotiationInterceptor', () => {
     });
   });
 
+  describe('Native Audio Dispatch', () => {
+    const audioMessage = (): ChatMessage[] => [
+      {
+        role: 'user',
+        content: 'Please listen to the attached audio and respond.',
+        inlineData: [
+          {
+            mimeType: 'audio/wav',
+            data: Buffer.from('RIFF....WAVEfmt ').toString('base64'),
+            fileName: 'voice.wav',
+          },
+        ],
+      },
+    ];
+
+    it('keeps real WAV bytes inline for an audio-capable Gemini route', async () => {
+      await interceptor.chat(audioMessage(), undefined, { modelName: 'gemini-2.5-flash' });
+
+      expect(mockDownstream.chatCalls).toHaveLength(1);
+      const dispatched = mockDownstream.chatCalls[0].messages[0];
+      expect(dispatched.inlineData).toHaveLength(1);
+      expect(dispatched.inlineData![0].mimeType).toBe('audio/wav');
+      expect(dispatched.inlineData![0].data).toBe(
+        Buffer.from('RIFF....WAVEfmt ').toString('base64'),
+      );
+      expect(mockExtractor.extractCalls).toHaveLength(0);
+    });
+
+    it('surfaces the provider rejection instead of hiding an audio failure behind text extraction', async () => {
+      mockDownstream.shouldRejectWithMultimodal400 = true;
+
+      await expect(
+        interceptor.chat(audioMessage(), undefined, { modelName: 'gemini-2.5-flash' }),
+      ).rejects.toThrow(/inlineData image\/media not supported/);
+
+      expect(mockDownstream.chatCalls).toHaveLength(1);
+      expect(mockExtractor.extractCalls).toHaveLength(0);
+    });
+
+    it('does not dump raw audio bytes for models without audio input support', async () => {
+      await interceptor.chat(audioMessage(), undefined, { modelName: 'gpt-4o' });
+
+      const dispatched = mockDownstream.chatCalls[0].messages[0];
+      expect(dispatched.inlineData).toBeUndefined();
+      expect(mockExtractor.extractCalls).toHaveLength(0);
+      expect(dispatched.content).toContain(
+        '[Audio attachment: voice.wav (audio/wav) was not sent because the active model/provider does not accept audio input.]',
+      );
+    });
+  });
+
   describe('Pure Text Extraction Mode', () => {
     it('extracts all attachments into Markdown and strips inlineData for text-only models', async () => {
       const messages: ChatMessage[] = [
@@ -219,7 +270,7 @@ describe('ContentNegotiationInterceptor', () => {
         },
       ];
 
-      const response = await interceptor.chat(messages, undefined, { modelName: 'deepseek-r1' });
+      const response = await interceptor.chat(messages, undefined, { modelName: 'local-text-only-test-model' });
 
       expect(response.content).toBe('Mock downstream response');
       expect(mockDownstream.chatCalls).toHaveLength(1);

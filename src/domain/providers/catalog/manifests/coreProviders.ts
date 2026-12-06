@@ -14,7 +14,7 @@ export const CORE_PROVIDER_INTEGRATION_MANIFESTS: ProviderIntegrationManifest[] 
     routeKind: 'official',
     authKind: 'api_key',
     capabilities: ['chat', 'reasoning', 'streaming', 'vision', 'multimodal', 'long_context', 'agentic'],
-    modalities: ['text', 'image', 'tool'],
+    modalities: ['text', 'image', 'audio', 'tool'],
     families: [
       {
         familyId: 'gemini',
@@ -26,7 +26,7 @@ export const CORE_PROVIDER_INTEGRATION_MANIFESTS: ProviderIntegrationManifest[] 
         secondaryModelNames: ['gemini-2.5-pro'],
         fallbackModelNames: ['gemini-2.5-flash'],
         capabilities: ['chat', 'reasoning', 'streaming', 'vision', 'multimodal', 'long_context', 'agentic'],
-        modalities: ['text', 'image', 'tool'],
+        modalities: ['text', 'image', 'audio', 'tool'],
       },
     ],
     routes: [
@@ -43,7 +43,7 @@ export const CORE_PROVIDER_INTEGRATION_MANIFESTS: ProviderIntegrationManifest[] 
         authKind: 'api_key',
         credentialRefs: ['GEMINI_API_KEY'],
         capabilities: ['chat', 'reasoning', 'streaming', 'vision', 'multimodal', 'long_context', 'agentic'],
-        modalities: ['text', 'image', 'tool'],
+        modalities: ['text', 'image', 'audio', 'tool'],
         models: [
           { modelId: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', primary: true },
           { modelId: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },

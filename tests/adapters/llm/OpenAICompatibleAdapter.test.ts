@@ -105,6 +105,37 @@ describe('OpenAICompatibleAdapter', () => {
     expect(response.tokens).toEqual({ input: 9, output: 3 });
   });
 
+  it('sends real audio bytes as OpenAI input_audio content parts', async () => {
+    mockFetch.mockResolvedValue(jsonResponse(OK_RESPONSE));
+    const audioBase64 = Buffer.from('RIFF....WAVEfmt ').toString('base64');
+
+    await new OpenAICompatibleAdapter().chat(
+      adapterConfig({ defaultModel: 'gemini-2.5-flash' }),
+      [
+        {
+          role: 'user',
+          content: 'Please listen to the attached audio and respond.',
+          inlineData: [{ mimeType: 'audio/wav', data: audioBase64 }],
+        },
+      ],
+      undefined,
+      undefined,
+    );
+
+    expect(capturedBody().messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Please listen to the attached audio and respond.' },
+          {
+            type: 'input_audio',
+            input_audio: { data: audioBase64, format: 'wav' },
+          },
+        ],
+      },
+    ]);
+  });
+
   it('fails when the provider rejects the request', async () => {
     mockFetch.mockResolvedValue(jsonResponse({ error: 'nope' }, false, 400));
 

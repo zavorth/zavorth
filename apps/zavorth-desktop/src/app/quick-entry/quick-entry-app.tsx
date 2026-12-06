@@ -139,8 +139,14 @@ export function QuickEntryApp(props: QuickEntryAppProps = {}) {
         return;
       }
       dispatch({ type: 'edit', draft: '' });
-    } catch {
-      setErrorMessage(t('surface.error.promptRejected'));
+    } catch (error: unknown) {
+      console.error('[QuickEntry] Gateway rejected the prompt.', error);
+      const detail = error instanceof Error ? error.message : String(error);
+      setErrorMessage(
+        /timeout|timed out|did not respond/i.test(detail)
+          ? t('error.code.timeout.body')
+          : t('surface.error.promptRejected'),
+      );
     } finally {
       setPendingSubmit(false);
     }

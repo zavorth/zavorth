@@ -317,7 +317,7 @@ export class SqliteConversationRepository {
       ) {
         throw new Error('Submission lease is held by another recovery worker.');
       }
-      assertSubmissionLease(existing, input.workerId, input.updatedAt);
+      assertSubmissionOwnership(existing, input.workerId);
       this.#database.prepare(`
         UPDATE conversation_submissions
         SET state = 'completed',
@@ -355,7 +355,7 @@ export class SqliteConversationRepository {
       ) {
         throw new Error('Submission lease is held by another recovery worker.');
       }
-      assertSubmissionLease(existing, input.workerId, input.updatedAt);
+      assertSubmissionOwnership(existing, input.workerId);
       this.#database.prepare(`
         UPDATE conversation_submissions
         SET state = 'failed',
@@ -425,7 +425,7 @@ export class SqliteConversationRepository {
         throw new Error('Submission lease is held by another recovery worker.');
       }
       if (existing.state === 'dispatching') {
-        assertSubmissionLease(existing, input.workerId, input.updatedAt);
+        assertSubmissionOwnership(existing, input.workerId);
       }
       this.#database.prepare(`
         UPDATE conversation_submissions
@@ -552,15 +552,14 @@ export class SqliteConversationRepository {
   }
 }
 
-function assertSubmissionLease(row: Row, workerId: string | undefined, now: number): void {
+function assertSubmissionOwnership(row: Row, workerId: string | undefined): void {
   if (workerId === undefined) return;
-  if (
-    row.state !== 'dispatching'
-    || row.lease_owner !== workerId
-    || row.lease_expires_at === null
-    || Number(row.lease_expires_at) <= now
-  ) {
-    throw new Error('The submission lease is expired or held by another worker.');
+  // A live model turn can outlast the lease. Expiry must only make the claim
+  // available to another worker; it must not stop the recorded owner from
+  // persisting the result it already delivered. If another worker claimed in
+  // the meantime, `lease_owner` changed and this still fails closed.
+  if (row.state !== 'dispatching' || row.lease_owner !== workerId) {
+    throw new Error('The submission lease is held by another worker.');
   }
 }
 

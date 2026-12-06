@@ -220,12 +220,13 @@ export class AgentRunLlmRequestBuilder {
       frozenPrefix: existingFrozenPrefix,
     });
 
+    const userMessage = this.buildRequestUserMessage(request);
     if (existingFrozenPrefix) {
       const output = appendDynamicSystemReminders({
         baseSystemPrompt: existingFrozenPrefix.systemPrompt,
         toolSignatures: existingFrozenPrefix.toolSignatures,
         inheritedMemory: existingFrozenPrefix.inheritedMemory,
-        userMessage: { role: 'user', content: request.text },
+        userMessage,
         frozenPrefix: existingFrozenPrefix,
         dynamicReminders,
       });
@@ -311,11 +312,28 @@ export class AgentRunLlmRequestBuilder {
       baseSystemPrompt: systemPrompt,
       toolSignatures: exposedToolIds,
       inheritedMemory,
-      userMessage: { role: 'user', content: request.text },
+      userMessage,
       dynamicReminders,
     });
     this.runPrefixCache.set(run, prefixOutput.prefix);
     return prefixOutput.messages;
+  }
+
+  /**
+   * The current turn message carries the real inline media once. Providers that
+   * support the modality receive the bytes; providers that do not return their
+   * own error, which is surfaced to the operator instead of a fake summary.
+   */
+  private buildRequestUserMessage(request: UniversalAgentRequest): ChatMessage {
+    const inlineData = request.inlineData?.filter(
+      (entry) => entry && typeof entry.mimeType === 'string' && entry.mimeType.trim()
+        && typeof entry.data === 'string' && entry.data.length > 0,
+    );
+    return {
+      role: 'user',
+      content: request.text,
+      ...(inlineData && inlineData.length > 0 ? { inlineData } : {}),
+    };
   }
 
   private resolveFrozenPrefix(run: UniversalAgentRun): LlmPrefixSnapshot | null {

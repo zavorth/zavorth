@@ -150,13 +150,16 @@ describe('Quick Entry renderer integration', () => {
 
   it('gates Quick Entry submission on the authoritative Gateway connection', async () => {
     const onSubmit = vi.fn(async () => true);
-    setQuickEntrySubmitHandler(onSubmit);
     showFloatingSurface('quick-entry');
     const container = render(
       <I18nProvider locale="en" catalog={EN_MESSAGES}>
         <FloatingSurfacesHost />
       </I18nProvider>,
     );
+    // The production host mounts the real Quick Entry bridge in an effect;
+    // install the spy after mount so this test measures connection gating,
+    // not bridge ownership.
+    setQuickEntrySubmitHandler(onSubmit);
     const input = container.querySelector('[data-testid="quick-entry-input"]') as HTMLInputElement;
     const submit = container.querySelector('[data-testid="quick-entry-submit-button"]') as HTMLButtonElement;
     const form = container.querySelector('form')!;

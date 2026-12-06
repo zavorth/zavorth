@@ -291,7 +291,7 @@ describe('Gateway IPC send-based RPC bridge', () => {
       message: {
         id: 'req-43',
         error: {
-          code: 'gateway-call-failed',
+          code: 'unsupported_method',
           message: 'Unsupported gateway method: method.does.not.exist',
         },
       },

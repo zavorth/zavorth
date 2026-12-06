@@ -140,4 +140,52 @@ describe('AgentRunLlmRequestBuilder KV-cache prefix stability', () => {
     expect(tailContent).toContain('<system-reminder category="memory-delta"');
     expect(tailContent).toContain('Remember zero-any rule across all new ports.');
   });
+
+  it('carries the real inline audio bytes on the user message instead of metadata', () => {
+    const service = new AgentRunService({
+      now: () => new Date('2026-12-05T10:00:00.000Z'),
+      idFactory: (prefix) => `${prefix}-inline`,
+    });
+    const inlineData = [{ mimeType: 'audio/wav', data: 'UklGRiQAAABXQVZFZm10IBAAAAABAAEA' }];
+    const request = {
+      userId: 'operator',
+      channel: 'web' as const,
+      sessionId: 'session-inline-audio',
+      text: 'Please listen to the attached audio and respond.',
+      requestedTools: ['media.understand'],
+      inlineData,
+    };
+    const run = service.createRun(request);
+    const builder = new AgentRunLlmRequestBuilder({
+      hallucinationInstruction: () => 'Never invent tool execution.',
+    });
+
+    const messages = builder.buildMessages(run, request);
+    const userMessage = messages.find((message) => message.role === 'user');
+    expect(userMessage).toEqual({
+      role: 'user',
+      content: 'Please listen to the attached audio and respond.',
+      inlineData,
+    });
+  });
+
+  it('keeps the user message free of inlineData when the request carries none', () => {
+    const service = new AgentRunService({
+      now: () => new Date('2026-12-05T10:00:00.000Z'),
+      idFactory: (prefix) => `${prefix}-inline-empty`,
+    });
+    const request = {
+      userId: 'operator',
+      channel: 'web' as const,
+      sessionId: 'session-inline-empty',
+      text: 'Plain text turn',
+    };
+    const run = service.createRun(request);
+    const builder = new AgentRunLlmRequestBuilder({
+      hallucinationInstruction: () => 'Never invent tool execution.',
+    });
+
+    const userMessage = builder.buildMessages(run, request).find((message) => message.role === 'user');
+    expect(userMessage).toEqual({ role: 'user', content: 'Plain text turn' });
+  });
 });

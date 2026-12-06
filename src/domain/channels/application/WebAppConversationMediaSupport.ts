@@ -127,16 +127,23 @@ export class WebAppConversationMediaSupport {
   }
 
   public buildMediaAttachmentPrompt(message: string, attachments: WebComposerAttachment[]): string {
+    const hasAudio = attachments.some((attachment) =>
+      String(attachment.media?.kind || '').toLowerCase() === 'audio'
+      || /^audio\//i.test(String(attachment.media?.mimeType || attachment.type || '')),
+    );
     return [
       'The user attached media through Zavorth Control.',
       'Analyze the inline image/audio payloads directly. For images, describe visible content and extract readable text when useful. For audio, transcribe or summarize the spoken content.',
+      hasAudio
+        ? 'The audio bytes are attached to this message natively. Listen to them and answer the user directly from what you hear. Do not call media.understand or any other tool to inspect this audio.'
+        : null,
       'Answer naturally and do not mention internal payload IDs, gateway internals, or implementation details.',
       '',
       `User request: ${message}`,
       '',
       'Attached media:',
       ...attachments.map((attachment) => `- ${attachment.name} (${attachment.type || 'application/octet-stream'}, ${attachment.size || 0} bytes)`),
-    ].join('\n');
+    ].filter((line): line is string => line !== null).join('\n');
   }
 
   public resolveMediaAnalysisType(_message: string): MediaAnalysisType {

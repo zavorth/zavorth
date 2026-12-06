@@ -12,6 +12,8 @@ import {
   surfaceActionLogStore,
   toggleFloatingSurface,
 } from '../../core/surfaces';
+import { startQuickEntryBridge } from '../../core/surfaces/QuickEntryBridge';
+import { useCompanionBridge } from '../../app/companion/companion-bridge';
 import { desktopBridge } from '../../core/bridge/DesktopBridge';
 import {
   IPC_CHANNELS,
@@ -26,12 +28,20 @@ import { DesktopQuickEntrySurface } from './DesktopQuickEntrySurface';
 import { DesktopWakeIndicatorSurface } from './DesktopWakeIndicatorSurface';
 
 export const FloatingSurfacesHost: React.FC = () => {
+  // The dedicated Companion window dispatches through the main window. This
+  // hook owns the `companion:action` listener, response/streaming bridge and
+  // cancel forwarding; without it every voice or text turn times out.
+  useCompanionBridge();
   const isHudMode = useStore(hudModeStore);
   const nativeOwnedSurfaces = useStore(nativeOwnedSurfacesStore);
 
   useEffect(() => {
     const cleanupReducedMotion = initReducedMotionListener();
     const cleanupSurfaceSynchronization = startNativeSurfaceSynchronization();
+    // The dedicated Quick Entry window has no gateway connection of its own.
+    // This bridge is the one place that publishes the main window's connected
+    // state and recent sessions to it, so mounting it is not optional.
+    const cleanupQuickEntryBridge = startQuickEntryBridge();
 
     const cleanupActionEvents = desktopBridge.onIpc(
       SURFACE_IPC_CHANNELS.ACTION_EVENT,
@@ -87,6 +97,7 @@ export const FloatingSurfacesHost: React.FC = () => {
     return () => {
       cleanupReducedMotion();
       cleanupSurfaceSynchronization();
+      cleanupQuickEntryBridge();
       cleanupActionEvents();
       cleanupQuickEntryActivation();
       cleanupLifecycleEvents();

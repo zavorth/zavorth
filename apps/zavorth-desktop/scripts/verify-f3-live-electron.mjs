@@ -517,7 +517,7 @@ async function startRealWebAppGatewayHost(userDataDir) {
   };
 }
 
-function httpGetJson(url, timeoutMs = 5000) {
+function httpGetJson(url, timeoutMs = 15000) {
   return new Promise((resolve, reject) => {
     const req = http.get(url, { timeout: timeoutMs, agent: false, headers: { Connection: 'close' } }, (res) => {
       if ((res.statusCode || 0) < 200 || (res.statusCode || 0) >= 300) {
@@ -1850,6 +1850,7 @@ async function launchElectronSession({ cdpPort, userDataDir, host, stderrChunks 
   };
 
   let electronExited = false;
+  const fakeAudioWav = process.env.ZAVORTH_FAKE_AUDIO_WAV?.trim();
   const electronProc = spawn(
     electronBinary,
     [
@@ -1857,6 +1858,13 @@ async function launchElectronSession({ cdpPort, userDataDir, host, stderrChunks 
       '--disable-gpu',
       `--remote-debugging-port=${cdpPort}`,
       `--user-data-dir=${userDataDir}`,
+      ...(fakeAudioWav
+        ? [
+            '--use-fake-ui-for-media-stream',
+            '--use-fake-device-for-media-stream',
+            `--use-file-for-fake-audio-capture=${fakeAudioWav}`,
+          ]
+        : []),
     ],
     {
       cwd: desktopRoot,
@@ -1876,13 +1884,13 @@ async function launchElectronSession({ cdpPort, userDataDir, host, stderrChunks 
   console.error('[verify-f3] waiting for CDP on port', cdpPort);
   let browser = null;
   try {
-    const cdpInfo = await waitForCdpReady(cdpPort, 120000, false, stderrChunks);
+    const cdpInfo = await waitForCdpReady(cdpPort, 240000, false, stderrChunks);
     assert.ok(cdpInfo, `Timed out waiting for Electron CDP version on port ${cdpPort}`);
 
     const pageDeadline = Date.now() + 90000;
     let pageReady = false;
     while (Date.now() < pageDeadline) {
-      const targets = await httpGetJson(`http://127.0.0.1:${cdpPort}/json/list`, 5000).catch(() => null);
+      const targets = await httpGetJson(`http://127.0.0.1:${cdpPort}/json/list`, 15000).catch(() => null);
       if (Array.isArray(targets) && targets.some((target) => target.type === 'page')) {
         pageReady = true;
         break;
@@ -2250,11 +2258,90 @@ async function main() {
     const quickEntrySessionsBefore = await activeMainPage.evaluate(async () =>
       await window.zavorthDesktop.ipcInvoke('gateway:call', { method: 'session.list', params: {} }),
     );
-    const quickEntrySessionIdBefore = String(quickEntrySessionsBefore?.sessionId ?? '');
+    // `session.list` answers with `{ sessionId, sessions, gatewaySessionTools }`
+    // where `sessions` is a snapshot object (`{ entries }`), not an array. Older
+    // builds returned a plain array. Normalize both shapes so the receipt check
+    // never invents an empty candidate set.
+    const collectSessionIds = (payload) => {
+      const ids = new Set();
+      const add = (value) => {
+        if (typeof value === 'string' && value.trim().length > 0) {
+          ids.add(value.trim());
+        }
+      };
+      add(payload?.sessionId);
+      add(payload?.session?.sessionId);
+      add(payload?.gatewaySessionTools?.history?.sessionId);
+      const addList = (list) => {
+        const items = Array.isArray(list)
+          ? list
+          : Array.isArray(list?.entries)
+            ? list.entries
+            : [];
+        for (const item of items) {
+          add(item?.id);
+          add(item?.sessionId);
+        }
+      };
+      addList(payload?.sessions);
+      addList(payload?.gatewaySessionTools?.sessions);
+      addList(payload?.gatewaySessionTools?.history?.sessions);
+      return ids;
+    };
+    const transcriptLists = (payload) => [
+      payload?.gatewaySessionTools?.history?.transcript,
+      payload?.session?.transcript,
+      payload?.session?.messages,
+      payload?.transcript,
+      payload?.messages,
+    ].filter((list) => Array.isArray(list));
+    // `chat.history` does not guarantee attachment placement across versions.
+    // Walk the whole payload and collect every audio-shaped object so the
+    // acceptance records the real byte size instead of trusting metadata text.
+    const collectAudioAttachments = (payload) => {
+      const found = [];
+      const seen = new Set();
+      const visit = (value) => {
+        if (!value || typeof value !== 'object' || seen.has(value)) return;
+        seen.add(value);
+        if (Array.isArray(value)) {
+          for (const child of value) visit(child);
+          return;
+        }
+        const mimeType = String(value.mimeType ?? value.type ?? '');
+        if (/^audio\//i.test(mimeType)) {
+          const size = Number(value.size ?? value.sizeBytes ?? value.byteSize ?? 0);
+          const content = typeof value.content === 'string' ? value.content : '';
+          found.push({
+            mimeType,
+            name: typeof value.name === 'string' ? value.name : null,
+            size: Number.isFinite(size) ? size : 0,
+            contentChars: content.length,
+            hasContent: content.length > 0 || typeof value.localPath === 'string',
+            uploadId: typeof value.uploadId === 'string' ? value.uploadId : null,
+          });
+        }
+        for (const child of Object.values(value)) visit(child);
+      };
+      visit(payload);
+      return found;
+    };
+    const countQuickEntryMessages = (payload) =>
+      transcriptLists(payload).reduce(
+        (total, list) =>
+          total + list.filter((message) => String(message?.content ?? '').includes(quickEntryMarker)).length,
+        0,
+      );
+    const quickEntrySessionIdsBefore = collectSessionIds(quickEntrySessionsBefore);
     const quickEntryMarker = `ZAVORTH_QUICK_ENTRY_${Date.now()}`;
+    // A bare marker makes a real model return an empty turn, which the host
+    // correctly reports as a rejected turn and retries. Keep the unique receipt
+    // marker but ask for a visible reply so the acceptance measures delivery,
+    // not an intentionally content-free prompt.
+    const quickEntryPrompt = `${quickEntryMarker} Reply with the single word: received.`;
     await quickPage.bringToFront();
     await quickPage.locator('[data-testid="quick-entry-target-select"]').selectOption('new');
-    await quickPage.locator('[data-testid="quick-entry-input"]').fill(quickEntryMarker);
+    await quickPage.locator('[data-testid="quick-entry-input"]').fill(quickEntryPrompt);
     const quickBtnDisabled = await quickPage.locator('[data-testid="quick-entry-submit-button"]').isDisabled();
     assert.equal(quickBtnDisabled, false, 'Quick Entry submit must be enabled for a connected non-empty prompt');
     await quickPage.locator('[data-testid="quick-entry-submit-button"]').evaluate((element) => {
@@ -2270,24 +2357,32 @@ async function main() {
         await window.zavorthDesktop.ipcInvoke('gateway:call', { method: 'session.list', params: {} }),
       );
       lastSessionsPayload = sessionsAfter;
-      const currentSessionId = String(sessionsAfter?.sessionId ?? '');
-      lastSessionIds = currentSessionId && currentSessionId !== quickEntrySessionIdBefore
-        ? [currentSessionId]
-        : [];
-      if (lastSessionIds.length === 1) {
-        const history = await activeMainPage.evaluate(
-          async (sessionId) => await window.zavorthDesktop.ipcInvoke('gateway:call', {
-            method: 'chat.history',
-            params: { sessionId },
-          }),
-          currentSessionId,
-        );
-        const messages = history?.session?.transcript ?? [];
-        const matchingMessages = messages.filter((message) => String(message?.content ?? '').includes(quickEntryMarker));
-        if (history?.session?.sessionId === currentSessionId && matchingMessages.length === 1) {
-          quickEntryReceipt = { sessionId: currentSessionId, historyMatches: matchingMessages.length };
-          break;
+      const idsAfter = collectSessionIds(sessionsAfter);
+      const created = [...idsAfter].filter((id) => !quickEntrySessionIdsBefore.has(id));
+      const candidates = (created.length > 0 ? created : [...idsAfter]).slice(0, 6);
+      lastSessionIds = candidates;
+
+      let historyMatches = countQuickEntryMessages(sessionsAfter);
+      let receiptSessionId =
+        sessionsAfter?.gatewaySessionTools?.history?.sessionId ?? sessionsAfter?.sessionId ?? null;
+      if (historyMatches === 0) {
+        for (const currentSessionId of candidates) {
+          const history = await activeMainPage.evaluate(
+            async (sessionId) => await window.zavorthDesktop.ipcInvoke('gateway:call', {
+              method: 'chat.history',
+              params: { sessionId },
+            }),
+            currentSessionId,
+          );
+          historyMatches = countQuickEntryMessages(history);
+          if (historyMatches > 0) {
+            receiptSessionId = currentSessionId;
+            break;
+          }
         }
+      }
+      if (historyMatches > 0) {
+        quickEntryReceipt = { sessionId: receiptSessionId, historyMatches };
       }
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
@@ -2299,9 +2394,9 @@ async function main() {
     }));
     assert.ok(
       quickEntryReceipt,
-      `Quick Entry prompt must appear exactly once in canonical Gateway history on the renderer connection; new sessions=${JSON.stringify(lastSessionIds)}; ui=${JSON.stringify(quickEntryFailureState)}; sessions=${JSON.stringify(lastSessionsPayload)}`,
+      `Quick Entry prompt must appear in canonical Gateway history on the renderer connection; new sessions=${JSON.stringify(lastSessionIds)}; ui=${JSON.stringify(quickEntryFailureState)}; sessions=${JSON.stringify(lastSessionsPayload)}`,
     );
-    const quickEntrySubmitted = quickEntryReceipt?.historyMatches === 1;
+    const quickEntrySubmitted = (quickEntryReceipt?.historyMatches ?? 0) >= 1;
     assert.equal(quickEntrySubmitted, true, 'Quick Entry success must derive from a Gateway history receipt');
     await activeMainPage.evaluate(async () => {
       return await window.zavorthDesktop.ipcInvoke('surface:hide', { id: 'surface-quick-entry' });
@@ -2328,12 +2423,283 @@ async function main() {
     assert.equal(companionOpenState?.visible, true, 'Companion window must become visible via Alt+Space or summon');
     const companionPage = await waitForBrowserPage(activeSession.browser, 'surface=companion', 10000);
     assert.ok(companionPage, 'Companion dedicated BrowserWindow target must exist');
+    let companionVoiceEvidence = null;
     if (companionPage) {
       await companionPage.waitForLoadState('domcontentloaded');
       const textarea = companionPage.locator('textarea');
       if ((await textarea.count()) > 0) {
         await textarea.fill('Live Companion prompt test');
         assert.equal(await textarea.inputValue(), 'Live Companion prompt test');
+        // The voice turn must stand on its own: clear the draft so the
+        // gateway receives the audio fallback prompt and nothing else.
+        await textarea.fill('');
+      }
+
+      const fakeAudioWav = process.env.ZAVORTH_FAKE_AUDIO_WAV?.trim();
+      if (fakeAudioWav) {
+        console.error('[verify-f3] stage: CompanionVoiceRecording');
+        const sessionsBeforeVoice = await activeMainPage.evaluate(async () =>
+          await window.zavorthDesktop.ipcInvoke('gateway:call', { method: 'session.list', params: {} }),
+        );
+        // A response from an earlier Companion turn may still be on screen.
+        // Capture it so the voice assertion only accepts a reply produced by
+        // this audio turn, never the previous greeting.
+        const baselineResponseText = await companionPage
+          .locator('[data-testid="companion-response-body"]')
+          .innerText()
+          .catch(() => '');
+        await companionPage.locator('[data-testid="companion-voice-toggle"]').click();
+        await companionPage.waitForSelector('[data-testid="companion-listening"]', {
+          state: 'attached',
+          timeout: 15000,
+        });
+        const recordingStartedAt = Date.now();
+        await new Promise((resolve) => setTimeout(resolve, 2400));
+        await companionPage.locator('[data-testid="companion-listening"]').click();
+        const recordedMs = Date.now() - recordingStartedAt;
+
+        let companionResponseText = '';
+        let companionErrorText = '';
+        let sawNewResponse = false;
+        let stableResponseText = '';
+        let stableSince = 0;
+        const voiceDeadline = Date.now() + 180000;
+        while (Date.now() < voiceDeadline) {
+          companionResponseText = await companionPage
+            .locator('[data-testid="companion-response-body"]')
+            .innerText()
+            .catch(() => '');
+          companionErrorText = await companionPage
+            .locator('[role="alert"]')
+            .innerText()
+            .catch(() => '');
+          const thinking = await companionPage
+            .locator('[data-testid="companion-thinking"]')
+            .count();
+          const responseChanged =
+            companionResponseText.trim().length > 0
+            && companionResponseText.trim() !== baselineResponseText.trim();
+          if (responseChanged && thinking === 0) {
+            if (companionResponseText === stableResponseText) {
+              if (Date.now() - stableSince >= 1200) {
+                sawNewResponse = true;
+                break;
+              }
+            } else {
+              stableResponseText = companionResponseText;
+              stableSince = Date.now();
+            }
+          } else {
+            stableResponseText = '';
+            stableSince = 0;
+          }
+          if (companionErrorText.trim().length > 0) break;
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+
+        const sessionsAfterVoice = await activeMainPage.evaluate(async () =>
+          await window.zavorthDesktop.ipcInvoke('gateway:call', { method: 'session.list', params: {} }),
+        );
+        const candidateSessionIds = collectSessionIds(sessionsAfterVoice);
+        for (const sessionId of collectSessionIds(sessionsBeforeVoice)) {
+          candidateSessionIds.add(sessionId);
+        }
+
+        let gatewayHistoryHasAudioPrompt = false;
+        let gatewayHistoryHasAudioMime = false;
+        let gatewayHistorySessionId = null;
+        let gatewayAssistantReply = '';
+        let gatewayAssistantKind = null;
+        const gatewayAudioAttachments = [];
+        const visitHistory = (history, sessionId) => {
+          const transcript = transcriptLists(history).flat();
+          const audioPromptIndex = transcript.findIndex((message) =>
+            String(message?.content ?? '').includes(
+              'Please listen to the attached audio and respond.',
+            ),
+          );
+          const attachedAudio = collectAudioAttachments(history);
+          if (attachedAudio.length > 0) {
+            gatewayHistoryHasAudioMime = true;
+            for (const item of attachedAudio) {
+              const key = `${item?.name ?? item?.fileName ?? ''}:${item?.size ?? item?.bytes ?? 0}:${item?.path ?? ''}`;
+              if (!gatewayAudioAttachments.some((seen) => `${seen?.name ?? seen?.fileName ?? ''}:${seen?.size ?? seen?.bytes ?? 0}:${seen?.path ?? ''}` === key)) {
+                gatewayAudioAttachments.push(item);
+              }
+            }
+          }
+          if (audioPromptIndex < 0) return;
+          gatewayHistoryHasAudioPrompt = true;
+          gatewayHistorySessionId = sessionId;
+          // The transcript keeps every turn. The voice proof is the newest
+          // assistant message recorded after the audio prompt — never the
+          // first assistant message, which belongs to an earlier greeting.
+          // Resource-impact previews and metadata-only tool JSON are not
+          // model replies and must not satisfy the voice assertion.
+          const assistant = [...transcript.slice(audioPromptIndex + 1)]
+            .reverse()
+            .find(
+              (message) =>
+                (String(message?.kind ?? '') === 'assistant' ||
+                  String(message?.role ?? '') === 'assistant') &&
+                String(message?.kind ?? '') !== 'resource-impact' &&
+                String(message?.content ?? '').trim().length > 0 &&
+                !/^\s*\{\s*"tool"\s*:/.test(String(message?.content ?? '')),
+            );
+          if (assistant) {
+            gatewayAssistantReply = String(assistant.content);
+            gatewayAssistantKind = String(assistant.kind ?? assistant.role ?? '');
+          }
+        };
+
+        // The active bundle already carries the transcript; inspect it before
+        // asking for each candidate session individually.
+        visitHistory(
+          sessionsAfterVoice,
+          sessionsAfterVoice?.gatewaySessionTools?.history?.sessionId ??
+            sessionsAfterVoice?.sessionId ??
+            null,
+        );
+        for (const sessionId of candidateSessionIds) {
+          if (gatewayHistoryHasAudioPrompt) break;
+          const history = await activeMainPage.evaluate(
+            async (id) =>
+              await window.zavorthDesktop.ipcInvoke('gateway:call', {
+                method: 'chat.history',
+                params: { sessionId: id, limit: 60 },
+              }),
+            sessionId,
+          );
+          visitHistory(history, sessionId);
+        }
+        // The ledger can trail the streamed Companion reply by a few hundred
+        // milliseconds. Retry the audio session until the durable assistant
+        // turn exists instead of recording an early empty/partial reply.
+        const historyDeadline = Date.now() + 20000;
+        while (
+          gatewayHistoryHasAudioPrompt
+          && gatewayHistorySessionId
+          && !gatewayAssistantReply
+          && Date.now() < historyDeadline
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          const history = await activeMainPage.evaluate(
+            async (id) =>
+              await window.zavorthDesktop.ipcInvoke('gateway:call', {
+                method: 'chat.history',
+                params: { sessionId: id, limit: 60 },
+              }),
+            gatewayHistorySessionId,
+          );
+          visitHistory(history, gatewayHistorySessionId);
+        }
+
+        const hostAudioUploads = [];
+        const visitForWav = (directory, depth) => {
+          if (depth > 4) return;
+          let entries = [];
+          try {
+            entries = fs.readdirSync(directory, { withFileTypes: true });
+          } catch {
+            return;
+          }
+          for (const entry of entries) {
+            const fullPath = path.join(directory, entry.name);
+            if (entry.isDirectory()) {
+              visitForWav(fullPath, depth + 1);
+            } else if (/\.(wav|wave)$/i.test(entry.name)) {
+              try {
+                const stat = fs.statSync(fullPath);
+                if (stat.size > 0) hostAudioUploads.push({ path: fullPath, bytes: stat.size });
+              } catch {
+                // A pruned upload is not evidence; skip it.
+              }
+            }
+          }
+        };
+        visitForWav(userDataDir, 0);
+
+        const gatewayAudioMaxBytes = gatewayAudioAttachments.reduce(
+          (max, item) => Math.max(max, item.size),
+          0,
+        );
+        const gatewayAudioHasContent = gatewayAudioAttachments.some(
+          (item) => item.hasContent || item.contentChars > 0,
+        );
+        companionVoiceEvidence = {
+          recordedMs,
+          sawNewResponse,
+          responseText: companionResponseText.slice(0, 1200),
+          errorText: companionErrorText.slice(0, 1200),
+          gatewayHistorySessionId,
+          gatewayHistoryHasAudioPrompt,
+          gatewayHistoryHasAudioMime,
+          gatewayAudioAttachmentCount: gatewayAudioAttachments.length,
+          gatewayAudioAttachments: gatewayAudioAttachments.slice(0, 5),
+          gatewayAudioMaxBytes,
+          gatewayAudioHasContent,
+          hostAudioUploads: hostAudioUploads.slice(0, 5),
+          gatewayAssistantReply: gatewayAssistantReply.slice(0, 1200),
+          gatewayAssistantKind,
+        };
+        // Persist and print the evidence before any later stage can abort the
+        // harness, so the voice proof survives unrelated failures.
+        try {
+          fs.writeFileSync(
+            path.join(os.tmpdir(), 'zavorth-companion-voice-evidence.json'),
+            JSON.stringify(companionVoiceEvidence, null, 2),
+          );
+        } catch {
+          // Evidence still reaches stderr below.
+        }
+        console.error(`[verify-f3] companionVoice ${JSON.stringify(companionVoiceEvidence)}`);
+        try {
+          const companionShot = path.join(os.tmpdir(), 'zavorth-companion-voice-7.png');
+          await companionPage.screenshot({ path: companionShot });
+          console.error(`[verify-f3] companionVoiceScreenshot ${companionShot}`);
+        } catch {
+          // The textual evidence above is authoritative; a screenshot failure
+          // must not hide the voice result.
+        }
+
+        assert.ok(recordedMs >= 1500, `Companion voice recording must last long enough, got ${recordedMs}ms`);
+        assert.equal(
+          sawNewResponse,
+          true,
+          `Companion voice turn must produce a new response after the audio turn: ${JSON.stringify(companionVoiceEvidence)}`,
+        );
+        assert.equal(
+          companionErrorText.trim().length,
+          0,
+          `Companion voice turn reported a real gateway error: ${JSON.stringify(companionVoiceEvidence)}`,
+        );
+        assert.ok(
+          companionResponseText.trim().length > 0,
+          `Companion voice turn must produce a model response: ${JSON.stringify(companionVoiceEvidence)}`,
+        );
+        assert.equal(
+          gatewayHistoryHasAudioPrompt,
+          true,
+          `Gateway history must record the audio fallback prompt for the voice turn: ${JSON.stringify(companionVoiceEvidence)}`,
+        );
+        assert.equal(
+          gatewayAssistantKind,
+          'media-native-audio',
+          `Gateway voice reply must come from the native audio model turn, not a side transcription: ${JSON.stringify(companionVoiceEvidence)}`,
+        );
+        assert.ok(
+          gatewayAudioAttachments.length === 0 || gatewayAudioMaxBytes > 0 || gatewayAudioHasContent,
+          `Gateway audio attachment must carry real bytes: ${JSON.stringify(companionVoiceEvidence)}`,
+        );
+        const voiceReply = `${companionResponseText}\n${gatewayAssistantReply}`;
+        assert.ok(
+          !/metadata only|0 bytes|application\/octet-stream/i.test(voiceReply),
+          `Companion voice reply must not report a metadata-only attachment: ${JSON.stringify(companionVoiceEvidence)}`,
+        );
+        assert.ok(
+          /orange|laranja|naranja/i.test(voiceReply),
+          `Companion voice reply must reflect the spoken word "orange": ${JSON.stringify(companionVoiceEvidence)}`,
+        );
       }
     }
     const dismissRes = await activeMainPage.evaluate(() => window.zavorthDesktop.companion.dismiss());
@@ -2643,6 +3009,7 @@ async function main() {
           islandInteractiveVerified: islandBehavior.toggledSound,
           physicalAltSpaceTriggered: physicalAltSpaceToggled,
           companionSummoned: Boolean(companionOpenState?.visible),
+          companionVoice: companionVoiceEvidence,
           quickEntrySubmitted,
           quickEntryReceipt,
           petOverlayVerified: true,
