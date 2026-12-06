@@ -13,6 +13,7 @@ export class WebConsoleAssetService {
   private readonly previewFiles: WebConsolePreviewFileService;
   private readonly zavorthControlReviewHtmlPath: string;
   private readonly zavorthControlShellDir: string;
+  private readonly zavorthDesktopDistDir: string;
 
   constructor(workspaceRoot: string = process.cwd()) {
     this.previewFiles = new WebConsolePreviewFileService(workspaceRoot);
@@ -23,6 +24,7 @@ export class WebConsoleAssetService {
       'index.html',
     );
     this.zavorthControlShellDir = path.resolve(workspaceRoot, 'assets', 'zavorth-control');
+    this.zavorthDesktopDistDir = path.resolve(workspaceRoot, 'apps', 'zavorth-desktop', 'dist');
   }
 
   public handleStaticRoute(
@@ -139,6 +141,10 @@ export class WebConsoleAssetService {
   }
 
   private readZavorthControlShellHtml(): string {
+    const desktopIndexPath = path.join(this.zavorthDesktopDistDir, 'index.html');
+    if (fs.existsSync(desktopIndexPath)) {
+      return fs.readFileSync(desktopIndexPath, 'utf8');
+    }
     const shellPath = path.join(this.zavorthControlShellDir, 'index.html');
     if (fs.existsSync(shellPath)) {
       return fs.readFileSync(shellPath, 'utf8');
@@ -150,6 +156,18 @@ export class WebConsoleAssetService {
     pathname: string,
   ): { content: string | Buffer; contentType: string } | null {
     const normalizedPath = pathname.replace(/^\/+/, '').replace(/\//g, path.sep);
+    const desktopCandidate = path.resolve(this.zavorthDesktopDistDir, normalizedPath);
+    if (
+      desktopCandidate.startsWith(this.zavorthDesktopDistDir + path.sep) &&
+      fs.existsSync(desktopCandidate) &&
+      fs.statSync(desktopCandidate).isFile()
+    ) {
+      return {
+        content: fs.readFileSync(desktopCandidate),
+        contentType: this.resolveZavorthControlAssetContentType(desktopCandidate),
+      };
+    }
+
     const candidate = path.resolve(this.zavorthControlShellDir, normalizedPath);
     if (!candidate.startsWith(this.zavorthControlShellDir + path.sep) || !fs.existsSync(candidate)) {
       return null;
@@ -168,6 +186,10 @@ export class WebConsoleAssetService {
     const ext = path.extname(filePath).toLowerCase();
     if (ext === '.css') return 'text/css; charset=utf-8';
     if (ext === '.js') return 'application/javascript; charset=utf-8';
+    if (ext === '.json') return 'application/json; charset=utf-8';
+    if (ext === '.ttf') return 'font/ttf';
+    if (ext === '.woff') return 'font/woff';
+    if (ext === '.woff2') return 'font/woff2';
     if (ext === '.png') return 'image/png';
     if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
     if (ext === '.svg') return 'image/svg+xml';

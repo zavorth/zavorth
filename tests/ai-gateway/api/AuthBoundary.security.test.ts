@@ -187,7 +187,7 @@ describe('auth boundary hardening', () => {
   });
 
   it('never persists a runtime auth token in renderer storage or reads one from the URL', () => {
-    const runtimeAuthSession = readProjectFile('apps', 'zavorth-control-vite-shell', 'src', 'runtime-auth-session.ts');
+    const runtimeAuthSession = readProjectFile('apps', 'zavorth-desktop', 'src', 'core', 'auth', 'RuntimeBrowserSession.ts');
 
     // The renderer holds no reusable token at all: it receives a renewable
     // HttpOnly session cookie it cannot read, so there is nothing to extract

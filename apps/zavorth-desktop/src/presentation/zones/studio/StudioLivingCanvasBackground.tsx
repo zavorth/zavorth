@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { ambientMotionPausedStore } from '@/core/surfaces/ReducedMotionDetector';
 
 export interface StudioLivingCanvasBackgroundProps {
   readonly pointerX?: number | undefined;
@@ -132,12 +133,25 @@ export const StudioLivingCanvasBackground: React.FC<StudioLivingCanvasBackground
         ctx.fill();
       }
 
-      animFrameRef.current = window.requestAnimationFrame(renderFrame);
+      if (!ambientMotionPausedStore.get()) {
+        animFrameRef.current = window.requestAnimationFrame(renderFrame);
+      } else {
+        animFrameRef.current = null;
+      }
     };
 
-    animFrameRef.current = window.requestAnimationFrame(renderFrame);
+    renderFrame();
+    const unsubscribePaused = ambientMotionPausedStore.listen((paused) => {
+      if (!paused && animFrameRef.current === null) {
+        animFrameRef.current = window.requestAnimationFrame(renderFrame);
+      } else if (paused && animFrameRef.current !== null) {
+        window.cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+    });
 
     return () => {
+      unsubscribePaused();
       resizeObserver.disconnect();
       if (animFrameRef.current !== null) {
         window.cancelAnimationFrame(animFrameRef.current);

@@ -283,6 +283,7 @@ export const EN_MESSAGES = {
   'chat.steps.progressCount': '{completed}/{total} steps',
   'chat.steps.toggleDetails': 'Toggle step details',
   'chat.streaming.jumpingToBottom': 'Jump to latest',
+  'chat.streaming.scrollPaused': 'Auto-scroll paused · Resume',
   'chat.streaming.loadOlder': 'Load {count} older messages',
   'chat.thinking.active': 'Processing...',
   'chat.thinking.elapsed': '{value}s',

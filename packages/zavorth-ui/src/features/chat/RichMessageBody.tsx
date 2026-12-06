@@ -1399,6 +1399,23 @@ function renderLinkNode(
     );
   }
 
+  const isZavorthDeepLink =
+    url.toLowerCase().startsWith('zavorth://') || url.toLowerCase().startsWith('zavorth-dev://');
+  if (isZavorthDeepLink && ctx.onOpenUrl) {
+    return (
+      <button
+        key={key}
+        type="button"
+        onClick={() => ctx.onOpenUrl?.(url)}
+        title={title ?? url}
+        className="inline-flex items-center gap-1 rounded-md border border-zv-line-accent bg-zv-accent-soft px-1.5 py-0.5 text-[12px] font-medium text-zv-accent hover:opacity-90 transition-opacity cursor-pointer align-baseline"
+        data-testid="inchat-deeplink-chip"
+      >
+        <span>{label}</span>
+      </button>
+    );
+  }
+
   const parsedFile = parseLocalFileReference(url);
   if (parsedFile && ctx.onOpenInFiles) {
     return (

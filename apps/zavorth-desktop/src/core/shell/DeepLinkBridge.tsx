@@ -14,7 +14,7 @@ import type { DeepLinkTarget } from '../../../electron/deep-link.js';
 import { openSettings, parseDesktopSettingsTab } from '@/core/settings/SettingsBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
 
-function routeDeepLink(target: DeepLinkTarget): void {
+export function routeDeepLink(target: DeepLinkTarget): void {
   if (target.kind === 'settings') {
     const tab = target.name ? parseDesktopSettingsTab(target.name) : null;
     openSettings(tab ?? undefined);

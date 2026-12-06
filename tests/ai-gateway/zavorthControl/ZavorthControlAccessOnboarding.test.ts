@@ -6,13 +6,13 @@ import { join, resolve } from 'path';
  * renderer never extracts, stores or forwards a reusable token, and the served
  * dashboard owns the onboarding and approval visual contract.
  */
-const shellSrc = resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src');
+const shellAuthSrc = resolve(__dirname, '../../../apps/zavorth-desktop/src/core/auth');
 const dashboardRoot = resolve(__dirname, '../../../assets/zavorth-control');
 const dashboardStyles = resolve(__dirname, '../../../assets/zavorth-control/styles');
 
 describe('ZavorthControl access and onboarding', () => {
   it('scrubs a legacy token from the address bar and never persists a reusable credential', () => {
-    const authSession = readFileSync(join(shellSrc, 'runtime-auth-session.ts'), 'utf8');
+    const authSession = readFileSync(join(shellAuthSrc, 'RuntimeBrowserSession.ts'), 'utf8');
 
     expect(authSession).toContain('scrubLegacyTokenFromLocation');
     expect(authSession).toContain("url.searchParams.delete('token')");

@@ -65,6 +65,11 @@ import {
 } from '../../../core/session/SessionBus';
 import { openSettings } from '../../../core/settings/SettingsBus';
 import {
+  $pendingPinAttachments,
+  consumePendingPinAttachments,
+  formatPinSummary,
+} from '../../../core/workspace/previewOverlayStore';
+import {
   buildMentionCandidates,
   filterMentionCandidates,
   findMentionQuery,
@@ -519,6 +524,34 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       });
     });
   }, [pickedElement, setDraftUndoAttachments]);
+
+  const pendingPinAttachments = useStore($pendingPinAttachments);
+  useEffect(() => {
+    if (pendingPinAttachments.length === 0) return;
+    const consumed = consumePendingPinAttachments();
+    if (consumed.length === 0) return;
+    withDraftUndoPointRef.current(() => {
+      setDraftUndoAttachments((prev) => {
+        const next = [...prev];
+        for (const pin of consumed) {
+          const itemId = `pin-${pin.id}`;
+          if (next.some((existing) => existing.id === itemId)) continue;
+          const selector = pin.identity?.selector || `pin-${pin.number}`;
+          next.push({
+            id: itemId,
+            name: selector,
+            kind: 'element',
+            selector,
+            text: pin.note || pin.identity?.elementText || '',
+            elementId: pin.id,
+            tag: pin.identity?.tagName || 'element',
+            summary: formatPinSummary(pin),
+          });
+        }
+        return next;
+      });
+    });
+  }, [pendingPinAttachments, setDraftUndoAttachments]);
 
   const activeServerRequest = useStore(activeServerRequestStore);
   const allServerRequests = useStore(serverRequestsStore);

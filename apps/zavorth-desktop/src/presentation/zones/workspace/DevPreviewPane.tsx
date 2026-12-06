@@ -24,6 +24,7 @@ import {
   IconMessagePlus,
   IconDeviceDesktop,
   IconDeviceMobile,
+  IconPin,
   IconPlayerRecord,
   IconPlayerStop,
 } from '@tabler/icons-react';
@@ -32,6 +33,12 @@ import { ChangesPane } from './ChangesPane';
 import { WatchesPane } from './WatchesPane';
 import { BrowserReaderView } from './BrowserReaderView';
 import { BrowserWatchSurface } from './BrowserWatchSurface';
+import { PreviewAnnotationOverlay } from './PreviewAnnotationOverlay';
+import {
+  $annotationMode,
+  toggleAnnotationMode,
+  type AnnotateIdentity,
+} from '@/core/workspace/previewOverlayStore';
 import { SourcesRightPane } from './SourcesRightPane';
 import { $watchesList } from '@/core/watches/watchesStore';
 import { useTranslator, type MessageKey } from '@zavorth/ui';
@@ -280,7 +287,58 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     });
   };
   const webviewRef = useRef<ElectronWebviewElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const previewStageRef = useRef<HTMLDivElement | null>(null);
   const logSeqRef = useRef(0);
+  const isAnnotationActive = useStore($annotationMode);
+
+  const resolvePreviewElementAtPoint = useCallback(
+    async (clientX: number, clientY: number): Promise<AnnotateIdentity | null> => {
+      const stage = previewStageRef.current;
+      if (!stage) return null;
+      const bounds = stage.getBoundingClientRect();
+      const localX = Math.max(0, Math.round(clientX - bounds.left));
+      const localY = Math.max(0, Math.round(clientY - bounds.top));
+
+      if (desktopBridge.isElectron && webviewRef.current?.executeJavaScript) {
+        const script = `(() => {
+          const el = document.elementFromPoint(${localX}, ${localY});
+          if (!el) return null;
+          const tag = el.tagName ? el.tagName.toLowerCase() : 'element';
+          const idPart = el.id ? '#' + el.id : '';
+          const cls = typeof el.className === 'string' && el.className.trim()
+            ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.')
+            : '';
+          const selector = (tag + idPart + cls).slice(0, 120);
+          const elementText = (el.innerText || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 140);
+          const htmlSnippet = (el.outerHTML || '').slice(0, 240);
+          return { selector, tagName: tag, elementText, htmlSnippet };
+        })()`;
+        return await webviewRef.current.executeJavaScript<AnnotateIdentity | null>(script);
+      }
+
+      try {
+        const doc = iframeRef.current?.contentDocument;
+        const el = doc?.elementFromPoint(localX, localY);
+        if (!el) return null;
+        const tag = el.tagName.toLowerCase();
+        const idPart = el.id ? `#${el.id}` : '';
+        const cls = typeof el.className === 'string' && el.className.trim()
+          ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}`
+          : '';
+        return {
+          selector: `${tag}${idPart}${cls}`.slice(0, 120),
+          tagName: tag,
+          elementText: (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 140),
+          htmlSnippet: el.outerHTML.slice(0, 240),
+        };
+      } catch (err) {
+        console.debug('[DevPreviewPane] Cross-origin iframe element inspection unavailable:', err);
+        return null;
+      }
+    },
+    [],
+  );
 
   const pushHistory = useCallback((nextUrl: string) => {
     setHistoryState((prev) => {
@@ -819,6 +877,23 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           {activeUrl && (
             <button
               type="button"
+              data-testid="browser-annotate-toggle-btn"
+              onClick={() => toggleAnnotationMode()}
+              className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+                isAnnotationActive
+                  ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
+                  : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+              }`}
+              title={t('annotate.hint')}
+              aria-label={t('annotate.hint')}
+            >
+              <IconPin size={13} />
+            </button>
+          )}
+
+          {activeUrl && (
+            <button
+              type="button"
               data-testid="browser-record-flow-btn"
               onClick={() => void handleToggleRecordFlow()}
               className={`zv-tactile size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
@@ -872,7 +947,17 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         </div>
       ) : null}
 
-      <div className="flex-1 bg-zv-canvas relative overflow-hidden flex flex-col">
+      <div
+        ref={previewStageRef}
+        className="flex-1 bg-zv-canvas relative overflow-hidden flex flex-col"
+      >
+        <PreviewAnnotationOverlay
+          isActive={isAnnotationActive}
+          onToggle={() => toggleAnnotationMode()}
+          pageTitle={readerData?.title || 'Preview'}
+          pageUrl={activeUrl}
+          resolveElementAtPoint={resolvePreviewElementAtPoint}
+        />
         {isDraggingShield && (
           <div
             data-testid="browser-pointer-drag-shield"
@@ -923,6 +1008,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         ) : (
           <div className={`h-full transition-all duration-200 ${viewportMode === 'mobile' ? 'w-[390px] max-w-full mx-auto border-x border-zv-line shadow-sm' : 'w-full'}`}>
             <iframe
+              ref={iframeRef}
               key={reloadNonce}
               src={activeUrl}
               title="Dev Preview"

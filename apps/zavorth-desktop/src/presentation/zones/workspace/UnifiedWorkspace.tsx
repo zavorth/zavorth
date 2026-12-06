@@ -4,6 +4,7 @@ import { useStore } from '@nanostores/react';
 
 export const workspaceConversationModeStore = atom<'classic' | 'conversations'>('classic');
 import { ChatStreamView } from './ChatStreamView';
+import { ZavorthMascot } from '@/presentation/components/ZavorthMascot';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';
 import { TrajectoryInspectorDrawer } from './TrajectoryInspectorDrawer';
@@ -529,12 +530,19 @@ export const UnifiedWorkspace: React.FC = () => {
           )}
         </div>
 
-        {/* Single Centered Composer targeting whichever chat pane is focused */}
-        <TwoLineComposer
-          initialPrompt={composerPrompt}
-          onTriggerPick={handleTriggerPick}
-          targetSessionId={splitSessionId ? effectiveComposerSessionId : undefined}
-        />
+        {/* Single Centered Composer with green ZavorthMascot perched on top-right */}
+        <div className="relative w-full">
+          <div className="pointer-events-none mx-auto flex w-full max-w-[780px] justify-end px-6">
+            <div className="pointer-events-auto -mb-2 mr-1 z-10">
+              <ZavorthMascot size={30} interactive title="Zavorth" />
+            </div>
+          </div>
+          <TwoLineComposer
+            initialPrompt={composerPrompt}
+            onTriggerPick={handleTriggerPick}
+            targetSessionId={splitSessionId ? effectiveComposerSessionId : undefined}
+          />
+        </div>
       </div>
 
       {/* Right Tool Panel: Expands conditionally when isRightPaneOpen is true */}

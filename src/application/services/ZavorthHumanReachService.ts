@@ -328,7 +328,6 @@ export class ZavorthHumanReachService {
   private detectDesktopPresence(): boolean {
     const candidates = [
       path.join(this.projectRoot, 'apps', 'zavorth-desktop'),
-      path.join(this.projectRoot, 'apps', 'zavorth-control-vite-shell'),
     ];
     return candidates.some((candidate) => fs.existsSync(candidate));
   }

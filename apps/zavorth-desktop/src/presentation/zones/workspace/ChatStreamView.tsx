@@ -53,6 +53,14 @@ import {
   useToast,
 } from '@zavorth/ui';
 import {
+  createFollowIntentState,
+  pauseFollowOnUserInput,
+  reconcileFollowOnScroll,
+  resumeFollowIntent,
+  TURN_STREAM_HOLD_MS,
+  type FollowIntentState,
+} from '@zavorth/ui/features/chat';
+import {
   formatSessionAsMarkdown,
   formatSessionAsJson,
   slugifyFilename,
@@ -418,7 +426,22 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   // Unified Chat Hook (routes through gateway when live)
   const unifiedChat = useUnifiedChat(targetSessionId);
-  const isStreaming = unifiedChat.isStreaming || localIsStreaming;
+  const rawIsStreaming = unifiedChat.isStreaming || localIsStreaming;
+  const [streamHoldActive, setStreamHoldActive] = useState(false);
+
+  useEffect(() => {
+    if (rawIsStreaming) {
+      setStreamHoldActive(true);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setStreamHoldActive(false);
+    }, TURN_STREAM_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [rawIsStreaming]);
+
+  const isStreaming = rawIsStreaming;
+  const isStreamingOrHolding = rawIsStreaming || streamHoldActive;
 
   // Session Slice & Tokenomics
   const sessionSlices = useStore($sessionSlices);
@@ -613,10 +636,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     [targetSessionId],
   );
 
-  // Scroll management: auto-stick to bottom and smooth scrollTop preservation
+  // Scroll management: input-intent auto-follow and smooth scrollTop preservation
   const containerRef = useRef<HTMLDivElement>(null);
+  const followIntentRef = useRef<FollowIntentState>(createFollowIntentState());
   const isNearBottomRef = useRef(true);
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
+  const [isFollowPaused, setIsFollowPaused] = useState(false);
 
   const handleJumpToTurn = useCallback((turnId: string) => {
     setActiveTurnId(turnId);
@@ -629,25 +654,55 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     }
   }, []);
 
+  const pauseAutoFollow = useCallback((reason: 'user-scroll' | 'selection') => {
+    const next = pauseFollowOnUserInput(followIntentRef.current, reason);
+    if (next !== followIntentRef.current) {
+      followIntentRef.current = next;
+      isNearBottomRef.current = false;
+      setIsFollowPaused(true);
+      setShowJumpToBottom(rawMessages.length > 0);
+    }
+  }, [rawMessages.length]);
+
+  const handleContainerWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
+    if (e.deltaY < 0) {
+      pauseAutoFollow('user-scroll');
+    }
+  }, [pauseAutoFollow]);
+
+  const handleContainerTouchStart = useCallback(() => {
+    pauseAutoFollow('user-scroll');
+  }, [pauseAutoFollow]);
+
+  const handleContainerKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'PageUp' || e.key === 'ArrowUp' || e.key === 'Home') {
+      pauseAutoFollow('user-scroll');
+    }
+  }, [pauseAutoFollow]);
+
   const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
     const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    const nearBottom = distanceToBottom < 80;
-    isNearBottomRef.current = nearBottom;
-    setShowJumpToBottom(!nearBottom && rawMessages.length > 0);
+    const next = reconcileFollowOnScroll(followIntentRef.current, distanceToBottom);
+    followIntentRef.current = next;
+    isNearBottomRef.current = next.following;
+    setIsFollowPaused(!next.following);
+    setShowJumpToBottom(!next.following && rawMessages.length > 0);
   }, [rawMessages.length]);
 
   const scrollToBottom = useCallback(() => {
     if (containerRef.current) {
       containerRef.current.scrollTop = containerRef.current.scrollHeight;
+      followIntentRef.current = resumeFollowIntent();
       isNearBottomRef.current = true;
+      setIsFollowPaused(false);
       setShowJumpToBottom(false);
     }
   }, []);
 
-  // Stick to bottom on new messages if already near bottom
+  // Stick to bottom on new messages if following
   useEffect(() => {
-    if (isNearBottomRef.current && containerRef.current) {
+    if (followIntentRef.current.following && containerRef.current) {
       containerRef.current.scrollTop = containerRef.current.scrollHeight;
     }
   }, [rawMessages.length, rawMessages[rawMessages.length - 1]?.content]);
@@ -1506,6 +1561,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         id="chat-messages-container"
         ref={containerRef}
         onScroll={handleScroll}
+        onWheel={handleContainerWheel}
+        onTouchStart={handleContainerTouchStart}
+        onKeyDown={handleContainerKeyDown}
         style={
           rawMessages.length > 0
             ? {
@@ -1910,16 +1968,30 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       </div>
       {showJumpToBottom && (
         <div className="pointer-events-none absolute bottom-2.5 inset-x-0 flex justify-center z-20">
-          <button
-            type="button"
-            onClick={scrollToBottom}
-            title={t('chat.streaming.jumpingToBottom')}
-            aria-label={t('chat.streaming.jumpingToBottom')}
-            className="pointer-events-auto size-8 rounded-full bg-zv-raised/95 backdrop-blur-md hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary shadow-zv-md flex items-center justify-center transition-all cursor-pointer"
-            data-testid="jump-to-bottom"
-          >
-            <IconArrowDown size={14} stroke={1.8} />
-          </button>
+          {isFollowPaused && isStreamingOrHolding ? (
+            <button
+              type="button"
+              onClick={scrollToBottom}
+              title={t('chat.streaming.scrollPaused')}
+              aria-label={t('chat.streaming.scrollPaused')}
+              className="pointer-events-auto h-7 px-3 rounded-full bg-zv-raised/95 backdrop-blur-md hover:bg-zv-hover border border-zv-line text-[11px] font-medium text-zv-secondary hover:text-zv-primary shadow-zv-md flex items-center gap-1.5 transition-all cursor-pointer"
+              data-testid="jump-to-bottom"
+            >
+              <IconArrowDown size={13} stroke={1.8} />
+              <span>{t('chat.streaming.scrollPaused')}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={scrollToBottom}
+              title={t('chat.streaming.jumpingToBottom')}
+              aria-label={t('chat.streaming.jumpingToBottom')}
+              className="pointer-events-auto size-8 rounded-full bg-zv-raised/95 backdrop-blur-md hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary shadow-zv-md flex items-center justify-center transition-all cursor-pointer"
+              data-testid="jump-to-bottom"
+            >
+              <IconArrowDown size={14} stroke={1.8} />
+            </button>
+          )}
         </div>
       )}
       {!isOpenRoom && !isLegacyGroup && rawMessages.length > 0 && (

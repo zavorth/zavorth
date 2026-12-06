@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 export const DEFAULT_CHARS_PER_SECOND = 120;
 const SNAP_LOOKAHEAD_CHARS = 16;
+const STALLED_FRAME_FALLBACK_MS = 100;
 
 /**
  * Advances the revealed character count toward `targetLength` at `charsPerSecond`,
@@ -77,8 +78,31 @@ export function useStreamingReveal(
     }
 
     let rafId = 0;
+    let fallbackTimerId: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+
+    const clearScheduled = () => {
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (fallbackTimerId !== null) {
+        clearTimeout(fallbackTimerId);
+        fallbackTimerId = null;
+      }
+    };
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      rafId = requestAnimationFrame(tick);
+      fallbackTimerId = setTimeout(() => {
+        tick(performance.now());
+      }, STALLED_FRAME_FALLBACK_MS);
+    };
 
     const tick = (now: number) => {
+      if (cancelled) return;
+      clearScheduled();
       const prev = lastFrameRef.current ?? now;
       const elapsedMs = Math.max(16, now - prev);
       lastFrameRef.current = now;
@@ -95,15 +119,16 @@ export function useStreamingReveal(
         setRevealedCount(snapped);
       }
       if (snapped < content.length) {
-        rafId = requestAnimationFrame(tick);
+        scheduleNext();
       } else {
         lastFrameRef.current = null;
       }
     };
 
-    rafId = requestAnimationFrame(tick);
+    scheduleNext();
     return () => {
-      cancelAnimationFrame(rafId);
+      cancelled = true;
+      clearScheduled();
     };
   }, [content, isStreaming, charsPerSecond]);
 

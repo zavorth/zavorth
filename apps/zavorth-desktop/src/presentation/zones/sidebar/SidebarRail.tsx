@@ -14,6 +14,7 @@ import {
 } from '@zavorth/ui';
 import { useAssistantAvatar } from '@/core/personalization/useAssistantAvatar';
 import { SidebarQuotaWidget } from './SidebarQuotaWidget';
+import { $userProfile, PROFILE_AVATAR_PRESETS } from '@/core/profile/UserProfileStore';
 import {
   sessionsStore,
   botSessionsStore,
@@ -158,6 +159,9 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const bots = useStore(botsStore);
   const activeTab = useStore(activeSidebarTabStore);
   const activeSurface = useStore(activeSurfaceStore);
+  const userProfile = useStore($userProfile);
+  const activeProfilePreset =
+    PROFILE_AVATAR_PRESETS.find((p) => p.id === userProfile.avatarPreset) ?? PROFILE_AVATAR_PRESETS[0]!;
   const canGoBack = useStore(canGoBackStore);
   const canGoForward = useStore(canGoForwardStore);
   const selectedBotId = useStore(selectedBotIdStore);
@@ -778,6 +782,41 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             />
           </div>
           <SidebarQuotaWidget onOpenUsage={() => openSurface('usage')} />
+          <div className="border-t border-zv-line/60 px-2 py-1.5">
+            <button
+              type="button"
+              data-testid="sidebar-profile-trigger"
+              onClick={() => openSurface('profile')}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors cursor-pointer ${
+                activeSurface === 'profile'
+                  ? 'bg-zv-hover text-zv-primary'
+                  : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+              }`}
+            >
+              <span
+                className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-semibold text-white"
+                style={userProfile.avatarDataUrl ? undefined : { background: activeProfilePreset.gradient }}
+              >
+                {userProfile.avatarDataUrl ? (
+                  <img
+                    src={userProfile.avatarDataUrl}
+                    alt={userProfile.displayName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  (userProfile.displayName.trim()[0] ?? 'Z').toUpperCase()
+                )}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className="truncate text-[12px] font-medium text-zv-primary">
+                  {userProfile.displayName}
+                </span>
+                <span className="truncate text-[10.5px] text-zv-muted">
+                  {userProfile.handle}
+                </span>
+              </span>
+            </button>
+          </div>
         </aside>
 
         <div className="relative z-30 h-full w-0 shrink-0">

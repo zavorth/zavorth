@@ -2,6 +2,7 @@ import React, { useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   RichMessageBody,
+  useStreamingReveal,
   type ChatAttachment,
   type MediaLightboxItem,
   type ParsedCitation,
@@ -69,6 +70,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   onWidgetIntent,
 }) => {
   const widgets = useStore($desktopWidgets);
+  const revealedContent = useStreamingReveal(content, isStreaming);
 
   const handleRenderCodeContent = useCallback(
     ({ language, code, isWrapped }: RichCodeBlockSlotProps) => (
@@ -115,7 +117,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
   return (
     <RichMessageBody
-      content={content}
+      content={revealedContent}
       attachments={attachments}
       widgetIds={widgetIds}
       isStreaming={isStreaming}

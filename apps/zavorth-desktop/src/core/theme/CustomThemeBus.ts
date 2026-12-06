@@ -11,6 +11,7 @@ export interface CustomThemeConfig {
   readonly fontSize: string;
   readonly contrast: 'default' | 'strong';
   readonly conversationSteps: 'default' | 'verbose';
+  readonly translucency?: number;
 }
 
 export interface ThemePresetDefinition {
@@ -207,6 +208,11 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
   style.setProperty('--zv-sunken', sunken);
   style.setProperty('--zv-overlay', overlay);
   style.setProperty('--zv-line', borderDefault);
+  const clampedAlpha =
+    typeof config.translucency === 'number' && Number.isFinite(config.translucency)
+      ? Math.max(0.6, Math.min(1, config.translucency))
+      : 1;
+  style.setProperty('--zv-surface-alpha', String(clampedAlpha));
 
   // 2. Core Text & Contrast
   style.setProperty('--zv-canvas-text-primary', fg);
@@ -364,4 +370,78 @@ export function syncThemeWithUi(state: ThemePaintState): void {
   };
   customThemeStore.set(updated);
   applyCustomTheme(updated);
+}
+
+/**
+ * Parses a VS Code color theme JSON string into a Zavorth ThemePresetDefinition.
+ */
+export function parseVsCodeThemeJson(rawJson: string): ThemePresetDefinition | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch (err) {
+    console.warn('[CustomThemeBus] Invalid VS Code theme JSON:', err);
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object') return null;
+
+  const record = parsed as Record<string, unknown>;
+  const colors =
+    record.colors && typeof record.colors === 'object'
+      ? (record.colors as Record<string, unknown>)
+      : {};
+  const rawType = typeof record.type === 'string' ? record.type.toLowerCase() : 'dark';
+  const mode: 'dark' | 'light' = rawType === 'light' ? 'light' : 'dark';
+  const bg =
+    typeof colors['editor.background'] === 'string'
+      ? colors['editor.background']
+      : mode === 'dark'
+        ? '#191918'
+        : '#ffffff';
+  const fg =
+    typeof colors['editor.foreground'] === 'string'
+      ? colors['editor.foreground']
+      : mode === 'dark'
+        ? '#ecebe8'
+        : '#0a0a0c';
+  const accent =
+    (typeof colors['button.background'] === 'string' && colors['button.background']) ||
+    (typeof colors['textLink.foreground'] === 'string' && colors['textLink.foreground']) ||
+    (typeof colors['focusBorder'] === 'string' && colors['focusBorder']) ||
+    '#3b82f6';
+  const name = typeof record.name === 'string' && record.name.trim() ? record.name.trim() : 'VS Code Import';
+
+  return {
+    id: `vscode-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom'}`,
+    name,
+    mode,
+    background: bg,
+    foreground: fg,
+    accent,
+  };
+}
+
+/** Imports and immediately applies a VS Code theme JSON payload. */
+export function importVsCodeThemeJson(rawJson: string): ThemePresetDefinition | null {
+  const preset = parseVsCodeThemeJson(rawJson);
+  if (!preset) return null;
+  const current = customThemeStore.get();
+  const updated: CustomThemeConfig = {
+    ...current,
+    preset: preset.id,
+    mode: preset.mode,
+    background: preset.background,
+    foreground: preset.foreground,
+    accent: preset.accent,
+  };
+  customThemeStore.set(updated);
+  applyCustomTheme(updated);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    }
+  } catch (err) {
+    console.warn('[CustomThemeBus] Failed to persist imported VS Code theme:', err);
+  }
+  return preset;
 }

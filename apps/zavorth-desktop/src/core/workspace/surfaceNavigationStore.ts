@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { atom } from 'nanostores';
 import type { ChatAttachment, MediaLightboxItem, ParsedCitation } from '@zavorth/ui/features/chat';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { parseDeepLink } from '../../../electron/deep-link.js';
+import { routeDeepLink } from '@/core/shell/DeepLinkBridge';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 import { openFileInStudio } from '@/core/studio/StudioStore';
 
@@ -221,6 +223,11 @@ export function getSiteOrigin(rawUrl: string | undefined | null): string | null 
 }
 
 export function openUrlInEmbeddedBrowser(rawUrl: string): boolean {
+  const deepLink = parseDeepLink(rawUrl);
+  if (deepLink) {
+    routeDeepLink(deepLink);
+    return true;
+  }
   const parsed = parseSafeHttpUrl(rawUrl);
   if (!parsed) return false;
   $browserTargetUrl.set(parsed.toString());

@@ -269,6 +269,7 @@ export const pt = defineLocale({
   'chat.steps.progressCount': '{completed}/{total} etapas',
   'chat.steps.toggleDetails': 'Alternar detalhes das etapas',
   'chat.streaming.jumpingToBottom': 'Ir para o final',
+  'chat.streaming.scrollPaused': 'Rolagem pausada · Retomar',
   'chat.streaming.loadOlder': 'Carregar {count} mensagens anteriores',
   'chat.thinking.active': 'Processando...',
   'chat.thinking.elapsed': '{value}s',

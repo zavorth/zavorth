@@ -15,6 +15,8 @@ import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
 import { SwarmRoomsView } from '@/presentation/zones/rooms/SwarmRoomsView';
 import { WorkspaceConversationsView } from '@/presentation/zones/conversations/WorkspaceConversationsView';
 import { UsageAndCostsView } from '@/presentation/zones/usage/UsageAndCostsView';
+import { ProfileView } from '@/presentation/zones/profile/ProfileView';
+import { ZavorthLoadingScreen } from '@/presentation/components/ZavorthLoadingScreen';
 import { ArtifactsLibraryView } from '@/presentation/zones/artifacts/ArtifactsLibraryView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
@@ -113,6 +115,21 @@ export const WorkspaceShell: React.FC = () => {
   const isPaletteOpen = useStore(commandPaletteOpenStore);
   const [isHoverPeeking, setIsHoverPeeking] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [bootSplashVisible, setBootSplashVisible] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    } catch {
+      // Ignore matchMedia errors in headless environments.
+    }
+    return true;
+  });
+
+  useEffect(() => {
+    if (!bootSplashVisible) return;
+    const timer = window.setTimeout(() => setBootSplashVisible(false), 1100);
+    return () => window.clearTimeout(timer);
+  }, [bootSplashVisible]);
 
   const activeSurface = useStore(activeSurfaceStore);
   const editingBot = useStore(editingBotStore);
@@ -422,6 +439,8 @@ export const WorkspaceShell: React.FC = () => {
             <ScheduleView onNavigateBack={closeSurface} className="flex-1" />
           ) : activeSurface === 'usage' ? (
             <UsageAndCostsView onNavigateBack={closeSurface} className="flex-1" />
+          ) : activeSurface === 'profile' ? (
+            <ProfileView onNavigateBack={closeSurface} className="flex-1" />
           ) : activeSurface === 'artifacts' ? (
             <ArtifactsLibraryView onNavigateBack={closeSurface} className="flex-1" />
           ) : activeSurface === 'rooms' ? (
@@ -453,6 +472,7 @@ export const WorkspaceShell: React.FC = () => {
 
       <SettingsModal isOpen={activeSurface === 'settings'} onClose={closeSettings} />
       <FloatingSurfacesHost />
+      <ZavorthLoadingScreen visible={bootSplashVisible} />
     </div>
   );
 };

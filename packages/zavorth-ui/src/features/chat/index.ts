@@ -18,5 +18,6 @@ export * from './SecretText';
 export * from './MediaLightbox';
 export * from './RichMessageBody';
 export * from './useStreamingReveal';
+export * from './followIntent';
 export * from './SelectionActionsBar';
 export * from './ConversationTabStrip';

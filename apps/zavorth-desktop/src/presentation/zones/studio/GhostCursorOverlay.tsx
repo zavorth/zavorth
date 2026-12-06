@@ -1,7 +1,9 @@
 import React from 'react';
+import { useStore } from '@nanostores/react';
 import { motion } from 'framer-motion';
 import { IconNavigation } from '@tabler/icons-react';
 import type { GhostStreamerState } from '@/core/workbench/GhostStreamerState';
+import { reducedMotionStore } from '@/core/surfaces/ReducedMotionDetector';
 
 export interface GhostCursorOverlayProps {
   readonly streamerState: GhostStreamerState | null;
@@ -27,9 +29,12 @@ export function GhostCursorOverlay({
   streamerState,
   topOffset = DEFAULT_TOP_OFFSET,
 }: GhostCursorOverlayProps) {
+  const reducedMotion = useStore(reducedMotionStore);
   if (!streamerState || !streamerState.isActive || !streamerState.range) {
     return null;
   }
+
+  const transition = reducedMotion ? { duration: 0 } : RANGE_SPRING;
 
   const { startLine, endLine } = streamerState.range;
   const topPx = (startLine - 1) * lineHeight + topOffset;
@@ -46,7 +51,7 @@ export function GhostCursorOverlay({
         data-testid="ghost-cursor-line-range"
         initial={{ opacity: 0, left: gutterWidth, top: topPx, height: heightPx }}
         animate={{ opacity: 1, left: gutterWidth, top: topPx, height: heightPx }}
-        transition={RANGE_SPRING}
+        transition={transition}
         className="absolute right-0 border-l-2 border-zv-info bg-zv-info-soft/45"
       />
 
@@ -55,7 +60,7 @@ export function GhostCursorOverlay({
         data-testid="ghost-cursor-pill"
         initial={{ opacity: 0, left: gutterWidth + 32, top: pillTopPx }}
         animate={{ opacity: 1, left: gutterWidth + 32, top: pillTopPx }}
-        transition={RANGE_SPRING}
+        transition={transition}
         className="absolute flex items-center gap-1.5 rounded-full border border-zv-info/50 bg-zv-raised/95 px-3 py-0.5 font-mono text-[11px] font-semibold text-zv-info shadow-zv-lg backdrop-blur-md"
       >
         <IconNavigation size={12} className="fill-current text-zv-info -rotate-45 shrink-0" />
@@ -64,7 +69,9 @@ export function GhostCursorOverlay({
         <span className="text-zv-secondary font-normal">{streamerState.actionText}</span>
 
         {streamerState.isStreaming && (
-          <span className="ml-1 size-1.5 rounded-full bg-zv-info-solid animate-pulse" />
+          <span
+            className={`ml-1 size-1.5 rounded-full bg-zv-info-solid ${reducedMotion ? '' : 'animate-pulse'}`}
+          />
         )}
       </motion.div>
     </div>

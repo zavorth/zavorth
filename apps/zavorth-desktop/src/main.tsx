@@ -7,6 +7,7 @@ import '@zavorth/ui/styles.css';
 import './styles.css';
 import App from './App';
 import { startNativeChromeSync } from './core/bridge/NativeChrome';
+import { initializeRuntimeBrowserAuth } from './core/auth/RuntimeBrowserSession';
 import { DeepLinkBridge } from './core/shell/DeepLinkBridge';
 import {
   initializeLocale,
@@ -23,6 +24,7 @@ if (!rootElement) {
 }
 
 startNativeChromeSync();
+initializeRuntimeBrowserAuth();
 initializeCustomTheme();
 
 /** The overrides of a locale that has none, kept stable between renders. */

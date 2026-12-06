@@ -13,6 +13,9 @@ export interface AnnotateIdentity {
   readonly compact?: string;
   readonly selector?: string;
   readonly xpath?: string;
+  readonly tagName?: string;
+  readonly elementText?: string;
+  readonly htmlSnippet?: string;
 }
 
 export interface AnnotatePin {
@@ -198,6 +201,27 @@ export function clearAnnotatePins(stack?: AnnotateStack): void | AnnotateStack {
 export function attachPinToComposer(pin: AnnotatePin): void {
   const current = $pendingPinAttachments.get();
   $pendingPinAttachments.set([...current, pin]);
+}
+
+/** Formats a DOM-rich annotation pin into a concise summary for composer attachment. */
+export function formatPinSummary(pin: AnnotatePin): string {
+  const parts: string[] = [];
+  if (pin.identity?.tagName) {
+    parts.push(`<${pin.identity.tagName.toLowerCase()}>`);
+  }
+  if (pin.identity?.selector) {
+    parts.push(pin.identity.selector);
+  }
+  if (pin.note.trim()) {
+    parts.push(`Note: ${pin.note.trim()}`);
+  }
+  if (pin.identity?.elementText) {
+    parts.push(`Text: "${pin.identity.elementText.slice(0, 100)}"`);
+  }
+  if (pin.pageUrl) {
+    parts.push(`URL: ${pin.pageUrl}`);
+  }
+  return parts.join(' | ');
 }
 
 export function consumePendingPinAttachments(): readonly AnnotatePin[] {

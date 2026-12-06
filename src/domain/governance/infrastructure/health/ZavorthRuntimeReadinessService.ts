@@ -293,9 +293,8 @@ export class ZavorthRuntimeReadinessService {
       const snapshot = this.zavorthControlHome.buildSnapshot() as ZavorthControlExperienceHomeSnapshot;
       const groupedPageExists = this.existsSyncImpl(path.join(this.projectRoot, 'src', 'ai-gateway', 'app', '(zavorthControl)', 'zavorthControl', 'page.tsx'));
       const rootPageExists = this.existsSyncImpl(path.join(this.projectRoot, 'src', 'ai-gateway', 'app', 'zavorthControl', 'page.tsx'));
-      const viteShellExists = this.existsSyncImpl(path.join(this.projectRoot, 'apps', 'zavorth-control-vite-shell', 'index.html'))
-        && this.existsSyncImpl(path.join(this.projectRoot, 'apps', 'zavorth-control-vite-shell', 'src', 'pages.ts'));
-      const surfaceExists = groupedPageExists || rootPageExists || viteShellExists;
+      const desktopSurfaceExists = this.existsSyncImpl(path.join(this.projectRoot, 'apps', 'zavorth-desktop', 'index.html'));
+      const surfaceExists = groupedPageExists || rootPageExists || desktopSurfaceExists;
       const ok = ((snapshot.route as string) === '/zavorthControl' || (snapshot.route as string) === '/control')
         && snapshot.safety.projectionOnly === true
         && snapshot.safety.zavorthControlCanExecuteTargetAction === false
@@ -310,7 +309,7 @@ export class ZavorthRuntimeReadinessService {
           `zavorthControlCanExecute=${String(snapshot.safety.zavorthControlCanExecuteTargetAction)}`,
           `groupedPageExists=${String(groupedPageExists)}`,
           `rootPageExists=${String(rootPageExists)}`,
-          `viteShellExists=${String(viteShellExists)}`,
+          `desktopSurfaceExists=${String(desktopSurfaceExists)}`,
         ],
         nextAction: ok ? 'Open /zavorthControl or run zavorth go.' : 'Restore the /zavorthControl daily-use surface.',
       };

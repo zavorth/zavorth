@@ -16,6 +16,7 @@ import {
   removeAnnotatePin,
   clearAnnotatePins,
   attachPinToComposer,
+  type AnnotateIdentity,
   type AnnotatePin,
 } from '@/core/workspace/previewOverlayStore';
 
@@ -24,6 +25,7 @@ export interface PreviewAnnotationOverlayProps {
   readonly onToggle?: () => void;
   readonly pageTitle?: string;
   readonly pageUrl?: string;
+  readonly resolveElementAtPoint?: (clientX: number, clientY: number) => Promise<AnnotateIdentity | null>;
 }
 
 export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> = ({
@@ -31,6 +33,7 @@ export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> =
   onToggle,
   pageTitle = 'Preview',
   pageUrl = 'http://localhost:3000',
+  resolveElementAtPoint,
 }) => {
   const t = useTranslator();
   const storeMode = useStore($annotationMode);
@@ -40,7 +43,7 @@ export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> =
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
 
   const handleCanvasClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
+    async (e: React.MouseEvent<HTMLDivElement>) => {
       // Avoid triggering when clicking within note card or buttons
       if ((e.target as HTMLElement).closest('.annotation-ui-interactive')) {
         return;
@@ -50,16 +53,30 @@ export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> =
       const x = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
       const y = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
 
+      let identity: AnnotateIdentity | undefined;
+      if (resolveElementAtPoint) {
+        try {
+          const resolved = await resolveElementAtPoint(e.clientX, e.clientY);
+          if (resolved) {
+            identity = resolved;
+          }
+        } catch (err) {
+          console.warn('[PreviewAnnotationOverlay] Failed to resolve DOM element at point:', err);
+        }
+      }
+
       const newPin = addAnnotatePin({
+        kind: identity ? 'element' : 'area',
         note: '',
         rect: { x, y, width: 0, height: 0 },
         pageTitle,
         pageUrl,
+        ...(identity ? { identity } : {}),
       });
 
       setSelectedPinId(newPin.id);
     },
-    [pageTitle, pageUrl],
+    [pageTitle, pageUrl, resolveElementAtPoint],
   );
 
   const handleAttach = useCallback((pin: AnnotatePin) => {
@@ -120,6 +137,11 @@ export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> =
               <span className="text-xs font-semibold text-zv-primary">
                 {t('annotate.pinLabel', { index: selectedPin.number })}
               </span>
+              {selectedPin.identity?.selector && (
+                <span className="max-w-[160px] truncate rounded bg-zv-sunken px-1.5 py-0.5 font-mono text-[10px] text-zv-muted">
+                  {selectedPin.identity.selector}
+                </span>
+              )}
             </div>
 
             <button
