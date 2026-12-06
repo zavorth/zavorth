@@ -1,5 +1,8 @@
 import type { CanvasSessionService } from './CanvasSessionService.js';
-import type { DesignGenerationService } from '../../surface/design/DesignGenerationService.js';
+import type {
+  DesignGenerationService,
+  DesignStreamDeltaEvent,
+} from '../../surface/design/DesignGenerationService.js';
 import {
   STUDIO_CANVAS_DOCUMENT_MAX_CHARS,
   STUDIO_CANVAS_PROMPT_MAX_CHARS,
@@ -31,6 +34,7 @@ export interface StudioCanvasGenerationInput {
   readonly sessionId: string;
   readonly prompt: string;
   readonly model?: string;
+  readonly onStreamDelta?: (event: DesignStreamDeltaEvent) => void;
 }
 
 /** The backend operation the Studio generation door exposes. */
@@ -69,6 +73,7 @@ export function createStudioCanvasGenerationService(
           sessionId: input.sessionId,
           live: false,
           ...(input.model ? { model: input.model } : {}),
+          ...(input.onStreamDelta ? { onStreamDelta: input.onStreamDelta } : {}),
         });
       } catch (error: unknown) {
         throw new StudioCanvasGenerationError(

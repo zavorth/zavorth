@@ -25,6 +25,49 @@ export type StudioGenerationState =
       readonly error: StudioBackendError;
     };
 
+/** Live incremental HTML chunk stream state while the Gateway LLM is generating. */
+export type StudioStreamState =
+  | { readonly status: 'idle' }
+  | {
+      readonly status: 'streaming';
+      readonly sessionId: string;
+      readonly accumulatedHtml: string;
+      readonly chunkIndex: number;
+    };
+
+export const $studioStream = atom<StudioStreamState>({ status: 'idle' });
+
+export function applyStudioStreamChunk(input: {
+  readonly sessionId: string;
+  readonly accumulated: string;
+  readonly chunkIndex: number;
+  readonly done: boolean;
+}): void {
+  if (!input.sessionId) return;
+  if (input.done) {
+    const current = $studioStream.get();
+    if (current.status === 'streaming' && current.sessionId === input.sessionId) {
+      $studioStream.set({
+        status: 'streaming',
+        sessionId: input.sessionId,
+        accumulatedHtml: input.accumulated,
+        chunkIndex: input.chunkIndex,
+      });
+    }
+    return;
+  }
+  $studioStream.set({
+    status: 'streaming',
+    sessionId: input.sessionId,
+    accumulatedHtml: input.accumulated,
+    chunkIndex: input.chunkIndex,
+  });
+}
+
+export function resetStudioStream(): void {
+  $studioStream.set({ status: 'idle' });
+}
+
 /** The one generation request in flight, if any. */
 export const $studioGeneration = atom<StudioGenerationState>({ status: 'idle' });
 
@@ -55,7 +98,10 @@ export async function loadStudioDocument(
   try {
     const document = await port.readDocument(sessionId);
     if (generation !== loadGeneration) return;
-    $studioDocument.set(document ? { status: 'ready', document } : { status: 'empty', sessionId });
+    $studioStream.set({ status: 'idle' });
+    $studioDocument.set(
+      document ? { status: 'ready', document, origin: 'saved' } : { status: 'empty', sessionId },
+    );
   } catch (error: unknown) {
     if (generation !== loadGeneration) return;
     $studioDocument.set({ status: 'error', sessionId, error: asStudioBackendError(error) });
@@ -105,7 +151,8 @@ export async function generateStudioDocument(
     if (run !== generationRun) return null;
     $studioGeneration.set({ status: 'idle' });
     if (activeSessionId !== input.sessionId) return null;
-    $studioDocument.set({ status: 'ready', document });
+    $studioStream.set({ status: 'idle' });
+    $studioDocument.set({ status: 'ready', document, origin: 'generated' });
     return document;
   } catch (error: unknown) {
     if (run !== generationRun) return null;

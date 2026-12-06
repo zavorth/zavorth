@@ -5,6 +5,7 @@ import {
   Menu,
   MenuItem,
   Tooltip,
+  buildIframeLiveStreamHostHtml,
   buildIframeSwarmSnippet,
   useTranslator,
   type MessageKey,
@@ -25,6 +26,7 @@ import {
   type StudioDesignExportFormat,
 } from '@/core/studio/StudioDesignExport';
 import { applyStudioDirectEdit } from '@/core/studio/StudioDirectEdit';
+import { extractCompletedStreamBlocks } from '@/core/studio/StudioStreamHtmlParser';
 import {
   ManagedDomainPanel,
   USAGE_PANEL_DEFINITION,
@@ -39,6 +41,8 @@ import {
 import {
   $studioDocument,
   $studioGeneration,
+  $studioStream,
+  applyStudioStreamChunk,
   loadStudioDocument,
   saveStudioDocument,
 } from '@/store/studioDocument';
@@ -172,9 +176,9 @@ function resolveStudioSwarmAgents(): readonly SwarmAgentDescriptor[] {
   ];
 }
 
-function injectPreviewScript(documentHtml: string): string {
+function injectPreviewScript(documentHtml: string, animateBuild: boolean): string {
   const wysiwyg = buildWysiwygScript();
-  const swarm = buildIframeSwarmSnippet(resolveStudioSwarmAgents());
+  const swarm = animateBuild ? buildIframeSwarmSnippet(resolveStudioSwarmAgents()) : '';
   const injected = `${swarm}${wysiwyg}`;
   if (documentHtml.includes('</body>')) {
     return documentHtml.replace('</body>', `${injected}</body>`);
@@ -190,6 +194,7 @@ export const GatewayCanvasStudioView: React.FC = () => {
   const chatSessionId = useStore(chatSessionIdStore);
   const documentState = useStore($studioDocument);
   const generationState = useStore($studioGeneration);
+  const streamState = useStore($studioStream);
   const sessionId = chatSessionId || activeSessionId;
 
   const [notice, setNotice] = useState<StudioNotice | null>(null);
@@ -197,11 +202,58 @@ export const GatewayCanvasStudioView: React.FC = () => {
   const [isLoadingFormats, setIsLoadingFormats] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
+  const [streamHostReady, setStreamHostReady] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const streamIframeRef = useRef<HTMLIFrameElement | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isSavingRef = useRef(false);
 
   const studioDocument = documentState.status === 'ready' ? documentState.document : null;
+  const isLiveStreaming =
+    streamState.status === 'streaming' && (!sessionId || streamState.sessionId === sessionId);
+
+  useEffect(() => {
+    const client = getRendererGatewayClient();
+    if (!client || typeof client.on !== 'function') return;
+    return client.on('canvas.document.chunk', (payload) => {
+      if (!payload || typeof payload.sessionId !== 'string') return;
+      if (sessionId && payload.sessionId !== sessionId) return;
+      applyStudioStreamChunk({
+        sessionId: payload.sessionId,
+        accumulated: payload.accumulated,
+        chunkIndex: payload.chunkIndex,
+        done: payload.done,
+      });
+    });
+  }, [sessionId]);
+
+  useEffect(() => {
+    if (!isLiveStreaming) {
+      setStreamHostReady(false);
+      return;
+    }
+    const handleReady = (event: MessageEvent) => {
+      if (!streamIframeRef.current || event.source !== streamIframeRef.current.contentWindow) return;
+      if (event.data && typeof event.data === 'object' && (event.data as { type?: unknown }).type === 'zavorth:swarm:ready') {
+        setStreamHostReady(true);
+      }
+    };
+    window.addEventListener('message', handleReady);
+    return () => window.removeEventListener('message', handleReady);
+  }, [isLiveStreaming]);
+
+  useEffect(() => {
+    if (!isLiveStreaming || !streamHostReady || streamState.status !== 'streaming') return;
+    const win = streamIframeRef.current?.contentWindow;
+    if (!win) return;
+    const { stylesCss, blocksHtml } = extractCompletedStreamBlocks(streamState.accumulatedHtml);
+    win.postMessage({ type: 'zavorth:swarm:stream', stylesCss, blocksHtml }, '*');
+  }, [isLiveStreaming, streamHostReady, streamState]);
+
+  const liveStreamHostHtml = useMemo(
+    () => (isLiveStreaming ? buildIframeLiveStreamHostHtml(resolveStudioSwarmAgents()) : ''),
+    [isLiveStreaming],
+  );
 
   const notify = useCallback((message: string, tone: NoticeTone = 'info') => {
     if (noticeTimerRef.current !== null) {
@@ -281,9 +333,12 @@ export const GatewayCanvasStudioView: React.FC = () => {
     return () => window.removeEventListener('message', handleMessage);
   }, [generationState.status, notify, studioDocument, t]);
 
+  const shouldAnimateFreshDoc =
+    documentState.status === 'ready' && documentState.origin === 'generated';
+
   const iframeSrcDoc = useMemo(
-    () => (studioDocument ? injectPreviewScript(studioDocument.html) : ''),
-    [studioDocument],
+    () => (studioDocument ? injectPreviewScript(studioDocument.html, shouldAnimateFreshDoc) : ''),
+    [studioDocument, shouldAnimateFreshDoc],
   );
 
   const loadExportFormats = useCallback(async () => {
@@ -512,7 +567,7 @@ export const GatewayCanvasStudioView: React.FC = () => {
               </div>
             )}
 
-            {(documentState.status === 'idle' || documentState.status === 'empty') && (
+            {!isLiveStreaming && (documentState.status === 'idle' || documentState.status === 'empty') && (
               <div className="flex max-w-sm flex-col items-center text-center gap-2.5 px-4">
                 <h2 className="m-0 text-[15px] font-semibold tracking-tight text-zv-primary">
                   {t('studio.empty.title')}
@@ -523,7 +578,31 @@ export const GatewayCanvasStudioView: React.FC = () => {
               </div>
             )}
 
-            {studioDocument && (
+            {isLiveStreaming && (
+              <div
+                className={cn(
+                  'overflow-hidden border border-zv-line/80 shadow-xl transition-all duration-200',
+                  viewport === 'iphone-17-pro' && 'h-[640px] w-[340px] rounded-[36px] bg-black p-2.5',
+                  viewport === 'ipad-air' && 'h-[640px] w-[520px] rounded-[24px] bg-black p-2',
+                  viewport === 'desktop' && 'h-full w-full rounded-xl bg-zv-canvas',
+                )}
+              >
+                <iframe
+                  ref={streamIframeRef}
+                  title={t('studio.preview.title')}
+                  srcDoc={liveStreamHostHtml}
+                  sandbox="allow-scripts"
+                  className={cn(
+                    'h-full w-full border-none bg-zv-canvas',
+                    viewport === 'iphone-17-pro' && 'rounded-[26px]',
+                    viewport === 'ipad-air' && 'rounded-[16px]',
+                    viewport === 'desktop' && 'rounded-none',
+                  )}
+                />
+              </div>
+            )}
+
+            {!isLiveStreaming && studioDocument && (
               <div
                 className={cn(
                   'overflow-hidden border border-zv-line/80 shadow-xl transition-all duration-200',

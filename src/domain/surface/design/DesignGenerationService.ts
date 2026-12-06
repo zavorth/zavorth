@@ -22,6 +22,14 @@ import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngin
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { TokenCounter } from '../../observability/monitoring/TokenCounter.js';
 
+export interface DesignStreamDeltaEvent {
+  readonly sessionId: string;
+  readonly delta: string;
+  readonly accumulated: string;
+  readonly chunkIndex: number;
+  readonly done: boolean;
+}
+
 export interface DesignGenerateInput {
   prompt: string;
   sessionId?: string | null;
@@ -38,6 +46,8 @@ export interface DesignGenerateInput {
    * script so the host can push real-time updates into data-zv-id elements.
    */
   live?: boolean;
+  /** Optional incremental stream callback fired as the LLM emits HTML tokens. */
+  onStreamDelta?: (event: DesignStreamDeltaEvent) => void;
 }
 
 export interface DesignGenerationResult {
@@ -220,12 +230,50 @@ export class DesignGenerationService {
 
         logger.info(`[DesignGenerationService] Invoking LLM for prototype generation ("${title}")...`);
         const startTime = Date.now();
-        const response: LlmResponse = await this.llmProvider.chat(messages, undefined, {
+        const chatOptions: ProviderChatOptions = {
           modelName: input.model,
           temperature: 0.2,
           maxTokens: 8192,
           ...(this.reasoningEffort ? { reasoningEffort: this.reasoningEffort } : {}),
-        });
+        };
+
+        let response: LlmResponse;
+        if (input.onStreamDelta && typeof this.llmProvider.streamChat === 'function') {
+          let accumulated = '';
+          let chunkIndex = 0;
+          let finalResponse: LlmResponse | null = null;
+          const sid = input.sessionId ?? '';
+
+          for await (const ev of this.llmProvider.streamChat(messages, undefined, chatOptions)) {
+            if (ev.type === 'delta' && ev.delta) {
+              accumulated = ev.accumulated ?? `${accumulated}${ev.delta}`;
+              input.onStreamDelta({
+                sessionId: sid,
+                delta: ev.delta,
+                accumulated,
+                chunkIndex: ev.chunkIndex ?? chunkIndex++,
+                done: false,
+              });
+            } else if (ev.type === 'done' && ev.response) {
+              finalResponse = ev.response;
+            }
+          }
+
+          response = finalResponse ?? {
+            content: accumulated,
+            toolCalls: [],
+            finishReason: 'stop',
+          };
+          input.onStreamDelta({
+            sessionId: sid,
+            delta: '',
+            accumulated: response.content ?? accumulated,
+            chunkIndex,
+            done: true,
+          });
+        } else {
+          response = await this.llmProvider.chat(messages, undefined, chatOptions);
+        }
         const elapsed = Date.now() - startTime;
         logger.info(`[DesignGenerationService] LLM responded in ${elapsed}ms (${response.content?.length ?? 0} chars)`);
 

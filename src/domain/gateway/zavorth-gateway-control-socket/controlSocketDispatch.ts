@@ -992,6 +992,9 @@ export async function handleGatewayControlSocketMessage(input: {
         sessionId,
         prompt,
         ...(model ? { model } : {}),
+        onStreamDelta: (chunk) => {
+          input.sendEvent?.('canvas.document.chunk', chunk);
+        },
       });
       input.sendResponse(requestId, payload);
       return;

@@ -725,7 +725,18 @@ export class WebAppRouteDepsFactoryService {
         document: await createStudioCanvasDocumentService(getRuntimeEngineApiState().canvasSessions)
           .write({ sessionId: input.sessionId, content: input.content }),
       }),
-      generateCanvasDocument: async (input: { sessionId: string; prompt: string; model?: string }) => {
+      generateCanvasDocument: async (input: {
+        sessionId: string;
+        prompt: string;
+        model?: string;
+        onStreamDelta?: (event: {
+          readonly sessionId: string;
+          readonly delta: string;
+          readonly accumulated: string;
+          readonly chunkIndex: number;
+          readonly done: boolean;
+        }) => void;
+      }) => {
         const sessions = getRuntimeEngineApiState().canvasSessions;
         const generation = new DesignGenerationService({
           sessionService: sessions,

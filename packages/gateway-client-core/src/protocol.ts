@@ -1701,6 +1701,7 @@ export interface GatewayEventMap {
   'room.assignment': RoomAssignmentEventPayload;
   'room.message': RoomMessageEventPayload;
   'room.message.delta': RoomMessageDeltaEventPayload;
+  'canvas.document.chunk': CanvasDocumentChunkEventPayload;
   'agent.terminal.output': TerminalOutputPayload;
   'terminal.close': TerminalClosePayload;
   'subagent.start': SubagentEventPayload;
@@ -2205,6 +2206,15 @@ export interface CanvasDocumentGenerateParams {
 /** The generation answer is the same projection a read returns. */
 export type CanvasDocumentGenerateResult = CanvasDocumentWriteResult;
 
+/** Incremental HTML chunk emitted over `gateway:event` while `canvas.document.generate` streams. */
+export interface CanvasDocumentChunkEventPayload {
+  readonly sessionId: string;
+  readonly delta: string;
+  readonly accumulated: string;
+  readonly chunkIndex: number;
+  readonly done: boolean;
+}
+
 // ============================================================================
 // Runtime Control Wire Contracts
 // ============================================================================
@@ -2488,6 +2498,77 @@ export interface MeetingSetupParams {
   readonly providerId: MeetingProviderId;
   readonly action?: 'status' | 'open-login' | 'test';
   readonly mode?: MeetingJoinParams['mode'];
+}
+
+export interface MeetingTranscriptLine {
+  readonly at: string;
+  readonly speaker?: string;
+  readonly text: string;
+}
+
+export interface MeetingTranscriptResult {
+  readonly sessionId: string;
+  readonly startIndex: number;
+  readonly nextIndex: number;
+  readonly lines: readonly MeetingTranscriptLine[];
+}
+
+// ============================================================================
+// Bot Screen & Take Over Wire Contracts
+// ============================================================================
+
+export type ScreenWireLeaseHolder = 'human' | 'agent' | 'none';
+
+export interface ScreenStatusParams {
+  readonly sessionId?: string;
+}
+
+export interface ScreenStatusResult {
+  readonly available: boolean;
+  readonly streaming: boolean;
+  readonly holder: ScreenWireLeaseHolder | null;
+  readonly epoch: number;
+  readonly reason: string | null;
+}
+
+export interface ScreenObserveParams {
+  readonly sessionId?: string;
+  readonly viewerId?: string;
+}
+
+export interface ScreenObserveResult {
+  readonly ticket: string;
+  readonly viewerId: string;
+}
+
+export interface ScreenThumbnailParams {
+  readonly sessionId?: string;
+  readonly viewerId: string;
+}
+
+export interface ScreenThumbnailResult {
+  readonly jpegBase64: string | null;
+  readonly suppressed: boolean;
+}
+
+export interface ScreenLeaseAcquireParams {
+  readonly sessionId?: string;
+  readonly viewerId: string;
+  readonly reason?: string;
+}
+
+export interface ScreenLeaseReleaseParams {
+  readonly sessionId?: string;
+  readonly viewerId: string;
+  readonly force?: boolean;
+}
+
+export interface ScreenLeaseResult {
+  readonly acquired?: boolean;
+  readonly released?: boolean;
+  readonly holder: ScreenWireLeaseHolder;
+  readonly epoch: number;
+  readonly reason?: string | null;
 }
 
 // ============================================================================

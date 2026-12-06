@@ -213,10 +213,19 @@ export interface WriteCanvasDocumentParams {
   language?: string | null;
 }
 
+export interface CanvasDocumentStreamChunkEvent {
+  readonly sessionId: string;
+  readonly delta: string;
+  readonly accumulated: string;
+  readonly chunkIndex: number;
+  readonly done: boolean;
+}
+
 export interface GenerateCanvasDocumentParams {
   sessionId: string;
   prompt: string;
   model?: string;
+  onStreamDelta?: (event: CanvasDocumentStreamChunkEvent) => void;
 }
 
 export interface ConnectDesignExportParams {

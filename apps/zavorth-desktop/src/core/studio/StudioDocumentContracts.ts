@@ -32,11 +32,17 @@ export class StudioBackendError extends Error {
   }
 }
 
+export type StudioDocumentOrigin = 'saved' | 'generated';
+
 export type StudioDocumentState =
   | { readonly status: 'idle' }
   | { readonly status: 'loading'; readonly sessionId: string }
   | { readonly status: 'empty'; readonly sessionId: string }
-  | { readonly status: 'ready'; readonly document: StudioDocument }
+  | {
+      readonly status: 'ready';
+      readonly document: StudioDocument;
+      readonly origin?: StudioDocumentOrigin;
+    }
   | {
       readonly status: 'error';
       readonly sessionId: string;
