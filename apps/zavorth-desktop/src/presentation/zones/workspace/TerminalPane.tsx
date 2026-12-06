@@ -12,8 +12,13 @@ import {
   IconX,
   IconTerminal,
   IconActivity,
+  IconLock,
+  IconLockOpen,
 } from '@tabler/icons-react';
+import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
+
+export const $terminalHumanOnlyLocked = atom<boolean>(false);
 import { ZAVORTH_PALETTE, resolveTokenColor, useTranslator } from '@zavorth/ui';
 import { activeWorkspaceStore, pendingTerminalCwdStore } from '@/core/session/SessionBus';
 import {
@@ -434,6 +439,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
   const t = useTranslator();
   const activeWorkspace = useStore(activeWorkspaceStore);
   const pendingCwd = useStore(pendingTerminalCwdStore);
+  const isHumanOnlyLocked = useStore($terminalHumanOnlyLocked);
   const nextIndexRef = useRef(2);
   const instanceRefs = useRef<Map<string, TerminalInstanceHandle>>(new Map());
   const workspacePath = activeWorkspace?.path || '';
@@ -616,6 +622,26 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
               </span>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => $terminalHumanOnlyLocked.set(!$terminalHumanOnlyLocked.get())}
+            data-testid="terminal-human-only-toggle"
+            className={`flex items-center gap-1 px-1.5 py-1 rounded-md border transition-colors cursor-pointer text-[11px] ${
+              isHumanOnlyLocked
+                ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
+                : 'border-transparent hover:bg-zv-hover text-zv-muted hover:text-zv-primary'
+            }`}
+            title={t('terminal.humanOnlyLabel')}
+            aria-label={t('terminal.humanOnlyLabel')}
+          >
+            {isHumanOnlyLocked ? (
+              <IconLock size={13} stroke={1.6} />
+            ) : (
+              <IconLockOpen size={13} stroke={1.5} />
+            )}
+            <span className="hidden md:inline">{t('terminal.humanOnlyShort')}</span>
+          </button>
 
           <button
             type="button"

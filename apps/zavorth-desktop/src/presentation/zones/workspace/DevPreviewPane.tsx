@@ -25,6 +25,7 @@ import {
   IconDeviceDesktop,
   IconDeviceMobile,
   IconPin,
+  IconPictureInPicture,
   IconPlayerRecord,
   IconPlayerStop,
 } from '@tabler/icons-react';
@@ -291,6 +292,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
   const previewStageRef = useRef<HTMLDivElement | null>(null);
   const logSeqRef = useRef(0);
   const isAnnotationActive = useStore($annotationMode);
+  const [isPipOpen, setIsPipOpen] = useState(false);
 
   const resolvePreviewElementAtPoint = useCallback(
     async (clientX: number, clientY: number): Promise<AnnotateIdentity | null> => {
@@ -877,6 +879,23 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           {activeUrl && (
             <button
               type="button"
+              data-testid="browser-pip-toggle-btn"
+              onClick={() => setIsPipOpen((prev) => !prev)}
+              className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+                isPipOpen
+                  ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
+                  : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+              }`}
+              title={t('preview.pipToggle')}
+              aria-label={t('preview.pipToggle')}
+            >
+              <IconPictureInPicture size={13} />
+            </button>
+          )}
+
+          {activeUrl && (
+            <button
+              type="button"
               data-testid="browser-annotate-toggle-btn"
               onClick={() => toggleAnnotationMode()}
               className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
@@ -1019,6 +1038,31 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         )}
       </div>
 
+      {isPipOpen && activeUrl && (
+        <div
+          data-testid="browser-pip-window"
+          className="fixed bottom-5 right-5 z-50 w-[380px] h-[250px] rounded-xl border border-zv-line bg-zv-surface shadow-zv-xl flex flex-col overflow-hidden resize"
+        >
+          <div className="h-7 px-2.5 bg-zv-raised border-b border-zv-line flex items-center justify-between text-[11px] text-zv-muted shrink-0">
+            <span className="truncate font-mono text-zv-primary">{activeUrl}</span>
+            <button
+              type="button"
+              onClick={() => setIsPipOpen(false)}
+              className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary cursor-pointer"
+              aria-label={t('action.close')}
+            >
+              <IconX size={12} />
+            </button>
+          </div>
+          <iframe
+            src={activeUrl}
+            title="Browser PiP"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            className="flex-1 w-full border-none bg-zv-canvas"
+          />
+        </div>
+      )}
+
       {isConsoleOpen && (
         <div
           data-testid="browser-console-drawer"
@@ -1152,6 +1196,12 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   }, [isTabMenuOpen]);
 
   const normalizedTab = normalizeTab(activeTab);
+  const [hasOpenedTerminal, setHasOpenedTerminal] = useState(normalizedTab === 'terminal');
+  useEffect(() => {
+    if (normalizedTab === 'terminal') {
+      setHasOpenedTerminal(true);
+    }
+  }, [normalizedTab]);
   const showWatchesTab = watches.length > 0 || normalizedTab === 'watches';
 
   const getTabLabelAndIcon = () => {
@@ -1221,7 +1271,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       case 'sources':
         return <SourcesRightPane />;
       case 'terminal':
-        return <TerminalPane isVisible={true} />;
+        return null;
       case 'studio':
         return <ZavorthStudioPane />;
       case 'session':
@@ -1344,9 +1394,14 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         </div>
       </div>
 
-      {/* Pane Content */}
+      {/* Pane Content — TerminalPane mounts on first visit and stays mounted so active PTY survives tab switches */}
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
-        {renderContent()}
+        {hasOpenedTerminal && (
+          <div className={activeTab === 'terminal' ? 'flex-1 flex flex-col min-h-0' : 'hidden'}>
+            <TerminalPane isVisible={activeTab === 'terminal'} />
+          </div>
+        )}
+        {activeTab !== 'terminal' && renderContent()}
       </div>
     </div>
   );

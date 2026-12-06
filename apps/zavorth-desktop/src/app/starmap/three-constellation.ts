@@ -67,13 +67,13 @@ function hashSeed(id: string): { x: number; y: number; z: number } {
 }
 
 function pickNeuralNodeHex(node: SimNode, degree: number, darkTheme: boolean): number {
-  if (node.kind === 'memory') {
-    return darkTheme ? 0x34d399 : 0x059669;
-  }
   if (degree >= 3 || (node.centrality ?? 0) >= 0.75) {
     return darkTheme ? 0x8b7cf6 : 0x7c3aed;
   }
-  return darkTheme ? 0x5b8bf7 : 0x2563eb;
+  if (node.kind === 'memory') {
+    return darkTheme ? 0x71717a : 0x94a3b8;
+  }
+  return darkTheme ? 0xa1a1aa : 0x64748b;
 }
 
 /**

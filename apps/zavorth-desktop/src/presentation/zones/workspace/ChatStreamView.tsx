@@ -20,6 +20,9 @@ import {
   IconGitBranch,
   IconHistory,
   IconRefresh,
+  IconTable,
+  IconVolume,
+  IconVolumeOff,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import { InlineDiffCard } from './InlineDiffCard';
@@ -88,6 +91,13 @@ import { EmptySessionView } from './EmptySessionView';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
+import { SharedTablesModal } from './SharedTablesModal';
+import {
+  $voiceNarrationEnabled,
+  toggleVoiceNarration,
+  speakAssistantNarration,
+  stopVoiceNarration,
+} from '../../../core/voice/VoiceNarrationService';
 import { reasoningDisplayStore } from '../../../core/settings/DomainRuntimeConsumers';
 import { sendConversationMessage } from '../../../core/conversation/DesktopConversationService';
 import { createDirectConversationTarget } from '../../../core/conversation/ConversationStore';
@@ -420,6 +430,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     isOpen: boolean;
     messageIndex: number | null;
   }>({ isOpen: false, messageIndex: null });
+  const [isTablesModalOpen, setIsTablesModalOpen] = useState(false);
+  const voiceNarrationEnabled = useStore($voiceNarrationEnabled);
+  const lastNarratedMsgIdRef = useRef<string | null>(null);
   const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
   const globalLightboxItem = useStore($lightboxRequest);
   const activeLightboxItem = lightboxItem ?? globalLightboxItem;
@@ -574,6 +587,20 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     appliedAvatarCallRef.current = appliedCallId;
     void refreshAssistantAvatar();
   }, [rawMessages]);
+
+  useEffect(() => {
+    if (!voiceNarrationEnabled) {
+      stopVoiceNarration();
+      return;
+    }
+    if (isStreaming) return;
+    const latestAssistant = [...rawMessages]
+      .reverse()
+      .find((msg) => msg.role === 'assistant' && msg.content.trim().length > 0);
+    if (!latestAssistant || latestAssistant.id === lastNarratedMsgIdRef.current) return;
+    lastNarratedMsgIdRef.current = latestAssistant.id;
+    speakAssistantNarration(latestAssistant.content);
+  }, [isStreaming, rawMessages, voiceNarrationEnabled]);
 
   // Windowing state: start with DEFAULT_WINDOW_SIZE (120)
   const [visibleCount, setVisibleCount] = useState<number>(DEFAULT_WINDOW_SIZE);
@@ -1530,6 +1557,39 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               )}
             </div>
 
+            {!isOpenRoom && !isLegacyGroup && (
+              <>
+                <button
+                  type="button"
+                  data-testid="chat-tables-btn"
+                  onClick={() => setIsTablesModalOpen(true)}
+                  className="p-1.5 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  title={t('workspace.tables.title')}
+                  aria-label={t('workspace.tables.title')}
+                >
+                  <IconTable size={15} stroke={1.5} />
+                </button>
+                <button
+                  type="button"
+                  data-testid="chat-voice-narration-btn"
+                  onClick={() => toggleVoiceNarration()}
+                  className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                    voiceNarrationEnabled
+                      ? 'text-zv-accent bg-zv-accent-soft'
+                      : 'hover:text-zv-primary hover:bg-zv-hover'
+                  }`}
+                  title={t('voice.narration.toggle')}
+                  aria-label={t('voice.narration.toggle')}
+                >
+                  {voiceNarrationEnabled ? (
+                    <IconVolume size={15} stroke={1.6} />
+                  ) : (
+                    <IconVolumeOff size={15} stroke={1.5} />
+                  )}
+                </button>
+              </>
+            )}
+
             {isSplitPane ? (
               <button
                 type="button"
@@ -2009,6 +2069,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         isOpen={rewindTarget.isOpen}
         anchoredMessageIndex={rewindTarget.messageIndex}
         onClose={() => setRewindTarget({ isOpen: false, messageIndex: null })}
+      />
+
+      {/* Shared Tables Modal */}
+      <SharedTablesModal
+        isOpen={isTablesModalOpen}
+        onClose={() => setIsTablesModalOpen(false)}
+        messages={rawMessages.map((msg) => ({
+          id: msg.id,
+          content: msg.content,
+        }))}
       />
 
       {/* Media Lightbox Overlay */}

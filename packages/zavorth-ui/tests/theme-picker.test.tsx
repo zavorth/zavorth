@@ -85,7 +85,7 @@ describe('the theme picker', () => {
     view.unmount();
   });
 
-  it('renders all 23 curated skins in the selector', async () => {
+  it('renders all 24 curated skins in the selector', async () => {
     const view = await render(
       <ThemeProvider>
         <ThemePicker />
@@ -93,7 +93,7 @@ describe('the theme picker', () => {
     );
 
     const skins = view.container.querySelectorAll('.zv-theme-picker__skin');
-    expect(skins.length).toBe(23);
+    expect(skins.length).toBe(24);
 
     view.unmount();
   });

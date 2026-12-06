@@ -69,6 +69,8 @@ import {
   consumePendingPinAttachments,
   formatPinSummary,
 } from '../../../core/workspace/previewOverlayStore';
+import { ConversationAllowancesBanner } from './ConversationAllowancesBanner';
+import { grantConversationAllowance } from '../../../core/approval/ConversationAllowancesStore';
 import {
   buildMentionCandidates,
   filterMentionCandidates,
@@ -1623,6 +1625,13 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }[],
   ) => {
     if (pendingServerApproval) {
+      if (decision === 'allow' && scope && scope !== 'once' && activeSessionId) {
+        grantConversationAllowance(
+          activeSessionId,
+          pendingServerApproval.toolName ?? pendingServerApproval.title ?? 'tool',
+          scope,
+        );
+      }
       resolveApprovalServerRequest(pendingServerApproval.id, {
         choice: decision,
         ...(scope ? { scope } : {}),
@@ -1635,6 +1644,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       return;
     }
     if (pendingRpcApproval) {
+      if (decision === 'allow' && scope && scope !== 'once' && activeSessionId) {
+        grantConversationAllowance(
+          activeSessionId,
+          typeof pendingRpcApproval.toolName === 'string'
+            ? pendingRpcApproval.toolName
+            : String(pendingRpcApproval.title ?? 'tool'),
+          scope,
+        );
+      }
       const approvalId = String(pendingRpcApproval.id ?? pendingRpcApproval.requestId ?? '');
       void resolveGatewayApproval(approvalId, decision === 'allow' ? 'approve' : 'reject', undefined, {
         ...(scope ? { scope } : {}),
@@ -1763,6 +1781,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             </button>
           </div>
         )}
+
+        {/* Session-Scoped Conversation Allowances Banner */}
+        {activeSessionId && <ConversationAllowancesBanner sessionId={activeSessionId} />}
 
         {/* Morph in place: Active Server Request / Approval / Clarify / Sudo / Secret */}
         {!conversationMode && (pendingServerApproval || pendingRpcApproval) ? (

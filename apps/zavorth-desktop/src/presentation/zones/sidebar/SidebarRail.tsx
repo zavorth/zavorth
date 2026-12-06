@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconActivity, IconBroadcast, IconFolderOpen, IconPuzzle } from '@tabler/icons-react';
+import { IconActivity, IconBroadcast, IconFolderOpen, IconLayoutKanban, IconPuzzle } from '@tabler/icons-react';
 import {
   UnifiedSidebar,
   useTranslator,
@@ -780,6 +780,21 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               assistantAvatar={assistantAvatar.value}
               assistantName={assistantAvatar.name}
             />
+          </div>
+          <div className="px-2 pb-1">
+            <button
+              type="button"
+              data-testid="sidebar-kanban-trigger"
+              onClick={() => openSurface('kanban')}
+              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
+                activeSurface === 'kanban'
+                  ? 'bg-zv-hover text-zv-primary'
+                  : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
+              }`}
+            >
+              <IconLayoutKanban size={14} stroke={1.5} className="shrink-0" />
+              <span className="truncate">{t('kanban.title')}</span>
+            </button>
           </div>
           <SidebarQuotaWidget onOpenUsage={() => openSurface('usage')} />
           <div className="border-t border-zv-line/60 px-2 py-1.5">

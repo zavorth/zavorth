@@ -102,9 +102,9 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
   const favoriteModel = useMemo(() => {
     const sorted = [...(billing?.byModel ?? [])].sort((a, b) => b.calls - a.calls);
     const raw = sorted[0]?.modelKey;
-    if (!raw) return isPt ? 'Automático' : 'Auto';
+    if (!raw) return 'Auto';
     return raw.split('/').pop() ?? raw;
-  }, [billing?.byModel, isPt]);
+  }, [billing?.byModel]);
 
   const lotrMultiple =
     metrics.totalTokens > 0 ? Math.max(1, Math.round(metrics.totalTokens / LOTR_TOKENS)) : 0;
@@ -112,13 +112,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
   const firstName = profile.displayName.trim().split(/\s+/)[0] ?? '';
   const hasCustomName =
     firstName.length > 0 && profile.displayName.trim() !== 'Zavorth Operator';
-  const greeting = hasCustomName
-    ? isPt
-      ? `O que vamos construir, ${firstName}?`
-      : `What shall we build, ${firstName}?`
-    : isPt
-      ? 'O que vamos construir?'
-      : 'What shall we build?';
+  const greeting = hasCustomName ? `What shall we build, ${firstName}?` : 'What shall we build?';
 
   const subtlePrompts = [
     t('chat.empty.suggestion.audit'),
@@ -141,7 +135,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
             onClick={() => openSurface('profile')}
             className="text-[11.5px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
           >
-            {isPt ? 'Perfil completo →' : 'Full profile →'}
+            Full profile
           </button>
         </div>
 
@@ -160,7 +154,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
-                {isPt ? 'Visão geral' : 'Overview'}
+                {t('island.view.overview')}
               </button>
               <button
                 type="button"
@@ -171,16 +165,16 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
-                {isPt ? 'Modelos' : 'Models'}
+                Models
               </button>
             </div>
 
             <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
               {(
                 [
-                  { id: 'daily', label: isPt ? 'Diário' : 'Daily' },
-                  { id: 'weekly', label: isPt ? 'Semanal' : 'Weekly' },
-                  { id: 'cumulative', label: isPt ? 'Acumulado' : 'Cumulative' },
+                  { id: 'daily', label: 'Daily' },
+                  { id: 'weekly', label: 'Weekly' },
+                  { id: 'cumulative', label: 'Cumulative' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -203,14 +197,14 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
             <>
               <div className="mb-4 grid grid-cols-4 divide-x divide-y divide-zv-line/50 overflow-hidden rounded-xl border border-zv-line/60 bg-zv-canvas/60">
                 {[
-                  { label: isPt ? 'Sessões' : 'Sessions', value: formatCompactNumber(totalSessions) },
-                  { label: isPt ? 'Chamadas' : 'Messages', value: formatCompactNumber(totalCalls) },
-                  { label: isPt ? 'Tokens' : 'Total tokens', value: formatCompactNumber(metrics.totalTokens) },
-                  { label: isPt ? 'Dias ativos' : 'Active days', value: String(activeDaysCount) },
-                  { label: isPt ? 'Sequência' : 'Streak', value: `${metrics.currentStreakDays}d` },
-                  { label: isPt ? 'Recorde' : 'Best streak', value: `${metrics.maxStreakDays}d` },
-                  { label: isPt ? 'Mais longa' : 'Longest', value: metrics.longestSessionDuration || '—' },
-                  { label: isPt ? 'Favorito' : 'Top model', value: favoriteModel },
+                  { label: 'Sessions', value: formatCompactNumber(totalSessions) },
+                  { label: 'Messages', value: formatCompactNumber(totalCalls) },
+                  { label: 'Total tokens', value: formatCompactNumber(metrics.totalTokens) },
+                  { label: 'Active days', value: String(activeDaysCount) },
+                  { label: 'Streak', value: `${metrics.currentStreakDays}d` },
+                  { label: 'Best streak', value: `${metrics.maxStreakDays}d` },
+                  { label: 'Longest', value: metrics.longestSessionDuration || '—' },
+                  { label: 'Top model', value: favoriteModel },
                 ].map((kpi) => (
                   <div key={kpi.label} className="px-3 py-2">
                     <div className="truncate text-[10.5px] text-zv-muted">{kpi.label}</div>
@@ -247,19 +241,15 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
               <div className="mt-3 flex items-center justify-between text-[11px] text-zv-muted">
                 <span>
                   {lotrMultiple > 0
-                    ? isPt
-                      ? `~${lotrMultiple}× os tokens de O Senhor dos Anéis processados.`
-                      : `~${lotrMultiple}× The Lord of the Rings in tokens processed.`
-                    : isPt
-                      ? 'Atividade real sincronizada com suas sessões e agentes.'
-                      : 'Live activity synced with your sessions and agents.'}
+                    ? `~${lotrMultiple}x The Lord of the Rings in tokens processed.`
+                    : 'Live activity synced with your sessions and agents.'}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[10px]">
-                  <span>{isPt ? 'Menos' : 'Less'}</span>
+                  <span>Less</span>
                   {([0, 1, 2, 3, 4] as const).map((lvl) => (
                     <span key={lvl} className={`h-2.5 w-2.5 rounded-[2px] ${cellToneClass(lvl)}`} />
                   ))}
-                  <span>{isPt ? 'Mais' : 'More'}</span>
+                  <span>More</span>
                 </span>
               </div>
             </>
@@ -273,15 +263,13 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
                   >
                     <span className="truncate font-mono text-zv-primary">{m.modelKey}</span>
                     <span className="shrink-0 font-mono text-[11px] text-zv-muted tabular-nums">
-                      {formatCompactNumber(m.inputTokens + m.outputTokens)} tokens · {m.calls}×
+                      {formatCompactNumber(m.inputTokens + m.outputTokens)} {t('common.tokens')} ({m.calls} calls)
                     </span>
                   </div>
                 ))
               ) : (
                 <div className="py-6 text-center text-[12px] text-zv-muted">
-                  {isPt
-                    ? 'Nenhum modelo contabilizado ainda nesta instância.'
-                    : 'No model usage recorded on this instance yet.'}
+                  No model usage recorded on this instance yet.
                 </div>
               )}
             </div>
@@ -341,7 +329,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
         >
           <div className="font-medium text-zv-primary">{hoveredCell.cell.date}</div>
           <div className="text-zv-muted tabular-nums">
-            {formatCompactNumber(hoveredCell.cell.tokens)} tokens
+            {formatCompactNumber(hoveredCell.cell.tokens)} {t('common.tokens')}
           </div>
         </div>
       ) : null}

@@ -8,7 +8,7 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 
 ## Canonical registry
 
-- Registry: `src/services/localization/localeContracts.ts`
+- Registry: `src/i18n/localization/localeContracts.ts`
 - Canonical catalog: `src/i18n/catalogs`
 - Legacy catalog: `src/i18n/catalogs/legacy`
 - Default locale: `en`
@@ -20,7 +20,7 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 
 | Source | Path | Class | Locales | Base languages | Duplicate tags | Missing vs registry |
 | --- | --- | --- | ---: | ---: | --- | ---: |
-| `registry` | `src/services/localization/localeContracts.ts` | declarer | 37 | 36 | zh/zh-hant | 0 |
+| `registry` | `src/i18n/localization/localeContracts.ts` | declarer | 37 | 36 | zh/zh-hant | 0 |
 | `facade-types` | `src/i18n/types.ts` | declarer | 0 | 0 | - | 36 |
 | `catalog-canonical` | `src/i18n/catalogs` | canonical | 37 | 36 | zh/zh-hant | 0 |
 | `catalog-legacy` | `src/i18n/catalogs/legacy` | canonical | 37 | 36 | zh/zh-hant | 0 |
@@ -28,7 +28,7 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | `agent-shell` | `agent/locales` | declarer | missing | 0 | - | 36 |
 | `cli-locales` | `src/presentation/cli//locales` | declarer | 0 | 0 | - | 36 |
 | `code-cli-tui` | `packages/code/cli/src/cli/cmd/tui/i18n` | vendored-bundle | 8 | 8 | - | 30 |
-| `desktop-bundled` | `apps/zavorth-desktop/src/i18n` | surface-bundle | 37 | 36 | zh/zh-hant | 0 |
+| `desktop-bundled` | `apps/zavorth-desktop/src/i18n` | surface-bundle | missing | 0 | - | 36 |
 | `code-ui` | `packages/code/ui/src/i18n` | vendored-bundle | 17 | 17 | - | 21 |
 
 ## Findings
@@ -36,7 +36,7 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | ID | Severity | Finding | Detail |
 | --- | --- | --- | --- |
 | INV-01 | high | The registry declares the same base language with more than one tag. | zh: zh, zh-hant |
-| INV-02 | high | A catalog set stores the same base language in more than one file. | catalog-canonical: zh/zh-hant | catalog-legacy: zh/zh-hant | desktop-bundled: zh/zh-hant |
+| INV-02 | high | A catalog set stores the same base language in more than one file. | catalog-canonical: zh/zh-hant | catalog-legacy: zh/zh-hant |
 | INV-05 | medium | Catalog text lives outside the canonical catalog directory. | 25 files in: cli-locales, code-cli-tui, code-ui |
 
 ## Metrics frozen by the i18n ratchet

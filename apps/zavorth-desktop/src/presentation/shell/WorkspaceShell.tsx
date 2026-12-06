@@ -19,6 +19,7 @@ import { ProfileView } from '@/presentation/zones/profile/ProfileView';
 import { ZavorthLoadingScreen } from '@/presentation/components/ZavorthLoadingScreen';
 import { BackdropSceneCanvas } from '@/presentation/components/BackdropSceneCanvas';
 import { ArtifactsLibraryView } from '@/presentation/zones/artifacts/ArtifactsLibraryView';
+import { KanbanBoardView } from '@/presentation/zones/kanban/KanbanBoardView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
 import { CommandPaletteModal } from './CommandPaletteModal';
@@ -445,6 +446,8 @@ export const WorkspaceShell: React.FC = () => {
             <ProfileView onNavigateBack={closeSurface} className="flex-1" />
           ) : activeSurface === 'artifacts' ? (
             <ArtifactsLibraryView onNavigateBack={closeSurface} className="flex-1" />
+          ) : activeSurface === 'kanban' ? (
+            <KanbanBoardView onNavigateBack={closeSurface} />
           ) : activeSurface === 'rooms' ? (
             <SwarmRoomsView onNavigateBack={closeSurface} className="flex-1" />
           ) : activeSurface === 'conversations' ? (

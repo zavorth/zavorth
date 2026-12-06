@@ -111,7 +111,7 @@ describe('colour measurement', () => {
 
 describe('the skin registry', () => {
   it('carries the design system default and every legacy skin', () => {
-    expect(THEME_SKINS).toHaveLength(23);
+    expect(THEME_SKINS).toHaveLength(24);
     expect(THEME_SKINS.map((skin) => skin.id)).toContain(DEFAULT_SKIN_ID);
     expect(THEME_SKINS.map((skin) => skin.id)).toContain('obsidian');
     expect(THEME_SKINS.map((skin) => skin.id)).toContain('monokai-pro');

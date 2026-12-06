@@ -247,8 +247,8 @@ export function drawScene(scene: Scene): DrawResult {
 
   const neuralAccent: Rgb = darkTheme ? { r: 165, g: 153, b: 255 } : { r: 109, g: 40, b: 217 };
   const neuralHub: Rgb = darkTheme ? { r: 139, g: 124, b: 246 } : { r: 124, g: 58, b: 237 };
-  const neuralSkill: Rgb = darkTheme ? { r: 91, g: 139, b: 247 } : { r: 37, g: 99, b: 235 };
-  const neuralMemory: Rgb = darkTheme ? { r: 52, g: 211, b: 153 } : { r: 5, g: 150, b: 105 };
+  const neuralSkill: Rgb = darkTheme ? { r: 161, g: 161, b: 170 } : { r: 100, g: 116, b: 139 };
+  const neuralMemory: Rgb = darkTheme ? { r: 113, g: 113, b: 122 } : { r: 148, g: 163, b: 184 };
 
   // Animated synaptic light pulses gliding along connected edges
   if (!skipGeometry && links.length > 0) {

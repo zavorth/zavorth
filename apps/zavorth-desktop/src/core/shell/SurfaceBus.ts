@@ -20,7 +20,8 @@ export type DesktopSurface =
   | 'usage'
   | 'profile'
   | 'capabilities'
-  | 'artifacts';
+  | 'artifacts'
+  | 'kanban';
 
 export interface NavigationEntry {
   readonly surface: DesktopSurface;
