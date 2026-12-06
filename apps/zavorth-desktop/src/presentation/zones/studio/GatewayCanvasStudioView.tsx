@@ -384,11 +384,15 @@ export const GatewayCanvasStudioView: React.FC = () => {
       doc.body.style.position = 'relative';
     }
 
+    const hostStyle = getComputedStyle(document.documentElement);
+    const resolveToken = (name: string, fallback: string): string =>
+      hostStyle.getPropertyValue(name).trim() || fallback;
+
     const agents: readonly SwarmAgentDescriptor[] = [
-      { id: 'design-layout', name: 'Layout', role: 'grid', color: 'var(--zv-accent)', categories: ['layout'] },
-      { id: 'design-type', name: 'Type', role: 'copy', color: 'var(--zv-danger)', categories: ['copy'] },
-      { id: 'design-ui', name: 'UI Kit', role: 'ui', color: 'var(--zv-success)', categories: ['ui'] },
-      { id: 'design-visual', name: 'Visuals', role: 'visual', color: 'var(--zv-warning)', categories: ['visual', 'code'] },
+      { id: 'design-layout', name: 'Layout', role: 'grid', color: resolveToken('--zv-accent', '#6366f1'), categories: ['layout'] },
+      { id: 'design-type', name: 'Type', role: 'copy', color: resolveToken('--zv-danger', '#f43f5e'), categories: ['copy'] },
+      { id: 'design-ui', name: 'UI Kit', role: 'ui', color: resolveToken('--zv-success', '#10b981'), categories: ['ui'] },
+      { id: 'design-visual', name: 'Visuals', role: 'visual', color: resolveToken('--zv-warning', '#f59e0b'), categories: ['visual', 'code'] },
     ];
 
     const engine = new SwarmOverlayEngine(doc.body, { agents });
