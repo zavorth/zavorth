@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
-import { SwarmLiveCaret } from '@zavorth/ui';
 import {
   IconCopy,
   IconShare,
@@ -1922,12 +1921,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               resolveFaviconUrl={resolveFaviconDataUrl}
                               onWidgetIntent={onReplyText}
                             />
-                            {isActivelyStreaming && (
-                              <SwarmLiveCaret
-                                agentName={activeBot?.name || assistantAvatar.name || 'Zavorth'}
-                                color={activeBot?.color || '#3b82f6'}
-                              />
-                            )}
                           </div>
                         ) : null}
 

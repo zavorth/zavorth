@@ -251,12 +251,14 @@ export class SwarmOverlayEngine {
     guideV.style.left = `${rect.left}px`;
     guideV.style.borderColor = agent.color;
 
+    const computedRadius = getComputedStyle(targetEl).borderRadius;
     const box = document.createElement('div');
     box.className = 'zv-swarm-bbox';
     box.style.left = `${rect.left}px`;
     box.style.top = `${rect.top}px`;
     box.style.width = '4px';
     box.style.height = '4px';
+    box.style.borderRadius = computedRadius && computedRadius !== '0px' ? computedRadius : '8px';
     box.style.borderColor = agent.color;
     box.style.color = agent.color;
     box.style.backgroundColor = `${agent.color}14`;
@@ -321,6 +323,152 @@ export class SwarmOverlayEngine {
       guideH.remove();
       guideV.remove();
     }, 280);
+  }
+
+  /**
+   * Smooth typographic sweep reveal for headings & prose: glides the specialist cursor
+   * across the text width with a progressive clip-path reveal instead of a generic box.
+   */
+  public async animateTextSweep(
+    agentDescriptor: SwarmAgentDescriptor,
+    targetEl: HTMLElement,
+    label: string,
+  ): Promise<void> {
+    const agent = this.findAgentState(agentDescriptor.id);
+    if (!agent || !agent.el || !this.overlay || this.destroyed) return;
+
+    if (this.reducedMotion) {
+      targetEl.style.clipPath = '';
+      targetEl.classList.remove('zv-swarm-wireframe');
+      targetEl.classList.add('zv-swarm-live');
+      return;
+    }
+
+    const rect = this.getRelativeRect(targetEl);
+    targetEl.style.clipPath = 'inset(0 100% 0 0)';
+    targetEl.style.opacity = '1';
+
+    await this.flyCursor(agent, rect.left, rect.top + rect.height * 0.5, 220);
+    if (this.destroyed || !this.overlay) return;
+
+    const caretBar = document.createElement('div');
+    caretBar.style.position = 'absolute';
+    caretBar.style.left = `${rect.left}px`;
+    caretBar.style.top = `${rect.top}px`;
+    caretBar.style.width = '2px';
+    caretBar.style.height = `${Math.max(16, Math.min(rect.height, 44))}px`;
+    caretBar.style.backgroundColor = agent.color;
+    caretBar.style.borderRadius = '2px';
+    caretBar.style.boxShadow = `0 0 10px ${agent.color}`;
+    caretBar.style.zIndex = '80';
+    this.overlay.appendChild(caretBar);
+
+    const sweepDur = Math.max(240, 380 * this.speedMultiplier);
+    const t0 = performance.now();
+
+    await new Promise<void>((resolve) => {
+      const tick = (now: number) => {
+        if (this.destroyed || !agent.el) {
+          resolve();
+          return;
+        }
+        const raw = Math.min(1, (now - t0) / sweepDur);
+        const ease = easeOutCubic(raw);
+        const rightInset = Math.max(0, (1 - ease) * 100);
+        targetEl.style.clipPath = `inset(0 ${rightInset.toFixed(1)}% 0 0)`;
+
+        const curX = rect.left + rect.width * ease;
+        const curY = rect.top + rect.height * 0.5;
+        caretBar.style.left = `${curX}px`;
+        agent.x = curX;
+        agent.y = curY;
+        agent.el.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+
+        if (raw < 1) {
+          const id = requestAnimationFrame(tick);
+          this.rafIds.add(id);
+        } else {
+          resolve();
+        }
+      };
+      const id = requestAnimationFrame(tick);
+      this.rafIds.add(id);
+    });
+
+    if (this.destroyed) return;
+    targetEl.style.clipPath = '';
+    targetEl.classList.add('zv-swarm-live');
+    caretBar.remove();
+    if (agent.actionEl) agent.actionEl.textContent = label;
+  }
+
+  /**
+   * Agnostically discovers atomic visual targets (individual cards, headings, paragraphs,
+   * buttons, SVGs) by drilling past transparent grid/flex layout wrappers.
+   */
+  public static discoverAtomicVisualTargets(root: HTMLElement, maxTargets = 16): HTMLElement[] {
+    const results: HTMLElement[] = [];
+
+    const hasOwnVisualSurface = (el: HTMLElement): boolean => {
+      const style = getComputedStyle(el);
+      const bg = style.backgroundColor;
+      const hasBg = Boolean(bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent');
+      const hasBorder =
+        parseFloat(style.borderTopWidth) > 0 ||
+        parseFloat(style.borderBottomWidth) > 0 ||
+        parseFloat(style.borderLeftWidth) > 0;
+      return hasBg || hasBorder;
+    };
+
+    const walk = (node: HTMLElement, depth: number): void => {
+      if (results.length >= maxTargets || depth > 6) return;
+      if (
+        node.classList.contains('zv-swarm-overlay') ||
+        node.tagName === 'SCRIPT' ||
+        node.tagName === 'STYLE'
+      ) {
+        return;
+      }
+
+      const rect = node.getBoundingClientRect();
+      if (rect.width < 20 || rect.height < 12) return;
+
+      const tag = node.tagName.toUpperCase();
+      const childEls = Array.from(node.children).filter(
+        (c): c is HTMLElement => c instanceof HTMLElement && !c.classList.contains('zv-swarm-overlay'),
+      );
+
+      // Atomic text / button / media / header leaves
+      if (['H1', 'H2', 'H3', 'H4', 'P', 'BUTTON', 'SVG', 'TABLE', 'HEADER', 'NAV'].includes(tag)) {
+        results.push(node);
+        return;
+      }
+
+      // If this container is a multi-child grid/flex wrapper without its own card surface, drill into children!
+      const style = getComputedStyle(node);
+      const isLayoutGroup =
+        (style.display === 'grid' || style.display === 'flex' || tag === 'MAIN' || tag === 'SECTION' || tag === 'ARTICLE' || tag === 'BODY') &&
+        childEls.length > 0;
+
+      if (isLayoutGroup && (!hasOwnVisualSurface(node) || depth <= 2)) {
+        for (const child of childEls) {
+          walk(child, depth + 1);
+        }
+        return;
+      }
+
+      // Otherwise treat as an individual visual card/component
+      if (hasOwnVisualSurface(node) || childEls.length === 0) {
+        results.push(node);
+      } else {
+        for (const child of childEls) {
+          walk(child, depth + 1);
+        }
+      }
+    };
+
+    walk(root, 0);
+    return results;
   }
 
   /** Live SVG Bezier cable dragging between two real port/node elements in a workflow graph. */
@@ -472,8 +620,8 @@ export class SwarmOverlayEngine {
           this.agents.find((a) => !a.busy);
         if (agent) {
           this.queue.splice(i, 1);
+          i -= 1;
           void this.runTask(agent, task);
-          break;
         }
       }
     }, 32);

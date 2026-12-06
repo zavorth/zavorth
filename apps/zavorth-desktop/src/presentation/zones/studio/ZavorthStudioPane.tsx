@@ -259,32 +259,35 @@ export const ZavorthStudioPane: React.FC = () => {
       doc.body.style.position = 'relative';
     }
 
+    const swarmColors = {
+      layout: 'var(--zv-alias-info-solid, #3b82f6)',
+      copy: 'var(--zv-alias-accent-solid, #ec4899)',
+      ui: 'var(--zv-alias-success-solid, #10b981)',
+      visual: 'var(--zv-alias-warning-solid, #f59e0b)',
+    } as const;
     const agents: readonly SwarmAgentDescriptor[] = [
-      { id: 'studio-layout', name: 'Layout', role: 'grid', color: '#3b82f6', categories: ['layout'] },
-      { id: 'studio-type', name: 'Type', role: 'copy', color: '#ec4899', categories: ['copy'] },
-      { id: 'studio-ui', name: 'UI Kit', role: 'ui', color: '#10b981', categories: ['ui'] },
-      { id: 'studio-visual', name: 'Visuals', role: 'visual', color: '#f59e0b', categories: ['visual', 'code'] },
+      { id: 'studio-layout', name: 'Layout', role: 'grid', color: swarmColors.layout, categories: ['layout'] },
+      { id: 'studio-type', name: 'Type', role: 'copy', color: swarmColors.copy, categories: ['copy'] },
+      { id: 'studio-ui', name: 'UI Kit', role: 'ui', color: swarmColors.ui, categories: ['ui'] },
+      { id: 'studio-visual', name: 'Visuals', role: 'visual', color: swarmColors.visual, categories: ['visual', 'code'] },
     ];
 
     const engine = new SwarmOverlayEngine(doc.body, { agents });
     swarmEngineRef.current = engine;
     swarmDetachRef.current = engine.attachMutationObserver(doc.body);
 
-    const semanticBlocks = Array.from(
-      doc.body.querySelectorAll<HTMLElement>(
-        'header, nav, main > section, main > div, article, section, [data-swarm-label]',
-      ),
-    ).slice(0, 8);
+    const atomicTargets = SwarmOverlayEngine.discoverAtomicVisualTargets(doc.body, 14);
 
-    for (const block of semanticBlocks) {
-      const rect = block.getBoundingClientRect();
-      if (rect.width < 24 || rect.height < 16) continue;
-      const category = classifyElementRole(block.tagName);
-      const label = block.dataset.swarmLabel || block.tagName.toLowerCase();
+    for (const target of atomicTargets) {
+      const category = classifyElementRole(target.tagName);
+      const label = target.dataset.swarmLabel || target.tagName.toLowerCase();
       engine.enqueue({
         category,
         actionLabel: label,
-        execute: (agent, eng) => eng.animateDragToDraw(agent, block, label),
+        execute: (agent, eng) =>
+          category === 'copy'
+            ? eng.animateTextSweep(agent, target, label)
+            : eng.animateDragToDraw(agent, target, label),
       });
     }
   };

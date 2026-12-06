@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { SwarmOverlayEngine, useTranslator } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconArrowsHorizontal,
   IconArrowsVertical,
@@ -80,11 +80,6 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
   const [copiedMermaid, setCopiedMermaid] = useState(false);
 
   const panStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(null);
-  const workflowViewportRef = useRef<HTMLDivElement | null>(null);
-  const workflowSvgRef = useRef<SVGSVGElement | null>(null);
-  const node1Ref = useRef<HTMLButtonElement | null>(null);
-  const node2Ref = useRef<HTMLButtonElement | null>(null);
-  const node3Ref = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (jobs.length === 0) {
@@ -100,48 +95,6 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
     () => jobs.find((j) => j.id === selectedJobId) ?? jobs[0] ?? null,
     [jobs, selectedJobId],
   );
-
-  const isActiveBusy = activeJob ? busyIds.has(activeJob.id) : false;
-
-  useEffect(() => {
-    const viewport = workflowViewportRef.current;
-    const svg = workflowSvgRef.current;
-    const n1 = node1Ref.current;
-    const n2 = node2Ref.current;
-    const n3 = node3Ref.current;
-    if (!viewport || !svg || !n1 || !n2 || !n3 || !activeJob || orientation === 'vertical') {
-      return;
-    }
-
-    svg.innerHTML = '';
-    const engine = new SwarmOverlayEngine(viewport, {
-      agents: [
-        {
-          id: 'workflow-router',
-          name: activeJob.name || 'Router',
-          role: isActiveBusy ? 'running' : 'wire',
-          color: '#7b61ff',
-          categories: ['edge'],
-        },
-      ],
-    });
-
-    engine.enqueue({
-      category: 'edge',
-      actionLabel: 'trigger → agent',
-      execute: (agent, eng) => eng.dragSvgCable(agent, viewport, svg, n1, n2, '#3b82f6'),
-    });
-    engine.enqueue({
-      category: 'edge',
-      actionLabel: 'agent → delivery',
-      execute: (agent, eng) => eng.dragSvgCable(agent, viewport, svg, n2, n3, '#10b981'),
-    });
-
-    return () => {
-      engine.destroy();
-      svg.innerHTML = '';
-    };
-  }, [activeJob?.id, isActiveBusy, orientation]);
 
   const handleResetView = () => {
     setZoom(1);
@@ -395,7 +348,6 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
         </div>
 
         <div
-          ref={workflowViewportRef}
           onWheel={handleCanvasWheel}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -404,12 +356,6 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
               isPanning ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
-            <svg
-              ref={workflowSvgRef}
-              data-testid="workflow-swarm-cables"
-              className="pointer-events-none absolute inset-0 h-full w-full z-10"
-              aria-hidden="true"
-            />
             {/* Interactive Pan & Zoom Viewport */}
             <div
               style={{
@@ -429,7 +375,6 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
               >
                 {/* Node 01: Trigger */}
                 <button
-                  ref={node1Ref}
                   type="button"
                   onClick={() => setSelectedStage((s) => (s === 'trigger' ? null : 'trigger'))}
                   className={`relative w-full text-left rounded-2xl bg-zv-canvas border transition-all cursor-pointer shadow-xs hover:shadow-md ${
@@ -495,7 +440,6 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
 
                 {/* Node 02: Agent */}
                 <button
-                  ref={node2Ref}
                   type="button"
                   onClick={() => setSelectedStage((s) => (s === 'agent' ? null : 'agent'))}
                   className={`relative w-full text-left rounded-2xl bg-zv-canvas border transition-all cursor-pointer shadow-sm hover:shadow-md ${
@@ -563,7 +507,6 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
 
                 {/* Node 03: Delivery */}
                 <button
-                  ref={node3Ref}
                   type="button"
                   onClick={() => setSelectedStage((s) => (s === 'delivery' ? null : 'delivery'))}
                   className={`relative w-full text-left rounded-2xl bg-zv-canvas border transition-all cursor-pointer shadow-xs hover:shadow-md ${
