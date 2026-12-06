@@ -14,7 +14,11 @@ export class ZavorthLspDiagnosticsTool extends BaseTool {
     properties: {
       action: {
         type: 'string',
-        description: "Action to perform: 'check', 'detect_language', 'status'.",
+        description: "Action to perform: 'check', 'snapshot_baseline', 'diff_baseline', 'detect_language', 'status'.",
+      },
+      scopeId: {
+        type: 'string',
+        description: 'Optional scope identifier for baseline snapshotting and delta diffing.',
       },
       filePath: {
         type: 'string',
@@ -79,8 +83,39 @@ export class ZavorthLspDiagnosticsTool extends BaseTool {
         });
       }
 
+      if (action === 'snapshot_baseline') {
+        const rawItems = Array.isArray(args.rawDiagnostics)
+          ? (args.rawDiagnostics as Record<string, unknown>[])
+          : [];
+        const normalized = this.lspService.normalizeDiagnostics(filePath, rawItems);
+        const scopeId = String(args.scopeId || filePath || 'default');
+        this.lspService.snapshotBaseline(scopeId, normalized);
+        return JSON.stringify({
+          success: true,
+          scopeId,
+          baselineCount: normalized.length,
+        });
+      }
+
+      if (action === 'diff_baseline') {
+        const rawItems = Array.isArray(args.rawDiagnostics)
+          ? (args.rawDiagnostics as Record<string, unknown>[])
+          : [];
+        const normalized = this.lspService.normalizeDiagnostics(filePath, rawItems);
+        const scopeId = String(args.scopeId || filePath || 'default');
+        const delta = this.lspService.diffDiagnostics(scopeId, normalized);
+        return JSON.stringify({
+          success: true,
+          scopeId,
+          introducedCount: delta.introduced.length,
+          resolvedCount: delta.resolved.length,
+          unchangedCount: delta.unchanged.length,
+          ...delta,
+        });
+      }
+
       return JSON.stringify({
-        error: `Unknown action "${action}". Valid actions: check, detect_language, status.`,
+        error: `Unknown action "${action}". Valid actions: check, snapshot_baseline, diff_baseline, detect_language, status.`,
       });
     } catch (err: unknown) {
       logger.warn('[ZavorthLspDiagnosticsTool] execution failed', { error: err });

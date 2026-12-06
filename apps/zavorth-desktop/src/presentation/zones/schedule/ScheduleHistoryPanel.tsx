@@ -152,7 +152,7 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
             type="button"
             onClick={() => void loadRuns()}
             className="p-2 rounded-full border border-zv-line/70 text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-            title={isPt ? 'Atualizar histórico' : 'Refresh history'}
+            title="Refresh history"
           >
             <IconRefresh size={13} />
           </button>
@@ -174,9 +174,7 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
             {t('schedule.history.emptyTitle')}
           </span>
           <span className="max-w-md text-xs leading-relaxed text-zv-secondary">
-            {isPt
-              ? 'Assim que uma rotina agendada ou disparada manualmente rodar no Zavorth Host, o log real aparecerá aqui com duração e resumo.'
-              : 'As soon as a scheduled or manually triggered routine runs on Zavorth Host, its live log will appear here with duration and summary.'}
+            As soon as a scheduled or manually triggered routine runs on Zavorth Host, its live log will appear here with duration and summary.
           </span>
         </div>
       ) : (

@@ -129,3 +129,93 @@ export class PrometheusTextScrapeAdapter {
     return 0;
   }
 }
+
+export interface OtlpLiveExportResult {
+  readonly ok: boolean;
+  readonly statusCode: number;
+  readonly exportedSpans: number;
+  readonly endpoint: string;
+}
+
+export type OtlpHttpFetcher = (
+  url: string,
+  init: { readonly method: string; readonly headers: Record<string, string>; readonly body: string },
+) => Promise<{ readonly ok: boolean; readonly status: number }>;
+
+/**
+ * Live OTLP/HTTP JSON exporter pushing structured resourceSpans directly to
+ * an OpenTelemetry collector endpoint with configurable headers and fetcher.
+ */
+export class OtlpHttpLiveExporterAdapter {
+  public readonly adapterId = 'otlp-http-live-exporter';
+  private readonly endpoint: string;
+  private readonly headers: Readonly<Record<string, string>>;
+  private readonly fetcher: OtlpHttpFetcher;
+
+  constructor(options: {
+    readonly endpoint: string;
+    readonly headers?: Readonly<Record<string, string>>;
+    readonly fetcher?: OtlpHttpFetcher;
+  }) {
+    this.endpoint = options.endpoint;
+    this.headers = options.headers ?? {};
+    this.fetcher =
+      options.fetcher ??
+      (async (url, init) => {
+        const res = await fetch(url, init);
+        return { ok: res.ok, status: res.status };
+      });
+  }
+
+  public async exportLive(input: {
+    readonly scope: string;
+    readonly signals: readonly DiagnosticsSignal[];
+    readonly generatedAt: string;
+  }): Promise<OtlpLiveExportResult> {
+    const payload = {
+      resourceSpans: [
+        {
+          resource: {
+            attributes: [
+              { key: 'service.name', value: { stringValue: 'zavorth' } },
+              { key: 'zavorth.scope', value: { stringValue: input.scope } },
+            ],
+          },
+          scopeSpans: [
+            {
+              scope: { name: 'zavorth.otlp.live' },
+              spans: input.signals.map((signal, idx) => ({
+                traceId: `${Date.parse(signal.observedAt).toString(16)}${idx}`.padEnd(32, '0').slice(0, 32),
+                spanId: `${idx + 1}`.padEnd(16, '0').slice(0, 16),
+                name: signal.name,
+                kind: signal.kind,
+                startTimeUnixNano: `${Date.parse(signal.observedAt) * 1_000_000}`,
+                endTimeUnixNano: `${Date.parse(input.generatedAt) * 1_000_000}`,
+                attributes: Object.entries(signal.attributes).map(([key, value]) => ({
+                  key,
+                  value: { stringValue: String(value) },
+                })),
+              })),
+            },
+          ],
+        },
+      ],
+    };
+
+    const res = await this.fetcher(this.endpoint, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...this.headers,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    return {
+      ok: res.ok,
+      statusCode: res.status,
+      exportedSpans: input.signals.length,
+      endpoint: this.endpoint,
+    };
+  }
+}

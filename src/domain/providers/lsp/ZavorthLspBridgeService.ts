@@ -196,4 +196,49 @@ export class ZavorthLspBridgeService {
 
     return lines.join('\n');
   }
+
+  private readonly baselines = new Map<string, readonly LspDiagnostic[]>();
+
+  private diagnosticFingerprint(d: LspDiagnostic): string {
+    return [
+      d.filePath.replace(/\\/g, '/').toLowerCase(),
+      d.range.start.line,
+      d.range.start.character,
+      d.severity,
+      String(d.code ?? ''),
+      d.message.trim(),
+    ].join('|');
+  }
+
+  /** Snapshots pre-edit LSP diagnostics for a scope so post-edit diffs isolate newly introduced errors. */
+  public snapshotBaseline(scopeId: string, diagnostics: readonly LspDiagnostic[]): void {
+    this.baselines.set(scopeId, [...diagnostics]);
+  }
+
+  /** Computes the delta between the recorded baseline and current diagnostics. */
+  public diffDiagnostics(
+    scopeId: string,
+    currentDiagnostics: readonly LspDiagnostic[],
+  ): {
+    readonly introduced: readonly LspDiagnostic[];
+    readonly resolved: readonly LspDiagnostic[];
+    readonly unchanged: readonly LspDiagnostic[];
+  } {
+    const baseline = this.baselines.get(scopeId) ?? [];
+    const baselineSet = new Set(baseline.map((d) => this.diagnosticFingerprint(d)));
+    const currentSet = new Set(currentDiagnostics.map((d) => this.diagnosticFingerprint(d)));
+
+    const introduced: LspDiagnostic[] = [];
+    const unchanged: LspDiagnostic[] = [];
+    for (const diag of currentDiagnostics) {
+      if (baselineSet.has(this.diagnosticFingerprint(diag))) {
+        unchanged.push(diag);
+      } else {
+        introduced.push(diag);
+      }
+    }
+
+    const resolved = baseline.filter((d) => !currentSet.has(this.diagnosticFingerprint(d)));
+    return { introduced, resolved, unchanged };
+  }
 }

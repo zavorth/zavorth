@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { getLoadedLocaleDictionary, loadLocaleDictionary } from './dictionaries/lazyLoader';
+import { getLoadedLocaleDictionary, loadLocaleDictionary } from './lazyLoader';
 import { createTranslator } from './translate';
 import type { Translator } from './translate';
 import type { LocaleDictionary } from './dictionary';

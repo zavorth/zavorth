@@ -756,6 +756,24 @@ export function configureCanonicalPublicApi(
     PublicApiRouter.sendJson(res, 200, kanbanBridge.assignTask(id, String(body.assigneeSubagentId || '')));
   }, { access: 'authenticated', authorization: { action: 'kanban.task.assign', effect: 'write', resource: { kind: 'kanban-task', owner: 'tenant' } } });
 
+  router.register('PUT', /^\/api\/kanban\/tasks\/([^/]+)$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const id = readPathId(url.pathname, /^\/api\/kanban\/tasks\/([^/]+)$/);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    PublicApiRouter.sendJson(res, 200, kanbanBridge.updateTask(id, {
+      ...(body.title !== undefined ? { title: String(body.title) } : {}),
+      ...(body.description !== undefined ? { description: String(body.description) } : {}),
+      ...(body.priority !== undefined ? { priority: body.priority as 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' } : {}),
+      ...(body.column !== undefined ? { column: body.column as 'TODO' | 'READY' | 'RUNNING' | 'REVIEW' | 'AUTO_REPAIR' | 'DONE' } : {}),
+    }));
+  }, { access: 'authenticated', authorization: { action: 'kanban.task.update', effect: 'write', resource: { kind: 'kanban-task', owner: 'tenant' } } });
+
+  router.register('DELETE', /^\/api\/kanban\/tasks\/([^/]+)$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const id = readPathId(url.pathname, /^\/api\/kanban\/tasks\/([^/]+)$/);
+    PublicApiRouter.sendJson(res, 200, { deleted: kanbanBridge.deleteTask(id), id });
+  }, { access: 'authenticated', authorization: { action: 'kanban.task.delete', effect: 'write', resource: { kind: 'kanban-task', owner: 'tenant' } } });
+
   // 7. Audio & Live Voice
   router.register('GET', /^\/api\/audio\/status$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, await voiceBridge.getStatus());

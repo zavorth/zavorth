@@ -23,7 +23,6 @@ import {
   IconTable,
   IconVolume,
   IconVolumeOff,
-  IconDeviceDesktop,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import { InlineDiffCard } from './InlineDiffCard';
@@ -41,10 +40,9 @@ import {
   rejectPendingRequest,
   deferPendingRequest,
   feedbackPendingRequest,
-  openBotInspector,
+  openBotEditor,
   retryFailedTurn,
 } from '../../../core/session/SessionBus';
-import { openRightPaneTab } from '../../../core/workspace/workspaceLayoutStorage';
 import {
   ActionApprovalCard,
   AssistantAvatar,
@@ -1303,28 +1301,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         ) : isBotSession ? (
           <div className="flex items-center gap-1 text-zv-muted">
             {activeBot && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => openRightPaneTab('screen')}
-                  className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
-                  title={t('bots.inspector.screen')}
-                  data-testid="bot-header-screen"
-                >
-                  <IconDeviceDesktop size={11.5} />
-                  <span>{t('screen.tabLabel')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openBotInspector(activeBot.id)}
-                  className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
-                  title={t('bots.inspector.open')}
-                  data-testid="bot-header-edit"
-                >
-                  <IconPencil size={11} />
-                  <span>{t('bots.chat.edit')}</span>
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => openBotEditor(activeBot)}
+                className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
+                title={t('bots.chat.edit')}
+                data-testid="bot-header-edit"
+              >
+                <IconPencil size={11} />
+                <span>{t('bots.chat.edit')}</span>
+              </button>
             )}
             <button
               type="button"
@@ -1377,7 +1363,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       role="menuitem"
                       onClick={() => {
                         setIsBotMenuOpen(false);
-                        openBotInspector(activeBot.id);
+                        openBotEditor(activeBot);
                       }}
                       className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                     >

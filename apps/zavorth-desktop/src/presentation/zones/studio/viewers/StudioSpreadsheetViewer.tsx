@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconTable,
   IconSearch,
@@ -32,6 +33,7 @@ export const StudioSpreadsheetViewer: React.FC<StudioSpreadsheetViewerProps> = (
   content = '',
   binaryData,
 }) => {
+  const t = useTranslator();
   const [sheets, setSheets] = useState<readonly ParsedSpreadsheetSheet[]>([]);
   const [activeSheetIndex, setActiveSheetIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -144,7 +146,7 @@ export const StudioSpreadsheetViewer: React.FC<StudioSpreadsheetViewerProps> = (
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter rows..."
+              placeholder={t('rooms.tables.filterRows')}
               className="bg-transparent border-0 outline-none text-[11px] text-zv-primary w-28 placeholder:text-zv-muted"
             />
           </div>
@@ -153,7 +155,7 @@ export const StudioSpreadsheetViewer: React.FC<StudioSpreadsheetViewerProps> = (
             onClick={handleExportCsv}
             disabled={!activeSheet || activeSheet.rows.length === 0}
             className="h-6 px-2 rounded-md bg-zv-raised border border-zv-line text-[11px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-40"
-            title="Export CSV"
+            title={t('blocoC.usage.exportCsv')}
           >
             <IconDownload size={12} />
             <span>CSV</span>

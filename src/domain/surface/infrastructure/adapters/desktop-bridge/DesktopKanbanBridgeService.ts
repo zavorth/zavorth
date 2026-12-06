@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {
   ZavorthKanbanBoardService,
   type KanbanBoardState,
@@ -10,11 +11,16 @@ import { logger } from '../../../../../logger.js';
 export class DesktopKanbanBridgeService {
   private readonly boardService: ZavorthKanbanBoardService;
 
-  constructor(boardService?: ZavorthKanbanBoardService | null) {
-    this.boardService = boardService || new ZavorthKanbanBoardService();
+  constructor(boardService?: ZavorthKanbanBoardService | null, storageFilePath?: string) {
+    this.boardService =
+      boardService ||
+      new ZavorthKanbanBoardService({
+        storageFilePath: storageFilePath ?? path.join(process.cwd(), '.zavorth', 'kanban-board.json'),
+      });
   }
 
   public getBoardState(): KanbanBoardState {
+    this.boardService.reloadFromDisk();
     return this.boardService.getBoardState();
   }
 
@@ -48,7 +54,33 @@ export class DesktopKanbanBridgeService {
     return null;
   }
 
+  public updateTask(
+    taskId: string,
+    patch: {
+      readonly title?: string;
+      readonly description?: string;
+      readonly priority?: TaskPriority;
+      readonly column?: KanbanColumnId;
+    },
+  ): KanbanTask | null {
+    const res = this.boardService.updateTask(taskId, patch);
+    if (res.success && res.task) {
+      logger.info(`[DesktopKanbanBridgeService] Updated kanban task: ${taskId}`);
+      return res.task;
+    }
+    return null;
+  }
+
+  public deleteTask(taskId: string): boolean {
+    const deleted = this.boardService.deleteTask(taskId);
+    if (deleted) {
+      logger.info(`[DesktopKanbanBridgeService] Deleted kanban task: ${taskId}`);
+    }
+    return deleted;
+  }
+
   public getAllTasks(): readonly KanbanTask[] {
+    this.boardService.reloadFromDisk();
     return this.boardService.getAllTasks();
   }
 }

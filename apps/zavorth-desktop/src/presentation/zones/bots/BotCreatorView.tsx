@@ -474,7 +474,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                   className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
                 >
                   <IconAdjustmentsHorizontal size={13.5} stroke={1.7} />
-                  <span>{isPt ? 'Opções avançadas' : 'Advanced options'}</span>
+                  <span>Advanced options</span>
                   <IconChevronDown
                     size={13}
                     className={`transition-transform duration-150 ${advancedOpen ? 'rotate-180' : ''}`}
@@ -536,7 +536,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                           className="w-full h-8 pl-2.5 pr-7 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-strong text-[12px] text-zv-primary outline-none appearance-none cursor-pointer"
                         >
                           <option value="none" className="bg-zv-canvas text-zv-primary">
-                            {isPt ? 'Nenhum' : 'None'}
+                            {t('bots.inspector.backupModelNone')}
                           </option>
                           {selectableModels.map((m) => (
                             <option key={`fb-${m.id}`} value={m.id} className="bg-zv-canvas text-zv-primary">
@@ -550,7 +550,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
 
                     <div className="flex flex-col gap-1">
                       <span className="text-[11.5px] font-medium text-zv-secondary">
-                        {isPt ? 'Raciocínio' : 'Reasoning'}
+                        {t('dialog.manage.reasoningBadge')}
                       </span>
                       <div
                         data-testid="bot-reasoning-effort-group"
@@ -558,10 +558,10 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                       >
                         {(
                           [
-                            { id: 'low', labelPt: 'Baixo', labelEn: 'Low' },
-                            { id: 'medium', labelPt: 'Médio', labelEn: 'Med' },
-                            { id: 'high', labelPt: 'Alto', labelEn: 'High' },
-                            { id: 'max', labelPt: 'Máx', labelEn: 'Max' },
+                            { id: 'low', label: 'Low' },
+                            { id: 'medium', label: 'Med' },
+                            { id: 'high', label: 'High' },
+                            { id: 'max', label: 'Max' },
                           ] as const
                         ).map((lvl) => (
                           <button
@@ -574,7 +574,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                                 : 'text-zv-muted hover:text-zv-primary'
                             }`}
                           >
-                            {isPt ? lvl.labelPt : lvl.labelEn}
+                            {lvl.label}
                           </button>
                         ))}
                       </div>
@@ -583,7 +583,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
 
                   <div className="flex flex-col gap-1">
                     <span className="text-[11.5px] font-medium text-zv-secondary">
-                      {isPt ? 'Permissões' : 'Permissions'}
+                      {t('bots.inspector.permissions')}
                     </span>
                     <div
                       data-testid="bot-permission-mode-group"
@@ -591,9 +591,9 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                     >
                       {(
                         [
-                          { id: 'workspace', titlePt: 'Espaço de trabalho', titleEn: 'Workspace' },
-                          { id: 'ask', titlePt: 'Perguntar antes', titleEn: 'Ask first' },
-                          { id: 'full', titlePt: 'Acesso completo', titleEn: 'Full access' },
+                          { id: 'workspace', title: 'Workspace' },
+                          { id: 'ask', title: 'Ask first' },
+                          { id: 'full', title: 'Full access' },
                         ] as const
                       ).map((perm) => (
                         <button
@@ -606,7 +606,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                               : 'text-zv-muted hover:text-zv-primary'
                           }`}
                         >
-                          {isPt ? perm.titlePt : perm.titleEn}
+                          {perm.title}
                         </button>
                       ))}
                     </div>
@@ -614,18 +614,14 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
 
                   <div className="flex flex-col gap-1">
                     <label className="text-[11.5px] font-medium text-zv-secondary">
-                      {isPt ? 'Regras permanentes (AGENTS.md)' : 'Permanent rules (AGENTS.md)'}
+                      Permanent rules (AGENTS.md)
                     </label>
                     <textarea
                       data-testid="bot-agents-md-input"
                       rows={2}
                       value={agentsMd}
                       onChange={(e) => setAgentsMd(e.target.value)}
-                      placeholder={
-                        isPt
-                          ? 'Instruções fixas e preferências de memória deste agente...'
-                          : 'Fixed instructions and memory preferences for this agent...'
-                      }
+                      placeholder="Fixed instructions and memory preferences for this agent..."
                       className="w-full rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-strong px-3 py-2 font-mono text-[11.5px] leading-relaxed text-zv-primary placeholder-zv-muted outline-none transition-colors resize-none"
                     />
                   </div>

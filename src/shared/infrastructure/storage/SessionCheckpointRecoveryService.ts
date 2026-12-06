@@ -104,4 +104,55 @@ export class SessionCheckpointRecoveryService {
 
     return checkpoints;
   }
+
+  /**
+   * Deterministically repairs interrupted tool-call trees after a crash or
+   * fork by synthesizing explicit `TOOL_NOT_STARTED` or `TOOL_OUTCOME_UNKNOWN`
+   * terminal records for any dangling tool invocation.
+   */
+  static repairInterruptedToolTree(
+    records: readonly {
+      readonly toolCallId: string;
+      readonly toolName: string;
+      readonly phase: 'planned' | 'started' | 'completed';
+    }[],
+  ): readonly {
+    readonly toolCallId: string;
+    readonly toolName: string;
+    readonly syntheticStatus: 'TOOL_NOT_STARTED' | 'TOOL_OUTCOME_UNKNOWN';
+  }[] {
+    const phasesByCall = new Map<
+      string,
+      { readonly toolName: string; readonly phases: Set<'planned' | 'started' | 'completed'> }
+    >();
+
+    for (const rec of records) {
+      const existing = phasesByCall.get(rec.toolCallId);
+      if (existing) {
+        existing.phases.add(rec.phase);
+      } else {
+        phasesByCall.set(rec.toolCallId, {
+          toolName: rec.toolName,
+          phases: new Set([rec.phase]),
+        });
+      }
+    }
+
+    const repairs: {
+      readonly toolCallId: string;
+      readonly toolName: string;
+      readonly syntheticStatus: 'TOOL_NOT_STARTED' | 'TOOL_OUTCOME_UNKNOWN';
+    }[] = [];
+
+    for (const [toolCallId, entry] of phasesByCall.entries()) {
+      if (entry.phases.has('completed')) continue;
+      repairs.push({
+        toolCallId,
+        toolName: entry.toolName,
+        syntheticStatus: entry.phases.has('started') ? 'TOOL_OUTCOME_UNKNOWN' : 'TOOL_NOT_STARTED',
+      });
+    }
+
+    return repairs;
+  }
 }

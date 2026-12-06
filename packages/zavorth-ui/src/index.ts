@@ -602,7 +602,6 @@ export type {
 export * from './surfaces';
 
 export { DecisionCard } from './features/decision';
-export { buildIframeSwarmSnippet } from './motion/swarm';
 export type {
   DecisionCardAnswerInput,
   DecisionCardAnsweredSummary,

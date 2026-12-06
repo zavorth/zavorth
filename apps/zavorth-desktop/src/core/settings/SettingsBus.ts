@@ -31,6 +31,7 @@ export type DesktopSettingsTabId =
   | 'voice'
   | 'notifications'
   | 'sessions'
+  | 'grants'
   | 'vault'
   | 'gateway'
   | 'endpoints'
@@ -67,6 +68,7 @@ export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'sessions',
   'providers',
   'instructions',
+  'grants',
   'vault',
   'shortcuts',
   'haptics',
@@ -250,6 +252,12 @@ export const SETTINGS_PANELS_METADATA: readonly SettingsPanelSearchMeta[] = [
     titleKey: 'settings.panel.safety.title',
     searchText: 'Safety, vault, memory, retention, permissions and computer use.',
     keywords: ['privacy', 'security', 'safety', 'vault', 'memory', 'permissions'],
+  },
+  {
+    id: 'grants',
+    titleKey: 'settings.panel.safety.title',
+    searchText: 'Standing grants, scoped permissions, autonomous approvals and revocations.',
+    keywords: ['grants', 'permissions', 'standing', 'approval', 'autonomous'],
   },
   {
     id: 'advanced',

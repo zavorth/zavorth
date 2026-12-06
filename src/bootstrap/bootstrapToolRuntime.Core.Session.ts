@@ -7,6 +7,7 @@ import {
 import { SessionSearchFts5Tool } from '../domain/ecosystem/tools/SessionSearchFts5Tool.js';
 import { ZavorthSessionSearchTool } from '../domain/ecosystem/tools/ZavorthSessionSearchTool.js';
 import { ZavorthMemoryGraphTool } from '../domain/ecosystem/tools/ZavorthMemoryGraphTool.js';
+import { KanbanBoardTool } from '../domain/ecosystem/tools/KanbanBoardTool.js';
 import { config as runtimeConfig } from '../shared/config/index.js';
 
 /**
@@ -24,4 +25,13 @@ export function registerCoreSessionTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new SessionSearchFts5Tool({ continuum: sessionContinuum }));
   toolRegistry.register(new ZavorthSessionSearchTool({ continuum: sessionContinuum }));
   toolRegistry.register(new ZavorthMemoryGraphTool());
+  toolRegistry.register(
+    new KanbanBoardTool({
+      storageFilePath: path.join(
+        runtimeConfig.projectRoot || process.cwd(),
+        '.zavorth',
+        'kanban-board.json',
+      ),
+    }),
+  );
 }

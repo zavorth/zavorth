@@ -116,9 +116,9 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
     );
     if (res.ok) {
       setWebhooks((prev) => prev.filter((w) => w.id !== id));
-      onNotify?.(isPt ? 'Webhook removido.' : 'Webhook removed.');
+      onNotify?.('Webhook removed.');
     } else {
-      onNotify?.(isPt ? 'Falha ao remover webhook.' : 'Failed to remove webhook.');
+      onNotify?.('Failed to remove webhook.');
     }
   };
 
@@ -128,7 +128,7 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
       setCopiedId(id);
       setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 1600);
     } catch {
-      onNotify?.(isPt ? 'Não foi possível copiar.' : 'Unable to copy.');
+      onNotify?.('Unable to copy.');
     }
   };
 
@@ -149,7 +149,7 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
             type="button"
             onClick={() => void loadWebhooks()}
             className="p-2 rounded-full border border-zv-line/70 text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-            title={isPt ? 'Atualizar' : 'Refresh'}
+            title={t('blocoC.usage.refresh')}
           >
             <IconRefresh size={13} />
           </button>
@@ -182,7 +182,7 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
               />
             </label>
             <label className="flex flex-col gap-1 text-[11.5px] font-medium text-zv-secondary">
-              <span>{isPt ? 'Eventos (separados por vírgula)' : 'Events (comma-separated)'}</span>
+              <span>Events (comma-separated)</span>
               <input
                 type="text"
                 value={eventFilter}
@@ -209,20 +209,14 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
               onClick={() => setShowCreate(false)}
               className="rounded-full px-3 py-1.5 text-xs text-zv-muted hover:text-zv-primary cursor-pointer"
             >
-              {isPt ? 'Cancelar' : 'Cancel'}
+              {t('action.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !targetUrl.trim()}
               className="rounded-full bg-zv-primary px-4 py-1.5 text-xs font-medium text-zv-canvas hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {isSubmitting
-                ? isPt
-                  ? 'Salvando...'
-                  : 'Saving...'
-                : isPt
-                ? 'Salvar webhook'
-                : 'Save webhook'}
+              {isSubmitting ? 'Saving...' : 'Save webhook'}
             </button>
           </div>
         </form>
@@ -246,11 +240,7 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
           </span>
           <span className="max-w-md text-xs leading-relaxed text-zv-secondary">
             {hostOffline
-              ? isPt
-                ? 'Os webhooks são servidos diretamente pelo endpoint /api/webhooks do Zavorth Host local. Inicie o Host para gerenciar assinaturas reais.'
-                : 'Webhooks are served directly from your local Zavorth Host /api/webhooks endpoint. Start the Host to manage live subscriptions.'
-              : isPt
-              ? 'Crie um webhook para disparar rotinas ou receber notificações assinadas quando agentes concluírem tarefas.'
+              ? 'Webhooks are served directly from your local Zavorth Host /api/webhooks endpoint. Start the Host to manage live subscriptions.'
               : 'Create a webhook to trigger routines or receive signed callbacks when agents complete tasks.'}
           </span>
         </div>
@@ -300,7 +290,7 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
                   type="button"
                   onClick={() => void handleDelete(hook.id)}
                   className="p-1.5 rounded-full text-zv-muted hover:text-zv-danger hover:bg-zv-danger-soft/40 transition-colors cursor-pointer"
-                  title={isPt ? 'Remover' : 'Remove'}
+                  title={t('watches.remove')}
                 >
                   <IconTrash size={13} />
                 </button>

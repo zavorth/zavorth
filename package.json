@@ -375,6 +375,7 @@
         "zavorth:zavorthControl-visual-qa:check": "node scripts/zavorth-control-visual-qa-check.mjs",
         "zavorth:scheduled-task-operational-guard:check": "node scripts/zavorth-scheduled-task-operational-guard-check.mjs",
         "guard:ui-design-system": "node scripts/guard-ui-design-system.mjs",
+        "guard:hygiene": "node scripts/guard-code-hygiene.mjs",
         "zavorth:tokens:check": "node scripts/zavorth-tokens-check.mjs",
         "zavorth:provenance:check": "node --max-old-space-size=3072 scripts/provenance-ratchet.mjs",
         "zavorth:i18n:coverage:check": "node scripts/zavorth-i18n-coverage.mjs",

@@ -6,7 +6,8 @@ export {
   mergeDictionary,
 } from './dictionary';
 export type { CompleteLocaleDictionary, LocaleDictionary } from './dictionary';
-export { getLoadedLocaleDictionary, loadLocaleDictionary } from './dictionaries/lazyLoader';
+export { DICTIONARIES, RAW_DICTIONARIES } from './dictionaries';
+export { getLoadedLocaleDictionary, loadLocaleDictionary } from './lazyLoader';
 export {
   DEFAULT_LOCALE,
   LOCALE_DESCRIPTORS,

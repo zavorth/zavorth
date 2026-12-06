@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 export type KanbanColumnId = 'TODO' | 'READY' | 'RUNNING' | 'REVIEW' | 'AUTO_REPAIR' | 'DONE';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
@@ -25,6 +28,43 @@ export interface KanbanBoardState {
 
 export class ZavorthKanbanBoardService {
   private tasks: Map<string, KanbanTask> = new Map();
+  private readonly storageFilePath: string | null;
+
+  constructor(options?: { readonly storageFilePath?: string | null }) {
+    this.storageFilePath = options?.storageFilePath ?? null;
+    this.reloadFromDisk();
+  }
+
+  public reloadFromDisk(): void {
+    if (!this.storageFilePath || !fs.existsSync(this.storageFilePath)) return;
+    try {
+      const raw = fs.readFileSync(this.storageFilePath, 'utf8');
+      const parsed = JSON.parse(raw) as KanbanTask[];
+      if (!Array.isArray(parsed)) return;
+      this.tasks.clear();
+      for (const task of parsed) {
+        if (task && typeof task.id === 'string') {
+          this.tasks.set(task.id, task);
+        }
+      }
+    } catch {
+      // Preserve in-memory tasks on transient read errors
+    }
+  }
+
+  private persistToDisk(): void {
+    if (!this.storageFilePath) return;
+    try {
+      fs.mkdirSync(path.dirname(this.storageFilePath), { recursive: true });
+      fs.writeFileSync(
+        this.storageFilePath,
+        JSON.stringify(Array.from(this.tasks.values()), null, 2),
+        'utf8',
+      );
+    } catch {
+      // Non-fatal persistence failure
+    }
+  }
 
   public createTask(params: {
     readonly id?: string;
@@ -33,7 +73,9 @@ export class ZavorthKanbanBoardService {
     readonly priority?: TaskPriority;
     readonly blockedBy?: readonly string[];
     readonly column?: KanbanColumnId;
+    readonly assigneeSubagentId?: string;
   }): KanbanTask {
+    this.reloadFromDisk();
     const id = params.id || `task-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const now = Date.now();
     const task: KanbanTask = {
@@ -42,6 +84,7 @@ export class ZavorthKanbanBoardService {
       description: params.description,
       column: params.column || (params.blockedBy && params.blockedBy.length > 0 ? 'TODO' : 'READY'),
       priority: params.priority || 'MEDIUM',
+      ...(params.assigneeSubagentId ? { assigneeSubagentId: params.assigneeSubagentId } : {}),
       tokensConsumed: 0,
       elapsedSeconds: 0,
       blockedBy: params.blockedBy ? [...params.blockedBy] : [],
@@ -50,7 +93,45 @@ export class ZavorthKanbanBoardService {
     };
 
     this.tasks.set(id, task);
+    this.persistToDisk();
     return task;
+  }
+
+  public updateTask(
+    taskId: string,
+    patch: {
+      readonly title?: string;
+      readonly description?: string;
+      readonly priority?: TaskPriority;
+      readonly column?: KanbanColumnId;
+    },
+  ): { success: boolean; task?: KanbanTask; error?: string } {
+    this.reloadFromDisk();
+    const existing = this.tasks.get(taskId);
+    if (!existing) {
+      return { success: false, error: `Task "${taskId}" not found` };
+    }
+    const updatedTask: KanbanTask = {
+      ...existing,
+      title: patch.title !== undefined ? patch.title.trim() || existing.title : existing.title,
+      description:
+        patch.description !== undefined ? patch.description.trim() || undefined : existing.description,
+      priority: patch.priority ?? existing.priority,
+      column: patch.column ?? existing.column,
+      updatedAt: Date.now(),
+    };
+    this.tasks.set(taskId, updatedTask);
+    this.persistToDisk();
+    return { success: true, task: updatedTask };
+  }
+
+  public deleteTask(taskId: string): boolean {
+    this.reloadFromDisk();
+    const deleted = this.tasks.delete(taskId);
+    if (deleted) {
+      this.persistToDisk();
+    }
+    return deleted;
   }
 
   public getTask(id: string): KanbanTask | undefined {
@@ -89,6 +170,7 @@ export class ZavorthKanbanBoardService {
 
     this.tasks.set(taskId, updatedTask);
     this.refreshDependencyReadiness();
+    this.persistToDisk();
 
     return { success: true, task: updatedTask };
   }
@@ -107,6 +189,7 @@ export class ZavorthKanbanBoardService {
     };
 
     this.tasks.set(taskId, updatedTask);
+    this.persistToDisk();
     return { success: true, task: updatedTask };
   }
 
@@ -139,6 +222,7 @@ export class ZavorthKanbanBoardService {
     };
 
     this.tasks.set(taskId, updatedTask);
+    this.persistToDisk();
     return { success: true, task: updatedTask };
   }
 
