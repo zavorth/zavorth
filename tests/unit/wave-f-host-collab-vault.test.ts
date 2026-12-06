@@ -3,11 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import DatabaseLib from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DesktopRoomCollaborationBridgeService } from '../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopRoomCollaborationBridgeService.js';
+import { DesktopRoomCollaborationBridgeService } from '../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopRoomCollaborationBridgeService';
 import {
   AccessDeniedError,
   UserCredentialVaultService,
-} from '../../src/domain/security/vault/UserCredentialVaultService.js';
+} from '../../src/domain/security/vault/UserCredentialVaultService';
 
 describe('Wave F — SQLite Host Room Sync & Runtime Vault Per-Agent Policy Enforcement', () => {
   const tempDirs: string[] = [];
