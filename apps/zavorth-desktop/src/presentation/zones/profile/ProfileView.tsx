@@ -12,7 +12,7 @@ import {
   IconWorld,
   IconX,
 } from '@tabler/icons-react';
-import { ProceduralAvatar, useLocale } from '@zavorth/ui';
+import { ProceduralAvatar, useLocale, useTranslator } from '@zavorth/ui';
 import {
   $usageCostsDashboard,
   formatCompactNumber,
@@ -58,7 +58,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   className = '',
 }) => {
   const locale = useLocale();
-  const isPt = locale.toLowerCase().startsWith('pt');
+  const t = useTranslator();
   const profile = useStore($userProfile);
   const dashboard = useStore($usageCostsDashboard);
   const bots = useStore(botsStore);
@@ -104,8 +104,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const handleShare = (): void => {
     const summary = `${profile.displayName} (${profile.handle}) · ${formatCompactNumber(
       dashboard.activity.metrics.totalTokens,
-      isPt ? 'pt-BR' : 'en-US',
-    )} tokens · ${dashboard.activity.metrics.currentStreakDays}d streak`;
+      locale,
+    )} ${t('common.tokens')} · ${dashboard.activity.metrics.currentStreakDays}d streak`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(summary).catch(() => {});
     }
@@ -145,7 +145,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
               >
                 <IconArrowLeft size={14} stroke={1.8} />
-                <span>{isPt ? 'Voltar' : 'Back'}</span>
+                <span>{t('action.back')}</span>
               </button>
             ) : (
               <div />
@@ -159,7 +159,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-surface/80 px-3 text-[12px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
               >
                 <IconEdit size={13.5} stroke={1.8} />
-                <span>{isPt ? 'Editar' : 'Edit'}</span>
+                <span>{t('bots.chat.edit')}</span>
               </button>
               <button
                 type="button"
@@ -167,11 +167,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-surface/80 px-3 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
               >
                 {profile.isPrivate ? <IconLock size={13.5} stroke={1.8} /> : <IconWorld size={13.5} stroke={1.8} />}
-                <span>
-                  {profile.isPrivate
-                    ? isPt ? 'Privado' : 'Private'
-                    : isPt ? 'Público' : 'Public'}
-                </span>
+                <span>{profile.isPrivate ? 'Private' : 'Public'}</span>
               </button>
               <button
                 type="button"
@@ -179,10 +175,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-surface/80 px-3 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
               >
                 {copiedShare ? <IconCheck size={13.5} stroke={2} /> : <IconShare2 size={13.5} stroke={1.8} />}
-                <span>
-                  {copiedShare
-                    ? isPt ? 'Copiado' : 'Copied'
-                    : isPt ? 'Compartilhar' : 'Share'}
+                <span>{copiedShare ? 'Copied' : 'Share'}
                 </span>
               </button>
             </div>
@@ -225,24 +218,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             >
               {[
                 {
-                  value: formatCompactNumber(metrics.totalTokens, isPt ? 'pt-BR' : 'en-US'),
-                  label: isPt ? 'Total de tokens' : 'Total tokens',
+                  value: formatCompactNumber(metrics.totalTokens, locale),
+                  label: 'Total tokens',
                 },
                 {
-                  value: formatCompactNumber(metrics.peakDailyTokens, isPt ? 'pt-BR' : 'en-US'),
-                  label: isPt ? 'Pico de tokens' : 'Peak daily tokens',
+                  value: formatCompactNumber(metrics.peakDailyTokens, locale),
+                  label: 'Peak daily tokens',
                 },
                 {
                   value: metrics.longestSessionDuration || '—',
-                  label: isPt ? 'Tarefa mais longa' : 'Longest task',
+                  label: 'Longest task',
                 },
                 {
-                  value: isPt ? `${metrics.maxStreakDays} dias` : `${metrics.maxStreakDays}d`,
-                  label: isPt ? 'Maior sequência' : 'Longest streak',
+                  value: `${metrics.maxStreakDays}d`,
+                  label: 'Longest streak',
                 },
                 {
-                  value: isPt ? `${metrics.currentStreakDays} dias` : `${metrics.currentStreakDays}d`,
-                  label: isPt ? 'Sequência atual' : 'Current streak',
+                  value: `${metrics.currentStreakDays}d`,
+                  label: 'Current streak',
                 },
               ].map((stat) => (
                 <div key={stat.label} className="flex flex-col items-center gap-0.5 text-center">
@@ -258,7 +251,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {/* Highlights / Showcase */}
           <section className="flex flex-col gap-2.5">
             <h2 className="m-0 text-[13px] font-semibold text-zv-primary">
-              {isPt ? 'Destaques' : 'Highlights'}
+              {t('onboarding.steps.profile.suggestedCapabilitiesLabel')}
             </h2>
             {bots.length > 0 ? (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -281,14 +274,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-zv-line/75 bg-zv-surface/55 px-6 py-8 text-center">
                 <IconSparkles size={20} stroke={1.6} className="text-zv-muted" />
                 <p className="m-0 text-[12.5px] font-medium text-zv-primary">
-                  {isPt ? 'Destaque seus agentes e projetos favoritos' : 'Showcase your favorite agents and projects'}
+                  Showcase your favorite agents and projects
                 </p>
                 <button
                   type="button"
                   onClick={() => openSurface('bots')}
                   className="mt-1 inline-flex h-7 items-center rounded-full border border-zv-line bg-zv-canvas px-3 text-[11.5px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
                 >
-                  {isPt ? 'Explorar agentes' : 'Explore agents'}
+                  Explore agents
                 </button>
               </div>
             )}
@@ -299,14 +292,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <section data-testid="profile-activity-heatmap" className="relative flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="m-0 text-[13px] font-semibold text-zv-primary">
-                  {isPt ? 'Atividade de tokens' : 'Token activity'}
+                  Token activity
                 </h2>
                 <div className="inline-flex items-center gap-1 rounded-lg bg-zv-sunken/70 p-0.5 text-[11px]">
                   {(
                     [
-                      { id: 'daily', label: isPt ? 'Diariamente' : 'Daily' },
-                      { id: 'weekly', label: isPt ? 'Semanal' : 'Weekly' },
-                      { id: 'cumulative', label: isPt ? 'Acumulado' : 'Cumulative' },
+                      { id: 'daily', label: 'Daily' },
+                      { id: 'weekly', label: 'Weekly' },
+                      { id: 'cumulative', label: 'Cumulative' },
                     ] as const
                   ).map((item) => (
                     <button
@@ -354,7 +347,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 >
                   <div className="font-medium text-zv-primary">{hoveredCell.cell.date}</div>
                   <div className="text-zv-muted tabular-nums">
-                    {formatCompactNumber(hoveredCell.cell.tokens, isPt ? 'pt-BR' : 'en-US')} tokens
+                    {formatCompactNumber(hoveredCell.cell.tokens, locale)} {t('common.tokens')}
                   </div>
                 </div>
               ) : null}
@@ -366,14 +359,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <section className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
                 <h2 className="m-0 text-[13px] font-semibold text-zv-primary">
-                  {isPt ? 'Principais plugins e ferramentas' : 'Top plugins & tools'}
+                  Top plugins &amp; tools
                 </h2>
                 <button
                   type="button"
                   onClick={() => openSurface('marketplace')}
                   className="text-[11.5px] font-medium text-zv-accent hover:underline cursor-pointer"
                 >
-                  {isPt ? 'Explorar' : 'Explore'}
+                  {t('marketplace.hero.explore')}
                 </button>
               </div>
               {dashboard.activity.topTools.length > 0 ? (
@@ -394,7 +387,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               ) : (
                 <div className="flex items-center justify-center gap-2 rounded-2xl border border-zv-line/70 bg-zv-surface/45 px-4 py-5 text-[12px] text-zv-muted">
                   <IconPuzzle size={15} stroke={1.7} />
-                  <span>{isPt ? 'Nenhum plugin usado ainda.' : 'No plugins used yet.'}</span>
+                  <span>No plugins used yet.</span>
                 </div>
               )}
             </section>
@@ -407,22 +400,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="divide-y divide-zv-line/60 rounded-2xl border border-zv-line/75 bg-zv-surface/55 px-4">
                 {[
                   {
-                    label: isPt ? 'Modo rápido' : 'Fast mode',
-                    value: insights.fastModeUsed
-                      ? insights.fastModeSummary
-                      : isPt ? 'Não usado' : 'Not used',
+                    label: 'Fast mode',
+                    value: insights.fastModeUsed ? insights.fastModeSummary : 'Not used',
                   },
                   {
-                    label: isPt ? 'Raciocínio mais usado' : 'Most used reasoning',
-                    value: insights.mostUsedReasoning || (isPt ? 'Padrão' : 'Standard'),
+                    label: 'Most used reasoning',
+                    value: insights.mostUsedReasoning || 'Standard',
                   },
                   {
-                    label: isPt ? 'Habilidades exploradas' : 'Skills explored',
-                    value: insights.skillsExplored > 0 ? String(insights.skillsExplored) : isPt ? 'Nenhum' : 'None',
+                    label: 'Skills explored',
+                    value: insights.skillsExplored > 0 ? String(insights.skillsExplored) : 'None',
                   },
                   {
-                    label: isPt ? 'Total de habilidades usadas' : 'Total skills used',
-                    value: insights.totalSkillsUsed > 0 ? String(insights.totalSkillsUsed) : isPt ? 'Nenhum' : 'None',
+                    label: 'Total skills used',
+                    value: insights.totalSkillsUsed > 0 ? String(insights.totalSkillsUsed) : 'None',
                   },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between py-2.5 text-[12.5px]">
@@ -444,7 +435,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <header className="flex items-center justify-between border-b border-zv-line px-4 py-3">
             <h2 className="m-0 text-[13.5px] font-semibold text-zv-primary">
-              {isPt ? 'Editar perfil' : 'Edit profile'}
+              Edit profile
             </h2>
             <div className="flex items-center gap-1.5">
               <button
@@ -455,7 +446,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }}
                 className="h-7 rounded-lg px-2.5 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
               >
-                {isPt ? 'Cancelar' : 'Cancel'}
+                {t('action.cancel')}
               </button>
               <button
                 type="button"
@@ -463,7 +454,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onClick={handleSave}
                 className="h-7 rounded-lg bg-zv-inverse-surface px-3 text-[12px] font-medium text-zv-inverse hover:bg-zv-inverse-surface-hover cursor-pointer"
               >
-                {isPt ? 'Salvar' : 'Save'}
+                {t('action.save')}
               </button>
             </div>
           </header>
@@ -472,7 +463,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* Avatar Photo + 5 Presets */}
             <div className="space-y-2.5">
               <span className="text-[11.5px] font-semibold text-zv-secondary">
-                {isPt ? 'Foto' : 'Photo'}
+                Photo
               </span>
               <input
                 ref={fileInputRef}
@@ -488,14 +479,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
                 >
                   <IconUpload size={13} stroke={1.8} />
-                  <span>{isPt ? 'Enviar foto' : 'Upload photo'}</span>
+                  <span>Upload photo</span>
                 </button>
                 {draft.avatarDataUrl ? (
                   <button
                     type="button"
                     onClick={() => setDraft((prev) => ({ ...prev, avatarDataUrl: null }))}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zv-line text-zv-muted hover:text-zv-primary cursor-pointer"
-                    title={isPt ? 'Remover foto' : 'Remove photo'}
+                    title="Remove photo"
                   >
                     <IconX size={13} />
                   </button>
@@ -529,7 +520,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div className="space-y-2.5">
               <label className="block space-y-1">
                 <span className="text-[11.5px] font-medium text-zv-secondary">
-                  {isPt ? 'Nome de exibição' : 'Display name'}
+                  Display name
                 </span>
                 <input
                   type="text"
@@ -551,13 +542,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
               <label className="block space-y-1">
                 <span className="text-[11.5px] font-medium text-zv-secondary">
-                  {isPt ? 'Um pouco sobre você' : 'A little about you'}
+                  A little about you
                 </span>
                 <textarea
                   rows={2}
                   value={draft.bio}
                   onChange={(e) => setDraft((prev) => ({ ...prev, bio: e.target.value }))}
-                  placeholder={isPt ? 'Descreva seu foco ou stack...' : 'Share your focus or stack...'}
+                  placeholder="Share your focus or stack..."
                   className="w-full resize-none rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-[12.5px] text-zv-primary placeholder:text-zv-muted focus:border-zv-line-accent focus:outline-none"
                 />
               </label>
@@ -567,20 +558,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div className="space-y-2.5 border-t border-zv-line pt-4">
               <div>
                 <div className="text-[12px] font-semibold text-zv-primary">
-                  {isPt ? 'O que outras pessoas veem' : 'What others see'}
+                  What others see
                 </div>
                 <p className="m-0 mt-0.5 text-[11px] text-zv-muted">
-                  {isPt
-                    ? 'Escolha quais seções ficam visíveis no seu perfil.'
-                    : 'Choose which sections are visible on your profile.'}
+                  Choose which sections are visible on your profile.
                 </p>
               </div>
               {(
                 [
-                  { key: 'showUsageStats', label: isPt ? 'Mostrar estatísticas de uso' : 'Show usage stats' },
-                  { key: 'showActivityGraph', label: isPt ? 'Mostrar gráfico de atividades' : 'Show activity graph' },
-                  { key: 'showTopPlugins', label: isPt ? 'Mostrar principais plugins' : 'Show top plugins' },
-                  { key: 'showInsights', label: isPt ? 'Mostrar insights' : 'Show insights' },
+                  { key: 'showUsageStats', label: 'Show usage stats' },
+                  { key: 'showActivityGraph', label: 'Show activity graph' },
+                  { key: 'showTopPlugins', label: 'Show top plugins' },
+                  { key: 'showInsights', label: 'Show insights' },
                 ] as const
               ).map(({ key, label }) => {
                 const enabled = draft.visibility[key];

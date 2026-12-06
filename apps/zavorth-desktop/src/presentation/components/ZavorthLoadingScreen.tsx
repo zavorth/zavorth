@@ -12,13 +12,13 @@ export interface CrewMemberSpec {
 }
 
 export const ZAVORTH_CREW_LINEUP: readonly CrewMemberSpec[] = [
-  { id: 'crew-1', name: 'Scout', color: '#3b82f6', shape: 'pentagon', size: 42, offsetY: 10, delayMs: 0 },
-  { id: 'crew-2', name: 'Spark', color: '#ef4444', shape: 'squircle', size: 40, offsetY: -4, delayMs: 120 },
-  { id: 'crew-3', name: 'Nova', color: '#8b5cf6', shape: 'triangle', size: 58, offsetY: 4, delayMs: 240 },
-  { id: 'crew-4', name: 'Zavorth', color: '#22c55e', shape: 'triangle', size: 84, offsetY: -6, delayMs: 80 },
-  { id: 'crew-5', name: 'Pixel', color: '#ec4899', shape: 'squircle', size: 62, offsetY: 4, delayMs: 200 },
-  { id: 'crew-6', name: 'Lime', color: '#84cc16', shape: 'circle', size: 38, offsetY: -2, delayMs: 300 },
-  { id: 'crew-7', name: 'Teal', color: '#14b8a6', shape: 'triangle', size: 44, offsetY: 12, delayMs: 160 },
+  { id: 'crew-1', name: 'Scout', color: 'var(--zv-alias-info-solid, currentColor)', shape: 'pentagon', size: 42, offsetY: 10, delayMs: 0 },
+  { id: 'crew-2', name: 'Spark', color: 'var(--zv-alias-danger-solid, currentColor)', shape: 'squircle', size: 40, offsetY: -4, delayMs: 120 },
+  { id: 'crew-3', name: 'Nova', color: 'var(--zv-alias-accent-solid, currentColor)', shape: 'triangle', size: 58, offsetY: 4, delayMs: 240 },
+  { id: 'crew-4', name: 'Zavorth', color: 'var(--zv-alias-success-solid, currentColor)', shape: 'triangle', size: 84, offsetY: -6, delayMs: 80 },
+  { id: 'crew-5', name: 'Pixel', color: 'var(--zv-alias-pink-solid, currentColor)', shape: 'squircle', size: 62, offsetY: 4, delayMs: 200 },
+  { id: 'crew-6', name: 'Lime', color: 'var(--zv-alias-lime-solid, currentColor)', shape: 'circle', size: 38, offsetY: -2, delayMs: 300 },
+  { id: 'crew-7', name: 'Teal', color: 'var(--zv-alias-teal-solid, currentColor)', shape: 'triangle', size: 44, offsetY: 12, delayMs: 160 },
 ];
 
 export const InteractiveCrewLineup: React.FC<{ readonly compact?: boolean }> = ({
@@ -113,34 +113,12 @@ export const ZavorthLoadingScreen: React.FC<ZavorthLoadingScreenProps> = ({
       <InteractiveCrewLineup />
 
       <div className="flex flex-col items-center gap-3">
-        {/* Wavy zigzag shimmer progress line (matching VIDEO CARREGAMENTO OPENBOT.mp4) */}
-        <svg
-          width="116"
-          height="14"
-          viewBox="0 0 116 14"
-          fill="none"
+        <div
           aria-hidden="true"
-          className="overflow-visible"
+          className="h-1 w-28 overflow-hidden rounded-full bg-zv-line/40"
         >
-          <path
-            d="M2 11 L10 3 L18 11 L26 3 L34 11 L42 3 L50 11 L58 3 L66 11 L74 3 L82 11 L90 3 L98 11 L106 3 L114 11"
-            stroke="currentColor"
-            strokeOpacity="0.16"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            className="zv-zigzag-path"
-            d="M2 11 L10 3 L18 11 L26 3 L34 11 L42 3 L50 11 L58 3 L66 11 L74 3 L82 11 L90 3 L98 11 L106 3 L114 11"
-            stroke="var(--zv-alias-success-solid, #22c55e)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray="42 138"
-            style={{ animation: 'zvZigzagShimmer 1.45s linear infinite' }}
-          />
-        </svg>
+          <div className="h-full w-1/2 animate-pulse rounded-full bg-zv-success" />
+        </div>
 
         <p className="m-0 text-[13.5px] font-medium text-zv-muted">
           {label ?? lines[lineIdx]}

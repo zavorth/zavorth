@@ -37,6 +37,7 @@ import { PersonalizationChatStep } from './steps/PersonalizationChatStep';
 import { ProfileStep } from './steps/ProfileStep';
 import { ProviderStep } from './steps/ProviderStep';
 import { QuickConnectStep } from './steps/QuickConnectStep';
+import { InteractiveCrewLineup } from '@/presentation/components/ZavorthLoadingScreen';
 import { QuickMissionStep } from './steps/QuickMissionStep';
 import { SecurityStep } from './steps/SecurityStep';
 import './onboarding.css';
@@ -536,6 +537,23 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
           </div>
         ) : variant === 'quick' ? (
           <>
+            {quickStep === 'connect' ? (
+              <div
+                data-testid="onboarding-crew-hero"
+                className="flex flex-col items-center gap-4 pb-2 pt-2 text-center"
+              >
+                <InteractiveCrewLineup compact />
+                <div className="space-y-1.5">
+                  <h1 className="m-0 text-[34px] font-bold leading-[1.06] tracking-tight text-zv-primary sm:text-[42px]">
+                    Build your AI team.
+                  </h1>
+                  <p className="m-0 text-[13.5px] text-zv-muted">
+                    Connect your local models or AI subscriptions to power your agents.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
             <QuickStepRail
               activeStep={quickStep}
               labels={quickStepLabels}

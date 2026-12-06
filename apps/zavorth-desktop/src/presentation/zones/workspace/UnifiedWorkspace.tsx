@@ -534,7 +534,7 @@ export const UnifiedWorkspace: React.FC = () => {
         <div className="relative w-full">
           <div className="pointer-events-none mx-auto flex w-full max-w-[780px] justify-end px-6">
             <div className="pointer-events-auto -mb-2 mr-1 z-10">
-              <ZavorthMascot size={30} interactive title="Zavorth" />
+              <ZavorthMascot size={30} interactive />
             </div>
           </div>
           <TwoLineComposer

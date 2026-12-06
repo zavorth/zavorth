@@ -31,7 +31,7 @@ export const PROFILE_AVATAR_PRESETS: readonly {
   { id: 'emerald', label: 'Emerald', gradient: 'linear-gradient(135deg, #34d399, #059669)' },
   { id: 'cobalt', label: 'Cobalt', gradient: 'linear-gradient(135deg, #60a5fa, #2563eb)' },
   { id: 'sunset', label: 'Sunset', gradient: 'linear-gradient(135deg, #fb923c, #e11d48)' },
-  { id: 'violet', label: 'Violet', gradient: 'linear-gradient(135deg, #a78bfa, #7c3aed)' },
+  { id: 'violet', label: 'Amethyst', gradient: 'linear-gradient(135deg, #a78bfa, #7c3aed)' },
 ];
 
 const DEFAULT_PROFILE: UserProfileState = {
