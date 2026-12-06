@@ -17,6 +17,7 @@ export {
 } from './domain/SwarmBezierPhysics';
 export { classifyElementRole } from './domain/SwarmSemanticClassifier';
 export { SwarmOverlayEngine, type SwarmTask } from './infrastructure/SwarmOverlayEngine';
+export { buildIframeSwarmSnippet } from './infrastructure/buildIframeSwarmScript';
 export { SwarmLiveCaret, type SwarmLiveCaretProps } from './presentation/SwarmLiveCaret';
 export {
   useSwarmPreviewOverlay,
