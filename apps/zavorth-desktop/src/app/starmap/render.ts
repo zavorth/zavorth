@@ -139,6 +139,18 @@ export function drawScene(scene: Scene): DrawResult {
   if (!skipGeometry) {
     ctx.fillStyle = canvasBg;
     ctx.fillRect(0, 0, w, h);
+
+    const gridSpacing = 36 * vp.k;
+    if (gridSpacing > 14) {
+      const offX = ((vp.x % gridSpacing) + gridSpacing) % gridSpacing;
+      const offY = ((vp.y % gridSpacing) + gridSpacing) % gridSpacing;
+      ctx.fillStyle = darkTheme ? 'rgba(255, 255, 255, 0.035)' : 'rgba(15, 23, 42, 0.045)';
+      for (let gx = offX; gx < w; gx += gridSpacing) {
+        for (let gy = offY; gy < h; gy += gridSpacing) {
+          ctx.fillRect(gx, gy, 1.2, 1.2);
+        }
+      }
+    }
   }
 
   const focusSet = focusId ? (adjacency.get(focusId) ?? new Set<string>()) : null;

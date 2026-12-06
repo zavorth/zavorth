@@ -17,6 +17,7 @@ import { WorkspaceConversationsView } from '@/presentation/zones/conversations/W
 import { UsageAndCostsView } from '@/presentation/zones/usage/UsageAndCostsView';
 import { ProfileView } from '@/presentation/zones/profile/ProfileView';
 import { ZavorthLoadingScreen } from '@/presentation/components/ZavorthLoadingScreen';
+import { BackdropSceneCanvas } from '@/presentation/components/BackdropSceneCanvas';
 import { ArtifactsLibraryView } from '@/presentation/zones/artifacts/ArtifactsLibraryView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
@@ -366,7 +367,8 @@ export const WorkspaceShell: React.FC = () => {
   }, [isSidebarOpen, isHoverPeeking]);
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
+    <div className="relative flex flex-col h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
+      <BackdropSceneCanvas />
       {activeSurface !== 'onboarding' && <Titlebar />}
 
       <div className="flex-1 min-h-0 flex overflow-hidden relative">

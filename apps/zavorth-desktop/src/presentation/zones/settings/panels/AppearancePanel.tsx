@@ -20,6 +20,16 @@ import {
   updateDesktopPreferences,
   type WindowMaterialOption,
 } from '@/core/settings/DesktopPreferencesBus';
+import {
+  activeThemeModStore,
+  applyThemeMod,
+  clearThemeMod,
+  customThemeStore,
+  setCustomPreset,
+  THEME_PRESETS,
+  triggerThemeReaction,
+} from '@/core/theme/CustomThemeBus';
+import { CURATED_THEME_MOD_EXAMPLES } from '@/core/theme/ThemeModContract';
 
 const SANS_OPTIONS: readonly { readonly value: SansFontOption; readonly label: string }[] = [
   { value: 'system', label: 'System UI' },
@@ -343,6 +353,113 @@ export const AppearancePanel: React.FC = () => {
           </div>
         </div>
       </SettingsSection>
+
+      {/* Live Theme Mods & 23+ Skins */}
+      <LiveThemeModsSection />
     </div>
+  );
+};
+
+const LiveThemeModsSection: React.FC = () => {
+  const t = useTranslator();
+  const activeMod = useStore(activeThemeModStore);
+  const customTheme = useStore(customThemeStore);
+
+  return (
+    <SettingsSection
+      title={t('settings.appearance.themeModsTitle')}
+      description={t('settings.appearance.themeModsDescription')}
+    >
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-1.5" data-testid="appearance-23-skins-grid">
+          {THEME_PRESETS.slice(0, 23).map((preset) => {
+            const isSelected = !activeMod && customTheme.preset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  clearThemeMod();
+                  setCustomPreset(preset.id);
+                }}
+                data-testid={`appearance-skin-${preset.id}`}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'border-zv-line-accent bg-zv-accent-soft text-zv-accent'
+                    : 'border-zv-line bg-zv-raised text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                }`}
+              >
+                <span
+                  className="size-2.5 rounded-full border border-white/20 shrink-0"
+                  style={{ backgroundColor: preset.accent }}
+                />
+                <span>{preset.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="space-y-2 pt-2 border-t border-zv-line-subtle">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-zv-primary">
+              {t('settings.appearance.themeModsExamplesLabel')}
+            </span>
+            <div className="flex items-center gap-2">
+              {activeMod && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => triggerThemeReaction('onMerge')}
+                    data-testid="appearance-theme-mod-test-reaction"
+                    className="rounded-lg border border-zv-line bg-zv-raised px-2.5 py-1 text-[11px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  >
+                    {t('settings.appearance.themeModsTestReaction')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => clearThemeMod()}
+                    data-testid="appearance-theme-mod-clear"
+                    className="rounded-lg border border-zv-line bg-transparent px-2.5 py-1 text-[11px] font-medium text-zv-muted hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+                  >
+                    {t('settings.appearance.themeModsClear')}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" data-testid="appearance-theme-mods-grid">
+            {CURATED_THEME_MOD_EXAMPLES.map((mod) => {
+              const isSelected = activeMod?.id === mod.id;
+              return (
+                <button
+                  key={mod.id}
+                  type="button"
+                  onClick={() => applyThemeMod(mod)}
+                  data-testid={`appearance-theme-mod-${mod.id}`}
+                  className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'border-zv-line-accent bg-zv-accent-soft/60 text-zv-primary'
+                      : 'border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-primary'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 w-full">
+                    <span
+                      className="size-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: mod.backdrop.primaryColor ?? mod.palette.dark?.accent ?? '#8b7cf6' }}
+                    />
+                    <span className="text-[12.5px] font-semibold truncate">{mod.name}</span>
+                    <span className="ml-auto rounded bg-zv-sunken px-1.5 py-0.5 font-mono text-[10px] text-zv-muted">
+                      {mod.backdrop.kind}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-zv-muted line-clamp-2">{mod.description}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </SettingsSection>
   );
 };

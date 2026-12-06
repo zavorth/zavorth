@@ -24,6 +24,10 @@ import { ShareControls } from './share-controls';
 import { buildSimulation } from './simulation';
 import { createDoubleTapDetector, isSmartZoomWheel } from './trackpad-gestures';
 import { WebGlStarMapRenderer } from './webgl-renderer';
+import {
+  ThreeConstellationEngine,
+  type Constellation3DHoverInfo,
+} from './three-constellation';
 import type { FadeBuckets, MemoryCard, Palette, Ring, SimLink, SimNode, Viewport } from './types';
 
 export function StarMap({
@@ -41,6 +45,8 @@ export function StarMap({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const webglCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const webglRendererRef = useRef<WebGlStarMapRenderer | null>(null);
+  const threeContainerRef = useRef<HTMLDivElement | null>(null);
+  const threeEngineRef = useRef<ThreeConstellationEngine | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   const simRef = useRef<null | Simulation<SimNode, SimLink>>(null);
@@ -96,6 +102,8 @@ export function StarMap({
   const [linkDistance, setLinkDistance] = useState(150);
   const [alwaysShowLabels, setAlwaysShowLabels] = useState(false);
   const [webglEnabled, setWebglEnabled] = useState(() => graph.nodes.length >= 400);
+  const [is3DConstellation, setIs3DConstellation] = useState(false);
+  const [hover3DInfo, setHover3DInfo] = useState<Constellation3DHoverInfo | null>(null);
 
   const visibleIdsRef = useRef<ReadonlySet<string> | null>(null);
   const revealRef = useRef(1);
@@ -209,6 +217,60 @@ export function StarMap({
       setWebglEnabled(true);
     }
   }, [graph.nodes.length]);
+
+  useEffect(() => {
+    if (!is3DConstellation || !threeContainerRef.current) {
+      if (threeEngineRef.current) {
+        threeEngineRef.current.dispose();
+        threeEngineRef.current = null;
+      }
+      setHover3DInfo(null);
+      return;
+    }
+
+    const engine = ThreeConstellationEngine.create(threeContainerRef.current, {
+      onHover: (info) => setHover3DInfo(info),
+      onSelectNode: (nodeId) => setSelectedId(nodeId),
+    });
+    if (!engine) return;
+
+    threeEngineRef.current = engine;
+    const pal = paletteRef.current ?? (canvasRef.current ? computePalette(canvasRef.current) : null);
+    if (!pal) return;
+    engine.setData({
+      adjacency: adjacencyRef.current,
+      focusId: selectedIdRef.current,
+      links: linksRef.current,
+      nodes: nodesRef.current,
+      palette: pal,
+      visibleIds: visibleIdsRef.current,
+    });
+
+    return () => {
+      engine.dispose();
+      threeEngineRef.current = null;
+    };
+  }, [is3DConstellation]);
+
+  useEffect(() => {
+    if (!is3DConstellation || !threeEngineRef.current) return;
+    const pal = paletteRef.current ?? (canvasRef.current ? computePalette(canvasRef.current) : null);
+    if (!pal) return;
+    threeEngineRef.current.setData({
+      adjacency: adjacencyRef.current,
+      focusId: selectedId,
+      links: linksRef.current,
+      nodes: nodesRef.current,
+      palette: pal,
+      visibleIds: visibleIdsRef.current,
+    });
+  }, [is3DConstellation, selectedId, graph, searchQuery, kindFilter, hideOrphans, depthFilter]);
+
+  useEffect(() => {
+    if (is3DConstellation && threeEngineRef.current && size.w > 0 && size.h > 0) {
+      threeEngineRef.current.resize(size.w, size.h);
+    }
+  }, [is3DConstellation, size.w, size.h]);
 
   useEffect(() => {
     const sim = simRef.current;
@@ -492,6 +554,11 @@ export function StarMap({
   };
 
   const resetView = () => {
+    if (is3DConstellation && threeEngineRef.current) {
+      threeEngineRef.current.resetCamera();
+      setSelectedId(null);
+      return;
+    }
     viewportRef.current = fitViewport(
       sizeRef.current.w,
       sizeRef.current.h,
@@ -503,6 +570,10 @@ export function StarMap({
 
   const centerOnNode = useCallback(
     (node: StarmapNode) => {
+      if (is3DConstellation && threeEngineRef.current) {
+        threeEngineRef.current.flyToNode(node.id);
+        return;
+      }
       const simNode = byIdRef.current.get(node.id);
       if (!simNode) return;
 
@@ -721,13 +792,33 @@ export function StarMap({
 
   return (
     <div data-testid="starmap-canvas-wrap" className="relative min-h-0 flex-1 overflow-hidden" ref={wrapRef}>
+      <div
+        ref={threeContainerRef}
+        data-testid="starmap-3d-container"
+        className={`absolute inset-0 z-10 ${is3DConstellation ? '' : 'hidden'}`}
+      />
+      {is3DConstellation && hover3DInfo && (
+        <div
+          data-testid="starmap-3d-tooltip"
+          className="pointer-events-none absolute z-30 rounded-lg border border-zv-line bg-zv-overlay/95 px-2.5 py-1.5 shadow-zv-lg backdrop-blur-md"
+          style={{
+            left: Math.max(8, hover3DInfo.screenX + 14),
+            top: Math.max(8, hover3DInfo.screenY - 16),
+          }}
+        >
+          <div className="text-xs font-semibold text-zv-primary">{hover3DInfo.node.label}</div>
+          <div className="font-mono text-[10px] text-zv-muted">
+            {hover3DInfo.node.category} · {hover3DInfo.degree} links
+          </div>
+        </div>
+      )}
       <canvas
-        className={`pointer-events-none absolute inset-0 block ${webglEnabled ? '' : 'hidden'}`}
+        className={`pointer-events-none absolute inset-0 block ${webglEnabled && !is3DConstellation ? '' : 'hidden'}`}
         data-testid="starmap-webgl-canvas"
         ref={webglCanvasRef}
       />
       <canvas
-        className="relative z-10 block touch-none select-none text-zv-primary cursor-grab active:cursor-grabbing"
+        className={`relative z-10 block touch-none select-none text-zv-primary cursor-grab active:cursor-grabbing ${is3DConstellation ? 'hidden' : ''}`}
         onContextMenu={onContextMenu}
         onDoubleClick={resetView}
         onMouseDown={onMouseDown}
@@ -979,6 +1070,33 @@ export function StarMap({
           </span>
           <span className="text-zv-muted">·</span>
           <span>{graph.edges.length} {t('starmap.linksStat')}</span>
+        </div>
+
+        <div className="inline-flex items-center rounded-full border border-zv-line bg-zv-canvas/90 p-0.5 shadow-sm backdrop-blur-md">
+          <button
+            type="button"
+            data-testid="starmap-mode-2d"
+            onClick={() => setIs3DConstellation(false)}
+            className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+              !is3DConstellation
+                ? 'bg-zv-accent-soft text-zv-accent'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            {t('starmap.mode.2d')}
+          </button>
+          <button
+            type="button"
+            data-testid="starmap-mode-3d"
+            onClick={() => setIs3DConstellation(true)}
+            className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+              is3DConstellation
+                ? 'bg-zv-accent-soft text-zv-accent'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            {t('starmap.mode.3d')}
+          </button>
         </div>
 
         <button

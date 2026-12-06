@@ -110,6 +110,7 @@ agent/node_modules/
 
 # === Local runtime / QA residue ===
 .qa/
+/uploads/
 .tmp_*/
 vite-preview*.log
 *.err.log

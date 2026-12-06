@@ -10,6 +10,7 @@ import { EcosystemExtensionsSubsystem } from './subsystems/EcosystemExtensionsSu
 import { ConnectorsSubsystem } from './subsystems/ConnectorsSubsystem.js';
 import { RuntimeGovernanceSubsystem } from './subsystems/RuntimeGovernanceSubsystem.js';
 import { SurfacesConfigSubsystem } from './subsystems/SurfacesConfigSubsystem.js';
+import { ThemeModSubsystem } from './subsystems/ThemeModSubsystem.js';
 import { ChannelTransportSubsystem } from '../../../channels/application/transport/ChannelTransportSubsystem.js';
 import { DocumentSubsystem } from '../../../documents/application/DocumentSubsystem.js';
 import { WikiSubsystem } from '../../../memory/application/WikiSubsystem.js';
@@ -79,6 +80,7 @@ export function registerDefaultSubsystems(
   registerIfMissing(new ConnectorsSubsystem());
   registerIfMissing(new RuntimeGovernanceSubsystem());
   registerIfMissing(new SurfacesConfigSubsystem());
+  registerIfMissing(new ThemeModSubsystem({ projectRoot: options?.projectRoot }));
   registerIfMissing(createVoiceDictationSubsystem(options?.projectRoot));
   const pricingSubsystem = options?.pricingSubsystem
     ?? (options?.pricingOptions

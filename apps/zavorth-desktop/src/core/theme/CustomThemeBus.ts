@@ -1,5 +1,11 @@
 import { atom } from 'nanostores';
-import type { ThemePaintState } from '@zavorth/ui';
+import { THEME_SKINS, type ThemePaintState, type ThemeSkin } from '@zavorth/ui';
+import {
+  parseThemeModSpec,
+  type ThemeReactionEvent,
+  type ThemeModReactionKind,
+  type ZavorthThemeModSpec,
+} from './ThemeModContract';
 
 export interface CustomThemeConfig {
   readonly preset: string;
@@ -23,7 +29,22 @@ export interface ThemePresetDefinition {
   readonly accent: string;
 }
 
+const SKIN_DERIVED_PRESETS: readonly ThemePresetDefinition[] = THEME_SKINS.map(
+  (skin: ThemeSkin) => ({
+    id: skin.id,
+    name: skin.id
+      .split('-')
+      .map((part: string) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' '),
+    mode: 'dark',
+    background: skin.dark.canvas,
+    foreground: skin.dark.foreground,
+    accent: skin.dark.accent,
+  }),
+);
+
 export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
+  ...SKIN_DERIVED_PRESETS,
   {
     id: 'default-dark',
     name: 'Default Dark',
@@ -40,49 +61,10 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
     foreground: '#0a0a0c',
     accent: '#2f75c3',
   },
-  {
-    id: 'obsidian-midnight',
-    name: 'Obsidian Midnight',
-    mode: 'dark',
-    background: '#060809',
-    foreground: '#e2e8f0',
-    accent: '#00e88f',
-  },
-  {
-    id: 'classic-azure',
-    name: 'Classic Azure',
-    mode: 'dark',
-    background: '#0b0f19',
-    foreground: '#f1f5f9',
-    accent: '#38bdf8',
-  },
-  {
-    id: 'cyberpunk-neon',
-    name: 'Cyberpunk Neon',
-    mode: 'dark',
-    background: '#0a0a0f',
-    foreground: '#f8fafc',
-    accent: '#a855f7',
-  },
-  {
-    id: 'warm-amber',
-    name: 'Warm Amber',
-    mode: 'dark',
-    background: '#121214',
-    foreground: '#fef3c7',
-    accent: '#f59e0b',
-  },
-  {
-    id: 'nord-frost',
-    name: 'Nord Frost',
-    mode: 'dark',
-    background: '#2e3440',
-    foreground: '#eceff4',
-    accent: '#88c0d0',
-  },
 ];
 
 const STORAGE_KEY = 'zavorth.theme.custom';
+const THEME_MOD_STORAGE_KEY = 'zavorth.theme.mod';
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
@@ -157,6 +139,7 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
     config.mode === 'dark' ||
     (config.mode === 'system' &&
       typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const resolvedMode = isDark ? 'dark' : 'light';
@@ -168,9 +151,14 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
   const accent = config.accent;
 
   if (config.preset !== 'custom') {
-    if (resolvedMode === 'light') {
-      bg = '#ffffff';
-      fg = '#1f2328';
+    const matchedSkin = THEME_SKINS.find((skin: ThemeSkin) => skin.id === config.preset);
+    if (matchedSkin) {
+      const seed = resolvedMode === 'light' ? matchedSkin.light : matchedSkin.dark;
+      bg = seed.canvas;
+      fg = seed.foreground;
+    } else if (resolvedMode === 'light') {
+      bg = config.background && config.background !== '#191918' ? config.background : '#ffffff';
+      fg = config.foreground && config.foreground !== '#ecebe8' ? config.foreground : '#1f2328';
     } else {
       bg = config.background && config.background !== '#ffffff' ? config.background : '#191918';
       fg = config.foreground && config.foreground !== '#1f2328' ? config.foreground : '#ecebe8';
@@ -325,6 +313,9 @@ export function initializeCustomTheme(): void {
     (window as unknown as { __setCustomColor?: typeof setCustomColor }).__setCustomColor = setCustomColor;
     (window as unknown as { __setCustomPreset?: typeof setCustomPreset }).__setCustomPreset = setCustomPreset;
     (window as unknown as { __applyCustomTheme?: typeof applyCustomTheme }).__applyCustomTheme = applyCustomTheme;
+    (window as unknown as { __applyThemeMod?: typeof applyThemeMod }).__applyThemeMod = applyThemeMod;
+    (window as unknown as { __triggerThemeReaction?: typeof triggerThemeReaction }).__triggerThemeReaction =
+      triggerThemeReaction;
 
     if (!themeListenersBound) {
       themeListenersBound = true;
@@ -444,4 +435,111 @@ export function importVsCodeThemeJson(rawJson: string): ThemePresetDefinition | 
     console.warn('[CustomThemeBus] Failed to persist imported VS Code theme:', err);
   }
   return preset;
+}
+
+function readStoredThemeMod(): ZavorthThemeModSpec | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(THEME_MOD_STORAGE_KEY);
+    if (!raw) return null;
+    return parseThemeModSpec(JSON.parse(raw));
+  } catch (err) {
+    console.warn('[CustomThemeBus] Failed to read stored theme mod:', err);
+    return null;
+  }
+}
+
+export const activeThemeModStore = atom<ZavorthThemeModSpec | null>(readStoredThemeMod());
+export const themeReactionBurstStore = atom<{
+  readonly event: ThemeReactionEvent;
+  readonly reaction: ThemeModReactionKind;
+  readonly nonce: number;
+} | null>(null);
+
+function applyThemeModCssVars(mod: ZavorthThemeModSpec | null, resolvedMode: 'dark' | 'light'): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (!mod) {
+    root.removeAttribute('data-zv-theme-mod');
+    root.style.removeProperty('--zv-user-bubble-bg');
+    root.style.removeProperty('--zv-assistant-area-bg');
+    root.style.removeProperty('--zv-sidebar-bg');
+    root.style.removeProperty('--zv-backdrop-blur');
+    return;
+  }
+  root.setAttribute('data-zv-theme-mod', mod.id);
+  const palette = resolvedMode === 'light' ? mod.palette.light ?? mod.palette.dark : mod.palette.dark ?? mod.palette.light;
+  if (palette?.userBubbleBg) root.style.setProperty('--zv-user-bubble-bg', palette.userBubbleBg);
+  else root.style.removeProperty('--zv-user-bubble-bg');
+  if (palette?.assistantAreaBg) root.style.setProperty('--zv-assistant-area-bg', palette.assistantAreaBg);
+  else root.style.removeProperty('--zv-assistant-area-bg');
+  if (palette?.sidebarBg) root.style.setProperty('--zv-sidebar-bg', palette.sidebarBg);
+  else root.style.removeProperty('--zv-sidebar-bg');
+  root.style.setProperty('--zv-backdrop-blur', `${mod.backdrop.blurPx}px`);
+}
+
+/** Applies a declarative, Zod-validated Zavorth Theme Mod with hot reload. */
+export function applyThemeMod(spec: ZavorthThemeModSpec): void {
+  const validated = parseThemeModSpec(spec);
+  if (!validated) return;
+  activeThemeModStore.set(validated);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(THEME_MOD_STORAGE_KEY, JSON.stringify(validated));
+    }
+  } catch (err) {
+    console.warn('[CustomThemeBus] Failed to persist theme mod:', err);
+  }
+
+  const prefersDark =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const resolvedMode: 'dark' | 'light' =
+    validated.mode === 'system' ? (prefersDark ? 'dark' : 'light') : validated.mode;
+  const palette =
+    resolvedMode === 'light'
+      ? validated.palette.light ?? validated.palette.dark
+      : validated.palette.dark ?? validated.palette.light;
+
+  const current = customThemeStore.get();
+  if (palette) {
+    applyCustomTheme({
+      ...current,
+      preset: `mod:${validated.id}`,
+      mode: validated.mode,
+      background: palette.canvas,
+      foreground: palette.foreground,
+      accent: palette.accent,
+      translucency: validated.backdrop.surfaceAlpha,
+    });
+  }
+  applyThemeModCssVars(validated, resolvedMode);
+}
+
+/** Clears the active Theme Mod and restores normal skin tokens. */
+export function clearThemeMod(): void {
+  activeThemeModStore.set(null);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(THEME_MOD_STORAGE_KEY);
+    }
+  } catch (err) {
+    console.warn('[CustomThemeBus] Failed to clear stored theme mod:', err);
+  }
+  applyThemeModCssVars(null, 'dark');
+}
+
+/** Emits a session-event visual reaction (confetti, shimmer, pulse, aurora-flash) if configured by the active Theme Mod. */
+export function triggerThemeReaction(event: ThemeReactionEvent): boolean {
+  const mod = activeThemeModStore.get();
+  const reaction = mod?.reactions[event] ?? 'none';
+  if (reaction === 'none') return false;
+  const prevNonce = themeReactionBurstStore.get()?.nonce ?? 0;
+  themeReactionBurstStore.set({
+    event,
+    reaction,
+    nonce: prevNonce + 1,
+  });
+  return true;
 }
