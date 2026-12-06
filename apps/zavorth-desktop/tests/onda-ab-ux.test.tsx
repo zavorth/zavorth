@@ -6,6 +6,7 @@ import {
   BotsSidebar,
   DecisionCard,
   I18nProvider,
+  MarketplaceView,
   ProceduralAvatar,
   SidebarWorkingBallsBadge,
   type BotSummary,
@@ -235,5 +236,22 @@ describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, Deci
     expect(el.querySelector('[data-testid="bot-permission-mode-group"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="bot-agents-md-input"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="bot-export-template-button"]')).toBeTruthy();
+  });
+
+  it('renders Wave D MarketplaceView Ready Agents tab and installs a template in 1 click', () => {
+    const onInstall = vi.fn();
+    const el = mount(<MarketplaceView initialTab="agents" onInstallAgentTemplate={onInstall} />);
+    expect(el.querySelector('[data-testid="tab-agents"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="marketplace-ready-agents"]')).toBeTruthy();
+
+    const installBtn = el.querySelector('[data-testid="install-ready-agent-tpl-personal-organizer"]') as HTMLButtonElement;
+    expect(installBtn).toBeTruthy();
+    act(() => {
+      installBtn.click();
+    });
+    expect(onInstall).toHaveBeenCalledTimes(1);
+    const createdBot = onInstall.mock.calls[0]?.[0] as BotSummary;
+    expect(createdBot.name).toBeTruthy();
+    expect(createdBot.agentsMd).toBeTruthy();
   });
 });

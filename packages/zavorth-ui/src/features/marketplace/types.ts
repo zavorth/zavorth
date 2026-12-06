@@ -1,4 +1,4 @@
-export type MarketplaceTab = 'skills' | 'connectors' | 'plugins' | 'providers';
+export type MarketplaceTab = 'skills' | 'connectors' | 'plugins' | 'agents' | 'providers';
 
 export type MarketplaceViewMode = 'discover' | 'yours';
 

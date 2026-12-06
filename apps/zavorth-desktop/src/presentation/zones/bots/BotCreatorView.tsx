@@ -463,183 +463,171 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
               </div>
             </div>
 
-            {/* Wave C (Option A): Collapsible Advanced Workbench (Fallback, Reasoning, 3-Tier Permissions, AGENTS.md, Export) */}
-            <div className="rounded-xl border border-zv-line/75 bg-zv-raised/35">
-              <button
-                type="button"
-                data-testid="bot-advanced-config-toggle"
-                onClick={() => setAdvancedOpen((prev) => !prev)}
-                aria-expanded={advancedOpen}
-                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <IconAdjustmentsHorizontal size={14} stroke={1.7} className="text-zv-muted" />
-                  <span>
-                    Advanced · Fallback, Reasoning, Permissions &amp; AGENTS.md
-                  </span>
-                </span>
-                <IconChevronDown
-                  size={14}
-                  className={`text-zv-muted transition-transform duration-150 ${advancedOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
+            {/* Wave C (Option A): Quiet, borderless collapsible Advanced Options */}
+            <div className="pt-1">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  data-testid="bot-advanced-config-toggle"
+                  onClick={() => setAdvancedOpen((prev) => !prev)}
+                  aria-expanded={advancedOpen}
+                  className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                >
+                  <IconAdjustmentsHorizontal size={13.5} stroke={1.7} />
+                  <span>{isPt ? 'Opções avançadas' : 'Advanced options'}</span>
+                  <IconChevronDown
+                    size={13}
+                    className={`transition-transform duration-150 ${advancedOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {advancedOpen ? (
+                  <button
+                    type="button"
+                    data-testid="bot-export-template-button"
+                    onClick={() => {
+                      const payload = JSON.stringify(
+                        {
+                          schema: 'zavorth.agent.template.v1',
+                          name: displayName,
+                          role: purpose.trim(),
+                          color,
+                          shape,
+                          modelPreference: model === 'auto' ? undefined : model,
+                          fallbackModelPreference: fallbackModel === 'none' ? undefined : fallbackModel,
+                          reasoningEffort,
+                          permissionMode,
+                          agentsMd: agentsMd.trim() || undefined,
+                        },
+                        null,
+                        2,
+                      );
+                      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                        void navigator.clipboard.writeText(payload).catch(() => {});
+                      }
+                      toast.success(
+                        isPt ? 'Template JSON copiado!' : 'Template JSON copied!',
+                        { description: displayName },
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                  >
+                    <IconDownload size={12.5} stroke={1.7} />
+                    <span>{isPt ? 'Exportar JSON' : 'Export JSON'}</span>
+                  </button>
+                ) : null}
+              </div>
 
               {advancedOpen ? (
                 <div
                   data-testid="bot-advanced-config-panel"
-                  className="flex flex-col gap-3.5 border-t border-zv-line/65 px-3 py-3"
+                  className="mt-3 flex flex-col gap-3 border-t border-zv-line/60 pt-3"
                 >
-                  {/* Fallback Model */}
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[11px] font-medium text-zv-secondary">
-                      Fallback model
-                    </label>
-                    <div className="relative">
-                      <select
-                        data-testid="bot-fallback-model-select"
-                        value={fallbackModel}
-                        onChange={(e) => setFallbackModel(e.target.value)}
-                        className="w-full h-8 pl-3 pr-8 rounded-lg bg-zv-canvas border border-zv-line focus:border-zv-line-strong text-[12px] text-zv-primary outline-none appearance-none cursor-pointer"
-                      >
-                        <option value="none" className="bg-zv-canvas text-zv-primary">
-                          None (primary only)
-                        </option>
-                        {selectableModels.map((m) => (
-                          <option key={`fb-${m.id}`} value={m.id} className="bg-zv-canvas text-zv-primary">
-                            {m.name} ({m.provider})
-                          </option>
-                        ))}
-                      </select>
-                      <IconChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none" />
-                    </div>
-                  </div>
-
-                  {/* Reasoning Effort */}
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-medium text-zv-secondary">
-                      {t('effort.popover.dialogLabel')}
-                    </span>
-                    <div className="grid grid-cols-4 gap-1" data-testid="bot-reasoning-effort-group">
-                      {(
-                        [
-                          { id: 'low', label: 'Low' },
-                          { id: 'medium', label: 'Medium' },
-                          { id: 'high', label: 'High' },
-                          { id: 'max', label: 'Max' },
-                        ] as const
-                      ).map((lvl) => (
-                        <button
-                          key={lvl.id}
-                          type="button"
-                          onClick={() => setReasoningEffort(lvl.id)}
-                          className={`h-7 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer ${
-                            reasoningEffort === lvl.id
-                              ? 'border-zv-line-strong bg-zv-hover text-zv-primary'
-                              : 'border-zv-line/60 bg-zv-canvas text-zv-muted hover:text-zv-primary'
-                          }`}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11.5px] font-medium text-zv-secondary">
+                        {isPt ? 'Modelo de reserva' : 'Fallback model'}
+                      </label>
+                      <div className="relative">
+                        <select
+                          data-testid="bot-fallback-model-select"
+                          value={fallbackModel}
+                          onChange={(e) => setFallbackModel(e.target.value)}
+                          className="w-full h-8 pl-2.5 pr-7 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-strong text-[12px] text-zv-primary outline-none appearance-none cursor-pointer"
                         >
-                          {lvl.label}
-                        </button>
-                      ))}
+                          <option value="none" className="bg-zv-canvas text-zv-primary">
+                            {isPt ? 'Nenhum' : 'None'}
+                          </option>
+                          {selectableModels.map((m) => (
+                            <option key={`fb-${m.id}`} value={m.id} className="bg-zv-canvas text-zv-primary">
+                              {m.name} ({m.provider})
+                            </option>
+                          ))}
+                        </select>
+                        <IconChevronDown size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none" />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11.5px] font-medium text-zv-secondary">
+                        {isPt ? 'Raciocínio' : 'Reasoning'}
+                      </span>
+                      <div
+                        data-testid="bot-reasoning-effort-group"
+                        className="grid h-8 grid-cols-4 items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5"
+                      >
+                        {(
+                          [
+                            { id: 'low', labelPt: 'Baixo', labelEn: 'Low' },
+                            { id: 'medium', labelPt: 'Médio', labelEn: 'Med' },
+                            { id: 'high', labelPt: 'Alto', labelEn: 'High' },
+                            { id: 'max', labelPt: 'Máx', labelEn: 'Max' },
+                          ] as const
+                        ).map((lvl) => (
+                          <button
+                            key={lvl.id}
+                            type="button"
+                            onClick={() => setReasoningEffort(lvl.id)}
+                            className={`h-full rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                              reasoningEffort === lvl.id
+                                ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                                : 'text-zv-muted hover:text-zv-primary'
+                            }`}
+                          >
+                            {isPt ? lvl.labelPt : lvl.labelEn}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
-                  {/* 3-Tier Permissions */}
                   <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-medium text-zv-secondary">
-                      {t('composer.permission.title')}
+                    <span className="text-[11.5px] font-medium text-zv-secondary">
+                      {isPt ? 'Permissões' : 'Permissions'}
                     </span>
-                    <div className="grid grid-cols-3 gap-1.5" data-testid="bot-permission-mode-group">
+                    <div
+                      data-testid="bot-permission-mode-group"
+                      className="grid h-8 grid-cols-3 items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5"
+                    >
                       {(
                         [
-                          {
-                            id: 'workspace',
-                            title: 'Workspace',
-                            desc: 'Local folder only',
-                          },
-                          {
-                            id: 'ask',
-                            title: 'Ask first',
-                            desc: 'Critical actions',
-                          },
-                          {
-                            id: 'full',
-                            title: 'Full access',
-                            desc: 'Autonomous',
-                          },
+                          { id: 'workspace', titlePt: 'Espaço de trabalho', titleEn: 'Workspace' },
+                          { id: 'ask', titlePt: 'Perguntar antes', titleEn: 'Ask first' },
+                          { id: 'full', titlePt: 'Acesso completo', titleEn: 'Full access' },
                         ] as const
                       ).map((perm) => (
                         <button
                           key={perm.id}
                           type="button"
                           onClick={() => setPermissionMode(perm.id)}
-                          className={`flex flex-col rounded-lg border px-2 py-1.5 text-left transition-colors cursor-pointer ${
+                          className={`h-full rounded-md text-[11.5px] font-medium transition-colors cursor-pointer ${
                             permissionMode === perm.id
-                              ? 'border-zv-line-strong bg-zv-hover text-zv-primary'
-                              : 'border-zv-line/60 bg-zv-canvas text-zv-secondary hover:text-zv-primary'
+                              ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                              : 'text-zv-muted hover:text-zv-primary'
                           }`}
                         >
-                          <span className="text-[11.5px] font-medium">
-                            {perm.title}
-                          </span>
-                          <span className="text-[10px] text-zv-muted">
-                            {perm.desc}
-                          </span>
+                          {isPt ? perm.titlePt : perm.titleEn}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Permanent Instructions / AGENTS.md */}
                   <div className="flex flex-col gap-1">
-                    <label className="text-[11px] font-medium text-zv-secondary">
-                      Permanent rules &amp; memory (AGENTS.md)
+                    <label className="text-[11.5px] font-medium text-zv-secondary">
+                      {isPt ? 'Regras permanentes (AGENTS.md)' : 'Permanent rules (AGENTS.md)'}
                     </label>
                     <textarea
                       data-testid="bot-agents-md-input"
-                      rows={3}
+                      rows={2}
                       value={agentsMd}
                       onChange={(e) => setAgentsMd(e.target.value)}
-                      placeholder="E.g., Always respond concisely. Never touch production without approval."
-                      className="w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-2 font-mono text-[11.5px] leading-relaxed text-zv-primary placeholder:text-zv-muted focus:border-zv-line-strong focus:outline-none resize-y"
+                      placeholder={
+                        isPt
+                          ? 'Instruções fixas e preferências de memória deste agente...'
+                          : 'Fixed instructions and memory preferences for this agent...'
+                      }
+                      className="w-full rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-strong px-3 py-2 font-mono text-[11.5px] leading-relaxed text-zv-primary placeholder-zv-muted outline-none transition-colors resize-none"
                     />
-                  </div>
-
-                  {/* Export / Share Template JSON */}
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      data-testid="bot-export-template-button"
-                      onClick={() => {
-                        const payload = JSON.stringify(
-                          {
-                            schema: 'zavorth.agent.template.v1',
-                            name: displayName,
-                            role: purpose.trim(),
-                            color,
-                            shape,
-                            modelPreference: model === 'auto' ? undefined : model,
-                            fallbackModelPreference: fallbackModel === 'none' ? undefined : fallbackModel,
-                            reasoningEffort,
-                            permissionMode,
-                            agentsMd: agentsMd.trim() || undefined,
-                          },
-                          null,
-                          2,
-                        );
-                        if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                          void navigator.clipboard.writeText(payload).catch(() => {});
-                        }
-                        toast.success(
-                          isPt ? 'Template JSON copiado!' : 'Template JSON copied!',
-                          { description: displayName },
-                        );
-                      }}
-                      className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-[11.5px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-                    >
-                      <IconDownload size={13} stroke={1.8} />
-                      <span>{isPt ? 'Exportar template JSON' : 'Export JSON template'}</span>
-                    </button>
                   </div>
                 </div>
               ) : null}

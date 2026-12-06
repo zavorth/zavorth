@@ -415,6 +415,11 @@ export const WorkspaceShell: React.FC = () => {
                 <ProvidersSettingsPanel externalSearchQuery={query ?? ''} />
               )}
               activeProvidersCount={activeProvidersCount}
+              onInstallAgentTemplate={(bot) => {
+                saveBot(bot);
+                setSelectedBotId(bot.id);
+                void spawnBotSession(bot.id);
+              }}
               className="flex-1"
             />
           ) : activeSurface === 'bots' ? (

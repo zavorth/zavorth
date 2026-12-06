@@ -1,7 +1,15 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Icon } from '../../icons';
 import { BrandIcon } from './BrandIcons';
-import { useTranslator } from '../../i18n';
+import { useLocale, useTranslator } from '../../i18n';
+import { ProceduralAvatar } from '../bots/ProceduralAvatar';
+import type { BotSummary } from '../sidebar/types';
+import {
+  READY_AGENT_TEMPLATES,
+  instantiateReadyAgentTemplate,
+  type ReadyAgentCategory,
+  type ReadyAgentTemplate,
+} from './ReadyAgentsCatalog';
 import type {
   MarketplaceItem,
   MarketplaceTab,
@@ -21,6 +29,7 @@ export interface MarketplaceViewProps {
   readonly initialMode?: MarketplaceViewMode;
   readonly renderProviders?: (searchQuery?: string) => React.ReactNode;
   readonly activeProvidersCount?: number;
+  readonly onInstallAgentTemplate?: (bot: BotSummary) => void;
   readonly onNavigateBack?: () => void;
   readonly className?: string;
 }
@@ -32,10 +41,17 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   initialTab,
   initialMode,
   renderProviders,
+  onInstallAgentTemplate,
   onNavigateBack,
   className,
 }) => {
   const t = useTranslator();
+  const locale = useLocale();
+  const isPt =
+    locale.toLowerCase().startsWith('pt') ||
+    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
+  const [agentCategory, setAgentCategory] = useState<ReadyAgentCategory>('all');
+  const [installedTemplateIds, setInstalledTemplateIds] = useState<ReadonlySet<string>>(new Set());
   const [activeTab, setActiveTab] = useState<MarketplaceTab>(() => {
     if (initialTab) return initialTab;
     return renderProviders ? 'providers' : 'plugins';
@@ -898,6 +914,19 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             {t('marketplace.tab.skills')}
           </button>
 
+          <button
+            type="button"
+            onClick={() => setActiveTab('agents')}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+              activeTab === 'agents'
+                ? 'bg-zv-primary text-zv-canvas font-semibold shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+            }`}
+            data-testid="tab-agents"
+          >
+            {isPt ? 'Agentes' : 'Agents'}
+          </button>
+
           {renderProviders && (
             <button
               type="button"
@@ -914,7 +943,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           )}
           </div>
 
-          {activeTab !== 'providers' && (
+          {activeTab !== 'providers' && activeTab !== 'agents' && (
             <div className="flex items-center gap-2">
               <div className="flex items-center rounded-full bg-zv-surface border border-zv-line/40 p-0.5 text-[11px]">
                 <button
@@ -943,14 +972,15 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
               <button
                 type="button"
+                data-testid="marketplace-add-custom"
                 onClick={() => {
                   setAddType(activeTab === 'skills' ? 'skill' : 'mcp');
                   setShowAddModal(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zv-surface hover:bg-zv-hover border border-zv-line/50 text-xs font-medium text-zv-primary transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer"
               >
                 <Icon name="chrome.plus" size={13} />
-                <span>{t('marketplace.hero.add')}</span>
+                <span>{isPt ? 'Adicionar personalizado' : 'Add custom'}</span>
               </button>
             </div>
           )}
@@ -963,6 +993,135 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           {activeTab === 'providers' && renderProviders ? (
             <div className="w-full zv-animate-fade">
               {renderProviders(searchQuery)}
+            </div>
+          ) : activeTab === 'agents' ? (
+            <div data-testid="marketplace-ready-agents" className="flex flex-col gap-5 zv-animate-fade">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="m-0 text-[15px] font-semibold text-zv-primary">
+                    {isPt ? 'Agentes prontos para instalar' : 'Ready-to-use agents'}
+                  </h2>
+                  <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
+                    {isPt
+                      ? 'Templates com persona, nível de raciocínio, permissões e AGENTS.md configurados.'
+                      : 'Pre-configured agents with persona, reasoning effort, permissions and AGENTS.md.'}
+                  </p>
+                </div>
+
+                <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
+                  {(
+                    [
+                      { id: 'all', labelPt: 'Todos', labelEn: 'All' },
+                      { id: 'productivity', labelPt: 'Produtividade', labelEn: 'Productivity' },
+                      { id: 'engineering', labelPt: 'Engenharia', labelEn: 'Engineering' },
+                      { id: 'research', labelPt: 'Pesquisa', labelEn: 'Research' },
+                    ] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setAgentCategory(cat.id)}
+                      className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                        agentCategory === cat.id
+                          ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                          : 'text-zv-muted hover:text-zv-primary'
+                      }`}
+                    >
+                      {isPt ? cat.labelPt : cat.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {READY_AGENT_TEMPLATES.filter((tpl: ReadyAgentTemplate) => {
+                  if (agentCategory !== 'all' && tpl.category !== agentCategory) return false;
+                  const q = searchQuery.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    tpl.namePt.toLowerCase().includes(q) ||
+                    tpl.nameEn.toLowerCase().includes(q) ||
+                    tpl.descriptionPt.toLowerCase().includes(q) ||
+                    tpl.descriptionEn.toLowerCase().includes(q) ||
+                    tpl.tags.some((tag) => tag.toLowerCase().includes(q))
+                  );
+                }).map((tpl: ReadyAgentTemplate) => {
+                  const isInstalled = installedTemplateIds.has(tpl.id);
+                  const displayName = isPt ? tpl.namePt : tpl.nameEn;
+                  return (
+                    <div
+                      key={tpl.id}
+                      data-testid={`ready-agent-card-${tpl.id}`}
+                      className="flex items-start justify-between gap-3 rounded-2xl border border-zv-line/75 bg-zv-surface/55 p-4 transition-colors hover:bg-zv-surface/90"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className="shrink-0 pt-0.5">
+                          <ProceduralAvatar
+                            name={displayName}
+                            shape={tpl.shape}
+                            color={tpl.color}
+                            size={38}
+                            motion="idle"
+                          />
+                        </div>
+                        <div className="min-w-0 flex flex-col gap-1">
+                          <div className="flex items-center gap-2">
+                            <strong className="truncate text-[13px] font-semibold text-zv-primary">
+                              {displayName}
+                            </strong>
+                            <span className="rounded-md bg-zv-sunken px-1.5 py-0.5 font-mono text-[10px] text-zv-muted">
+                              {tpl.reasoningEffort}
+                            </span>
+                          </div>
+                          <p className="m-0 text-[12px] leading-relaxed text-zv-muted line-clamp-2">
+                            {isPt ? tpl.descriptionPt : tpl.descriptionEn}
+                          </p>
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {tpl.tags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="rounded-full border border-zv-line/60 bg-zv-canvas/70 px-2 py-0.5 text-[10px] text-zv-secondary"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        data-testid={`install-ready-agent-${tpl.id}`}
+                        disabled={isInstalled}
+                        onClick={() => {
+                          const bot = instantiateReadyAgentTemplate(tpl, isPt);
+                          onInstallAgentTemplate?.(bot);
+                          setInstalledTemplateIds((prev) => new Set([...prev, tpl.id]));
+                          showToast(
+                            isPt
+                              ? `${displayName} adicionado aos seus Bots.`
+                              : `${displayName} added to your Bots.`,
+                          );
+                        }}
+                        className={`shrink-0 inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                          isInstalled
+                            ? 'bg-zv-success-soft text-zv-success cursor-default'
+                            : 'border border-zv-line bg-zv-canvas text-zv-primary hover:bg-zv-hover'
+                        }`}
+                      >
+                        {isInstalled ? (
+                          <span>{isPt ? 'Instalado' : 'Installed'}</span>
+                        ) : (
+                          <>
+                            <Icon name="chrome.plus" size={12} />
+                            <span>{isPt ? 'Instalar' : 'Install'}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-6 zv-animate-fade">
