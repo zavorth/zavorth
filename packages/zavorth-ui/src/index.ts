@@ -364,11 +364,15 @@ export {
   BrandIcon,
   MarketplaceView,
   CustomizeView,
+  READY_AGENT_TEMPLATES,
+  instantiateReadyAgentTemplate,
 } from './features/marketplace';
 export type {
   BrandIconProps,
   MarketplaceViewProps,
   CustomizeViewProps,
+  ReadyAgentCategory,
+  ReadyAgentTemplate,
   MarketplaceItem,
   MarketplaceTab,
   SkillFilterGroup,
