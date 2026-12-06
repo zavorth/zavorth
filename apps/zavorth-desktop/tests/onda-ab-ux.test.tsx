@@ -8,6 +8,7 @@ import {
   I18nProvider,
   MarketplaceView,
   ProceduralAvatar,
+  READY_AGENT_TEMPLATES,
   SidebarWorkingBallsBadge,
   type BotSummary,
 } from '@zavorth/ui';
@@ -19,6 +20,8 @@ import { ProfileView } from '../src/presentation/zones/profile/ProfileView';
 import { ZavorthMascot } from '../src/presentation/components/ZavorthMascot';
 import { ZavorthLoadingScreen } from '../src/presentation/components/ZavorthLoadingScreen';
 import { BotCreatorView } from '../src/presentation/zones/bots/BotCreatorView';
+import { ScheduleView } from '../src/presentation/zones/schedule/ScheduleView';
+import { projectJobsForDate } from '../src/presentation/zones/schedule/ScheduleCalendarView';
 
 describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, DecisionCard A/B/C/D + Timer, BotExchangeMarker', () => {
   let container: HTMLDivElement | null = null;
@@ -238,7 +241,8 @@ describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, Deci
     expect(el.querySelector('[data-testid="bot-export-template-button"]')).toBeTruthy();
   });
 
-  it('renders Wave D MarketplaceView Ready Agents tab and installs a template in 1 click', () => {
+  it('renders Wave D MarketplaceView Ready Agents tab with 18 OpenBot-inspired presets and installs in 1 click', () => {
+    expect(READY_AGENT_TEMPLATES.length).toBeGreaterThanOrEqual(18);
     const onInstall = vi.fn();
     const el = mount(<MarketplaceView initialTab="agents" onInstallAgentTemplate={onInstall} />);
     expect(el.querySelector('[data-testid="tab-agents"]')).toBeTruthy();
@@ -253,5 +257,35 @@ describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, Deci
     const createdBot = onInstall.mock.calls[0]?.[0] as BotSummary;
     expect(createdBot.name).toBeTruthy();
     expect(createdBot.agentsMd).toBeTruthy();
+  });
+
+  it('implements Wave E ScheduleView with Calendar (Month/Week/Day), Webhooks, and Execution History', () => {
+    const monday = new Date(2026, 11, 7, 10, 0, 0); // Monday
+    const sunday = new Date(2026, 11, 6, 10, 0, 0); // Sunday
+    const weekdayJobs = [
+      { id: 'j1', name: 'Morning Standup', schedule: '30 9 * * 1-5', prompt: 'Summarize updates', enabled: true },
+      { id: 'j2', name: 'Daily Backup', schedule: '0 22 * * *', prompt: 'Check backup', enabled: true },
+    ];
+    expect(projectJobsForDate(weekdayJobs, monday).map((o) => o.job.id)).toEqual(['j1', 'j2']);
+    expect(projectJobsForDate(weekdayJobs, sunday).map((o) => o.job.id)).toEqual(['j2']);
+
+    const el = mount(<ScheduleView />);
+    const calTab = el.querySelector('[data-testid="schedule-view-calendar"]') as HTMLButtonElement;
+    const webhooksTab = el.querySelector('[data-testid="schedule-view-webhooks"]') as HTMLButtonElement;
+    const historyTab = el.querySelector('[data-testid="schedule-view-history"]') as HTMLButtonElement;
+    expect(calTab).toBeTruthy();
+    expect(webhooksTab).toBeTruthy();
+    expect(historyTab).toBeTruthy();
+
+    act(() => calTab.click());
+    expect(el.querySelector('[data-testid="schedule-calendar-view"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="calendar-scale-week"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="calendar-scale-day"]')).toBeTruthy();
+
+    act(() => webhooksTab.click());
+    expect(el.querySelector('[data-testid="schedule-webhooks-panel"]')).toBeTruthy();
+
+    act(() => historyTab.click());
+    expect(el.querySelector('[data-testid="schedule-history-panel"]')).toBeTruthy();
   });
 });

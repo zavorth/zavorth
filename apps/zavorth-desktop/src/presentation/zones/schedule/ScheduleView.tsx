@@ -1,18 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslator } from '@zavorth/ui';
+import { useLocale, useTranslator } from '@zavorth/ui';
 import {
   IconAlertCircle,
   IconArrowLeft,
+  IconCalendar,
   IconClock,
+  IconHistory,
   IconList,
   IconNetwork,
   IconPlayerPlay,
   IconPlus,
   IconSearch,
   IconTrash,
+  IconWebhook,
   IconX,
 } from '@tabler/icons-react';
 import { ScheduleWorkflowCanvas } from './ScheduleWorkflowCanvas';
+import { ScheduleCalendarView } from './ScheduleCalendarView';
+import { ScheduleWebhooksPanel } from './ScheduleWebhooksPanel';
+import { ScheduleHistoryPanel } from './ScheduleHistoryPanel';
 import {
   listCronJobs,
   createCronJob,
@@ -82,6 +88,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   className,
 }) => {
   const t = useTranslator();
+  const locale = useLocale();
+  const isPt =
+    locale.toLowerCase().startsWith('pt') ||
+    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
   const [jobs, setJobs] = useState<readonly CronJob[]>([]);
   const [filter, setFilter] = useState<ScheduleFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,7 +101,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<'list' | 'workflows'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'webhooks' | 'history' | 'workflows'>('list');
   const [isCreating, setIsCreating] = useState(false);
 
   const [newName, setNewName] = useState('');
@@ -271,7 +281,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   return (
     <div className={`flex flex-col h-full w-full bg-zv-canvas text-zv-primary overflow-hidden select-none font-sans zv-animate-fade ${className || ''}`}>
       <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-7 scrollbar-thin">
-        <div className={`${viewMode === 'workflows' ? 'max-w-6xl' : 'max-w-3xl'} mx-auto flex flex-col gap-6 transition-all duration-200`}>
+        <div className={`${viewMode === 'workflows' || viewMode === 'calendar' ? 'max-w-6xl' : 'max-w-3xl'} mx-auto flex flex-col gap-6 transition-all duration-200`}>
           {/* Header Row */}
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
@@ -342,9 +352,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 ))}
               </div>
 
-              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-zv-surface/75">
+              <div className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-full bg-zv-surface/75">
                 <button
                   type="button"
+                  data-testid="schedule-view-list"
                   onClick={() => setViewMode('list')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
                     viewMode === 'list'
@@ -354,6 +365,45 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 >
                   <IconList size={13} />
                   <span>{t('schedule.view.list')}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="schedule-view-calendar"
+                  onClick={() => setViewMode('calendar')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
+                    viewMode === 'calendar'
+                      ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  <IconCalendar size={13} />
+                  <span>{isPt ? 'Calendário' : 'Calendar'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="schedule-view-webhooks"
+                  onClick={() => setViewMode('webhooks')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
+                    viewMode === 'webhooks'
+                      ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  <IconWebhook size={13} />
+                  <span>Webhooks</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="schedule-view-history"
+                  onClick={() => setViewMode('history')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
+                    viewMode === 'history'
+                      ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  <IconHistory size={13} />
+                  <span>{isPt ? 'Histórico' : 'History'}</span>
                 </button>
                 <button
                   type="button"
@@ -372,7 +422,24 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </div>
           </div>
 
-          {viewMode === 'workflows' ? (
+          {viewMode === 'calendar' ? (
+            <ScheduleCalendarView
+              jobs={filteredJobs}
+              onCreateAtSlot={(timeValue) => {
+                setCadenceTime(timeValue);
+                setCadenceMode('daily');
+                setIsCreateOpen(true);
+              }}
+              onTriggerJob={(job) => void handleTrigger(job)}
+            />
+          ) : viewMode === 'webhooks' ? (
+            <ScheduleWebhooksPanel onNotify={showToast} />
+          ) : viewMode === 'history' ? (
+            <ScheduleHistoryPanel
+              jobs={filteredJobs}
+              onTriggerJob={(job) => void handleTrigger(job)}
+            />
+          ) : viewMode === 'workflows' ? (
             <ScheduleWorkflowCanvas
               jobs={filteredJobs}
               totalJobsCount={jobs.length}

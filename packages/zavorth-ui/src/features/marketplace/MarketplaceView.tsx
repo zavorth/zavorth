@@ -52,6 +52,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
   const [agentCategory, setAgentCategory] = useState<ReadyAgentCategory>('all');
   const [installedTemplateIds, setInstalledTemplateIds] = useState<ReadonlySet<string>>(new Set());
+  const [justInstalledId, setJustInstalledId] = useState<string | null>(null);
+  const justInstalledTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeTab, setActiveTab] = useState<MarketplaceTab>(() => {
     if (initialTab) return initialTab;
     return renderProviders ? 'providers' : 'plugins';
@@ -121,6 +123,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     return () => {
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
+      }
+      if (justInstalledTimerRef.current) {
+        clearTimeout(justInstalledTimerRef.current);
       }
     };
   }, []);
@@ -352,10 +357,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         data-testid="customize-card"
         onClick={() => setSelectedItem(item)}
         style={{ '--zv-stagger-index': Math.min(index, 12) } as React.CSSProperties}
-        className="group relative flex items-center justify-between p-5 rounded-2xl bg-zv-surface hover:bg-zv-hover border border-zv-line/35 hover:border-zv-line/65 transition-all duration-200 cursor-pointer zv-card-elevated zv-animate-card-stagger hover:-translate-y-0.5 gap-4"
+        className="group relative flex items-center justify-between p-5 rounded-2xl bg-zv-surface hover:bg-zv-hover border border-zv-line/35 hover:border-zv-line/70 hover:shadow-sm transition-all duration-200 cursor-pointer zv-card-elevated zv-animate-card-stagger hover:-translate-y-0.5 active:scale-[0.99] gap-4"
       >
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
-          <div className="shrink-0 transition-transform duration-200 group-hover:scale-105">
+          <div className="shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-2">
             <BrandIcon name={item.brandIcon || item.id} size={42} />
           </div>
           <div className="min-w-0 flex flex-col flex-1">
@@ -383,7 +388,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             disabled={isBusy}
             onClick={(e) => handleToggleInstall(item, e)}
             aria-label={item.installed ? t('marketplace.uninstall') : t('marketplace.install')}
-            className={`group/btn px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`group/btn px-3.5 py-1.5 rounded-full text-xs font-medium transition-all duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 ${
               item.installed
                 ? 'bg-zv-success-soft text-zv-success hover:bg-zv-danger-soft hover:text-zv-danger'
                 : 'bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas text-zv-primary border border-zv-line/40 hover:border-transparent shadow-xs'
@@ -998,9 +1003,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             <div data-testid="marketplace-ready-agents" className="flex flex-col gap-5 zv-animate-fade">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="m-0 text-[15px] font-semibold text-zv-primary">
-                    {isPt ? 'Agentes prontos para instalar' : 'Ready-to-use agents'}
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="m-0 text-[15px] font-semibold text-zv-primary">
+                      {isPt ? 'Agentes prontos para instalar' : 'Ready-to-use agents'}
+                    </h2>
+                    <span className="rounded-full bg-zv-sunken px-2 py-0.5 font-mono text-[10.5px] font-medium text-zv-muted">
+                      {READY_AGENT_TEMPLATES.length}
+                    </span>
+                  </div>
                   <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
                     {isPt
                       ? 'Templates com persona, nível de raciocínio, permissões e AGENTS.md configurados.'
@@ -1008,20 +1018,23 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
+                <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
                   {(
                     [
                       { id: 'all', labelPt: 'Todos', labelEn: 'All' },
                       { id: 'productivity', labelPt: 'Produtividade', labelEn: 'Productivity' },
                       { id: 'engineering', labelPt: 'Engenharia', labelEn: 'Engineering' },
                       { id: 'research', labelPt: 'Pesquisa', labelEn: 'Research' },
+                      { id: 'business', labelPt: 'Negócios', labelEn: 'Business' },
+                      { id: 'creative', labelPt: 'Criativo', labelEn: 'Creative' },
+                      { id: 'personal', labelPt: 'Pessoal', labelEn: 'Personal' },
                     ] as const
                   ).map((cat) => (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => setAgentCategory(cat.id)}
-                      className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                      className={`rounded-md px-2.5 py-1 font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
                         agentCategory === cat.id
                           ? 'bg-zv-canvas text-zv-primary shadow-xs'
                           : 'text-zv-muted hover:text-zv-primary'
@@ -1045,23 +1058,35 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     tpl.descriptionEn.toLowerCase().includes(q) ||
                     tpl.tags.some((tag) => tag.toLowerCase().includes(q))
                   );
-                }).map((tpl: ReadyAgentTemplate) => {
+                }).map((tpl: ReadyAgentTemplate, index: number) => {
                   const isInstalled = installedTemplateIds.has(tpl.id);
+                  const isJustInstalled = justInstalledId === tpl.id;
                   const displayName = isPt ? tpl.namePt : tpl.nameEn;
                   return (
                     <div
                       key={tpl.id}
                       data-testid={`ready-agent-card-${tpl.id}`}
-                      className="flex items-start justify-between gap-3 rounded-2xl border border-zv-line/75 bg-zv-surface/55 p-4 transition-colors hover:bg-zv-surface/90"
+                      style={{ '--zv-stagger-index': Math.min(index, 12) } as React.CSSProperties}
+                      className={`group flex items-start justify-between gap-3 rounded-2xl border p-4 transition-all duration-200 zv-animate-card-stagger hover:-translate-y-0.5 hover:shadow-sm ${
+                        isJustInstalled
+                          ? 'border-zv-success/60 bg-zv-success-soft/20 ring-2 ring-zv-success/25 scale-[1.01]'
+                          : 'border-zv-line/75 bg-zv-surface/55 hover:border-zv-line hover:bg-zv-surface/95'
+                      }`}
                     >
                       <div className="flex min-w-0 items-start gap-3">
-                        <div className="shrink-0 pt-0.5">
+                        <div
+                          className={`shrink-0 pt-0.5 transition-transform duration-200 ${
+                            isJustInstalled
+                              ? 'scale-115 -rotate-3'
+                              : 'group-hover:scale-110 group-hover:-rotate-2'
+                          }`}
+                        >
                           <ProceduralAvatar
                             name={displayName}
                             shape={tpl.shape}
                             color={tpl.color}
                             size={38}
-                            motion="idle"
+                            motion={isJustInstalled ? 'working' : 'idle'}
                           />
                         </div>
                         <div className="min-w-0 flex flex-col gap-1">
@@ -1080,7 +1105,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                             {tpl.tags.map((tag) => (
                               <span
                                 key={tag}
-                                className="rounded-full border border-zv-line/60 bg-zv-canvas/70 px-2 py-0.5 text-[10px] text-zv-secondary"
+                                className="rounded-full border border-zv-line/60 bg-zv-canvas/70 px-2 py-0.5 text-[10px] text-zv-secondary transition-colors group-hover:border-zv-line"
                               >
                                 {tag}
                               </span>
@@ -1097,20 +1122,33 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                           const bot = instantiateReadyAgentTemplate(tpl, isPt);
                           onInstallAgentTemplate?.(bot);
                           setInstalledTemplateIds((prev) => new Set([...prev, tpl.id]));
+                          setJustInstalledId(tpl.id);
+                          if (justInstalledTimerRef.current) {
+                            clearTimeout(justInstalledTimerRef.current);
+                          }
+                          justInstalledTimerRef.current = setTimeout(() => {
+                            setJustInstalledId((curr) => (curr === tpl.id ? null : curr));
+                            justInstalledTimerRef.current = null;
+                          }, 1600);
                           showToast(
                             isPt
                               ? `${displayName} adicionado aos seus Bots.`
                               : `${displayName} added to your Bots.`,
                           );
                         }}
-                        className={`shrink-0 inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11.5px] font-medium transition-colors cursor-pointer ${
-                          isInstalled
+                        className={`shrink-0 inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11.5px] font-medium transition-all duration-200 cursor-pointer active:scale-95 ${
+                          isJustInstalled
+                            ? 'bg-zv-success-solid text-white scale-105 shadow-xs cursor-default'
+                            : isInstalled
                             ? 'bg-zv-success-soft text-zv-success cursor-default'
-                            : 'border border-zv-line bg-zv-canvas text-zv-primary hover:bg-zv-hover'
+                            : 'border border-zv-line bg-zv-canvas text-zv-primary hover:bg-zv-primary hover:text-zv-canvas hover:border-transparent'
                         }`}
                       >
                         {isInstalled ? (
-                          <span>{isPt ? 'Instalado' : 'Installed'}</span>
+                          <>
+                            <Icon name="chrome.check" size={12} />
+                            <span>{isPt ? 'Instalado' : 'Installed'}</span>
+                          </>
                         ) : (
                           <>
                             <Icon name="chrome.plus" size={12} />
