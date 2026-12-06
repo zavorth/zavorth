@@ -4,16 +4,19 @@ import {
   Button,
   Menu,
   MenuItem,
+  SwarmOverlayEngine,
   Tooltip,
+  classifyElementRole,
   useTranslator,
   type MessageKey,
+  type SwarmAgentDescriptor,
 } from '@zavorth/ui';
+import swarmOverlayCss from '@zavorth/ui/motion/swarm/infrastructure/swarm-overlay.css?raw';
 import {
   IconDeviceDesktop,
   IconDeviceMobile,
   IconDeviceTablet,
   IconDownload,
-  IconX,
 } from '@tabler/icons-react';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import {
@@ -32,7 +35,6 @@ import { cn } from '@/lib/utils';
 import {
   $studioActiveTab,
   $studioViewport,
-  closeStudio,
   type StudioTab,
   type StudioViewportDevice,
 } from '@/store/studio';
@@ -46,7 +48,6 @@ import { activeSessionIdStore } from '@/core/session/SessionBus';
 import { chatSessionIdStore } from '@/core/gateway/GatewayStores';
 import { StudioAuditPanel } from './StudioAuditPanel';
 import { StudioEditorTab } from './StudioEditorTab';
-import { StudioGenerateBar } from './StudioGenerateBar';
 
 const VIEWPORT_OPTIONS: ReadonlyArray<{
   readonly device: StudioViewportDevice;
@@ -61,7 +62,6 @@ const VIEWPORT_OPTIONS: ReadonlyArray<{
 const STUDIO_TABS: ReadonlyArray<{ readonly id: StudioTab; readonly labelKey: MessageKey }> = [
   { id: 'preview', labelKey: 'studio.tab.preview' },
   { id: 'editor', labelKey: 'studio.tab.editor' },
-  { id: 'activity', labelKey: 'studio.tab.activity' },
   { id: 'audit', labelKey: 'studio.tab.audit' },
 ];
 
@@ -354,33 +354,116 @@ export const GatewayCanvasStudioView: React.FC = () => {
     [exportFormats, isExporting, notify, studioDocument, t],
   );
 
+  const swarmEngineRef = useRef<SwarmOverlayEngine | null>(null);
+  const swarmDetachRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      swarmDetachRef.current?.();
+      swarmEngineRef.current?.destroy();
+      swarmEngineRef.current = null;
+    };
+  }, []);
+
+  const handlePreviewIframeLoad = useCallback(() => {
+    swarmDetachRef.current?.();
+    swarmEngineRef.current?.destroy();
+    swarmEngineRef.current = null;
+
+    const doc = iframeRef.current?.contentDocument;
+    if (!doc || !doc.body) return;
+
+    if (!doc.head.querySelector('style[data-zv-swarm-style]')) {
+      const styleEl = doc.createElement('style');
+      styleEl.setAttribute('data-zv-swarm-style', 'true');
+      styleEl.textContent = swarmOverlayCss;
+      doc.head.appendChild(styleEl);
+    }
+
+    if (getComputedStyle(doc.body).position === 'static') {
+      doc.body.style.position = 'relative';
+    }
+
+    const agents: readonly SwarmAgentDescriptor[] = [
+      { id: 'design-layout', name: 'Layout', role: 'grid', color: '#3b82f6', categories: ['layout'] },
+      { id: 'design-type', name: 'Type', role: 'copy', color: '#ec4899', categories: ['copy'] },
+      { id: 'design-ui', name: 'UI Kit', role: 'ui', color: '#10b981', categories: ['ui'] },
+      { id: 'design-visual', name: 'Visuals', role: 'visual', color: '#f59e0b', categories: ['visual', 'code'] },
+    ];
+
+    const engine = new SwarmOverlayEngine(doc.body, { agents });
+    swarmEngineRef.current = engine;
+    swarmDetachRef.current = engine.attachMutationObserver(doc.body);
+
+    const atomicTargets = SwarmOverlayEngine.discoverAtomicVisualTargets(doc.body, 14);
+    for (const target of atomicTargets) {
+      const category = classifyElementRole(target.tagName);
+      const label = target.dataset.swarmLabel || target.tagName.toLowerCase();
+      engine.enqueue({
+        category,
+        actionLabel: label,
+        execute: (agent, eng) =>
+          category === 'copy'
+            ? eng.animateTextSweep(agent, target, label)
+            : eng.animateDragToDraw(agent, target, label),
+      });
+    }
+  }, []);
+
   return (
     <aside
       data-testid="studio-canvas-view"
       className="flex h-full w-full select-none flex-col bg-zv-canvas text-zv-primary"
     >
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-zv-line px-3">
-        <span className="font-mono text-xs font-semibold uppercase tracking-wide">
-          {t('common.studio')}
-        </span>
-
-        <div className="flex items-center gap-1">
-          {VIEWPORT_OPTIONS.map(({ device, labelKey, Icon }) => (
-            <Tooltip key={device} label={t(labelKey)}>
-              <Button
-                variant="ghost"
-                size="sm"
-                label={t(labelKey)}
-                aria-pressed={viewport === device}
-                className={cn('size-6 p-0', viewport === device && 'bg-zv-hover text-zv-accent')}
-                onClick={() => $studioViewport.set(device)}
-              >
-                <Icon size={13} />
-              </Button>
-            </Tooltip>
+      {/* Unified Single-Row Claude-Design-Style Toolbar */}
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-zv-line/65 px-3">
+        <div
+          role="tablist"
+          aria-label={t('common.studio')}
+          className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11.5px]"
+        >
+          {STUDIO_TABS.map(({ id, labelKey }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              data-testid={`studio-tab-${id}`}
+              aria-selected={activeTab === id}
+              className={cn(
+                'rounded-md px-2.5 py-1 font-medium transition-all cursor-pointer',
+                activeTab === id
+                  ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary',
+              )}
+              onClick={() => $studioActiveTab.set(id)}
+            >
+              {t(labelKey)}
+            </button>
           ))}
+        </div>
 
-          <div className="mx-1 h-3 w-px bg-zv-line" />
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/75 p-0.5">
+            {VIEWPORT_OPTIONS.map(({ device, labelKey, Icon }) => (
+              <Tooltip key={device} label={t(labelKey)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  label={t(labelKey)}
+                  aria-pressed={viewport === device}
+                  className={cn(
+                    'size-6 rounded-md p-0',
+                    viewport === device
+                      ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary',
+                  )}
+                  onClick={() => $studioViewport.set(device)}
+                >
+                  <Icon size={13} />
+                </Button>
+              </Tooltip>
+            ))}
+          </div>
 
           <Menu
             align="end"
@@ -396,9 +479,9 @@ export const GatewayCanvasStudioView: React.FC = () => {
                 size="sm"
                 label={t('studio.export.hint')}
                 title={t('studio.export.hint')}
-                className="size-6 p-0"
+                className="size-7 rounded-lg p-0 text-zv-muted hover:text-zv-primary"
               >
-                <IconDownload size={13} />
+                <IconDownload size={13.5} />
               </Button>
             )}
           >
@@ -421,42 +504,7 @@ export const GatewayCanvasStudioView: React.FC = () => {
               ))
             )}
           </Menu>
-
-          <Tooltip label={t('studio.close')}>
-            <Button
-              variant="ghost"
-              size="sm"
-              label={t('studio.close')}
-              className="size-6 p-0"
-              onClick={closeStudio}
-            >
-              <IconX size={13} />
-            </Button>
-          </Tooltip>
         </div>
-      </div>
-
-      <div
-        aria-label={t('common.studio')}
-        className="flex h-8 shrink-0 items-center gap-3 border-b border-zv-line px-3 text-xs"
-      >
-        {STUDIO_TABS.map(({ id, labelKey }) => (
-          <button
-            key={id}
-            type="button"
-            data-testid={`studio-tab-${id}`}
-            aria-pressed={activeTab === id}
-            className={cn(
-              'border-b-2 py-1 font-medium transition-colors',
-              activeTab === id
-                ? 'border-zv-accent text-zv-primary'
-                : 'border-transparent text-zv-muted hover:text-zv-secondary',
-            )}
-            onClick={() => $studioActiveTab.set(id)}
-          >
-            {t(labelKey)}
-          </button>
-        ))}
       </div>
 
       {notice && (
@@ -474,11 +522,14 @@ export const GatewayCanvasStudioView: React.FC = () => {
         </div>
       )}
 
-      {(activeTab === 'preview' || activeTab === 'editor') && (
-        <StudioGenerateBar sessionId={sessionId} />
-      )}
-
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-zv-sunken p-3">
+      <div
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto p-4"
+        style={{
+          backgroundColor: 'var(--zv-alias-surface-sunken)',
+          backgroundImage: 'radial-gradient(color-mix(in srgb, var(--zv-alias-text-muted) 18%, transparent) 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
+        }}
+      >
         {activeTab === 'preview' && (
           <>
             {documentState.status === 'loading' && (
@@ -505,14 +556,11 @@ export const GatewayCanvasStudioView: React.FC = () => {
             )}
 
             {(documentState.status === 'idle' || documentState.status === 'empty') && (
-              <div className="max-w-xs text-center">
-                <div className="mb-3 inline-flex rounded-full border border-zv-line bg-zv-raised px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-zv-accent">
-                  {t('studio.empty.badge')}
-                </div>
-                <h2 className="text-base font-semibold text-zv-primary">
+              <div className="flex max-w-sm flex-col items-center text-center gap-2.5 px-4">
+                <h2 className="m-0 text-[15px] font-semibold tracking-tight text-zv-primary">
                   {t('studio.empty.title')}
                 </h2>
-                <p className="mt-2 text-xs leading-relaxed text-zv-muted">
+                <p className="m-0 text-[12px] leading-relaxed text-zv-muted">
                   {t('studio.empty.description')}
                 </p>
               </div>
@@ -521,10 +569,10 @@ export const GatewayCanvasStudioView: React.FC = () => {
             {studioDocument && (
               <div
                 className={cn(
-                  'overflow-hidden border border-zv-line shadow-2xl',
+                  'overflow-hidden border border-zv-line/80 shadow-xl transition-all duration-200',
                   viewport === 'iphone-17-pro' && 'h-[640px] w-[340px] rounded-[36px] bg-black p-2.5',
                   viewport === 'ipad-air' && 'h-[640px] w-[520px] rounded-[24px] bg-black p-2',
-                  viewport === 'desktop' && 'h-full w-full rounded-md bg-black',
+                  viewport === 'desktop' && 'h-full w-full rounded-xl bg-zv-canvas',
                 )}
               >
                 {viewport === 'iphone-17-pro' && (
@@ -538,9 +586,10 @@ export const GatewayCanvasStudioView: React.FC = () => {
                   ref={iframeRef}
                   title={t('studio.preview.title')}
                   srcDoc={iframeSrcDoc}
-                  sandbox="allow-scripts"
+                  onLoad={handlePreviewIframeLoad}
+                  sandbox="allow-scripts allow-same-origin"
                   className={cn(
-                    'h-full w-full border-none bg-white',
+                    'h-full w-full border-none bg-zv-canvas',
                     viewport === 'iphone-17-pro' && 'rounded-[26px]',
                     viewport === 'ipad-air' && 'rounded-[16px]',
                     viewport === 'desktop' && 'rounded-none',
