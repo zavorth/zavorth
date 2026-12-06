@@ -1,6 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { ProceduralAvatar, SettingsSection, useLocale, useTranslator, type MessageKey } from '@zavorth/ui';
+import {
+  IconKey,
+  IconLock,
+  IconLockOff,
+  IconPlus,
+  IconShieldCheck,
+  IconTrash,
+} from '@tabler/icons-react';
+import { ProceduralAvatar, useLocale, useTranslator, type MessageKey } from '@zavorth/ui';
 import { botsStore } from '@/core/session/SessionBus';
 import {
   deleteVaultSecret,
@@ -57,6 +65,12 @@ export const VaultSettingsPanel: React.FC = () => {
   const [agentPolicies, setAgentPolicies] = useState<Readonly<Record<string, VaultAgentPolicy>>>(() =>
     loadAgentVaultPolicies(),
   );
+  const [capability, setCapability] = useState<VaultCapability>({ available: false, backend: 'unavailable' });
+  const [keys, setKeys] = useState<readonly string[]>([]);
+  const [secretKey, setSecretKey] = useState('');
+  const [secretValue, setSecretValue] = useState('');
+  const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
+  const [statusKey, setStatusKey] = useState<MessageKey | null>(null);
 
   const handleSetAgentPolicy = (botId: string, policy: VaultAgentPolicy) => {
     setAgentPolicies((prev) => {
@@ -69,12 +83,6 @@ export const VaultSettingsPanel: React.FC = () => {
       return next;
     });
   };
-  const [capability, setCapability] = useState<VaultCapability>({ available: false, backend: 'unavailable' });
-  const [keys, setKeys] = useState<readonly string[]>([]);
-  const [secretKey, setSecretKey] = useState('');
-  const [secretValue, setSecretValue] = useState('');
-  const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
-  const [statusKey, setStatusKey] = useState<MessageKey | null>(null);
 
   const visibleKeys = useMemo(() => {
     if (kview === 'all') return keys;
@@ -135,118 +143,174 @@ export const VaultSettingsPanel: React.FC = () => {
   };
 
   return (
-    <div data-testid="settings-panel-vault" className="space-y-4">
-      <SettingsSection
-        title={t('vault.title')}
-        description={t('vault.description')}
-      >
-        <div
-          data-testid="vault-capability-badge"
-          className="text-xs px-3 py-2 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
-        >
-          <span className="font-mono">{capability.backend}</span> (
-          {capability.available ? t('vault.encrypted') : t('statusbar.state.unavailable')})
+    <div data-testid="settings-panel-vault" className="flex flex-col gap-6 text-zv-primary">
+      {/* Header + Quiet Status Pill */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="m-0 text-[15px] font-semibold tracking-tight text-zv-primary">
+            {t('vault.title')}
+          </h3>
+          <p className="m-0 mt-0.5 text-[12px] leading-relaxed text-zv-muted">
+            {t('vault.description')}
+          </p>
         </div>
 
-        {!capability.available && (
-          <div className="text-xs text-[var(--zv-alias-text-muted)]">
-            {t('vault.unavailableNotice')}
-          </div>
-        )}
+        <div
+          data-testid="vault-capability-badge"
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shrink-0 ${
+            capability.available
+              ? 'border-zv-success/30 bg-zv-success-soft/50 text-zv-success'
+              : 'border-zv-line/70 bg-zv-surface/70 text-zv-muted'
+          }`}
+        >
+          {capability.available ? <IconLock size={12} /> : <IconLockOff size={12} />}
+          <span className="font-mono text-[10.5px]">{capability.backend}</span>
+          <span className="opacity-60">·</span>
+          <span>
+            {capability.available ? t('vault.encrypted') : t('statusbar.state.unavailable')}
+          </span>
+        </div>
+      </div>
 
-        {errorKey && (
-          <div
-            data-testid="vault-error-banner"
-            className="flex items-center justify-between text-xs px-3 py-2 rounded border border-[var(--zv-alias-border-danger)] bg-[var(--zv-alias-danger-soft)] text-[var(--zv-alias-text-danger)]"
+      {/* Feedback Banners */}
+      {errorKey && (
+        <div
+          data-testid="vault-error-banner"
+          className="flex items-center justify-between rounded-xl border border-zv-danger/35 bg-zv-danger-soft/50 px-3.5 py-2.5 text-xs text-zv-danger"
+        >
+          <span>{t(errorKey)}</span>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="ml-3 font-medium underline cursor-pointer"
           >
-            <span>{t(errorKey)}</span>
-            <button
-              type="button"
-              onClick={() => void refresh()}
-              className="underline font-medium cursor-pointer ml-2"
-            >
-              {t('action.retry')}
-            </button>
-          </div>
-        )}
+            {t('action.retry')}
+          </button>
+        </div>
+      )}
 
-        {statusKey && (
-          <div
-            data-testid="vault-status-banner"
-            className="text-xs px-3 py-2 rounded border border-[var(--zv-alias-border-success)] bg-[var(--zv-alias-success-soft)] text-[var(--zv-alias-text-success)]"
-          >
-            {t(statusKey)}
-          </div>
-        )}
+      {statusKey && (
+        <div
+          data-testid="vault-status-banner"
+          className="rounded-xl border border-zv-success/35 bg-zv-success-soft/50 px-3.5 py-2.5 text-xs text-zv-success"
+        >
+          {t(statusKey)}
+        </div>
+      )}
 
-        <form onSubmit={handleSave} className="space-y-2 pt-2">
-          <input
-            type="text"
-            data-testid="vault-key-input"
-            value={secretKey}
-            onChange={(e) => setSecretKey(e.target.value)}
-            placeholder={t('vault.keyPlaceholder')}
-            className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
-          />
-          <input
-            type="password"
-            data-testid="vault-value-input"
-            value={secretValue}
-            onChange={(e) => setSecretValue(e.target.value)}
-            placeholder={t('vault.valuePlaceholder')}
-            className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
-          />
+      {/* Add Credential Form */}
+      <form
+        onSubmit={handleSave}
+        className="rounded-2xl border border-zv-line/70 bg-zv-surface/45 p-4 flex flex-col gap-3.5"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-medium text-zv-secondary">
+              {isPt ? 'Nome da chave' : 'Secret key'}
+            </span>
+            <input
+              type="text"
+              data-testid="vault-key-input"
+              value={secretKey}
+              onChange={(e) => setSecretKey(e.target.value)}
+              placeholder={t('vault.keyPlaceholder')}
+              disabled={!capability.available}
+              className="h-9 w-full rounded-xl border border-zv-line/75 bg-zv-canvas px-3 font-mono text-xs text-zv-primary placeholder-zv-muted/70 outline-none focus:border-zv-primary transition-colors disabled:opacity-55 disabled:cursor-not-allowed"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-medium text-zv-secondary">
+              {isPt ? 'Valor secreto' : 'Secret value'}
+            </span>
+            <input
+              type="password"
+              data-testid="vault-value-input"
+              value={secretValue}
+              onChange={(e) => setSecretValue(e.target.value)}
+              placeholder={t('vault.valuePlaceholder')}
+              disabled={!capability.available}
+              className="h-9 w-full rounded-xl border border-zv-line/75 bg-zv-canvas px-3 text-xs text-zv-primary placeholder-zv-muted/70 outline-none focus:border-zv-primary transition-colors disabled:opacity-55 disabled:cursor-not-allowed"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <span className="text-[11px] text-zv-muted">
+            {capability.available
+              ? isPt
+                ? 'Criptografado nativamente pelo cofre do sistema operacional.'
+                : 'Encrypted natively by your operating system keychain.'
+              : t('vault.unavailableNotice')}
+          </span>
+
           <button
             type="submit"
             disabled={!capability.available}
             data-testid="vault-save-btn"
-            className="px-3 py-1.5 text-xs rounded bg-[var(--zv-alias-accent-solid)] text-[var(--zv-alias-accent-contrast)] disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-zv-primary px-4 text-[11.5px] font-medium text-zv-canvas transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer shrink-0"
           >
-            {t('vault.saveSecret')}
+            <IconPlus size={12.5} />
+            <span>{t('vault.saveSecret')}</span>
           </button>
-        </form>
+        </div>
+      </form>
 
-        <div className="flex flex-wrap items-center gap-1 pt-2 text-[11px]">
-          {(
-            [
-              { id: 'all', labelKey: 'common.all' },
-              { id: 'tools', labelKey: 'settings.panel.toolset.title' },
-              { id: 'settings', labelKey: 'settings.title' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`vault-kview-${item.id}`}
-              onClick={() => setCredentialSubView(item.id)}
-              className={`px-2 py-1 rounded border cursor-pointer ${
-                kview === item.id
-                  ? 'border-[var(--zv-alias-accent-solid)] bg-[var(--zv-alias-accent-soft)] font-medium'
-                  : 'border-[var(--zv-alias-border-subtle)] text-[var(--zv-alias-text-muted)]'
-              }`}
-            >
-              {t(item.labelKey)}
-            </button>
-          ))}
+      {/* Stored Credentials List */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[12.5px] font-semibold text-zv-primary">
+            {isPt ? 'Credenciais armazenadas' : 'Stored credentials'}
+          </span>
+
+          <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
+            {(
+              [
+                { id: 'all', labelKey: 'common.all' },
+                { id: 'tools', labelKey: 'settings.panel.toolset.title' },
+                { id: 'settings', labelKey: 'settings.title' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`vault-kview-${item.id}`}
+                onClick={() => setCredentialSubView(item.id)}
+                className={`rounded-md px-2.5 py-1 font-medium transition-all cursor-pointer ${
+                  kview === item.id
+                    ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+              >
+                {t(item.labelKey)}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="space-y-1 pt-2">
-          {visibleKeys.length === 0 ? (
-            <p className="text-xs text-[var(--zv-alias-text-muted)]">{t('vault.empty')}</p>
-          ) : (
-            visibleKeys.map((k) => {
+        {visibleKeys.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-2xl border border-dashed border-zv-line/70 bg-zv-surface/25 px-4 py-5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zv-surface text-zv-muted shrink-0">
+              <IconKey size={15} />
+            </div>
+            <p className="m-0 text-xs text-zv-muted">{t('vault.empty')}</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {visibleKeys.map((k) => {
               const category = classifyVaultKey(k);
               return (
                 <div
                   key={k}
                   data-testid={`vault-key-row-${k}`}
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded border border-[var(--zv-alias-border-subtle)] text-xs"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-zv-line/65 bg-zv-surface/40 px-3.5 py-2.5 text-xs transition-colors hover:bg-zv-surface/75"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono truncate">{k}</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <IconKey size={13} className="text-zv-muted shrink-0" />
+                    <span className="font-mono text-[12px] text-zv-primary truncate">{k}</span>
                     <span
                       data-testid={`vault-key-category-${k}`}
-                      className="px-1.5 py-0.5 rounded text-[10px] border border-[var(--zv-alias-border-subtle)] text-[var(--zv-alias-text-muted)] shrink-0"
+                      className="rounded-full bg-zv-sunken px-2 py-0.5 text-[10px] font-medium text-zv-secondary shrink-0"
                     >
                       {t(category === 'tools' ? 'settings.panel.toolset.title' : 'settings.title')}
                     </span>
@@ -255,32 +319,44 @@ export const VaultSettingsPanel: React.FC = () => {
                     type="button"
                     data-testid={`vault-delete-${k}`}
                     onClick={() => void handleDelete(k)}
-                    className="text-[var(--zv-alias-text-danger)] hover:underline cursor-pointer shrink-0 ml-2"
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-zv-muted hover:bg-zv-danger-soft/50 hover:text-zv-danger transition-colors cursor-pointer shrink-0"
+                    aria-label={t('vault.removeAria')}
                   >
-                    {t('vault.removeAria')}
+                    <IconTrash size={12.5} />
+                    <span>{t('vault.removeAria')}</span>
                   </button>
                 </div>
               );
-            })
-          )}
-        </div>
-      </SettingsSection>
+            })}
+          </div>
+        )}
+      </div>
 
-      <SettingsSection
-        title={isPt ? 'Aprovações por Agente' : 'Per-Agent Vault Approvals'}
-        description={
-          isPt
-            ? 'Controle se cada agente precisa pedir aprovação explícita antes de ler credenciais do cofre.'
-            : 'Control whether each agent must ask for explicit approval before reading vault secrets.'
-        }
-      >
-        <div data-testid="vault-agent-approvals" className="space-y-2 pt-1">
+      {/* Per-Agent Vault Approvals */}
+      <div className="border-t border-zv-line/55 pt-5 flex flex-col gap-3">
+        <div>
+          <h4 className="m-0 text-[13.5px] font-semibold tracking-tight text-zv-primary">
+            {isPt ? 'Aprovações por Agente' : 'Per-Agent Vault Approvals'}
+          </h4>
+          <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
+            {isPt
+              ? 'Defina se cada agente precisa da sua aprovação explícita antes de ler segredos do cofre.'
+              : 'Choose whether each agent must request explicit approval before reading secrets from the vault.'}
+          </p>
+        </div>
+
+        <div data-testid="vault-agent-approvals" className="flex flex-col gap-2">
           {bots.length === 0 ? (
-            <p className="text-xs text-[var(--zv-alias-text-muted)]">
-              {isPt
-                ? 'Nenhum agente instalado ainda. Crie ou instale agentes para definir permissões individuais de acesso ao cofre.'
-                : 'No agents installed yet. Create or install agents to configure per-agent vault access policies.'}
-            </p>
+            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-zv-line/70 bg-zv-surface/25 px-4 py-5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zv-surface text-zv-muted shrink-0">
+                <IconShieldCheck size={15} />
+              </div>
+              <p className="m-0 text-xs text-zv-muted">
+                {isPt
+                  ? 'Nenhum agente instalado ainda. Instale ou crie agentes para definir políticas individuais.'
+                  : 'No agents installed yet. Install or create agents to configure individual policies.'}
+              </p>
+            </div>
           ) : (
             bots.map((bot) => {
               const policy: VaultAgentPolicy = agentPolicies[bot.id] ?? 'ask';
@@ -288,27 +364,27 @@ export const VaultSettingsPanel: React.FC = () => {
                 <div
                   key={bot.id}
                   data-testid={`vault-agent-policy-${bot.id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]/45 px-3 py-2"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-zv-line/65 bg-zv-surface/40 px-3.5 py-2.5 transition-colors hover:bg-zv-surface/75"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <ProceduralAvatar
                       name={bot.name}
                       shape={bot.avatarShape}
                       color={bot.avatarColor}
-                      size={24}
+                      size={26}
                       motion="idle"
                     />
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-medium text-zv-primary">{bot.name}</div>
+                      <div className="truncate text-[12.5px] font-medium text-zv-primary">
+                        {bot.name}
+                      </div>
                       {bot.role && (
-                        <div className="truncate text-[10.5px] text-[var(--zv-alias-text-muted)]">
-                          {bot.role}
-                        </div>
+                        <div className="truncate text-[11px] text-zv-muted">{bot.role}</div>
                       )}
                     </div>
                   </div>
 
-                  <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-canvas/80 p-0.5 text-[11px] shrink-0">
+                  <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px] shrink-0">
                     {(
                       [
                         { id: 'ask', labelPt: 'Perguntar', labelEn: 'Ask first' },
@@ -320,13 +396,13 @@ export const VaultSettingsPanel: React.FC = () => {
                         key={opt.id}
                         type="button"
                         onClick={() => handleSetAgentPolicy(bot.id, opt.id)}
-                        className={`rounded-md px-2 py-1 font-medium transition-colors cursor-pointer ${
+                        className={`rounded-md px-2.5 py-1 font-medium transition-all cursor-pointer ${
                           policy === opt.id
                             ? opt.id === 'deny'
-                              ? 'bg-zv-danger-soft text-zv-danger'
+                              ? 'bg-zv-danger-soft text-zv-danger shadow-xs'
                               : opt.id === 'allow'
-                              ? 'bg-zv-success-soft text-zv-success'
-                              : 'bg-zv-primary text-zv-canvas'
+                              ? 'bg-zv-success-soft text-zv-success shadow-xs'
+                              : 'bg-zv-canvas text-zv-primary shadow-xs'
                             : 'text-zv-muted hover:text-zv-primary'
                         }`}
                       >
@@ -339,7 +415,7 @@ export const VaultSettingsPanel: React.FC = () => {
             })
           )}
         </div>
-      </SettingsSection>
+      </div>
     </div>
   );
 };
