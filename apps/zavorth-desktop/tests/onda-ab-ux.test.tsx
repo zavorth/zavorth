@@ -13,6 +13,10 @@ import {
 import { BotExchangeMarker } from '../src/presentation/zones/conversations/BotExchangeMarker';
 import { SideQuestionPanel } from '../src/presentation/zones/conversations/SideQuestionPanel';
 import { SidebarQuotaWidget } from '../src/presentation/zones/sidebar/SidebarQuotaWidget';
+import { EmptySessionView } from '../src/presentation/zones/workspace/EmptySessionView';
+import { ProfileView } from '../src/presentation/zones/profile/ProfileView';
+import { ZavorthMascot } from '../src/presentation/components/ZavorthMascot';
+import { ZavorthLoadingScreen } from '../src/presentation/components/ZavorthLoadingScreen';
 
 describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, DecisionCard A/B/C/D + Timer, BotExchangeMarker', () => {
   let container: HTMLDivElement | null = null;
@@ -191,5 +195,27 @@ describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, Deci
 
     expect(onAsk).toHaveBeenCalledWith('Qual a arquitetura?');
     expect(el.textContent).toContain('Resposta isolada sem poluir o chat.');
+  });
+
+  it('renders reformulated EmptySessionView with live activity card, ZavorthMascot, ProfileView + edit drawer, and ZavorthLoadingScreen', () => {
+    const el = mount(
+      <div>
+        <EmptySessionView />
+        <ZavorthMascot size={32} />
+        <ProfileView />
+        <ZavorthLoadingScreen visible={true} />
+      </div>,
+    );
+    expect(el.querySelector('[data-testid="home-activity-card"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="zavorth-mascot"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="profile-view"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="zavorth-loading-screen"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="zavorth-crew-lineup"]')).toBeTruthy();
+
+    const editBtn = el.querySelector('[data-testid="profile-edit-trigger"]') as HTMLButtonElement;
+    act(() => {
+      editBtn.click();
+    });
+    expect(el.querySelector('[data-testid="profile-edit-drawer"]')).toBeTruthy();
   });
 });
