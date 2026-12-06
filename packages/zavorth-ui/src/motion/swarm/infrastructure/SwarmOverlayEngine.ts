@@ -409,8 +409,11 @@ export class SwarmOverlayEngine {
   public static discoverAtomicVisualTargets(root: HTMLElement, maxTargets = 16): HTMLElement[] {
     const results: HTMLElement[] = [];
 
+    const getStyle = (el: HTMLElement): CSSStyleDeclaration =>
+      (el.ownerDocument?.defaultView ?? window).getComputedStyle(el);
+
     const hasOwnVisualSurface = (el: HTMLElement): boolean => {
-      const style = getComputedStyle(el);
+      const style = getStyle(el);
       const bg = style.backgroundColor;
       const hasBg = Boolean(bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent');
       const hasBorder =
@@ -430,13 +433,21 @@ export class SwarmOverlayEngine {
         return;
       }
 
+      const tag = node.tagName.toUpperCase();
+      // Cross-realm safe element check (works across iframe document boundaries)
+      const childEls = Array.from(node.children).filter(
+        (c): c is HTMLElement => c.nodeType === 1 && !c.classList.contains('zv-swarm-overlay'),
+      );
+
+      if (tag === 'BODY') {
+        for (const child of childEls) {
+          walk(child, depth + 1);
+        }
+        return;
+      }
+
       const rect = node.getBoundingClientRect();
       if (rect.width < 20 || rect.height < 12) return;
-
-      const tag = node.tagName.toUpperCase();
-      const childEls = Array.from(node.children).filter(
-        (c): c is HTMLElement => c instanceof HTMLElement && !c.classList.contains('zv-swarm-overlay'),
-      );
 
       // Atomic text / button / media / header leaves
       if (['H1', 'H2', 'H3', 'H4', 'P', 'BUTTON', 'SVG', 'TABLE', 'HEADER', 'NAV'].includes(tag)) {
@@ -445,9 +456,9 @@ export class SwarmOverlayEngine {
       }
 
       // If this container is a multi-child grid/flex wrapper without its own card surface, drill into children!
-      const style = getComputedStyle(node);
+      const style = getStyle(node);
       const isLayoutGroup =
-        (style.display === 'grid' || style.display === 'flex' || tag === 'MAIN' || tag === 'SECTION' || tag === 'ARTICLE' || tag === 'BODY') &&
+        (style.display === 'grid' || style.display === 'flex' || tag === 'MAIN' || tag === 'SECTION' || tag === 'ARTICLE') &&
         childEls.length > 0;
 
       if (isLayoutGroup && (!hasOwnVisualSurface(node) || depth <= 2)) {
