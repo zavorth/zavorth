@@ -795,9 +795,25 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             >
               <span
                 className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-semibold text-white"
-                style={userProfile.avatarDataUrl ? undefined : { background: activeProfilePreset.gradient }}
+                style={
+                  userProfile.avatarDataUrl
+                    ? undefined
+                    : {
+                        backgroundImage: `${activeProfilePreset.pattern}, ${activeProfilePreset.background}`,
+                        backgroundSize: '8px 8px, cover',
+                      }
+                }
               >
-                {userProfile.avatarDataUrl ? (
+                {userProfile.avatarDataUrl && userProfile.avatarMediaKind === 'video' ? (
+                  <video
+                    src={userProfile.avatarDataUrl}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="h-full w-full object-cover"
+                  />
+                ) : userProfile.avatarDataUrl ? (
                   <img
                     src={userProfile.avatarDataUrl}
                     alt={userProfile.displayName}
