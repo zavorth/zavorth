@@ -1,17 +1,14 @@
 ﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
-  Button,
   Menu,
   MenuItem,
-  SwarmOverlayEngine,
   Tooltip,
-  classifyElementRole,
+  buildIframeSwarmSnippet,
   useTranslator,
   type MessageKey,
   type SwarmAgentDescriptor,
 } from '@zavorth/ui';
-import swarmOverlayCss from '@zavorth/ui/motion/swarm/infrastructure/swarm-overlay.css?raw';
 import {
   IconDeviceDesktop,
   IconDeviceMobile,
@@ -160,12 +157,28 @@ function buildWysiwygScript(): string {
 </script>`;
 }
 
-function injectPreviewScript(document: string): string {
-  const script = buildWysiwygScript();
-  if (document.includes('</body>')) {
-    return document.replace('</body>', `${script}</body>`);
+function resolveStudioSwarmAgents(): readonly SwarmAgentDescriptor[] {
+  const hostStyle =
+    typeof window !== 'undefined' ? getComputedStyle(document.documentElement) : null;
+  const resolveToken = (name: string, fallback: string): string =>
+    hostStyle?.getPropertyValue(name).trim() || fallback;
+
+  return [
+    { id: 'design-layout', name: 'Layout', role: 'grid', color: resolveToken('--zv-accent', '#6366f1'), categories: ['layout'] },
+    { id: 'design-type', name: 'Type', role: 'copy', color: resolveToken('--zv-danger', '#f43f5e'), categories: ['copy'] },
+    { id: 'design-ui', name: 'UI Kit', role: 'ui', color: resolveToken('--zv-success', '#10b981'), categories: ['ui'] },
+    { id: 'design-visual', name: 'Visuals', role: 'visual', color: resolveToken('--zv-warning', '#f59e0b'), categories: ['visual', 'code'] },
+  ];
+}
+
+function injectPreviewScript(documentHtml: string): string {
+  const wysiwyg = buildWysiwygScript();
+  const swarm = buildIframeSwarmSnippet(resolveStudioSwarmAgents());
+  const injected = `${swarm}${wysiwyg}`;
+  if (documentHtml.includes('</body>')) {
+    return documentHtml.replace('</body>', `${injected}</body>`);
   }
-  return `${document}${script}`;
+  return `${documentHtml}${injected}`;
 }
 
 export const GatewayCanvasStudioView: React.FC = () => {
@@ -355,66 +368,6 @@ export const GatewayCanvasStudioView: React.FC = () => {
     [exportFormats, isExporting, notify, studioDocument, t],
   );
 
-  const swarmEngineRef = useRef<SwarmOverlayEngine | null>(null);
-  const swarmDetachRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      swarmDetachRef.current?.();
-      swarmEngineRef.current?.destroy();
-      swarmEngineRef.current = null;
-    };
-  }, []);
-
-  const handlePreviewIframeLoad = useCallback(() => {
-    swarmDetachRef.current?.();
-    swarmEngineRef.current?.destroy();
-    swarmEngineRef.current = null;
-
-    const doc = iframeRef.current?.contentDocument;
-    if (!doc || !doc.body) return;
-
-    if (!doc.head.querySelector('style[data-zv-swarm-style]')) {
-      const styleEl = doc.createElement('style');
-      styleEl.setAttribute('data-zv-swarm-style', 'true');
-      styleEl.textContent = swarmOverlayCss;
-      doc.head.appendChild(styleEl);
-    }
-
-    if (getComputedStyle(doc.body).position === 'static') {
-      doc.body.style.position = 'relative';
-    }
-
-    const hostStyle = getComputedStyle(document.documentElement);
-    const resolveToken = (name: string, fallback: string): string =>
-      hostStyle.getPropertyValue(name).trim() || fallback;
-
-    const agents: readonly SwarmAgentDescriptor[] = [
-      { id: 'design-layout', name: 'Layout', role: 'grid', color: resolveToken('--zv-accent', '#6366f1'), categories: ['layout'] },
-      { id: 'design-type', name: 'Type', role: 'copy', color: resolveToken('--zv-danger', '#f43f5e'), categories: ['copy'] },
-      { id: 'design-ui', name: 'UI Kit', role: 'ui', color: resolveToken('--zv-success', '#10b981'), categories: ['ui'] },
-      { id: 'design-visual', name: 'Visuals', role: 'visual', color: resolveToken('--zv-warning', '#f59e0b'), categories: ['visual', 'code'] },
-    ];
-
-    const engine = new SwarmOverlayEngine(doc.body, { agents });
-    swarmEngineRef.current = engine;
-    swarmDetachRef.current = engine.attachMutationObserver(doc.body);
-
-    const atomicTargets = SwarmOverlayEngine.discoverAtomicVisualTargets(doc.body, 14);
-    for (const target of atomicTargets) {
-      const category = classifyElementRole(target.tagName);
-      const label = target.dataset.swarmLabel || target.tagName.toLowerCase();
-      engine.enqueue({
-        category,
-        actionLabel: label,
-        execute: (agent, eng) =>
-          category === 'copy'
-            ? eng.animateTextSweep(agent, target, label)
-            : eng.animateDragToDraw(agent, target, label),
-      });
-    }
-  }, []);
-
   return (
     <aside
       data-testid="studio-canvas-view"
@@ -589,7 +542,6 @@ export const GatewayCanvasStudioView: React.FC = () => {
                   ref={iframeRef}
                   title={t('studio.preview.title')}
                   srcDoc={iframeSrcDoc}
-                  onLoad={handlePreviewIframeLoad}
                   sandbox="allow-scripts"
                   className={cn(
                     'h-full w-full border-none bg-zv-canvas',
