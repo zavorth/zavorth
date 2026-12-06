@@ -43,10 +43,25 @@ export const actionAuditSchema = z.object({
     .min(1)
     .optional()
     .describe("Optional exact event type filter (e.g. 'terminal.spawned', 'agent-control.action.compensated')."),
+  naturalQuery: z
+    .string()
+    .min(1)
+    .optional()
+    .describe('Optional natural-language audit query translated into structured event filters.'),
 });
+
+export interface TranslatedAuditFilter {
+  readonly eventType?: string;
+  readonly limit?: number;
+}
+
+export type NaturalAuditQueryTranslator = (
+  query: string,
+) => TranslatedAuditFilter | Promise<TranslatedAuditFilter>;
 
 export interface ActionAuditToolOptions {
   journal: SqliteEventJournal;
+  naturalQueryTranslator?: NaturalAuditQueryTranslator;
 }
 
 export class ActionAuditTool implements IZavorthTool {
@@ -63,9 +78,11 @@ export class ActionAuditTool implements IZavorthTool {
   public readonly requiresPermission = false;
 
   private readonly journal: SqliteEventJournal;
+  private readonly naturalQueryTranslator?: NaturalAuditQueryTranslator;
 
   constructor(options: ActionAuditToolOptions) {
     this.journal = options.journal;
+    this.naturalQueryTranslator = options.naturalQueryTranslator;
   }
 
   public async execute(
@@ -84,10 +101,24 @@ export class ActionAuditTool implements IZavorthTool {
       };
     }
 
+    let translatedFilter: TranslatedAuditFilter | null = null;
+    if (parsed.data.naturalQuery && this.naturalQueryTranslator) {
+      translatedFilter = await this.naturalQueryTranslator(parsed.data.naturalQuery);
+    }
+
+    const effectiveEventType = parsed.data.eventType ?? translatedFilter?.eventType;
+    const effectiveLimit = translatedFilter?.limit ?? parsed.data.limit;
+    const hasManualOverrideDivergence = Boolean(
+      parsed.data.naturalQuery &&
+        translatedFilter?.eventType &&
+        parsed.data.eventType &&
+        parsed.data.eventType !== translatedFilter.eventType,
+    );
+
     const cursor = parsed.data.cursor ?? 0;
     const events = this.journal.getEventsAfter(sessionId, cursor, {
-      limit: parsed.data.limit,
-      eventType: parsed.data.eventType,
+      limit: effectiveLimit,
+      eventType: effectiveEventType,
     });
 
     return {
@@ -95,7 +126,12 @@ export class ActionAuditTool implements IZavorthTool {
       data: {
         sessionId,
         cursor,
-        eventType: parsed.data.eventType ?? null,
+        eventType: effectiveEventType ?? null,
+        translatedFilter,
+        hasManualOverrideDivergence,
+        divergenceWarning: hasManualOverrideDivergence
+          ? `Manual eventType "${parsed.data.eventType}" overrides translated filter "${translatedFilter?.eventType}".`
+          : null,
         count: events.length,
         events,
       },

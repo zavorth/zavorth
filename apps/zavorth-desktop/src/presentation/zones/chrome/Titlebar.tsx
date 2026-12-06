@@ -1,7 +1,9 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
+import { IconLayoutKanban } from '@tabler/icons-react';
 import { defaultActionRegistry } from '@zavorth/core';
 import { Icon, useTranslator } from '@zavorth/ui';
+import { activeSurfaceStore, openSurface } from '@/core/shell/SurfaceBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import {
   activeSessionIdStore,
@@ -30,6 +32,7 @@ export const Titlebar: React.FC = () => {
   const isSidebarOpen = useStore(sidebarOpenStore);
   const isRightRailOpen = useStore(rightRailOpenStore);
   const isHudMode = useStore(hudModeStore);
+  const activeSurface = useStore(activeSurfaceStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
@@ -105,6 +108,22 @@ export const Titlebar: React.FC = () => {
           title={t('titlebar.findInPage')}
         >
           <Icon name="chrome.search" size={14} />
+        </button>
+
+        <button
+          type="button"
+          data-testid="titlebar-kanban-trigger"
+          onClick={() => openSurface(activeSurface === 'kanban' ? 'workspace' : 'kanban')}
+          className={`p-1.5 rounded transition-colors cursor-pointer ${
+            activeSurface === 'kanban'
+              ? 'text-zv-accent bg-zv-accent-soft'
+              : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+          }`}
+          title={t('kanban.title')}
+          aria-label={t('kanban.title')}
+          aria-pressed={activeSurface === 'kanban'}
+        >
+          <IconLayoutKanban size={15} stroke={1.5} />
         </button>
 
         <button

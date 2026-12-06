@@ -3157,6 +3157,8 @@ export const EN_MESSAGES = {
   'kanban.col.todo': 'To Do',
   'kanban.col.inProgress': 'In Progress',
   'kanban.col.done': 'Done',
+  'kanban.editCard': 'Edit card',
+  'kanban.deleteCard': 'Delete card',
   'sideQuestion.ariaLabel': 'Side questions',
   'sideQuestion.emptyTitle': 'Ask without cluttering the thread',
   'starmap.inspector.centrality': 'Centrality',

@@ -3139,6 +3139,8 @@ export const pt = defineLocale({
   'kanban.col.todo': 'A Fazer',
   'kanban.col.inProgress': 'Em Andamento',
   'kanban.col.done': 'Concluído',
+  'kanban.editCard': 'Editar card',
+  'kanban.deleteCard': 'Excluir card',
   'sideQuestion.ariaLabel': 'Perguntas rápidas',
   'sideQuestion.emptyTitle': 'Tire dúvidas sem poluir o chat',
   'starmap.inspector.centrality': 'Relevância',

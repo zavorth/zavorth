@@ -3,11 +3,81 @@ import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
+const RISK_ORDER: Readonly<Record<RiskLevel, number>> = {
+  LOW: 0,
+  MEDIUM: 1,
+  HIGH: 2,
+  CRITICAL: 3,
+};
+
+const MAX_UNWRAP_DEPTH = 4;
+
+function maxRisk(a: RiskLevel, b: RiskLevel): RiskLevel {
+  return RISK_ORDER[a] >= RISK_ORDER[b] ? a : b;
+}
+
+/** Splits a shell command line on unquoted pipeline/chaining operators (|, &&, ||, ;). */
+export function splitShellPipelineQuoteAware(command: string): string[] | null {
+  const segments: string[] = [];
+  let current = '';
+  let quote: '"' | "'" | null = null;
+
+  for (let i = 0; i < command.length; i += 1) {
+    const ch = command[i]!;
+    if (ch === '\\' && quote !== "'" && i + 1 < command.length) {
+      current += ch + command[i + 1]!;
+      i += 1;
+      continue;
+    }
+    if ((ch === '"' || ch === "'") && !quote) {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (quote === ch) {
+      quote = null;
+      current += ch;
+      continue;
+    }
+    if (!quote) {
+      const two = command.slice(i, i + 2);
+      if (two === '&&' || two === '||') {
+        if (current.trim()) segments.push(current.trim());
+        current = '';
+        i += 1;
+        continue;
+      }
+      if (ch === '|' || ch === ';') {
+        if (current.trim()) segments.push(current.trim());
+        current = '';
+        continue;
+      }
+    }
+    current += ch;
+  }
+
+  if (quote) return null;
+  if (current.trim()) segments.push(current.trim());
+  return segments;
+}
+
 export class WorkspaceCommandRiskClassifier {
   public classify(commandStr: string, cwd: string, workspaceRoot: string): RiskLevel {
-    // Check if command string is empty
+    return this.classifyWithDepth(commandStr, cwd, workspaceRoot, 0);
+  }
+
+  private classifyWithDepth(
+    commandStr: string,
+    cwd: string,
+    workspaceRoot: string,
+    depth: number,
+  ): RiskLevel {
     const trimmed = commandStr.trim();
     if (!trimmed) {
+      return 'CRITICAL';
+    }
+
+    if (depth > MAX_UNWRAP_DEPTH) {
       return 'CRITICAL';
     }
 
@@ -21,6 +91,53 @@ export class WorkspaceCommandRiskClassifier {
       return 'CRITICAL';
     }
 
+    const segments = splitShellPipelineQuoteAware(trimmed);
+    if (!segments || segments.length === 0) {
+      return 'CRITICAL';
+    }
+
+    if (segments.length > 1) {
+      let worst: RiskLevel = 'LOW';
+      for (const segment of segments) {
+        worst = maxRisk(worst, this.classifyWithDepth(segment, cwd, workspaceRoot, depth + 1));
+        if (worst === 'CRITICAL') return 'CRITICAL';
+      }
+      return worst;
+    }
+
+    return this.classifySingleSegment(segments[0]!, cwd, workspaceRoot, depth);
+  }
+
+  private extractNestedPayload(binaryLower: string, args: readonly string[]): string | null {
+    if (['sh', 'bash', 'zsh', 'dash', 'ash'].includes(binaryLower)) {
+      const idx = args.findIndex((arg) => arg === '-c' || arg === '-lc');
+      if (idx !== -1 && args[idx + 1]) return args[idx + 1]!;
+    }
+    if (binaryLower === 'env') {
+      const idx = args.findIndex((arg) => arg === '-S' || arg === '--split-string');
+      if (idx !== -1 && args[idx + 1]) return args[idx + 1]!;
+    }
+    if (['python', 'python3', 'py'].includes(binaryLower)) {
+      const idx = args.findIndex((arg) => arg === '-c');
+      if (idx !== -1 && args[idx + 1]) return args[idx + 1]!;
+    }
+    if (binaryLower === 'node' || binaryLower === 'nodejs') {
+      const idx = args.findIndex((arg) => arg === '-e' || arg === '--eval');
+      if (idx !== -1 && args[idx + 1]) return args[idx + 1]!;
+    }
+    if (binaryLower === 'awk' || binaryLower === 'gawk' || binaryLower === 'nawk') {
+      const sysCall = args.find((arg) => /\bsystem\s*\(/i.test(arg));
+      if (sysCall) return sysCall;
+    }
+    return null;
+  }
+
+  private classifySingleSegment(
+    trimmed: string,
+    cwd: string,
+    workspaceRoot: string,
+    depth: number,
+  ): RiskLevel {
     // Parse the command into binary and arguments
     const parsed = this.parseCommand(trimmed);
     if (!parsed) {
@@ -29,6 +146,21 @@ export class WorkspaceCommandRiskClassifier {
 
     const { binary, args } = parsed;
     const binaryLower = path.basename(binary).toLowerCase().replace(/\.(exe|cmd|bat)$/i, '');
+
+    // Recursively unwrap nested shell/interpreter payloads
+    const nestedPayload = this.extractNestedPayload(binaryLower, args);
+    if (nestedPayload !== null) {
+      if (this.containsSecrets(nestedPayload) || this.isDestructiveCommand(nestedPayload)) {
+        return 'CRITICAL';
+      }
+      if (binaryLower === 'awk' || binaryLower === 'gawk' || binaryLower === 'nawk') {
+        return 'CRITICAL';
+      }
+      if (['sh', 'bash', 'zsh', 'dash', 'ash', 'env'].includes(binaryLower)) {
+        const innerRisk = this.classifyWithDepth(nestedPayload, cwd, workspaceRoot, depth + 1);
+        return maxRisk('HIGH', innerRisk);
+      }
+    }
 
     // Check workspace containment for cwd
     const resolvedRoot = path.resolve(workspaceRoot);

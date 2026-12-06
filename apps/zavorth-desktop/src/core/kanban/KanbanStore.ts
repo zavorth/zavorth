@@ -64,6 +64,16 @@ export function moveKanbanCard(cardId: string, nextColumn: KanbanColumnId): void
   saveCards(next);
 }
 
+export function updateKanbanCardTitle(cardId: string, nextTitle: string): void {
+  const clean = nextTitle.trim();
+  if (!clean) return;
+  const next = $kanbanCards.get().map((c) =>
+    c.id === cardId ? { ...c, title: clean } : c,
+  );
+  $kanbanCards.set(next);
+  saveCards(next);
+}
+
 export function deleteKanbanCard(cardId: string): void {
   const next = $kanbanCards.get().filter((c) => c.id !== cardId);
   $kanbanCards.set(next);
