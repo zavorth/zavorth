@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
 import {
   ZAVORTH_MNEMOS_IDLE_MICROCOMPACT_MS,
   ZAVORTH_MNEMOS_RECENT_VERBATIM_TURNS,
@@ -20,6 +24,65 @@ export const DEFAULT_SOFT_TRIM_THRESHOLD_CHARS = 4096;
 export const DEFAULT_SOFT_TRIM_KEEP_HEAD_CHARS = 1536;
 export const DEFAULT_SOFT_TRIM_KEEP_TAIL_CHARS = 1536;
 export const DEFAULT_PRUNE_PROTECTED_TOOLS: readonly string[] = ['skill'];
+export const MICRO_COMPACT_DEFRAG_THRESHOLD_TOKENS = 2000;
+export const COMPACTION_COOLDOWN_LADDER_MS = [60_000, 300_000, 900_000] as const;
+const ROLLING_SUMMARY_PREFIX = '[ROLLING MICRO-SUMMARY]';
+const BASE64_IMAGE_REGEX = /data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]{256,}/g;
+
+export interface CompactionCooldownState {
+  readonly allowed: boolean;
+  readonly retryAfterMs: number;
+  readonly consecutiveFailures: number;
+  readonly useDeterministicFallback: boolean;
+}
+
+/**
+ * Persists escalating per-session cooldowns (60s -> 300s -> 900s) when LLM compaction fails,
+ * routing repeated stalls to deterministic compaction so sessions never wedge.
+ */
+export class CompactionCooldownTracker {
+  private readonly states = new Map<string, { failures: number; blockedUntilMs: number }>();
+
+  public check(sessionId: string, nowMs: number = Date.now()): CompactionCooldownState {
+    const entry = this.states.get(sessionId);
+    if (!entry) {
+      return { allowed: true, retryAfterMs: 0, consecutiveFailures: 0, useDeterministicFallback: false };
+    }
+    const retryAfterMs = Math.max(0, entry.blockedUntilMs - nowMs);
+    return {
+      allowed: retryAfterMs === 0,
+      retryAfterMs,
+      consecutiveFailures: entry.failures,
+      useDeterministicFallback: entry.failures >= 2,
+    };
+  }
+
+  public recordFailure(sessionId: string, nowMs: number = Date.now()): CompactionCooldownState {
+    const prev = this.states.get(sessionId);
+    const failures = (prev?.failures ?? 0) + 1;
+    const rungIdx = Math.min(failures - 1, COMPACTION_COOLDOWN_LADDER_MS.length - 1);
+    const delayMs = COMPACTION_COOLDOWN_LADDER_MS[rungIdx]!;
+    this.states.set(sessionId, { failures, blockedUntilMs: nowMs + delayMs });
+    return this.check(sessionId, nowMs);
+  }
+
+  public recordSuccess(sessionId: string): void {
+    this.states.delete(sessionId);
+  }
+}
+
+export interface RollingMicroCompactResult {
+  readonly messages: ContextCompactionMessage[];
+  readonly absorbedCount: number;
+  readonly defragged: boolean;
+  readonly summaryTokens: number;
+}
+
+export interface ImageOffloadResult {
+  readonly messages: ContextCompactionMessage[];
+  readonly offloadedImages: number;
+  readonly offloadPaths: string[];
+}
 export type ContextCompactionMessageRole = 'system' | 'user' | 'assistant' | 'tool';
 
 export type ContextCompactionToolCall = {
@@ -713,5 +776,174 @@ export class ContextCompactionService {
 
     const coherent = this.enforceToolCoherence(compacted);
     return { messages: coherent, clearedToolOutputs };
+  }
+
+  /**
+   * Absorbs the oldest un-compacted assistant+tool exchange into a single rolling summary
+   * while NEVER compacting user messages, defragging when the rolling summary exceeds 2000 tokens.
+   */
+  public microCompactRollingExchange(
+    messages: readonly ContextCompactionMessage[],
+    options?: {
+      readonly keepRecentMessages?: number;
+      readonly defragThresholdTokens?: number;
+    },
+  ): RollingMicroCompactResult {
+    const keepRecent = Math.max(2, options?.keepRecentMessages ?? 6);
+    const defragLimit = options?.defragThresholdTokens ?? MICRO_COMPACT_DEFRAG_THRESHOLD_TOKENS;
+    if (messages.length <= keepRecent) {
+      return { messages: [...messages], absorbedCount: 0, defragged: false, summaryTokens: 0 };
+    }
+
+    const mutable = messages.map((m) => ({ ...m }));
+    const cutoff = mutable.length - keepRecent;
+
+    let rollingIdx = mutable.findIndex(
+      (m) => m.role === 'system' && m.content.startsWith(ROLLING_SUMMARY_PREFIX),
+    );
+    let existingBullets: string[] = [];
+    if (rollingIdx !== -1) {
+      existingBullets = mutable[rollingIdx]!.content
+        .split('\n')
+        .slice(1)
+        .map((line) => line.trim())
+        .filter(Boolean);
+    }
+
+    // Find oldest assistant/tool span before cutoff without ever touching user messages
+    const absorbedIndices = new Set<number>();
+    const newBullets: string[] = [];
+    for (let i = 0; i < cutoff; i += 1) {
+      const msg = mutable[i]!;
+      if (msg.role === 'user' || msg.role === 'system') continue;
+      absorbedIndices.add(i);
+      const label = msg.role === 'tool' ? `tool:${msg.toolName || 'unknown'}` : 'assistant';
+      const snippet = collapseWhitespace(sanitizeSecretText(msg.content)).slice(0, 140);
+      newBullets.push(`- [${label}] ${snippet || '(empty)'}`);
+
+      // Absorb contiguous tool responses belonging to the same exchange, then stop after 1 exchange
+      let nextIdx = i + 1;
+      while (nextIdx < cutoff && mutable[nextIdx]!.role === 'tool') {
+        const toolMsg = mutable[nextIdx]!;
+        absorbedIndices.add(nextIdx);
+        const toolSnippet = collapseWhitespace(sanitizeSecretText(toolMsg.content)).slice(0, 120);
+        newBullets.push(`- [tool:${toolMsg.toolName || 'unknown'}] ${toolSnippet || '(empty)'}`);
+        nextIdx += 1;
+      }
+      break;
+    }
+
+    if (absorbedIndices.size === 0) {
+      return { messages: mutable, absorbedCount: 0, defragged: false, summaryTokens: 0 };
+    }
+
+    let combinedBullets = [...existingBullets, ...newBullets];
+    let summaryText = `${ROLLING_SUMMARY_PREFIX}\n${combinedBullets.join('\n')}`;
+    let summaryTokens = countTokens(summaryText);
+    let defragged = false;
+
+    if (summaryTokens > defragLimit) {
+      defragged = true;
+      const deduped = Array.from(new Set(combinedBullets));
+      const trimmed: string[] = [];
+      let runningTokens = countTokens(ROLLING_SUMMARY_PREFIX);
+      for (let idx = deduped.length - 1; idx >= 0; idx -= 1) {
+        const line = deduped[idx]!;
+        const lineTokens = countTokens(line);
+        if (runningTokens + lineTokens > Math.floor(defragLimit * 0.75)) break;
+        trimmed.unshift(line);
+        runningTokens += lineTokens;
+      }
+      combinedBullets = trimmed;
+      summaryText = `${ROLLING_SUMMARY_PREFIX}\n${combinedBullets.join('\n')}`;
+      summaryTokens = countTokens(summaryText);
+    }
+
+    const summaryMessage: ContextCompactionMessage = {
+      role: 'system',
+      content: summaryText,
+    };
+
+    const nextMessages: ContextCompactionMessage[] = [];
+    let inserted = false;
+    for (let i = 0; i < mutable.length; i += 1) {
+      if (i === rollingIdx) {
+        nextMessages.push(summaryMessage);
+        inserted = true;
+        continue;
+      }
+      if (absorbedIndices.has(i)) {
+        if (!inserted && rollingIdx === -1) {
+          nextMessages.push(summaryMessage);
+          inserted = true;
+        }
+        continue;
+      }
+      nextMessages.push(mutable[i]!);
+    }
+
+    return {
+      messages: this.enforceToolCoherence(nextMessages),
+      absorbedCount: absorbedIndices.size,
+      defragged,
+      summaryTokens,
+    };
+  }
+
+  /**
+   * Offloads older inline base64 images from tool outputs to disk while keeping recent images inline.
+   */
+  public offloadOldToolImages(
+    messages: readonly ContextCompactionMessage[],
+    options?: {
+      readonly keepRecentImages?: number;
+      readonly offloadDir?: string;
+    },
+  ): ImageOffloadResult {
+    const keepRecent = Math.max(0, options?.keepRecentImages ?? 2);
+    const offloadDir = options?.offloadDir ?? path.join(os.tmpdir(), 'zavorth-image-offload');
+    const imageIndices: number[] = [];
+
+    for (let i = 0; i < messages.length; i += 1) {
+      const msg = messages[i]!;
+      if (msg.role === 'tool' && BASE64_IMAGE_REGEX.test(msg.content)) {
+        imageIndices.push(i);
+      }
+      BASE64_IMAGE_REGEX.lastIndex = 0;
+    }
+
+    const toOffloadCount = Math.max(0, imageIndices.length - keepRecent);
+    if (toOffloadCount === 0) {
+      return { messages: [...messages], offloadedImages: 0, offloadPaths: [] };
+    }
+
+    const targetIndices = new Set(imageIndices.slice(0, toOffloadCount));
+    fs.mkdirSync(offloadDir, { recursive: true });
+    const offloadPaths: string[] = [];
+    let offloadedImages = 0;
+
+    const updated = messages.map((msg, idx) => {
+      if (!targetIndices.has(idx)) return { ...msg };
+      const replaced = msg.content.replace(BASE64_IMAGE_REGEX, (match, ext: string) => {
+        const commaIdx = match.indexOf(',');
+        const b64 = commaIdx >= 0 ? match.slice(commaIdx + 1) : '';
+        const digest = createHash('sha256').update(b64).digest('hex').slice(0, 12);
+        const safeExt = ext === 'jpeg' ? 'jpg' : ext;
+        const filePath = path.join(offloadDir, `img-${digest}.${safeExt}`);
+        if (!fs.existsSync(filePath)) {
+          fs.writeFileSync(filePath, Buffer.from(b64, 'base64'));
+        }
+        offloadPaths.push(filePath);
+        offloadedImages += 1;
+        return `[Offloaded image (${safeExt}, ${Math.round((b64.length * 3) / 4)} bytes) -> ${filePath}]`;
+      });
+      return { ...msg, content: replaced };
+    });
+
+    return {
+      messages: updated,
+      offloadedImages,
+      offloadPaths,
+    };
   }
 }

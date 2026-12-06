@@ -808,7 +808,7 @@ export function StarMap({
         >
           <div className="text-xs font-semibold text-zv-primary">{hover3DInfo.node.label}</div>
           <div className="font-mono text-[10px] text-zv-muted">
-            {hover3DInfo.node.category} · {hover3DInfo.degree} links
+            {hover3DInfo.node.category} · {hover3DInfo.degree} connections
           </div>
         </div>
       )}

@@ -245,45 +245,74 @@ export function drawScene(scene: Scene): DrawResult {
     projectedNodes.push({ alpha, isFocus, isHighlighted, isNeighbor, n, r, shape, sx, sy });
   }
 
-  const monoAccent: Rgb = darkTheme ? { r: 244, g: 244, b: 245 } : { r: 63, g: 63, b: 70 };
-  const neighborInk: Rgb = darkTheme ? { r: 212, g: 212, b: 216 } : { r: 113, g: 113, b: 122 };
-  const lightRestInk: Rgb = { r: 148, g: 163, b: 184 };
+  const neuralAccent: Rgb = darkTheme ? { r: 165, g: 153, b: 255 } : { r: 109, g: 40, b: 217 };
+  const neuralHub: Rgb = darkTheme ? { r: 139, g: 124, b: 246 } : { r: 124, g: 58, b: 237 };
+  const neuralSkill: Rgb = darkTheme ? { r: 91, g: 139, b: 247 } : { r: 37, g: 99, b: 235 };
+  const neuralMemory: Rgb = darkTheme ? { r: 52, g: 211, b: 153 } : { r: 5, g: 150, b: 105 };
+
+  // Animated synaptic light pulses gliding along connected edges
+  if (!skipGeometry && links.length > 0) {
+    const nowSec = performance.now() * 0.00045;
+    let pulseDrawn = 0;
+    for (let i = 0; i < links.length && pulseDrawn < 28; i += 1) {
+      const link = links[i];
+      if (!link) continue;
+      const src = typeof link.source === 'string' ? byId.get(link.source) : link.source;
+      const tgt = typeof link.target === 'string' ? byId.get(link.target) : link.target;
+      if (!src || !tgt || !isNodeActive(src) || !isNodeActive(tgt)) continue;
+      const isFocusedEdge = Boolean(focusId && (src.id === focusId || tgt.id === focusId));
+      if (focusId && !isFocusedEdge) continue;
+
+      const phase = (nowSec + i * 0.173) % 1;
+      const px = projX(src.x + (tgt.x - src.x) * phase);
+      const py = projY(src.y + (tgt.y - src.y) * phase);
+      const pulseAlpha = Math.sin(phase * Math.PI) * (isFocusedEdge ? 0.92 : 0.45);
+      ctx.save();
+      ctx.fillStyle = rgba(neuralAccent, pulseAlpha);
+      ctx.beginPath();
+      ctx.arc(px, py, isFocusedEdge ? 2.4 : 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      pulseDrawn += 1;
+    }
+    if (pulseDrawn > 0) {
+      animating = true;
+    }
+  }
 
   for (const item of projectedNodes) {
     const { alpha, isFocus, isNeighbor, n, r, shape, sx, sy } = item;
     if (sx + r < -20 || sx - r > w + 20 || sy + r < -20 || sy - r > h + 20) continue;
     if (skipGeometry && !isFocus) continue;
 
-    const catStyle = getCategoryStyle(n.category, n.kind);
-    const dotColor = isFocus
-      ? monoAccent
-      : isNeighbor
-        ? neighborInk
-        : darkTheme
-          ? catStyle.color
-          : lightRestInk;
+    const isHub = (adjacency.get(n.id)?.size ?? 0) >= 3 || (n.centrality ?? 0) >= 0.75;
+    const baseNodeColor =
+      n.kind === 'memory'
+        ? neuralMemory
+        : isHub
+          ? neuralHub
+          : neuralSkill;
+    const dotColor = isFocus ? neuralAccent : baseNodeColor;
 
     if (isFocus) {
-      ctx.fillStyle = rgba(monoAccent, darkTheme ? 0.14 : 0.1);
-      shapePath(ctx, shape, sx, sy, r + 6);
+      ctx.fillStyle = rgba(neuralAccent, darkTheme ? 0.18 : 0.14);
+      shapePath(ctx, shape, sx, sy, r + 7);
       ctx.fill();
 
-      const pulseT = (performance.now() % 2000) / 2000;
-      const pulseR = r + 3 + pulseT * 12;
-      const pulseAlpha = (1 - pulseT) * (darkTheme ? 0.28 : 0.22);
-      ctx.strokeStyle = rgba(monoAccent, pulseAlpha);
-      ctx.lineWidth = 1.15;
+      const pulseT = (performance.now() % 1800) / 1800;
+      const pulseR = r + 3 + pulseT * 14;
+      const pulseAlpha = (1 - pulseT) * (darkTheme ? 0.42 : 0.34);
+      ctx.strokeStyle = rgba(neuralAccent, pulseAlpha);
+      ctx.lineWidth = 1.4;
       shapePath(ctx, shape, sx, sy, pulseR);
       ctx.stroke();
 
       animating = true;
     }
 
-    if (isFocus || isNeighbor) {
-      ctx.fillStyle = canvasBg;
-      shapePath(ctx, shape, sx, sy, r + 1.8);
-      ctx.fill();
-    }
+    ctx.fillStyle = canvasBg;
+    shapePath(ctx, shape, sx, sy, r + 1.6);
+    ctx.fill();
 
     // Offscreen sprite blit for high-FPS rendering
     const sprite = getNodeSprite(shape, dotColor);
@@ -299,10 +328,10 @@ export function drawScene(scene: Scene): DrawResult {
       ctx.fill();
     }
 
-    if (isFocus) {
-      ctx.strokeStyle = rgba(monoAccent, darkTheme ? 0.8 : 0.65);
-      ctx.lineWidth = 1.35;
-      shapePath(ctx, shape, sx, sy, r + 2.5);
+    if (isFocus || isNeighbor) {
+      ctx.strokeStyle = rgba(neuralAccent, isFocus ? 0.9 : 0.48);
+      ctx.lineWidth = isFocus ? 1.6 : 1.1;
+      shapePath(ctx, shape, sx, sy, r + (isFocus ? 3 : 2));
       ctx.stroke();
     }
   }

@@ -131,6 +131,26 @@ export class PromptCacheService {
     };
   }
 
+  /** Returns remaining TTL in milliseconds for an active cache entry, or 0 if absent/expired. */
+  getRemainingTtlMs(intent: string, nowMs: number = Date.now()): number {
+    const entry = this.cache.get(intent);
+    if (!entry) return 0;
+    return Math.max(0, entry.expiresAt - nowMs);
+  }
+
+  /**
+   * Returns true when an active prompt cache entry is within `leadWindowMs` of expiring,
+   * signaling the harness to run pre-expiry compaction while the KV cache is still warm.
+   */
+  shouldPreCompactBeforeCacheExpiry(
+    intent: string,
+    nowMs: number = Date.now(),
+    leadWindowMs: number = 30_000,
+  ): boolean {
+    const remaining = this.getRemainingTtlMs(intent, nowMs);
+    return remaining > 0 && remaining <= leadWindowMs;
+  }
+
   /**
    * Evict the least-recently-used entry when the cache is full.
    */

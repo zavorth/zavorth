@@ -35,6 +35,11 @@ import { filterToolsByCapabilityContext } from '../../../../../shared/runtime/ag
 import { readExplicitProviderSelection } from '../../../../../shared/config/sections/providerConfig.js';
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
+import {
+  sharedSessionMemorySnapshotService,
+  type FrozenSessionMemorySnapshot,
+  type SessionMemorySourceInput,
+} from '../../../../memory/application/services/SessionMemorySnapshotService.js';
 
 export type AgentRunLlmRequestBuilderRuntime = {
   hallucinationInstruction: () => string;
@@ -83,6 +88,17 @@ export function buildStableLlmRequestPrefix(input: {
     },
     reusedFrozenPrefix: false,
   };
+}
+
+/**
+ * Resolves the session-frozen MEMORY.md / USER.md snapshot so mid-session disk writes
+ * never bust the provider KV-cache prefix.
+ */
+export function resolveFrozenSessionMemorySnapshot(
+  sessionId: string,
+  source: SessionMemorySourceInput,
+): FrozenSessionMemorySnapshot {
+  return sharedSessionMemorySnapshotService.getOrFreeze(sessionId, source);
 }
 
 function formatDynamicReminderMessage(reminder: DynamicContextReminder): ChatMessage {

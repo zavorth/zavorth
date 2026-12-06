@@ -10,6 +10,8 @@ import { BaseTool } from './BaseTool.js';
 import type { SessionContinuumService } from '../../sessions/application/SessionContinuumService.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
+export type SessionEntrySource = 'interactive' | 'cron' | 'subagent' | 'tool';
+
 export interface SessionEntry {
   id: string;
   sessionId: string;
@@ -19,6 +21,22 @@ export interface SessionEntry {
   model?: string;
   tokenCount?: number;
   tags?: string[];
+  source?: SessionEntrySource;
+  lineageId?: string;
+}
+
+const HIDDEN_SESSION_SOURCES: ReadonlySet<SessionEntrySource> = new Set(['subagent', 'tool']);
+const DISCOVER_TOOL_PREVIEW_MAX_CHARS = 200;
+const READ_TOOL_CONTENT_MAX_CHARS = 2000;
+
+function capToolRowContent(entry: SessionEntry, maxChars: number): SessionEntry {
+  if (entry.role !== 'tool' || entry.content.length <= maxChars) {
+    return entry;
+  }
+  return {
+    ...entry,
+    content: `${entry.content.slice(0, maxChars)}… [truncated ${entry.content.length - maxChars} chars]`,
+  };
 }
 
 export interface SearchOptions {
@@ -144,25 +162,41 @@ export class SessionSearchFts5Tool extends BaseTool {
   private discover(query: string, options: SearchOptions): SearchResult {
     const limit = options.limit ?? 20;
     const offset = options.offset ?? 0;
+    const queryWords = this.tokenize(query);
 
     const scored = this.entries
+      .filter((entry) => !entry.source || !HIDDEN_SESSION_SOURCES.has(entry.source))
       .map((entry, idx) => {
-        const queryWords = this.tokenize(query);
         const entryWords = this.tokenize(entry.content);
         let score = 0;
         for (const qw of queryWords) {
           if (entryWords.includes(qw)) score++;
         }
-        return { entry, score, idx };
+        const isCron = entry.source === 'cron';
+        return { entry, score, isCron, idx };
       })
       .filter((e) => e.score > 0 && this.matchesFilters(e.entry, options))
-      .sort((a, b) => b.score - a.score);
+      .sort((a, b) => {
+        // Demote automated cron sessions below interactive user sessions to prevent recall blindness
+        if (a.isCron !== b.isCron) return a.isCron ? 1 : -1;
+        return b.score - a.score;
+      });
 
-    const page = scored.slice(offset, offset + limit);
+    // Deduplicate hits across compression lineages (keep best hit per lineageId/sessionId)
+    const seenLineages = new Set<string>();
+    const deduped: typeof scored = [];
+    for (const item of scored) {
+      const lineageKey = item.entry.lineageId ?? item.entry.sessionId;
+      if (seenLineages.has(lineageKey)) continue;
+      seenLineages.add(lineageKey);
+      deduped.push(item);
+    }
+
+    const page = deduped.slice(offset, offset + limit);
     return {
-      entries: page.map((e) => e.entry),
-      total: scored.length,
-      hasMore: offset + limit < scored.length,
+      entries: page.map((e) => capToolRowContent(e.entry, DISCOVER_TOOL_PREVIEW_MAX_CHARS)),
+      total: deduped.length,
+      hasMore: offset + limit < deduped.length,
     };
   }
 
@@ -182,7 +216,9 @@ export class SessionSearchFts5Tool extends BaseTool {
   }
 
   private read(sessionId: string): SearchResult {
-    const entries = this.sessionIndex.get(sessionId) ?? [];
+    const entries = (this.sessionIndex.get(sessionId) ?? []).map((entry) =>
+      capToolRowContent(entry, READ_TOOL_CONTENT_MAX_CHARS),
+    );
     return {
       entries,
       total: entries.length,

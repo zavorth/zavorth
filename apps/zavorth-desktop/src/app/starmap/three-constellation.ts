@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { getCategoryStyle } from './color';
 import type { Palette, SimLink, SimNode } from './types';
 
 export interface Constellation3DInput {
@@ -23,17 +22,30 @@ export interface ThreeConstellationCallbacks {
   readonly onSelectNode?: (nodeId: string) => void;
 }
 
-function createStarTexture(): THREE.CanvasTexture {
+interface PulseEdge3D {
+  readonly start: THREE.Vector3;
+  readonly end: THREE.Vector3;
+  readonly phaseOffset: number;
+}
+
+function createStarTexture(darkTheme: boolean): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
   canvas.height = 64;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.22, 'rgba(255,255,255,0.92)');
-    grad.addColorStop(0.45, 'rgba(255,255,255,0.28)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    if (darkTheme) {
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.26, 'rgba(255,255,255,0.92)');
+      grad.addColorStop(0.52, 'rgba(255,255,255,0.28)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+    } else {
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.45, 'rgba(255,255,255,0.95)');
+      grad.addColorStop(0.68, 'rgba(255,255,255,0.35)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 64, 64);
   }
@@ -54,9 +66,20 @@ function hashSeed(id: string): { x: number; y: number; z: number } {
   return { x: norm(h1), y: norm(h2), z: norm(h3) };
 }
 
+function pickNeuralNodeHex(node: SimNode, degree: number, darkTheme: boolean): number {
+  if (node.kind === 'memory') {
+    return darkTheme ? 0x34d399 : 0x059669;
+  }
+  if (degree >= 3 || (node.centrality ?? 0) >= 0.75) {
+    return darkTheme ? 0x8b7cf6 : 0x7c3aed;
+  }
+  return darkTheme ? 0x5b8bf7 : 0x2563eb;
+}
+
 /**
- * GPU-accelerated 3D Constellation WebGL renderer (Three.js) for Zavorth Starmap.
- * Supports spherical orbit, idle rotation, raycaster hover/selection, spotlight dimming, and fly-to-node.
+ * GPU-accelerated 3D Neural Graph renderer (Three.js) for Zavorth.
+ * Supports normalized spherical layout, glowing star nodes, synaptic edge pulses,
+ * spherical orbit, raycaster hover/selection, spotlight dimming, and damped fly-to-node.
  */
 export class ThreeConstellationEngine {
   private readonly container: HTMLElement;
@@ -66,11 +89,13 @@ export class ThreeConstellationEngine {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointerNorm = new THREE.Vector2(-1000, -1000);
-  private readonly starTexture: THREE.CanvasTexture;
   private readonly selectionRing: THREE.Mesh;
 
+  private starTexture: THREE.CanvasTexture;
   private nodePoints: THREE.Points | null = null;
   private lineSegments: THREE.LineSegments | null = null;
+  private pulsePoints: THREE.Points | null = null;
+  private pulseEdges: PulseEdge3D[] = [];
   private nodePositions3D = new Map<string, THREE.Vector3>();
   private currentNodes: readonly SimNode[] = [];
   private currentAdjacency = new Map<string, Set<string>>();
@@ -78,8 +103,8 @@ export class ThreeConstellationEngine {
   private currentFocusId: string | null = null;
   private hoveredNodeId: string | null = null;
 
-  private orbit = { radius: 460, theta: 0.8, phi: 1.15 };
-  private targetOrbit = { radius: 460, theta: 0.8, phi: 1.15 };
+  private orbit = { radius: 360, theta: 0.72, phi: 1.18 };
+  private targetOrbit = { radius: 360, theta: 0.72, phi: 1.18 };
   private currentLookAt = new THREE.Vector3(0, 0, 0);
   private targetLookAt = new THREE.Vector3(0, 0, 0);
   private isOrbiting = false;
@@ -101,18 +126,18 @@ export class ThreeConstellationEngine {
     const height = Math.max(1, container.clientHeight);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x121214);
-    this.scene.fog = new THREE.FogExp2(0x121214, 0.0011);
+    this.scene.fog = new THREE.FogExp2(0x121214, 0.0012);
 
     this.camera = new THREE.PerspectiveCamera(45, width / height, 1, 3000);
-    this.raycaster.params.Points.threshold = 9;
-    this.starTexture = createStarTexture();
+    this.raycaster.params.Points.threshold = 12;
+    this.starTexture = createStarTexture(true);
 
-    const ringGeo = new THREE.RingGeometry(11, 13.5, 32);
+    const ringGeo = new THREE.RingGeometry(11, 14, 36);
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xa78bfa,
+      color: 0x8b7cf6,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
     });
     this.selectionRing = new THREE.Mesh(ringGeo, ringMat);
     this.selectionRing.visible = false;
@@ -149,9 +174,13 @@ export class ThreeConstellationEngine {
     this.currentVisibleIds = input.visibleIds;
     this.currentFocusId = input.focusId;
 
-    const bgHex = input.palette.darkTheme ? 0x121214 : 0xf8fafc;
+    const dark = input.palette.darkTheme;
+    const bgHex = dark ? 0x121214 : 0xf8fafc;
     this.scene.background = new THREE.Color(bgHex);
-    this.scene.fog = new THREE.FogExp2(bgHex, 0.0011);
+    this.scene.fog = new THREE.FogExp2(bgHex, dark ? 0.0011 : 0.00075);
+
+    this.starTexture.dispose();
+    this.starTexture = createStarTexture(dark);
 
     if (this.nodePoints) {
       this.scene.remove(this.nodePoints);
@@ -161,6 +190,17 @@ export class ThreeConstellationEngine {
       this.scene.remove(this.lineSegments);
       this.lineSegments.geometry.dispose();
     }
+    if (this.pulsePoints) {
+      this.scene.remove(this.pulsePoints);
+      this.pulsePoints.geometry.dispose();
+    }
+
+    // Normalize 2D force coordinates into a balanced 3D spherical cluster (~135 radius)
+    let maxExtent = 1;
+    for (const node of input.nodes) {
+      maxExtent = Math.max(maxExtent, Math.abs(node.x || 0), Math.abs(node.y || 0));
+    }
+    const xyScale = 125 / maxExtent;
 
     const positions = new Float32Array(input.nodes.length * 3);
     const colors = new Float32Array(input.nodes.length * 3);
@@ -170,41 +210,39 @@ export class ThreeConstellationEngine {
 
     input.nodes.forEach((node, idx) => {
       const seed = hashSeed(node.id);
-      const x = (node.x || seed.x * 160) * 1.15;
-      const y = (node.y || seed.y * 140) * 1.15;
-      const z = seed.z * 180 + (node.kind === 'skill' ? 35 : -35);
+      const degree = input.adjacency.get(node.id)?.size ?? 0;
+      const x = (node.x ? node.x * xyScale : seed.x * 120) + seed.x * 16;
+      const y = (node.y ? -node.y * xyScale : seed.y * 120) + seed.y * 16;
+      const z = seed.z * 115 + (node.kind === 'skill' ? 24 : -24);
       this.nodePositions3D.set(node.id, new THREE.Vector3(x, y, z));
 
       positions[idx * 3] = x;
       positions[idx * 3 + 1] = y;
       positions[idx * 3 + 2] = z;
 
-      const style = getCategoryStyle(node.category, node.kind);
-      const baseColor = new THREE.Color(
-        `rgb(${style.color.r}, ${style.color.g}, ${style.color.b})`,
-      );
+      const baseColor = new THREE.Color(pickNeuralNodeHex(node, degree, dark));
       const visible = !input.visibleIds || input.visibleIds.has(node.id);
-      let factor = visible ? 1.0 : 0.08;
+      let factor = visible ? 1.0 : 0.12;
       if (visible && input.focusId) {
         const isConnected = node.id === input.focusId || Boolean(focusNeighbors?.has(node.id));
-        factor = isConnected ? 1.25 : 0.18;
+        factor = isConnected ? 1.2 : 0.24;
       }
 
-      colors[idx * 3] = baseColor.r * factor;
-      colors[idx * 3 + 1] = baseColor.g * factor;
-      colors[idx * 3 + 2] = baseColor.b * factor;
+      colors[idx * 3] = Math.min(1, baseColor.r * factor);
+      colors[idx * 3 + 1] = Math.min(1, baseColor.g * factor);
+      colors[idx * 3 + 2] = Math.min(1, baseColor.b * factor);
     });
 
     const nodeGeo = new THREE.BufferGeometry();
     nodeGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     nodeGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const nodeMat = new THREE.PointsMaterial({
-      size: input.palette.darkTheme ? 14 : 18,
+      size: dark ? 22 : 24,
       map: this.starTexture,
       vertexColors: true,
       transparent: true,
-      opacity: 0.95,
-      blending: input.palette.darkTheme ? THREE.AdditiveBlending : THREE.NormalBlending,
+      opacity: 0.96,
+      blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending,
       depthWrite: false,
     });
     this.nodePoints = new THREE.Points(nodeGeo, nodeMat);
@@ -212,11 +250,13 @@ export class ThreeConstellationEngine {
 
     const linePositions = new Float32Array(input.links.length * 6);
     const lineColors = new Float32Array(input.links.length * 6);
-    const activeColor = new THREE.Color(0x8b7cf6);
-    const baseLineColor = new THREE.Color(input.palette.darkTheme ? 0x52525b : 0x94a3b8);
+    const activeColor = new THREE.Color(dark ? 0xa599ff : 0x7c3aed);
+    const baseLineColor = new THREE.Color(dark ? 0x6366f1 : 0x64748b);
+    this.pulseEdges = [];
 
     let ptr = 0;
-    for (const link of input.links) {
+    for (let i = 0; i < input.links.length; i += 1) {
+      const link = input.links[i]!;
       const sourceId = typeof link.source === 'string' ? link.source : link.source.id;
       const targetId = typeof link.target === 'string' ? link.target : link.target.id;
       const sPos = this.nodePositions3D.get(sourceId);
@@ -237,8 +277,16 @@ export class ThreeConstellationEngine {
         Boolean(input.focusId) &&
         (sourceId === input.focusId || targetId === input.focusId);
 
+      if (bothVisible && this.pulseEdges.length < 36) {
+        this.pulseEdges.push({
+          start: sPos,
+          end: tPos,
+          phaseOffset: (i * 0.217) % 1,
+        });
+      }
+
       const c = isFocused ? activeColor : baseLineColor;
-      const intensity = !bothVisible ? 0.02 : isFocused ? 0.9 : 0.25;
+      const intensity = !bothVisible ? 0.04 : isFocused ? 0.95 : dark ? 0.36 : 0.45;
 
       for (let k = 0; k < 2; k += 1) {
         const offset = ptr + k * 3;
@@ -255,24 +303,44 @@ export class ThreeConstellationEngine {
     const lineMat = new THREE.LineBasicMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.72,
-      blending: input.palette.darkTheme ? THREE.AdditiveBlending : THREE.NormalBlending,
+      opacity: dark ? 0.78 : 0.62,
+      blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending,
       depthWrite: false,
     });
     this.lineSegments = new THREE.LineSegments(lineGeo, lineMat);
     this.scene.add(this.lineSegments);
+
+    // Synaptic pulse particles gliding along 3D edges
+    if (this.pulseEdges.length > 0) {
+      const pulsePos = new Float32Array(this.pulseEdges.length * 3);
+      const pulseGeo = new THREE.BufferGeometry();
+      pulseGeo.setAttribute('position', new THREE.BufferAttribute(pulsePos, 3));
+      const pulseMat = new THREE.PointsMaterial({
+        size: dark ? 10 : 9,
+        map: this.starTexture,
+        color: dark ? 0xc4b5fd : 0x7c3aed,
+        transparent: true,
+        opacity: 0.9,
+        blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending,
+        depthWrite: false,
+      });
+      this.pulsePoints = new THREE.Points(pulseGeo, pulseMat);
+      this.scene.add(this.pulsePoints);
+    } else {
+      this.pulsePoints = null;
+    }
   }
 
   public flyToNode(nodeId: string): void {
     const pos = this.nodePositions3D.get(nodeId);
     if (!pos) return;
     this.targetLookAt.copy(pos);
-    this.targetOrbit.radius = Math.min(this.targetOrbit.radius, 280);
+    this.targetOrbit.radius = Math.min(this.targetOrbit.radius, 240);
   }
 
   public resetCamera(): void {
     this.targetLookAt.set(0, 0, 0);
-    this.targetOrbit = { radius: 460, theta: 0.8, phi: 1.15 };
+    this.targetOrbit = { radius: 360, theta: 0.72, phi: 1.18 };
   }
 
   public resize(width: number, height: number): void {
@@ -289,6 +357,7 @@ export class ThreeConstellationEngine {
     this.unbindEvents();
     this.nodePoints?.geometry.dispose();
     this.lineSegments?.geometry.dispose();
+    this.pulsePoints?.geometry.dispose();
     this.starTexture.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement === this.container) {
@@ -326,7 +395,7 @@ export class ThreeConstellationEngine {
 
   private readonly handleWheel = (e: WheelEvent) => {
     e.preventDefault();
-    this.targetOrbit.radius = Math.max(110, Math.min(950, this.targetOrbit.radius + e.deltaY * 0.45));
+    this.targetOrbit.radius = Math.max(110, Math.min(900, this.targetOrbit.radius + e.deltaY * 0.45));
   };
 
   private bindEvents(): void {
@@ -346,7 +415,7 @@ export class ThreeConstellationEngine {
   }
 
   private startLoop(): void {
-    const tick = () => {
+    const tick = (now: number) => {
       if (this.disposed) return;
 
       this.orbit.radius += (this.targetOrbit.radius - this.orbit.radius) * 0.09;
@@ -354,7 +423,7 @@ export class ThreeConstellationEngine {
       this.orbit.phi += (this.targetOrbit.phi - this.orbit.phi) * 0.09;
 
       if (!this.isOrbiting && !this.hoveredNodeId) {
-        this.targetOrbit.theta += 0.0007;
+        this.targetOrbit.theta += 0.0011;
       }
 
       this.currentLookAt.lerp(this.targetLookAt, 0.08);
@@ -365,6 +434,22 @@ export class ThreeConstellationEngine {
         this.currentLookAt.z + this.orbit.radius * sinPhi * Math.cos(this.orbit.theta),
       );
       this.camera.lookAt(this.currentLookAt);
+
+      if (this.pulsePoints && this.pulseEdges.length > 0) {
+        const attr = this.pulsePoints.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const baseT = now * 0.00042;
+        for (let i = 0; i < this.pulseEdges.length; i += 1) {
+          const edge = this.pulseEdges[i]!;
+          const t = (baseT + edge.phaseOffset) % 1;
+          attr.setXYZ(
+            i,
+            edge.start.x + (edge.end.x - edge.start.x) * t,
+            edge.start.y + (edge.end.y - edge.start.y) * t,
+            edge.start.z + (edge.end.z - edge.start.z) * t,
+          );
+        }
+        attr.needsUpdate = true;
+      }
 
       if (this.nodePoints) {
         this.raycaster.setFromCamera(this.pointerNorm, this.camera);
@@ -405,6 +490,7 @@ export class ThreeConstellationEngine {
       if (ringPos) {
         this.selectionRing.visible = true;
         this.selectionRing.position.copy(ringPos);
+        this.selectionRing.scale.setScalar(1 + Math.sin(now * 0.005) * 0.14);
         this.selectionRing.lookAt(this.camera.position);
       } else {
         this.selectionRing.visible = false;

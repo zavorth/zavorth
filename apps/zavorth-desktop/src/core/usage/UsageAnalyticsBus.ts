@@ -335,7 +335,10 @@ export function transformHeatmapForView(
   };
 }
 
-export function formatCompactNumber(value: number, locale: string): string {
+export function formatCompactNumber(
+  value: number,
+  locale: string = typeof navigator !== 'undefined' ? navigator.language : 'en-US',
+): string {
   if (!Number.isFinite(value) || value <= 0) return '0';
   return new Intl.NumberFormat(locale, {
     notation: 'compact',
