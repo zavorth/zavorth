@@ -1,5 +1,5 @@
 import {
-  DICTIONARIES,
+  getLoadedLocaleDictionary,
   LOCALE_DESCRIPTORS,
   ZAVORTH_LOCALES,
   createTranslator,
@@ -1076,7 +1076,7 @@ export function getOnboardingCopy(
   overrides?: LocaleDictionary,
 ): ResolvedOnboardingCopy {
   const resolved = resolveOnboardingLocale(locale);
-  const translator = createTranslator(resolved, DICTIONARIES[resolved], overrides);
+  const translator = createTranslator(resolved, getLoadedLocaleDictionary(resolved), overrides);
   const bundle = buildOnboardingCopyBundle(translator, resolved);
 
   return {

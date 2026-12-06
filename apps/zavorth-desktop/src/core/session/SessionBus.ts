@@ -1,5 +1,5 @@
 import { atom, computed } from 'nanostores';
-import { createTranslator, DICTIONARIES, type BotGroupSummary, type BotSummary, type ChatAttachment, type SidebarTab } from '@zavorth/ui';
+import { createTranslator, getLoadedLocaleDictionary, type BotGroupSummary, type BotSummary, type ChatAttachment, type SidebarTab } from '@zavorth/ui';
 import { localeStore } from '../i18n/LocaleBus.js';
 import type {
   BackgroundTask,
@@ -56,6 +56,7 @@ import {
   sendMessageToGateway,
 } from '../gateway/GatewayStores.js';
 import { getWorkspaceGatewayPort } from '../gateway/IWorkspaceGatewayPort.js';
+import { getRendererGatewayClient } from '../gateway/RendererGatewayClient.js';
 import { roomSendFailureKey } from '../gateway/roomSendFailure.js';
 import {
   rejectServerRequest,
@@ -631,7 +632,7 @@ export async function loadBots(): Promise<void> {
 
 function botIdentityMessage(bot: BotSummary): string {
   const locale = localeStore.get();
-  const translate = createTranslator(locale, DICTIONARIES[locale] ?? {});
+  const translate = createTranslator(locale, getLoadedLocaleDictionary(locale));
   const roleText = bot.mandate || bot.role;
   const parts = [translate('bots.chat.greeting', { name: bot.name })];
   if (roleText) {
@@ -678,6 +679,15 @@ export function ensureBotSession(botId: string): string {
 }
 
 export const editingBotStore = atom<BotSummary | null>(null);
+export const inspectedBotIdStore = atom<string | null>(null);
+
+export function openBotInspector(botId: string): void {
+  inspectedBotIdStore.set(botId);
+}
+
+export function closeBotInspector(): void {
+  inspectedBotIdStore.set(null);
+}
 
 export function openBotEditor(bot: BotSummary): void {
   editingBotStore.set(bot);
@@ -862,10 +872,17 @@ export function addBotToSwarm(botId: string): void {
 }
 
 export function saveBot(bot: BotSummary): void {
-  const current = legacyBotsStore.get();
-  const exists = current.some((b) => b.id === bot.id);
-  if (exists) {
-    legacyBotsStore.set(current.map((b) => (b.id === bot.id ? bot : b)));
+  const upsert = (list: readonly BotSummary[]): readonly BotSummary[] => {
+    const exists = list.some((b) => b.id === bot.id);
+    return exists ? list.map((b) => (b.id === bot.id ? bot : b)) : [bot, ...list];
+  };
+
+  const existedInLegacy = legacyBotsStore.get().some((b) => b.id === bot.id);
+  const existedInGateway = gatewayBotsStore.get().some((b) => b.id === bot.id);
+  legacyBotsStore.set(upsert(legacyBotsStore.get()));
+  gatewayBotsStore.set(upsert(gatewayBotsStore.get()));
+
+  if (existedInLegacy || existedInGateway) {
     botSessionsStore.set(
       botSessionsStore.get().map((s) =>
         s.botId === bot.id
@@ -878,13 +895,33 @@ export function saveBot(bot: BotSummary): void {
           : s,
       ),
     );
-  } else {
-    legacyBotsStore.set([bot, ...current]);
+  }
+
+  const gwClient = getRendererGatewayClient();
+  if (gwClient && gwClient.state === 'connected') {
+    const syncPromise = existedInGateway
+      ? gwClient.updateAgent?.({
+          agentId: bot.id,
+          name: bot.name,
+          role: bot.role,
+          modelProfile: bot.modelPreference ?? null,
+        })
+      : gwClient.createAgent?.({
+          name: bot.name,
+          role: bot.role,
+          modelProfile: bot.modelPreference ?? null,
+        });
+    if (syncPromise) {
+      void syncPromise.catch((error: unknown) => {
+        console.warn('[SessionBus] Failed to sync bot with gateway:', error);
+      });
+    }
   }
 }
 
 export function deleteBot(botId: string): void {
   legacyBotsStore.set(legacyBotsStore.get().filter((b) => b.id !== botId));
+  gatewayBotsStore.set(gatewayBotsStore.get().filter((b) => b.id !== botId));
 }
 
 export const pendingTerminalCwdStore = atom<string | null>(null);

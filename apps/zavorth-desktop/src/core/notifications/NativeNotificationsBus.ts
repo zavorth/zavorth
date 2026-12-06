@@ -1,5 +1,5 @@
 import type { ApprovalServerRequestParams } from '@zavorth/gateway-client-core';
-import { createTranslator, DICTIONARIES } from '@zavorth/ui';
+import { createTranslator, getLoadedLocaleDictionary } from '@zavorth/ui';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import { localeStore } from '../i18n/LocaleBus';
 import { desktopPreferencesStore } from '../settings/DesktopPreferencesBus';
@@ -65,7 +65,7 @@ function isBackgrounded(): boolean {
 
 function translator() {
   const locale = localeStore.get();
-  return createTranslator(locale, DICTIONARIES[locale]);
+  return createTranslator(locale, getLoadedLocaleDictionary(locale));
 }
 
 function claimNotification(id: string): boolean {
