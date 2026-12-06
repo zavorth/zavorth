@@ -120,6 +120,10 @@ export type BotAvatarKind =
 
 export type BotLook = 'orb' | 'face' | 'pet' | 'ai';
 
+export type BotReasoningEffort = 'low' | 'medium' | 'high' | 'max';
+
+export type BotPermissionMode = 'workspace' | 'ask' | 'full';
+
 export interface BotSummary {
   readonly id: string;
   readonly name: string;
@@ -129,6 +133,10 @@ export interface BotSummary {
   readonly isolationMode: BotIsolationMode;
   readonly presence: BotPresence;
   readonly modelPreference?: string | undefined;
+  readonly fallbackModelPreference?: string | undefined;
+  readonly reasoningEffort?: BotReasoningEffort | undefined;
+  readonly permissionMode?: BotPermissionMode | undefined;
+  readonly agentsMd?: string | undefined;
   readonly allowedTools?: readonly string[] | undefined;
   readonly routinesCount?: number | undefined;
   readonly mandate?: string | undefined;

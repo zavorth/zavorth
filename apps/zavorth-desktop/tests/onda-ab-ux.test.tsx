@@ -17,6 +17,7 @@ import { EmptySessionView } from '../src/presentation/zones/workspace/EmptySessi
 import { ProfileView } from '../src/presentation/zones/profile/ProfileView';
 import { ZavorthMascot } from '../src/presentation/components/ZavorthMascot';
 import { ZavorthLoadingScreen } from '../src/presentation/components/ZavorthLoadingScreen';
+import { BotCreatorView } from '../src/presentation/zones/bots/BotCreatorView';
 
 describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, DecisionCard A/B/C/D + Timer, BotExchangeMarker', () => {
   let container: HTMLDivElement | null = null;
@@ -217,5 +218,22 @@ describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, Deci
       editBtn.click();
     });
     expect(el.querySelector('[data-testid="profile-edit-drawer"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="profile-custom-color-input"]')).toBeTruthy();
+  });
+
+  it('renders Wave C BotCreatorView advanced config (fallback, reasoning, 3-tier permissions, AGENTS.md, export)', () => {
+    const onCreated = vi.fn();
+    const el = mount(<BotCreatorView onBotCreated={onCreated} />);
+    const toggle = el.querySelector('[data-testid="bot-advanced-config-toggle"]') as HTMLButtonElement;
+    expect(toggle).toBeTruthy();
+    act(() => {
+      toggle.click();
+    });
+    expect(el.querySelector('[data-testid="bot-advanced-config-panel"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="bot-fallback-model-select"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="bot-reasoning-effort-group"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="bot-permission-mode-group"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="bot-agents-md-input"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="bot-export-template-button"]')).toBeTruthy();
   });
 });

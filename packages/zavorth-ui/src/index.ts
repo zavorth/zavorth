@@ -449,6 +449,8 @@ export type {
   BotPresence,
   BotAvatarKind,
   BotLook,
+  BotReasoningEffort,
+  BotPermissionMode,
   BotSummary,
   BotGroupSummary,
   ProjectWorktree,

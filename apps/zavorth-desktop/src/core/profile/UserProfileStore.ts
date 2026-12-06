@@ -1,8 +1,8 @@
 import { atom } from 'nanostores';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 
-export type ProfileAvatarPresetId = 'mesh-graphite' | 'rings-emerald' | 'dots-cobalt' | 'waves-sunset' | 'prism-violet';
-export type ProfileAvatarShape = 'circle' | 'squircle' | 'hexagon';
+export type ProfileAvatarShape = 'circle' | 'rounded' | 'pill' | 'hex';
+export type ProfileLayoutStyle = 'centered' | 'compact' | 'editorial';
 
 export interface ProfileVisibilitySettings {
   readonly showUsageStats: boolean;
@@ -15,71 +15,54 @@ export interface UserProfileState {
   readonly displayName: string;
   readonly handle: string;
   readonly bio: string;
-  readonly avatarPreset: ProfileAvatarPresetId;
+  readonly avatarColor: string;
   readonly avatarShape: ProfileAvatarShape;
+  readonly layoutStyle: ProfileLayoutStyle;
   readonly avatarDataUrl: string | null;
   readonly avatarMediaKind: 'image' | 'video' | null;
   readonly isPrivate: boolean;
   readonly visibility: ProfileVisibilitySettings;
 }
 
-const STORAGE_KEY = 'zavorth:desktop:user-profile:v1';
+const STORAGE_KEY = 'zavorth:desktop:user-profile:v2';
 
-export const PROFILE_AVATAR_PRESETS: readonly {
-  readonly id: ProfileAvatarPresetId;
-  readonly label: string;
-  readonly background: string;
-  readonly pattern: string;
-}[] = [
-  {
-    id: 'mesh-graphite',
-    label: 'Obsidian',
-    background: 'radial-gradient(circle at 28% 24%, #71717a 0%, #3f3f46 48%, #18181b 100%)',
-    pattern: 'radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px)',
-  },
-  {
-    id: 'rings-emerald',
-    label: 'Emerald',
-    background: 'radial-gradient(circle at 30% 20%, #6ee7b7 0%, #10b981 52%, #065f46 100%)',
-    pattern: 'repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,0.12) 0 1px, transparent 1px 7px)',
-  },
-  {
-    id: 'dots-cobalt',
-    label: 'Cobalt',
-    background: 'radial-gradient(circle at 28% 24%, #93c5fd 0%, #3b82f6 52%, #1d4ed8 100%)',
-    pattern: 'radial-gradient(rgba(255,255,255,0.2) 1.2px, transparent 1.2px)',
-  },
-  {
-    id: 'waves-sunset',
-    label: 'Amber',
-    background: 'linear-gradient(135deg, #fbbf24 0%, #f97316 52%, #e11d48 100%)',
-    pattern: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0 2px, transparent 2px 8px)',
-  },
-  {
-    id: 'prism-violet',
-    label: 'Violet',
-    background: 'radial-gradient(circle at 30% 25%, #ddd6fe 0%, #8b5cf6 52%, #4c1d95 100%)',
-    pattern: 'linear-gradient(135deg, rgba(255,255,255,0.16) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.16) 50%, rgba(255,255,255,0.16) 75%, transparent 75%)',
-  },
+export const PROFILE_ACCENT_SWATCHES: readonly string[] = [
+  '#3f3f46',
+  '#2563eb',
+  '#059669',
+  '#7c3aed',
+  '#d97706',
+  '#dc2626',
+  '#0891b2',
 ];
 
 export const PROFILE_AVATAR_SHAPES: readonly {
   readonly id: ProfileAvatarShape;
-  readonly labelPt: string;
-  readonly labelEn: string;
-  readonly clipClass: string;
+  readonly label: string;
+  readonly className: string;
 }[] = [
-  { id: 'circle', labelPt: 'Círculo', labelEn: 'Circle', clipClass: 'rounded-full' },
-  { id: 'squircle', labelPt: 'Squircle', labelEn: 'Squircle', clipClass: 'rounded-[28%]' },
-  { id: 'hexagon', labelPt: 'Selo', labelEn: 'Badge', clipClass: 'rounded-2xl rotate-3' },
+  { id: 'circle', label: 'Circle', className: 'rounded-full' },
+  { id: 'rounded', label: 'Rounded', className: 'rounded-2xl' },
+  { id: 'pill', label: 'Soft', className: 'rounded-[32%]' },
+  { id: 'hex', label: 'Portrait', className: 'rounded-xl' },
+];
+
+export const PROFILE_LAYOUT_STYLES: readonly {
+  readonly id: ProfileLayoutStyle;
+  readonly label: string;
+}[] = [
+  { id: 'centered', label: 'Centered' },
+  { id: 'compact', label: 'Compact' },
+  { id: 'editorial', label: 'Card' },
 ];
 
 const DEFAULT_PROFILE: UserProfileState = {
   displayName: 'Zavorth Operator',
   handle: '@operator',
   bio: '',
-  avatarPreset: 'mesh-graphite',
+  avatarColor: '#3f3f46',
   avatarShape: 'circle',
+  layoutStyle: 'centered',
   avatarDataUrl: null,
   avatarMediaKind: null,
   isPrivate: true,
@@ -91,6 +74,8 @@ const DEFAULT_PROFILE: UserProfileState = {
   },
 };
 
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
 function sanitizeProfile(raw: unknown): UserProfileState {
   if (!raw || typeof raw !== 'object') return DEFAULT_PROFILE;
   const rec = raw as Record<string, unknown>;
@@ -98,15 +83,18 @@ function sanitizeProfile(raw: unknown): UserProfileState {
     ? (rec.visibility as Record<string, unknown>)
     : {}) as Record<string, unknown>;
 
-  const presetRaw = typeof rec.avatarPreset === 'string' ? rec.avatarPreset : 'mesh-graphite';
-  const validPreset = PROFILE_AVATAR_PRESETS.some((p) => p.id === presetRaw)
-    ? (presetRaw as ProfileAvatarPresetId)
-    : 'mesh-graphite';
+  const colorRaw = typeof rec.avatarColor === 'string' ? rec.avatarColor.trim() : '';
+  const validColor = HEX_COLOR_RE.test(colorRaw) ? colorRaw : DEFAULT_PROFILE.avatarColor;
 
   const shapeRaw = typeof rec.avatarShape === 'string' ? rec.avatarShape : 'circle';
   const validShape = PROFILE_AVATAR_SHAPES.some((s) => s.id === shapeRaw)
     ? (shapeRaw as ProfileAvatarShape)
     : 'circle';
+
+  const layoutRaw = typeof rec.layoutStyle === 'string' ? rec.layoutStyle : 'centered';
+  const validLayout = PROFILE_LAYOUT_STYLES.some((l) => l.id === layoutRaw)
+    ? (layoutRaw as ProfileLayoutStyle)
+    : 'centered';
 
   const rawUrl = typeof rec.avatarDataUrl === 'string' ? rec.avatarDataUrl : null;
   const isImage = rawUrl !== null && rawUrl.startsWith('data:image/');
@@ -122,8 +110,9 @@ function sanitizeProfile(raw: unknown): UserProfileState {
         ? (rec.handle.trim().startsWith('@') ? rec.handle.trim() : `@${rec.handle.trim()}`).slice(0, 36)
         : DEFAULT_PROFILE.handle,
     bio: typeof rec.bio === 'string' ? rec.bio.slice(0, 220) : '',
-    avatarPreset: validPreset,
+    avatarColor: validColor,
     avatarShape: validShape,
+    layoutStyle: validLayout,
     avatarDataUrl: isImage || isVideo ? rawUrl : null,
     avatarMediaKind: isVideo ? 'video' : isImage ? 'image' : null,
     isPrivate: typeof rec.isPrivate === 'boolean' ? rec.isPrivate : true,

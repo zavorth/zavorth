@@ -7,12 +7,11 @@ import {
   IconLock,
   IconPuzzle,
   IconShare2,
-  IconSparkles,
   IconUpload,
   IconWorld,
   IconX,
 } from '@tabler/icons-react';
-import { ProceduralAvatar, useLocale } from '@zavorth/ui';
+import { ProceduralAvatar, useTranslator } from '@zavorth/ui';
 import {
   $usageCostsDashboard,
   formatCompactNumber,
@@ -24,8 +23,9 @@ import {
 } from '@/core/usage/UsageAnalyticsBus';
 import {
   $userProfile,
-  PROFILE_AVATAR_PRESETS,
+  PROFILE_ACCENT_SWATCHES,
   PROFILE_AVATAR_SHAPES,
+  PROFILE_LAYOUT_STYLES,
   syncUserProfileFromHost,
   updateUserProfile,
   type UserProfileState,
@@ -58,10 +58,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onNavigateBack,
   className = '',
 }) => {
-  const locale = useLocale();
-  const isPt =
-    locale.toLowerCase().startsWith('pt') ||
-    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
+  const t = useTranslator();
   const profile = useStore($userProfile);
   const dashboard = useStore($usageCostsDashboard);
   const bots = useStore(botsStore);
@@ -91,8 +88,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     [dashboard.activity.heatmap, filter],
   );
 
-  const activePreset =
-    PROFILE_AVATAR_PRESETS.find((p) => p.id === profile.avatarPreset) ?? PROFILE_AVATAR_PRESETS[0]!;
   const activeShape =
     PROFILE_AVATAR_SHAPES.find((s) => s.id === profile.avatarShape) ?? PROFILE_AVATAR_SHAPES[0]!;
   const initials = (profile.displayName.trim()[0] ?? 'Z').toUpperCase();
@@ -109,7 +104,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const handleShare = (): void => {
     const summary = `${profile.displayName} (${profile.handle}) · ${formatCompactNumber(
       dashboard.activity.metrics.totalTokens,
-    )} tokens · ${dashboard.activity.metrics.currentStreakDays}d streak`;
+    )} tokens`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(summary).catch(() => {});
     }
@@ -139,122 +134,139 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const metrics = dashboard.activity.metrics;
   const insights = dashboard.activity.insights;
 
+  const avatarNode = (
+    <div
+      className={`relative flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden text-[28px] font-semibold text-white transition-all ${activeShape.className}`}
+      style={profile.avatarDataUrl ? undefined : { backgroundColor: profile.avatarColor }}
+    >
+      {profile.avatarDataUrl && profile.avatarMediaKind === 'video' ? (
+        <video
+          src={profile.avatarDataUrl}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="h-full w-full object-cover"
+        />
+      ) : profile.avatarDataUrl ? (
+        <img src={profile.avatarDataUrl} alt={profile.displayName} className="h-full w-full object-cover" />
+      ) : (
+        <span>{initials}</span>
+      )}
+    </div>
+  );
+
   return (
     <div
       data-testid="profile-view"
       className={`relative flex h-full w-full overflow-hidden bg-zv-canvas text-zv-primary ${className}`}
     >
       <div className="flex-1 overflow-y-auto px-6 py-5">
-        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-7 pb-12">
+        <div className="mx-auto flex w-full max-w-[840px] flex-col gap-7 pb-12">
           <header className="flex items-center justify-between gap-3">
             {onNavigateBack ? (
               <button
                 type="button"
                 onClick={onNavigateBack}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
               >
                 <IconArrowLeft size={14} stroke={1.8} />
-                <span>{isPt ? 'Voltar' : 'Back'}</span>
+                <span>{t('action.back')}</span>
               </button>
             ) : (
               <div />
             )}
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 data-testid="profile-edit-trigger"
                 onClick={() => setDrawerOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-surface/80 px-3 text-[12px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
               >
-                <IconEdit size={13.5} stroke={1.8} />
-                <span>{isPt ? 'Editar' : 'Edit'}</span>
+                <IconEdit size={13} stroke={1.8} />
+                <span>{t('bots.chat.edit')}</span>
               </button>
               <button
                 type="button"
                 onClick={handleTogglePrivacy}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-surface/80 px-3 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
               >
-                {profile.isPrivate ? <IconLock size={13.5} stroke={1.8} /> : <IconWorld size={13.5} stroke={1.8} />}
-                <span>
-                  {profile.isPrivate
-                    ? isPt ? 'Privado' : 'Private'
-                    : isPt ? 'Público' : 'Public'}
-                </span>
+                {profile.isPrivate ? <IconLock size={13} stroke={1.8} /> : <IconWorld size={13} stroke={1.8} />}
+                <span>{profile.isPrivate ? 'Private' : 'Public'}</span>
               </button>
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-surface/80 px-3 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
               >
-                {copiedShare ? <IconCheck size={13.5} stroke={2} /> : <IconShare2 size={13.5} stroke={1.8} />}
-                <span>
-                  {copiedShare
-                    ? isPt ? 'Copiado' : 'Copied'
-                    : isPt ? 'Compartilhar' : 'Share'}
-                </span>
+                {copiedShare ? <IconCheck size={13} stroke={2} /> : <IconShare2 size={13} stroke={1.8} />}
+                <span>{copiedShare ? 'Copied' : 'Share'}</span>
               </button>
             </div>
           </header>
 
-          <section className="flex flex-col items-center gap-2.5 text-center">
-            <div
-              className={`relative flex h-20 w-20 items-center justify-center overflow-hidden text-[30px] font-semibold text-white shadow-zv-md ring-2 ring-zv-line/60 ${activeShape.clipClass}`}
-              style={
-                profile.avatarDataUrl
-                  ? undefined
-                  : {
-                      backgroundImage: `${activePreset.pattern}, ${activePreset.background}`,
-                      backgroundSize: '12px 12px, cover',
-                    }
-              }
-            >
-              {profile.avatarDataUrl && profile.avatarMediaKind === 'video' ? (
-                <video
-                  src={profile.avatarDataUrl}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="h-full w-full object-cover"
-                />
-              ) : profile.avatarDataUrl ? (
-                <img
-                  src={profile.avatarDataUrl}
-                  alt={profile.displayName}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span>{initials}</span>
-              )}
-            </div>
-            <div className="flex flex-col items-center gap-0.5">
-              <h1 className="m-0 text-[22px] font-semibold tracking-tight text-zv-primary">
-                {profile.displayName}
-              </h1>
-              <span className="text-[12.5px] text-zv-muted">{profile.handle}</span>
-              {profile.bio ? (
-                <p className="mt-1 max-w-[460px] text-[12.5px] leading-relaxed text-zv-secondary">
-                  {profile.bio}
-                </p>
-              ) : null}
-            </div>
-          </section>
+          {profile.layoutStyle === 'compact' ? (
+            <section className="flex items-center gap-4 px-1">
+              {avatarNode}
+              <div className="min-w-0 flex-1">
+                <h1 className="m-0 truncate text-[21px] font-semibold tracking-tight text-zv-primary">
+                  {profile.displayName}
+                </h1>
+                <div className="text-[12.5px] text-zv-muted">{profile.handle}</div>
+                {profile.bio ? (
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-zv-secondary">{profile.bio}</p>
+                ) : null}
+              </div>
+            </section>
+          ) : profile.layoutStyle === 'editorial' ? (
+            <section className="flex items-center justify-between gap-5 rounded-2xl border border-zv-line/80 bg-zv-surface/55 p-5">
+              <div className="flex min-w-0 items-center gap-4">
+                {avatarNode}
+                <div className="min-w-0">
+                  <h1 className="m-0 truncate text-[21px] font-semibold tracking-tight text-zv-primary">
+                    {profile.displayName}
+                  </h1>
+                  <div className="text-[12.5px] text-zv-muted">{profile.handle}</div>
+                  {profile.bio ? (
+                    <p className="mt-1 max-w-[460px] text-[12.5px] leading-relaxed text-zv-secondary">
+                      {profile.bio}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </section>
+          ) : (
+            <section className="flex flex-col items-center gap-2.5 text-center">
+              {avatarNode}
+              <div className="flex flex-col items-center gap-0.5">
+                <h1 className="m-0 text-[21px] font-semibold tracking-tight text-zv-primary">
+                  {profile.displayName}
+                </h1>
+                <span className="text-[12.5px] text-zv-muted">{profile.handle}</span>
+                {profile.bio ? (
+                  <p className="mt-1 max-w-[440px] text-[12.5px] leading-relaxed text-zv-secondary">
+                    {profile.bio}
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          )}
 
           {profile.visibility.showUsageStats ? (
             <section
               data-testid="profile-usage-stats"
-              className="grid grid-cols-2 gap-4 border-y border-zv-line/70 py-5 sm:grid-cols-5"
+              className="grid grid-cols-2 gap-4 border-y border-zv-line/65 py-4 sm:grid-cols-5"
             >
               {[
-                { value: formatCompactNumber(metrics.totalTokens), label: isPt ? 'Total de tokens' : 'Total tokens' },
-                { value: formatCompactNumber(metrics.peakDailyTokens), label: isPt ? 'Pico de tokens' : 'Peak daily tokens' },
-                { value: metrics.longestSessionDuration || '—', label: isPt ? 'Tarefa mais longa' : 'Longest task' },
-                { value: isPt ? `${metrics.maxStreakDays} dias` : `${metrics.maxStreakDays}d`, label: isPt ? 'Maior sequência' : 'Longest streak' },
-                { value: isPt ? `${metrics.currentStreakDays} dias` : `${metrics.currentStreakDays}d`, label: isPt ? 'Sequência atual' : 'Current streak' },
+                { value: formatCompactNumber(metrics.totalTokens), label: 'Total tokens' },
+                { value: formatCompactNumber(metrics.peakDailyTokens), label: 'Peak daily tokens' },
+                { value: metrics.longestSessionDuration || '—', label: 'Longest task' },
+                { value: `${metrics.maxStreakDays}d`, label: 'Longest streak' },
+                { value: `${metrics.currentStreakDays}d`, label: 'Current streak' },
               ].map((stat) => (
                 <div key={stat.label} className="flex flex-col items-center gap-0.5 text-center">
-                  <span className="text-[16px] font-semibold tracking-tight text-zv-primary tabular-nums">
+                  <span className="text-[15.5px] font-semibold tracking-tight text-zv-primary tabular-nums">
                     {stat.value}
                   </span>
                   <span className="text-[11px] text-zv-muted">{stat.label}</span>
@@ -264,8 +276,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ) : null}
 
           <section className="flex flex-col gap-2.5">
-            <h2 className="m-0 text-[13px] font-semibold text-zv-primary">
-              {isPt ? 'Destaques' : 'Highlights'}
+            <h2 className="m-0 text-[12.5px] font-semibold text-zv-primary">
+              {t('onboarding.steps.profile.suggestedCapabilitiesLabel')}
             </h2>
             {bots.length > 0 ? (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -274,9 +286,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     key={bot.id}
                     type="button"
                     onClick={() => openSurface('bots')}
-                    className="flex items-center gap-3 rounded-2xl border border-zv-line/80 bg-zv-surface/65 p-3 text-left transition-colors hover:bg-zv-hover/70 cursor-pointer"
+                    className="flex items-center gap-3 rounded-xl border border-zv-line/75 bg-zv-surface/55 p-3 text-left transition-colors hover:bg-zv-hover/70 cursor-pointer"
                   >
-                    <ProceduralAvatar name={bot.name} shape={bot.shape} color={bot.color} size={34} motion="idle" />
+                    <ProceduralAvatar name={bot.name} shape={bot.shape} color={bot.color} size={32} motion="idle" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[12.5px] font-medium text-zv-primary">{bot.name}</div>
                       <div className="truncate text-[11px] text-zv-muted">{bot.role || `@${bot.id}`}</div>
@@ -285,34 +297,33 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-zv-line/75 bg-zv-surface/55 px-6 py-7 text-center">
-                <IconSparkles size={18} stroke={1.6} className="text-zv-muted" />
-                <p className="m-0 text-[12.5px] font-medium text-zv-primary">
-                  {isPt ? 'Destaque seus agentes e projetos favoritos' : 'Showcase your favorite agents and projects'}
+              <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-zv-line/65 bg-zv-surface/40 px-6 py-7 text-center">
+                <p className="m-0 text-[12.5px] text-zv-secondary">
+                  Highlight agents and projects on your profile
                 </p>
                 <button
                   type="button"
                   onClick={() => openSurface('bots')}
-                  className="mt-1 inline-flex h-7 items-center rounded-full border border-zv-line bg-zv-canvas px-3 text-[11.5px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                  className="inline-flex h-7 items-center rounded-lg border border-zv-line bg-zv-canvas px-3 text-[11.5px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
                 >
-                  {isPt ? 'Explorar agentes' : 'Explore agents'}
+                  Explore agents
                 </button>
               </div>
             )}
           </section>
 
           {profile.visibility.showActivityGraph ? (
-            <section data-testid="profile-activity-heatmap" className="relative flex flex-col gap-3">
+            <section data-testid="profile-activity-heatmap" className="relative flex flex-col gap-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="m-0 text-[13px] font-semibold text-zv-primary">
-                  {isPt ? 'Atividade de tokens' : 'Token activity'}
+                <h2 className="m-0 text-[12.5px] font-semibold text-zv-primary">
+                  Token activity
                 </h2>
                 <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
                   {(
                     [
-                      { id: 'daily', label: isPt ? 'Diariamente' : 'Daily' },
-                      { id: 'weekly', label: isPt ? 'Semanal' : 'Weekly' },
-                      { id: 'cumulative', label: isPt ? 'Acumulado' : 'Cumulative' },
+                      { id: 'daily', label: 'Daily' },
+                      { id: 'weekly', label: 'Weekly' },
+                      { id: 'cumulative', label: 'Cumulative' },
                     ] as const
                   ).map((item) => (
                     <button
@@ -331,7 +342,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-zv-line/75 bg-zv-surface/55 p-4">
+              <div className="rounded-xl border border-zv-line/65 bg-zv-surface/40 p-3.5">
                 <div
                   className="grid w-full gap-[3px]"
                   style={{ gridTemplateColumns: `repeat(${Math.max(1, heatmap.weeks.length)}, minmax(0, 1fr))` }}
@@ -346,7 +357,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             setHoveredCell({ cell, x: rect.left, y: rect.top });
                           }}
                           onMouseLeave={() => setHoveredCell(null)}
-                          className={`aspect-square w-full rounded-[2.5px] transition-transform hover:scale-125 ${heatCellClass(
+                          className={`aspect-square w-full rounded-[2px] transition-transform hover:scale-125 ${heatCellClass(
                             cell.level,
                           )}`}
                         />
@@ -363,7 +374,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 >
                   <div className="font-medium text-zv-primary">{hoveredCell.cell.date}</div>
                   <div className="text-zv-muted tabular-nums">
-                    {formatCompactNumber(hoveredCell.cell.tokens)} tokens
+                    {formatCompactNumber(hoveredCell.cell.tokens)} {t('common.tokens')}
                   </div>
                 </div>
               ) : null}
@@ -371,17 +382,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ) : null}
 
           {profile.visibility.showTopPlugins ? (
-            <section className="flex flex-col gap-2.5">
+            <section className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <h2 className="m-0 text-[13px] font-semibold text-zv-primary">
-                  {isPt ? 'Principais plugins' : 'Top plugins'}
+                <h2 className="m-0 text-[12.5px] font-semibold text-zv-primary">
+                  Top plugins
                 </h2>
                 <button
                   type="button"
                   onClick={() => openSurface('marketplace')}
-                  className="text-[11.5px] font-medium text-zv-accent hover:underline cursor-pointer"
+                  className="text-[11.5px] font-medium text-zv-muted hover:text-zv-primary cursor-pointer"
                 >
-                  {isPt ? 'Explorar' : 'Explore'}
+                  {t('marketplace.hero.explore')}
                 </button>
               </div>
               {dashboard.activity.topTools.length > 0 ? (
@@ -389,20 +400,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {dashboard.activity.topTools.slice(0, 8).map((tool) => (
                     <span
                       key={tool.name}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-surface/80 px-3 py-1 text-[11.5px] text-zv-primary"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-zv-line bg-zv-surface/60 px-2.5 py-1 text-[11.5px] text-zv-primary"
                     >
-                      <IconPuzzle size={12.5} stroke={1.8} className="text-zv-muted" />
+                      <IconPuzzle size={12.5} stroke={1.7} className="text-zv-muted" />
                       <span>{tool.name}</span>
-                      <span className="font-mono text-[10.5px] text-zv-muted tabular-nums">
-                        {tool.count}
-                      </span>
+                      <span className="font-mono text-[10.5px] text-zv-muted tabular-nums">{tool.count}</span>
                     </span>
                   ))}
                 </div>
               ) : (
-                <div className="flex items-center justify-center gap-2 rounded-2xl border border-zv-line/70 bg-zv-surface/45 px-4 py-5 text-[12px] text-zv-muted">
-                  <IconPuzzle size={15} stroke={1.7} />
-                  <span>{isPt ? 'Nenhum plugin usado ainda.' : 'No plugins used yet.'}</span>
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-zv-line/65 bg-zv-surface/35 px-4 py-5 text-[12px] text-zv-muted">
+                  <IconPuzzle size={14} stroke={1.7} />
+                  <span>No plugins used yet.</span>
                 </div>
               )}
             </section>
@@ -410,27 +419,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {profile.visibility.showInsights ? (
             <section className="flex flex-col gap-2">
-              <h2 className="m-0 text-[13px] font-semibold text-zv-primary">Insights</h2>
-              <div className="divide-y divide-zv-line/60 rounded-2xl border border-zv-line/75 bg-zv-surface/55 px-4">
+              <h2 className="m-0 text-[12.5px] font-semibold text-zv-primary">Insights</h2>
+              <div className="divide-y divide-zv-line/55 rounded-xl border border-zv-line/65 bg-zv-surface/40 px-4">
                 {[
                   {
-                    label: isPt ? 'Modo rápido' : 'Fast mode',
-                    value: insights.fastModeUsed ? insights.fastModeSummary : isPt ? 'Não usado' : 'Not used',
+                    label: 'Fast mode',
+                    value: insights.fastModeUsed ? insights.fastModeSummary : 'Not used',
                   },
                   {
-                    label: isPt ? 'Raciocínio mais usado' : 'Most used reasoning',
-                    value: insights.mostUsedReasoning || (isPt ? 'Padrão' : 'Standard'),
+                    label: 'Most used reasoning',
+                    value: insights.mostUsedReasoning || 'Standard',
                   },
                   {
-                    label: isPt ? 'Habilidades exploradas' : 'Skills explored',
-                    value: insights.skillsExplored > 0 ? String(insights.skillsExplored) : isPt ? 'Nenhum' : 'None',
+                    label: 'Skills explored',
+                    value: insights.skillsExplored > 0 ? String(insights.skillsExplored) : 'None',
                   },
                   {
-                    label: isPt ? 'Total de habilidades usadas' : 'Total skills used',
-                    value: insights.totalSkillsUsed > 0 ? String(insights.totalSkillsUsed) : isPt ? 'Nenhum' : 'None',
+                    label: 'Total skills used',
+                    value: insights.totalSkillsUsed > 0 ? String(insights.totalSkillsUsed) : 'None',
                   },
                 ].map((row) => (
-                  <div key={row.label} className="flex items-center justify-between py-2.5 text-[12.5px]">
+                  <div key={row.label} className="flex items-center justify-between py-2.5 text-[12px]">
                     <span className="text-zv-muted">{row.label}</span>
                     <span className="font-medium text-zv-primary">{row.value}</span>
                   </div>
@@ -444,11 +453,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {drawerOpen ? (
         <aside
           data-testid="profile-edit-drawer"
-          className="flex h-full w-[350px] shrink-0 flex-col border-l border-zv-line bg-zv-surface/95 backdrop-blur-xl"
+          className="flex h-full w-[340px] shrink-0 flex-col border-l border-zv-line bg-zv-canvas"
         >
           <header className="flex items-center justify-between border-b border-zv-line px-4 py-3">
-            <h2 className="m-0 text-[13.5px] font-semibold text-zv-primary">
-              {isPt ? 'Editar perfil' : 'Edit profile'}
+            <h2 className="m-0 text-[13px] font-semibold text-zv-primary">
+              Edit profile
             </h2>
             <div className="flex items-center gap-1.5">
               <button
@@ -459,7 +468,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }}
                 className="h-7 rounded-lg px-2.5 text-[12px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
               >
-                {isPt ? 'Cancelar' : 'Cancel'}
+                {t('action.cancel')}
               </button>
               <button
                 type="button"
@@ -467,15 +476,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onClick={handleSave}
                 className="h-7 rounded-lg bg-zv-inverse-surface px-3 text-[12px] font-medium text-zv-inverse hover:bg-zv-inverse-surface-hover cursor-pointer"
               >
-                {isPt ? 'Salvar' : 'Save'}
+                {t('action.save')}
               </button>
             </div>
           </header>
 
           <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
             <div className="space-y-3">
-              <span className="text-[11.5px] font-semibold text-zv-secondary">
-                {isPt ? 'Avatar (Foto, GIF ou Vídeo)' : 'Avatar (Photo, GIF or Video)'}
+              <span className="text-[11.5px] font-medium text-zv-secondary">
+                Avatar media (Photo, GIF or Video)
               </span>
               <input
                 ref={fileInputRef}
@@ -488,10 +497,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-surface/60 px-2.5 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
                 >
                   <IconUpload size={13} stroke={1.8} />
-                  <span>{isPt ? 'Enviar foto, GIF ou vídeo' : 'Upload photo, GIF or video'}</span>
+                  <span>Upload photo, GIF or video</span>
                 </button>
                 {draft.avatarDataUrl ? (
                   <button
@@ -500,76 +509,113 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       setDraft((prev) => ({ ...prev, avatarDataUrl: null, avatarMediaKind: null }))
                     }
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zv-line text-zv-muted hover:text-zv-primary cursor-pointer"
-                    title={isPt ? 'Remover mídia' : 'Remove media'}
+                    title="Remove media"
                   >
                     <IconX size={13} />
                   </button>
                 ) : null}
               </div>
 
-              <div className="flex items-center gap-2.5">
-                {PROFILE_AVATAR_PRESETS.map((preset) => {
-                  const selected = !draft.avatarDataUrl && draft.avatarPreset === preset.id;
-                  const shapeObj =
-                    PROFILE_AVATAR_SHAPES.find((s) => s.id === draft.avatarShape) ?? PROFILE_AVATAR_SHAPES[0]!;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() =>
+              <div className="space-y-1.5">
+                <span className="text-[11px] text-zv-muted">Avatar color</span>
+                <div className="flex items-center gap-2">
+                  {PROFILE_ACCENT_SWATCHES.map((hex) => {
+                    const active = !draft.avatarDataUrl && draft.avatarColor.toLowerCase() === hex.toLowerCase();
+                    return (
+                      <button
+                        key={hex}
+                        type="button"
+                        onClick={() =>
+                          setDraft((prev) => ({ ...prev, avatarColor: hex, avatarDataUrl: null, avatarMediaKind: null }))
+                        }
+                        className={`h-6 w-6 rounded-full transition-transform hover:scale-110 cursor-pointer ${
+                          active ? 'ring-2 ring-zv-primary ring-offset-2 ring-offset-zv-canvas' : ''
+                        }`}
+                        style={{ backgroundColor: hex }}
+                        aria-label={hex}
+                      />
+                    );
+                  })}
+                  <label
+                    title="Pick any color"
+                    className="relative flex h-6 w-6 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-zv-line bg-zv-surface text-[10px] font-semibold text-zv-secondary hover:border-zv-line-strong"
+                  >
+                    <span>+</span>
+                    <input
+                      type="color"
+                      data-testid="profile-custom-color-input"
+                      value={draft.avatarColor}
+                      onChange={(e) =>
                         setDraft((prev) => ({
                           ...prev,
-                          avatarPreset: preset.id,
+                          avatarColor: e.target.value,
                           avatarDataUrl: null,
                           avatarMediaKind: null,
                         }))
                       }
-                      className={`flex h-10 w-10 items-center justify-center text-[13px] font-semibold text-white transition-transform hover:scale-105 cursor-pointer ${
-                        shapeObj.clipClass
-                      } ${selected ? 'ring-2 ring-zv-primary ring-offset-2 ring-offset-zv-surface' : ''}`}
-                      style={{
-                        backgroundImage: `${preset.pattern}, ${preset.background}`,
-                        backgroundSize: '10px 10px, cover',
-                      }}
-                      title={preset.label}
-                    >
-                      {(draft.displayName.trim()[0] ?? 'Z').toUpperCase()}
-                    </button>
-                  );
-                })}
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                  </label>
+                </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                {PROFILE_AVATAR_SHAPES.map((shape) => {
-                  const active = draft.avatarShape === shape.id;
-                  return (
-                    <button
-                      key={shape.id}
-                      type="button"
-                      onClick={() => setDraft((prev) => ({ ...prev, avatarShape: shape.id }))}
-                      className={`flex-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                        active
-                          ? 'border-zv-line-accent bg-zv-hover text-zv-primary'
-                          : 'border-zv-line/70 bg-zv-canvas text-zv-muted hover:text-zv-primary'
-                      }`}
-                    >
-                      {isPt ? shape.labelPt : shape.labelEn}
-                    </button>
-                  );
-                })}
+              <div className="space-y-1.5">
+                <span className="text-[11px] text-zv-muted">Avatar shape</span>
+                <div className="grid grid-cols-4 gap-1">
+                  {PROFILE_AVATAR_SHAPES.map((shape) => {
+                    const active = draft.avatarShape === shape.id;
+                    return (
+                      <button
+                        key={shape.id}
+                        type="button"
+                        onClick={() => setDraft((prev) => ({ ...prev, avatarShape: shape.id }))}
+                        className={`rounded-lg border px-1.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'border-zv-line-strong bg-zv-hover text-zv-primary'
+                            : 'border-zv-line/60 bg-zv-surface/40 text-zv-muted hover:text-zv-primary'
+                        }`}
+                      >
+                        {shape.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-[11px] text-zv-muted">Profile layout</span>
+                <div className="grid grid-cols-3 gap-1">
+                  {PROFILE_LAYOUT_STYLES.map((layout) => {
+                    const active = draft.layoutStyle === layout.id;
+                    return (
+                      <button
+                        key={layout.id}
+                        type="button"
+                        onClick={() => setDraft((prev) => ({ ...prev, layoutStyle: layout.id }))}
+                        className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'border-zv-line-strong bg-zv-hover text-zv-primary'
+                            : 'border-zv-line/60 bg-zv-surface/40 text-zv-muted hover:text-zv-primary'
+                        }`}
+                      >
+                        {layout.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2.5 border-t border-zv-line/65 pt-4">
               <label className="block space-y-1">
                 <span className="text-[11.5px] font-medium text-zv-secondary">
-                  {isPt ? 'Nome de exibição' : 'Display name'}
+                  Display name
                 </span>
                 <input
                   type="text"
                   value={draft.displayName}
                   onChange={(e) => setDraft((prev) => ({ ...prev, displayName: e.target.value }))}
-                  className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-[12.5px] text-zv-primary focus:border-zv-line-accent focus:outline-none"
+                  className="h-8 w-full rounded-lg border border-zv-line bg-zv-surface/40 px-2.5 text-[12.5px] text-zv-primary focus:border-zv-line-strong focus:outline-none"
                 />
               </label>
 
@@ -579,41 +625,39 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   type="text"
                   value={draft.handle}
                   onChange={(e) => setDraft((prev) => ({ ...prev, handle: e.target.value }))}
-                  className="h-8 w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-[12.5px] text-zv-primary focus:border-zv-line-accent focus:outline-none"
+                  className="h-8 w-full rounded-lg border border-zv-line bg-zv-surface/40 px-2.5 text-[12.5px] text-zv-primary focus:border-zv-line-strong focus:outline-none"
                 />
               </label>
 
               <label className="block space-y-1">
                 <span className="text-[11.5px] font-medium text-zv-secondary">
-                  {isPt ? 'Um pouco sobre você' : 'A little about you'}
+                  A little about you
                 </span>
                 <textarea
                   rows={2}
                   value={draft.bio}
                   onChange={(e) => setDraft((prev) => ({ ...prev, bio: e.target.value }))}
-                  placeholder={isPt ? 'Descreva seu foco ou stack...' : 'Share your focus or stack...'}
-                  className="w-full resize-none rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-1.5 text-[12.5px] text-zv-primary placeholder:text-zv-muted focus:border-zv-line-accent focus:outline-none"
+                  placeholder="Share your focus or stack..."
+                  className="w-full resize-none rounded-lg border border-zv-line bg-zv-surface/40 px-2.5 py-1.5 text-[12.5px] text-zv-primary placeholder:text-zv-muted focus:border-zv-line-strong focus:outline-none"
                 />
               </label>
             </div>
 
-            <div className="space-y-2.5 border-t border-zv-line pt-4">
+            <div className="space-y-2.5 border-t border-zv-line/65 pt-4">
               <div>
                 <div className="text-[12px] font-semibold text-zv-primary">
-                  {isPt ? 'O que outras pessoas veem' : 'What others see'}
+                  What others see
                 </div>
                 <p className="m-0 mt-0.5 text-[11px] text-zv-muted">
-                  {isPt
-                    ? 'Escolha quais seções ficam visíveis no seu perfil.'
-                    : 'Choose which sections are visible on your profile.'}
+                  Choose which sections are visible on your profile.
                 </p>
               </div>
               {(
                 [
-                  { key: 'showUsageStats', label: isPt ? 'Mostrar estatísticas de uso' : 'Show usage stats' },
-                  { key: 'showActivityGraph', label: isPt ? 'Mostrar gráfico de atividades' : 'Show activity graph' },
-                  { key: 'showTopPlugins', label: isPt ? 'Mostrar principais plugins' : 'Show top plugins' },
-                  { key: 'showInsights', label: isPt ? 'Mostrar insights' : 'Show insights' },
+                  { key: 'showUsageStats', label: 'Show usage stats' },
+                  { key: 'showActivityGraph', label: 'Show activity graph' },
+                  { key: 'showTopPlugins', label: 'Show top plugins' },
+                  { key: 'showInsights', label: 'Show insights' },
                 ] as const
               ).map(({ key, label }) => {
                 const enabled = draft.visibility[key];
@@ -634,10 +678,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <span className="text-[12px] text-zv-primary">{label}</span>
                     <span
                       className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                        enabled ? 'bg-zv-accent-solid justify-end' : 'bg-zv-line-strong justify-start'
+                        enabled ? 'bg-zv-primary justify-end' : 'bg-zv-line-strong justify-start'
                       }`}
                     >
-                      <span className="h-4 w-4 rounded-full bg-white shadow-xs" />
+                      <span className="h-4 w-4 rounded-full bg-zv-canvas shadow-xs" />
                     </span>
                   </button>
                 );

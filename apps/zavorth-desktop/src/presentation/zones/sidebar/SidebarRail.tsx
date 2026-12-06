@@ -14,7 +14,7 @@ import {
 } from '@zavorth/ui';
 import { useAssistantAvatar } from '@/core/personalization/useAssistantAvatar';
 import { SidebarQuotaWidget } from './SidebarQuotaWidget';
-import { $userProfile, PROFILE_AVATAR_PRESETS } from '@/core/profile/UserProfileStore';
+import { $userProfile, PROFILE_AVATAR_SHAPES } from '@/core/profile/UserProfileStore';
 import {
   sessionsStore,
   botSessionsStore,
@@ -160,8 +160,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const activeTab = useStore(activeSidebarTabStore);
   const activeSurface = useStore(activeSurfaceStore);
   const userProfile = useStore($userProfile);
-  const activeProfilePreset =
-    PROFILE_AVATAR_PRESETS.find((p) => p.id === userProfile.avatarPreset) ?? PROFILE_AVATAR_PRESETS[0]!;
+  const activeProfileShape =
+    PROFILE_AVATAR_SHAPES.find((s) => s.id === userProfile.avatarShape) ?? PROFILE_AVATAR_SHAPES[0]!;
   const canGoBack = useStore(canGoBackStore);
   const canGoForward = useStore(canGoForwardStore);
   const selectedBotId = useStore(selectedBotIdStore);
@@ -794,15 +794,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               }`}
             >
               <span
-                className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-semibold text-white"
-                style={
-                  userProfile.avatarDataUrl
-                    ? undefined
-                    : {
-                        backgroundImage: `${activeProfilePreset.pattern}, ${activeProfilePreset.background}`,
-                        backgroundSize: '8px 8px, cover',
-                      }
-                }
+                className={`flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden text-[11px] font-semibold text-white ${activeProfileShape.className}`}
+                style={userProfile.avatarDataUrl ? undefined : { backgroundColor: userProfile.avatarColor }}
               >
                 {userProfile.avatarDataUrl && userProfile.avatarMediaKind === 'video' ? (
                   <video

@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconDice, IconChevronDown, IconArrowLeft } from '@tabler/icons-react';
-import type { BotSummary, MessageKey } from '@zavorth/ui';
+import { IconDice, IconChevronDown, IconArrowLeft, IconDownload, IconAdjustmentsHorizontal } from '@tabler/icons-react';
+import type { BotPermissionMode, BotReasoningEffort, BotSummary, MessageKey } from '@zavorth/ui';
 import {
   ProceduralAvatar,
   AVATAR_SHAPE_IDS,
   proposeAvatarName,
+  useLocale,
   useToast,
   useTranslator,
   type AvatarShapeId,
@@ -102,6 +103,10 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
   className = '',
 }) => {
   const t = useTranslator();
+  const locale = useLocale();
+  const isPt =
+    locale.toLowerCase().startsWith('pt') ||
+    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
   const toast = useToast();
   const availableModels = useStore($allAvailableModels);
 
@@ -111,6 +116,18 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
   const [color, setColor] = useState<string | undefined>(editingBot?.color);
   const [shape, setShape] = useState<AvatarShapeId | undefined>(editingBot?.shape as AvatarShapeId | undefined);
   const [model, setModel] = useState<string>(editingBot?.modelPreference ?? 'auto');
+  const [fallbackModel, setFallbackModel] = useState<string>(editingBot?.fallbackModelPreference ?? 'none');
+  const [reasoningEffort, setReasoningEffort] = useState<BotReasoningEffort>(editingBot?.reasoningEffort ?? 'medium');
+  const [permissionMode, setPermissionMode] = useState<BotPermissionMode>(editingBot?.permissionMode ?? 'ask');
+  const [agentsMd, setAgentsMd] = useState<string>(editingBot?.agentsMd ?? '');
+  const [advancedOpen, setAdvancedOpen] = useState<boolean>(
+    Boolean(
+      editingBot?.fallbackModelPreference ||
+        editingBot?.reasoningEffort ||
+        editingBot?.permissionMode ||
+        editingBot?.agentsMd,
+    ),
+  );
   const [activeSuggestionId, setActiveSuggestionId] = useState<string | null>(null);
   const [isPopActive, setIsPopActive] = useState(false);
   const [diceNonce, setDiceNonce] = useState(1);
@@ -122,6 +139,10 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
     setColor(editingBot?.color);
     setShape(editingBot?.shape as AvatarShapeId | undefined);
     setModel(editingBot?.modelPreference ?? 'auto');
+    setFallbackModel(editingBot?.fallbackModelPreference ?? 'none');
+    setReasoningEffort(editingBot?.reasoningEffort ?? 'medium');
+    setPermissionMode(editingBot?.permissionMode ?? 'ask');
+    setAgentsMd(editingBot?.agentsMd ?? '');
     setActiveSuggestionId(null);
   }, [editingBot]);
 
@@ -201,6 +222,10 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
         color,
         shape,
         modelPreference: model === 'auto' ? undefined : model,
+        fallbackModelPreference: fallbackModel === 'none' ? undefined : fallbackModel,
+        reasoningEffort,
+        permissionMode,
+        agentsMd: agentsMd.trim() || undefined,
       };
       toast.success(t('bots.creator.updatedToast'), { description: updatedBot.name });
       if (onBotUpdated) {
@@ -230,6 +255,10 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
       isolationMode: 'direct',
       presence: 'active',
       modelPreference: model === 'auto' ? undefined : model,
+      fallbackModelPreference: fallbackModel === 'none' ? undefined : fallbackModel,
+      reasoningEffort,
+      permissionMode,
+      agentsMd: agentsMd.trim() || undefined,
       color,
       shape,
       group: t('bots.group.myAgents'),
@@ -432,6 +461,188 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                 </select>
                 <IconChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none" />
               </div>
+            </div>
+
+            {/* Wave C (Option A): Collapsible Advanced Workbench (Fallback, Reasoning, 3-Tier Permissions, AGENTS.md, Export) */}
+            <div className="rounded-xl border border-zv-line/75 bg-zv-raised/35">
+              <button
+                type="button"
+                data-testid="bot-advanced-config-toggle"
+                onClick={() => setAdvancedOpen((prev) => !prev)}
+                aria-expanded={advancedOpen}
+                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <IconAdjustmentsHorizontal size={14} stroke={1.7} className="text-zv-muted" />
+                  <span>
+                    Advanced · Fallback, Reasoning, Permissions &amp; AGENTS.md
+                  </span>
+                </span>
+                <IconChevronDown
+                  size={14}
+                  className={`text-zv-muted transition-transform duration-150 ${advancedOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {advancedOpen ? (
+                <div
+                  data-testid="bot-advanced-config-panel"
+                  className="flex flex-col gap-3.5 border-t border-zv-line/65 px-3 py-3"
+                >
+                  {/* Fallback Model */}
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[11px] font-medium text-zv-secondary">
+                      Fallback model
+                    </label>
+                    <div className="relative">
+                      <select
+                        data-testid="bot-fallback-model-select"
+                        value={fallbackModel}
+                        onChange={(e) => setFallbackModel(e.target.value)}
+                        className="w-full h-8 pl-3 pr-8 rounded-lg bg-zv-canvas border border-zv-line focus:border-zv-line-strong text-[12px] text-zv-primary outline-none appearance-none cursor-pointer"
+                      >
+                        <option value="none" className="bg-zv-canvas text-zv-primary">
+                          None (primary only)
+                        </option>
+                        {selectableModels.map((m) => (
+                          <option key={`fb-${m.id}`} value={m.id} className="bg-zv-canvas text-zv-primary">
+                            {m.name} ({m.provider})
+                          </option>
+                        ))}
+                      </select>
+                      <IconChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none" />
+                    </div>
+                  </div>
+
+                  {/* Reasoning Effort */}
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] font-medium text-zv-secondary">
+                      Reasoning effort
+                    </span>
+                    <div className="grid grid-cols-4 gap-1" data-testid="bot-reasoning-effort-group">
+                      {(
+                        [
+                          { id: 'low', label: 'Low' },
+                          { id: 'medium', label: 'Medium' },
+                          { id: 'high', label: 'High' },
+                          { id: 'max', label: 'Max' },
+                        ] as const
+                      ).map((lvl) => (
+                        <button
+                          key={lvl.id}
+                          type="button"
+                          onClick={() => setReasoningEffort(lvl.id)}
+                          className={`h-7 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer ${
+                            reasoningEffort === lvl.id
+                              ? 'border-zv-line-strong bg-zv-hover text-zv-primary'
+                              : 'border-zv-line/60 bg-zv-canvas text-zv-muted hover:text-zv-primary'
+                          }`}
+                        >
+                          {lvl.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3-Tier Permissions */}
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] font-medium text-zv-secondary">
+                      Execution permissions
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5" data-testid="bot-permission-mode-group">
+                      {(
+                        [
+                          {
+                            id: 'workspace',
+                            title: 'Workspace',
+                            desc: 'Local folder only',
+                          },
+                          {
+                            id: 'ask',
+                            title: 'Ask first',
+                            desc: 'Critical actions',
+                          },
+                          {
+                            id: 'full',
+                            title: 'Full access',
+                            desc: 'Autonomous',
+                          },
+                        ] as const
+                      ).map((perm) => (
+                        <button
+                          key={perm.id}
+                          type="button"
+                          onClick={() => setPermissionMode(perm.id)}
+                          className={`flex flex-col rounded-lg border px-2 py-1.5 text-left transition-colors cursor-pointer ${
+                            permissionMode === perm.id
+                              ? 'border-zv-line-strong bg-zv-hover text-zv-primary'
+                              : 'border-zv-line/60 bg-zv-canvas text-zv-secondary hover:text-zv-primary'
+                          }`}
+                        >
+                          <span className="text-[11.5px] font-medium">
+                            {perm.title}
+                          </span>
+                          <span className="text-[10px] text-zv-muted">
+                            {perm.desc}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Permanent Instructions / AGENTS.md */}
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[11px] font-medium text-zv-secondary">
+                      Permanent rules &amp; memory (AGENTS.md)
+                    </label>
+                    <textarea
+                      data-testid="bot-agents-md-input"
+                      rows={3}
+                      value={agentsMd}
+                      onChange={(e) => setAgentsMd(e.target.value)}
+                      placeholder="E.g., Always respond concisely. Never touch production without approval."
+                      className="w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-2 font-mono text-[11.5px] leading-relaxed text-zv-primary placeholder:text-zv-muted focus:border-zv-line-strong focus:outline-none resize-y"
+                    />
+                  </div>
+
+                  {/* Export / Share Template JSON */}
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      data-testid="bot-export-template-button"
+                      onClick={() => {
+                        const payload = JSON.stringify(
+                          {
+                            schema: 'zavorth.agent.template.v1',
+                            name: displayName,
+                            role: purpose.trim(),
+                            color,
+                            shape,
+                            modelPreference: model === 'auto' ? undefined : model,
+                            fallbackModelPreference: fallbackModel === 'none' ? undefined : fallbackModel,
+                            reasoningEffort,
+                            permissionMode,
+                            agentsMd: agentsMd.trim() || undefined,
+                          },
+                          null,
+                          2,
+                        );
+                        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                          void navigator.clipboard.writeText(payload).catch(() => {});
+                        }
+                        toast.success(
+                          isPt ? 'Template JSON copiado!' : 'Template JSON copied!',
+                          { description: displayName },
+                        );
+                      }}
+                      className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-[11.5px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                    >
+                      <IconDownload size={13} stroke={1.8} />
+                      <span>{isPt ? 'Exportar template JSON' : 'Export JSON template'}</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             {/* Submit Button: create or save the agent */}
