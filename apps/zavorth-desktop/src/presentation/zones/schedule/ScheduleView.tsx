@@ -281,7 +281,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   return (
     <div className={`flex flex-col h-full w-full bg-zv-canvas text-zv-primary overflow-hidden select-none font-sans zv-animate-fade ${className || ''}`}>
       <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-7 scrollbar-thin">
-        <div className={`${viewMode === 'workflows' || viewMode === 'calendar' ? 'max-w-6xl' : 'max-w-3xl'} mx-auto flex flex-col gap-6 transition-all duration-200`}>
+        <div className={`${viewMode === 'workflows' || viewMode === 'calendar' ? 'max-w-6xl' : 'max-w-5xl'} mx-auto flex flex-col gap-6 transition-all duration-200`}>
           {/* Header Row */}
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
@@ -318,39 +318,45 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
 
           {/* Search & Minimal Segmented Filter */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-xs">
-              <IconSearch size={13} className="absolute left-3 top-2.5 text-zv-muted pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('schedule.searchPlaceholder')}
-                className="w-full h-8 pl-8 pr-3 rounded-xl bg-zv-surface/75 text-xs text-zv-primary placeholder-zv-muted outline-none focus:bg-zv-surface transition-colors"
-              />
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {viewMode !== 'webhooks' && viewMode !== 'history' ? (
+              <div className="relative flex-1 min-w-[200px] max-w-xs">
+                <IconSearch size={13} className="absolute left-3 top-2.5 text-zv-muted pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('schedule.searchPlaceholder')}
+                  className="w-full h-8 pl-8 pr-3 rounded-xl bg-zv-surface/75 text-xs text-zv-primary placeholder-zv-muted outline-none focus:bg-zv-surface transition-colors"
+                />
+              </div>
+            ) : (
+              <div />
+            )}
 
             <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-zv-surface/75">
-                {(['all', 'active', 'paused'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setFilter(tab)}
-                    className={`px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
-                      filter === tab
-                        ? 'bg-zv-canvas text-zv-primary shadow-xs'
-                        : 'text-zv-muted hover:text-zv-primary'
-                    }`}
-                  >
-                    {tab === 'all'
-                      ? t('schedule.filter.all')
-                      : tab === 'active'
-                      ? t('schedule.filter.active')
-                      : t('schedule.filter.paused')}
-                  </button>
-                ))}
-              </div>
+              {viewMode !== 'webhooks' && viewMode !== 'history' && (
+                <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-zv-surface/75">
+                  {(['all', 'active', 'paused'] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setFilter(tab)}
+                      className={`px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
+                        filter === tab
+                          ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                          : 'text-zv-muted hover:text-zv-primary'
+                      }`}
+                    >
+                      {tab === 'all'
+                        ? t('schedule.filter.all')
+                        : tab === 'active'
+                        ? t('schedule.filter.active')
+                        : t('schedule.filter.paused')}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-full bg-zv-surface/75">
                 <button

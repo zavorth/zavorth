@@ -418,7 +418,6 @@ export const WorkspaceShell: React.FC = () => {
               onInstallAgentTemplate={(bot) => {
                 saveBot(bot);
                 setSelectedBotId(bot.id);
-                void spawnBotSession(bot.id);
               }}
               className="flex-1"
             />
