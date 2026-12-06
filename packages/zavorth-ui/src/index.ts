@@ -7,6 +7,29 @@
  */
 
 export {
+  computeKineticTilt,
+  computeOrganicControlPoint,
+  easeOutCubic,
+  easeOutQuart,
+  evaluateQuadraticBezier,
+  classifyElementRole,
+  SwarmOverlayEngine,
+  SwarmLiveCaret,
+  useSwarmPreviewOverlay,
+} from './motion/swarm';
+export type {
+  SwarmAgentDescriptor,
+  SwarmMotionConfig,
+  SwarmPoint,
+  SwarmProgressSnapshot,
+  SwarmRect,
+  SwarmTaskCategory,
+  SwarmTask,
+  SwarmLiveCaretProps,
+  UseSwarmPreviewOverlayOptions,
+} from './motion/swarm';
+
+export {
   ZAVORTH_PALETTE,
   ZAVORTH_PALETTE_FAMILIES,
   clearResolvedTokenColors,

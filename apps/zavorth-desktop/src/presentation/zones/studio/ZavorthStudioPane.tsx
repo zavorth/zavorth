@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator } from '@zavorth/ui';
+import {
+  SwarmOverlayEngine,
+  classifyElementRole,
+  useTranslator,
+  type SwarmAgentDescriptor,
+} from '@zavorth/ui';
+import swarmOverlayCss from '@zavorth/ui/motion/swarm/infrastructure/swarm-overlay.css?raw';
 import {
   IconCode,
   IconFileText,
@@ -223,6 +229,65 @@ export const ZavorthStudioPane: React.FC = () => {
   const [fileFilter, setFileFilter] = useState<string>('');
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const swarmEngineRef = useRef<SwarmOverlayEngine | null>(null);
+  const swarmDetachRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      swarmDetachRef.current?.();
+      swarmEngineRef.current?.destroy();
+      swarmEngineRef.current = null;
+    };
+  }, []);
+
+  const handleStudioIframeLoad = () => {
+    swarmDetachRef.current?.();
+    swarmEngineRef.current?.destroy();
+    swarmEngineRef.current = null;
+
+    const doc = iframeRef.current?.contentDocument;
+    if (!doc || !doc.body) return;
+
+    if (!doc.head.querySelector('style[data-zv-swarm-style]')) {
+      const styleEl = doc.createElement('style');
+      styleEl.setAttribute('data-zv-swarm-style', 'true');
+      styleEl.textContent = swarmOverlayCss;
+      doc.head.appendChild(styleEl);
+    }
+
+    if (getComputedStyle(doc.body).position === 'static') {
+      doc.body.style.position = 'relative';
+    }
+
+    const agents: readonly SwarmAgentDescriptor[] = [
+      { id: 'studio-layout', name: 'Layout', role: 'grid', color: '#3b82f6', categories: ['layout'] },
+      { id: 'studio-type', name: 'Type', role: 'copy', color: '#ec4899', categories: ['copy'] },
+      { id: 'studio-ui', name: 'UI Kit', role: 'ui', color: '#10b981', categories: ['ui'] },
+      { id: 'studio-visual', name: 'Visuals', role: 'visual', color: '#f59e0b', categories: ['visual', 'code'] },
+    ];
+
+    const engine = new SwarmOverlayEngine(doc.body, { agents });
+    swarmEngineRef.current = engine;
+    swarmDetachRef.current = engine.attachMutationObserver(doc.body);
+
+    const semanticBlocks = Array.from(
+      doc.body.querySelectorAll<HTMLElement>(
+        'header, nav, main > section, main > div, article, section, [data-swarm-label]',
+      ),
+    ).slice(0, 8);
+
+    for (const block of semanticBlocks) {
+      const rect = block.getBoundingClientRect();
+      if (rect.width < 24 || rect.height < 16) continue;
+      const category = classifyElementRole(block.tagName);
+      const label = block.dataset.swarmLabel || block.tagName.toLowerCase();
+      engine.enqueue({
+        category,
+        actionLabel: label,
+        execute: (agent, eng) => eng.animateDragToDraw(agent, block, label),
+      });
+    }
+  };
   const exportRef = useRef<HTMLDivElement | null>(null);
   const toolsRef = useRef<HTMLDivElement | null>(null);
   const deviceRef = useRef<HTMLDivElement | null>(null);
@@ -959,6 +1024,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     ref={iframeRef}
                     title="Zavorth Studio Preview"
                     srcDoc={iframeSrcDoc}
+                    onLoad={handleStudioIframeLoad}
                     sandbox="allow-scripts allow-same-origin"
                     className={`size-full bg-zv-canvas border-none ${
                       viewport === 'iphone-17-pro'

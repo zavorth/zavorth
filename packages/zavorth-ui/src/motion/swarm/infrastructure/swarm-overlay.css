@@ -1,0 +1,217 @@
+/* ============================================================================
+ * Zavorth SwarmStream Motion Engine — Token-Driven Overlay Styles
+ * Zero export pollution: lives exclusively inside .zv-swarm-overlay
+ * ============================================================================ */
+
+.zv-swarm-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 60;
+}
+
+.zv-swarm-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-swarm-cursor-svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  transform-origin: 2px 2px;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-swarm-cursor.is-pressed .zv-swarm-cursor-svg {
+  transform: scale(0.84);
+}
+
+.zv-swarm-cursor-pill {
+  position: absolute;
+  left: 15px;
+  top: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+  backdrop-filter: blur(8px);
+}
+
+.zv-swarm-cursor-action {
+  font-family: var(--zv-font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 9px;
+  font-weight: 500;
+  opacity: 0.9;
+  background: rgba(0, 0, 0, 0.26);
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+
+@keyframes zvSwarmRipple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}
+
+.zv-swarm-ripple {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid;
+  pointer-events: none;
+  z-index: 85;
+  animation: zvSwarmRipple 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.zv-swarm-bbox {
+  position: absolute;
+  pointer-events: none;
+  z-index: 70;
+  border: 1px solid;
+  border-radius: 8px;
+  box-sizing: border-box;
+  transition: opacity 0.28s ease;
+}
+
+.zv-swarm-bbox-corner {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: var(--zv-alias-surface-canvas, #09090b);
+  border: 1.5px solid currentColor;
+  border-radius: 1.5px;
+}
+
+.zv-swarm-bbox-corner.tl { top: -3.5px; left: -3.5px; }
+.zv-swarm-bbox-corner.tr { top: -3.5px; right: -3.5px; }
+.zv-swarm-bbox-corner.bl { bottom: -3.5px; left: -3.5px; }
+.zv-swarm-bbox-corner.br { bottom: -3.5px; right: -3.5px; }
+
+.zv-swarm-bbox-dim {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--zv-font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 9px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: #ffffff;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+.zv-swarm-guide-h,
+.zv-swarm-guide-v {
+  position: absolute;
+  pointer-events: none;
+  z-index: 65;
+  opacity: 0.45;
+  transition: opacity 0.25s ease;
+}
+
+.zv-swarm-guide-h {
+  left: 0;
+  right: 0;
+  height: 1px;
+  border-top: 1px dashed;
+}
+
+.zv-swarm-guide-v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  border-left: 1px dashed;
+}
+
+.zv-swarm-wireframe {
+  opacity: 0.25 !important;
+  filter: grayscale(1) blur(2px);
+  transform: scale(0.995);
+  transition: opacity 0.25s ease, filter 0.25s ease, transform 0.25s ease;
+}
+
+.zv-swarm-live {
+  opacity: 1 !important;
+  filter: grayscale(0) blur(0);
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes zvSwarmCaretPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.28; }
+}
+
+.zv-swarm-caret-wrap {
+  position: relative;
+  display: inline-block;
+  width: 2px;
+  height: 1.12em;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+  border-radius: 1px;
+  animation: zvSwarmCaretPulse 0.85s ease-in-out infinite;
+}
+
+.zv-swarm-caret-flag {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  font-family: var(--zv-font-sans, inherit);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 4px 4px 4px 0;
+  color: #ffffff;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+@keyframes zvDagFlowDash {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+.zv-dag-edge-active {
+  stroke-dasharray: 5 6;
+  animation: zvDagFlowDash 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-swarm-cursor,
+  .zv-swarm-ripple,
+  .zv-swarm-caret-wrap,
+  .zv-dag-edge-active {
+    animation: none !important;
+    transition: none !important;
+  }
+}
