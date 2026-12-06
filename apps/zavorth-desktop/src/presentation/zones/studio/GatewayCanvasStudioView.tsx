@@ -61,7 +61,6 @@ const VIEWPORT_OPTIONS: ReadonlyArray<{
 const STUDIO_TABS: ReadonlyArray<{ readonly id: StudioTab; readonly labelKey: MessageKey }> = [
   { id: 'preview', labelKey: 'studio.tab.preview' },
   { id: 'editor', labelKey: 'studio.tab.editor' },
-  { id: 'activity', labelKey: 'studio.tab.activity' },
   { id: 'audit', labelKey: 'studio.tab.audit' },
 ];
 
@@ -589,7 +588,7 @@ export const GatewayCanvasStudioView: React.FC = () => {
                   title={t('studio.preview.title')}
                   srcDoc={iframeSrcDoc}
                   onLoad={handlePreviewIframeLoad}
-                  sandbox="allow-scripts"
+                  sandbox="allow-scripts allow-same-origin"
                   className={cn(
                     'h-full w-full border-none bg-zv-canvas',
                     viewport === 'iphone-17-pro' && 'rounded-[26px]',
