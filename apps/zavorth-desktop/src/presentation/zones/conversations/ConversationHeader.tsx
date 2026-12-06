@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   IconAt,
   IconDots,
+  IconFolder,
+  IconTable,
   IconHash,
   IconLayoutGrid,
   IconListDetails,
@@ -23,6 +25,7 @@ import { useConversationText } from './conversationsI18n';
 import { HumanWaitIndicator } from './HumanWaitIndicator';
 
 export type ChatLookMode = 'comfortable' | 'compact' | 'bubbles';
+export type ActiveRoomViewMode = ChannelViewMode | 'tables' | 'files';
 
 export interface MentionInboxItem {
   readonly id: string;
@@ -44,8 +47,8 @@ export interface ConversationHeaderProps {
   readonly searchMatchCount: number;
   readonly memberCount?: number;
   readonly showContextPanel?: boolean;
-  readonly viewMode?: ChannelViewMode;
-  readonly onChangeViewMode?: (mode: ChannelViewMode) => void;
+  readonly viewMode?: ActiveRoomViewMode;
+  readonly onChangeViewMode?: (mode: ActiveRoomViewMode) => void;
   readonly lookMode?: ChatLookMode;
   readonly onChangeLookMode?: (mode: ChatLookMode) => void;
   readonly onSearchChange: (value: string) => void;
@@ -177,6 +180,20 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
                 { id: 'stream', label: 'Stream', Icon: IconMessage },
                 { id: 'gallery', label: uiT('conversations.ui.gallery'), Icon: IconLayoutGrid },
                 { id: 'topics', label: uiT('conversations.ui.topics'), Icon: IconListDetails },
+                {
+                  id: 'tables',
+                  label: (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
+                    ? 'Tabelas'
+                    : 'Tables',
+                  Icon: IconTable,
+                },
+                {
+                  id: 'files',
+                  label: (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
+                    ? 'Arquivos'
+                    : 'Files',
+                  Icon: IconFolder,
+                },
               ] as const
             ).map(({ id, label, Icon: ViewIcon }) => {
               const active = viewMode === id;

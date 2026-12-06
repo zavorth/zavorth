@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { SettingsSection, useTranslator, type MessageKey } from '@zavorth/ui';
+import { ProceduralAvatar, SettingsSection, useLocale, useTranslator, type MessageKey } from '@zavorth/ui';
+import { botsStore } from '@/core/session/SessionBus';
 import {
   deleteVaultSecret,
   getVaultCapability,
@@ -30,9 +31,44 @@ export function classifyVaultKey(key: string): CredentialSubView {
   return 'settings';
 }
 
+export type VaultAgentPolicy = 'ask' | 'allow' | 'deny';
+
+const VAULT_AGENT_POLICY_KEY = 'zavorth.vault.agentPolicies.v1';
+
+function loadAgentVaultPolicies(): Readonly<Record<string, VaultAgentPolicy>> {
+  try {
+    const raw = localStorage.getItem(VAULT_AGENT_POLICY_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, VaultAgentPolicy>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export const VaultSettingsPanel: React.FC = () => {
   const t = useTranslator();
+  const locale = useLocale();
+  const isPt =
+    locale.toLowerCase().startsWith('pt') ||
+    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
   const kview = useStore(credentialSubViewStore);
+  const bots = useStore(botsStore);
+  const [agentPolicies, setAgentPolicies] = useState<Readonly<Record<string, VaultAgentPolicy>>>(() =>
+    loadAgentVaultPolicies(),
+  );
+
+  const handleSetAgentPolicy = (botId: string, policy: VaultAgentPolicy) => {
+    setAgentPolicies((prev) => {
+      const next = { ...prev, [botId]: policy };
+      try {
+        localStorage.setItem(VAULT_AGENT_POLICY_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
   const [capability, setCapability] = useState<VaultCapability>({ available: false, backend: 'unavailable' });
   const [keys, setKeys] = useState<readonly string[]>([]);
   const [secretKey, setSecretKey] = useState('');
@@ -223,6 +259,81 @@ export const VaultSettingsPanel: React.FC = () => {
                   >
                     {t('vault.removeAria')}
                   </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
+        title={isPt ? 'Aprovações por Agente' : 'Per-Agent Vault Approvals'}
+        description={
+          isPt
+            ? 'Controle se cada agente precisa pedir aprovação explícita antes de ler credenciais do cofre.'
+            : 'Control whether each agent must ask for explicit approval before reading vault secrets.'
+        }
+      >
+        <div data-testid="vault-agent-approvals" className="space-y-2 pt-1">
+          {bots.length === 0 ? (
+            <p className="text-xs text-[var(--zv-alias-text-muted)]">
+              {isPt
+                ? 'Nenhum agente instalado ainda. Crie ou instale agentes para definir permissões individuais de acesso ao cofre.'
+                : 'No agents installed yet. Create or install agents to configure per-agent vault access policies.'}
+            </p>
+          ) : (
+            bots.map((bot) => {
+              const policy: VaultAgentPolicy = agentPolicies[bot.id] ?? 'ask';
+              return (
+                <div
+                  key={bot.id}
+                  data-testid={`vault-agent-policy-${bot.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]/45 px-3 py-2"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <ProceduralAvatar
+                      name={bot.name}
+                      shape={bot.avatarShape}
+                      color={bot.avatarColor}
+                      size={24}
+                      motion="idle"
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-medium text-zv-primary">{bot.name}</div>
+                      {bot.role && (
+                        <div className="truncate text-[10.5px] text-[var(--zv-alias-text-muted)]">
+                          {bot.role}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-canvas/80 p-0.5 text-[11px] shrink-0">
+                    {(
+                      [
+                        { id: 'ask', labelPt: 'Perguntar', labelEn: 'Ask first' },
+                        { id: 'allow', labelPt: 'Permitido', labelEn: 'Allowed' },
+                        { id: 'deny', labelPt: 'Bloqueado', labelEn: 'Denied' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSetAgentPolicy(bot.id, opt.id)}
+                        className={`rounded-md px-2 py-1 font-medium transition-colors cursor-pointer ${
+                          policy === opt.id
+                            ? opt.id === 'deny'
+                              ? 'bg-zv-danger-soft text-zv-danger'
+                              : opt.id === 'allow'
+                              ? 'bg-zv-success-soft text-zv-success'
+                              : 'bg-zv-primary text-zv-canvas'
+                            : 'text-zv-muted hover:text-zv-primary'
+                        }`}
+                      >
+                        {isPt ? opt.labelPt : opt.labelEn}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               );
             })

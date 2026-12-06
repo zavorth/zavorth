@@ -16,6 +16,7 @@ import {
   IconTool,
 } from '@tabler/icons-react';
 import { useLocale, useTranslator } from '@zavorth/ui';
+import { MachineTelemetrySection } from './MachineTelemetrySection';
 import {
   $usageCostsDashboard,
   formatCompactNumber,
@@ -228,6 +229,9 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
             {t('blocoC.usage.offlineNotice')}
           </div>
         ) : null}
+
+        {/* Wave F: Real Machine & Host Telemetry */}
+        <MachineTelemetrySection />
 
         {/* 5 Activity KPIs (skeleton while loading first fetch) */}
         {dashboard.loading && metrics.totalTokens === 0 && !dashboard.error ? (

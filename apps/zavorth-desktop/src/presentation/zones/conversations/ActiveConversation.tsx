@@ -44,7 +44,14 @@ import { AwaitingRepliesBar, type AwaitingReplyItem } from './AwaitingRepliesBar
 import { BotExchangeMarker, extractBotExchange } from './BotExchangeMarker';
 import { ChatScrollRail, type ScrollRailTurn } from './ChatScrollRail';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
-import { ConversationHeader, type ChatLookMode, type MentionInboxItem } from './ConversationHeader';
+import {
+  ConversationHeader,
+  type ActiveRoomViewMode,
+  type ChatLookMode,
+  type MentionInboxItem,
+} from './ConversationHeader';
+import { RoomSharedTablesView } from './RoomSharedTablesView';
+import { RoomFileLibraryView } from './RoomFileLibraryView';
 import {
   ChannelWelcomeHero,
   DayDivider,
@@ -203,7 +210,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
   } | null>(null);
   const [showToLatest, setShowToLatest] = useState(false);
   const [thinkingStepsExpanded, setThinkingStepsExpanded] = useState(false);
-  const [viewMode, setViewMode] = useState<ChannelViewMode>(channel?.defaultView ?? 'stream');
+  const [viewMode, setViewMode] = useState<ActiveRoomViewMode>(channel?.defaultView ?? 'stream');
   useEffect(() => {
     setViewMode(channel?.defaultView ?? 'stream');
   }, [channel?.id, channel?.defaultView]);
@@ -548,12 +555,24 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
               <div className="px-2 py-6 text-xs text-zv-muted">{t('conversations.loading')}</div>
             ) : null}
 
-            {!loading && visibleMessages.length === 0 ? (
+            {!loading && visibleMessages.length === 0 && viewMode !== 'tables' && viewMode !== 'files' ? (
               <ChannelWelcomeHero
                 channel={channel}
                 dmBot={dmBot}
                 onOpenSettings={onOpenSettings}
                 onQuickPrompt={(text) => void service.send({ target, message: text })}
+              />
+            ) : null}
+
+            {viewMode === 'tables' ? (
+              <RoomSharedTablesView channelId={channel.id} channelName={channel.name} />
+            ) : null}
+
+            {viewMode === 'files' ? (
+              <RoomFileLibraryView
+                channelId={channel.id}
+                channelName={channel.name}
+                messages={visibleMessages}
               />
             ) : null}
 

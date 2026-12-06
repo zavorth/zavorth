@@ -22,6 +22,10 @@ import { ZavorthLoadingScreen } from '../src/presentation/components/ZavorthLoad
 import { BotCreatorView } from '../src/presentation/zones/bots/BotCreatorView';
 import { ScheduleView } from '../src/presentation/zones/schedule/ScheduleView';
 import { projectJobsForDate } from '../src/presentation/zones/schedule/ScheduleCalendarView';
+import { RoomSharedTablesView } from '../src/presentation/zones/conversations/RoomSharedTablesView';
+import { RoomFileLibraryView } from '../src/presentation/zones/conversations/RoomFileLibraryView';
+import { MachineTelemetrySection } from '../src/presentation/zones/usage/MachineTelemetrySection';
+import { VaultSettingsPanel } from '../src/presentation/zones/settings/panels/VaultSettingsPanel';
 
 describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, DecisionCard A/B/C/D + Timer, BotExchangeMarker', () => {
   let container: HTMLDivElement | null = null;
@@ -287,5 +291,26 @@ describe('Onda A + B — ProceduralAvatar 2.0, Sidebar Needs-You/Unified +, Deci
 
     act(() => historyTab.click());
     expect(el.querySelector('[data-testid="schedule-history-panel"]')).toBeTruthy();
+  });
+
+  it('implements Wave F Shared Tables, Room File Library, Machine Telemetry, and Vault Per-Agent Approvals', () => {
+    const el = mount(
+      <div>
+        <RoomSharedTablesView channelId="ch-test" channelName="geral" />
+        <RoomFileLibraryView channelId="ch-test" channelName="geral" messages={[]} />
+        <MachineTelemetrySection />
+        <VaultSettingsPanel />
+      </div>,
+    );
+    expect(el.querySelector('[data-testid="channel-tables-view"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="channel-files-view"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="machine-telemetry-section"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="vault-agent-approvals"]')).toBeTruthy();
+
+    const createBtn = el.querySelector('[data-testid="room-table-create-btn"]') as HTMLButtonElement;
+    act(() => createBtn.click());
+    const confirmBtn = el.querySelector('[data-testid="room-table-confirm-btn"]') as HTMLButtonElement;
+    act(() => confirmBtn.click());
+    expect(el.querySelector('[data-testid="room-table-add-row"]')).toBeTruthy();
   });
 });
