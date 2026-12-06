@@ -72,12 +72,16 @@ export const Titlebar: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-1.5 text-xs truncate">
-          <span className="font-medium text-[var(--zv-alias-text-primary)] truncate max-w-[160px]">
-            {activeWorkspace?.name || 'Zavorth'}
-          </span>
+          {activeWorkspace?.name ? (
+            <span className="font-medium text-[var(--zv-alias-text-primary)] truncate max-w-[160px]">
+              {activeWorkspace.name}
+            </span>
+          ) : null}
           {activeSession && (
             <>
-              <span className="text-[var(--zv-alias-text-muted)]">/</span>
+              {activeWorkspace?.name ? (
+                <span className="text-[var(--zv-alias-text-muted)]">/</span>
+              ) : null}
               <span className="text-[var(--zv-alias-text-muted)] truncate max-w-[220px]">
                 {activeSession.title}
               </span>

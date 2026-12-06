@@ -1,13 +1,57 @@
-import React from 'react';
+import React, { useId, useState } from 'react';
 
 export interface ZavorthMascotProps {
   readonly size?: number;
   readonly className?: string;
+  readonly interactive?: boolean;
+  readonly title?: string;
 }
 
-export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({ size = 68, className = '' }) => {
+export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({
+  size = 68,
+  className = '',
+  interactive = true,
+  title = 'Zavorth',
+}) => {
+  const gradId = useId().replace(/:/g, '');
+  const [hopping, setHopping] = useState(false);
+
+  const triggerHop = (): void => {
+    if (!interactive) return;
+    setHopping(true);
+    window.setTimeout(() => setHopping(false), 460);
+  };
+
   return (
-    <div className={`relative inline-flex items-center justify-center select-none ${className}`}>
+    <div
+      data-testid="zavorth-mascot"
+      title={title}
+      onMouseEnter={triggerHop}
+      onClick={triggerHop}
+      className={`relative inline-flex items-center justify-center select-none ${
+        interactive ? 'cursor-pointer' : ''
+      } ${className}`}
+    >
+      <style>{`
+        @keyframes zvMascotFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-2.5px); }
+        }
+        @keyframes zvMascotHop {
+          0% { transform: translateY(0) scale(1, 1); }
+          20% { transform: translateY(1px) scale(1.1, 0.9); }
+          50% { transform: translateY(-7px) scale(0.94, 1.08); }
+          80% { transform: translateY(0.5px) scale(1.06, 0.94); }
+          100% { transform: translateY(0) scale(1, 1); }
+        }
+        @keyframes zvMascotBlink {
+          0%, 92%, 100% { transform: scaleY(1); }
+          96% { transform: scaleY(0.12); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .zv-mascot-svg, .zv-mascot-eyes { animation: none !important; }
+        }
+      `}</style>
       <svg
         width={size}
         height={size}
@@ -15,40 +59,54 @@ export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({ size = 68, classNa
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         shapeRendering="crispEdges"
-        className="filter drop-shadow-[0_8px_24px_var(--zv-alias-glow-success)] transition-transform hover:scale-105 duration-200"
+        className="zv-mascot-svg filter drop-shadow-[0_4px_12px_var(--zv-alias-glow-success)]"
+        style={{
+          transformOrigin: '50% 100%',
+          animation: hopping
+            ? 'zvMascotHop 450ms cubic-bezier(0.22, 1, 0.36, 1) 1'
+            : 'zvMascotFloat 3.4s ease-in-out infinite',
+        }}
       >
         <defs>
-          <linearGradient id="zavorthGreenGrad" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--zv-alias-success-bright)" />
-            <stop offset="50%" stopColor="var(--zv-alias-success-solid)" />
-            <stop offset="100%" stopColor="var(--zv-alias-success-deep)" />
+          <linearGradient id={`zavorthGreenGrad-${gradId}`} x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="var(--zv-alias-success-bright, #4ade80)" />
+            <stop offset="50%" stopColor="var(--zv-alias-success-solid, #22c55e)" />
+            <stop offset="100%" stopColor="var(--zv-alias-success-deep, #16a34a)" />
           </linearGradient>
         </defs>
 
         {/* Top Antennas */}
-        <rect x="128" y="64" width="64" height="128" fill="url(#zavorthGreenGrad)" />
-        <rect x="320" y="64" width="64" height="128" fill="url(#zavorthGreenGrad)" />
+        <rect x="128" y="64" width="64" height="128" fill={`url(#zavorthGreenGrad-${gradId})`} />
+        <rect x="320" y="64" width="64" height="128" fill={`url(#zavorthGreenGrad-${gradId})`} />
 
         {/* Central Bridge */}
-        <rect x="192" y="192" width="128" height="64" fill="url(#zavorthGreenGrad)" />
+        <rect x="192" y="192" width="128" height="64" fill={`url(#zavorthGreenGrad-${gradId})`} />
 
         {/* Main Head & Upper Body */}
-        <rect x="64" y="192" width="384" height="128" fill="url(#zavorthGreenGrad)" />
+        <rect x="64" y="192" width="384" height="128" fill={`url(#zavorthGreenGrad-${gradId})`} />
 
         {/* Lateral Arms */}
-        <rect x="0" y="256" width="64" height="64" fill="url(#zavorthGreenGrad)" />
-        <rect x="448" y="256" width="64" height="64" fill="url(#zavorthGreenGrad)" />
+        <rect x="0" y="256" width="64" height="64" fill={`url(#zavorthGreenGrad-${gradId})`} />
+        <rect x="448" y="256" width="64" height="64" fill={`url(#zavorthGreenGrad-${gradId})`} />
 
         {/* Lower Torso */}
-        <rect x="64" y="320" width="384" height="96" fill="url(#zavorthGreenGrad)" />
+        <rect x="64" y="320" width="384" height="96" fill={`url(#zavorthGreenGrad-${gradId})`} />
 
         {/* Legs / Feet */}
-        <rect x="128" y="416" width="96" height="64" fill="url(#zavorthGreenGrad)" />
-        <rect x="288" y="416" width="96" height="64" fill="url(#zavorthGreenGrad)" />
+        <rect x="128" y="416" width="96" height="64" fill={`url(#zavorthGreenGrad-${gradId})`} />
+        <rect x="288" y="416" width="96" height="64" fill={`url(#zavorthGreenGrad-${gradId})`} />
 
-        {/* Eyes (Crisp Dark Cutouts) */}
-        <rect x="160" y="240" width="32" height="64" fill="var(--zv-alias-surface-code)" />
-        <rect x="320" y="240" width="32" height="64" fill="var(--zv-alias-surface-code)" />
+        {/* Blinking Eyes */}
+        <g
+          className="zv-mascot-eyes"
+          style={{
+            transformOrigin: '256px 272px',
+            animation: 'zvMascotBlink 4.6s ease-in-out infinite',
+          }}
+        >
+          <rect x="160" y="240" width="32" height="64" fill="var(--zv-alias-surface-code, #09090b)" />
+          <rect x="320" y="240" width="32" height="64" fill="var(--zv-alias-surface-code, #09090b)" />
+        </g>
       </svg>
     </div>
   );

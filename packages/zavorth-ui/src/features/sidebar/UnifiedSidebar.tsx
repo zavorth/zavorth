@@ -292,26 +292,6 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           </div>
         </div>
 
-        {assistantName ? (
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-start transition-colors hover:bg-zv-hover/60 cursor-pointer"
-            title={assistantName}
-            aria-label={assistantName}
-            data-testid="sidebar-assistant-identity"
-          >
-            <AssistantAvatar
-              value={assistantAvatar ?? null}
-              name={assistantName}
-              size={24}
-            />
-            <span className="min-w-0 truncate text-[12.5px] font-medium text-zv-primary">
-              {assistantName}
-            </span>
-          </button>
-        ) : null}
-
         {/* Studio Quick Command / Search Trigger Pill */}
         {onOpenSearch && (
           <button

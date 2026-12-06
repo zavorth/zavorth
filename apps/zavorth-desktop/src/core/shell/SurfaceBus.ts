@@ -18,6 +18,7 @@ export type DesktopSurface =
   | 'onboarding'
   | 'codex'
   | 'usage'
+  | 'profile'
   | 'capabilities'
   | 'artifacts';
 
