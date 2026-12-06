@@ -168,11 +168,24 @@ function normalizeActorId(actorId: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+export interface VaultAgentAccessDecision {
+  readonly policy: 'ask' | 'allow' | 'deny';
+  readonly allowed: boolean;
+  readonly requiresApproval: boolean;
+}
+
+export type VaultAgentPolicyEvaluator = (agentId: string) => VaultAgentAccessDecision;
+
 export class UserCredentialVaultService {
   private readonly storagePath: string;
   private readonly receiptService: VaultAuditReceiptService;
   private readonly totpService: TotpService;
+  private agentPolicyEvaluator: VaultAgentPolicyEvaluator | null = null;
   private derivedKey: Buffer | null = null;
+
+  public setAgentPolicyEvaluator(evaluator: VaultAgentPolicyEvaluator | null): void {
+    this.agentPolicyEvaluator = evaluator;
+  }
   private currentSalt: Buffer | null = null;
   private items: Map<string, CredentialItem> = new Map();
   private unlocked = false;
@@ -477,6 +490,42 @@ export class UserCredentialVaultService {
           ? `AccessDenied: Credential '${item.id}' is owned by actor '${item.ownerId}' and requires a matching actorId to be resolved.`
           : `AccessDenied: Credential '${item.id}' is owned by actor '${item.ownerId}' and cannot be resolved by actor '${actorId}'.`,
       );
+    }
+
+    if (
+      this.agentPolicyEvaluator &&
+      actorId !== null &&
+      actorId !== RUNTIME_SYSTEM_ACTOR_ID
+    ) {
+      const decision = this.agentPolicyEvaluator(actorId);
+      if (decision.policy === 'deny') {
+        const summary = `AccessDenied: Agent '${actorId}' is blocked from reading vault credential '${item.id}' by operator policy.`;
+        this.receiptService.emit({
+          action: item.kind === 'card' ? 'card_access' : 'read',
+          itemId: item.id,
+          domain: item.domain,
+          secretRefId: item.id,
+          status: 'failed',
+          doubleConfirmationConfirmed: context?.doubleConfirmationConfirmed ?? null,
+          actorId,
+          summary,
+        });
+        throw new AccessDeniedError(summary);
+      }
+      if (decision.requiresApproval && context?.doubleConfirmationConfirmed !== true) {
+        const summary = `AccessDenied: Agent '${actorId}' requires explicit operator approval before reading vault credential '${item.id}'.`;
+        this.receiptService.emit({
+          action: item.kind === 'card' ? 'card_access' : 'read',
+          itemId: item.id,
+          domain: item.domain,
+          secretRefId: item.id,
+          status: 'approval_required',
+          doubleConfirmationConfirmed: false,
+          actorId,
+          summary,
+        });
+        throw new AccessDeniedError(summary);
+      }
     }
 
     if (item.requiresDoubleConfirmation === true) {
