@@ -9,7 +9,7 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { ProceduralAvatar, useLocale, useTranslator, type MessageKey } from '@zavorth/ui';
-import { botsStore } from '@/core/session/SessionBus';
+import { botsStore, legacyBotsStore } from '@/core/session/SessionBus';
 import {
   deleteVaultSecret,
   getVaultCapability,
@@ -61,7 +61,17 @@ export const VaultSettingsPanel: React.FC = () => {
     locale.toLowerCase().startsWith('pt') ||
     (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
   const kview = useStore(credentialSubViewStore);
-  const bots = useStore(botsStore);
+  const gatewayOrActiveBots = useStore(botsStore);
+  const localBots = useStore(legacyBotsStore);
+  const bots = useMemo(() => {
+    const seen = new Set<string>();
+    const merged = [...gatewayOrActiveBots, ...localBots].filter((b) => {
+      if (seen.has(b.id)) return false;
+      seen.add(b.id);
+      return true;
+    });
+    return merged;
+  }, [gatewayOrActiveBots, localBots]);
   const [agentPolicies, setAgentPolicies] = useState<Readonly<Record<string, VaultAgentPolicy>>>(() =>
     loadAgentVaultPolicies(),
   );
