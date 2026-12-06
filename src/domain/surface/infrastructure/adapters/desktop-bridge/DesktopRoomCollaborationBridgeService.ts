@@ -1,5 +1,4 @@
 import type { Database as SQLiteDatabase } from 'better-sqlite3';
-import { Database } from '../../../../../shared/infrastructure/storage/Database.js';
 
 export type VaultAgentPolicy = 'ask' | 'allow' | 'deny';
 
@@ -50,7 +49,16 @@ export class DesktopRoomCollaborationBridgeService {
   private readonly db: SQLiteDatabase;
 
   constructor(db?: SQLiteDatabase) {
-    this.db = db ?? Database.getInstance().getDb();
+    if (db) {
+      this.db = db;
+    } else {
+      // Lazy require avoids pulling full storage graph in isolated unit tests
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { Database } = require('../../../../../shared/infrastructure/storage/Database.js') as {
+        readonly Database: { getInstance(): { getDb(): SQLiteDatabase } };
+      };
+      this.db = Database.getInstance().getDb();
+    }
     this.ensureSchema();
   }
 
