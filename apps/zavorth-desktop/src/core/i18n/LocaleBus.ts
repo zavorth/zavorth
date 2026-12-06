@@ -1,8 +1,9 @@
 import { atom } from 'nanostores';
 import {
   DEFAULT_LOCALE,
-  DICTIONARIES,
   EN_MESSAGES,
+  getLoadedLocaleDictionary,
+  loadLocaleDictionary,
   resolveLocale,
   type MessageKey,
   type ZavorthLocale,
@@ -132,7 +133,7 @@ export async function setLocale(locale: ZavorthLocale | null): Promise<ZavorthLo
  * These are the strings the runtime is asked to translate on demand.
  */
 export function missingEntries(locale: ZavorthLocale): Record<string, string> {
-  const dictionary = DICTIONARIES[locale] ?? {};
+  const dictionary = getLoadedLocaleDictionary(locale) ?? {};
   const catalogue: Readonly<Record<MessageKey, string>> = EN_MESSAGES;
   const missing: Record<string, string> = {};
 
@@ -154,6 +155,7 @@ export function missingEntries(locale: ZavorthLocale): Record<string, string> {
  */
 export async function requestMissingTranslations(): Promise<number> {
   const locale = localeStore.get();
+  await loadLocaleDictionary(locale);
   const entries = missingEntries(locale);
   if (Object.keys(entries).length === 0) return 0;
 
