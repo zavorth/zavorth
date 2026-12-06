@@ -916,15 +916,15 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({
         </div>
       )}
 
-      <div>
+      <div className="rounded-2xl border border-zv-line/65 bg-zv-surface/40 divide-y divide-zv-line/45 px-4">
         {definition.fields.map((field) => {
           const val = values[field.key] ?? field.defaultValue;
           const disabled = isFieldDisabled(field);
           return (
-            <div key={field.key} className="zv-settings__row">
+            <div key={field.key} className="zv-settings__row !border-0 py-3.5">
               <div className="zv-settings__row-info">
-                <div className="zv-settings__row-title">{t(field.labelKey)}</div>
-                <div className="zv-settings__row-desc">
+                <div className="zv-settings__row-title text-[13px] font-medium text-zv-primary">{t(field.labelKey)}</div>
+                <div className="zv-settings__row-desc text-[11.5px] text-zv-muted mt-0.5">
                   {disabled
                     ? `${t(field.descriptionKey)} (${t('statusbar.state.unavailable')})`
                     : t(field.descriptionKey)}
@@ -948,7 +948,7 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({
                   value={String(val)}
                   disabled={disabled}
                   onChange={(e) => handleFieldChange(field, e.target.value)}
-                  className="zv-settings__select disabled:opacity-50"
+                  className="h-8 rounded-xl border border-zv-line/70 bg-zv-canvas px-2.5 text-xs text-zv-primary outline-none focus:border-zv-primary transition-colors disabled:opacity-50"
                 >
                   {resolveFieldOptions(field).map((opt) => {
                     const optKey = field.optionLabelKeys?.[opt];
@@ -966,7 +966,7 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({
                   value={Number(val)}
                   disabled={disabled}
                   onChange={(e) => handleFieldChange(field, Number(e.target.value))}
-                  className="zv-settings__input w-28 disabled:opacity-50"
+                  className="h-8 w-28 rounded-xl border border-zv-line/70 bg-zv-canvas px-2.5 font-mono text-xs text-zv-primary outline-none focus:border-zv-primary transition-colors disabled:opacity-50"
                 />
               ) : (
                 <input
@@ -975,7 +975,7 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({
                   value={String(val)}
                   disabled={disabled}
                   onChange={(e) => handleFieldChange(field, e.target.value)}
-                  className="zv-settings__input w-60 disabled:opacity-50"
+                  className="h-8 w-60 rounded-xl border border-zv-line/70 bg-zv-canvas px-2.5 text-xs text-zv-primary outline-none focus:border-zv-primary transition-colors disabled:opacity-50"
                 />
               )}
             </div>
@@ -1090,7 +1090,7 @@ export const AdvancedDomainPanel: React.FC<AdvancedDomainPanelProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3.5 border-b border-[var(--zv-alias-border-subtle)] overflow-x-auto">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-zv-line/45 bg-zv-sunken/70 p-1">
           {sections.map((section) => {
             const active = section.id === activeDef.id;
             return (
@@ -1102,10 +1102,10 @@ export const AdvancedDomainPanel: React.FC<AdvancedDomainPanelProps> = ({
                   setSelectedId(section.id);
                   onSelectSection?.(section.id);
                 }}
-                className={`pb-2.5 text-xs whitespace-nowrap border-b-2 -mb-px transition-all duration-150 cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1.5 text-[11.5px] whitespace-nowrap transition-all duration-150 cursor-pointer ${
                   active
-                    ? 'border-[var(--zv-alias-text-primary)] text-[var(--zv-alias-text-primary)] font-medium'
-                    : 'border-transparent text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
+                    ? 'bg-zv-canvas text-zv-primary font-medium shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
                 {t(section.titleKey)}

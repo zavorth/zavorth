@@ -8,8 +8,9 @@ import {
   IconShieldCheck,
   IconTrash,
 } from '@tabler/icons-react';
-import { ProceduralAvatar, useLocale, useTranslator, type MessageKey } from '@zavorth/ui';
+import { ProceduralAvatar, useTranslator, type MessageKey } from '@zavorth/ui';
 import { botsStore, legacyBotsStore } from '@/core/session/SessionBus';
+import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import {
   deleteVaultSecret,
   getVaultCapability,
@@ -56,10 +57,6 @@ function loadAgentVaultPolicies(): Readonly<Record<string, VaultAgentPolicy>> {
 
 export const VaultSettingsPanel: React.FC = () => {
   const t = useTranslator();
-  const locale = useLocale();
-  const isPt =
-    locale.toLowerCase().startsWith('pt') ||
-    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
   const kview = useStore(credentialSubViewStore);
   const gatewayOrActiveBots = useStore(botsStore);
   const localBots = useStore(legacyBotsStore);
@@ -92,6 +89,10 @@ export const VaultSettingsPanel: React.FC = () => {
       }
       return next;
     });
+    void fetchGatewayHttpJson('/api/vault/agent-policies', {
+      method: 'PUT',
+      body: JSON.stringify({ agentId: botId, policy }),
+    });
   };
 
   const visibleKeys = useMemo(() => {
@@ -118,6 +119,24 @@ export const VaultSettingsPanel: React.FC = () => {
 
   useEffect(() => {
     void refresh();
+    let cancelled = false;
+    void fetchGatewayHttpJson<{ readonly policies?: Readonly<Record<string, VaultAgentPolicy>> }>(
+      '/api/vault/agent-policies',
+    ).then((res) => {
+      if (cancelled || !res.ok || !res.data?.policies) return;
+      setAgentPolicies((prev) => {
+        const merged = { ...prev, ...res.data?.policies };
+        try {
+          localStorage.setItem(VAULT_AGENT_POLICY_KEY, JSON.stringify(merged));
+        } catch {
+          // Ignore storage errors
+        }
+        return merged;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -216,7 +235,7 @@ export const VaultSettingsPanel: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5">
             <span className="text-[11px] font-medium text-zv-secondary">
-              {isPt ? 'Nome da chave' : 'Secret key'}
+              {t('vault.secretKeyLabel')}
             </span>
             <input
               type="text"
@@ -231,7 +250,7 @@ export const VaultSettingsPanel: React.FC = () => {
 
           <label className="flex flex-col gap-1.5">
             <span className="text-[11px] font-medium text-zv-secondary">
-              {isPt ? 'Valor secreto' : 'Secret value'}
+              {t('vault.secretValueLabel')}
             </span>
             <input
               type="password"
@@ -247,11 +266,7 @@ export const VaultSettingsPanel: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <span className="text-[11px] text-zv-muted">
-            {capability.available
-              ? isPt
-                ? 'Criptografado nativamente pelo cofre do sistema operacional.'
-                : 'Encrypted natively by your operating system keychain.'
-              : t('vault.unavailableNotice')}
+            {capability.available ? t('vault.encryptedHint') : t('vault.unavailableNotice')}
           </span>
 
           <button
@@ -270,7 +285,7 @@ export const VaultSettingsPanel: React.FC = () => {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[12.5px] font-semibold text-zv-primary">
-            {isPt ? 'Credenciais armazenadas' : 'Stored credentials'}
+            {t('vault.storedTitle')}
           </span>
 
           <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
@@ -346,12 +361,10 @@ export const VaultSettingsPanel: React.FC = () => {
       <div className="border-t border-zv-line/55 pt-5 flex flex-col gap-3">
         <div>
           <h4 className="m-0 text-[13.5px] font-semibold tracking-tight text-zv-primary">
-            {isPt ? 'Aprovações por Agente' : 'Per-Agent Vault Approvals'}
+            {t('vault.agentApprovals.title')}
           </h4>
           <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
-            {isPt
-              ? 'Defina se cada agente precisa da sua aprovação explícita antes de ler segredos do cofre.'
-              : 'Choose whether each agent must request explicit approval before reading secrets from the vault.'}
+            {t('vault.agentApprovals.description')}
           </p>
         </div>
 
@@ -362,9 +375,7 @@ export const VaultSettingsPanel: React.FC = () => {
                 <IconShieldCheck size={15} />
               </div>
               <p className="m-0 text-xs text-zv-muted">
-                {isPt
-                  ? 'Nenhum agente instalado ainda. Instale ou crie agentes para definir políticas individuais.'
-                  : 'No agents installed yet. Install or create agents to configure individual policies.'}
+                {t('vault.agentApprovals.empty')}
               </p>
             </div>
           ) : (
@@ -397,9 +408,9 @@ export const VaultSettingsPanel: React.FC = () => {
                   <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px] shrink-0">
                     {(
                       [
-                        { id: 'ask', labelPt: 'Perguntar', labelEn: 'Ask first' },
-                        { id: 'allow', labelPt: 'Permitido', labelEn: 'Allowed' },
-                        { id: 'deny', labelPt: 'Bloqueado', labelEn: 'Denied' },
+                        { id: 'ask', labelKey: 'vault.agentPolicy.ask' },
+                        { id: 'allow', labelKey: 'vault.agentPolicy.allow' },
+                        { id: 'deny', labelKey: 'vault.agentPolicy.deny' },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -416,7 +427,7 @@ export const VaultSettingsPanel: React.FC = () => {
                             : 'text-zv-muted hover:text-zv-primary'
                         }`}
                       >
-                        {isPt ? opt.labelPt : opt.labelEn}
+                        {t(opt.labelKey)}
                       </button>
                     ))}
                   </div>

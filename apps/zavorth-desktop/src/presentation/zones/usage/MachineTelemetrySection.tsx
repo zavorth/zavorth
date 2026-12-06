@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { useLocale } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconActivity,
   IconCpu,
@@ -30,10 +30,7 @@ function readBrowserMemory(): BrowserMemorySnapshot | null {
 }
 
 export const MachineTelemetrySection: React.FC = () => {
-  const locale = useLocale();
-  const isPt =
-    locale.toLowerCase().startsWith('pt') ||
-    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
+  const t = useTranslator();
 
   const sysInfo = useStore(systemInfoStore);
   const gatewayStatus = useStore(gatewayStatusStore);
@@ -81,7 +78,7 @@ export const MachineTelemetrySection: React.FC = () => {
         <div className="flex items-center gap-2">
           <IconActivity size={14} className="text-zv-secondary" />
           <h3 className="m-0 text-[13px] font-semibold text-zv-primary">
-            {isPt ? 'Telemetria da Máquina & Host' : 'Machine & Host Telemetry'}
+            {t('telemetry.machine.title')}
           </h3>
         </div>
 
@@ -92,7 +89,7 @@ export const MachineTelemetrySection: React.FC = () => {
           className="inline-flex items-center gap-1 rounded-full border border-zv-line/60 bg-zv-canvas px-2.5 py-1 text-[11px] font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-50"
         >
           <IconRefresh size={11} className={isProbing ? 'animate-spin' : ''} />
-          <span>{isPt ? 'Medir' : 'Probe'}</span>
+          <span>{t('telemetry.machine.probe')}</span>
         </button>
       </div>
 
@@ -100,7 +97,7 @@ export const MachineTelemetrySection: React.FC = () => {
         <div className="rounded-xl border border-zv-line/50 bg-zv-canvas/80 px-3 py-2.5">
           <div className="flex items-center gap-1.5 text-[10.5px] text-zv-muted">
             <IconDeviceDesktop size={12} />
-            <span>{isPt ? 'Sistema' : 'Platform'}</span>
+            <span>{t('telemetry.machine.platform')}</span>
           </div>
           <div className="mt-1 font-mono text-[12px] font-semibold text-zv-primary truncate">
             {platformLabel}
@@ -111,7 +108,7 @@ export const MachineTelemetrySection: React.FC = () => {
         <div className="rounded-xl border border-zv-line/50 bg-zv-canvas/80 px-3 py-2.5">
           <div className="flex items-center gap-1.5 text-[10.5px] text-zv-muted">
             <IconCpu size={12} />
-            <span>{isPt ? 'Núcleos / Memória' : 'Cores / Heap'}</span>
+            <span>{t('telemetry.machine.coresHeap')}</span>
           </div>
           <div className="mt-1 font-mono text-[12px] font-semibold text-zv-primary truncate">
             {cpuCores ? `${cpuCores} cores` : '—'}
@@ -122,7 +119,7 @@ export const MachineTelemetrySection: React.FC = () => {
         <div className="rounded-xl border border-zv-line/50 bg-zv-canvas/80 px-3 py-2.5">
           <div className="flex items-center gap-1.5 text-[10.5px] text-zv-muted">
             <IconServer size={12} />
-            <span>Zavorth Host</span>
+            <span>{t('telemetry.machine.host')}</span>
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-zv-primary">
             <span
@@ -131,13 +128,7 @@ export const MachineTelemetrySection: React.FC = () => {
               }`}
             />
             <span className="truncate">
-              {isConnected
-                ? isPt
-                  ? 'Conectado'
-                  : 'Connected'
-                : isPt
-                ? 'Offline'
-                : 'Offline'}
+              {isConnected ? t('telemetry.machine.connected') : t('telemetry.machine.offline')}
             </span>
           </div>
         </div>
@@ -145,7 +136,7 @@ export const MachineTelemetrySection: React.FC = () => {
         <div className="rounded-xl border border-zv-line/50 bg-zv-canvas/80 px-3 py-2.5">
           <div className="flex items-center gap-1.5 text-[10.5px] text-zv-muted">
             <IconActivity size={12} />
-            <span>{isPt ? 'Latência / Versão' : 'Latency / Version'}</span>
+            <span>{t('telemetry.machine.latencyVersion')}</span>
           </div>
           <div className="mt-1 font-mono text-[12px] font-semibold text-zv-primary truncate">
             {latencyMs !== null ? `${latencyMs}ms` : '—'}

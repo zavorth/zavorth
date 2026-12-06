@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocale } from '@zavorth/ui';
+import { useLocale, useTranslator } from '@zavorth/ui';
 import {
   IconAlertCircle,
   IconCheck,
@@ -36,6 +36,7 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
   jobs,
   onTriggerJob,
 }) => {
+  const t = useTranslator();
   const locale = useLocale();
   const isPt =
     locale.toLowerCase().startsWith('pt') ||
@@ -116,12 +117,10 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="m-0 text-[14px] font-semibold text-zv-primary">
-            {isPt ? 'Histórico de Execuções' : 'Execution History'}
+            {t('schedule.history.title')}
           </h2>
           <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
-            {isPt
-              ? 'Registro real de execuções, duração, status e saída das suas rotinas agendadas.'
-              : 'Live log of runs, durations, statuses, and output previews from your scheduled routines.'}
+            {t('schedule.history.subtitle')}
           </p>
         </div>
 
@@ -129,9 +128,9 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
           <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
             {(
               [
-                { id: 'all', labelPt: 'Todas', labelEn: 'All' },
-                { id: 'ok', labelPt: 'Sucesso', labelEn: 'Success' },
-                { id: 'error', labelPt: 'Erros', labelEn: 'Errors' },
+                { id: 'all', labelKey: 'schedule.history.all' },
+                { id: 'ok', labelKey: 'schedule.history.success' },
+                { id: 'error', labelKey: 'schedule.history.errors' },
               ] as const
             ).map((opt) => (
               <button
@@ -144,7 +143,7 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
-                {isPt ? opt.labelPt : opt.labelEn}
+                {t(opt.labelKey)}
               </button>
             ))}
           </div>
@@ -172,7 +171,7 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
             <IconHistory size={18} />
           </div>
           <span className="text-sm font-medium text-zv-primary">
-            {isPt ? 'Nenhuma execução registrada ainda' : 'No executions recorded yet'}
+            {t('schedule.history.emptyTitle')}
           </span>
           <span className="max-w-md text-xs leading-relaxed text-zv-secondary">
             {isPt
@@ -244,7 +243,7 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
                     className="inline-flex items-center gap-1 rounded-full border border-zv-line/70 bg-zv-canvas px-2.5 py-1 text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
                   >
                     <IconPlayerPlay size={11} />
-                    <span>{isPt ? 'Reexecutar' : 'Re-run'}</span>
+                    <span>{t('schedule.history.rerun')}</span>
                   </button>
                 </div>
 

@@ -19,6 +19,7 @@ import {
 import { useTranslator } from '@zavorth/ui';
 import type { BotSummary } from '@zavorth/ui';
 import type { Channel, ChannelViewMode, Message, MessageId } from '@zavorth/gateway-client-core';
+import { openBotInspector } from '@/core/session/SessionBus';
 import { renderCustomGlyph } from './CategorySettingsDialog';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
@@ -154,6 +155,17 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
           )}
         </h1>
 
+        {channel.kind === 'dm' && dmBot ? (
+          <button
+            type="button"
+            data-testid="conversation-header-inspect-bot"
+            onClick={() => openBotInspector(dmBot.id)}
+            className="shrink-0 rounded-md border border-zv-line/80 bg-zv-surface px-2 py-0.5 text-[11px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+          >
+            {uiT('bots.inspector.open')}
+          </button>
+        ) : null}
+
         {channel.kind === 'dm' && dmBot?.modelPreference ? (
           <span className="shrink-0 rounded-md border border-zv-line/80 bg-zv-surface px-1.5 py-[1px] font-mono text-[10px] font-normal text-zv-muted">
             {dmBot.modelPreference}
@@ -180,20 +192,8 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
                 { id: 'stream', label: 'Stream', Icon: IconMessage },
                 { id: 'gallery', label: uiT('conversations.ui.gallery'), Icon: IconLayoutGrid },
                 { id: 'topics', label: uiT('conversations.ui.topics'), Icon: IconListDetails },
-                {
-                  id: 'tables',
-                  label: (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
-                    ? 'Tabelas'
-                    : 'Tables',
-                  Icon: IconTable,
-                },
-                {
-                  id: 'files',
-                  label: (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt')
-                    ? 'Arquivos'
-                    : 'Files',
-                  Icon: IconFolder,
-                },
+                { id: 'tables', label: uiT('rooms.tables.tab'), Icon: IconTable },
+                { id: 'files', label: uiT('rooms.files.tab'), Icon: IconFolder },
               ] as const
             ).map(({ id, label, Icon: ViewIcon }) => {
               const active = viewMode === id;

@@ -383,7 +383,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   }`}
                 >
                   <IconCalendar size={13} />
-                  <span>{isPt ? 'Calendário' : 'Calendar'}</span>
+                  <span>{t('schedule.view.calendar')}</span>
                 </button>
                 <button
                   type="button"
@@ -396,7 +396,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   }`}
                 >
                   <IconWebhook size={13} />
-                  <span>Webhooks</span>
+                  <span>{t('schedule.view.webhooks')}</span>
                 </button>
                 <button
                   type="button"
@@ -409,7 +409,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   }`}
                 >
                   <IconHistory size={13} />
-                  <span>{isPt ? 'Histórico' : 'History'}</span>
+                  <span>{t('schedule.view.history')}</span>
                 </button>
                 <button
                   type="button"

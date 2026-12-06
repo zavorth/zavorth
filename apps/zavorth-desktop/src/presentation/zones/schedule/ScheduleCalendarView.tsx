@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useLocale } from '@zavorth/ui';
+import { useLocale, useTranslator } from '@zavorth/ui';
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -113,25 +113,25 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
   onCreateAtSlot,
   onTriggerJob,
 }) => {
+  const t = useTranslator();
   const locale = useLocale();
-  const isPt =
-    locale.toLowerCase().startsWith('pt') ||
-    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
 
   const [scale, setScale] = useState<CalendarScale>('month');
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
   const today = useMemo(() => new Date(), []);
 
-  const dayNames = isPt
-    ? ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-    : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const dayNames = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    // Jan 4, 2026 is a Sunday
+    return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2026, 0, 4 + i)));
+  }, [locale]);
 
   const monthTitle = useMemo(() => {
-    return anchorDate.toLocaleDateString(isPt ? 'pt-BR' : 'en-US', {
+    return anchorDate.toLocaleDateString(locale, {
       month: 'long',
       year: 'numeric',
     });
-  }, [anchorDate, isPt]);
+  }, [anchorDate, locale]);
 
   const navigate = (delta: number) => {
     setAnchorDate((prev) => {
@@ -183,7 +183,7 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
               type="button"
               onClick={() => navigate(-1)}
               className="p-1.5 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              aria-label={isPt ? 'Anterior' : 'Previous'}
+              aria-label={t('action.back')}
             >
               <IconChevronLeft size={14} />
             </button>
@@ -192,13 +192,13 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
               onClick={() => setAnchorDate(new Date())}
               className="px-2.5 py-1 rounded-md text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
             >
-              {isPt ? 'Hoje' : 'Today'}
+              {t('schedule.calendar.today')}
             </button>
             <button
               type="button"
               onClick={() => navigate(1)}
               className="p-1.5 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              aria-label={isPt ? 'Próximo' : 'Next'}
+              aria-label={t('action.forward')}
             >
               <IconChevronRight size={14} />
             </button>
@@ -206,7 +206,7 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
 
           <h2 className="m-0 text-sm font-semibold capitalize text-zv-primary">
             {scale === 'day'
-              ? anchorDate.toLocaleDateString(isPt ? 'pt-BR' : 'en-US', {
+              ? anchorDate.toLocaleDateString(locale, {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
@@ -218,9 +218,9 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
         <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11.5px]">
           {(
             [
-              { id: 'month', labelPt: 'Mês', labelEn: 'Month' },
-              { id: 'week', labelPt: 'Semana', labelEn: 'Week' },
-              { id: 'day', labelPt: 'Dia', labelEn: 'Day' },
+              { id: 'month', labelKey: 'schedule.calendar.month' },
+              { id: 'week', labelKey: 'schedule.calendar.week' },
+              { id: 'day', labelKey: 'schedule.calendar.day' },
             ] as const
           ).map((item) => (
             <button
@@ -234,7 +234,7 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
                   : 'text-zv-muted hover:text-zv-primary'
               }`}
             >
-              {isPt ? item.labelPt : item.labelEn}
+              {t(item.labelKey)}
             </button>
           ))}
         </div>
@@ -306,7 +306,7 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
                     ))}
                     {occurrences.length > 2 && (
                       <span className="text-[10px] text-zv-muted px-1">
-                        +{occurrences.length - 2} {isPt ? 'mais' : 'more'}
+                        +{occurrences.length - 2}
                       </span>
                     )}
                   </div>
@@ -349,7 +349,7 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
                     type="button"
                     onClick={() => onCreateAtSlot('09:00', dayDate.getDay())}
                     className="p-1 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                    title={isPt ? 'Agendar neste dia' : 'Schedule on this day'}
+                    title={t('schedule.calendar.scheduleHere')}
                   >
                     <IconPlus size={12} />
                   </button>
@@ -357,7 +357,7 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
 
                 {occurrences.length === 0 ? (
                   <span className="text-[11px] text-zv-muted/70 mt-4 text-center">
-                    {isPt ? 'Sem rotinas' : 'No routines'}
+                    {t('schedule.calendar.noRoutines')}
                   </span>
                 ) : (
                   <div className="flex flex-col gap-1.5">
@@ -425,7 +425,7 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
                         type="button"
                         onClick={() => onTriggerJob(occ.job)}
                         className="p-0.5 text-zv-muted hover:text-zv-primary cursor-pointer"
-                        title={isPt ? 'Executar agora' : 'Run now'}
+                        title={t('action.start')}
                       >
                         <IconPlayerPlay size={11} />
                       </button>
@@ -438,7 +438,7 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
                   className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 rounded-full border border-zv-line/70 bg-zv-canvas px-2.5 py-0.5 text-[10.5px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer"
                 >
                   <IconPlus size={11} />
-                  <span>{isPt ? 'Agendar' : 'Schedule'}</span>
+                  <span>{t('schedule.calendar.scheduleHere')}</span>
                 </button>
               </div>
             );

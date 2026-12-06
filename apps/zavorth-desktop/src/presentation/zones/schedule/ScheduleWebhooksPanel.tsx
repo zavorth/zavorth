@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useLocale } from '@zavorth/ui';
+import { useLocale, useTranslator } from '@zavorth/ui';
 import {
   IconCheck,
   IconCopy,
@@ -25,6 +25,7 @@ export interface ScheduleWebhooksPanelProps {
 }
 
 export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ onNotify }) => {
+  const t = useTranslator();
   const locale = useLocale();
   const isPt =
     locale.toLowerCase().startsWith('pt') ||
@@ -136,12 +137,10 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="m-0 text-[14px] font-semibold text-zv-primary">
-            {isPt ? 'Gatilhos de Webhook' : 'Webhook Triggers'}
+            {t('schedule.webhooks.title')}
           </h2>
           <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
-            {isPt
-              ? 'Receba eventos externos (GitHub, Stripe, alertas) e dispare rotinas automaticamente via Zavorth Host.'
-              : 'Receive external events (GitHub, Stripe, alerts) and trigger routines automatically through Zavorth Host.'}
+            {t('schedule.webhooks.subtitle')}
           </p>
         </div>
 
@@ -161,7 +160,7 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
             className="inline-flex items-center gap-1.5 rounded-full bg-zv-primary px-3.5 py-1.5 text-[11.5px] font-medium text-zv-canvas hover:opacity-90 transition-opacity cursor-pointer"
           >
             <IconPlus size={13} />
-            <span>{isPt ? 'Novo webhook' : 'New webhook'}</span>
+            <span>{t('schedule.webhooks.new')}</span>
           </button>
         </div>
       </div>
@@ -242,12 +241,8 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
           </div>
           <span className="text-sm font-medium text-zv-primary">
             {hostOffline
-              ? isPt
-                ? 'Aguardando conexão com o Zavorth Host'
-                : 'Waiting for Zavorth Host connection'
-              : isPt
-              ? 'Nenhum webhook configurado'
-              : 'No webhooks configured'}
+              ? t('schedule.webhooks.waitingHost')
+              : t('schedule.webhooks.emptyTitle')}
           </span>
           <span className="max-w-md text-xs leading-relaxed text-zv-secondary">
             {hostOffline

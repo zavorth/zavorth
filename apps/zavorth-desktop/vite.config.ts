@@ -92,6 +92,27 @@ export default defineConfig({
     // Without dedupe the renderer would load two copies and hooks would break.
     dedupe: ['react', 'react-dom'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/@tabler/icons-react') || id.includes('node_modules/lucide-react')) {
+            return 'vendor-icons';
+          }
+          if (id.includes('packages/zavorth-ui/src/i18n/dictionaries/')) {
+            return 'zavorth-i18n-locales';
+          }
+          if (id.includes('node_modules/zod') || id.includes('node_modules/nanostores')) {
+            return 'vendor-state';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 5174,

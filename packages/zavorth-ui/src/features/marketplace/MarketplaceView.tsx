@@ -28,6 +28,7 @@ export interface MarketplaceViewProps {
   readonly initialTab?: MarketplaceTab;
   readonly initialMode?: MarketplaceViewMode;
   readonly renderProviders?: (searchQuery?: string) => React.ReactNode;
+  readonly renderConnectorsExtra?: (searchQuery?: string) => React.ReactNode;
   readonly activeProvidersCount?: number;
   readonly onInstallAgentTemplate?: (bot: BotSummary) => void;
   readonly onNavigateBack?: () => void;
@@ -41,6 +42,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   initialTab,
   initialMode,
   renderProviders,
+  renderConnectorsExtra,
   onInstallAgentTemplate,
   onNavigateBack,
   className,
@@ -929,7 +931,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             }`}
             data-testid="tab-agents"
           >
-            {isPt ? 'Agentes' : 'Agents'}
+            {t('marketplace.tab.agents')}
           </button>
 
           {renderProviders && (
@@ -985,7 +987,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer"
               >
                 <Icon name="chrome.plus" size={13} />
-                <span>{isPt ? 'Adicionar personalizado' : 'Add custom'}</span>
+                <span>{t('marketplace.addCustom')}</span>
               </button>
             </div>
           )}
@@ -1005,29 +1007,27 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="m-0 text-[15px] font-semibold text-zv-primary">
-                      {isPt ? 'Agentes prontos para instalar' : 'Ready-to-use agents'}
+                      {t('marketplace.agents.title')}
                     </h2>
                     <span className="rounded-full bg-zv-sunken px-2 py-0.5 font-mono text-[10.5px] font-medium text-zv-muted">
                       {READY_AGENT_TEMPLATES.length}
                     </span>
                   </div>
                   <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
-                    {isPt
-                      ? 'Templates com persona, nível de raciocínio, permissões e AGENTS.md configurados.'
-                      : 'Pre-configured agents with persona, reasoning effort, permissions and AGENTS.md.'}
+                    {t('marketplace.agents.subtitle')}
                   </p>
                 </div>
 
                 <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
                   {(
                     [
-                      { id: 'all', labelPt: 'Todos', labelEn: 'All' },
-                      { id: 'productivity', labelPt: 'Produtividade', labelEn: 'Productivity' },
-                      { id: 'engineering', labelPt: 'Engenharia', labelEn: 'Engineering' },
-                      { id: 'research', labelPt: 'Pesquisa', labelEn: 'Research' },
-                      { id: 'business', labelPt: 'Negócios', labelEn: 'Business' },
-                      { id: 'creative', labelPt: 'Criativo', labelEn: 'Creative' },
-                      { id: 'personal', labelPt: 'Pessoal', labelEn: 'Personal' },
+                      { id: 'all', labelKey: 'marketplace.agents.catAll' },
+                      { id: 'productivity', labelKey: 'marketplace.agents.catProductivity' },
+                      { id: 'engineering', labelKey: 'marketplace.agents.catEngineering' },
+                      { id: 'research', labelKey: 'marketplace.agents.catResearch' },
+                      { id: 'business', labelKey: 'marketplace.agents.catBusiness' },
+                      { id: 'creative', labelKey: 'marketplace.agents.catCreative' },
+                      { id: 'personal', labelKey: 'marketplace.agents.catPersonal' },
                     ] as const
                   ).map((cat) => (
                     <button
@@ -1040,7 +1040,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                           : 'text-zv-muted hover:text-zv-primary'
                       }`}
                     >
-                      {isPt ? cat.labelPt : cat.labelEn}
+                      {t(cat.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -1147,12 +1147,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                         {isInstalled ? (
                           <>
                             <Icon name="chrome.check" size={12} />
-                            <span>{isPt ? 'Instalado' : 'Installed'}</span>
+                            <span>{t('marketplace.agents.installed')}</span>
                           </>
                         ) : (
                           <>
                             <Icon name="chrome.plus" size={12} />
-                            <span>{isPt ? 'Instalar' : 'Install'}</span>
+                            <span>{t('marketplace.agents.install')}</span>
                           </>
                         )}
                       </button>
@@ -1347,6 +1347,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   </div>
                 )}
               </section>
+
+              {activeTab === 'connectors' && renderConnectorsExtra && (
+                <div className="pt-2" data-testid="marketplace-connectors-extra">
+                  {renderConnectorsExtra(searchQuery)}
+                </div>
+              )}
             </div>
           )}
         </div>

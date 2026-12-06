@@ -20,6 +20,7 @@ import {
   DesktopUsageActivityBridgeService,
   DesktopLifecycleActivityBridgeService,
   DesktopCommandBridgeService,
+  DesktopRoomCollaborationBridgeService,
 } from '../../domain/surface/infrastructure/adapters/desktop-bridge/index.js';
 import { TelemetryLedgerService } from '../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
@@ -1132,6 +1133,61 @@ export function configureCanonicalPublicApi(
     });
     PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
   }, { access: 'authenticated', authorization: { action: 'onboarding.unified.write', effect: 'write', resource: { kind: 'onboarding-unified', owner: 'authenticated-principal' } } });
+
+  // 11. Wave F: Room Shared Tables, Room File Library & Vault Per-Agent Policies (SQLite-backed)
+  const roomCollabBridge = new DesktopRoomCollaborationBridgeService();
+
+  router.register('GET', /^\/api\/rooms\/([^/]+)\/tables$/, async (req, res) => {
+    const channelId = readPathId(resolveUrl(req).pathname, /^\/api\/rooms\/([^/]+)\/tables$/);
+    PublicApiRouter.sendJson(res, 200, { ok: true, tables: roomCollabBridge.getRoomTables(channelId) });
+  }, { access: 'authenticated', authorization: { action: 'rooms.tables.read', effect: 'read', resource: { kind: 'room-tables', owner: 'tenant' } } });
+
+  router.register('PUT', /^\/api\/rooms\/([^/]+)\/tables$/, async (req, res) => {
+    const channelId = readPathId(resolveUrl(req).pathname, /^\/api\/rooms\/([^/]+)\/tables$/);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest) as { readonly tables?: unknown };
+    const saved = roomCollabBridge.saveRoomTables(
+      channelId,
+      Array.isArray(body?.tables) ? body.tables : [],
+    );
+    PublicApiRouter.sendJson(res, 200, { ok: true, tables: saved });
+  }, { access: 'authenticated', authorization: { action: 'rooms.tables.write', effect: 'write', resource: { kind: 'room-tables', owner: 'tenant' } } });
+
+  router.register('GET', /^\/api\/rooms\/([^/]+)\/files$/, async (req, res) => {
+    const channelId = readPathId(resolveUrl(req).pathname, /^\/api\/rooms\/([^/]+)\/files$/);
+    PublicApiRouter.sendJson(res, 200, { ok: true, files: roomCollabBridge.getRoomFiles(channelId) });
+  }, { access: 'authenticated', authorization: { action: 'rooms.files.read', effect: 'read', resource: { kind: 'room-files', owner: 'tenant' } } });
+
+  router.register('PUT', /^\/api\/rooms\/([^/]+)\/files$/, async (req, res) => {
+    const channelId = readPathId(resolveUrl(req).pathname, /^\/api\/rooms\/([^/]+)\/files$/);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest) as { readonly files?: unknown };
+    const saved = roomCollabBridge.saveRoomFiles(
+      channelId,
+      Array.isArray(body?.files) ? body.files : [],
+    );
+    PublicApiRouter.sendJson(res, 200, { ok: true, files: saved });
+  }, { access: 'authenticated', authorization: { action: 'rooms.files.write', effect: 'write', resource: { kind: 'room-files', owner: 'tenant' } } });
+
+  router.register('GET', /^\/api\/vault\/agent-policies$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, { ok: true, policies: roomCollabBridge.listVaultAgentPolicies() });
+  }, { access: 'authenticated', authorization: { action: 'vault.policies.read', effect: 'read', resource: { kind: 'vault-policies', owner: 'tenant' } } });
+
+  router.register('PUT', /^\/api\/vault\/agent-policies$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest) as {
+      readonly agentId?: string;
+      readonly policy?: 'ask' | 'allow' | 'deny';
+    };
+    if (!body?.agentId || !body?.policy) {
+      throw new InvalidRequestError('agentId and policy are required');
+    }
+    const policies = roomCollabBridge.setVaultAgentPolicy(body.agentId, body.policy);
+    PublicApiRouter.sendJson(res, 200, { ok: true, policies });
+  }, { access: 'authenticated', authorization: { action: 'vault.policies.write', effect: 'write', resource: { kind: 'vault-policies', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/vault\/agent-policies\/evaluate$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest) as { readonly agentId?: string };
+    const evaluation = roomCollabBridge.evaluateAgentVaultAccess(String(body?.agentId || ''));
+    PublicApiRouter.sendJson(res, 200, { ok: true, ...evaluation });
+  }, { access: 'authenticated', authorization: { action: 'vault.policies.evaluate', effect: 'read', resource: { kind: 'vault-policies', owner: 'tenant' } } });
 
   router.assertPublicSurfaceIntegrity();
   return router;

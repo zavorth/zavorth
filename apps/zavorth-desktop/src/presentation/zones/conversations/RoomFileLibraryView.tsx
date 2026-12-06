@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocale } from '@zavorth/ui';
+import { useLocale, useTranslator } from '@zavorth/ui';
+import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import {
   IconCode,
   IconDownload,
@@ -71,10 +72,8 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
   channelName,
   messages,
 }) => {
+  const t = useTranslator();
   const locale = useLocale();
-  const isPt =
-    locale.toLowerCase().startsWith('pt') ||
-    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
 
   const [pinnedFiles, setPinnedFiles] = useState<readonly RoomLibraryFile[]>(() =>
     loadPinnedFiles(channelId),
@@ -85,6 +84,19 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
 
   useEffect(() => {
     setPinnedFiles(loadPinnedFiles(channelId));
+    let cancelled = false;
+    void fetchGatewayHttpJson<{ readonly files?: readonly RoomLibraryFile[] }>(
+      `/api/rooms/${encodeURIComponent(channelId)}/files`,
+    ).then((res) => {
+      if (cancelled || !res.ok || !Array.isArray(res.data?.files)) return;
+      if (res.data.files.length > 0) {
+        setPinnedFiles(res.data.files);
+        savePinnedFiles(channelId, res.data.files);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [channelId]);
 
   const messageFiles = useMemo((): readonly RoomLibraryFile[] => {
@@ -138,10 +150,12 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
     }
     const next = [...additions, ...pinnedFiles];
     setPinnedFiles(next);
-    savePinnedFiles(
-      channelId,
-      next.map((f) => ({ ...f, url: f.url?.startsWith('blob:') ? undefined : f.url })),
-    );
+    const serializable = next.map((f) => ({ ...f, url: f.url?.startsWith('blob:') ? undefined : f.url }));
+    savePinnedFiles(channelId, serializable);
+    void fetchGatewayHttpJson(`/api/rooms/${encodeURIComponent(channelId)}/files`, {
+      method: 'PUT',
+      body: JSON.stringify({ files: serializable }),
+    });
     event.target.value = '';
   };
 
@@ -149,6 +163,10 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
     const next = pinnedFiles.filter((f) => f.id !== id);
     setPinnedFiles(next);
     savePinnedFiles(channelId, next);
+    void fetchGatewayHttpJson(`/api/rooms/${encodeURIComponent(channelId)}/files`, {
+      method: 'PUT',
+      body: JSON.stringify({ files: next }),
+    });
   };
 
   return (
@@ -156,12 +174,10 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="m-0 text-[14px] font-semibold text-zv-primary">
-            {isPt ? `Biblioteca de arquivos · #${channelName}` : `File library · #${channelName}`}
+            {t('rooms.files.title')} · #{channelName}
           </h2>
           <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
-            {isPt
-              ? 'Anexos compartilhados nas conversas e documentos fixados desta sala.'
-              : 'Attachments shared across conversations and pinned documents in this room.'}
+            {t('rooms.files.subtitle')}
           </p>
         </div>
 
@@ -179,7 +195,7 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
           className="inline-flex items-center gap-1.5 rounded-full bg-zv-primary px-3.5 py-1.5 text-[11.5px] font-medium text-zv-canvas hover:opacity-90 transition-opacity cursor-pointer"
         >
           <IconUpload size={13} />
-          <span>{isPt ? 'Adicionar arquivo' : 'Add file'}</span>
+          <span>{t('rooms.files.addFile')}</span>
         </button>
       </div>
 
@@ -188,10 +204,10 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
         <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
           {(
             [
-              { id: 'all', labelPt: 'Todos', labelEn: 'All' },
-              { id: 'image', labelPt: 'Imagens', labelEn: 'Images' },
-              { id: 'document', labelPt: 'Documentos', labelEn: 'Documents' },
-              { id: 'code', labelPt: 'Código', labelEn: 'Code' },
+              { id: 'all', labelKey: 'rooms.files.filterAll' },
+              { id: 'image', labelKey: 'rooms.files.filterImages' },
+              { id: 'document', labelKey: 'rooms.files.filterDocuments' },
+              { id: 'code', labelKey: 'rooms.files.filterCode' },
             ] as const
           ).map((cat) => (
             <button
@@ -204,7 +220,7 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
                   : 'text-zv-muted hover:text-zv-primary'
               }`}
             >
-              {isPt ? cat.labelPt : cat.labelEn}
+              {t(cat.labelKey)}
             </button>
           ))}
         </div>
@@ -215,7 +231,7 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isPt ? 'Buscar arquivos...' : 'Search files...'}
+            placeholder={t('rooms.files.searchPlaceholder')}
             className="h-7 w-48 rounded-lg border border-zv-line/70 bg-zv-surface/70 pl-7 pr-2 text-[11px] text-zv-primary outline-none"
           />
         </div>
@@ -227,12 +243,10 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
             <IconFolder size={18} />
           </div>
           <span className="text-sm font-medium text-zv-primary">
-            {isPt ? 'Nenhum arquivo encontrado' : 'No files found'}
+            {t('rooms.files.emptyTitle')}
           </span>
           <span className="max-w-md text-xs leading-relaxed text-zv-secondary">
-            {isPt
-              ? 'Envie anexos no chat ou adicione arquivos diretamente aqui para mantê-los organizados por categoria.'
-              : 'Send attachments in chat or add files directly here to keep them organized by category.'}
+            {t('rooms.files.emptyBody')}
           </span>
         </div>
       ) : (
@@ -258,7 +272,7 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
                       <span>{formatBytes(file.sizeBytes)}</span>
                       <span>•</span>
                       <span>
-                        {new Date(file.createdAt).toLocaleDateString(isPt ? 'pt-BR' : 'en-US')}
+                        {new Date(file.createdAt).toLocaleDateString(locale)}
                       </span>
                     </div>
                   </div>
@@ -270,7 +284,7 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
                       href={file.url}
                       download={file.name}
                       className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors"
-                      title={isPt ? 'Baixar' : 'Download'}
+                      title={t('action.download')}
                     >
                       <IconDownload size={13} />
                     </a>
@@ -280,7 +294,7 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
                       type="button"
                       onClick={() => handleRemovePinned(file.id)}
                       className="p-1.5 rounded-lg text-zv-muted hover:text-zv-danger hover:bg-zv-danger-soft/40 transition-colors cursor-pointer"
-                      title={isPt ? 'Remover' : 'Remove'}
+                      title={t('action.dismiss')}
                     >
                       <IconTrash size={13} />
                     </button>

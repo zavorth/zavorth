@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useLocale } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
+import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import {
   IconDownload,
   IconPlus,
@@ -79,10 +80,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
   channelId,
   channelName,
 }) => {
-  const locale = useLocale();
-  const isPt =
-    locale.toLowerCase().startsWith('pt') ||
-    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
+  const t = useTranslator();
 
   const [tables, setTables] = useState<readonly SharedTableRecord[]>(() => loadTables(channelId));
   const [activeTableId, setActiveTableId] = useState<string | null>(() => loadTables(channelId)[0]?.id ?? null);
@@ -95,11 +93,29 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
     const loaded = loadTables(channelId);
     setTables(loaded);
     setActiveTableId(loaded[0]?.id ?? null);
+    let cancelled = false;
+    void fetchGatewayHttpJson<{ readonly tables?: readonly SharedTableRecord[] }>(
+      `/api/rooms/${encodeURIComponent(channelId)}/tables`,
+    ).then((res) => {
+      if (cancelled || !res.ok || !Array.isArray(res.data?.tables)) return;
+      if (res.data.tables.length > 0) {
+        setTables(res.data.tables);
+        saveTables(channelId, res.data.tables);
+        setActiveTableId((curr) => curr ?? res.data?.tables?.[0]?.id ?? null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [channelId]);
 
   const commitTables = (next: readonly SharedTableRecord[]) => {
     setTables(next);
     saveTables(channelId, next);
+    void fetchGatewayHttpJson(`/api/rooms/${encodeURIComponent(channelId)}/tables`, {
+      method: 'PUT',
+      body: JSON.stringify({ tables: next }),
+    });
   };
 
   const activeTable = useMemo(
@@ -120,26 +136,22 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
     const cols: SharedTableColumn[] =
       preset === 'decisions'
         ? [
-            { id: 'c1', label: isPt ? 'Decisão' : 'Decision' },
-            { id: 'c2', label: isPt ? 'Responsável' : 'Owner' },
+            { id: 'c1', label: 'Decision' },
+            { id: 'c2', label: 'Owner' },
             { id: 'c3', label: 'Status' },
           ]
         : [
-            { id: 'c1', label: isPt ? 'Item' : 'Item' },
-            { id: 'c2', label: isPt ? 'Responsável' : 'Assignee' },
+            { id: 'c1', label: 'Item' },
+            { id: 'c2', label: 'Assignee' },
             { id: 'c3', label: 'Status' },
-            { id: 'c4', label: isPt ? 'Notas' : 'Notes' },
+            { id: 'c4', label: 'Notes' },
           ];
 
     const name =
       newTableName.trim() ||
       (preset === 'decisions'
-        ? isPt
-          ? 'Decisões & ADRs'
-          : 'Decisions & ADRs'
-        : isPt
-        ? `Tabela ${tables.length + 1}`
-        : `Table ${tables.length + 1}`);
+        ? t('rooms.tables.adrTemplate')
+        : `${t('rooms.tables.tab')} ${tables.length + 1}`);
 
     const created: SharedTableRecord = {
       id: createId('tbl'),
@@ -210,12 +222,10 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="m-0 text-[14px] font-semibold text-zv-primary">
-            {isPt ? `Tabelas compartilhadas · #${channelName}` : `Shared tables · #${channelName}`}
+            {t('rooms.tables.title')} · #{channelName}
           </h2>
           <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
-            {isPt
-              ? 'Organize entregas, decisões e dados estruturados acessíveis para humanos e agentes nesta sala.'
-              : 'Organize deliverables, decisions, and structured data shared by humans and agents in this room.'}
+            {t('rooms.tables.subtitle')}
           </p>
         </div>
 
@@ -226,7 +236,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
           className="inline-flex items-center gap-1.5 rounded-full bg-zv-primary px-3.5 py-1.5 text-[11.5px] font-medium text-zv-canvas hover:opacity-90 transition-opacity cursor-pointer"
         >
           <IconPlus size={13} />
-          <span>{isPt ? 'Nova tabela' : 'New table'}</span>
+          <span>{t('rooms.tables.newTable')}</span>
         </button>
       </div>
 
@@ -237,7 +247,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
             data-testid="room-table-name-input"
             value={newTableName}
             onChange={(e) => setNewTableName(e.target.value)}
-            placeholder={isPt ? 'Nome da tabela (ex.: Roadmap Q3)...' : 'Table name (e.g. Q3 Roadmap)...'}
+            placeholder={t('rooms.tables.namePlaceholder')}
             className="h-8 flex-1 min-w-[200px] rounded-lg border border-zv-line/70 bg-zv-canvas px-2.5 text-xs text-zv-primary outline-none focus:border-zv-primary"
           />
           <button
@@ -246,14 +256,14 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
             onClick={() => handleCreateTable('tasks')}
             className="rounded-full bg-zv-primary px-3.5 py-1.5 text-[11.5px] font-medium text-zv-canvas hover:opacity-90 cursor-pointer"
           >
-            {isPt ? 'Criar tabela' : 'Create table'}
+            {t('rooms.tables.create')}
           </button>
           <button
             type="button"
             onClick={() => handleCreateTable('decisions')}
             className="rounded-full border border-zv-line bg-zv-canvas px-3 py-1.5 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary cursor-pointer"
           >
-            {isPt ? 'Modelo ADRs' : 'ADR template'}
+            {t('rooms.tables.adrTemplate')}
           </button>
         </div>
       )}
@@ -264,12 +274,10 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
             <IconTable size={18} />
           </div>
           <span className="text-sm font-medium text-zv-primary">
-            {isPt ? 'Nenhuma tabela nesta sala' : 'No tables in this room'}
+            {t('rooms.tables.emptyTitle')}
           </span>
           <span className="max-w-md text-xs leading-relaxed text-zv-secondary">
-            {isPt
-              ? 'Crie uma tabela para rastrear tarefas, benchmarks ou decisões com edição inline e exportação CSV/JSON.'
-              : 'Create a table to track tasks, benchmarks, or decisions with inline editing and CSV/JSON export.'}
+            {t('rooms.tables.emptyBody')}
           </span>
           <button
             type="button"
@@ -277,7 +285,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
             className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-zv-primary px-4 py-1.5 text-xs font-medium text-zv-canvas hover:opacity-90 cursor-pointer"
           >
             <IconPlus size={13} />
-            <span>{isPt ? 'Criar primeira tabela' : 'Create first table'}</span>
+            <span>{t('rooms.tables.createFirst')}</span>
           </button>
         </div>
       ) : (
@@ -311,7 +319,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={isPt ? 'Filtrar linhas...' : 'Filter rows...'}
+                    placeholder={t('rooms.tables.filterRows')}
                     className="h-7 w-40 rounded-lg border border-zv-line/70 bg-zv-surface/70 pl-7 pr-2 text-[11px] text-zv-primary outline-none"
                   />
                 </div>
@@ -333,7 +341,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
                   type="button"
                   onClick={() => handleDeleteTable(activeTable.id)}
                   className="p-1.5 rounded-lg text-zv-muted hover:text-zv-danger hover:bg-zv-danger-soft/40 transition-colors cursor-pointer"
-                  title={isPt ? 'Excluir tabela' : 'Delete table'}
+                  title={t('rooms.tables.deleteTable')}
                 >
                   <IconTrash size={13} />
                 </button>
@@ -376,7 +384,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
                           type="button"
                           onClick={() => handleDeleteRow(row.id)}
                           className="opacity-0 group-hover:opacity-100 p-1 text-zv-muted hover:text-zv-danger transition-opacity cursor-pointer"
-                          title={isPt ? 'Remover linha' : 'Remove row'}
+                          title={t('rooms.tables.removeRow')}
                         >
                           <IconTrash size={12} />
                         </button>
@@ -394,7 +402,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
                   className="inline-flex items-center gap-1 rounded-full border border-zv-line/70 bg-zv-canvas px-3 py-1 text-[11px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
                 >
                   <IconPlus size={11} />
-                  <span>{isPt ? 'Adicionar linha' : 'Add row'}</span>
+                  <span>{t('rooms.tables.addRow')}</span>
                 </button>
 
                 <form onSubmit={handleAddColumn} className="flex items-center gap-1.5">
@@ -402,7 +410,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
                     type="text"
                     value={newColName}
                     onChange={(e) => setNewColName(e.target.value)}
-                    placeholder={isPt ? 'Nova coluna...' : 'New column...'}
+                    placeholder={t('rooms.tables.newColumn')}
                     className="h-7 w-36 rounded-lg border border-zv-line/70 bg-zv-canvas px-2 text-[11px] text-zv-primary outline-none"
                   />
                   <button
@@ -410,7 +418,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
                     disabled={!newColName.trim()}
                     className="h-7 rounded-lg border border-zv-line/70 bg-zv-canvas px-2.5 text-[11px] font-medium text-zv-secondary hover:text-zv-primary disabled:opacity-40 cursor-pointer"
                   >
-                    +{isPt ? 'Coluna' : 'Col'}
+                    +{t('rooms.tables.addColumn')}
                   </button>
                 </form>
               </div>

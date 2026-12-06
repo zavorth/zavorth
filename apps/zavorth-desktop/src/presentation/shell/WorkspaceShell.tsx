@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   CommandPalette,
@@ -7,26 +7,61 @@ import {
   useKeybinding,
 } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
-import { CodexView } from '@/app/codex';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
-import { OnboardingSurface } from '@/presentation/zones/onboarding/OnboardingSurface';
-import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
-import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
-import { SwarmRoomsView } from '@/presentation/zones/rooms/SwarmRoomsView';
-import { WorkspaceConversationsView } from '@/presentation/zones/conversations/WorkspaceConversationsView';
-import { UsageAndCostsView } from '@/presentation/zones/usage/UsageAndCostsView';
-import { ProfileView } from '@/presentation/zones/profile/ProfileView';
+import { AgentInspectorDrawer } from '@/presentation/zones/bots/AgentInspectorDrawer';
 import { ZavorthLoadingScreen } from '@/presentation/components/ZavorthLoadingScreen';
 import { BackdropSceneCanvas } from '@/presentation/components/BackdropSceneCanvas';
-import { ArtifactsLibraryView } from '@/presentation/zones/artifacts/ArtifactsLibraryView';
-import { KanbanBoardView } from '@/presentation/zones/kanban/KanbanBoardView';
-import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
-import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
 import { CommandPaletteModal } from './CommandPaletteModal';
 import { Titlebar } from '@/presentation/zones/chrome/Titlebar';
 import { Statusbar } from '@/presentation/zones/chrome/Statusbar';
 import { FindBar } from '@/presentation/zones/chrome/FindBar';
 import { FloatingSurfacesHost } from '@/presentation/surfaces';
+
+const CodexView = lazy(() => import('@/app/codex').then((m) => ({ default: m.CodexView })));
+const OnboardingSurface = lazy(() =>
+  import('@/presentation/zones/onboarding/OnboardingSurface').then((m) => ({ default: m.OnboardingSurface })),
+);
+const BotCreatorView = lazy(() =>
+  import('@/presentation/zones/bots/BotCreatorView').then((m) => ({ default: m.BotCreatorView })),
+);
+const ScheduleView = lazy(() =>
+  import('@/presentation/zones/schedule/ScheduleView').then((m) => ({ default: m.ScheduleView })),
+);
+const SwarmRoomsView = lazy(() =>
+  import('@/presentation/zones/rooms/SwarmRoomsView').then((m) => ({ default: m.SwarmRoomsView })),
+);
+const WorkspaceConversationsView = lazy(() =>
+  import('@/presentation/zones/conversations/WorkspaceConversationsView').then((m) => ({
+    default: m.WorkspaceConversationsView,
+  })),
+);
+const UsageAndCostsView = lazy(() =>
+  import('@/presentation/zones/usage/UsageAndCostsView').then((m) => ({ default: m.UsageAndCostsView })),
+);
+const ProfileView = lazy(() =>
+  import('@/presentation/zones/profile/ProfileView').then((m) => ({ default: m.ProfileView })),
+);
+const ArtifactsLibraryView = lazy(() =>
+  import('@/presentation/zones/artifacts/ArtifactsLibraryView').then((m) => ({
+    default: m.ArtifactsLibraryView,
+  })),
+);
+const KanbanBoardView = lazy(() =>
+  import('@/presentation/zones/kanban/KanbanBoardView').then((m) => ({ default: m.KanbanBoardView })),
+);
+const SettingsModal = lazy(() =>
+  import('@/presentation/zones/settings/SettingsModal').then((m) => ({ default: m.SettingsModal })),
+);
+const ProvidersSettingsPanel = lazy(() =>
+  import('@/presentation/zones/settings/panels/ProvidersSettingsPanel').then((m) => ({
+    default: m.ProvidersSettingsPanel,
+  })),
+);
+const MeetingConnectorsSection = lazy(() =>
+  import('@/presentation/zones/marketplace/MeetingConnectorsSection').then((m) => ({
+    default: m.MeetingConnectorsSection,
+  })),
+);
 import { $providersList, isProviderConfigured } from '@/core/providers/ProvidersBus';
 import {
   activeSessionIdStore,
@@ -405,6 +440,7 @@ export const WorkspaceShell: React.FC = () => {
         )}
 
         <main id="workspace-main-content" className="flex-1 flex overflow-hidden min-w-0">
+          <Suspense fallback={<div className="flex-1 bg-zv-canvas" />}>
           {activeSurface === 'onboarding' ? (
             <OnboardingSurface onNavigateBack={closeSurface} className="flex-1" />
           ) : activeSurface === 'marketplace' || activeSurface === 'capabilities' ? (
@@ -413,6 +449,9 @@ export const WorkspaceShell: React.FC = () => {
               onNavigateBack={closeSurface}
               renderProviders={(query) => (
                 <ProvidersSettingsPanel externalSearchQuery={query ?? ''} />
+              )}
+              renderConnectorsExtra={(query) => (
+                <MeetingConnectorsSection searchQuery={query ?? ''} />
               )}
               activeProvidersCount={activeProvidersCount}
               onInstallAgentTemplate={(bot) => {
@@ -461,7 +500,10 @@ export const WorkspaceShell: React.FC = () => {
           ) : (
             <UnifiedWorkspace />
           )}
+          </Suspense>
         </main>
+
+        <AgentInspectorDrawer />
 
         <FindBar />
       </div>
@@ -479,7 +521,9 @@ export const WorkspaceShell: React.FC = () => {
         onOpenChange={(open) => commandPaletteOpenStore.set(open)}
       />
 
-      <SettingsModal isOpen={activeSurface === 'settings'} onClose={closeSettings} />
+      <Suspense fallback={null}>
+        <SettingsModal isOpen={activeSurface === 'settings'} onClose={closeSettings} />
+      </Suspense>
       <FloatingSurfacesHost />
       <ZavorthLoadingScreen visible={bootSplashVisible} />
     </div>

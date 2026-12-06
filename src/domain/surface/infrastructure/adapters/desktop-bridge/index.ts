@@ -7,6 +7,7 @@ export * from './DesktopKanbanBridgeService.js';
 export * from './DesktopLifecycleActivityBridgeService.js';
 export * from './DesktopMcpBridgeService.js';
 export * from './DesktopMemoryBridgeService.js';
+export * from './DesktopRoomCollaborationBridgeService.js';
 export * from './DesktopSessionResumeCompactionService.js';
 export * from './DesktopStatusBridgeService.js';
 export * from './DesktopToolSchemaSurfaceService.js';
