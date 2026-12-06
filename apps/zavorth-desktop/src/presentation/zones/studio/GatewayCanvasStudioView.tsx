@@ -317,20 +317,6 @@ export const GatewayCanvasStudioView: React.FC = () => {
     return () => window.removeEventListener('message', handleSwarmEvents);
   }, []);
 
-  const handleTargetedEditSubmit = useCallback(async () => {
-    const instruction = targetedEditDraft.trim();
-    if (!selectedElement || !instruction || !sessionId) return;
-    const prompt = `Update only the element "${selectedElement.label}" (${selectedElement.selector}): ${instruction}`;
-    setTargetedEditDraft('');
-    setSelectedElement(null);
-    setInspectMode(false);
-    try {
-      await generateStudioDocument({ sessionId, prompt });
-    } catch (error: unknown) {
-      notify(error instanceof Error ? error.message : String(error), 'danger');
-    }
-  }, [notify, selectedElement, sessionId, targetedEditDraft]);
-
   const liveStreamHostHtml = useMemo(
     () => (isLiveStreaming ? buildIframeLiveStreamHostHtml(resolveStudioSwarmAgents()) : ''),
     [isLiveStreaming],
@@ -346,6 +332,20 @@ export const GatewayCanvasStudioView: React.FC = () => {
       noticeTimerRef.current = null;
     }, tone === 'danger' ? 6000 : 3500);
   }, []);
+
+  const handleTargetedEditSubmit = useCallback(async () => {
+    const instruction = targetedEditDraft.trim();
+    if (!selectedElement || !instruction || !sessionId) return;
+    const prompt = `Update only the element "${selectedElement.label}" (${selectedElement.selector}): ${instruction}`;
+    setTargetedEditDraft('');
+    setSelectedElement(null);
+    setInspectMode(false);
+    try {
+      await generateStudioDocument({ sessionId, prompt });
+    } catch (error: unknown) {
+      notify(error instanceof Error ? error.message : String(error), 'danger');
+    }
+  }, [notify, selectedElement, sessionId, targetedEditDraft]);
 
   useEffect(
     () => () => {
