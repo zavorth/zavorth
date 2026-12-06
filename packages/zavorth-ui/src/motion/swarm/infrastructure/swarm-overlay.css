@@ -50,6 +50,17 @@
   letter-spacing: -0.01em;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
   backdrop-filter: blur(8px);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-swarm-cursor.flip-left .zv-swarm-cursor-pill {
+  left: auto;
+  right: 12px;
+}
+
+.zv-swarm-cursor.flip-up .zv-swarm-cursor-pill {
+  top: auto;
+  bottom: 14px;
 }
 
 .zv-swarm-cursor-action {
@@ -175,6 +186,76 @@
   pointer-events: none;
   z-index: 88;
   box-shadow: 0 0 8px currentColor;
+}
+
+.zv-swarm-bar-hidden {
+  transform-origin: bottom center;
+  transform: scaleY(0) !important;
+  opacity: 0 !important;
+}
+
+.zv-swarm-bar-grow {
+  transform-origin: bottom center;
+  transform: scaleY(1);
+  opacity: 1;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.zv-swarm-dissolve {
+  opacity: 0 !important;
+  transform: scale(0.95) !important;
+  transition: opacity 0.32s ease, transform 0.32s ease !important;
+}
+
+.zv-swarm-token-pill {
+  position: absolute;
+  z-index: 95;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-family: var(--zv-font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+  white-space: nowrap;
+  transform: translate(-50%, -120%);
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-swarm-inspect-box {
+  position: absolute;
+  pointer-events: none;
+  z-index: 80;
+  border: 1.5px solid #6366f1;
+  background: rgba(99, 102, 241, 0.08);
+  box-sizing: border-box;
+  transition: left 0.09s ease, top 0.09s ease, width 0.09s ease, height 0.09s ease, border-radius 0.09s ease, opacity 0.15s ease;
+}
+
+.zv-swarm-inspect-tag {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #6366f1;
+  color: #ffffff;
+  font-family: var(--zv-font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
 }
 
 @keyframes zvSwarmCaretPulse {

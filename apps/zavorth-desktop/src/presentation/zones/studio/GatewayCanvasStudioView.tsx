@@ -16,6 +16,9 @@ import {
   IconDeviceMobile,
   IconDeviceTablet,
   IconDownload,
+  IconPointer,
+  IconSend2,
+  IconX,
 } from '@tabler/icons-react';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import {
@@ -43,6 +46,7 @@ import {
   $studioGeneration,
   $studioStream,
   applyStudioStreamChunk,
+  generateStudioDocument,
   loadStudioDocument,
   saveStudioDocument,
 } from '@/store/studioDocument';
@@ -178,12 +182,27 @@ function resolveStudioSwarmAgents(): readonly SwarmAgentDescriptor[] {
 
 function injectPreviewScript(documentHtml: string, animateBuild: boolean): string {
   const wysiwyg = buildWysiwygScript();
-  const swarm = animateBuild ? buildIframeSwarmSnippet(resolveStudioSwarmAgents()) : '';
+  const swarm = buildIframeSwarmSnippet(resolveStudioSwarmAgents(), animateBuild);
   const injected = `${swarm}${wysiwyg}`;
   if (documentHtml.includes('</body>')) {
     return documentHtml.replace('</body>', `${injected}</body>`);
   }
   return `${documentHtml}${injected}`;
+}
+
+interface SelectedStudioElement {
+  readonly selector: string;
+  readonly label: string;
+  readonly textPreview: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface SwarmTelemetryState {
+  readonly active: boolean;
+  readonly activeAgents: number;
+  readonly completed: number;
+  readonly total: number;
 }
 
 export const GatewayCanvasStudioView: React.FC = () => {
@@ -203,6 +222,15 @@ export const GatewayCanvasStudioView: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
   const [streamHostReady, setStreamHostReady] = useState(false);
+  const [inspectMode, setInspectMode] = useState(false);
+  const [selectedElement, setSelectedElement] = useState<SelectedStudioElement | null>(null);
+  const [targetedEditDraft, setTargetedEditDraft] = useState('');
+  const [swarmTelemetry, setSwarmTelemetry] = useState<SwarmTelemetryState>({
+    active: false,
+    activeAgents: 0,
+    completed: 0,
+    total: 0,
+  });
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const streamIframeRef = useRef<HTMLIFrameElement | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -249,6 +277,59 @@ export const GatewayCanvasStudioView: React.FC = () => {
     const { stylesCss, blocksHtml } = extractCompletedStreamBlocks(streamState.accumulatedHtml);
     win.postMessage({ type: 'zavorth:swarm:stream', stylesCss, blocksHtml }, '*');
   }, [isLiveStreaming, streamHostReady, streamState]);
+
+  useEffect(() => {
+    const targetWin = (isLiveStreaming ? streamIframeRef.current : iframeRef.current)?.contentWindow;
+    if (!targetWin) return;
+    targetWin.postMessage({ type: 'zavorth:swarm:inspect-mode', enabled: inspectMode }, '*');
+  }, [inspectMode, isLiveStreaming, streamHostReady, studioDocument]);
+
+  useEffect(() => {
+    const handleSwarmEvents = (event: MessageEvent) => {
+      const fromStream = streamIframeRef.current && event.source === streamIframeRef.current.contentWindow;
+      const fromDoc = iframeRef.current && event.source === iframeRef.current.contentWindow;
+      if (!fromStream && !fromDoc) return;
+      if (!event.data || typeof event.data !== 'object') return;
+
+      const data = event.data as Record<string, unknown>;
+      if (data.type === 'zavorth:swarm:telemetry') {
+        setSwarmTelemetry({
+          active: Boolean(data.active),
+          activeAgents: typeof data.activeAgents === 'number' ? data.activeAgents : 0,
+          completed: typeof data.completed === 'number' ? data.completed : 0,
+          total: typeof data.total === 'number' ? data.total : 0,
+        });
+        return;
+      }
+
+      if (data.type === 'zavorth:design:select-element' && typeof data.selector === 'string') {
+        setSelectedElement({
+          selector: data.selector,
+          label: typeof data.label === 'string' ? data.label : 'Component',
+          textPreview: typeof data.textPreview === 'string' ? data.textPreview : '',
+          width: typeof data.width === 'number' ? data.width : 0,
+          height: typeof data.height === 'number' ? data.height : 0,
+        });
+      }
+    };
+
+    window.addEventListener('message', handleSwarmEvents);
+    return () => window.removeEventListener('message', handleSwarmEvents);
+  }, []);
+
+  const handleTargetedEditSubmit = useCallback(async () => {
+    const instruction = targetedEditDraft.trim();
+    if (!selectedElement || !instruction || !sessionId) return;
+    const prompt = `Update only the element "${selectedElement.label}" (${selectedElement.selector}): ${instruction}`;
+    setTargetedEditDraft('');
+    setSelectedElement(null);
+    setInspectMode(false);
+    try {
+      await generateStudioDocument({ sessionId, prompt });
+    } catch (error: unknown) {
+      notify(error instanceof Error ? error.message : String(error), 'danger');
+    }
+  }, [notify, selectedElement, sessionId, targetedEditDraft]);
 
   const liveStreamHostHtml = useMemo(
     () => (isLiveStreaming ? buildIframeLiveStreamHostHtml(resolveStudioSwarmAgents()) : ''),
@@ -457,6 +538,30 @@ export const GatewayCanvasStudioView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5">
+          <Tooltip label={inspectMode ? 'Exit Inspect' : 'Inspect & Edit'}>
+            <button
+              type="button"
+              data-testid="studio-inspect-toggle"
+              aria-label="Inspect & Edit"
+              aria-pressed={inspectMode}
+              className={cn(
+                'inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors cursor-pointer',
+                inspectMode
+                  ? 'bg-zv-accent/18 text-zv-accent ring-1 ring-zv-accent/40'
+                  : 'text-zv-muted hover:bg-zv-sunken/80 hover:text-zv-primary',
+              )}
+              onClick={() => {
+                setInspectMode((prev) => {
+                  const next = !prev;
+                  if (!next) setSelectedElement(null);
+                  return next;
+                });
+              }}
+            >
+              <IconPointer size={14} stroke={1.75} />
+            </button>
+          </Tooltip>
+
           <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5">
             {VIEWPORT_OPTIONS.map(({ device, labelKey, Icon }) => (
               <Tooltip key={device} label={t(labelKey)}>
@@ -632,6 +737,52 @@ export const GatewayCanvasStudioView: React.FC = () => {
                 />
               </div>
             )}
+
+            {selectedElement && (
+              <form
+                data-testid="studio-targeted-edit-popover"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleTargetedEditSubmit();
+                }}
+                className="absolute bottom-3 left-3 right-3 z-30 flex flex-col gap-1.5 rounded-xl border border-zv-line/90 bg-zv-raised/95 p-2.5 shadow-2xl backdrop-blur-md"
+              >
+                <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="inline-flex shrink-0 items-center rounded-md bg-zv-accent/18 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zv-accent">
+                      {selectedElement.label} · {selectedElement.width} × {selectedElement.height}
+                    </span>
+                    <span className="truncate font-mono text-[10px] text-zv-muted">
+                      {selectedElement.selector}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={t('common.close')}
+                    onClick={() => setSelectedElement(null)}
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-zv-muted hover:bg-zv-sunken hover:text-zv-primary cursor-pointer"
+                  >
+                    <IconX size={12} />
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={targetedEditDraft}
+                    onChange={(e) => setTargetedEditDraft(e.target.value)}
+                    placeholder={`Edit ${selectedElement.label}...`}
+                    className="h-7 flex-1 rounded-lg border border-zv-line/80 bg-zv-canvas px-2.5 text-[11.5px] text-zv-primary placeholder:text-zv-muted focus:border-zv-accent focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!targetedEditDraft.trim()}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-zv-accent px-2.5 text-[11px] font-medium text-white transition-opacity disabled:opacity-40 cursor-pointer"
+                  >
+                    <IconSend2 size={12} />
+                  </button>
+                </div>
+              </form>
+            )}
           </>
         )}
 
@@ -653,7 +804,20 @@ export const GatewayCanvasStudioView: React.FC = () => {
       </div>
 
       <div className="flex h-7 shrink-0 items-center justify-between gap-3 border-t border-zv-line/65 px-3 font-mono text-[10px] text-zv-muted">
-        <span className="truncate">{t('studio.footer.hint')}</span>
+        {swarmTelemetry.active ? (
+          <span
+            data-testid="studio-swarm-telemetry"
+            className="inline-flex items-center gap-1.5 text-zv-primary"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>
+              {swarmTelemetry.activeAgents > 0 ? `${swarmTelemetry.activeAgents} active` : 'Syncing'}
+              {swarmTelemetry.total > 0 ? ` · ${swarmTelemetry.completed}/${swarmTelemetry.total}` : ''}
+            </span>
+          </span>
+        ) : (
+          <span className="truncate">{t('studio.footer.hint')}</span>
+        )}
         <span className="shrink-0 truncate max-w-[55%]">
           {studioDocument
             ? `${studioDocument.fileName} · ${t('studio.status.localPreview')}`

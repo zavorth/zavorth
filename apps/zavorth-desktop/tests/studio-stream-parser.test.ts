@@ -18,14 +18,22 @@ describe('Studio live stream HTML parser & blank-canvas Swarm host', () => {
     expect(r2.blocksHtml.join('')).toContain('class="kpi"');
   });
 
-  it('builds a blank-canvas live stream host with hidden-before-draw wireframe CSS and clip-path reveal', () => {
+  it('builds a blank-canvas live stream host with hidden-before-draw wireframe CSS, auto-flip, 2-stage reveal, diff, token paint, and inspect mode', () => {
     const html = buildIframeLiveStreamHostHtml([
       { id: 'a1', name: 'Layout', role: 'grid', color: '#6366f1', categories: ['layout'] },
     ]);
     expect(html).toContain('id="zv-stream-root"');
     expect(html).toContain('opacity: 0 !important');
     expect(html).toContain('visibility: hidden !important');
+    expect(html).toContain('flip-left');
+    expect(html).toContain('flip-up');
+    expect(html).toContain('inferSemanticLabel');
+    expect(html).toContain('zv-swarm-bar-grow');
     expect(html).toContain('zavorth:swarm:stream');
+    expect(html).toContain('zavorth:swarm:diff');
+    expect(html).toContain('zavorth:swarm:tokens');
+    expect(html).toContain('zavorth:swarm:inspect-mode');
+    expect(html).toContain('zavorth:swarm:telemetry');
     expect(html).toContain('clipPath');
   });
 });
