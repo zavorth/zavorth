@@ -1,7 +1,6 @@
 ﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
-  Button,
   Menu,
   MenuItem,
   SwarmOverlayEngine,
@@ -62,6 +61,7 @@ const VIEWPORT_OPTIONS: ReadonlyArray<{
 const STUDIO_TABS: ReadonlyArray<{ readonly id: StudioTab; readonly labelKey: MessageKey }> = [
   { id: 'preview', labelKey: 'studio.tab.preview' },
   { id: 'editor', labelKey: 'studio.tab.editor' },
+  { id: 'activity', labelKey: 'studio.tab.activity' },
   { id: 'audit', labelKey: 'studio.tab.audit' },
 ];
 
@@ -385,10 +385,10 @@ export const GatewayCanvasStudioView: React.FC = () => {
     }
 
     const agents: readonly SwarmAgentDescriptor[] = [
-      { id: 'design-layout', name: 'Layout', role: 'grid', color: '#3b82f6', categories: ['layout'] },
-      { id: 'design-type', name: 'Type', role: 'copy', color: '#ec4899', categories: ['copy'] },
-      { id: 'design-ui', name: 'UI Kit', role: 'ui', color: '#10b981', categories: ['ui'] },
-      { id: 'design-visual', name: 'Visuals', role: 'visual', color: '#f59e0b', categories: ['visual', 'code'] },
+      { id: 'design-layout', name: 'Layout', role: 'grid', color: 'var(--zv-accent)', categories: ['layout'] },
+      { id: 'design-type', name: 'Type', role: 'copy', color: 'var(--zv-danger)', categories: ['copy'] },
+      { id: 'design-ui', name: 'UI Kit', role: 'ui', color: 'var(--zv-success)', categories: ['ui'] },
+      { id: 'design-visual', name: 'Visuals', role: 'visual', color: 'var(--zv-warning)', categories: ['visual', 'code'] },
     ];
 
     const engine = new SwarmOverlayEngine(doc.body, { agents });
@@ -443,24 +443,23 @@ export const GatewayCanvasStudioView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/75 p-0.5">
+          <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5">
             {VIEWPORT_OPTIONS.map(({ device, labelKey, Icon }) => (
               <Tooltip key={device} label={t(labelKey)}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  label={t(labelKey)}
+                <button
+                  type="button"
+                  aria-label={t(labelKey)}
                   aria-pressed={viewport === device}
                   className={cn(
-                    'size-6 rounded-md p-0',
+                    'inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors cursor-pointer',
                     viewport === device
                       ? 'bg-zv-canvas text-zv-primary shadow-xs'
                       : 'text-zv-muted hover:text-zv-primary',
                   )}
                   onClick={() => $studioViewport.set(device)}
                 >
-                  <Icon size={13} />
-                </Button>
+                  <Icon size={14} stroke={1.75} />
+                </button>
               </Tooltip>
             ))}
           </div>
@@ -473,16 +472,15 @@ export const GatewayCanvasStudioView: React.FC = () => {
               }
             }}
             trigger={(props) => (
-              <Button
+              <button
                 {...props}
-                variant="ghost"
-                size="sm"
-                label={t('studio.export.hint')}
+                type="button"
+                aria-label={t('studio.export.hint')}
                 title={t('studio.export.hint')}
-                className="size-7 rounded-lg p-0 text-zv-muted hover:text-zv-primary"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-sunken/80 hover:text-zv-primary cursor-pointer"
               >
-                <IconDownload size={13.5} />
-              </Button>
+                <IconDownload size={14} stroke={1.75} />
+              </button>
             )}
           >
             {isLoadingFormats ? (
@@ -587,7 +585,7 @@ export const GatewayCanvasStudioView: React.FC = () => {
                   title={t('studio.preview.title')}
                   srcDoc={iframeSrcDoc}
                   onLoad={handlePreviewIframeLoad}
-                  sandbox="allow-scripts allow-same-origin"
+                  sandbox="allow-scripts"
                   className={cn(
                     'h-full w-full border-none bg-zv-canvas',
                     viewport === 'iphone-17-pro' && 'rounded-[26px]',
@@ -617,9 +615,9 @@ export const GatewayCanvasStudioView: React.FC = () => {
         {activeTab === 'audit' && <StudioAuditPanel html={studioDocument?.html ?? null} />}
       </div>
 
-      <div className="flex h-7 shrink-0 items-center justify-between border-t border-zv-line px-3 font-mono text-[10px] text-zv-muted">
-        <span>{t('studio.footer.hint')}</span>
-        <span>
+      <div className="flex h-7 shrink-0 items-center justify-between gap-3 border-t border-zv-line/65 px-3 font-mono text-[10px] text-zv-muted">
+        <span className="truncate">{t('studio.footer.hint')}</span>
+        <span className="shrink-0 truncate max-w-[55%]">
           {studioDocument
             ? `${studioDocument.fileName} · ${t('studio.status.localPreview')}`
             : t('studio.status.noDocument')}
