@@ -35,5 +35,8 @@ describe('Studio live stream HTML parser & blank-canvas Swarm host', () => {
     expect(html).toContain('zavorth:swarm:inspect-mode');
     expect(html).toContain('zavorth:swarm:telemetry');
     expect(html).toContain('clipPath');
+    const scriptMatch = html.match(/<script data-zv-swarm-runtime="true">([\s\S]*?)<\/script>/);
+    expect(scriptMatch?.[1]).toBeTruthy();
+    expect(() => new Function(scriptMatch![1])).not.toThrow();
   });
 });

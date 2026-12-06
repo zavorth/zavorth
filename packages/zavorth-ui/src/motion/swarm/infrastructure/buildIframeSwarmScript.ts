@@ -425,7 +425,7 @@ function buildCoreSwarmRuntimeScript(
       }
       if (typeof cssText === 'string') {
         tokenStyle.textContent =
-          '*, *::before, *::after { transition: background-color 0.45s ease, border-color 0.45s ease, border-radius 0.45s ease, color 0.35s ease !important; }\n' +
+          '*, *::before, *::after { transition: background-color 0.45s ease, border-color 0.45s ease, border-radius 0.45s ease, color 0.35s ease !important; } ' +
           cssText;
       }
 
