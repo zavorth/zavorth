@@ -13,8 +13,55 @@ import {
   IconArrowBackUp,
   IconEye,
 } from '@tabler/icons-react';
-import { useTranslator } from '@zavorth/ui';
+import { ProceduralAvatar, useTranslator } from '@zavorth/ui';
+import { stableSubagentHash } from '@zavorth/core';
 import { openInStudio, rollbackFileChange } from '../../../../core/studio/StudioGateway';
+
+const SUBAGENT_GLYPH_TONES = [
+  'bg-zv-accent-solid',
+  'bg-zv-success-solid',
+  'bg-zv-warning-solid',
+  'bg-zv-primary',
+  'bg-zv-danger-solid',
+] as const;
+
+/**
+ * Modern Desktop geometric subagent identicon (3x3 symmetric micro-matrix).
+ * Visually distinct from Bot `ProceduralAvatar` (organic character) and CLI 5x5 pixel-art.
+ */
+const SubagentModernIdenticon: React.FC<{
+  readonly seed: string;
+  readonly running: boolean;
+}> = ({ seed, running }) => {
+  const hash = Math.abs(stableSubagentHash(seed));
+  const tone = SUBAGENT_GLYPH_TONES[hash % SUBAGENT_GLYPH_TONES.length] ?? 'bg-zv-accent-solid';
+  const cells: boolean[] = [];
+  for (let r = 0; r < 3; r += 1) {
+    const left = ((hash >> (r * 2 + 3)) & 1) === 1;
+    const center = ((hash >> (r * 2 + 4)) & 1) === 1 || r === 1;
+    cells.push(left, center, left);
+  }
+  return (
+    <span
+      data-testid="subagent-modern-identicon"
+      className={`inline-grid grid-cols-3 gap-[1.5px] w-[18px] h-[18px] p-[3px] rounded-[5px] bg-zv-sunken border border-zv-line/80 items-center justify-items-center shrink-0 transition-all ${
+        running ? 'ring-1 ring-zv-accent/70 shadow-xs' : ''
+      }`}
+      aria-hidden="true"
+    >
+      {cells.map((lit, idx) => (
+        <span
+          key={idx}
+          className={`w-[3px] h-[3px] rounded-[1px] transition-opacity ${
+            lit
+              ? `${tone} ${running ? 'animate-pulse' : 'opacity-90'}`
+              : 'bg-zv-muted/20'
+          }`}
+        />
+      ))}
+    </span>
+  );
+};
 
 export interface DiffLine {
   readonly num: number;
@@ -34,6 +81,7 @@ export interface ThinkingStep {
   readonly label: string;
   readonly shortName?: string;
   readonly delegateTarget?: string;
+  readonly delegateKind?: 'bot' | 'subagent';
   readonly path?: string;
   readonly query?: string;
   readonly sourceDomain?: string;
@@ -93,6 +141,26 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
   };
 
   const renderIcon = () => {
+    if (step.type === 'handoff' && step.delegateTarget) {
+      if (step.delegateKind === 'bot') {
+        return (
+          <span
+            data-testid="bot-delegation-avatar"
+            className={`inline-flex items-center justify-center rounded-full shrink-0 ${
+              step.status === 'running' ? 'ring-1 ring-zv-accent/70 animate-pulse' : ''
+            }`}
+          >
+            <ProceduralAvatar name={step.delegateTarget} size={18} />
+          </span>
+        );
+      }
+      return (
+        <SubagentModernIdenticon
+          seed={step.delegateTarget}
+          running={step.status === 'running'}
+        />
+      );
+    }
     if (step.status === 'running') {
       return <div className="step-spinner" />;
     }
@@ -141,6 +209,15 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
             {step.type === 'handoff' ? (
               <>
                 <span className="text-zv-muted">{t('chat.handoff.label')}</span>
+                <span
+                  className={`rounded px-1.5 py-0 text-[10px] font-medium shrink-0 border ${
+                    step.delegateKind === 'bot'
+                      ? 'bg-zv-accent-soft/50 text-zv-accent border-zv-accent/25'
+                      : 'bg-zv-sunken text-zv-secondary border-zv-line/70'
+                  }`}
+                >
+                  {step.delegateKind === 'bot' ? 'Bot' : 'Subagent'}
+                </span>
                 {step.delegateTarget && (
                   <span className="font-medium text-zv-primary shrink-0">
                     {step.delegateTarget}

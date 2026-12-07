@@ -137,6 +137,7 @@ import { MentionPopover } from './MentionPopover';
 import { ProviderIcon } from './ProviderIcons';
 import { ComposerQueueTray } from './ComposerQueueTray';
 import { ComposerStatusStack } from './ComposerStatusStack';
+import { VoiceWaveformBar } from './VoiceWaveformBar';
 import { ApprovalDock, ValueRequestDock } from './ApprovalDock';
 import { ClarifyDock } from './ClarifyDock';
 import {
@@ -600,6 +601,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const preDictationPromptRef = useRef<string>('');
+  const [interimTranscript, setInterimTranscript] = useState<string>('');
+  const abortDictationRef = useRef<boolean>(false);
   const lastEscTimeRef = useRef<number>(0);
   const steerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rawPasteMetaRef = useRef<Map<string, { readonly rawText: string; readonly lineCount: number }>>(
@@ -1499,10 +1503,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     };
   }, []);
 
+  const handleStopAndConfirmVoice = useCallback(() => {
+    abortDictationRef.current = false;
+    recognitionRef.current?.stop();
+    setInterimTranscript('');
+    setIsRecordingVoice(false);
+  }, []);
+
+  const handleCancelVoice = useCallback(() => {
+    abortDictationRef.current = true;
+    recognitionRef.current?.abort();
+    setInterimTranscript('');
+    setPrompt(preDictationPromptRef.current);
+    setIsRecordingVoice(false);
+  }, []);
+
   const handleToggleVoice = useCallback(() => {
     if (isRecordingVoice) {
-      recognitionRef.current?.stop();
-      setIsRecordingVoice(false);
+      handleStopAndConfirmVoice();
       return;
     }
 
@@ -1520,23 +1538,33 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     try {
+      preDictationPromptRef.current = prompt;
+      abortDictationRef.current = false;
+      setInterimTranscript('');
+
       const recognition = new RecognitionCtor();
       recognition.continuous = true;
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.lang = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en';
 
       recognition.onresult = (event) => {
-        const chunks: string[] = [];
+        if (abortDictationRef.current) return;
+        const finalChunks: string[] = [];
+        const interimChunks: string[] = [];
         for (let i = event.resultIndex; i < event.results.length; i += 1) {
           const result = event.results[i];
-          if (!result || !result.isFinal) continue;
+          if (!result) continue;
           const transcript = result[0]?.transcript.trim();
-          if (transcript) {
-            chunks.push(transcript);
+          if (!transcript) continue;
+          if (result.isFinal) {
+            finalChunks.push(transcript);
+          } else {
+            interimChunks.push(transcript);
           }
         }
-        if (chunks.length > 0) {
-          const addition = chunks.join(' ');
+        setInterimTranscript(interimChunks.join(' '));
+        if (finalChunks.length > 0) {
+          const addition = finalChunks.join(' ');
           setPrompt((prev) => {
             const trimmedEnd = prev.trimEnd();
             return trimmedEnd ? `${trimmedEnd} ${addition}` : addition;
@@ -1545,6 +1573,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       };
 
       recognition.onerror = (event) => {
+        setInterimTranscript('');
         setIsRecordingVoice(false);
         recognitionRef.current = null;
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
@@ -1555,6 +1584,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       };
 
       recognition.onend = () => {
+        setInterimTranscript('');
         setIsRecordingVoice(false);
         recognitionRef.current = null;
       };
@@ -1563,11 +1593,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       setIsRecordingVoice(true);
       recognition.start();
     } catch {
+      setInterimTranscript('');
       setIsRecordingVoice(false);
       recognitionRef.current = null;
       toast.error(t('composer.voice.error'));
     }
-  }, [isRecordingVoice, t, toast]);
+  }, [handleStopAndConfirmVoice, isRecordingVoice, prompt, t, toast]);
 
   // Turn count & context projection metrics
   const activeSession = getActiveSession();
@@ -1889,7 +1920,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         ) : (
           <>
             {/* Unified Composer Card: Integrated Attachments & Fluid Annotation Pill */}
-            <div className="relative bg-zv-canvas border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_2px_10px_-2px_rgba(0,0,0,0.06)] transition-all duration-150 flex flex-col">
+            <div
+              data-testid="composer-card"
+              className="relative bg-zv-canvas border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_2px_10px_-2px_rgba(0,0,0,0.06)] transition-all duration-150 flex flex-col"
+            >
               {quotes.length > 0 && (
                 <div className="px-3 pt-2.5 pb-0.5 flex items-center">
                   <div
@@ -2217,7 +2251,26 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 </div>
               )}
 
-              {/* Input Row: + (left), <textarea>, and Mic + Send/Stop (right) */}
+              {/* Input Row: Either Reference Voice Dictation Mode OR Standard Text Composer Row */}
+              {isRecordingVoice ? (
+                <div className="px-2.5 py-2 flex flex-col gap-2">
+                  {(prompt.trim() || interimTranscript) && (
+                    <div className="px-1.5 text-[13.5px] leading-relaxed text-zv-primary max-h-28 overflow-y-auto custom-scrollbar">
+                      <span>{prompt}</span>
+                      {interimTranscript && (
+                        <span className="italic text-zv-muted">
+                          {prompt.trim() ? ` ${interimTranscript}` : interimTranscript}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <VoiceWaveformBar
+                    active={isRecordingVoice}
+                    onConfirm={handleStopAndConfirmVoice}
+                    onCancel={handleCancelVoice}
+                  />
+                </div>
+              ) : (
               <div className="px-2.5 py-2 flex items-end gap-1.5">
               {/* Left: Plus (+) Attach / Command button */}
               <div className="relative shrink-0 flex items-center mb-0.5" ref={commandRef}>
@@ -2283,27 +2336,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               />
 
               {/* Right: Voice Mic & Send / Stop Buttons */}
-              <div className="flex items-center gap-1 shrink-0 mb-0.5">
+              <div className="flex items-center gap-1.5 shrink-0 mb-0.5">
                 <button
                   type="button"
                   onClick={handleToggleVoice}
-                  aria-pressed={isRecordingVoice}
+                  aria-pressed={false}
                   data-testid="composer-voice-btn"
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                    isRecordingVoice
-                      ? 'bg-zv-danger-soft text-zv-danger ring-1 ring-zv-line-danger animate-pulse'
-                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-                  }`}
-                  title={
-                    isRecordingVoice
-                      ? t('composer.voice.listening')
-                      : t('composer.voice')
-                  }
-                  aria-label={
-                    isRecordingVoice
-                      ? t('composer.voice.listening')
-                      : t('composer.voice')
-                  }
+                  className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer text-zv-muted hover:text-zv-primary hover:bg-zv-hover"
+                  title={t('composer.voice')}
+                  aria-label={t('composer.voice')}
                 >
                   <IconMicrophone size={15} stroke={1.4} />
                 </button>
@@ -2372,6 +2413,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 )}
               </div>
               </div>
+              )}
 
               {isMentionOpen && (
                 <MentionPopover

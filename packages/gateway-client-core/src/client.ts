@@ -1104,6 +1104,16 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('meeting.leave', { sessionId });
   }
 
+  async getMeetingTranscript(
+    sessionId: string,
+    sinceIndex?: number,
+  ): Promise<import('./protocol.js').MeetingTranscriptResult> {
+    return this.#transport.call('meeting.transcript', {
+      sessionId,
+      ...(typeof sinceIndex === 'number' ? { sinceIndex } : {}),
+    });
+  }
+
   // ============================================================================
   // MNEMOS Codex Methods
   // ============================================================================
@@ -1197,6 +1207,36 @@ export class GatewayClientImpl implements GatewayClient {
     params: import('./protocol.js').CodexSynthesizeArtifactParams,
   ): Promise<import('./protocol.js').CodexSynthesizeResult> {
     return this.#transport.call('codex.artifacts.synthesize', params);
+  }
+
+  async getScreenStatus(
+    params: import('./protocol.js').ScreenStatusParams = {},
+  ): Promise<import('./protocol.js').ScreenStatusResult> {
+    return this.#transport.call('screen.status', params);
+  }
+
+  async observeScreen(
+    params: import('./protocol.js').ScreenObserveParams = {},
+  ): Promise<import('./protocol.js').ScreenObserveResult> {
+    return this.#transport.call('screen.observe', params);
+  }
+
+  async getScreenThumbnail(
+    params: import('./protocol.js').ScreenThumbnailParams,
+  ): Promise<import('./protocol.js').ScreenThumbnailResult> {
+    return this.#transport.call('screen.thumbnail', params);
+  }
+
+  async acquireScreenLease(
+    params: import('./protocol.js').ScreenLeaseAcquireParams,
+  ): Promise<import('./protocol.js').ScreenLeaseResult> {
+    return this.#transport.call('screen.lease.acquire', params);
+  }
+
+  async releaseScreenLease(
+    params: import('./protocol.js').ScreenLeaseReleaseParams,
+  ): Promise<import('./protocol.js').ScreenLeaseResult> {
+    return this.#transport.call('screen.lease.release', params);
   }
 }
 

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
+import { formatSubagentDisplayName } from '@zavorth/core';
 import {
   IconCopy,
   IconShare,
@@ -23,6 +24,7 @@ import {
   IconTable,
   IconVolume,
   IconVolumeOff,
+  IconDeviceDesktop,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import { InlineDiffCard } from './InlineDiffCard';
@@ -40,9 +42,10 @@ import {
   rejectPendingRequest,
   deferPendingRequest,
   feedbackPendingRequest,
-  openBotEditor,
+  openBotInspector,
   retryFailedTurn,
 } from '../../../core/session/SessionBus';
+import { openRightPaneTab } from '../../../core/workspace/workspaceLayoutStorage';
 import {
   ActionApprovalCard,
   AssistantAvatar,
@@ -91,6 +94,7 @@ import { EmptySessionView } from './EmptySessionView';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
+import { WorkingIndicator } from './WorkingIndicator';
 import { SharedTablesModal } from './SharedTablesModal';
 import {
   $voiceNarrationEnabled,
@@ -161,7 +165,8 @@ export function computeTranscriptWindow<T>(
 }
 
 const mapToolCallsToSteps = (
-  toolCalls?: readonly (ToolCallExecution | unknown)[]
+  toolCalls?: readonly (ToolCallExecution | unknown)[],
+  sessionId = 'session-default',
 ): readonly ThinkingStep[] => {
   if (!toolCalls || toolCalls.length === 0) return [];
   return toolCalls.map((raw, idx) => {
@@ -173,7 +178,8 @@ const mapToolCallsToSteps = (
       lowerTool.includes('subagent') ||
       lowerTool.includes('delegate') ||
       lowerTool.includes('handoff') ||
-      lowerTool.includes('spawn_agent')
+      lowerTool.includes('spawn_agent') ||
+      lowerTool.includes('bot')
     ) {
       type = 'handoff';
     } else if (lowerTool.includes('search') || lowerTool.includes('find')) {
@@ -192,12 +198,35 @@ const mapToolCallsToSteps = (
         ? tc.args.file
         : undefined;
     const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : toolName;
-    const delegateTarget =
+    const isBotDelegation =
+      type === 'handoff' &&
+      (lowerTool.includes('bot') ||
+        tc.args?.kind === 'bot' ||
+        typeof tc.args?.botName === 'string' ||
+        typeof tc.args?.bot_name === 'string');
+    const delegateKind: ThinkingStep['delegateKind'] =
+      type === 'handoff' ? (isBotDelegation ? 'bot' : 'subagent') : undefined;
+    const rawDelegateTarget =
       type === 'handoff'
-        ? [tc.args?.role, tc.args?.agent, tc.args?.model, tc.args?.target].find(
-            (v): v is string => typeof v === 'string' && v.trim().length > 0,
-          ) ?? toolName
+        ? [
+            tc.args?.botName,
+            tc.args?.bot_name,
+            tc.args?.name,
+            tc.args?.role,
+            tc.args?.agent,
+            tc.args?.model,
+            tc.args?.target,
+          ].find((v): v is string => typeof v === 'string' && v.trim().length > 0) ?? toolName
         : undefined;
+    const delegateTarget = rawDelegateTarget
+      ? isBotDelegation
+        ? rawDelegateTarget
+        : formatSubagentDisplayName(
+            rawDelegateTarget,
+            sessionId,
+            rawDelegateTarget.charAt(0).toUpperCase() + rawDelegateTarget.slice(1),
+          )
+      : undefined;
     const handoffSummary =
       type === 'handoff'
         ? [tc.args?.prompt, tc.args?.task, tc.args?.brief].find(
@@ -211,6 +240,7 @@ const mapToolCallsToSteps = (
       label: `Used ${toolName}`,
       shortName,
       delegateTarget,
+      delegateKind,
       summary: handoffSummary,
       path: pathVal,
       command: typeof tc.args?.command === 'string' ? tc.args.command : undefined,
@@ -1301,16 +1331,28 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         ) : isBotSession ? (
           <div className="flex items-center gap-1 text-zv-muted">
             {activeBot && (
-              <button
-                type="button"
-                onClick={() => openBotEditor(activeBot)}
-                className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
-                title={t('bots.chat.edit')}
-                data-testid="bot-header-edit"
-              >
-                <IconPencil size={11} />
-                <span>{t('bots.chat.edit')}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => openRightPaneTab('screen')}
+                  className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
+                  title={t('bots.inspector.screen')}
+                  data-testid="bot-header-screen"
+                >
+                  <IconDeviceDesktop size={11.5} />
+                  <span>{t('screen.tabLabel')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openBotInspector(activeBot.id)}
+                  className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
+                  title={t('bots.inspector.open')}
+                  data-testid="bot-header-edit"
+                >
+                  <IconPencil size={11} />
+                  <span>{t('bots.chat.edit')}</span>
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -1363,7 +1405,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       role="menuitem"
                       onClick={() => {
                         setIsBotMenuOpen(false);
-                        openBotEditor(activeBot);
+                        openBotInspector(activeBot.id);
                       }}
                       className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                     >
@@ -1878,7 +1920,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             isCompleted={!isActivelyStreaming}
                             activeStatusText={t('chat.thinking.active')}
                             thinkingText={msgThoughts}
-                            steps={mapToolCallsToSteps(msgToolCalls)}
+                            steps={mapToolCallsToSteps(msgToolCalls, targetSessionId || 'session-default')}
                             liveSteps={msgLiveSteps}
                             onInspectToolCall={onInspectToolCall}
                           />
@@ -2021,6 +2063,24 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 </div>
               );
             })}
+
+            {isStreaming && (
+              <WorkingIndicator
+                active={isStreaming}
+                phase={
+                  currentSlice?.liveSteps?.steps.some((s) => s.status === 'running')
+                    ? 'tools'
+                    : visibleMessages[visibleMessages.length - 1]?.role === 'assistant' &&
+                        Boolean(visibleMessages[visibleMessages.length - 1]?.content)
+                      ? 'writing'
+                      : 'thinking'
+                }
+                activeToolName={
+                  currentSlice?.liveSteps?.steps.find((s) => s.status === 'running')?.label ?? null
+                }
+                elapsedMs={activeTelemetry?.elapsedMs ?? null}
+              />
+            )}
           </div>
         )}
 

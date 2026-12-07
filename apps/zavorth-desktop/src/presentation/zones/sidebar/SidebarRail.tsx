@@ -14,6 +14,8 @@ import {
 } from '@zavorth/ui';
 import { useAssistantAvatar } from '@/core/personalization/useAssistantAvatar';
 import { SidebarQuotaWidget } from './SidebarQuotaWidget';
+import { OperatorAccountPopover } from './OperatorAccountPopover';
+import { PetDexModal } from './PetDexModal';
 import { $userProfile, PROFILE_AVATAR_SHAPES } from '@/core/profile/UserProfileStore';
 import {
   sessionsStore,
@@ -53,7 +55,7 @@ import {
   spawnBotSession,
   addBotToSwarm,
   saveBot,
-  openBotEditor,
+  openBotInspector,
   openBotCreator,
   botGroupsStore,
   selectedGroupIdStore,
@@ -173,6 +175,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   // Reactive subscriptions for triage, grouping, sorting, filtering, and decorations
   const triageFilter = useStore(triageFilterStore);
   const unreadIds = useStore(unreadSessionIdsStore);
+  const [operatorMenuOpen, setOperatorMenuOpen] = useState(false);
+  const [petDexOpen, setPetDexOpen] = useState(false);
   const streamingIds = useStore(streamingSessionIdsStore);
   const serverRequests = useStore(serverRequestsStore);
   const approvals = useStore(approvalsStore);
@@ -755,7 +759,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               }}
               onEditBot={(bot) => {
                 setSidebarTab('bots');
-                openBotEditor(bot);
+                openBotInspector(bot.id);
               }}
               isBotsActive={activeTab === 'bots'}
               projects={mappedProjects}
@@ -782,13 +786,22 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             />
           </div>
           <SidebarQuotaWidget onOpenUsage={() => openSurface('usage')} />
-          <div className="border-t border-zv-line/60 px-2 py-1.5">
+          <div className="relative border-t border-zv-line/60 px-2 py-1.5">
+            <OperatorAccountPopover
+              isOpen={operatorMenuOpen}
+              onClose={() => setOperatorMenuOpen(false)}
+              onOpenPetDex={() => setPetDexOpen(true)}
+              displayName={userProfile.displayName}
+              handle={userProfile.handle}
+            />
             <button
               type="button"
               data-testid="sidebar-profile-trigger"
-              onClick={() => openSurface('profile')}
+              aria-expanded={operatorMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setOperatorMenuOpen((prev) => !prev)}
               className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors cursor-pointer ${
-                activeSurface === 'profile'
+                operatorMenuOpen || activeSurface === 'profile'
                   ? 'bg-zv-hover text-zv-primary'
                   : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
               }`}
@@ -860,6 +873,11 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
           saveBot(newBot);
           setIsForgeModalOpen(false);
         }}
+      />
+
+      <PetDexModal
+        isOpen={petDexOpen}
+        onClose={() => setPetDexOpen(false)}
       />
 
       {activeContextMenuProject && (

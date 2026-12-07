@@ -329,3 +329,11 @@ export type {
   ContextBreakdownEntry,
   ContextBreakdownInput,
 } from './domain/system-prompt';
+
+export {
+  stableSubagentHash,
+  proceduralSubagentName,
+  formatSubagentDisplayName,
+  allocateSubagentIdentity,
+} from './domain/agents';
+export type { AllocatedSubagentIdentity } from './domain/agents';

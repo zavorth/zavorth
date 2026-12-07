@@ -1,0 +1,35 @@
+/* Zavorth IDE Mode — Cursor Dark / VS Code Dark Modern Local Theme Variables */
+:root {
+  --ide-bg-editor: #181818;
+  --ide-bg-chrome: #141414;
+  --ide-bg-panel: #1e1e1e;
+  --ide-border: #242426;
+  --ide-fg: #d4d4d4;
+  --ide-gutter: #5a5a62;
+  --ide-gutter-active: #cccccc;
+  --ide-caret: #aeafad;
+
+  /* Cursor Dark / VS Code Dark Modern Syntax Palette */
+  --ide-syn-control: #c586c0;
+  --ide-syn-keyword: #569cd6;
+  --ide-syn-function: #dcdcaa;
+  --ide-syn-type: #4ec9b0;
+  --ide-syn-string: #ce9178;
+  --ide-syn-number: #b5cea8;
+  --ide-syn-comment: #6a9955;
+  --ide-syn-variable: #9cdcfe;
+  --ide-syn-operator: #8b949e;
+
+  /* File Extension Badge Palette */
+  --ide-ext-ts: #3178c6;
+  --ide-ext-tsx: #38bdf8;
+  --ide-ext-js: #eab308;
+  --ide-ext-json: #f59e0b;
+  --ide-ext-css: #a855f7;
+  --ide-ext-scss: #ec4899;
+  --ide-ext-html: #f97316;
+  --ide-ext-md: #94a3b8;
+  --ide-ext-py: #3b82f6;
+  --ide-ext-rs: #f97316;
+  --ide-ext-go: #22d3ee;
+}

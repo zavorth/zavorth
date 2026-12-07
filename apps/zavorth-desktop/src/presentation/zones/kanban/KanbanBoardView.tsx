@@ -9,6 +9,7 @@ import {
   IconMinimize,
   IconPencil,
   IconPlus,
+  IconRobot,
   IconSearch,
   IconSparkles,
   IconTrash,
@@ -33,6 +34,7 @@ import {
   dispatchPromptToAgent,
   setActiveSession,
 } from '@/core/session/SessionBus';
+import { botsStore } from '@/core/gateway/GatewayStores';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import './kanban.css';
 
@@ -84,6 +86,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
   const toast = useToast();
   const cards = useStore($kanbanCards);
   const activeSessionId = useStore(activeSessionIdStore);
+  const bots = useStore(botsStore);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<KanbanPriority | 'all'>('all');
@@ -91,6 +94,9 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
   const [dragOverCol, setDragOverCol] = useState<KanbanColumnId | null>(null);
   const [lastMovedCardId, setLastMovedCardId] = useState<string | null>(null);
   const [focusedColumn, setFocusedColumn] = useState<KanbanColumnId | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [drawerTitle, setDrawerTitle] = useState('');
+  const [drawerDesc, setDrawerDesc] = useState('');
   const [dialog, setDialog] = useState<CardDialogState | null>(null);
   const [isSendingPrompt, setIsSendingPrompt] = useState(false);
   const landTimerRef = useRef<number | null>(null);
@@ -118,14 +124,29 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
     }, 560);
   };
 
+  const selectedCard = useMemo(
+    () => (selectedCardId ? cards.find((c) => c.id === selectedCardId) ?? null : null),
+    [cards, selectedCardId],
+  );
+
   useEffect(() => {
-    if (!dialog) return;
+    if (selectedCard) {
+      setDrawerTitle(selectedCard.title);
+      setDrawerDesc(selectedCard.description ?? '');
+    }
+  }, [selectedCard?.id, selectedCard?.title, selectedCard?.description]);
+
+  useEffect(() => {
+    if (!dialog && !selectedCardId) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDialog(null);
+      if (e.key === 'Escape') {
+        if (dialog) setDialog(null);
+        else setSelectedCardId(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dialog]);
+  }, [dialog, selectedCardId]);
 
   const visibleCards = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -446,9 +467,12 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
                           setDraggedCardId(null);
                           setDragOverCol(null);
                         }}
+                        onClick={() => setSelectedCardId(card.id)}
                         onDoubleClick={() => openEditDialog(card)}
                         data-testid={`kanban-card-${card.id}`}
-                        className={`zv-kanban-card group rounded-xl border border-zv-line/85 bg-zv-raised/90 hover:border-zv-line-strong hover:bg-zv-raised p-4 space-y-2.5 cursor-grab active:cursor-grabbing ${
+                        className={`zv-kanban-card group rounded-xl border bg-zv-raised/90 hover:border-zv-line-strong hover:bg-zv-raised p-4 space-y-2.5 cursor-pointer ${
+                          selectedCardId === card.id ? 'border-zv-accent ring-1 ring-zv-accent/30' : 'border-zv-line/85'
+                        } ${
                           isDragging ? 'zv-kanban-card-dragging border-zv-accent' : ''
                         } ${isLanded ? 'zv-kanban-card-landed' : ''}`}
                       >
@@ -463,7 +487,10 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
                             {card.title}
                           </h3>
 
-                          <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+                          >
                             <button
                               type="button"
                               data-testid={`kanban-edit-btn-${card.id}`}
@@ -493,7 +520,10 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
                           </p>
                         )}
 
-                        <div className="flex items-center justify-between gap-3 pt-1">
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center justify-between gap-3 pt-1"
+                        >
                           <div className="flex items-center gap-2 text-[13px] min-w-0">
                             <button
                               type="button"
@@ -560,6 +590,223 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
           );
         })}
       </div>
+
+      {/* Slide-Over Card Details Drawer */}
+      {selectedCard && (
+        <div
+          className="fixed inset-0 z-40 flex justify-end bg-black/30 backdrop-blur-[1px]"
+          onClick={() => setSelectedCardId(null)}
+          data-testid="kanban-details-backdrop"
+        >
+          <aside
+            role="dialog"
+            aria-label={t('kanban.details.title')}
+            data-testid="kanban-details-drawer"
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-full max-w-md flex-col border-l border-zv-line bg-zv-canvas shadow-zv-xl overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-zv-line px-5 py-3.5 bg-zv-surface/50 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zv-muted">
+                  {t('kanban.details.title')}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="kanban-drawer-close"
+                onClick={() => setSelectedCardId(null)}
+                className="p-1 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                aria-label={t('action.close')}
+              >
+                <IconX size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              {/* Editable Title */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="kanban-drawer-title-input"
+                  className="block text-[11.5px] font-medium text-zv-muted"
+                >
+                  {t('kanban.field.title')}
+                </label>
+                <input
+                  id="kanban-drawer-title-input"
+                  data-testid="kanban-drawer-title"
+                  type="text"
+                  value={drawerTitle}
+                  onChange={(e) => setDrawerTitle(e.target.value)}
+                  onBlur={() => {
+                    const clean = drawerTitle.trim();
+                    if (clean && clean !== selectedCard.title) {
+                      updateKanbanCard(selectedCard.id, { title: clean });
+                    } else if (!clean) {
+                      setDrawerTitle(selectedCard.title);
+                    }
+                  }}
+                  className="w-full rounded-lg border border-zv-line bg-zv-surface/50 px-3 py-2 text-[15px] font-semibold text-zv-primary focus:border-zv-accent focus:bg-zv-canvas focus:outline-none transition-colors"
+                />
+              </div>
+
+              {/* Column & Priority Controls */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="kanban-drawer-column"
+                    className="block text-[11.5px] font-medium text-zv-muted"
+                  >
+                    {t('kanban.field.column')}
+                  </label>
+                  <select
+                    id="kanban-drawer-column"
+                    data-testid="kanban-drawer-column"
+                    value={selectedCard.column}
+                    onChange={(e) => handleMoveCard(selectedCard.id, e.target.value as KanbanColumnId)}
+                    className="w-full h-9 rounded-lg border border-zv-line bg-zv-surface/50 px-2.5 text-[13px] text-zv-primary focus:border-zv-accent focus:outline-none cursor-pointer"
+                  >
+                    {COLUMNS.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {t(c.labelKey)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="kanban-drawer-priority"
+                    className="block text-[11.5px] font-medium text-zv-muted"
+                  >
+                    {t('kanban.field.priority')}
+                  </label>
+                  <select
+                    id="kanban-drawer-priority"
+                    data-testid="kanban-drawer-priority"
+                    value={selectedCard.priority ?? 'medium'}
+                    onChange={(e) => {
+                      updateKanbanCard(selectedCard.id, {
+                        priority: e.target.value as KanbanPriority,
+                      });
+                      triggerLandHighlight(selectedCard.id);
+                    }}
+                    className="w-full h-9 rounded-lg border border-zv-line bg-zv-surface/50 px-2.5 text-[13px] text-zv-primary focus:border-zv-accent focus:outline-none cursor-pointer"
+                  >
+                    {(['low', 'medium', 'high', 'urgent'] as const).map((p) => (
+                      <option key={p} value={p}>
+                        {t(PRIORITY_META[p].labelKey)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Assigned Agent Selector */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="kanban-drawer-assignee"
+                  className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-muted"
+                >
+                  <IconRobot size={13} />
+                  <span>{t('kanban.details.assignee')}</span>
+                </label>
+                <select
+                  id="kanban-drawer-assignee"
+                  data-testid="kanban-drawer-assignee"
+                  value={selectedCard.botName ?? ''}
+                  onChange={(e) => {
+                    const nextBot = e.target.value.trim();
+                    updateKanbanCard(selectedCard.id, {
+                      botName: nextBot.length > 0 ? nextBot : null,
+                    });
+                  }}
+                  className="w-full h-9 rounded-lg border border-zv-line bg-zv-surface/50 px-2.5 text-[13px] text-zv-primary focus:border-zv-accent focus:outline-none cursor-pointer"
+                >
+                  <option value="">{t('kanban.details.unassigned')}</option>
+                  {bots.map((bot) => (
+                    <option key={bot.id} value={bot.name}>
+                      {bot.name}
+                    </option>
+                  ))}
+                  {selectedCard.botName && !bots.some((b) => b.name === selectedCard.botName) && (
+                    <option value={selectedCard.botName}>{selectedCard.botName}</option>
+                  )}
+                </select>
+              </div>
+
+              {/* Description */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="kanban-drawer-desc"
+                  className="block text-[11.5px] font-medium text-zv-muted"
+                >
+                  {t('kanban.field.description')}
+                </label>
+                <textarea
+                  id="kanban-drawer-desc"
+                  data-testid="kanban-drawer-description"
+                  rows={5}
+                  value={drawerDesc}
+                  onChange={(e) => setDrawerDesc(e.target.value)}
+                  onBlur={() => {
+                    if (drawerDesc.trim() !== (selectedCard.description ?? '').trim()) {
+                      updateKanbanCard(selectedCard.id, { description: drawerDesc });
+                    }
+                  }}
+                  placeholder={t('kanban.details.noDescription')}
+                  className="w-full resize-y rounded-lg border border-zv-line bg-zv-surface/50 px-3 py-2.5 text-[13px] leading-relaxed text-zv-primary placeholder:text-zv-muted focus:border-zv-accent focus:bg-zv-canvas focus:outline-none transition-colors"
+                />
+              </div>
+
+              {/* Timestamps */}
+              <div className="rounded-xl border border-zv-line/60 bg-zv-surface/35 px-3.5 py-2.5 text-[11.5px] text-zv-muted space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span>{t('kanban.details.created')}</span>
+                  <span className="font-mono text-zv-secondary">
+                    {new Date(selectedCard.createdAtIso).toLocaleString()}
+                  </span>
+                </div>
+                {selectedCard.updatedAtIso && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{t('kanban.details.updated')}</span>
+                    <span className="font-mono text-zv-secondary">
+                      {new Date(selectedCard.updatedAtIso).toLocaleString()}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-zv-line bg-zv-surface/40 px-5 py-3.5 shrink-0">
+              <button
+                type="button"
+                data-testid="kanban-drawer-delete"
+                onClick={() => {
+                  deleteKanbanCard(selectedCard.id);
+                  setSelectedCardId(null);
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-zv-danger hover:bg-zv-danger-soft/50 transition-colors cursor-pointer"
+              >
+                <IconTrash size={14} />
+                <span>{t('kanban.deleteCard')}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="kanban-drawer-open-chat"
+                onClick={() => {
+                  setSelectedCardId(null);
+                  handleOpenCardChat(selectedCard.sessionId);
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zv-primary px-3.5 text-[12.5px] font-medium text-zv-canvas hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                <IconMessageCircle size={14} />
+                <span>{t('kanban.details.openAgentChat')}</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Clear Native Form Modal: Manual Fields OR Create with Prompt */}
       {dialog && (

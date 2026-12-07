@@ -29,6 +29,14 @@ function readBrowserMemory(): BrowserMemorySnapshot | null {
   };
 }
 
+function formatPlatformName(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (lower.includes('win')) return 'Windows';
+  if (lower.includes('mac') || lower.includes('darwin')) return 'macOS';
+  if (lower.includes('linux')) return 'Linux';
+  return raw || 'Desktop';
+}
+
 export const MachineTelemetrySection: React.FC = () => {
   const t = useTranslator();
 
@@ -63,85 +71,146 @@ export const MachineTelemetrySection: React.FC = () => {
       ? navigator.hardwareConcurrency
       : null;
 
-  const platformLabel =
+  const rawPlatform =
     sysInfo?.platform ||
     (typeof navigator !== 'undefined' ? navigator.platform || 'Desktop' : 'Desktop');
+  const platformLabel = formatPlatformName(rawPlatform);
+  const archLabel = sysInfo?.architecture || '';
+  const isConnected = gatewayStatus.connected || latencyMs !== null;
 
-  const isConnected = gatewayStatus.state === 'connected';
+  const heapPct =
+    memory && memory.totalMb > 0
+      ? Math.min(100, Math.max(2, Math.round((memory.usedMb / memory.totalMb) * 100)))
+      : null;
 
   return (
     <section
       data-testid="machine-telemetry-section"
-      className="mb-5 rounded-2xl border border-zv-line/65 bg-zv-surface/45 p-4"
+      className="mb-6 rounded-2xl border border-zv-line/80 bg-zv-raised/50 overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <IconActivity size={14} className="text-zv-secondary" />
-          <h3 className="m-0 text-[13px] font-semibold text-zv-primary">
-            {t('telemetry.machine.title')}
-          </h3>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void probeHost()}
-          disabled={isProbing}
-          className="inline-flex items-center gap-1 rounded-full border border-zv-line/60 bg-zv-canvas px-2.5 py-1 text-[11px] font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-50"
-        >
-          <IconRefresh size={11} className={isProbing ? 'animate-spin' : ''} />
-          <span>{t('telemetry.machine.probe')}</span>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="rounded-xl border border-zv-line/50 bg-zv-canvas/80 px-3 py-2.5">
-          <div className="flex items-center gap-1.5 text-[10.5px] text-zv-muted">
-            <IconDeviceDesktop size={12} />
-            <span>{t('telemetry.machine.platform')}</span>
+      {/* Header Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-zv-line/60 bg-zv-surface/40">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zv-line/70 bg-zv-canvas text-zv-secondary">
+            <IconServer size={14} stroke={1.7} />
           </div>
-          <div className="mt-1 font-mono text-[12px] font-semibold text-zv-primary truncate">
-            {platformLabel}
-            {sysInfo?.arch ? ` · ${sysInfo.arch}` : ''}
+          <div className="min-w-0">
+            <h3 className="m-0 text-[13px] font-semibold text-zv-primary leading-tight">
+              {t('telemetry.machine.title')}
+            </h3>
+            <p className="m-0 text-[11px] text-zv-muted truncate">
+              {t('telemetry.machine.subtitle')}
+            </p>
           </div>
         </div>
 
-        <div className="rounded-xl border border-zv-line/50 bg-zv-canvas/80 px-3 py-2.5">
-          <div className="flex items-center gap-1.5 text-[10.5px] text-zv-muted">
-            <IconCpu size={12} />
-            <span>{t('telemetry.machine.coresHeap')}</span>
-          </div>
-          <div className="mt-1 font-mono text-[12px] font-semibold text-zv-primary truncate">
-            {cpuCores ? `${cpuCores} cores` : '—'}
-            {memory ? ` · ${memory.usedMb}MB` : ''}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-zv-line/50 bg-zv-canvas/80 px-3 py-2.5">
-          <div className="flex items-center gap-1.5 text-[10.5px] text-zv-muted">
-            <IconServer size={12} />
-            <span>{t('telemetry.machine.host')}</span>
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-zv-primary">
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+              isConnected
+                ? 'border-zv-success/35 bg-zv-success-soft text-zv-success'
+                : 'border-zv-line bg-zv-canvas text-zv-muted'
+            }`}
+          >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                isConnected ? 'bg-zv-success-solid' : 'bg-zv-muted'
+                isConnected ? 'bg-zv-success-solid' : 'bg-zv-muted/60'
               }`}
             />
-            <span className="truncate">
+            <span>
               {isConnected ? t('telemetry.machine.connected') : t('telemetry.machine.offline')}
             </span>
+          </span>
+
+          <button
+            type="button"
+            onClick={() => void probeHost()}
+            disabled={isProbing}
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-zv-line/80 bg-zv-canvas px-2.5 text-[11.5px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <IconRefresh size={12} className={isProbing ? 'animate-spin' : ''} />
+            <span>{t('telemetry.machine.probe')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Structured 4-Metric Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zv-line/60 bg-zv-canvas/60">
+        {/* Platform & Arch */}
+        <div className="px-4 py-3.5 space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-zv-muted">
+            <IconDeviceDesktop size={13} stroke={1.6} />
+            <span>{t('telemetry.machine.platform')}</span>
           </div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-[14px] font-semibold tracking-tight text-zv-primary">
+              {platformLabel}
+            </span>
+            {archLabel && (
+              <span className="rounded bg-zv-sunken px-1.5 py-0.5 font-mono text-[10px] text-zv-muted">
+                {archLabel}
+              </span>
+            )}
+          </div>
+          <p className="m-0 font-mono text-[10.5px] text-zv-muted truncate">
+            {sysInfo?.appVersion
+              ? `${t('telemetry.machine.version')} ${sysInfo.appVersion}`
+              : rawPlatform}
+          </p>
         </div>
 
-        <div className="rounded-xl border border-zv-line/50 bg-zv-canvas/80 px-3 py-2.5">
-          <div className="flex items-center gap-1.5 text-[10.5px] text-zv-muted">
-            <IconActivity size={12} />
-            <span>{t('telemetry.machine.latencyVersion')}</span>
+        {/* CPU Cores */}
+        <div className="px-4 py-3.5 space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-zv-muted">
+            <IconCpu size={13} stroke={1.6} />
+            <span>{t('telemetry.machine.cores')}</span>
           </div>
-          <div className="mt-1 font-mono text-[12px] font-semibold text-zv-primary truncate">
-            {latencyMs !== null ? `${latencyMs}ms` : '—'}
-            {sysInfo?.appVersion ? ` · v${sysInfo.appVersion}` : ''}
+          <div className="text-[14px] font-semibold tracking-tight text-zv-primary zv-tabular">
+            {cpuCores !== null ? `${cpuCores} vCPU` : '—'}
           </div>
+          <p className="m-0 text-[10.5px] text-zv-muted truncate">
+            {t('telemetry.machine.coresHeap')}
+          </p>
+        </div>
+
+        {/* JS Heap Memory */}
+        <div className="px-4 py-3.5 space-y-1">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-zv-muted">
+            <span>{t('telemetry.machine.heap')}</span>
+            {heapPct !== null && (
+              <span className="font-mono text-[10px] text-zv-muted">{heapPct}%</span>
+            )}
+          </div>
+          <div className="text-[14px] font-semibold tracking-tight text-zv-primary zv-tabular">
+            {memory ? `${memory.usedMb} MB` : '—'}
+          </div>
+          {heapPct !== null ? (
+            <div className="h-1 w-full rounded-full bg-zv-sunken overflow-hidden">
+              <div
+                className="h-full rounded-full bg-zv-accent-solid transition-all duration-300"
+                style={{ width: `${heapPct}%` }}
+              />
+            </div>
+          ) : (
+            <p className="m-0 text-[10.5px] text-zv-muted">—</p>
+          )}
+        </div>
+
+        {/* Gateway Latency & Endpoint */}
+        <div className="px-4 py-3.5 space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-zv-muted">
+            <IconActivity size={13} stroke={1.6} />
+            <span>{t('telemetry.machine.latency')}</span>
+          </div>
+          <div className="text-[14px] font-semibold tracking-tight text-zv-primary font-mono zv-tabular">
+            {latencyMs !== null ? `${latencyMs} ms` : '—'}
+          </div>
+          <p
+            className="m-0 font-mono text-[10.5px] text-zv-muted truncate"
+            title={gatewayStatus.url}
+          >
+            {gatewayStatus.url || t('telemetry.machine.host')}
+          </p>
         </div>
       </div>
     </section>

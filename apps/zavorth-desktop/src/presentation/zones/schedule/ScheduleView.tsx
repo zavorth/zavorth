@@ -4,6 +4,7 @@ import {
   IconAlertCircle,
   IconArrowLeft,
   IconCalendar,
+  IconCheck,
   IconClock,
   IconHistory,
   IconList,
@@ -11,6 +12,7 @@ import {
   IconPlayerPlay,
   IconPlus,
   IconSearch,
+  IconSparkles,
   IconTrash,
   IconWebhook,
   IconX,
@@ -27,7 +29,15 @@ import {
   triggerCronJob,
   deleteCronJob,
 } from '@/core/session/SessionBus';
+import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import type { CronJob } from '../../../../electron/bridge/IpcContracts';
+
+interface CronSuggestionItem {
+  readonly id: string;
+  readonly title: string;
+  readonly cronExpression: string;
+  readonly prompt: string;
+}
 
 export interface ScheduleViewProps {
   readonly onNavigateBack?: () => void;
@@ -109,6 +119,24 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [cadenceTime, setCadenceTime] = useState('09:00');
   const [customCron, setCustomCron] = useState('0 9 * * 1-5');
   const [newPrompt, setNewPrompt] = useState('');
+  const [cronSuggestions, setCronSuggestions] = useState<readonly CronSuggestionItem[]>([]);
+  const [acceptedSuggestionIds, setAcceptedSuggestionIds] = useState<ReadonlySet<string>>(new Set());
+  const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<ReadonlySet<string>>(new Set());
+
+  useEffect(() => {
+    let active = true;
+    void fetchGatewayHttpJson<{ readonly cronSuggestions?: readonly CronSuggestionItem[] }>(
+      '/api/schedule/suggestions',
+    ).then((res) => {
+      if (!active) return;
+      if (res.ok && Array.isArray(res.data?.cronSuggestions)) {
+        setCronSuggestions(res.data.cronSuggestions);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -645,6 +673,116 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               })}
             </div>
           )}
+
+          {viewMode === 'list' &&
+            cronSuggestions.some((s) => !dismissedSuggestionIds.has(s.id)) && (
+              <section
+                data-testid="schedule-suggestions-section"
+                className="mt-8 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <IconSparkles size={14} className="text-zv-accent shrink-0" />
+                    <h3 className="m-0 text-xs font-semibold tracking-tight text-zv-primary">
+                      {t('schedule.suggestions.title')}
+                    </h3>
+                    <span className="hidden sm:inline text-[11px] text-zv-muted truncate">
+                      {t('schedule.suggestions.subtitle')}
+                    </span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {cronSuggestions
+                    .filter((sug) => !dismissedSuggestionIds.has(sug.id))
+                    .map((sug) => {
+                      const accepted = acceptedSuggestionIds.has(sug.id);
+                      const displayTitle =
+                        sug.id === 'daily-repo-health'
+                          ? t('schedule.suggestions.dailyHealth.title')
+                          : sug.id === 'weekly-dependency-audit'
+                          ? t('schedule.suggestions.weeklyAudit.title')
+                          : sug.title;
+                      const displayPrompt =
+                        sug.id === 'daily-repo-health'
+                          ? t('schedule.suggestions.dailyHealth.prompt')
+                          : sug.id === 'weekly-dependency-audit'
+                          ? t('schedule.suggestions.weeklyAudit.prompt')
+                          : sug.prompt;
+                      const readableCadence = formatCadenceLabel(sug.cronExpression, t);
+                      return (
+                        <div
+                          key={sug.id}
+                          data-testid={`schedule-suggestion-${sug.id}`}
+                          className="group relative rounded-2xl border border-zv-line/60 bg-zv-surface/45 hover:border-zv-line hover:bg-zv-surface/75 p-4 flex flex-col justify-between gap-3.5 transition-all"
+                        >
+                          <div className="flex flex-col gap-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className="inline-flex items-center gap-1.5 rounded-full bg-zv-sunken/80 border border-zv-line/50 px-2.5 py-0.5 text-[11px] font-medium text-zv-secondary"
+                                title={sug.cronExpression}
+                              >
+                                <IconClock size={11} className="text-zv-muted shrink-0" />
+                                <span>{readableCadence}</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDismissedSuggestionIds((prev) => new Set([...prev, sug.id]))
+                                }
+                                title={t('schedule.suggestions.dismiss')}
+                                aria-label={t('schedule.suggestions.dismiss')}
+                                className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-all cursor-pointer"
+                              >
+                                <IconX size={13} />
+                              </button>
+                            </div>
+                            <div className="text-[13px] font-semibold text-zv-primary leading-snug">
+                              {displayTitle}
+                            </div>
+                            <p className="m-0 text-xs text-zv-secondary leading-relaxed line-clamp-2">
+                              {displayPrompt}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-zv-line/35">
+                            <span className="text-[11px] text-zv-muted">
+                              {t('schedule.suggestions.badge')}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={accepted}
+                              onClick={async () => {
+                                const created = await createCronJob({
+                                  name: displayTitle,
+                                  schedule: sug.cronExpression,
+                                  prompt: displayPrompt,
+                                });
+                                if (created) {
+                                  setJobs((prev) => [created, ...prev]);
+                                  setAcceptedSuggestionIds((prev) => new Set([...prev, sug.id]));
+                                  showToast(t('schedule.suggestions.activated'));
+                                }
+                              }}
+                              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-medium transition-all cursor-pointer disabled:cursor-default ${
+                                accepted
+                                  ? 'bg-zv-success-soft/60 text-zv-success border border-zv-success/30'
+                                  : 'bg-zv-primary text-zv-canvas hover:opacity-90'
+                              }`}
+                            >
+                              {accepted ? <IconCheck size={12} /> : <IconPlus size={12} />}
+                              <span>
+                                {accepted
+                                  ? t('schedule.suggestions.activated')
+                                  : t('schedule.suggestions.accept')}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </section>
+            )}
         </div>
       </div>
 

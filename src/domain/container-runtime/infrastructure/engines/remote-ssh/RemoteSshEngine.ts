@@ -14,6 +14,12 @@ import type {
   EngineCapabilities,
 } from '../../../domain/models/index.js';
 import type { IContainerEngine } from '../../../domain/ports/IContainerEngine.js';
+import {
+  SshRemoteCapabilityProvider,
+  type IWorkspaceFsProvider,
+  type ISubprocessProvider,
+  type ISandboxProvider,
+} from './RemoteCapabilitySeams.js';
 
 export interface RemoteSshEngineOptions {
   readonly host: string;
@@ -213,5 +219,28 @@ export class RemoteSshEngine implements IContainerEngine {
       urls.push(`http://${host}:${hostPort}`);
     }
     return urls;
+  }
+
+  /**
+   * Returns unified remote workspace capability seams (`fs`, `subprocess`, `sandbox`)
+   * backed by this SSH engine so existing tools run transparently over SSH.
+   */
+  public createCapabilityProviders(remoteWorkspaceRoot = '.'): {
+    readonly fs: IWorkspaceFsProvider;
+    readonly subprocess: ISubprocessProvider;
+    readonly sandbox: ISandboxProvider;
+  } {
+    const provider = new SshRemoteCapabilityProvider({
+      host: this.options.host,
+      user: this.options.user,
+      port: this.options.port,
+      keyPath: this.options.keyPath || undefined,
+      remoteWorkspaceRoot,
+    });
+    return {
+      fs: provider,
+      subprocess: provider,
+      sandbox: provider,
+    };
   }
 }

@@ -328,8 +328,8 @@ describe('HapticsSettingsPanel Real Execution', () => {
       '../src/presentation/zones/settings/panels/VaultSettingsPanel'
     );
 
-    // 1. All settings tabs registered (including standing grants)
-    expect(DESKTOP_SETTINGS_TABS.length).toBe(34);
+    // 1. All settings tabs registered (including standing grants & machines)
+    expect(DESKTOP_SETTINGS_TABS.length).toBe(35);
 
     // 2. Profile isolation + reload on profile switch
     const safetySource = DOMAIN_PANEL_DEFINITIONS.find((d) => d.id === 'safety')!;

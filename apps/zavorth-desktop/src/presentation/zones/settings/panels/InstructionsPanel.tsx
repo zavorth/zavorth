@@ -4,6 +4,10 @@ import { Icon, useTranslator } from '@zavorth/ui';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
+import { openFileInStudio } from '@/core/studio/StudioStore';
+import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
+import { openSurface } from '@/core/shell/SurfaceBus';
+import { closeSettings } from '@/core/settings/SettingsBus';
 import {
   IPC_CHANNELS,
   type ReadFileResult,
@@ -217,9 +221,25 @@ export const InstructionsPanel: React.FC = () => {
                     </span>
                   </div>
 
-                  <p className="text-[11px] font-mono text-zv-muted truncate">
-                    {file.path}
-                  </p>
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    <p className="m-0 text-[11px] font-mono text-zv-muted truncate">
+                      {file.path}
+                    </p>
+                    <button
+                      type="button"
+                      data-testid={`instruction-open-studio-${file.name}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openFileInStudio(file.path);
+                        closeSettings();
+                        openSurface('workspace');
+                        openRightPaneTab('studio');
+                      }}
+                      className="shrink-0 rounded-full border border-zv-line bg-zv-canvas px-2.5 py-0.5 text-[10.5px] font-medium text-zv-secondary hover:bg-zv-primary hover:text-zv-canvas hover:border-transparent transition-colors cursor-pointer"
+                    >
+                      {t('instructions.openInStudio')}
+                    </button>
+                  </div>
 
                   {selectedFileName === file.name && file.content && (
                     <pre className="mt-3 p-2.5 rounded bg-zv-canvas border border-zv-line text-[11px] font-mono text-zv-muted max-h-48 overflow-y-auto whitespace-pre-wrap">

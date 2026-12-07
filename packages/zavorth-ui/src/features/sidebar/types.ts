@@ -138,6 +138,8 @@ export interface BotSummary {
   readonly permissionMode?: BotPermissionMode | undefined;
   readonly agentsMd?: string | undefined;
   readonly allowedTools?: readonly string[] | undefined;
+  readonly allowedFolders?: readonly string[] | undefined;
+  readonly computerUseEnabled?: boolean | undefined;
   readonly routinesCount?: number | undefined;
   readonly mandate?: string | undefined;
   readonly activeTask?: string | undefined;

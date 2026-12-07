@@ -3,7 +3,7 @@ packages:
   - packages/zavorth-core
   - packages/gateway-client-core
   - packages/gateway-protocol
-  - apps/zavorth-cockpit/packages/normalization-core
+  - packages/normalization-core
   - apps/zavorth-desktop
 overrides:
   cross-spawn: ^7.0.7

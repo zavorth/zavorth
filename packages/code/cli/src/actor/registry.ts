@@ -6,6 +6,7 @@ import { ActorRegistryTable } from "./actor.sql"
 import type { Actor, ActorStatus, ActorOutcome, ContextMode, Lifecycle, SpawnMode, ToolWhitelist } from "./schema"
 import * as Events from "./events"
 import { Log } from "@/util"
+import { SubagentIdentity } from "@zavorth/shared/util/subagent-identity"
 import { SYSTEM_SPAWNED_AGENT_TYPES } from "@/agent/config"
 
 const log = Log.create({ service: "actor.registry" })
@@ -324,15 +325,8 @@ export const layer: Layer.Layer<Service, never, Bus.Service> = Layer.effect(
             .all(),
         ),
       )
-      const prefix = `${agentType}-`
-      let max = 0
-      for (const row of existing) {
-        if (row.actor_id.startsWith(prefix)) {
-          const n = parseInt(row.actor_id.slice(prefix.length), 10)
-          if (Number.isFinite(n) && n > max) max = n
-        }
-      }
-      return `${agentType}-${max + 1}`
+      const existingIds = existing.map((row) => row.actor_id)
+      return SubagentIdentity.allocateActorID(sessionID, agentType, existingIds)
     })
 
     // --- Orphan Recovery ---

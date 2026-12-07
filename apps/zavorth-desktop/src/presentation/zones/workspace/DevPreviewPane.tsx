@@ -282,6 +282,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
   const activeFaviconUrl = useFaviconUrl(activeUrl);
 
   useEffect(() => {
+    if (!isDownloadsOpen) return;
     let active = true;
     void desktopBridge
       .sendIpc<{ ok?: boolean; downloads?: typeof browserDownloads }>(IPC_CHANNELS.BROWSER_DOWNLOADS_LIST)
@@ -293,13 +294,19 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
       .catch((err: unknown) => {
         console.warn('[RealBrowserView] Failed to load browser downloads:', err);
       });
+    return () => {
+      active = false;
+    };
+  }, [isDownloadsOpen]);
 
+  useEffect(() => {
+    let active = true;
     const api = (
       window as unknown as {
         zavorthDesktop?: { ipcOn?: (ch: string, cb: (payload: unknown) => void) => () => void };
       }
     ).zavorthDesktop;
-    if (typeof api?.ipcOn !== 'function') return () => { active = false; };
+    if (typeof api?.ipcOn !== 'function') return undefined;
     const unsub = api.ipcOn(IPC_CHANNELS.BROWSER_DOWNLOAD_UPDATED, (payload: unknown) => {
       if (!active || !payload || typeof payload !== 'object') return;
       const rec = payload as (typeof browserDownloads)[number];
@@ -1146,7 +1153,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
                               }}
                               className="rounded px-1.5 py-0.5 text-[10px] text-zv-secondary hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
                             >
-                              Open
+                              {t('action.open')}
                             </button>
                             <button
                               type="button"

@@ -59,3 +59,11 @@ export type {
   SkillScopeOutcome,
   SkillToolCall,
 } from './skill-scope';
+
+export {
+  stableSubagentHash,
+  proceduralSubagentName,
+  formatSubagentDisplayName,
+  allocateSubagentIdentity,
+} from './subagentIdentity';
+export type { AllocatedSubagentIdentity } from './subagentIdentity';

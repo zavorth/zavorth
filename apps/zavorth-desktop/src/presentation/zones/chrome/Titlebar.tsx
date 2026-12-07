@@ -122,7 +122,7 @@ export const Titlebar: React.FC = () => {
             title="Chat Mode"
           >
             <IconMessageCircle size={12} />
-            <span>Chat</span>
+            <span>{t('common.chat')}</span>
           </button>
           <button
             type="button"

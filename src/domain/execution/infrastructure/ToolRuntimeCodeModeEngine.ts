@@ -21,6 +21,7 @@ import {
   type ICodeModeSecurityGuard,
   type ICodeModeSpillStore,
 } from '../../shared/ports/executionPorts.js';
+import { PtcRpcWorkerRuntime } from './PtcRpcWorkerRuntime.js';
 
 export interface ToolManifestEntry<TInput = unknown, TOutput = unknown> {
   readonly name: string;
@@ -528,6 +529,8 @@ export interface CodeModeExecutionInput {
   readonly deterministic?: CodeModeDeterministicConfig;
   readonly onRepeatVerdict?: (verdict: CodeModeRepeatVerdict) => void;
   readonly onEscalate?: CodeModeProxyPipelineOptions['onEscalate'];
+  /** Execution isolation mode: in-process `vm` (default) or isolated `worker` RPC thread. */
+  readonly isolation?: 'vm' | 'worker';
 }
 
 export interface CodeModeExecutionResult {
@@ -568,6 +571,9 @@ export class ToolRuntimeCodeModeEngine {
   }
 
   public async executeScript(input: CodeModeExecutionInput): Promise<CodeModeExecutionResult> {
+    if (input.isolation === 'worker') {
+      return this.executeScriptIsolated(input);
+    }
     const startTime = Date.now();
     const logs: string[] = [];
     let executedToolCallsCount = 0;
@@ -783,6 +789,37 @@ export class ToolRuntimeCodeModeEngine {
         ...(repeatVerdicts.length > 0 ? { repeatVerdicts } : {}),
         ...(spilledOutputs.length > 0 ? { spilledOutputs } : {}),
       };
+    }
+  }
+
+  /**
+   * Executes a code-mode script inside an isolated `node:worker_threads` PTC worker
+   * communicating with the host `ToolRegistryPort` over an authenticated RPC bridge.
+   */
+  public async executeScriptIsolated(input: CodeModeExecutionInput): Promise<CodeModeExecutionResult> {
+    const startTime = Date.now();
+    const registryPort: ToolRegistryPort = input.toolRegistry
+      ? resolveRegistryPort(input.toolRegistry)
+      : this.defaultToolRegistry;
+    const allowedSet = input.allowedTools ? new Set(input.allowedTools) : null;
+    const runtime = new PtcRpcWorkerRuntime(registryPort, {
+      timeoutMs: input.timeoutMs ?? 15000,
+    });
+    try {
+      const result = await runtime.execute(input.script, {
+        allowedTools: allowedSet ? [...allowedSet] : undefined,
+        timeoutMs: input.timeoutMs ?? 15000,
+      });
+      return {
+        success: result.success,
+        returnValue: result.returnValue,
+        logs: [...result.logs],
+        executedToolCallsCount: result.executedToolCallsCount,
+        executionTimeMs: Date.now() - startTime,
+        ...(result.error ? { error: result.error } : {}),
+      };
+    } finally {
+      await runtime.dispose();
     }
   }
 }

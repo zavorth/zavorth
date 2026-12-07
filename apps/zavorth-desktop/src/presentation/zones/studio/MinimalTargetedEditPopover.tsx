@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { IconArrowUp, IconLoader2, IconMicrophone, IconPlayerStop } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import { useVoiceDictation } from '@/core/voice/useVoiceDictation';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +27,7 @@ export const MinimalTargetedEditPopover: React.FC<MinimalTargetedEditPopoverProp
   onVoiceError,
   testId = 'studio-targeted-edit-popover',
 }) => {
+  const t = useTranslator();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const valueRef = useRef(value);
   valueRef.current = value;
@@ -65,14 +67,14 @@ export const MinimalTargetedEditPopover: React.FC<MinimalTargetedEditPopoverProp
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={voice.isRecording ? 'Listening...' : voice.isTranscribing ? 'Transcribing...' : placeholder}
+          placeholder={voice.isRecording ? t('composer.voice.recording') : voice.isTranscribing ? 'Transcribing...' : placeholder}
           className="h-full min-w-0 flex-1 bg-transparent text-[12px] text-zv-primary placeholder:text-zv-muted/75 focus:outline-none"
         />
 
         <button
           type="button"
           data-testid={`${testId}-mic`}
-          aria-label={voice.isRecording ? 'Stop dictation' : 'Voice dictation'}
+          aria-label={voice.isRecording ? 'Stop dictation' : t('composer.voice')}
           aria-pressed={voice.isRecording}
           disabled={voice.isTranscribing}
           onClick={() => {
@@ -98,7 +100,7 @@ export const MinimalTargetedEditPopover: React.FC<MinimalTargetedEditPopoverProp
           type="submit"
           data-testid={`${testId}-send`}
           disabled={!value.trim() || voice.isTranscribing}
-          aria-label="Send"
+          aria-label={t('conversations.send')}
           className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zv-primary text-zv-canvas transition-opacity hover:opacity-90 disabled:opacity-25 cursor-pointer"
         >
           <IconArrowUp size={14} stroke={2.2} />

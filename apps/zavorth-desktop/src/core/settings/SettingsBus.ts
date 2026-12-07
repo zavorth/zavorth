@@ -41,6 +41,7 @@ export type DesktopSettingsTabId =
   | 'artifacts'
   | 'toolset'
   | 'connections'
+  | 'machines'
   | 'pet'
   | 'plugins'
   | 'computer-use'
@@ -80,6 +81,7 @@ export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'artifacts',
   'toolset',
   'connections',
+  'machines',
   'pet',
   'plugins',
   'computer-use',
@@ -258,6 +260,12 @@ export const SETTINGS_PANELS_METADATA: readonly SettingsPanelSearchMeta[] = [
     titleKey: 'settings.panel.safety.title',
     searchText: 'Standing grants, scoped permissions, autonomous approvals and revocations.',
     keywords: ['grants', 'permissions', 'standing', 'approval', 'autonomous'],
+  },
+  {
+    id: 'machines',
+    titleKey: 'settings.machines.tabTitle',
+    searchText: 'Remote machines, VPS gateways, SSH nodes, and cloud sandbox worker pools.',
+    keywords: ['machines', 'nodes', 'vps', 'ssh', 'remote', 'workers'],
   },
   {
     id: 'advanced',

@@ -2,6 +2,7 @@ import { DialogSelect } from "@tui/ui/dialog-select"
 import { useRoute } from "@tui/context/route"
 import { useSync } from "@tui/context/sync"
 import { createMemo } from "solid-js"
+import { SubagentIdentity } from "@zavorth/shared/util/subagent-identity"
 
 export function DialogSubagent(props: { sessionID: string }) {
   const route = useRoute()
@@ -26,7 +27,7 @@ export function DialogSubagent(props: { sessionID: string }) {
       ]
     }
     return list.map((a) => ({
-      title: `${a.actor_id}  ${a.agent}  ${a.status}`,
+      title: `${SubagentIdentity.displayLabel(a.actor_id, a.agent, props.sessionID)}  ·  ${a.status}`,
       value: a.actor_id,
       description: a.description,
       onSelect: (dialog: { clear: () => void }) => {

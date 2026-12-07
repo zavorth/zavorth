@@ -12,6 +12,23 @@ import {
 import { InlineCitationPillGroup, SourcesClusterDrawer } from './SourcesClusterDrawer';
 import { SecretText } from './SecretText';
 import {
+  RichDiagramEmbed,
+  RichUrlEmbedCard,
+  extractMapCoordinates,
+  extractYouTubeVideoId,
+  parseMermaidGraph,
+  sanitizeSvgMarkup,
+} from './ChatRichEmbeds';
+
+export {
+  RichDiagramEmbed,
+  RichUrlEmbedCard,
+  extractMapCoordinates,
+  extractYouTubeVideoId,
+  parseMermaidGraph,
+  sanitizeSvgMarkup,
+};
+import {
   collectMarkdownLinkDefinitions,
   containsUnescapedPipe,
   isMarkdownLinkDefinitionLine,
@@ -1859,6 +1876,18 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           }
         }
 
+        const normalizedFenceLang = language.trim().toLowerCase();
+        if (normalizedFenceLang === 'mermaid' || normalizedFenceLang === 'svg') {
+          blocks.push(
+            <RichDiagramEmbed
+              key={`${uniquePrefix}-embed-${blockKey++}`}
+              kind={normalizedFenceLang}
+              code={rawCode}
+            />,
+          );
+          continue;
+        }
+
         blocks.push(
           <RichCodeBlock
             key={`${uniquePrefix}-block-${blockKey++}`}
@@ -1901,6 +1930,24 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           i += 1;
           continue;
         }
+      }
+
+      // 1d. Standalone YouTube or Map URL embed card (opt-in privacy-preserving)
+      const standaloneUrlLine = line.trim();
+      if (
+        /^https?:\/\/\S+$/i.test(standaloneUrlLine) &&
+        isSafeLinkUrl(standaloneUrlLine) &&
+        (extractYouTubeVideoId(standaloneUrlLine) || extractMapCoordinates(standaloneUrlLine))
+      ) {
+        blocks.push(
+          <RichUrlEmbedCard
+            key={`${uniquePrefix}-url-embed-${blockKey++}`}
+            url={standaloneUrlLine}
+            onOpenExternal={onOpenExternalUrl ?? onOpenUrl}
+          />,
+        );
+        i += 1;
+        continue;
       }
 
       // 2. Standalone image / gallery group: [![alt](imageUrl)](sourceUrl) or ![alt](imageUrl)

@@ -32,6 +32,8 @@ import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 import { ShortcutsSettingsPanel } from './panels/ShortcutsSettingsPanel';
 import { HapticsSettingsPanel } from './panels/HapticsSettingsPanel';
 import { VaultSettingsPanel } from './panels/VaultSettingsPanel';
+import { StandingGrantsPanel } from './panels/StandingGrantsPanel';
+import { RemoteMachinesPanel } from './panels/RemoteMachinesPanel';
 import { InstructionsPanel } from './panels/InstructionsPanel';
 import { AppearancePanel } from './panels/AppearancePanel';
 import { UsageAndCostsView } from '../usage/UsageAndCostsView';
@@ -228,6 +230,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       render: () => <ProvidersSettingsPanel />,
     };
 
+    const grantsTab: SettingsExtraTab = {
+      id: 'grants',
+      label: t('settings.grants.tabTitle'),
+      icon: 'chrome.shield-check',
+      hidden: true,
+      keywords: ['grants', 'approvals', 'standing', 'permissions', 'allowances', 'aprovacoes'],
+      render: () => <StandingGrantsPanel />,
+    };
+
+    const machinesTab: SettingsExtraTab = {
+      id: 'machines',
+      label: t('settings.machines.tabTitle'),
+      icon: 'chrome.world',
+      hidden: true,
+      keywords: ['machines', 'vps', 'ssh', 'nodes', 'cloud', 'workers', 'remote', 'maquinas'],
+      render: () => <RemoteMachinesPanel />,
+    };
+
     const vaultTab: SettingsExtraTab = {
       id: 'vault',
       label: t('vault.tabTitle'),
@@ -301,7 +321,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       providersTab,
       ...domainTabs(['model', 'usage']),
       ...domainTabs(['gateway', 'connections', 'voice', 'browser', 'notifications']),
+      machinesTab,
       ...domainTabs(['safety', 'memory', 'sessions']),
+      grantsTab,
       vaultTab,
       ...domainTabs(['chat', 'workspace']),
       artifactsTab,

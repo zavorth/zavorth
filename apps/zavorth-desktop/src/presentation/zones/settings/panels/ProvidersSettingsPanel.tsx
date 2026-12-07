@@ -36,7 +36,7 @@ import type {
   CreateCustomProviderPayload,
 } from '@/core/providers/ProviderContracts';
 
-type ProviderFilterCategory = 'all' | 'connected' | 'multimodal' | 'local' | 'custom';
+type ProviderFilterCategory = 'all' | 'connected' | 'multimodal' | 'search' | 'local' | 'custom';
 
 export interface ProviderCapabilityBadge {
   readonly id: string;
@@ -143,6 +143,16 @@ export function getProviderCapabilities(
     caps.push({ id: 'voice', label: t('providers.modality.audio'), tone: 'amber' });
   }
 
+  // Web Search & Grounding
+  if (
+    ['perplexity', 'tavily', 'brave', 'exa', 'serper', 'serpapi', 'searxng', 'google', 'gemini', 'openai', 'xai'].some(
+      (k) => pId.includes(k) || pType === k,
+    ) ||
+    pId.includes('search')
+  ) {
+    caps.push({ id: 'search', label: t('providers.modality.search'), tone: 'sky' });
+  }
+
   // Local execution runtime
   const pTypeStr = provider.type as string;
   if (
@@ -197,11 +207,13 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
 
       const caps = getProviderCapabilities(p, t);
       const isMultimodal = caps.some((c) => c.id === 'image' || c.id === 'video' || c.id === 'voice');
+      const isSearch = caps.some((c) => c.id === 'search');
 
       if (filterCategory === 'connected' && !p.enabled) return false;
       if (filterCategory === 'custom' && !p.isCustom) return false;
       if (filterCategory === 'local' && !isLocal) return false;
       if (filterCategory === 'multimodal' && !isMultimodal) return false;
+      if (filterCategory === 'search' && !isSearch) return false;
 
       if (!q) return true;
       return (
@@ -224,6 +236,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
     { id: 'all', label: t('providers.filter.all') },
     { id: 'connected', label: t('providers.filter.connected') },
     { id: 'multimodal', label: t('providers.filter.multimodal') },
+    { id: 'search', label: t('providers.filter.search') },
     { id: 'local', label: t('providers.filter.local') },
     { id: 'custom', label: t('providers.filter.custom') },
   ];

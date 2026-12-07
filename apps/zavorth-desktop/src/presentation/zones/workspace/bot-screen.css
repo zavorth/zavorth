@@ -1,0 +1,74 @@
+.zv-screen-shell {
+  background: var(--zv-alias-surface-canvas);
+}
+
+.zv-screen-header {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--zv-alias-surface-raised);
+  border-bottom: 1px solid var(--zv-alias-border-subtle);
+  flex-shrink: 0;
+}
+
+.zv-screen-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--zv-alias-surface-sunken);
+}
+
+.zv-screen-stage.has-frame {
+  background: var(--zv-alias-surface-code);
+}
+
+.zv-screen-driving-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--zv-alias-accent-solid);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.zv-screen-frame-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+}
+
+.zv-screen-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 20px;
+  text-align: center;
+  max-width: 300px;
+}
+
+.zv-screen-empty-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--zv-alias-border-subtle);
+  background: var(--zv-alias-surface-canvas);
+  color: var(--zv-alias-text-muted);
+}

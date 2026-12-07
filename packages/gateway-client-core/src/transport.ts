@@ -770,6 +770,14 @@ export interface GatewayClient {
   setupMeetingProvider(params: import('./protocol.js').MeetingSetupParams): Promise<import('./protocol.js').MeetingProviderSetupResult>;
   joinMeeting(params: import('./protocol.js').MeetingJoinParams): Promise<{ ok: boolean; session: import('./protocol.js').MeetingSessionSummary }>;
   leaveMeeting(sessionId: string): Promise<{ ok: boolean; session: import('./protocol.js').MeetingSessionSummary }>;
+  getMeetingTranscript(sessionId: string, sinceIndex?: number): Promise<import('./protocol.js').MeetingTranscriptResult>;
+
+  // Bot Screen & Take Over methods
+  getScreenStatus?(params?: import('./protocol.js').ScreenStatusParams): Promise<import('./protocol.js').ScreenStatusResult>;
+  observeScreen?(params?: import('./protocol.js').ScreenObserveParams): Promise<import('./protocol.js').ScreenObserveResult>;
+  getScreenThumbnail?(params: import('./protocol.js').ScreenThumbnailParams): Promise<import('./protocol.js').ScreenThumbnailResult>;
+  acquireScreenLease?(params: import('./protocol.js').ScreenLeaseAcquireParams): Promise<import('./protocol.js').ScreenLeaseResult>;
+  releaseScreenLease?(params: import('./protocol.js').ScreenLeaseReleaseParams): Promise<import('./protocol.js').ScreenLeaseResult>;
 
   // MNEMOS Codex methods
   listCodices?(): Promise<{ codices: readonly import('./protocol.js').CodexWorkspaceSummary[] }>;

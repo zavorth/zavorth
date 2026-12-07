@@ -1232,12 +1232,58 @@ function subscribeMessageAndReasoningEvents(
       const mergedWidgetIds = Array.from(new Set([...pendingWidgets, ...directWidgetIds]));
 
       const slice = ensureSessionSlice(event.sessionId);
+      const rawToolCalls = Array.isArray(raw.toolCalls)
+        ? raw.toolCalls
+        : Array.isArray(raw.tool_calls)
+          ? raw.tool_calls
+          : [];
+      const fallbackToolCalls: readonly ToolCallExecution[] = rawToolCalls
+        .map((entry, idx): ToolCallExecution | null => {
+          const rec = asRecord(entry);
+          const toolName =
+            typeof rec.toolName === 'string'
+              ? rec.toolName
+              : typeof rec.name === 'string'
+                ? rec.name
+                : '';
+          if (!toolName) return null;
+          const id =
+            typeof rec.id === 'string' && rec.id.trim().length > 0
+              ? rec.id
+              : `${event.rowId}-tc-${idx}`;
+          const args = isNonEmptyRecord(rec.args) ? rec.args : {};
+          const status: ToolCallExecution['status'] =
+            rec.status === 'error'
+              ? 'error'
+              : rec.status === 'running'
+                ? 'running'
+                : 'success';
+          const result =
+            typeof rec.result === 'string'
+              ? rec.result
+              : typeof rec.summary === 'string'
+                ? rec.summary
+                : undefined;
+          return { id, toolName, args, status, ...(result !== undefined ? { result } : {}) };
+        })
+        .filter((item): item is ToolCallExecution => item !== null);
+      const completedToolCalls: readonly ToolCallExecution[] | undefined =
+        role === 'assistant'
+          ? slice.toolCalls.length > 0
+            ? slice.toolCalls.map((tool) =>
+                tool.status === 'running' ? { ...tool, status: 'success' as const } : tool,
+              )
+            : fallbackToolCalls.length > 0
+              ? fallbackToolCalls
+              : undefined
+          : undefined;
       const finalMsg: WorkspaceMessage = {
         id: event.rowId,
         role,
         content: event.text,
         timestamp: Date.now(),
         ...(slice.thinking ? { thoughts: slice.thinking } : {}),
+        ...(completedToolCalls ? { toolCalls: completedToolCalls } : {}),
         ...(role === 'assistant' && slice.liveSteps ? { liveSteps: slice.liveSteps } : {}),
         ...(mergedAttachments.length > 0 ? { attachments: mergedAttachments } : {}),
         ...(mergedWidgetIds.length > 0 ? { widgetIds: mergedWidgetIds } : {}),
@@ -1246,6 +1292,7 @@ function subscribeMessageAndReasoningEvents(
       patchSessionSlice(event.sessionId, {
         busy: role === 'assistant' ? false : slice.busy,
         awaitingResponse: role === 'assistant' ? false : slice.awaitingResponse,
+        ...(role === 'assistant' ? { toolCalls: [] } : {}),
         ...(event.usage ? { usage: event.usage } : {}),
       });
 
@@ -1276,7 +1323,7 @@ function subscribeMessageAndReasoningEvents(
         content: event.text,
         timestamp: finalMsg.timestamp,
         author: event.sessionId,
-        toolCalls: undefined,
+        toolCalls: completedToolCalls,
         thoughts: slice.thinking || undefined,
         ...(mergedAttachments.length > 0 ? { attachments: mergedAttachments } : {}),
         ...(mergedWidgetIds.length > 0 ? { widgetIds: mergedWidgetIds } : {}),

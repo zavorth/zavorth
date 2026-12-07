@@ -7,6 +7,7 @@ import {
   IconPlus,
   IconShieldCheck,
   IconTrash,
+  IconWorld,
 } from '@tabler/icons-react';
 import { ProceduralAvatar, useTranslator, type MessageKey } from '@zavorth/ui';
 import { botsStore, legacyBotsStore } from '@/core/session/SessionBus';
@@ -43,6 +44,26 @@ export function classifyVaultKey(key: string): CredentialSubView {
 export type VaultAgentPolicy = 'ask' | 'allow' | 'deny';
 
 const VAULT_AGENT_POLICY_KEY = 'zavorth.vault.agentPolicies.v1';
+const VAULT_ALLOWED_HOSTS_KEY = 'zavorth.vault.allowedHosts.v1';
+
+function loadAllowedHosts(): readonly string[] {
+  try {
+    const raw = localStorage.getItem(VAULT_ALLOWED_HOSTS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function normalizeAllowedHost(input: string): string | null {
+  const clean = input.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!clean || /\s/.test(clean)) return null;
+  return clean;
+}
 
 function loadAgentVaultPolicies(): Readonly<Record<string, VaultAgentPolicy>> {
   try {
@@ -76,6 +97,8 @@ export const VaultSettingsPanel: React.FC = () => {
   const [keys, setKeys] = useState<readonly string[]>([]);
   const [secretKey, setSecretKey] = useState('');
   const [secretValue, setSecretValue] = useState('');
+  const [allowedHosts, setAllowedHosts] = useState<readonly string[]>(loadAllowedHosts);
+  const [hostDraft, setHostDraft] = useState('');
   const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
   const [statusKey, setStatusKey] = useState<MessageKey | null>(null);
 
@@ -93,6 +116,32 @@ export const VaultSettingsPanel: React.FC = () => {
       method: 'PUT',
       body: JSON.stringify({ agentId: botId, policy }),
     });
+  };
+
+  const persistAllowedHosts = (next: readonly string[]) => {
+    setAllowedHosts(next);
+    try {
+      localStorage.setItem(VAULT_ALLOWED_HOSTS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage write errors.
+    }
+    void fetchGatewayHttpJson('/api/vault/allowed-hosts', {
+      method: 'PUT',
+      body: JSON.stringify({ hosts: next }),
+    });
+  };
+
+  const handleAddAllowedHost = () => {
+    const normalized = normalizeAllowedHost(hostDraft);
+    if (!normalized) return;
+    if (!allowedHosts.includes(normalized)) {
+      persistAllowedHosts([...allowedHosts, normalized]);
+    }
+    setHostDraft('');
+  };
+
+  const handleRemoveAllowedHost = (host: string) => {
+    persistAllowedHosts(allowedHosts.filter((item) => item !== host));
   };
 
   const visibleKeys = useMemo(() => {
@@ -434,6 +483,78 @@ export const VaultSettingsPanel: React.FC = () => {
                 </div>
               );
             })
+          )}
+        </div>
+      </div>
+
+      {/* Allowed Network Hosts (Unified under Vault) */}
+      <div className="border-t border-zv-line/55 pt-5 flex flex-col gap-3">
+        <div>
+          <h4 className="m-0 text-[13.5px] font-semibold tracking-tight text-zv-primary">
+            {t('vault.hosts.title')}
+          </h4>
+          <p className="m-0 mt-0.5 text-[12px] text-zv-muted">
+            {t('vault.hosts.description')}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            data-testid="vault-allowed-host-input"
+            value={hostDraft}
+            onChange={(e) => setHostDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddAllowedHost();
+              }
+            }}
+            placeholder={t('vault.hosts.placeholder')}
+            className="h-9 flex-1 rounded-xl border border-zv-line bg-zv-canvas px-3 font-mono text-xs text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-accent transition-colors"
+          />
+          <button
+            type="button"
+            data-testid="vault-allowed-host-add"
+            disabled={!hostDraft.trim()}
+            onClick={handleAddAllowedHost}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-zv-primary px-3.5 text-xs font-semibold text-zv-canvas hover:opacity-90 disabled:opacity-45 transition-opacity cursor-pointer"
+          >
+            <IconPlus size={14} stroke={2} />
+            <span>{t('action.add')}</span>
+          </button>
+        </div>
+
+        <div data-testid="vault-allowed-hosts-list" className="flex flex-col gap-1.5">
+          {allowedHosts.length === 0 ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-zv-line/70 bg-zv-surface/25 px-4 py-4">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zv-surface text-zv-muted shrink-0">
+                <IconWorld size={15} />
+              </div>
+              <p className="m-0 text-xs text-zv-muted">{t('vault.hosts.empty')}</p>
+            </div>
+          ) : (
+            allowedHosts.map((host) => (
+              <div
+                key={host}
+                data-testid={`vault-allowed-host-row-${host}`}
+                className="flex items-center justify-between gap-2 rounded-xl border border-zv-line/65 bg-zv-surface/40 px-3.5 py-2"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <IconWorld size={14} className="shrink-0 text-zv-muted" />
+                  <span className="truncate font-mono text-xs text-zv-primary">{host}</span>
+                </div>
+                <button
+                  type="button"
+                  data-testid={`vault-allowed-host-remove-${host}`}
+                  onClick={() => handleRemoveAllowedHost(host)}
+                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-zv-line bg-zv-canvas px-2 text-[11px] font-medium text-zv-danger hover:bg-zv-danger-soft transition-colors cursor-pointer"
+                >
+                  <IconTrash size={12} />
+                  <span>{t('vault.removeAria')}</span>
+                </button>
+              </div>
+            ))
           )}
         </div>
       </div>

@@ -200,6 +200,7 @@ export function updateKanbanCard(
     readonly description?: string;
     readonly priority?: KanbanPriority;
     readonly column?: KanbanColumnId;
+    readonly botName?: string | null;
   },
 ): void {
   const nowIso = new Date().toISOString();
@@ -214,6 +215,7 @@ export function updateKanbanCard(
       description: cleanDesc,
       priority: patch.priority ?? c.priority ?? 'medium',
       column: patch.column ?? c.column,
+      botName: patch.botName !== undefined ? patch.botName : c.botName,
       updatedAtIso: nowIso,
     };
   });
@@ -227,6 +229,7 @@ export function updateKanbanCard(
       ...(patch.description !== undefined ? { description: patch.description.trim() } : {}),
       ...(patch.priority !== undefined ? { priority: toBackendPriority(patch.priority) } : {}),
       ...(patch.column !== undefined ? { column: toBackendColumn(patch.column) } : {}),
+      ...(patch.botName !== undefined ? { assigneeSubagentId: patch.botName ?? '' } : {}),
     }),
   });
 }

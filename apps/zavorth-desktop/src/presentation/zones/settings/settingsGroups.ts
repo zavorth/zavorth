@@ -33,13 +33,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDefinition[] = [
   },
   {
     id: 'connections-group',
-    memberIds: ['gateway', 'connections', 'voice', 'browser', 'notifications'],
+    memberIds: ['gateway', 'machines', 'connections', 'voice', 'browser', 'notifications'],
     aliasMemberIds: {},
     defaultMemberId: 'gateway',
   },
   {
     id: 'privacy',
-    memberIds: ['safety', 'vault', 'memory', 'sessions'],
+    memberIds: ['safety', 'grants', 'vault', 'memory', 'sessions'],
     aliasMemberIds: {},
     defaultMemberId: 'safety',
   },

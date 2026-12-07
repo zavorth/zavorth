@@ -105,7 +105,7 @@ describe('SettingsBus', () => {
       expect(DESKTOP_SETTINGS_TABS).toContain('connections-group');
       expect(DESKTOP_SETTINGS_TABS).toContain('privacy');
       expect(DESKTOP_SETTINGS_TABS).toContain('grants');
-      expect(DESKTOP_SETTINGS_TABS.length).toBe(34);
+      expect(DESKTOP_SETTINGS_TABS.length).toBe(35);
     });
   });
 
@@ -287,7 +287,7 @@ describe('SettingsBus', () => {
   describe('Search filtering over settings panels', () => {
     it('returns all panels when query is empty', () => {
       const all = searchDesktopSettingsPanels('');
-      expect(all.length).toBe(34);
+      expect(all.length).toBe(35);
       expect(all.map((p) => p.id)).toEqual(
         expect.arrayContaining([
           'general',

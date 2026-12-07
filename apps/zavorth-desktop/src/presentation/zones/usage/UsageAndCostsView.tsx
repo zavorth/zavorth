@@ -7,6 +7,7 @@ import {
   IconCpu,
   IconDatabase,
   IconDeviceDesktop,
+  IconDownload,
   IconFile,
   IconGitBranch,
   IconRefresh,
@@ -78,6 +79,57 @@ function renderToolIcon(name: string): React.ReactNode {
 
 function getLevelClass(level: HeatmapLevel): string {
   return `zv-heatmap-l${level}`;
+}
+
+function escapeCsvCell(value: string | number | null | undefined): string {
+  const str = String(value ?? '');
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function triggerFileDownload(filename: string, content: string, mimeType: string): void {
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return;
+  }
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function buildUsageReportCsv(state: ReturnType<typeof $usageCostsDashboard.get>): string {
+  const header = ['section', 'name', 'calls_or_turns', 'input_tokens', 'output_tokens', 'total_tokens', 'estimated_cost_usd'];
+  const rows: string[][] = [];
+  for (const model of state.billing?.byModel ?? []) {
+    rows.push([
+      'model',
+      model.modelKey,
+      String(model.calls),
+      String(model.inputTokens),
+      String(model.outputTokens),
+      String(model.inputTokens + model.outputTokens),
+      model.estimatedCostUsd.toFixed(6),
+    ]);
+  }
+  for (const actor of state.actors) {
+    rows.push([
+      'agent',
+      actor.actor ?? 'unassigned',
+      String(actor.turns),
+      '',
+      '',
+      String(actor.totalTokens),
+      actor.costUsd.toFixed(6),
+    ]);
+  }
+  return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
 }
 
 export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
@@ -208,16 +260,52 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void loadUsageAndCostsDashboard()}
-            disabled={dashboard.loading}
-            data-testid="usage-refresh-btn"
-            className="h-8 px-3 rounded-full bg-zv-raised/70 hover:bg-zv-hover border border-zv-line/60 text-[12px] font-medium text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            <IconRefresh size={13} className={dashboard.loading ? 'animate-spin' : ''} />
-            <span>{t('blocoC.usage.refresh')}</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="usage-export-csv-btn"
+              onClick={() => {
+                const csv = buildUsageReportCsv(dashboard);
+                triggerFileDownload(`zavorth-usage-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
+              }}
+              className="h-8 px-3 rounded-full bg-zv-surface hover:bg-zv-hover border border-zv-line/60 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <IconDownload size={13} />
+              <span>{t('blocoC.usage.exportCsv')}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="usage-export-json-btn"
+              onClick={() => {
+                const payload = JSON.stringify(
+                  {
+                    exportedAt: new Date().toISOString(),
+                    metrics: dashboard.activity.metrics,
+                    billing: dashboard.billing,
+                    actors: dashboard.actors,
+                    topTools: dashboard.activity.topTools,
+                  },
+                  null,
+                  2,
+                );
+                triggerFileDownload(`zavorth-usage-${new Date().toISOString().slice(0, 10)}.json`, payload, 'application/json;charset=utf-8');
+              }}
+              className="h-8 px-3 rounded-full bg-zv-surface hover:bg-zv-hover border border-zv-line/60 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <IconDownload size={13} />
+              <span>{t('blocoC.usage.exportJson')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadUsageAndCostsDashboard()}
+              disabled={dashboard.loading}
+              data-testid="usage-refresh-btn"
+              className="h-8 px-3 rounded-full bg-zv-raised/70 hover:bg-zv-hover border border-zv-line/60 text-[12px] font-medium text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <IconRefresh size={13} className={dashboard.loading ? 'animate-spin' : ''} />
+              <span>{t('blocoC.usage.refresh')}</span>
+            </button>
+          </div>
         </div>
 
         {/* Discreet Gateway Offline Notice */}

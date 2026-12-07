@@ -40,15 +40,13 @@ const APP_TEST_TARGETS = [
   },
   {
     id: 'cockpit',
-    label: 'Cockpit (Vitest project matrix)',
+    label: 'Cockpit (archived; Vitest project matrix)',
     cwd: 'apps/zavorth-cockpit',
     configFile: 'vitest.config.ts',
     testScript: 'test',
     runner: 'npm',
-    // The Vitest root config re-exports ./test/vitest/vitest.config.ts; when that
-    // directory is absent the matrix cannot load, so the target is reported as
-    // not runnable instead of producing a confusing Vitest crash.
     requiredPaths: ['test/vitest'],
+    archived: true,
   },
   {
     id: 'code-cli',

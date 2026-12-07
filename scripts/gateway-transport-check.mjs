@@ -17,10 +17,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const descriptorPath = path.join(
-  repoRoot,
+const CANONICAL_REGISTRY_PATHS = [
+  'packages/gateway-client-core/src/protocol.ts',
+  'packages/gateway-client-core/src/client.ts',
+  'src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.ts',
   'apps/zavorth-cockpit/src/gateway/methods/core-descriptors.ts',
-);
+];
 
 /**
  * The hosts this gate inspects.
@@ -54,10 +56,20 @@ function walk(dir) {
 }
 
 function readRegistry() {
-  const source = fs.readFileSync(descriptorPath, 'utf8');
   const methods = new Set();
-  for (const match of source.matchAll(/\[\s*"([^"]+)"\s*,/g)) {
-    methods.add(match[1]);
+  for (const rel of CANONICAL_REGISTRY_PATHS) {
+    const fullPath = path.join(repoRoot, rel);
+    if (!fs.existsSync(fullPath)) continue;
+    const source = fs.readFileSync(fullPath, 'utf8');
+    for (const match of source.matchAll(/\[\s*"([^"]+)"\s*,/g)) {
+      methods.add(match[1]);
+    }
+    for (const match of source.matchAll(/case\s+['"]([a-zA-Z][\w.-]+)['"]\s*:/g)) {
+      methods.add(match[1]);
+    }
+    for (const match of source.matchAll(/\.request(?:<[^>]*>)?\(\s*['"]([a-zA-Z][\w.-]+)['"]/g)) {
+      methods.add(match[1]);
+    }
   }
   return methods;
 }

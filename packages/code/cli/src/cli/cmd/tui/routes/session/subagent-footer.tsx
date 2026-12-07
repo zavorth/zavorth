@@ -7,6 +7,7 @@ import type { AssistantMessage } from "@zavorth/sdk/v2"
 import { useCommandDialog } from "@tui/component/dialog-command"
 import { useKeybind } from "../../context/keybind"
 import { Locale } from "@/util"
+import { SubagentIdentity } from "@zavorth/shared/util/subagent-identity"
 import { useTerminalDimensions } from "@opentui/solid"
 
 export function SubagentFooter() {
@@ -26,7 +27,9 @@ export function SubagentFooter() {
     const idx = list.findIndex((a) => a.actor_id === cur)
     const entry = idx === -1 ? undefined : list[idx]
     return {
-      label: entry ? Locale.titlecase(entry.agent) : "Subagent",
+      label: entry
+        ? SubagentIdentity.displayLabel(entry.actor_id, entry.agent, route.sessionID)
+        : "Subagent",
       index: idx + 1,
       total: list.length,
       status: entry?.status,

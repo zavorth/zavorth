@@ -21,6 +21,7 @@ import {
   validateRadarEndpointUrl,
 } from '../electron/bridge/ProviderRadarBridge';
 import { CockpitOpsSection, ProviderRadarAndFoldersSection } from '../src/presentation/zones/settings/panels/CockpitOpsSection';
+import { MeetingConnectorsSection } from '../src/presentation/zones/marketplace/MeetingConnectorsSection';
 import { setRendererGatewayClient } from '../src/core/gateway/RendererGatewayClient';
 import { desktopBridge } from '../src/core/bridge/DesktopBridge';
 
@@ -221,7 +222,7 @@ describe('F3 Cockpit Parity & Provider Radar Bridge', () => {
     await act(async () => {
       root.render(
         <I18nProvider locale="en">
-          <CockpitOpsSection domainId="voice" />
+          <MeetingConnectorsSection />
         </I18nProvider>,
       );
     });
@@ -229,8 +230,13 @@ describe('F3 Cockpit Parity & Provider Radar Bridge', () => {
     for (const providerId of ['google-meet', 'zoom-meetings', 'teams-meetings', 'slack-huddles']) {
       expect(container.querySelector(`[data-testid="cockpit-meeting-setup-${providerId}"]`)).not.toBeNull();
     }
-    expect(container.querySelector('[data-testid="cockpit-meeting-setup-google-meet"]')?.textContent).toContain('Configuration required');
-    expect((container.querySelector('[data-testid="cockpit-meeting-mode"]') as HTMLSelectElement).value).toBe('transcribe');
+
+    // Clicking Connect opens the provider configuration modal where Test & Open Login live
+    const connectBtn = container.querySelector('[data-testid="cockpit-meeting-connect-google-meet"]') as HTMLButtonElement;
+    await act(async () => {
+      connectBtn.click();
+    });
+    expect(container.querySelector('[data-testid="cockpit-meeting-modal-google-meet"]')?.textContent).toContain('Configuration required');
 
     const testButton = container.querySelector('[data-testid="cockpit-meeting-setup-test-google-meet"]') as HTMLButtonElement;
     await act(async () => {

@@ -219,3 +219,20 @@ export class OtlpHttpLiveExporterAdapter {
     };
   }
 }
+
+/**
+ * Instantiates a live OTLP/HTTP exporter when an endpoint is configured;
+ * returns `null` when unconfigured so telemetry stays opt-in.
+ */
+export function createOtlpLiveExporterIfConfigured(
+  config: Readonly<{ endpoint?: string | null; headers?: Readonly<Record<string, string>> }> = {},
+): OtlpHttpLiveExporterAdapter | null {
+  const endpoint = String(config.endpoint ?? '').trim();
+  if (!endpoint) {
+    return null;
+  }
+  return new OtlpHttpLiveExporterAdapter({
+    endpoint,
+    headers: config.headers,
+  });
+}

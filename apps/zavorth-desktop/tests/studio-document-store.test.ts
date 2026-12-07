@@ -61,7 +61,7 @@ describe('Studio document store', () => {
 
   it('maps a saved document to ready and no document to empty', async () => {
     await loadStudioDocument('session-1', createPort());
-    expect($studioDocument.get()).toEqual({ status: 'ready', document: DOCUMENT });
+    expect($studioDocument.get()).toEqual({ status: 'ready', document: DOCUMENT, origin: 'saved' });
 
     await loadStudioDocument('session-2', createPort({
       readDocument: vi.fn(async () => null),
@@ -106,6 +106,7 @@ describe('Studio document store', () => {
     expect($studioDocument.get()).toEqual({
       status: 'ready',
       document: { ...DOCUMENT, sessionId: 'session-2' },
+      origin: 'saved',
     });
   });
 
@@ -138,7 +139,7 @@ describe('Studio document store', () => {
       html: '<html></html>',
     }, port)).rejects.toThrow('write refused');
 
-    expect($studioDocument.get()).toEqual({ status: 'ready', document: DOCUMENT });
+    expect($studioDocument.get()).toEqual({ status: 'ready', document: DOCUMENT, origin: 'saved' });
   });
 
   it('does not let a write for another session replace the current one', async () => {
@@ -152,7 +153,7 @@ describe('Studio document store', () => {
       writeDocument: vi.fn(async () => otherDocument),
     }));
 
-    expect($studioDocument.get()).toEqual({ status: 'ready', document: DOCUMENT });
+    expect($studioDocument.get()).toEqual({ status: 'ready', document: DOCUMENT, origin: 'saved' });
   });
 
   it('adopts the generated document and clears the running state', async () => {
@@ -177,7 +178,7 @@ describe('Studio document store', () => {
       sessionId: 'session-1',
       prompt: 'Build an operations dashboard',
     });
-    expect($studioDocument.get()).toEqual({ status: 'ready', document: generated });
+    expect($studioDocument.get()).toEqual({ status: 'ready', document: generated, origin: 'generated' });
     expect($studioGeneration.get()).toEqual({ status: 'idle' });
   });
 
@@ -210,7 +211,7 @@ describe('Studio document store', () => {
       prompt: 'Build a dashboard',
     }, port)).rejects.toMatchObject({ code: 'generation-rejected' });
 
-    expect($studioDocument.get()).toEqual({ status: 'ready', document: DOCUMENT });
+    expect($studioDocument.get()).toEqual({ status: 'ready', document: DOCUMENT, origin: 'saved' });
     const generation = $studioGeneration.get();
     expect(generation.status).toBe('error');
     if (generation.status === 'error') {
@@ -238,7 +239,7 @@ describe('Studio document store', () => {
     pending.resolve({ ...DOCUMENT, html: '<html lang="en"><body>Late</body></html>' });
 
     await expect(run).resolves.toBeNull();
-    expect($studioDocument.get()).toEqual({ status: 'ready', document: secondDocument });
+    expect($studioDocument.get()).toEqual({ status: 'ready', document: secondDocument, origin: 'saved' });
     expect($studioGeneration.get()).toEqual({ status: 'idle' });
   });
 

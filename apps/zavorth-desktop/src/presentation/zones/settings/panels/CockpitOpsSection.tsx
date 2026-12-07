@@ -3,8 +3,6 @@ import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import type {
   DevicePairListResult,
-  MeetingJoinParams,
-  MeetingSessionSummary,
   SessionBranchesListResult,
   UpdateStatusResult,
   WorkboardSnapshotResult,
@@ -27,9 +25,6 @@ import {
   fetchProviderRadarSnapshots,
   fetchSessionBranches,
   fetchWorkboard,
-  joinMeetingBot,
-  leaveMeetingBot,
-  listMeetingBotSessions,
   listModelFolders,
   probeRadarProviders,
   rejectPendingDevice,
@@ -43,7 +38,6 @@ import {
   switchGatewaySessionBranch,
   toggleWorkboardItemAction,
 } from '@/core/settings/DomainRuntimeConsumers';
-import { MeetingProviderSetupPanel } from './MeetingProviderSetupPanel';
 
 export interface CockpitOpsSectionProps {
   readonly domainId: string;
@@ -63,10 +57,6 @@ export const CockpitOpsSection: React.FC<CockpitOpsSectionProps> = ({ domainId }
   const [branches, setBranches] = useState<SessionBranchesListResult | null>(null);
   const [rewindEntryDraft, setRewindEntryDraft] = useState('');
 
-  const [meetings, setMeetings] = useState<readonly MeetingSessionSummary[]>([]);
-  const [meetingUrl, setMeetingUrl] = useState('');
-  const [meetingMode, setMeetingMode] = useState<NonNullable<MeetingJoinParams['mode']>>('transcribe');
-
   const refreshGatewayOps = useCallback(async () => {
     const [pairList, upd] = await Promise.all([fetchPairedDevices(), fetchGatewayUpdateStatus()]);
     if (pairList) setDevices(pairList);
@@ -82,20 +72,13 @@ export const CockpitOpsSection: React.FC<CockpitOpsSectionProps> = ({ domainId }
     if (br) setBranches(br);
   }, [activeSessionId]);
 
-  const refreshMeetings = useCallback(async () => {
-    const list = await listMeetingBotSessions();
-    setMeetings(list);
-  }, []);
-
   useEffect(() => {
     if (domainId === 'connections' || domainId === 'gateway') {
       void refreshGatewayOps();
     } else if (domainId === 'chat') {
       void refreshChatOps();
-    } else if (domainId === 'voice') {
-      void refreshMeetings();
     }
-  }, [domainId, refreshGatewayOps, refreshChatOps, refreshMeetings]);
+  }, [domainId, refreshGatewayOps, refreshChatOps]);
 
   if (domainId === 'connections' || domainId === 'gateway') {
     return (
@@ -126,13 +109,13 @@ export const CockpitOpsSection: React.FC<CockpitOpsSectionProps> = ({ domainId }
           </div>
         )}
 
-        {devices && devices.pending.length === 0 ? (
+        {devices && (devices.pending ?? []).length === 0 ? (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)]">
             {t('cockpit.devices.emptyPending')}
           </div>
         ) : (
           <div className="space-y-1.5">
-            {devices?.pending.map((req) => (
+            {(devices?.pending ?? []).map((req) => (
               <div
                 key={req.requestId}
                 data-testid={`cockpit-pending-device-${req.requestId}`}
@@ -162,13 +145,13 @@ export const CockpitOpsSection: React.FC<CockpitOpsSectionProps> = ({ domainId }
           </div>
         )}
 
-        {devices && devices.paired.length === 0 ? (
+        {devices && (devices.paired ?? []).length === 0 ? (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)]">
             {t('cockpit.devices.emptyPaired')}
           </div>
         ) : (
           <div className="space-y-1.5">
-            {devices?.paired.map((dev) => (
+            {(devices?.paired ?? []).map((dev) => (
               <div
                 key={dev.deviceId}
                 data-testid={`cockpit-paired-device-${dev.deviceId}`}
@@ -410,90 +393,6 @@ export const CockpitOpsSection: React.FC<CockpitOpsSectionProps> = ({ domainId }
             </div>
           )}
         </div>
-      </div>
-    );
-  }
-
-  if (domainId === 'voice') {
-    return (
-      <div
-        data-testid="cockpit-meeting-ops"
-        className="space-y-2.5 pt-3 border-t border-[var(--zv-alias-border-subtle)] text-xs"
-      >
-        <div className="font-medium text-[var(--zv-alias-text-primary)]">
-          {t('cockpit.meeting.title')}
-        </div>
-        <MeetingProviderSetupPanel />
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="url"
-            data-testid="cockpit-meeting-url"
-            value={meetingUrl}
-            onChange={(e) => setMeetingUrl(e.target.value)}
-            placeholder={t('cockpit.meeting.urlPlaceholder')}
-            className="flex-1 px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] font-mono"
-          />
-          <select
-            aria-label={t('cockpit.meeting.mode.label')}
-            data-testid="cockpit-meeting-mode"
-            value={meetingMode}
-            onChange={(event) => setMeetingMode(event.target.value as NonNullable<MeetingJoinParams['mode']>)}
-            className="px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
-          >
-            <option value="transcribe">{t('cockpit.meeting.mode.transcribe')}</option>
-            <option value="assist">{t('cockpit.meeting.mode.assist')}</option>
-            <option value="agent">{t('cockpit.meeting.mode.agent')}</option>
-            <option value="bidi">{t('cockpit.meeting.mode.bidi')}</option>
-          </select>
-          <button
-            type="button"
-            data-testid="cockpit-meeting-join"
-            onClick={() => {
-              const clean = meetingUrl.trim();
-              if (!clean) return;
-              void joinMeetingBot({ meetingUrl: clean, mode: meetingMode }).then((session) => {
-                if (session) {
-                  setMeetingUrl('');
-                  void refreshMeetings();
-                }
-              });
-            }}
-            className="px-2.5 py-1 rounded bg-[var(--zv-alias-accent-solid)] text-[var(--zv-alias-accent-contrast)] cursor-pointer"
-          >
-            {t('cockpit.meeting.join')}
-          </button>
-        </div>
-
-        {meetings.length === 0 ? (
-          <div className="text-[11px] text-[var(--zv-alias-text-muted)]">
-            {t('cockpit.meeting.empty')}
-          </div>
-        ) : (
-          <div className="space-y-1">
-            {meetings.map((session) => (
-              <div
-                key={session.sessionId}
-                data-testid={`cockpit-meeting-session-${session.sessionId}`}
-                className="flex items-center justify-between gap-2 px-2.5 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
-              >
-                <div className="min-w-0 truncate">
-                  <span className="font-medium">{session.title}</span>
-                  <span className="ml-2 font-mono text-[10px] opacity-75">{session.status}</span>
-                </div>
-                {session.status === 'active' && (
-                  <button
-                    type="button"
-                    data-testid={`cockpit-meeting-leave-${session.sessionId}`}
-                    onClick={() => void leaveMeetingBot(session.sessionId).then(() => void refreshMeetings())}
-                    className="px-2 py-0.5 rounded border border-[var(--zv-alias-border-subtle)] cursor-pointer"
-                  >
-                    {t('cockpit.meeting.leave')}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     );
   }

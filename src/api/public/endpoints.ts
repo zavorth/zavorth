@@ -31,6 +31,10 @@ import { SkillCatalogService } from '../../domain/ecosystem/skills/SkillCatalogS
 import { ComputerUseWatchModeStateFileService } from '../../domain/workspace/application/ComputerUseWatchModeStateFileService.js';
 import { ZavorthControlSchedulerRoutes } from '../../domain/gateway/application/ZavorthControlSchedulerRoutes.js';
 import type { ZavorthControlCoreRouteDeps } from '../../domain/gateway/application/ZavorthControlCoreRouteService.js';
+import { TurnDeliverablesService } from '../../domain/workspace/snapshot/TurnDeliverablesService.js';
+import { ShadowCheckpointStoreService } from '../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';
+import { CronBlueprintSuggestionService, type RecurringTaskPattern } from '../../domain/execution/infrastructure/agent/CronBlueprintSuggestionService.js';
+import { parseMoaCommand } from '../../domain/execution/orchestrator/MoaTurnRouter.js';
 import { envString } from '@zavorth/config/runtimeEnv';
 
 function resolveUrl(req: { url?: string | null; headers: { host?: string | null } }): URL {
@@ -1206,6 +1210,55 @@ export function configureCanonicalPublicApi(
     const evaluation = roomCollabBridge.evaluateAgentVaultAccess(String(body?.agentId || ''));
     PublicApiRouter.sendJson(res, 200, { ok: true, ...evaluation });
   }, { access: 'authenticated', authorization: { action: 'vault.policies.evaluate', effect: 'read', resource: { kind: 'vault-policies', owner: 'tenant' } } });
+
+  // 12. Waves 5 & 6 Bridges: Turn Deliverables & Rollback, Cron/Blueprint Suggestions, and /moa Command Parser
+  const workspaceRoot = process.cwd();
+  const turnDeliverablesService = new TurnDeliverablesService(
+    new ShadowCheckpointStoreService(workspaceRoot),
+  );
+  const cronSuggestionService = new CronBlueprintSuggestionService();
+
+  router.register('GET', /^\/api\/turns\/deliverables$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, {
+      ok: true,
+      turns: turnDeliverablesService.listTurns(),
+    });
+  }, { access: 'authenticated', authorization: { action: 'turns.deliverables.read', effect: 'read', resource: { kind: 'turn-deliverables', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/turns\/([^/]+)\/rollback$/, async (req, res) => {
+    const turnId = readPathId(resolveUrl(req).pathname, /^\/api\/turns\/([^/]+)\/rollback$/);
+    const result = await turnDeliverablesService.rollbackTurn(turnId);
+    PublicApiRouter.sendJson(res, result.ok ? 200 : 404, result);
+  }, { access: 'authenticated', authorization: { action: 'turns.deliverables.rollback', effect: 'write', resource: { kind: 'turn-deliverables', owner: 'tenant' } } });
+
+  router.register('GET', /^\/api\/schedule\/suggestions$/, async (_req, res) => {
+    const defaultPatterns: readonly RecurringTaskPattern[] = [
+      {
+        id: 'daily-repo-health',
+        title: 'Daily repository health & CI check',
+        prompt: 'Audit git status, test suite health, and unresolved blockers across the workspace.',
+        occurrences: 4,
+        suggestedCron: '0 9 * * 1-5',
+        toolsUsed: ['git', 'tests'],
+      },
+      {
+        id: 'weekly-dependency-audit',
+        title: 'Weekly dependency & security hygiene audit',
+        prompt: 'Inspect outdated packages, lockfile drift, and supply-chain advisories.',
+        occurrences: 3,
+        suggestedCron: '0 10 * * 1',
+        toolsUsed: ['security', 'package'],
+      },
+    ];
+    const suggestions = cronSuggestionService.suggest(defaultPatterns);
+    PublicApiRouter.sendJson(res, 200, { ok: true, ...suggestions });
+  }, { access: 'authenticated', authorization: { action: 'schedule.suggestions.read', effect: 'read', resource: { kind: 'schedule-suggestions', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/chat\/moa\/parse$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest) as { readonly text?: string };
+    const parsed = parseMoaCommand(String(body?.text || ''));
+    PublicApiRouter.sendJson(res, 200, { ok: true, isMoa: parsed !== null, command: parsed });
+  }, { access: 'authenticated', authorization: { action: 'chat.moa.parse', effect: 'read', resource: { kind: 'chat-moa', owner: 'tenant' } } });
 
   router.assertPublicSurfaceIntegrity();
   return router;

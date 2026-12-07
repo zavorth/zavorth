@@ -17,6 +17,7 @@ import {
   type UninstallHostSummary,
 } from '../../../electron/bridge/IpcContracts.js';
 import { getRendererGatewayClient } from '../gateway/RendererGatewayClient';
+import { fetchGatewayHttpJson } from '../gateway/gatewayHttpClient';
 import { activeSessionIdStore } from '../session/SessionBus';
 import { $providers, updateProviderConfig } from '../providers/ProvidersBus';
 import { setVaultSecret, deleteVaultSecret, listVaultSecretKeys } from './SecretsVaultClient';
@@ -39,6 +40,7 @@ import type {
   MeetingSessionSummary,
   MeetingSetupParams,
   MeetingStatusResult,
+  MeetingTranscriptResult,
   PairedDeviceSummary,
   RowId,
   SessionBranchesListResult,
@@ -923,6 +925,94 @@ export async function leaveMeetingBot(sessionId: string): Promise<MeetingSession
   } catch {
     return null;
   }
+}
+
+export async function fetchMeetingTranscript(
+  sessionId: string,
+  sinceIndex?: number,
+): Promise<MeetingTranscriptResult | null> {
+  const client = getRendererGatewayClient();
+  if (!client || client.state !== 'connected') return null;
+  try {
+    return await client.getMeetingTranscript(sessionId, sinceIndex);
+  } catch {
+    return null;
+  }
+}
+
+export interface DbBackupRecord {
+  readonly id: string;
+  readonly filename: string;
+  readonly createdAt: string;
+  readonly size: number;
+  readonly reason: string;
+  readonly connectionCount: number;
+}
+
+export type DbBackupListOutcome =
+  | { readonly ok: true; readonly backups: readonly DbBackupRecord[] }
+  | { readonly ok: false; readonly error: string };
+
+export async function fetchGatewayDbBackups(): Promise<DbBackupListOutcome> {
+  const res = await fetchGatewayHttpJson<{ readonly backups?: readonly DbBackupRecord[] }>('/api/db-backups', {
+    method: 'GET',
+    timeoutMs: 5000,
+  });
+  if (!res.ok || !res.data) {
+    return { ok: false, error: res.error ?? `HTTP ${res.status}` };
+  }
+  return { ok: true, backups: Array.isArray(res.data.backups) ? res.data.backups : [] };
+}
+
+export async function createGatewayDbBackup(): Promise<
+  | { readonly ok: true; readonly filename: string; readonly size: number }
+  | { readonly ok: false; readonly error: string }
+> {
+  const res = await fetchGatewayHttpJson<{
+    readonly created?: boolean;
+    readonly filename?: string;
+    readonly size?: number;
+    readonly message?: string;
+    readonly error?: string;
+  }>('/api/db-backups', {
+    method: 'PUT',
+    timeoutMs: 8000,
+  });
+  if (!res.ok || !res.data) {
+    return { ok: false, error: res.error ?? `HTTP ${res.status}` };
+  }
+  if (!res.data.filename) {
+    return { ok: false, error: res.data.message ?? res.data.error ?? 'Backup not created' };
+  }
+  return { ok: true, filename: res.data.filename, size: Number(res.data.size ?? 0) };
+}
+
+export async function restoreGatewayDbBackup(backupId: string): Promise<
+  | { readonly ok: true; readonly connectionCount: number; readonly comboCount: number }
+  | { readonly ok: false; readonly error: string }
+> {
+  const res = await fetchGatewayHttpJson<{
+    readonly restored?: boolean;
+    readonly connectionCount?: number;
+    readonly comboCount?: number;
+    readonly error?: string | { readonly message?: string };
+  }>('/api/db-backups', {
+    method: 'POST',
+    body: JSON.stringify({ backupId }),
+    timeoutMs: 10000,
+  });
+  if (!res.ok || !res.data?.restored) {
+    const msg =
+      typeof res.data?.error === 'string'
+        ? res.data.error
+        : res.data?.error?.message ?? res.error ?? `HTTP ${res.status}`;
+    return { ok: false, error: msg };
+  }
+  return {
+    ok: true,
+    connectionCount: Number(res.data.connectionCount ?? 0),
+    comboCount: Number(res.data.comboCount ?? 0),
+  };
 }
 
 export async function fetchProviderRadarSnapshots(): Promise<readonly ProviderRadarSnapshot[]> {

@@ -50,7 +50,7 @@ export const SettingsGroupPanel: React.FC<SettingsGroupPanelProps> = ({
       <div
         role="tablist"
         aria-label={label}
-        className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-zv-line/45 bg-zv-sunken/70 p-1 self-start"
+        className="flex items-center gap-1 border-b border-zv-line/80 overflow-x-auto scrollbar-none pr-8"
       >
         {members.map((tab, index) => {
           const isActive = tab.id === current.id;
@@ -64,13 +64,13 @@ export const SettingsGroupPanel: React.FC<SettingsGroupPanelProps> = ({
               onClick={() => onSelectSection(tab.id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={[
-                'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] transition-all duration-150 cursor-pointer',
+                'relative inline-flex items-center gap-1.5 px-3 pb-2.5 pt-1 text-[12.5px] whitespace-nowrap shrink-0 transition-colors cursor-pointer',
                 isActive
-                  ? 'bg-zv-canvas text-zv-primary font-medium shadow-xs'
+                  ? 'text-zv-primary font-medium after:content-[""] after:absolute after:inset-x-2 after:bottom-0 after:h-[2px] after:rounded-full after:bg-zv-primary'
                   : 'text-zv-muted hover:text-zv-primary',
               ].join(' ')}
             >
-              <Icon name={tab.icon} size={13.5} aria-hidden={true} />
+              <Icon name={tab.icon} size={14} aria-hidden={true} />
               <span>{tab.label}</span>
             </button>
           );

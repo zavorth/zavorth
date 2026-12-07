@@ -263,6 +263,13 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return client.joinMeeting(params as Params<'joinMeeting'>);
     case 'meeting.leave':
       return client.leaveMeeting(String((params as { sessionId?: string })?.sessionId ?? ''));
+    case 'meeting.transcript':
+      return client.getMeetingTranscript(
+        String((params as { sessionId?: string })?.sessionId ?? ''),
+        typeof (params as { sinceIndex?: number })?.sinceIndex === 'number'
+          ? (params as { sinceIndex?: number }).sinceIndex
+          : undefined,
+      );
     case 'codex.list':
       return requireMethod(client.listCodices, request.method).call(client);
     case 'codex.create':
@@ -428,6 +435,16 @@ export async function dispatchGatewayRpc(client: GatewayClient, request: Gateway
       return requireMethod(client.reconcileDecision, request.method).call(client, params as Params<'reconcileDecision'>);
     case 'codex.artifacts.synthesize':
       return requireMethod(client.synthesizeCodexArtifact, request.method).call(client, params as OptionalParams<'synthesizeCodexArtifact'>);
+    case 'screen.status':
+      return requireMethod(client.getScreenStatus, request.method).call(client, params as OptionalParams<'getScreenStatus'>);
+    case 'screen.observe':
+      return requireMethod(client.observeScreen, request.method).call(client, params as OptionalParams<'observeScreen'>);
+    case 'screen.thumbnail':
+      return requireMethod(client.getScreenThumbnail, request.method).call(client, params as OptionalParams<'getScreenThumbnail'>);
+    case 'screen.lease.acquire':
+      return requireMethod(client.acquireScreenLease, request.method).call(client, params as OptionalParams<'acquireScreenLease'>);
+    case 'screen.lease.release':
+      return requireMethod(client.releaseScreenLease, request.method).call(client, params as OptionalParams<'releaseScreenLease'>);
     default: throw new GatewayRpcRouterError(
       'unsupported_method',
       `Unsupported gateway method: ${request.method}`,

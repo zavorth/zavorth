@@ -47,6 +47,7 @@ import { registerHarnessReflectionTools } from './bootstrapToolRuntime.HarnessRe
 import { registerProviderConnectTools } from './bootstrapToolRuntime.ProviderConnect.js';
 import { bootstrapExternalAgentGateway } from './bootstrapExternalAgentGateway.js';
 import { registerExternalAgentTools } from './bootstrapToolRuntime.ExternalAgent.js';
+import { registerOperationalChatTools } from './operationalToolsWiring.js';
 
 export {
   registerCoreToolCategory,
@@ -85,6 +86,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   const commandToolsRegistered = registerCoreCommandTools(toolRegistry);
 
   toolRegistry.register(new ZavorthPackageManagementTool(), undefined);
+  registerOperationalChatTools(toolRegistry, { logRepo });
   toolRegistry.assertNoFallbackSecurityDefinitions();
 
   logger.info('[BOOT] tools-ready (' + toolRegistry.size + ' tools registered)');

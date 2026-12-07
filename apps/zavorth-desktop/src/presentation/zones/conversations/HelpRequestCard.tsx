@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { IconCheck, IconHandStop, IconRobot, IconUser } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
+import { getActiveBotScreenConnection } from '@/core/screen/botScreenConnection';
+import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 
 export type TakeoverControlState = 'agent' | 'human' | 'viewer';
 export type HelpRequestOutcome = 'pending' | 'handed-back' | 'dismissed';
@@ -101,6 +103,8 @@ export const HelpRequestCard: React.FC<HelpRequestCardProps> = ({
               data-testid={`help-request-takeover-btn-${id}`}
               onClick={() => {
                 setControl('human');
+                openRightPaneTab('screen');
+                void getActiveBotScreenConnection()?.takeOver(reason);
                 onTakeOver?.(id);
               }}
               className="rounded-lg bg-zv-accent-solid px-3 py-1 text-[11px] font-medium text-zv-accent-contrast hover:opacity-90 cursor-pointer"
@@ -115,6 +119,7 @@ export const HelpRequestCard: React.FC<HelpRequestCardProps> = ({
             onClick={() => {
               setControl('agent');
               setOutcome('handed-back');
+              void getActiveBotScreenConnection()?.handBack();
               onHandBack?.(id);
             }}
             className="rounded-lg bg-zv-accent-solid px-3 py-1 text-[11px] font-medium text-zv-accent-contrast hover:opacity-90 cursor-pointer"

@@ -2,6 +2,12 @@ import { CONTRACTS } from '../../../../contracts/registry.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { queryUniversalAgentRuns } from './flows/RunObservatory.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
+import {
+  CronBlueprintSuggestionService,
+  type CronSuggestion,
+  type SkillBlueprintSuggestion,
+  type RecurringTaskPattern,
+} from './CronBlueprintSuggestionService.js';
 
 export const CAPABILITY_AUTOPILOT_CONTRACT_VERSION = CONTRACTS.CAPABILITY_AUTOPILOT;
 
@@ -752,5 +758,16 @@ export class CapabilityAutopilotService {
         : 'review operational suggestions in read-only mode.';
     }
     return 'No operational correction suggested now; keep observing the runtime.';
+  }
+
+  /**
+   * Generates 1-click cron automation and reusable skill blueprint suggestions
+   * from recurring operator patterns observed by CapabilityAutopilotService.
+   */
+  public suggestAutomationsFromPatterns(patterns: readonly RecurringTaskPattern[]): {
+    readonly cronSuggestions: readonly CronSuggestion[];
+    readonly skillBlueprints: readonly SkillBlueprintSuggestion[];
+  } {
+    return new CronBlueprintSuggestionService().suggest(patterns);
   }
 }

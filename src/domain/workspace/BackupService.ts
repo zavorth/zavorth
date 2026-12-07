@@ -146,6 +146,10 @@ export class BackupService {
     return lines.join('\n');
   }
 
+  public getEntries(): readonly BackupEntry[] {
+    return [...this.backups];
+  }
+
   public getStats(): string {
     const totalSize = this.backups.reduce((s, b) => s + b.size_bytes, 0);
     const completed = this.backups.filter((b) => b.status === 'completed').length;

@@ -18,9 +18,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const CONTRACT_VERSION = 'maturity-production-readiness/1';
 
 const REQUIRED_DESKTOP_UPDATER = [
- 'apps/zavorth-desktop-legacy/electron/updater-process.ts',
- 'apps/zavorth-desktop-legacy/electron/update-gate.ts',
- 'apps/zavorth-desktop-legacy/electron/update-api-check.ts',
+ 'apps/zavorth-desktop/electron/updater/update-check.ts',
+ 'apps/zavorth-desktop/electron/updater/update-service.ts',
+ 'apps/zavorth-desktop/src/core/settings/updaterClient.ts',
 ];
 
 const REQUIRED_MEMORY_V2 = [

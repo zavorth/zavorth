@@ -86,6 +86,32 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     },
   },
   {
+    keywords: ['google-meet', 'googlemeet', 'gmeet'],
+    mark: {
+      surface: '#FFFFFF',
+      glyph: (size) => (
+        <svg width={size * 0.68} height={size * 0.68} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M14.5 11.2v-3.7c0-.83-.67-1.5-1.5-1.5H4.5C3.67 6 3 6.67 3 7.5v9c0 .83.67 1.5 1.5 1.5H13c.83 0 1.5-.67 1.5-1.5v-3.7l4.6 3.7c.64.51 1.6.05 1.6-.77V8.27c0-.82-.96-1.28-1.6-.77l-4.6 3.7z" fill="#00AC47" />
+          <path d="M14.5 12v4.5c0 .83-.67 1.5-1.5 1.5H7.5v-6h7z" fill="#00832D" />
+          <path d="M3 7.5C3 6.67 3.67 6 4.5 6H9v4.5H3V7.5z" fill="#EA4335" />
+          <path d="M9 6h4c.83 0 1.5.67 1.5 1.5V12H9V6z" fill="#FFBA00" />
+          <path d="M3 10.5h6V18H4.5C3.67 18 3 17.33 3 16.5v-6z" fill="#2684FC" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['zoom-meetings', 'zoom'],
+    mark: {
+      surface: 'linear-gradient(135deg, #2D8CFF 0%, #0B5CFF 100%)',
+      glyph: (size) => (
+        <svg width={size * 0.64} height={size * 0.64} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M3.6 7.5A2.5 2.5 0 0 1 6.1 5h7.6a3.3 3.3 0 0 1 3.3 3.3v7.2a2.5 2.5 0 0 1-2.5 2.5H6.9A3.3 3.3 0 0 1 3.6 14.7V7.5zm14.6 2.8 2.8-2.1c.6-.45 1.4-.02 1.4.72v6.16c0 .74-.8 1.17-1.4.72l-2.8-2.1v-3.4z" />
+        </svg>
+      ),
+    },
+  },
+  {
     keywords: ['teams'],
     mark: {
       surface: 'linear-gradient(135deg, #5059C9 0%, #3E45A6 100%)',

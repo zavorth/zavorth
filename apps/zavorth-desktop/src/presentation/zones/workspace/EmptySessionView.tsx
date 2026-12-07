@@ -123,17 +123,17 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
   return (
     <div
       data-testid="empty-session-home"
-      className="flex-1 flex flex-col items-center justify-center px-6 py-8 select-none min-h-full overflow-y-auto"
+      className="flex-1 flex flex-col items-center justify-center px-5 py-6 select-none min-h-full overflow-y-auto"
     >
-      <div className="flex w-full max-w-[640px] flex-col gap-5">
+      <div className="flex w-full max-w-[490px] flex-col gap-3.5">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="m-0 text-[24px] font-semibold tracking-tight text-zv-primary">
+          <h1 className="m-0 text-[19px] font-semibold tracking-tight text-zv-primary">
             {greeting}
           </h1>
           <button
             type="button"
             onClick={() => openSurface('profile')}
-            className="text-[11.5px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+            className="text-[11px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
           >
             Full profile
           </button>
@@ -141,10 +141,10 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
 
         <section
           data-testid="home-activity-card"
-          className="rounded-2xl border border-zv-line/80 bg-zv-surface/85 p-4 shadow-zv-sm"
+          className="rounded-xl border border-zv-line/75 bg-zv-surface/80 p-3 shadow-zv-sm"
         >
-          <div className="mb-3.5 flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11.5px]">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => setTab('overview')}
@@ -195,7 +195,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
 
           {tab === 'overview' ? (
             <>
-              <div className="mb-4 grid grid-cols-4 divide-x divide-y divide-zv-line/50 overflow-hidden rounded-xl border border-zv-line/60 bg-zv-canvas/60">
+              <div className="mb-3 grid grid-cols-4 divide-x divide-y divide-zv-line/45 overflow-hidden rounded-lg border border-zv-line/55 bg-zv-canvas/55">
                 {[
                   { label: 'Sessions', value: formatCompactNumber(totalSessions) },
                   { label: 'Messages', value: formatCompactNumber(totalCalls) },
@@ -206,9 +206,9 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
                   { label: 'Longest', value: metrics.longestSessionDuration || '—' },
                   { label: 'Top model', value: favoriteModel },
                 ].map((kpi) => (
-                  <div key={kpi.label} className="px-3 py-2">
-                    <div className="truncate text-[10.5px] text-zv-muted">{kpi.label}</div>
-                    <div className="mt-0.5 truncate text-[13.5px] font-semibold tracking-tight text-zv-primary tabular-nums">
+                  <div key={kpi.label} className="px-2.5 py-1.5">
+                    <div className="truncate text-[9.5px] text-zv-muted">{kpi.label}</div>
+                    <div className="mt-0.5 truncate text-[12.5px] font-semibold tracking-tight text-zv-primary tabular-nums">
                       {kpi.value}
                     </div>
                   </div>
@@ -216,11 +216,11 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
               </div>
 
               <div
-                className="grid w-full gap-[3px]"
+                className="grid w-full gap-[2.5px]"
                 style={{ gridTemplateColumns: `repeat(${Math.max(1, visibleWeeks.length)}, minmax(0, 1fr))` }}
               >
                 {visibleWeeks.map((week) => (
-                  <div key={week.weekIndex} className="flex flex-col gap-[3px]">
+                  <div key={week.weekIndex} className="flex flex-col gap-[2.5px]">
                     {week.days.map((cell) => (
                       <div
                         key={cell.date}
@@ -229,7 +229,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
                           setHoveredCell({ cell, x: rect.left, y: rect.top });
                         }}
                         onMouseLeave={() => setHoveredCell(null)}
-                        className={`aspect-square w-full rounded-[3px] transition-transform hover:scale-125 ${cellToneClass(
+                        className={`aspect-square w-full rounded-[2px] transition-transform hover:scale-125 ${cellToneClass(
                           cell.level,
                         )}`}
                       />
@@ -238,7 +238,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
                 ))}
               </div>
 
-              <div className="mt-3 flex items-center justify-between text-[11px] text-zv-muted">
+              <div className="mt-2.5 flex items-center justify-between text-[10.5px] text-zv-muted">
                 <span>
                   {lotrMultiple > 0
                     ? `~${lotrMultiple}x The Lord of the Rings in tokens processed.`
@@ -308,13 +308,13 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
           {subtlePrompts.map((prompt) => (
             <button
               key={prompt}
               type="button"
               onClick={() => onSelectSuggestion?.(prompt)}
-              className="rounded-xl border border-zv-line/70 bg-zv-surface/55 px-3 py-2.5 text-left text-[11.5px] leading-snug text-zv-secondary hover:border-zv-line-strong hover:bg-zv-hover/70 hover:text-zv-primary transition-colors cursor-pointer"
+              className="rounded-xl border border-zv-line/65 bg-zv-surface/50 px-2.5 py-2 text-left text-[11px] leading-snug text-zv-secondary hover:border-zv-line-strong hover:bg-zv-hover/70 hover:text-zv-primary transition-colors cursor-pointer"
             >
               {prompt}
             </button>

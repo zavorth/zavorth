@@ -5,6 +5,7 @@ import {
   IconExternalLink,
   IconFile,
   IconFolderOpen,
+  IconLayoutDashboard,
   IconLink,
   IconPhoto,
   IconRefresh,
@@ -23,6 +24,8 @@ import {
   openUrlInEmbeddedBrowser,
 } from '@/core/workspace/surfaceNavigationStore';
 import { openSurface } from '@/core/shell/SurfaceBus';
+import { $activeRailWidgetId, $desktopWidgets } from '@/core/prism/widgetsStore';
+import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 import { StarmapView } from '@/app/starmap';
 
 export interface ArtifactsLibraryViewProps {
@@ -31,7 +34,7 @@ export interface ArtifactsLibraryViewProps {
   readonly className?: string;
 }
 
-type LibraryFilter = 'all' | ArtifactCategory | 'graph';
+type LibraryFilter = 'all' | ArtifactCategory | 'dashboards' | 'graph';
 
 function renderCategoryIcon(category: ArtifactCategory): React.ReactNode {
   if (category === 'image') return <IconPhoto size={15} />;
@@ -46,8 +49,23 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
 }) => {
   const t = useTranslator();
   const state = useStore($artifactsLibrary);
+  const desktopWidgetsMap = useStore($desktopWidgets);
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [query, setQuery] = useState('');
+
+  const dashboardWidgets = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return Object.values(desktopWidgetsMap)
+      .filter((widget) => {
+        if (!q) return true;
+        return (
+          widget.title.toLowerCase().includes(q) ||
+          (widget.template ?? '').toLowerCase().includes(q) ||
+          widget.id.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+  }, [desktopWidgetsMap, query]);
 
   useEffect(() => {
     void loadArtifactsLibrary();
@@ -91,6 +109,7 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
     { id: 'image', label: t('blocoC.artifacts.filterImages') },
     { id: 'file', label: t('blocoC.artifacts.filterFiles') },
     { id: 'link', label: t('blocoC.artifacts.filterLinks') },
+    { id: 'dashboards', label: t('blocoC.artifacts.filterDashboards') },
     { id: 'graph', label: t('starmap.openNav') },
   ];
 
@@ -189,6 +208,62 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
       {filter === 'graph' ? (
         <div className="flex-1 min-h-0 flex flex-col">
           <StarmapView className="flex-1 min-h-0" />
+        </div>
+      ) : filter === 'dashboards' ? (
+        <div
+          data-testid="artifacts-dashboards-gallery"
+          className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}
+        >
+          {dashboardWidgets.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center text-zv-muted gap-2">
+              <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
+                <IconLayoutDashboard size={18} />
+              </div>
+              <p className="text-[12px] text-zv-secondary max-w-sm leading-relaxed mt-1">
+                {t('blocoC.artifacts.dashboardsEmpty')}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {dashboardWidgets.map((widget) => (
+                <div
+                  key={widget.id}
+                  data-testid={`dashboard-card-${widget.id}`}
+                  className="rounded-2xl border border-zv-line/60 bg-zv-raised/55 p-4 flex flex-col justify-between gap-3 hover:border-zv-line-strong transition-colors"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-xl bg-zv-sunken border border-zv-line flex items-center justify-center text-zv-accent shrink-0">
+                      <IconLayoutDashboard size={16} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-semibold text-zv-primary truncate">
+                        {widget.title}
+                      </div>
+                      <div className="text-[11px] font-mono text-zv-muted truncate">
+                        {widget.template || 'prism-widget'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end">
+                    <button
+                      type="button"
+                      data-testid={`dashboard-open-${widget.id}`}
+                      onClick={() => {
+                        $activeRailWidgetId.set(widget.id);
+                        openSurface('workspace');
+                        openRightPaneTab('widget');
+                      }}
+                      className="inline-flex h-7 items-center gap-1.5 rounded-full bg-zv-primary px-3 text-[11px] font-medium text-zv-canvas hover:opacity-90 transition-opacity cursor-pointer"
+                    >
+                      <IconExternalLink size={12} />
+                      <span>{t('blocoC.artifacts.openInRail')}</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}>

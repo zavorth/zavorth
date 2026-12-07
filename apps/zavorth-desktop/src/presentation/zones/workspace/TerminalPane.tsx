@@ -14,6 +14,7 @@ import {
   IconActivity,
   IconLock,
   IconLockOpen,
+  IconUpload,
 } from '@tabler/icons-react';
 import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
@@ -103,10 +104,32 @@ interface TerminalTabDescriptor {
   readonly degraded?: boolean;
 }
 
+/** Safely quotes dropped file paths for PowerShell or POSIX shells. */
+export function formatDroppedPathsForShell(
+  paths: readonly string[],
+  shellHint = '',
+): string {
+  const isPowerShell = shellHint.toLowerCase().includes('powershell') || shellHint.toLowerCase().includes('pwsh');
+  return paths
+    .map((raw) => raw.trim())
+    .filter((item) => item.length > 0)
+    .map((item) => {
+      if (!/[\s'"`$&|;<>(){}[\]*?!#]/.test(item)) {
+        return item;
+      }
+      if (isPowerShell) {
+        return `'${item.replace(/'/g, "''")}'`;
+      }
+      return `'${item.replace(/'/g, "'\\''")}'`;
+    })
+    .join(' ');
+}
+
 interface TerminalInstanceHandle {
   clear: () => void;
   copyAll: () => boolean;
   restart: () => Promise<void>;
+  writeInput: (data: string) => void;
 }
 
 interface TerminalInstanceProps {
@@ -417,6 +440,15 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
           startRemoteGatewaySession(term, `web_term_${tabId}_${Date.now()}`);
         }
       },
+      writeInput: (data: string) => {
+        const sid = ptySessionIdRef.current;
+        if (!sid || !data) return;
+        if (desktopBridge.isElectron) {
+          void desktopBridge.terminalWrite({ sessionId: sid, data });
+        } else {
+          void postRemoteInput({ sessionId: sid, data });
+        }
+      },
     }));
 
     return (
@@ -433,9 +465,10 @@ TerminalInstanceView.displayName = 'TerminalInstanceView';
 
 export interface TerminalPaneProps {
   readonly isVisible?: boolean;
+  readonly hideHeader?: boolean;
 }
 
-export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) => {
+export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true, hideHeader = false }) => {
   const t = useTranslator();
   const activeWorkspace = useStore(activeWorkspaceStore);
   const pendingCwd = useStore(pendingTerminalCwdStore);
@@ -480,6 +513,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
   ]);
   const [activeTabId, setActiveTabId] = useState<string>('term-1');
   const [isCopied, setIsCopied] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const handleMetaChange = useCallback(
     (
@@ -550,9 +584,36 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
     void instanceRefs.current.get(activeTabId)?.restart();
   };
 
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragOver(false);
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    if (files.length === 0) return;
+    const rawPaths = files.map((file) => {
+      const electronFile = file as File & { readonly path?: string };
+      return electronFile.path && electronFile.path.length > 0 ? electronFile.path : file.name;
+    });
+    const formatted = formatDroppedPathsForShell(rawPaths, activeTab?.shell);
+    if (!formatted) return;
+    instanceRefs.current.get(activeTabId)?.writeInput(`${formatted} `);
+  };
+
   return (
-    <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden select-none h-full">
+    <div className="flex-1 flex flex-col bg-[#141414] overflow-hidden select-none h-full">
       {/* Multi-Tab Strip */}
+      {!hideHeader && (
       <div className="h-9 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between gap-2 shrink-0 overflow-hidden">
         <div className="flex items-center gap-1 min-w-0 flex-1">
           <div className="flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
@@ -688,10 +749,17 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
           </button>
         </div>
       </div>
+      )}
 
       {/* Real XTerm Instances Container (keeps all tab buffers alive) */}
       {desktopBridge.isElectron ? (
-        <div className="flex-1 min-h-0 p-2 overflow-hidden bg-zv-canvas relative">
+        <div
+          className="flex-1 min-h-0 p-2 overflow-hidden bg-[#141414] relative"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          data-testid="terminal-drop-zone"
+        >
           {tabs.map((tab) => (
             <TerminalInstanceView
               key={tab.tabId}
@@ -709,6 +777,21 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
               }}
             />
           ))}
+
+          {isDragOver && (
+            <div
+              data-testid="terminal-drop-overlay"
+              className="pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-zv-accent bg-zv-canvas/90 backdrop-blur-xs text-center p-4"
+            >
+              <IconUpload size={22} className="text-zv-accent" />
+              <p className="m-0 text-xs font-semibold text-zv-primary">
+                {t('terminal.dropFilesTitle')}
+              </p>
+              <p className="m-0 text-[11px] text-zv-muted">
+                {t('terminal.dropFilesSub')}
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted">
