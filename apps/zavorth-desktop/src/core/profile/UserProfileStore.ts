@@ -38,22 +38,22 @@ export const PROFILE_ACCENT_SWATCHES: readonly string[] = [
 
 export const PROFILE_AVATAR_SHAPES: readonly {
   readonly id: ProfileAvatarShape;
-  readonly label: string;
+  readonly labelKey: string;
   readonly className: string;
 }[] = [
-  { id: 'circle', label: 'Circle', className: 'rounded-full' },
-  { id: 'rounded', label: 'Rounded', className: 'rounded-2xl' },
-  { id: 'pill', label: 'Soft', className: 'rounded-[32%]' },
-  { id: 'hex', label: 'Portrait', className: 'rounded-xl' },
+  { id: 'circle', labelKey: 'profile.shape.circle', className: 'rounded-full' },
+  { id: 'rounded', labelKey: 'profile.shape.rounded', className: 'rounded-2xl' },
+  { id: 'pill', labelKey: 'profile.shape.pill', className: 'rounded-[32%]' },
+  { id: 'hex', labelKey: 'profile.shape.hex', className: 'rounded-xl' },
 ];
 
 export const PROFILE_LAYOUT_STYLES: readonly {
   readonly id: ProfileLayoutStyle;
-  readonly label: string;
+  readonly labelKey: string;
 }[] = [
-  { id: 'centered', label: 'Centered' },
-  { id: 'compact', label: 'Compact' },
-  { id: 'editorial', label: 'Card' },
+  { id: 'centered', labelKey: 'profile.layout.centered' },
+  { id: 'compact', labelKey: 'profile.layout.compact' },
+  { id: 'editorial', labelKey: 'profile.layout.editorial' },
 ];
 
 const DEFAULT_PROFILE: UserProfileState = {

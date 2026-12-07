@@ -90,7 +90,7 @@ export const SharedTablesModal: React.FC<SharedTablesModalProps> = ({
                   className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zv-line bg-zv-raised text-[11px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
                 >
                   {copiedId === activeTable.id ? <IconCheck size={12} /> : <IconCopy size={12} />}
-                  <span>CSV</span>
+                  <span>{t('chat.embed.tableCopyCsv')}</span>
                 </button>
               )}
             </div>

@@ -41,6 +41,7 @@ import {
   type SupportedServerRequestMethod,
 } from './serverRequestsStore.js';
 import { readActiveSurfaceWindow } from '../workspace/ambientPanelContext.js';
+import { requestMissingTranslations } from '../i18n/LocaleBus.js';
 
 const REGISTERED_SERVER_REQUEST_METHODS: readonly SupportedServerRequestMethod[] = [
   'approval',
@@ -183,6 +184,7 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
 
         if (state === 'connected') {
           resumeAllReconnectedQueues();
+          void requestMissingTranslations();
           if (!dataLoaded) {
             void loadHarnessData();
           }

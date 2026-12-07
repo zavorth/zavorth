@@ -554,7 +554,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
-                JSON
+                {t('chat.embed.tableCopyJson')}
               </button>
             )}
 
@@ -785,7 +785,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 >
                   <span className="flex items-center gap-2">
                     <IconShieldCheck size={13} className="text-zv-muted" />
-                    <span>WCAG 2.2 AA</span>
+                    <span>{t('studio.tab.wcag')}</span>
                   </span>
                   <span className="font-mono text-[10px] text-zv-muted">{a11yScore}%</span>
                 </button>
@@ -800,7 +800,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 >
                   <span className="flex items-center gap-2">
                     <IconPin size={13} className="text-zv-muted" />
-                    <span>Design Pins</span>
+                    <span>{t('studio.tab.designPins')}</span>
                   </span>
                   <span className="font-mono text-[10px] text-zv-muted">{pins.length}</span>
                 </button>
@@ -826,7 +826,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
                 >
                   <IconDeviceDesktop size={13} className="text-zv-muted" />
-                  <span>Multi-Device Variants</span>
+                  <span>{t('studio.tab.multiDeviceVariants')}</span>
                 </button>
                 <button
                   type="button"
@@ -838,7 +838,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
                 >
                   <IconNetwork size={13} className="text-zv-muted" />
-                  <span>2D Mesh</span>
+                  <span>{t('studio.tab.mesh2d')}</span>
                 </button>
                 <button
                   type="button"
@@ -851,7 +851,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 >
                   <span className="flex items-center gap-2">
                     <IconTerminal2 size={13} className="text-zv-muted" />
-                    <span>Runtime Logs</span>
+                    <span>{t('studio.tab.runtimeLogs')}</span>
                   </span>
                   <span className="font-mono text-[10px] text-zv-muted">{logs.length}</span>
                 </button>

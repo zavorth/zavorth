@@ -29,7 +29,7 @@ export const SideChatHoverBar: React.FC<SideChatHoverBarProps> = ({
         className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors"
       >
         <IconArrowBackUp size={11} className="text-zv-muted" />
-        <span>Reply</span>
+        <span>{t('conversations.ui.replyAction')}</span>
       </button>
     </div>
   );

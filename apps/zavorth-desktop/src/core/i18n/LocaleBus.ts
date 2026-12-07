@@ -2,8 +2,7 @@ import { atom } from 'nanostores';
 import {
   DEFAULT_LOCALE,
   EN_MESSAGES,
-  getLoadedLocaleDictionary,
-  loadLocaleDictionary,
+  RAW_DICTIONARIES,
   resolveLocale,
   type MessageKey,
   type ZavorthLocale,
@@ -127,18 +126,24 @@ export async function setLocale(locale: ZavorthLocale | null): Promise<ZavorthLo
   return resolved;
 }
 
+let inFlightTranslationKey: string | null = null;
+
 /**
  * The entries the bundled catalogue does not cover for this locale.
  *
- * These are the strings the runtime is asked to translate on demand.
+ * Uses RAW_DICTIONARIES (never EN-merged DICTIONARIES) so gaps are genuinely
+ * detected and eligible for on-demand AI runtime translation, excluding entries
+ * already cached in localeOverridesStore.
  */
 export function missingEntries(locale: ZavorthLocale): Record<string, string> {
-  const dictionary = getLoadedLocaleDictionary(locale) ?? {};
+  if (locale === 'en') return {};
+  const dictionary = RAW_DICTIONARIES[locale] ?? {};
+  const existingOverrides = localeOverridesStore.get()[locale] ?? {};
   const catalogue: Readonly<Record<MessageKey, string>> = EN_MESSAGES;
   const missing: Record<string, string> = {};
 
   for (const key of Object.keys(catalogue) as MessageKey[]) {
-    if (dictionary[key] === undefined) {
+    if (dictionary[key] === undefined && existingOverrides[key] === undefined) {
       missing[key] = catalogue[key];
     }
   }
@@ -155,9 +160,13 @@ export function missingEntries(locale: ZavorthLocale): Record<string, string> {
  */
 export async function requestMissingTranslations(): Promise<number> {
   const locale = localeStore.get();
-  await loadLocaleDictionary(locale);
   const entries = missingEntries(locale);
-  if (Object.keys(entries).length === 0) return 0;
+  const missingCount = Object.keys(entries).length;
+  if (missingCount === 0) return 0;
+
+  const flightKey = `${locale}:${missingCount}`;
+  if (inFlightTranslationKey === flightKey) return 0;
+  inFlightTranslationKey = flightKey;
 
   try {
     const response = await desktopBridge.sendIpc<LocaleTranslateResponse, LocaleTranslateRequest>(
@@ -165,14 +174,21 @@ export async function requestMissingTranslations(): Promise<number> {
       { locale, entries },
     );
     const translations = response?.translations ?? {};
-    const current = localeOverridesStore.get();
-    localeOverridesStore.set({
-      ...current,
-      [locale]: { ...(current[locale] ?? {}), ...translations },
-    });
-    return Object.keys(translations).length;
+    const count = Object.keys(translations).length;
+    if (count > 0) {
+      const current = localeOverridesStore.get();
+      localeOverridesStore.set({
+        ...current,
+        [locale]: { ...(current[locale] ?? {}), ...translations },
+      });
+    }
+    return count;
   } catch (error) {
     console.error('The runtime could not translate the missing entries:', error);
     return 0;
+  } finally {
+    if (inFlightTranslationKey === flightKey) {
+      inFlightTranslationKey = null;
+    }
   }
 }

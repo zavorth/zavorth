@@ -111,10 +111,13 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [pinsOpen, moreOpen]);
 
+  const uiT = useTranslator();
+  const isPrivate = channel.visibility === 'private';
+
   const lookOptions: readonly { readonly id: ChatLookMode; readonly label: string }[] = [
-    { id: 'comfortable', label: 'Comfortable' },
-    { id: 'compact', label: 'Compact' },
-    { id: 'bubbles', label: 'Bubbles' },
+    { id: 'comfortable', label: uiT('conversations.ui.lookComfortable') },
+    { id: 'compact', label: uiT('conversations.ui.lookCompact') },
+    { id: 'bubbles', label: uiT('conversations.ui.lookBubbles') },
   ];
 
   useEffect(() => {
@@ -122,9 +125,6 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
       searchInputRef.current?.focus();
     }
   }, [searchOpen]);
-
-  const isPrivate = channel.visibility === 'private';
-    const uiT = useTranslator();
 
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-zv-line bg-zv-canvas px-5">
@@ -189,7 +189,7 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
           >
             {(
               [
-                { id: 'stream', label: 'Stream', Icon: IconMessage },
+                { id: 'stream', label: uiT('conversations.ui.stream'), Icon: IconMessage },
                 { id: 'gallery', label: uiT('conversations.ui.gallery'), Icon: IconLayoutGrid },
                 { id: 'topics', label: uiT('conversations.ui.topics'), Icon: IconListDetails },
                 { id: 'tables', label: uiT('rooms.tables.tab'), Icon: IconTable },
@@ -420,11 +420,11 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
                     setMoreOpen(false);
                     onOpenSettings();
                   }}
-                  aria-label="Channel settings"
+                  aria-label={uiT('conversations.ui.channelSettings')}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-zv-primary transition-colors hover:bg-zv-hover"
                 >
                   <IconSettings size={14} stroke={1.6} className="text-zv-muted" />
-                  <span>Channel settings</span>
+                  <span>{uiT('conversations.ui.channelSettings')}</span>
                 </button>
               ) : null}
 

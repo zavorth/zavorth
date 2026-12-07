@@ -339,7 +339,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
             onClick={handleDownloadStateJson}
           >
             <IconDownload size={13} />
-            <span>JSON</span>
+            <span>{t('chat.embed.tableCopyJson')}</span>
           </button>
 
           {hasWidgetCode && (

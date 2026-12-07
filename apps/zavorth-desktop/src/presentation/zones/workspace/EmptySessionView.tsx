@@ -137,7 +137,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
             onClick={() => openSurface('profile')}
             className="text-[11px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
           >
-            Full profile
+            {t('chat.empty.fullProfile')}
           </button>
         </div>
 
@@ -167,16 +167,16 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
-                Models
+                {t('chat.empty.modelsTab')}
               </button>
             </div>
 
             <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken/80 p-0.5 text-[11px]">
               {(
                 [
-                  { id: 'daily', label: 'Daily' },
-                  { id: 'weekly', label: 'Weekly' },
-                  { id: 'cumulative', label: 'Cumulative' },
+                  { id: 'daily', label: t('blocoC.usage.filterDaily') },
+                  { id: 'weekly', label: t('blocoC.usage.filterWeekly') },
+                  { id: 'cumulative', label: t('blocoC.usage.filterCumulative') },
                 ] as const
               ).map((opt) => (
                 <button
@@ -199,14 +199,14 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
             <>
               <div className="mb-3 grid grid-cols-4 divide-x divide-y divide-zv-line/45 overflow-hidden rounded-lg border border-zv-line/55 bg-zv-canvas/55">
                 {[
-                  { label: 'Sessions', value: formatCompactNumber(totalSessions) },
-                  { label: 'Messages', value: formatCompactNumber(totalCalls) },
-                  { label: 'Total tokens', value: formatCompactNumber(metrics.totalTokens) },
-                  { label: 'Active days', value: String(activeDaysCount) },
-                  { label: 'Streak', value: `${metrics.currentStreakDays}d` },
-                  { label: 'Best streak', value: `${metrics.maxStreakDays}d` },
-                  { label: 'Longest', value: metrics.longestSessionDuration || '—' },
-                  { label: 'Top model', value: favoriteModel },
+                  { label: t('chat.empty.metric.sessions'), value: formatCompactNumber(totalSessions) },
+                  { label: t('chat.empty.metric.messages'), value: formatCompactNumber(totalCalls) },
+                  { label: t('blocoC.usage.metricTotalTokens'), value: formatCompactNumber(metrics.totalTokens) },
+                  { label: t('chat.empty.metric.activeDays'), value: String(activeDaysCount) },
+                  { label: t('blocoC.usage.metricCurrentStreak'), value: `${metrics.currentStreakDays}d` },
+                  { label: t('blocoC.usage.metricMaxStreak'), value: `${metrics.maxStreakDays}d` },
+                  { label: t('chat.empty.metric.longest'), value: metrics.longestSessionDuration || '—' },
+                  { label: t('chat.empty.metric.topModel'), value: favoriteModel },
                 ].map((kpi) => (
                   <div key={kpi.label} className="px-2.5 py-1.5">
                     <div className="truncate text-[9.5px] text-zv-muted">{kpi.label}</div>
@@ -223,9 +223,9 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
               >
                 {visibleWeeks.map((week) => (
                   <div key={week.weekIndex} className="flex flex-col gap-[2.5px]">
-                    {week.days.map((cell) => (
+                    {week.days.map((cell, dayIdx) => (
                       <div
-                        key={cell.date}
+                        key={cell.date || `${week.weekIndex}-${dayIdx}`}
                         onMouseEnter={(e) => {
                           const rect = e.currentTarget.getBoundingClientRect();
                           setHoveredCell({ cell, x: rect.left, y: rect.top });
@@ -243,15 +243,15 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
               <div className="mt-2.5 flex items-center justify-between text-[10.5px] text-zv-muted">
                 <span>
                   {lotrMultiple > 0
-                    ? `~${lotrMultiple}x The Lord of the Rings in tokens processed.`
-                    : 'Live activity synced with your sessions and agents.'}
+                    ? t('chat.empty.lotrMultiple', { count: lotrMultiple })
+                    : t('chat.empty.liveActivityHint')}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[10px]">
-                  <span>Less</span>
+                  <span>{t('chat.empty.scaleLess')}</span>
                   {([0, 1, 2, 3, 4] as const).map((lvl) => (
                     <span key={lvl} className={`h-2.5 w-2.5 rounded-[2px] ${cellToneClass(lvl)}`} />
                   ))}
-                  <span>More</span>
+                  <span>{t('chat.empty.scaleMore')}</span>
                 </span>
               </div>
             </>
@@ -265,13 +265,13 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
                   >
                     <span className="truncate font-mono text-zv-primary">{m.modelKey}</span>
                     <span className="shrink-0 font-mono text-[11px] text-zv-muted tabular-nums">
-                      {formatCompactNumber(m.inputTokens + m.outputTokens)} {t('common.tokens')} ({m.calls} calls)
+                      {formatCompactNumber(m.inputTokens + m.outputTokens)} {t('common.tokens')} ({t('blocoC.usage.callsLabel', { count: m.calls })})
                     </span>
                   </div>
                 ))
               ) : (
                 <div className="py-6 text-center text-[12px] text-zv-muted">
-                  No model usage recorded on this instance yet.
+                  {t('chat.empty.noModelsYet')}
                 </div>
               )}
             </div>

@@ -58,13 +58,12 @@ describe('Phase 9 refinement, global message search, conversation import & cron 
         onSelectSession={vi.fn()}
         onTogglePin={vi.fn()}
         onToggleUnreadSession={vi.fn()}
-        onSnoozeSession={vi.fn()}
         onArchiveSession={vi.fn()}
         onDeleteSession={onDeleteSession}
       />,
     );
 
-    // Inline row stays uncluttered: no direct unread/snooze/delete clutter before opening "..." menu
+    // Inline row stays uncluttered: no direct unread/delete clutter before opening "..." menu
     expect(host.querySelector('[data-testid="session-actions-menu-trigger-s-menu"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="session-unread-btn-s-menu"]')).toBeNull();
     expect(host.querySelector('[data-testid="session-delete-btn-s-menu"]')).toBeNull();
@@ -75,8 +74,9 @@ describe('Phase 9 refinement, global message search, conversation import & cron 
 
     const menu = host.querySelector('[data-testid="session-actions-menu-s-menu"]');
     expect(menu).not.toBeNull();
+    expect(menu?.textContent).toContain('Abrir lado a lado');
     expect(menu?.textContent).toContain('Marcar como não lida');
-    expect(menu?.textContent).toContain('Por 1 hora');
+    expect(menu?.textContent).not.toContain('Adiar');
     expect(menu?.textContent).toContain('Arquivar conversa');
     expect(menu?.textContent).toContain('Excluir conversa');
   });

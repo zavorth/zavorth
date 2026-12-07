@@ -47,7 +47,6 @@ export interface SessionSummary {
   readonly statusIndicator?: SessionStatusIndicator | undefined;
   readonly triageStatus?: SidebarTriageStatus | undefined;
   readonly isArchived?: boolean | undefined;
-  readonly snoozedUntil?: number | undefined;
   readonly messageCount?: number | undefined;
   readonly repoName?: string | undefined;
   readonly environment?: SessionEnvironment | undefined;

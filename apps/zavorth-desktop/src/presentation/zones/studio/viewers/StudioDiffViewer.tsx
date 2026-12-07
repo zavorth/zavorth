@@ -5,6 +5,7 @@ import {
   IconColumns,
   IconList,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 
 export interface StudioDiffViewerProps {
   readonly originalContent: string;
@@ -26,6 +27,7 @@ export const StudioDiffViewer: React.FC<StudioDiffViewerProps> = ({
   revision,
   onRollback,
 }) => {
+  const t = useTranslator();
   const [diffMode, setDiffMode] = useState<'unified' | 'split'>('unified');
 
   const diffLines = useMemo<readonly DiffLine[]>(() => {
@@ -103,7 +105,7 @@ export const StudioDiffViewer: React.FC<StudioDiffViewerProps> = ({
               }`}
             >
               <IconList size={11} />
-              <span>Unified</span>
+              <span>{t('studio.diff.unified')}</span>
             </button>
             <button
               type="button"
@@ -113,7 +115,7 @@ export const StudioDiffViewer: React.FC<StudioDiffViewerProps> = ({
               }`}
             >
               <IconColumns size={11} />
-              <span>Side-by-Side</span>
+              <span>{t('studio.diff.sideBySide')}</span>
             </button>
           </div>
 
@@ -126,10 +128,10 @@ export const StudioDiffViewer: React.FC<StudioDiffViewerProps> = ({
                 ? 'bg-zv-danger-soft text-zv-danger border border-zv-line-danger/30 hover:bg-zv-danger/20'
                 : 'text-zv-disabled border border-transparent opacity-40 cursor-default'
             }`}
-            title="Rollback uncommitted buffer modifications"
+            title={t('studio.diff.rollback')}
           >
             <IconRotateClockwise size={12} />
-            <span>Rollback Changes</span>
+            <span>{t('studio.diff.rollback')}</span>
           </button>
         </div>
       </header>

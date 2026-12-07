@@ -335,7 +335,7 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
                   className="inline-flex h-7 items-center gap-1 rounded-lg border border-zv-line/70 bg-zv-canvas px-2.5 text-[11px] text-zv-secondary hover:text-zv-primary cursor-pointer"
                 >
                   <IconDownload size={12} />
-                  <span>CSV</span>
+                  <span>{t('chat.embed.tableCopyCsv')}</span>
                 </button>
                 <button
                   type="button"

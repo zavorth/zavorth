@@ -175,15 +175,15 @@ export const TrajectoryInspectorDrawer: React.FC<TrajectoryInspectorDrawerProps>
 
             <div className="grid grid-cols-3 gap-2 text-xs font-mono">
               <div className="p-2 rounded bg-zv-canvas border border-zv-line-subtle">
-                <span className="text-[10px] text-zv-muted block">Input tokens</span>
+                <span className="text-[10px] text-zv-muted block">{t('trajectory.inputTokensLabel')}</span>
                 <span className="font-semibold text-zv-primary">{inputTokens}</span>
               </div>
               <div className="p-2 rounded bg-zv-canvas border border-zv-line-subtle">
-                <span className="text-[10px] text-zv-muted block">Cache read</span>
+                <span className="text-[10px] text-zv-muted block">{t('trajectory.cacheReadLabel')}</span>
                 <span className="font-semibold text-zv-primary">{cacheReadTokens}</span>
               </div>
               <div className="p-2 rounded bg-zv-canvas border border-zv-line-subtle">
-                <span className="text-[10px] text-zv-muted block">Compacted</span>
+                <span className="text-[10px] text-zv-muted block">{t('trajectory.compactedLabel')}</span>
                 <span className="font-semibold text-zv-primary">{savings?.savedTokens ?? 0}</span>
               </div>
             </div>

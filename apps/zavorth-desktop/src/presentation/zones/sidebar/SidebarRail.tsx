@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconActivity, IconBroadcast, IconFolderOpen, IconPuzzle } from '@tabler/icons-react';
+import { IconActivity, IconBroadcast, IconFolderOpen, IconPuzzle, IconUpload } from '@tabler/icons-react';
 import {
   UnifiedSidebar,
   useTranslator,
@@ -67,6 +67,7 @@ import {
   openProjectInExplorer,
   updateActiveWorkspace,
   streamingSessionIdsStore,
+  importConversationSession,
 } from '@/core/session/SessionBus';
 import { workspaceDiffStore } from '@/core/workspace/WorkspaceFilesBus';
 import { $worktreesByCwd } from '@/core/workspace/codingStatusStore';
@@ -91,8 +92,6 @@ import {
   ackSessionViewed,
   getTriagePillCounts,
   unreadSessionIdsStore,
-  snoozedSessionsStore,
-  snoozeSessionUntil,
   markSessionAsUnread,
   markSessionAsRead,
   type SessionTriageFilter,
@@ -180,7 +179,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   // Reactive subscriptions for triage, grouping, sorting, filtering, and decorations
   const triageFilter = useStore(triageFilterStore);
   const unreadIds = useStore(unreadSessionIdsStore);
-  const snoozedMap = useStore(snoozedSessionsStore);
   const [operatorMenuOpen, setOperatorMenuOpen] = useState(false);
   const [petDexOpen, setPetDexOpen] = useState(false);
   const streamingIds = useStore(streamingSessionIdsStore);
@@ -204,8 +202,74 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const [isForgeModalOpen, setIsForgeModalOpen] = useState(false);
   const [displayOptionsTrigger, setDisplayOptionsTrigger] = useState<HTMLButtonElement | null>(null);
   const [isDraggingWidth, setIsDraggingWidth] = useState(false);
+  const [isFileDropOver, setIsFileDropOver] = useState(false);
+  const [dropNotice, setDropNotice] = useState<{ readonly kind: 'ok' | 'err'; readonly text: string } | null>(null);
+  const dropDepthRef = useRef(0);
   const asideRef = useRef<HTMLElement | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (!dropNotice) return;
+    const timer = window.setTimeout(() => setDropNotice(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [dropNotice]);
+
+  const hasDraggedConversationFiles = (dt: DataTransfer | null): boolean => {
+    if (!dt) return false;
+    return Array.from(dt.types).includes('Files');
+  };
+
+  const handleSidebarDragEnter = (e: React.DragEvent<HTMLDivElement>): void => {
+    if (!hasDraggedConversationFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    dropDepthRef.current += 1;
+    setIsFileDropOver(true);
+  };
+
+  const handleSidebarDragOver = (e: React.DragEvent<HTMLDivElement>): void => {
+    if (!hasDraggedConversationFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleSidebarDragLeave = (e: React.DragEvent<HTMLDivElement>): void => {
+    if (!hasDraggedConversationFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    dropDepthRef.current = Math.max(0, dropDepthRef.current - 1);
+    if (dropDepthRef.current === 0) {
+      setIsFileDropOver(false);
+    }
+  };
+
+  const handleSidebarDrop = (e: React.DragEvent<HTMLDivElement>): void => {
+    if (!hasDraggedConversationFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    dropDepthRef.current = 0;
+    setIsFileDropOver(false);
+
+    const files = Array.from(e.dataTransfer.files ?? []);
+    const candidate = files.find((file) => /\.(json|md|markdown)$/i.test(file.name));
+    if (!candidate) {
+      setDropNotice({ kind: 'err', text: t('sidebar.importErrorToast') });
+      return;
+    }
+
+    void candidate
+      .text()
+      .then((content) => {
+        const importedId = importConversationSession(candidate.name, content);
+        if (importedId) {
+          setSidebarTab('sessions');
+          openSurface('workspace', importedId);
+          setDropNotice({ kind: 'ok', text: t('sidebar.importSuccessToast') });
+        } else {
+          setDropNotice({ kind: 'err', text: t('sidebar.importErrorToast') });
+        }
+      })
+      .catch(() => {
+        setDropNotice({ kind: 'err', text: t('sidebar.importErrorToast') });
+      });
+  };
 
   useEffect(() => {
     return () => {
@@ -379,7 +443,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         statusIndicator,
         triageStatus: triage,
         isArchived,
-        snoozedUntil: snoozedMap[s.id],
         parentSessionId: s.parentSessionId,
         branchKind: s.branchKind,
         repoName,
@@ -408,7 +471,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
     archivedIds,
     worktreesByCwd,
     channels,
-    snoozedMap,
     activeSessionId,
     activeWorkspace,
     workspaceDiff,
@@ -454,7 +516,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
       .filter((s) => (archivedOnly ? Boolean(s.isArchived) : !s.isArchived))
       .map((s) => s.id);
     return getTriagePillCounts(scopedIds);
-  }, [mappedSessions, archivedOnly, unreadIds, snoozedMap, streamingIds, serverRequests, approvals]);
+  }, [mappedSessions, archivedOnly, unreadIds, streamingIds, serverRequests, approvals]);
 
   const activeFilterChips = useMemo<readonly SidebarActiveFilterChip[]>(() => {
     const chips: SidebarActiveFilterChip[] = [];
@@ -644,7 +706,38 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
           className="h-full min-w-0 bg-zv-sunken flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
           data-testid="sidebar-rail-host"
         >
-          <div className="flex-1 min-h-0 min-w-0 flex flex-col [&>aside]:w-full [&>aside]:flex-1 [&>aside]:min-h-0 [&>aside]:border-r-0 [&>aside]:bg-transparent">
+          <div
+            data-testid="sidebar-conversation-dropzone"
+            onDragEnter={handleSidebarDragEnter}
+            onDragOver={handleSidebarDragOver}
+            onDragLeave={handleSidebarDragLeave}
+            onDrop={handleSidebarDrop}
+            className="relative flex-1 min-h-0 min-w-0 flex flex-col [&>aside]:w-full [&>aside]:flex-1 [&>aside]:min-h-0 [&>aside]:border-r-0 [&>aside]:bg-transparent"
+          >
+            {isFileDropOver ? (
+              <div
+                data-testid="sidebar-import-drop-overlay"
+                className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-zv-accent-solid/70 bg-zv-surface/95 px-4 text-center backdrop-blur-xs"
+              >
+                <IconUpload size={18} stroke={1.8} className="text-zv-accent-solid" />
+                <span className="text-[11.5px] font-medium text-zv-primary">
+                  {t('sidebar.importDropHint')}
+                </span>
+              </div>
+            ) : null}
+            {dropNotice ? (
+              <div
+                role="status"
+                data-testid="sidebar-import-drop-notice"
+                className={`mx-2 mb-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium ${
+                  dropNotice.kind === 'ok'
+                    ? 'border-zv-line bg-zv-surface text-zv-primary'
+                    : 'border-zv-line-danger/40 bg-zv-danger-soft text-zv-danger'
+                }`}
+              >
+                {dropNotice.text}
+              </div>
+            ) : null}
             <UnifiedSidebar
               activeTab={activeTab}
               onTabChange={(tab) => {
@@ -682,7 +775,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               onToggleUnreadSession={(id, nextUnread) =>
                 nextUnread ? markSessionAsUnread(id) : markSessionAsRead(id)
               }
-              onSnoozeSession={(id, untilMs) => snoozeSessionUntil(id, untilMs)}
               onRenameSession={renameSession}
               onDeleteSession={deleteSession}
               onArchiveSession={archiveSession}

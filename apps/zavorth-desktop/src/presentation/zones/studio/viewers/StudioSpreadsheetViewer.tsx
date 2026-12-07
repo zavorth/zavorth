@@ -158,7 +158,7 @@ export const StudioSpreadsheetViewer: React.FC<StudioSpreadsheetViewerProps> = (
             title={t('blocoC.usage.exportCsv')}
           >
             <IconDownload size={12} />
-            <span>CSV</span>
+            <span>{t('chat.embed.tableCopyCsv')}</span>
           </button>
         </div>
       </header>

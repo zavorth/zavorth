@@ -21,36 +21,6 @@ export interface TriagePillCounts {
 
 const STORAGE_KEY_UNREAD = 'zavorth.session.unread_session_ids';
 const STORAGE_KEY_WATERMARKS = 'zavorth.session.watermarks';
-const STORAGE_KEY_SNOOZE = 'zavorth.session.snooze';
-
-function readStoredSnoozes(): Readonly<Record<string, number>> {
-  if (typeof window === 'undefined' || !window.localStorage) return {};
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_SNOOZE);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const now = Date.now();
-    const cleaned: Record<string, number> = {};
-    for (const [id, until] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof until === 'number' && Number.isFinite(until) && until > now) {
-        cleaned[id] = until;
-      }
-    }
-    return cleaned;
-  } catch {
-    return {};
-  }
-}
-
-function persistSnoozes(snoozes: Readonly<Record<string, number>>): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY_SNOOZE, JSON.stringify(snoozes));
-  } catch {
-    // Restricted storage environment
-  }
-}
 
 function readStoredUnreadIds(): readonly string[] {
   if (typeof window === 'undefined' || !window.localStorage) return [];
@@ -102,7 +72,6 @@ function persistWatermarks(watermarks: Readonly<Record<string, SessionWatermarkE
 
 export const unreadSessionIdsStore = atom<readonly string[]>(readStoredUnreadIds());
 export const sessionWatermarksStore = atom<Readonly<Record<string, SessionWatermarkEntry>>>(readStoredWatermarks());
-export const snoozedSessionsStore = atom<Readonly<Record<string, number>>>(readStoredSnoozes());
 export const triageFilterStore = atom<SessionTriageFilter>('all');
 
 export function setTriageFilter(filter: SessionTriageFilter): void {
@@ -159,34 +128,6 @@ export function ackSessionViewed(sessionId: string, timestamp = Date.now()): voi
   persistWatermarks(updatedWatermarks);
 }
 
-export function snoozeSessionUntil(sessionId: string, untilMs: number | null): void {
-  if (!sessionId) return;
-  const current = snoozedSessionsStore.get();
-  if (untilMs === null || !Number.isFinite(untilMs) || untilMs <= Date.now()) {
-    if (!(sessionId in current)) return;
-    const next: Record<string, number> = { ...current };
-    delete next[sessionId];
-    snoozedSessionsStore.set(next);
-    persistSnoozes(next);
-    return;
-  }
-  const next: Readonly<Record<string, number>> = { ...current, [sessionId]: untilMs };
-  snoozedSessionsStore.set(next);
-  persistSnoozes(next);
-}
-
-export function isSessionSnoozed(sessionId: string, nowMs = Date.now()): boolean {
-  const untilMs = snoozedSessionsStore.get()[sessionId];
-  return typeof untilMs === 'number' && untilMs > nowMs;
-}
-
-export function getTomorrowMorningMs(nowMs = Date.now()): number {
-  const tomorrow = new Date(nowMs);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  tomorrow.setHours(9, 0, 0, 0);
-  return tomorrow.getTime();
-}
-
 export function markSessionAsUnread(sessionId: string): void {
   markSessionUnreadFinished(sessionId, Date.now());
 }
@@ -223,10 +164,6 @@ export function computeSessionTriageStatus(sessionId: string): SessionTriageStat
 
   if (isSessionWorking(sessionId)) {
     return 'working';
-  }
-
-  if (isSessionSnoozed(sessionId)) {
-    return 'ready';
   }
 
   if (isSessionUnread(sessionId)) {
@@ -267,13 +204,11 @@ export function getTriagePillCounts(sessionIds: readonly string[]): TriagePillCo
 export function resetSessionUnreadForTests(): void {
   unreadSessionIdsStore.set([]);
   sessionWatermarksStore.set({});
-  snoozedSessionsStore.set({});
   triageFilterStore.set('all');
   if (typeof window !== 'undefined' && window.localStorage) {
     try {
       window.localStorage.removeItem(STORAGE_KEY_UNREAD);
       window.localStorage.removeItem(STORAGE_KEY_WATERMARKS);
-      window.localStorage.removeItem(STORAGE_KEY_SNOOZE);
     } catch {
       // Ignore
     }

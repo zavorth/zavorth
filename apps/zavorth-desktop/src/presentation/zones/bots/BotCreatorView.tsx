@@ -474,7 +474,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                   className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
                 >
                   <IconAdjustmentsHorizontal size={13.5} stroke={1.7} />
-                  <span>Advanced options</span>
+                  <span>{t('bots.creator.advancedOptions')}</span>
                   <IconChevronDown
                     size={13}
                     className={`transition-transform duration-150 ${advancedOpen ? 'rotate-180' : ''}`}
@@ -558,10 +558,10 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                       >
                         {(
                           [
-                            { id: 'low', label: 'Low' },
-                            { id: 'medium', label: 'Med' },
-                            { id: 'high', label: 'High' },
-                            { id: 'max', label: 'Max' },
+                            { id: 'low', label: t('bots.creator.effort.low') },
+                            { id: 'medium', label: t('bots.creator.effort.med') },
+                            { id: 'high', label: t('bots.creator.effort.high') },
+                            { id: 'max', label: t('bots.creator.effort.max') },
                           ] as const
                         ).map((lvl) => (
                           <button
@@ -591,9 +591,9 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                     >
                       {(
                         [
-                          { id: 'workspace', title: 'Workspace' },
-                          { id: 'ask', title: 'Ask first' },
-                          { id: 'full', title: 'Full access' },
+                          { id: 'workspace', title: t('bots.creator.permission.workspace') },
+                          { id: 'ask', title: t('bots.creator.permission.ask') },
+                          { id: 'full', title: t('bots.creator.permission.full') },
                         ] as const
                       ).map((perm) => (
                         <button

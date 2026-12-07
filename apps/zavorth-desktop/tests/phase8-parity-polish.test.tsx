@@ -19,8 +19,6 @@ import {
   markSessionAsRead,
   markSessionAsUnread,
   resetSessionUnreadForTests,
-  snoozedSessionsStore,
-  snoozeSessionUntil,
 } from '../src/core/session/sessionUnreadStore';
 import { $usageCostsDashboard } from '../src/core/usage/UsageAnalyticsBus';
 import {
@@ -193,22 +191,13 @@ describe('Phase 8 parity & UI refinement', () => {
     expect(strip?.textContent).toContain('6 dias ativos');
   });
 
-  it('persists session unread and snooze actions and suppresses unread triage while snoozed', () => {
-    markSessionAsUnread('s-snooze');
-    expect(computeSessionTriageStatus('s-snooze')).toBe('unread');
+  it('persists session unread/read triage actions cleanly from sidebar actions menu', () => {
+    markSessionAsUnread('s-triage');
+    expect(computeSessionTriageStatus('s-triage')).toBe('unread');
 
-    const futureTs = Date.now() + 3_600_000;
-    snoozeSessionUntil('s-snooze', futureTs);
-    expect(snoozedSessionsStore.get()['s-snooze']).toBe(futureTs);
-    expect(computeSessionTriageStatus('s-snooze')).toBe('ready');
+    markSessionAsRead('s-triage');
+    expect(computeSessionTriageStatus('s-triage')).toBe('ready');
 
-    snoozeSessionUntil('s-snooze', null);
-    expect(computeSessionTriageStatus('s-snooze')).toBe('unread');
-
-    markSessionAsRead('s-snooze');
-    expect(computeSessionTriageStatus('s-snooze')).toBe('ready');
-
-    const onSnoozeSession = vi.fn();
     const onToggleUnreadSession = vi.fn();
     const host = mountPt(
       <SessionsSidebar
@@ -220,17 +209,13 @@ describe('Phase 8 parity & UI refinement', () => {
             createdAt: 1000,
             updatedAt: 2000,
             triageStatus: 'unread',
-            snoozedUntil: futureTs,
           },
         ]}
         onSelectSession={vi.fn()}
         onTogglePin={vi.fn()}
         onToggleUnreadSession={onToggleUnreadSession}
-        onSnoozeSession={onSnoozeSession}
       />,
     );
-
-    expect(host.querySelector('[data-testid="session-snoozed-badge-s-ui-1"]')).not.toBeNull();
 
     const menuTrigger = host.querySelector('[data-testid="session-actions-menu-trigger-s-ui-1"]') as HTMLButtonElement;
     expect(menuTrigger).not.toBeNull();
@@ -244,17 +229,6 @@ describe('Phase 8 parity & UI refinement', () => {
       unreadBtn.click();
     });
     expect(onToggleUnreadSession).toHaveBeenCalledWith('s-ui-1', false);
-
-    act(() => {
-      menuTrigger.click();
-    });
-    const snooze1hBtn = host.querySelector('[data-testid="session-snooze-1h-s-ui-1"]') as HTMLButtonElement;
-    act(() => {
-      snooze1hBtn.click();
-    });
-    expect(onSnoozeSession).toHaveBeenCalledTimes(1);
-    expect(onSnoozeSession.mock.calls[0]?.[0]).toBe('s-ui-1');
-    expect(typeof onSnoozeSession.mock.calls[0]?.[1]).toBe('number');
   });
 
   it('includes curated presets and parses TweakCN / shadcn CSS variables cleanly', () => {

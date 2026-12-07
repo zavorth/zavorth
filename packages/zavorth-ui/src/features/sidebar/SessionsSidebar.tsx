@@ -25,7 +25,6 @@ import {
   IconLoader2,
   IconMail,
   IconMailOpened,
-  IconClockPause,
   IconMessageCircleQuestion,
 } from '@tabler/icons-react';
 import { useTranslator } from '../../i18n';
@@ -54,7 +53,6 @@ export interface SessionsSidebarProps {
   readonly onSelectSession: (id: string, isSplit?: boolean) => void;
   readonly onTogglePin: (id: string) => void;
   readonly onToggleUnreadSession?: ((id: string, nextUnread: boolean) => void) | undefined;
-  readonly onSnoozeSession?: ((id: string, untilMs: number | null) => void) | undefined;
   readonly onRenameSession?: ((id: string, newTitle: string) => void) | undefined;
   readonly onDeleteSession?: ((id: string) => void) | undefined;
   readonly onArchiveSession?: ((id: string) => void) | undefined;
@@ -142,7 +140,6 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   onSelectSession,
   onTogglePin,
   onToggleUnreadSession,
-  onSnoozeSession,
   onRenameSession,
   onDeleteSession,
   onArchiveSession,
@@ -573,8 +570,6 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     const isActive = session.id === activeSessionId;
     const isRenaming = renamingSessionId === session.id;
     const isConfirmingDelete = confirmingDeleteId === session.id;
-    const nowRef = referenceNowMs ?? Date.now();
-    const isSnoozed = Boolean(session.snoozedUntil && session.snoozedUntil > nowRef);
     const sessionTriage = resolveSessionTriage(session);
     const isUnread = sessionTriage === 'unread';
     const isActionsMenuOpen = actionsMenuSessionId === session.id;
@@ -695,20 +690,6 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           ) : (
             <>
               {renderSessionStatusIndicator(sessionTriage, session.id)}
-              {isSnoozed && (
-                <span
-                  data-testid={`session-snoozed-badge-${session.id}`}
-                  title={t('sidebar.snoozedTooltip', {
-                    time: new Date(session.snoozedUntil ?? nowRef).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    }),
-                  })}
-                  className="inline-flex items-center text-amber-400/90 group-hover:hidden"
-                >
-                  <IconClockPause size={11} />
-                </span>
-              )}
               {diffBadge && (
                 <span
                   className="text-[10px] font-mono text-zv-muted group-hover:hidden"
@@ -766,7 +747,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                       data-testid={`session-split-btn-${session.id}`}
                     >
                       <IconLayoutColumns size={13} className="text-zv-muted shrink-0" />
-                      <span className="truncate">{t('workspace.splitEditorHint')}</span>
+                      <span className="truncate">{t('sidebar.openSideBySide')}</span>
                     </button>
 
                     {onRenameSession && (
@@ -858,55 +839,6 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                           <span className="truncate">{t('sidebar.moveDown')}</span>
                         </button>
                       </>
-                    )}
-
-                    {onSnoozeSession && (
-                      <div className="my-0.5 pt-1.5 pb-1 px-1.5 border-y border-zv-line/60 flex flex-col gap-1.5">
-                        <div className="flex items-center gap-1.5 px-0.5 text-[10.5px] font-medium text-zv-muted">
-                          <IconClockPause size={12} className={isSnoozed ? 'text-amber-400' : ''} />
-                          <span>{t('sidebar.snoozeAction')}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          <button
-                            type="button"
-                            data-testid={`session-snooze-1h-${session.id}`}
-                            onClick={() => {
-                              onSnoozeSession(session.id, Date.now() + 60 * 60 * 1000);
-                              setActionsMenuSessionId(null);
-                            }}
-                            className="px-2 py-1 rounded-md bg-zv-sunken hover:bg-zv-hover text-[10.5px] font-medium text-zv-primary transition-colors cursor-pointer"
-                          >
-                            {t('sidebar.snooze1h')}
-                          </button>
-                          <button
-                            type="button"
-                            data-testid={`session-snooze-tomorrow-${session.id}`}
-                            onClick={() => {
-                              const tomorrow = new Date();
-                              tomorrow.setDate(tomorrow.getDate() + 1);
-                              tomorrow.setHours(9, 0, 0, 0);
-                              onSnoozeSession(session.id, tomorrow.getTime());
-                              setActionsMenuSessionId(null);
-                            }}
-                            className="px-2 py-1 rounded-md bg-zv-sunken hover:bg-zv-hover text-[10.5px] font-medium text-zv-primary transition-colors cursor-pointer"
-                          >
-                            {t('sidebar.snoozeTomorrow')}
-                          </button>
-                          {isSnoozed && (
-                            <button
-                              type="button"
-                              data-testid={`session-snooze-clear-${session.id}`}
-                              onClick={() => {
-                                onSnoozeSession(session.id, null);
-                                setActionsMenuSessionId(null);
-                              }}
-                              className="px-2 py-1 rounded-md bg-zv-sunken/70 hover:bg-zv-hover text-[10.5px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-                            >
-                              {t('sidebar.snoozeClear')}
-                            </button>
-                          )}
-                        </div>
-                      </div>
                     )}
 
                     {session.isArchived && onUnarchiveSession && (

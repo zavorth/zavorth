@@ -1078,7 +1078,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover"
             >
               <IconCornerUpLeft size={13.5} stroke={1.7} className="text-zv-muted" />
-              <span>Reply</span>
+              <span>{t('conversations.ui.replyAction')}</span>
             </button>
             <button
               type="button"
