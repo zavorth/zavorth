@@ -59,7 +59,7 @@ export type ZavorthConversationalSetupIntakeOptions = {
 export type ZavorthConversationalSetupIntakeResult = {
   reply: string;
   finished: boolean;
-  status: 'collecting' | 'awaiting_confirmation' | 'applied' | 'confirmation_invalid';
+  status: 'collecting' | 'awaiting_confirmation' | 'applied' | 'confirmation_invalid' | 'deferred_to_task';
   confirmationToken?: string;
   preview?: ZavorthConversationalSetupContract['preview'];
 };
@@ -402,6 +402,7 @@ Fields:
 ? experienceProfile: must be one of: 'personal', 'creator', 'developer', 'business', 'power'
 ? detailLevel: must be 'simple' or 'advanced'
 ? primaryUse: what the user wants to do with the agent
+? isDirectTaskOrQuestion: true if the user's latest message is a direct question, explanation, coding task, or operational request they want answered immediately rather than configuring the agent's persona/setup
 
 Example response format:
 {
@@ -410,7 +411,8 @@ Example response format:
   "language": "Portuguese",
   "experienceProfile": "developer",
   "detailLevel": "advanced",
-  "primaryUse": "programming in Python"
+  "primaryUse": "programming in Python",
+  "isDirectTaskOrQuestion": false
 }
 
 Here is the conversation history:
@@ -429,6 +431,14 @@ ${history.map((msg) => `${msg.role.toUpperCase()}: ${msg.content}`).join('\n')}
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.error('Extraction from onboarding history failed', err);
+    }
+
+    if (extracted.isDirectTaskOrQuestion === true) {
+      return {
+        reply: '',
+        finished: false,
+        status: 'deferred_to_task',
+      };
     }
 
     const draftAnswers: ZavorthConversationalSetupInput = {

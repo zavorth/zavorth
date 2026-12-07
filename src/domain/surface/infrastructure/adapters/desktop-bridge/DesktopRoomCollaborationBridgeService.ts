@@ -55,9 +55,9 @@ export class DesktopRoomCollaborationBridgeService {
       // Lazy require avoids pulling full storage graph in isolated unit tests
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { Database } = require('../../../../../shared/infrastructure/storage/Database.js') as {
-        readonly Database: { getInstance(): { getDb(): SQLiteDatabase } };
+        readonly Database: { getInstanceSync(): { getRawDb(): SQLiteDatabase } };
       };
-      this.db = Database.getInstance().getDb();
+      this.db = Database.getInstanceSync().getRawDb();
     }
     this.ensureSchema();
   }

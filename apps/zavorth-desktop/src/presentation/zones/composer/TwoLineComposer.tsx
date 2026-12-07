@@ -2028,7 +2028,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             {/* Unified Composer Card: Integrated Attachments & Fluid Annotation Pill */}
             <div
               data-testid="composer-card"
-              className="relative bg-zv-canvas border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_2px_10px_-2px_rgba(0,0,0,0.06)] transition-all duration-150 flex flex-col"
+              className="zv-composer-shell relative bg-zv-canvas border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_2px_10px_-2px_rgba(0,0,0,0.06)] transition-all duration-150 flex flex-col"
             >
               {quotes.length > 0 && (
                 <div className="px-3 pt-2.5 pb-0.5 flex items-center">

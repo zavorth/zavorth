@@ -148,6 +148,7 @@ type EmbeddingGenerator = Pick<VectorEmbeddingService, 'generate'>;
  * Persistent memory with local vector retrieval.
  */
 export class MemoryService {
+  private static semanticFallbackNotified = false;
   private db!: MemoryDatabase;
   private initialized = false;
   private secureStorage = new SecureStorageService();
@@ -1313,7 +1314,15 @@ export class MemoryService {
     try {
       return await this.embeddingService.generate(text);
     } catch (error: unknown) {
-      logger.warn('[Memory] creation failed', error);
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes('No semantic embedding provider available')) {
+        if (!MemoryService.semanticFallbackNotified) {
+          MemoryService.semanticFallbackNotified = true;
+          logger.info('[Memory] No semantic embedding provider configured; using local deterministic vector fallback.');
+        }
+      } else {
+        logger.warn('[Memory] creation failed', error);
+      }
       return this.buildEmbedding(text);
     }
   }

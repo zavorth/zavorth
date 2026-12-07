@@ -909,7 +909,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             type="button"
             data-testid="browser-downloads-btn"
             onClick={() => setIsDownloadsOpen((prev) => !prev)}
-            className={`relative size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+            className={`zv-btn-press relative size-6 flex items-center justify-center rounded-md border cursor-pointer shrink-0 ${
               isDownloadsOpen
                 ? 'bg-zv-raised text-zv-primary border-zv-line'
                 : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
@@ -929,7 +929,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             type="button"
             data-testid="browser-annotate-toggle-btn"
             onClick={() => toggleAnnotationMode()}
-            className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+            className={`zv-btn-press size-6 flex items-center justify-center rounded-md border cursor-pointer shrink-0 ${
               isAnnotationActive
                 ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
                 : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
@@ -947,7 +947,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             onClick={() => {
               void handleCaptureScreenshot();
             }}
-            className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 disabled:opacity-45 ${
+            className={`zv-btn-press size-6 flex items-center justify-center rounded-md border cursor-pointer shrink-0 disabled:opacity-45 ${
               screenshotCapturedToast
                 ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
                 : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
@@ -981,7 +981,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
               void handleAskAboutPage();
             }}
             disabled={isAskingPage}
-            className="h-6 px-2 flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised/70 text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50"
+            className="zv-btn-press h-6 px-2 flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised/70 text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50"
             title={t('preview.askAboutPage')}
             aria-label={t('preview.askAboutPage')}
           >
@@ -999,7 +999,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
                 prev === 'reader' || shouldRenderReader ? 'live' : 'reader',
               )
             }
-            className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+            className={`zv-btn-press size-6 flex items-center justify-center rounded-md border cursor-pointer shrink-0 ${
               shouldRenderReader
                 ? 'bg-zv-raised text-zv-primary border-zv-line'
                 : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
@@ -1015,7 +1015,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             type="button"
             data-testid="browser-watch-toggle-btn"
             onClick={() => setBrowserMode(browserMode === 'watch' ? 'auto' : 'watch')}
-            className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+            className={`zv-btn-press size-6 flex items-center justify-center rounded-md border cursor-pointer shrink-0 ${
               browserMode === 'watch'
                 ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
                 : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
@@ -1031,7 +1031,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
               type="button"
               data-testid="browser-viewport-toggle-btn"
               onClick={() => setViewportMode((prev) => (prev === 'desktop' ? 'mobile' : 'desktop'))}
-              className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+              className={`zv-btn-press size-6 flex items-center justify-center rounded-md border cursor-pointer shrink-0 ${
                 viewportMode === 'mobile'
                   ? 'bg-zv-raised text-zv-primary border-zv-line'
                   : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
@@ -1048,7 +1048,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
               type="button"
               data-testid="browser-pip-toggle-btn"
               onClick={() => setIsPipOpen((prev) => !prev)}
-              className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+              className={`zv-btn-press size-6 flex items-center justify-center rounded-md border cursor-pointer shrink-0 ${
                 isPipOpen
                   ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
                   : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
@@ -1082,7 +1082,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             type="button"
             data-testid="browser-console-toggle-btn"
             onClick={() => setIsConsoleOpen(!isConsoleOpen)}
-            className={`relative size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+            className={`zv-btn-press relative size-6 flex items-center justify-center rounded-md border cursor-pointer shrink-0 ${
               isConsoleOpen
                 ? 'bg-zv-raised text-zv-primary border-zv-line'
                 : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'

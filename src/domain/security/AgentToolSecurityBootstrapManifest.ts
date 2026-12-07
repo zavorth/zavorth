@@ -227,4 +227,6 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'AvatarSetTool', toolName: 'avatar_set' },
   { className: 'UpdateStepsTool', toolName: 'update_steps' },
   { className: 'ProviderAuthorTool', toolName: 'provider_author' },
+  { className: 'AgentCommunicationsTool', toolName: 'agent_comms' },
+  { className: 'ZavorthForgeTool', toolName: 'zavorth_forge' },
 ] as const;

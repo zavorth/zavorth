@@ -616,16 +616,17 @@ export async function handleGatewayControlSocketMessage(input: {
     }
 
     if (method === 'session.create') {
+      const createReplayMode = params.replayMode !== undefined
+        ? normalizeGatewayControlReplayMode(params.replayMode)
+        : 'full';
       const payload = await input.deps.spawnSession({
         sessionId: String(params.sessionId || '').trim() || input.state.sessionId,
         message: String(params.message || '').trim() || undefined,
         platform: String(params.platform || '').trim() || 'web',
+        replayMode: createReplayMode,
       });
       const newSessionId = String((payload as { sessionId?: string; spawn?: { sessionId?: string } }).sessionId || (payload as { sessionId?: string; spawn?: { sessionId?: string } }).spawn?.sessionId || '').trim();
       if (newSessionId) {
-        const createReplayMode = params.replayMode !== undefined
-          ? normalizeGatewayControlReplayMode(params.replayMode)
-          : 'full';
         await input.activateSession(newSessionId, createReplayMode);
       }
       input.sendResponse(requestId, payload);

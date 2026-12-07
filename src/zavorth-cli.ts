@@ -141,6 +141,17 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     return runZavorthOrgCommand(restArgs);
   }
 
+  if (
+    command === 'forge' ||
+    command === 'palette' ||
+    command === 'hud' ||
+    command === 'diff' ||
+    command === 'comms'
+  ) {
+    const { runZavorthV2Command } = await import('./presentation/cli/v2/ZavorthCliV2Command.js');
+    return runZavorthV2Command(command, restArgs);
+  }
+
   if (command === 'setup' || command === 'onboard' || command === 'quickstart') {
     const { runZavorthSetupCommand } = await import('./presentation/cli/setup/ZavorthSetupCommand.js');
     return runZavorthSetupCommand(restArgs);

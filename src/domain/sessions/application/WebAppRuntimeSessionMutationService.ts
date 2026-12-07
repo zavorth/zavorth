@@ -74,8 +74,9 @@ export class WebAppRuntimeSessionMutationService {
     }
     deps.realtime.ensureSession(newSessionId);
 
+    const replayMode = String(body.replayMode || '').trim().toLowerCase();
     let seedMessage = String(body.message || '').trim();
-    if (!seedMessage && sourceSessionId) {
+    if (!seedMessage && sourceSessionId && replayMode !== 'none') {
       const sourceSnapshot = await deps.realtime.getResolvedSnapshot(sourceSessionId);
       seedMessage =
         String(sourceSnapshot.handoff?.handoffPrompt || '').trim()

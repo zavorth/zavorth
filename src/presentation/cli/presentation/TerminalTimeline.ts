@@ -35,26 +35,24 @@ export class TerminalTimeline {
    * Formats a tool execution event line with duration and status marker.
    */
   static renderToolEvent(toolName: string, argsSummary?: string, durationMs?: number, status: TerminalTimelineStatus = 'success'): string {
-    const timing = durationMs !== undefined ? ` ${TerminalTheme.colors.dim(`(${durationMs}ms)`)}` : '';
+    const timing = durationMs !== undefined ? ` ${TerminalTheme.colors.dim(`${durationMs}ms`)}` : '';
     const args = argsSummary ? ` ${TerminalTheme.colors.dim(argsSummary)}` : '';
-    const marker = status === 'success' ? TerminalTheme.symbols.check : status === 'running' ? '...' : TerminalTheme.symbols.cross;
+    const marker = status === 'success' ? TerminalTheme.symbols.check : status === 'running' ? '●' : TerminalTheme.symbols.cross;
     const colorFn = status === 'success' ? TerminalTheme.colors.success : status === 'running' ? TerminalTheme.colors.primary : TerminalTheme.colors.error;
 
-    return `${colorFn(`|- ${marker} Tool: ${toolName}`)}${args}${timing}`;
+    return `${TerminalTheme.colors.dim('├─')} ${colorFn(`${marker} ${toolName}`)}${args}${timing}`;
   }
 
   /**
    * Formats a thinking/reasoning event line with duration.
-   * In collapsed mode, outputs compact "+ Thought: 1.5s".
-   * In expanded mode, outputs full "|- 💭 Thinking: ... (120ms)".
    */
   static renderThinkingEvent(thoughtSummary: string, durationMs?: number, expanded: boolean = true): string {
     if (!expanded) {
       const durSec = durationMs !== undefined ? `${(durationMs / 1000).toFixed(1)}s` : '1.5s';
-      return `${TerminalTheme.colors.warning('+ Thought:')} ${TerminalTheme.colors.dim(durSec)}`;
+      return `${TerminalTheme.colors.muted('◆ Thought')} ${TerminalTheme.colors.dim(durSec)}`;
     }
-    const timing = durationMs !== undefined ? ` ${TerminalTheme.colors.dim(`(${durationMs}ms)`)}` : '';
-    return `${TerminalTheme.colors.primary(`|- ... Thinking: `)}${TerminalTheme.colors.dim(thoughtSummary)}${timing}`;
+    const timing = durationMs !== undefined ? ` ${TerminalTheme.colors.dim(`${durationMs}ms`)}` : '';
+    return `${TerminalTheme.colors.dim('├─')} ${TerminalTheme.colors.primary('◆ Thinking')} ${TerminalTheme.colors.dim(thoughtSummary)}${timing}`;
   }
 
   /**
@@ -63,20 +61,20 @@ export class TerminalTimeline {
   static renderDiffSummary(filePath: string, additions: number, deletions: number): string {
     const adds = TerminalTheme.colors.success(`+${additions}`);
     const dels = TerminalTheme.colors.error(`-${deletions}`);
-    return `${TerminalTheme.colors.primary(`|- File: `)}${filePath} (${adds} ${dels})`;
+    return `${TerminalTheme.colors.dim('├─')} ${TerminalTheme.colors.bold(filePath)} ${adds} ${dels}`;
   }
 
   private static marker(status: TerminalTimelineStatus, isLast: boolean): string {
-    const prefix = isLast ? '`-' : '|-';
+    const prefix = isLast ? '╰─' : '├─';
     switch (status) {
       case 'success':
-        return TerminalTheme.colors.success(`${prefix} ${TerminalTheme.symbols.check}`);
+        return `${TerminalTheme.colors.dim(prefix)} ${TerminalTheme.colors.success(TerminalTheme.symbols.check)}`;
       case 'warning':
-        return TerminalTheme.colors.warning(`${prefix} ${TerminalTheme.symbols.warning}`);
+        return `${TerminalTheme.colors.dim(prefix)} ${TerminalTheme.colors.warning(TerminalTheme.symbols.warning)}`;
       case 'error':
-        return TerminalTheme.colors.error(`${prefix} ${TerminalTheme.symbols.cross}`);
+        return `${TerminalTheme.colors.dim(prefix)} ${TerminalTheme.colors.error(TerminalTheme.symbols.cross)}`;
       case 'running':
-        return TerminalTheme.colors.primary(`${prefix} ...`);
+        return `${TerminalTheme.colors.dim(prefix)} ${TerminalTheme.colors.primary('●')}`;
       case 'pending':
         return TerminalTheme.colors.dim(`${prefix} ...`);
       case 'info':

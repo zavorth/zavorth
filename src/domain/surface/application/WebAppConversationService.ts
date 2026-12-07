@@ -250,36 +250,38 @@ private readonly audioTranscription = new AudioTranscriptionService({
         locale: String(body.locale || body.deviceLocale || '').trim() || null,
         confirmPreviewToken: String(body.onboardingConfirmationToken || '').trim() || null,
       });
-      const { reply, finished } = intake;
+      if (intake.status !== 'deferred_to_task') {
+        const { reply, finished } = intake;
 
-      this.deps.realtime.recordAssistantMessage(sessionId, reply, null, 'conversational-setup-reply');
+        this.deps.realtime.recordAssistantMessage(sessionId, reply, null, 'conversational-setup-reply');
 
-      if (finished) {
-        const tipsService = new ZavorthContextualTipsService();
-        const tip = await tipsService.getTipIfUnseen(CONTEXTUAL_TIP_FLAGS.ONBOARDING_COMPLETED);
-        if (tip) {
-          this.deps.realtime.recordAssistantMessage(
-            sessionId,
-            await tipsService.formatTip(tip),
-            null,
-            'contextual-tip',
-          );
+        if (finished) {
+          const tipsService = new ZavorthContextualTipsService();
+          const tip = await tipsService.getTipIfUnseen(CONTEXTUAL_TIP_FLAGS.ONBOARDING_COMPLETED);
+          if (tip) {
+            this.deps.realtime.recordAssistantMessage(
+              sessionId,
+              await tipsService.formatTip(tip),
+              null,
+              'contextual-tip',
+            );
+          }
         }
-      }
 
-      return {
-        sessionId,
-        messageId,
-        taskId: null,
-        snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
-        resourceImpact: null,
-        modeEscalation: null,
-        onboarding: {
-          status: intake.status,
-          confirmationToken: intake.confirmationToken || null,
-          preview: intake.preview ? { ...intake.preview } : null,
-        },
-      };
+        return {
+          sessionId,
+          messageId,
+          taskId: null,
+          snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
+          resourceImpact: null,
+          modeEscalation: null,
+          onboarding: {
+            status: intake.status,
+            confirmationToken: intake.confirmationToken || null,
+            preview: intake.preview ? { ...intake.preview } : null,
+          },
+        };
+      }
     }
     const executionEngineDecision = this.decideExecutionEngine({
       message,

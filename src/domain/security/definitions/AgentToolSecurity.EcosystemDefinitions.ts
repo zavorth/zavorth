@@ -632,4 +632,28 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     requiresConfirmation: false,
     description: 'Reads runtime configuration changes, approval receipts, lifecycle events, and redacted system logs.',
   },
+  {
+    toolName: 'agent_comms',
+    surface: 'native-tool',
+    capabilities: ['external-send', 'network'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Operates agent-assigned email, SMS, and voice communication channels with per-agent outbound approval policies.',
+  },
+  {
+    toolName: 'kanban.manage',
+    surface: 'native-tool',
+    capabilities: ['filesystem', 'local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Manages non-recurring project task cards on the local Kanban Project Board.',
+  },
+  {
+    toolName: 'zavorth_forge',
+    surface: 'native-tool',
+    capabilities: ['filesystem', 'configuration', 'skill', 'plugin'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Self-authoring Meta-Tool that inspects, scaffolds, and rolls back local skills and plugin manifests on disk.',
+  },
 ];
