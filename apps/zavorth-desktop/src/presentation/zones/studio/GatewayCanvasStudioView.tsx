@@ -119,50 +119,91 @@ function buildWysiwygScript(): string {
     el.style.outlineOffset = '3px';
     el.style.borderRadius = '4px';
 
-    // Sleek inline rich-formatting toolbar (Bold, Italic, Color swatches, Comment)
+    // Full Figma / Claude Design rich inline formatting toolbar
     const bar = document.createElement('div');
     bar.setAttribute('data-zv-inline-format-bar', 'true');
     const r = el.getBoundingClientRect();
     bar.style.cssText = [
       'position:fixed',
       'z-index:9999',
-      'left:' + Math.max(8, Math.min(window.innerWidth - 210, r.left)) + 'px',
-      'top:' + Math.max(8, r.top - 36) + 'px',
+      'left:' + Math.max(8, Math.min(window.innerWidth - 360, r.left)) + 'px',
+      'top:' + Math.max(8, r.top - 42) + 'px',
       'display:inline-flex',
       'align-items:center',
-      'gap:4px',
+      'gap:2px',
       'padding:4px 6px',
-      'border-radius:999px',
-      'background:rgba(15,17,23,0.94)',
+      'border-radius:10px',
+      'background:rgba(15,17,23,0.96)',
       'border:1px solid rgba(255,255,255,0.12)',
-      'box-shadow:0 10px 28px rgba(0,0,0,0.48)',
-      'backdrop-filter:blur(10px)',
+      'box-shadow:0 12px 32px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.06)',
+      'backdrop-filter:blur(12px)',
       'font-family:Inter,system-ui,sans-serif',
     ].join(';');
 
-    function mkBtn(label, title, onDown) {
+    function mkSep() {
+      const s = document.createElement('span');
+      s.style.cssText = 'width:1px;height:14px;background:rgba(255,255,255,0.12);margin:0 3px;';
+      return s;
+    }
+
+    function mkBtn(label, title, onDown, extraCss) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = label;
       b.title = title;
-      b.style.cssText = 'border:none;background:transparent;color:#e2e8f0;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;cursor:pointer;';
+      b.style.cssText =
+        'border:none;background:transparent;color:#e2e8f0;font-size:11px;font-weight:600;height:22px;min-width:22px;padding:0 5px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;' +
+        (extraCss || '');
+      b.addEventListener('mouseenter', () => { b.style.background = 'rgba(255,255,255,0.09)'; });
+      b.addEventListener('mouseleave', () => { b.style.background = 'transparent'; });
       b.addEventListener('mousedown', (ev) => { ev.preventDefault(); onDown(); });
       return b;
     }
 
-    bar.appendChild(mkBtn('B', 'Bold', () => { el.style.fontWeight = el.style.fontWeight === '700' ? '400' : '700'; }));
-    bar.appendChild(mkBtn('I', 'Italic', () => { el.style.fontStyle = el.style.fontStyle === 'italic' ? 'normal' : 'italic'; }));
+    bar.appendChild(mkBtn('B', 'Bold', () => { el.style.fontWeight = el.style.fontWeight === '700' ? '400' : '700'; }, 'font-weight:800;'));
+    bar.appendChild(mkBtn('I', 'Italic', () => { el.style.fontStyle = el.style.fontStyle === 'italic' ? 'normal' : 'italic'; }, 'font-style:italic;'));
+    bar.appendChild(mkBtn('U', 'Underline', () => { el.style.textDecoration = el.style.textDecoration.includes('underline') ? 'none' : 'underline'; }, 'text-decoration:underline;'));
+    bar.appendChild(mkBtn('S', 'Strikethrough', () => { el.style.textDecoration = el.style.textDecoration.includes('line-through') ? 'none' : 'line-through'; }, 'text-decoration:line-through;'));
+    bar.appendChild(mkBtn('</>', 'Monospace / Code', () => { el.style.fontFamily = el.style.fontFamily.includes('monospace') ? '' : 'ui-monospace,SFMono-Regular,monospace'; }, 'font-family:monospace;font-size:10px;'));
+
+    bar.appendChild(mkSep());
+
+    bar.appendChild(mkBtn('A-', 'Smaller font', () => {
+      const cur = parseFloat(getComputedStyle(el).fontSize) || 14;
+      el.style.fontSize = Math.max(10, Math.round(cur - 2)) + 'px';
+    }));
+    bar.appendChild(mkBtn('A+', 'Larger font', () => {
+      const cur = parseFloat(getComputedStyle(el).fontSize) || 14;
+      el.style.fontSize = Math.min(48, Math.round(cur + 2)) + 'px';
+    }));
+
+    bar.appendChild(mkSep());
 
     ['#f8fafc', '#818cf8', '#34d399', '#fbbf24', '#f43f5e'].forEach((hex) => {
       const dot = document.createElement('button');
       dot.type = 'button';
       dot.title = 'Text color ' + hex;
-      dot.style.cssText = 'width:13px;height:13px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:' + hex + ';cursor:pointer;padding:0;';
+      dot.style.cssText = 'width:13px;height:13px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:' + hex + ';cursor:pointer;padding:0;margin:0 1px;';
       dot.addEventListener('mousedown', (ev) => { ev.preventDefault(); el.style.color = hex; });
       bar.appendChild(dot);
     });
 
-    bar.appendChild(mkBtn('Ask', 'Targeted edit', () => {
+    // Custom color picker
+    const colorWrap = document.createElement('label');
+    colorWrap.title = 'Custom color';
+    colorWrap.style.cssText =
+      'width:15px;height:15px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:conic-gradient(#f43f5e,#fbbf24,#34d399,#60a5fa,#a855f7,#f43f5e);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin:0 2px;overflow:hidden;';
+    const colorInput = document.createElement('input');
+    colorInput.type = 'color';
+    colorInput.value = '#818cf8';
+    colorInput.style.cssText = 'opacity:0;width:100%;height:100%;cursor:pointer;border:none;padding:0;';
+    colorInput.addEventListener('input', (ev) => { el.style.color = ev.target.value; });
+    colorWrap.appendChild(colorInput);
+    bar.appendChild(colorWrap);
+
+    bar.appendChild(mkSep());
+
+    bar.appendChild(mkBtn('Ask', 'Targeted AI edit', () => {
       finish();
       if (window.parent && window.parent !== window) {
         const rect = el.getBoundingClientRect();
@@ -175,7 +216,7 @@ function buildWysiwygScript(): string {
           height: Math.round(rect.height),
         }, '*');
       }
-    }));
+    }, 'color:#a5b4fc;'));
 
     document.body.appendChild(bar);
 

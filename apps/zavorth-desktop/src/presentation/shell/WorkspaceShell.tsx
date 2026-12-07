@@ -444,7 +444,7 @@ export const WorkspaceShell: React.FC = () => {
           </div>
         )}
 
-        {isSidebarOpen && activeSurface !== 'onboarding' && (
+        {isSidebarOpen && activeSurface !== 'onboarding' && workspaceSurfaceMode !== 'ide' && (
           <SidebarRail
             onToggleCollapse={() => setSidebarOpen(false)}
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
@@ -511,7 +511,6 @@ export const WorkspaceShell: React.FC = () => {
             <CodexView onNavigateBack={closeSurface} />
           ) : workspaceSurfaceMode === 'ide' ? (
             <IdeWorkspaceView
-              chatSidebar={<UnifiedWorkspace />}
               onExitIdeMode={() => setWorkspaceSurfaceMode('chat')}
             />
           ) : (
