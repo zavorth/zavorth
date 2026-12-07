@@ -24,6 +24,7 @@ import {
   IconEye,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
+import { ZavorthCodeEditor } from '../ide/ZavorthCodeEditor';
 import {
   fileTreeStore,
   openFilesStore,
@@ -1134,11 +1135,11 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
               </div>
             )}
 
-            {/* Code Content (Preview or Inline Editor) */}
+            {/* Code Content (Zavorth Native CodeMirror 6+ Editor with Monaco Parity) */}
             {editorMode === 'edit' && !isLargeFile ? (
-              <InlineCodeEditor
-                content={activeFile.content}
-                isWrapped={isWrapped}
+              <ZavorthCodeEditor
+                filePath={activeFile.path}
+                value={activeFile.content}
                 onChange={(next) => {
                   pinTab(activeFile.path);
                   updateOpenFileContent(activeFile.path, next);
@@ -1146,11 +1147,17 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 onSave={() => void handleSaveActiveFile()}
               />
             ) : (
-              <CodeSyntaxView
-                content={activeFile.content}
-                language={activeFile.language}
-                isWrapped={isWrapped}
-                isGuarded={isLargeFile}
+              <ZavorthCodeEditor
+                filePath={activeFile.path}
+                value={activeFile.content}
+                readOnly={isLargeFile}
+                onChange={(next) => {
+                  if (isLargeFile) return;
+                  setEditorMode('edit');
+                  pinTab(activeFile.path);
+                  updateOpenFileContent(activeFile.path, next);
+                }}
+                onSave={() => void handleSaveActiveFile()}
               />
             )}
           </>

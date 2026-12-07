@@ -16,6 +16,17 @@ import { Titlebar } from '@/presentation/zones/chrome/Titlebar';
 import { Statusbar } from '@/presentation/zones/chrome/Statusbar';
 import { FindBar } from '@/presentation/zones/chrome/FindBar';
 import { FloatingSurfacesHost } from '@/presentation/surfaces';
+import { GuidedTourOverlay } from '@/presentation/zones/chrome/GuidedTourOverlay';
+import {
+  $workspaceSurfaceMode,
+  setWorkspaceSurfaceMode,
+} from '@/core/workspace/ideModeStore';
+
+const IdeWorkspaceView = lazy(() =>
+  import('@/presentation/zones/ide/IdeWorkspaceView').then((m) => ({
+    default: m.IdeWorkspaceView,
+  })),
+);
 
 const CodexView = lazy(() => import('@/app/codex').then((m) => ({ default: m.CodexView })));
 const OnboardingSurface = lazy(() =>
@@ -150,6 +161,7 @@ export function shouldAutoOpenDesktopOnboarding(
 export const WorkspaceShell: React.FC = () => {
   const isSidebarOpen = useStore(sidebarOpenStore);
   const isPaletteOpen = useStore(commandPaletteOpenStore);
+  const workspaceSurfaceMode = useStore($workspaceSurfaceMode);
   const [isHoverPeeking, setIsHoverPeeking] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [bootSplashVisible, setBootSplashVisible] = useState<boolean>(() => {
@@ -497,6 +509,11 @@ export const WorkspaceShell: React.FC = () => {
             <WorkspaceConversationsView />
           ) : activeSurface === 'codex' ? (
             <CodexView onNavigateBack={closeSurface} />
+          ) : workspaceSurfaceMode === 'ide' ? (
+            <IdeWorkspaceView
+              chatSidebar={<UnifiedWorkspace />}
+              onExitIdeMode={() => setWorkspaceSurfaceMode('chat')}
+            />
           ) : (
             <UnifiedWorkspace />
           )}
@@ -525,6 +542,7 @@ export const WorkspaceShell: React.FC = () => {
         <SettingsModal isOpen={activeSurface === 'settings'} onClose={closeSettings} />
       </Suspense>
       <FloatingSurfacesHost />
+      <GuidedTourOverlay />
       <ZavorthLoadingScreen visible={bootSplashVisible} />
     </div>
   );

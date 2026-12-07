@@ -1,6 +1,11 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
-import { IconLayoutKanban } from '@tabler/icons-react';
+import { IconCode, IconLayoutKanban, IconMessageCircle } from '@tabler/icons-react';
+import {
+  $workspaceSurfaceMode,
+  setWorkspaceSurfaceMode,
+} from '@/core/workspace/ideModeStore';
+import { PluginSlot } from '@/presentation/components/PluginSlot';
 import { defaultActionRegistry } from '@zavorth/core';
 import { Icon, useTranslator } from '@zavorth/ui';
 import { activeSurfaceStore, openSurface } from '@/core/shell/SurfaceBus';
@@ -38,6 +43,7 @@ export const Titlebar: React.FC = () => {
   const botSessions = useStore(botSessionsStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
   const selectedModel = useStore(selectedModelStore);
+  const surfaceMode = useStore($workspaceSurfaceMode);
 
   const activeSession = [...sessions, ...botSessions].find((s) => s.id === activeSessionId);
   const platform = desktopBridge.platform;
@@ -98,8 +104,44 @@ export const Titlebar: React.FC = () => {
         </div>
       </div>
 
-      {/* Right: Find, Right Rail, HUD, Settings, Window Controls */}
-      <div className="flex items-center gap-1" style={NO_DRAG_STYLE}>
+      {/* Right: Mode Toggle (Chat | IDE), Find, Right Rail, HUD, Settings, Window Controls */}
+      <div className="flex items-center gap-1.5" style={NO_DRAG_STYLE}>
+        <div
+          data-testid="workspace-ide-mode-toggle"
+          className="inline-flex items-center gap-0.5 rounded-md border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] p-0.5 text-[11px]"
+        >
+          <button
+            type="button"
+            data-testid="mode-switch-chat"
+            onClick={() => setWorkspaceSurfaceMode('chat')}
+            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+              surfaceMode === 'chat'
+                ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] shadow-xs'
+                : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
+            }`}
+            title="Chat Mode"
+          >
+            <IconMessageCircle size={12} />
+            <span>Chat</span>
+          </button>
+          <button
+            type="button"
+            data-testid="mode-switch-ide"
+            onClick={() => setWorkspaceSurfaceMode('ide')}
+            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+              surfaceMode === 'ide'
+                ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] shadow-xs'
+                : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
+            }`}
+            title="IDE Mode (Explorer + CodeMirror 6+ + Terminal + Agent Chat)"
+          >
+            <IconCode size={12} />
+            <span>IDE</span>
+          </button>
+        </div>
+
+        <PluginSlot name="titlebar-right" />
+
         <button
           type="button"
           data-testid="titlebar-find-in-page"
