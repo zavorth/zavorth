@@ -102,6 +102,7 @@ import {
   type ManagedPoolProcess,
 } from './BackendPoolManager.js';
 import { registerSystemFileBridge } from './SystemFileBridge.js';
+import { registerBrowserNativeBridge } from './BrowserNativeBridge.js';
 import { registerMcpOAuthCallbackHandlers } from './McpOAuthCallbackBridge.js';
 import { registerProviderRadarHandlers } from './ProviderRadarBridge.js';
 import { registerSystemNotificationBridge } from './SystemNotificationBridge.js';
@@ -3327,6 +3328,7 @@ export function registerSystemBridge(
     isPrivateUrlsAllowed: () => loadHostPreferences().allowPrivateUrls,
   });
   const cleanupSystemNotificationBridge = registerSystemNotificationBridge(mainWindow);
+  const cleanupBrowserNativeBridge = registerBrowserNativeBridge(mainWindow);
   const cleanupMcpOAuthCallbackHandlers = registerMcpOAuthCallbackHandlers();
   const cleanupProviderRadarHandlers = registerProviderRadarHandlers({
     allowPrivateUrls: () => loadHostPreferences().allowPrivateUrls,
@@ -3336,6 +3338,7 @@ export function registerSystemBridge(
     cleanupGatewayIpc();
     cleanupSystemFileBridge();
     cleanupSystemNotificationBridge();
+    cleanupBrowserNativeBridge();
     cleanupMcpOAuthCallbackHandlers();
     cleanupProviderRadarHandlers();
     ptyBridge.cleanup();

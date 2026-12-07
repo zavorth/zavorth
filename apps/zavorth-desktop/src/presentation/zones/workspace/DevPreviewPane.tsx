@@ -28,12 +28,18 @@ import {
   IconPictureInPicture,
   IconPlayerRecord,
   IconPlayerStop,
+  IconCamera,
+  IconDownload,
+  IconPointer,
+  IconFolderOpen,
+  IconCheck,
 } from '@tabler/icons-react';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
 import { WatchesPane } from './WatchesPane';
 import { BrowserReaderView } from './BrowserReaderView';
 import { BrowserWatchSurface } from './BrowserWatchSurface';
+import { BotScreenPane } from './BotScreenPane';
 import { PreviewAnnotationOverlay } from './PreviewAnnotationOverlay';
 import {
   $annotationMode,
@@ -58,7 +64,7 @@ import {
   openUrlExternally,
   useFaviconUrl,
 } from '@/core/workspace/surfaceNavigationStore';
-import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { activeSessionIdStore, activeWorkspaceStore } from '@/core/session/SessionBus';
 import { buildSmartPasteAttachment } from '@/core/composer/smartPasteAttachment';
 import {
   buildAmbientFingerprint,
@@ -74,6 +80,7 @@ import {
 export type RightRailTab =
   | 'feed'
   | 'browser'
+  | 'screen'
   | 'sources'
   | 'files'
   | 'changes'
@@ -101,6 +108,7 @@ function normalizeTab(
   tab: RightRailTab,
 ):
   | 'browser'
+  | 'screen'
   | 'sources'
   | 'files'
   | 'changes'
@@ -256,7 +264,101 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
   const [viewportMode, setViewportMode] = useState<'desktop' | 'mobile'>('desktop');
   const [isRecordingFlow, setIsRecordingFlow] = useState(false);
   const [recordedSteps, setRecordedSteps] = useState<readonly string[]>([]);
+  const [isDownloadsOpen, setIsDownloadsOpen] = useState(false);
+  const [browserDownloads, setBrowserDownloads] = useState<
+    readonly {
+      readonly id: string;
+      readonly fileName: string;
+      readonly url: string;
+      readonly savePath: string;
+      readonly receivedBytes: number;
+      readonly totalBytes: number;
+      readonly state: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
+      readonly updatedAt: number;
+    }[]
+  >([]);
+  const [isCapturingScreenshot, setIsCapturingScreenshot] = useState(false);
+  const [screenshotCapturedToast, setScreenshotCapturedToast] = useState(false);
   const activeFaviconUrl = useFaviconUrl(activeUrl);
+
+  useEffect(() => {
+    let active = true;
+    void desktopBridge
+      .sendIpc<{ ok?: boolean; downloads?: typeof browserDownloads }>(IPC_CHANNELS.BROWSER_DOWNLOADS_LIST)
+      .then((res) => {
+        if (active && res?.ok && Array.isArray(res.downloads)) {
+          setBrowserDownloads(res.downloads);
+        }
+      })
+      .catch((err: unknown) => {
+        console.warn('[RealBrowserView] Failed to load browser downloads:', err);
+      });
+
+    const api = (
+      window as unknown as {
+        zavorthDesktop?: { ipcOn?: (ch: string, cb: (payload: unknown) => void) => () => void };
+      }
+    ).zavorthDesktop;
+    if (typeof api?.ipcOn !== 'function') return () => { active = false; };
+    const unsub = api.ipcOn(IPC_CHANNELS.BROWSER_DOWNLOAD_UPDATED, (payload: unknown) => {
+      if (!active || !payload || typeof payload !== 'object') return;
+      const rec = payload as (typeof browserDownloads)[number];
+      if (!rec.id) return;
+      setBrowserDownloads((prev) => [rec, ...prev.filter((d) => d.id !== rec.id)].slice(0, 30));
+    });
+    return () => {
+      active = false;
+      unsub?.();
+    };
+  }, []);
+
+  const handleCaptureScreenshot = async () => {
+    if (isCapturingScreenshot) return;
+    setIsCapturingScreenshot(true);
+    try {
+      const wv = webviewRef.current as (HTMLElement & { getWebContentsId?: () => number }) | null;
+      const webContentsId = typeof wv?.getWebContentsId === 'function' ? wv.getWebContentsId() : undefined;
+      const bounds = wv?.getBoundingClientRect();
+      const res = await desktopBridge.sendIpc<{
+        ok?: boolean;
+        dataUrl?: string;
+        width?: number;
+        height?: number;
+        fileName?: string;
+      }>(IPC_CHANNELS.BROWSER_CAPTURE_PAGE, {
+        ...(typeof webContentsId === 'number' ? { webContentsId } : {}),
+        ...(bounds && bounds.width > 0 && bounds.height > 0
+          ? { rect: { x: bounds.left, y: bounds.top, width: bounds.width, height: bounds.height } }
+          : {}),
+      });
+
+      const fileName = res?.fileName || `browser-screenshot-${Date.now()}.png`;
+      const dataUrl = res?.dataUrl || '';
+      const rawText = dataUrl
+        ? `![Browser Screenshot (${activeUrl || 'preview'})](${dataUrl})`
+        : `[Browser Screenshot captured from ${activeUrl || 'current page'}]`;
+
+      injectComposerAttachment({
+        attachment: {
+          id: `browser-shot-${Date.now()}`,
+          name: fileName,
+          mimeType: 'image/png',
+          kind: 'image',
+          sizeBytes: dataUrl.length,
+          dataUrl: dataUrl || undefined,
+        },
+        rawText,
+        lineCount: 1,
+      });
+
+      setScreenshotCapturedToast(true);
+      setTimeout(() => setScreenshotCapturedToast(false), 1800);
+    } catch (err: unknown) {
+      console.warn('[RealBrowserView] Browser screenshot capture failed:', err);
+    } finally {
+      setIsCapturingScreenshot(false);
+    }
+  };
 
   useEffect(() => {
     if (!isRecordingFlow || !activeUrl) return;
@@ -791,6 +893,63 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             data-testid="browser-url-input"
             className="w-full min-w-0 bg-transparent border-0 outline-none font-mono text-[11.5px] text-zv-secondary placeholder-zv-muted"
           />
+        </form>
+
+        {/* Primary 4 clean browser actions: Downloads, Inspect to Comment, Add Screenshot to Chat, Open External */}
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            data-testid="browser-downloads-btn"
+            onClick={() => setIsDownloadsOpen((prev) => !prev)}
+            className={`relative size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+              isDownloadsOpen
+                ? 'bg-zv-raised text-zv-primary border-zv-line'
+                : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title="Downloads"
+            aria-label="Downloads"
+          >
+            <IconDownload size={13.5} stroke={1.75} />
+            {browserDownloads.length > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[13px] h-[13px] px-0.5 rounded-full bg-zv-accent text-[8.5px] font-mono text-white flex items-center justify-center">
+                {browserDownloads.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            data-testid="browser-annotate-toggle-btn"
+            onClick={() => toggleAnnotationMode()}
+            className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+              isAnnotationActive
+                ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
+                : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title="Inspect element to comment"
+            aria-label="Inspect element to comment"
+          >
+            <IconPointer size={13.5} stroke={1.75} />
+          </button>
+
+          <button
+            type="button"
+            data-testid="browser-screenshot-btn"
+            disabled={isCapturingScreenshot}
+            onClick={() => {
+              void handleCaptureScreenshot();
+            }}
+            className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 disabled:opacity-45 ${
+              screenshotCapturedToast
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
+                : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title="Add screenshot to conversation"
+            aria-label="Add screenshot to conversation"
+          >
+            {screenshotCapturedToast ? <IconCheck size={13.5} /> : <IconCamera size={13.5} stroke={1.75} />}
+          </button>
+
           <button
             type="button"
             data-testid="browser-open-external"
@@ -798,13 +957,13 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             onClick={() => {
               void handleOpenExternal();
             }}
-            className="text-zv-muted hover:text-zv-primary p-0.5 shrink-0 cursor-pointer disabled:opacity-40"
+            className="size-6 flex items-center justify-center rounded-md border border-transparent text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0 disabled:opacity-40"
             title={t('workspace.openInExternalBrowser')}
             aria-label={t('workspace.openInExternalBrowser')}
           >
-            <IconExternalLink size={12} />
+            <IconExternalLink size={13.5} stroke={1.75} />
           </button>
-        </form>
+        </div>
 
         {activeUrl ? (
           <button
@@ -896,23 +1055,6 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           {activeUrl && (
             <button
               type="button"
-              data-testid="browser-annotate-toggle-btn"
-              onClick={() => toggleAnnotationMode()}
-              className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
-                isAnnotationActive
-                  ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
-                  : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
-              }`}
-              title={t('annotate.hint')}
-              aria-label={t('annotate.hint')}
-            >
-              <IconPin size={13} />
-            </button>
-          )}
-
-          {activeUrl && (
-            <button
-              type="button"
               data-testid="browser-record-flow-btn"
               onClick={() => void handleToggleRecordFlow()}
               className={`zv-tactile size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
@@ -956,6 +1098,89 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           </button>
         )}
       </div>
+
+      {isDownloadsOpen && (
+        <div
+          data-testid="browser-downloads-popover"
+          className="absolute right-3 top-11 z-40 w-[300px] overflow-hidden rounded-xl border border-zv-line bg-zv-raised/96 shadow-2xl backdrop-blur-xl"
+        >
+          <div className="flex items-center justify-between border-b border-zv-line/70 px-3 py-2">
+            <span className="text-[11.5px] font-semibold text-zv-primary">Downloads</span>
+            <button
+              type="button"
+              onClick={() => setIsDownloadsOpen(false)}
+              className="inline-flex size-5 items-center justify-center rounded-md text-zv-muted hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+              aria-label={t('common.close')}
+            >
+              <IconX size={12} />
+            </button>
+          </div>
+          {browserDownloads.length === 0 ? (
+            <div className="px-3 py-5 text-center text-[11px] text-zv-muted">
+              No downloads yet in this session.
+            </div>
+          ) : (
+            <div className="max-h-[240px] divide-y divide-zv-line/50 overflow-y-auto">
+              {browserDownloads.map((item) => {
+                const pct =
+                  item.totalBytes > 0
+                    ? Math.min(100, Math.round((item.receivedBytes / item.totalBytes) * 100))
+                    : item.state === 'completed'
+                      ? 100
+                      : 0;
+                return (
+                  <div key={item.id} className="flex flex-col gap-1 px-3 py-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[11.5px] font-medium text-zv-primary">
+                        {item.fileName}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {item.savePath && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void desktopBridge.sendIpc(IPC_CHANNELS.BROWSER_DOWNLOAD_OPEN, {
+                                  savePath: item.savePath,
+                                });
+                              }}
+                              className="rounded px-1.5 py-0.5 text-[10px] text-zv-secondary hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+                            >
+                              Open
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void desktopBridge.sendIpc(IPC_CHANNELS.BROWSER_DOWNLOAD_REVEAL, {
+                                  savePath: item.savePath,
+                                });
+                              }}
+                              title="Show in folder"
+                              aria-label="Show in folder"
+                              className="inline-flex size-5 items-center justify-center rounded text-zv-muted hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+                            >
+                              <IconFolderOpen size={12} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] font-mono text-zv-muted">
+                      <span>{item.state}</span>
+                      <span>{pct}%</span>
+                    </div>
+                    {item.state === 'progressing' && (
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-zv-sunken">
+                        <div className="h-full bg-zv-accent transition-all" style={{ width: `${pct}%` }} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {externalError ? (
         <div
@@ -1177,6 +1402,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   isSecondaryPane = false,
 }) => {
   const t = useTranslator();
+  const activeSessionId = useStore(activeSessionIdStore);
   const activeRailWidgetId = useStore($activeRailWidgetId);
   const desktopWidgets = useStore($desktopWidgets);
   const activeRailWidget = activeRailWidgetId ? desktopWidgets[activeRailWidgetId] : undefined;
@@ -1212,6 +1438,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         return { label: t('common.files'), icon: <IconFolder size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'browser':
         return { label: 'Browser', icon: <IconWorld size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'screen':
+        return { label: t('screen.tabLabel'), icon: <IconDeviceDesktop size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'sources':
         return { label: t('chat.sources.label'), icon: <IconBook size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'changes':
@@ -1236,6 +1464,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     { id: 'terminal', label: t('common.terminal'), icon: <IconTerminal size={13} stroke={1.4} /> },
     { id: 'files', label: t('common.files'), icon: <IconFolder size={13} stroke={1.4} /> },
     { id: 'browser', label: 'Browser', icon: <IconWorld size={13} stroke={1.4} /> },
+    { id: 'screen', label: t('screen.tabLabel'), icon: <IconDeviceDesktop size={13} stroke={1.4} /> },
     { id: 'sources', label: t('chat.sources.label'), icon: <IconBook size={13} stroke={1.4} /> },
     { id: 'changes', label: 'Changes', icon: <IconGitBranch size={13} stroke={1.4} /> },
     { id: 'session', label: t('common.session'), icon: <IconLayoutSidebar size={13} stroke={1.4} /> },
@@ -1268,6 +1497,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         return <ChangesPane />;
       case 'browser':
         return <RealBrowserView isActive={true} isDraggingShield={isDraggingParent} />;
+      case 'screen':
+        return <BotScreenPane sessionId={activeSessionId || 'default_tenant'} />;
       case 'sources':
         return <SourcesRightPane />;
       case 'terminal':

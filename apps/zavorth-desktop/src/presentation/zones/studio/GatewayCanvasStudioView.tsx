@@ -12,14 +12,11 @@ import {
   type SwarmAgentDescriptor,
 } from '@zavorth/ui';
 import {
-  IconArrowUp,
   IconDeviceDesktop,
   IconDeviceMobile,
   IconDeviceTablet,
   IconDownload,
   IconPointer,
-  IconSparkles,
-  IconX,
 } from '@tabler/icons-react';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import {
@@ -55,6 +52,7 @@ import { activeSessionIdStore } from '@/core/session/SessionBus';
 import { chatSessionIdStore } from '@/core/gateway/GatewayStores';
 import { StudioAuditPanel } from './StudioAuditPanel';
 import { StudioEditorTab } from './StudioEditorTab';
+import { MinimalTargetedEditPopover } from './MinimalTargetedEditPopover';
 
 const VIEWPORT_OPTIONS: ReadonlyArray<{
   readonly device: StudioViewportDevice;
@@ -740,83 +738,16 @@ export const GatewayCanvasStudioView: React.FC = () => {
             )}
 
             {selectedElement && (
-              <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30 flex justify-center">
-                <form
-                  data-testid="studio-targeted-edit-popover"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void handleTargetedEditSubmit();
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      e.preventDefault();
-                      setSelectedElement(null);
-                    }
-                  }}
-                  className="pointer-events-auto w-full max-w-[400px] overflow-hidden rounded-2xl border border-white/[0.10] bg-zv-raised/92 shadow-[0_18px_48px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition-all"
-                >
-                  <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.85)]" />
-                      <span className="text-[11px] font-medium text-zv-primary">
-                        {selectedElement.label}
-                      </span>
-                      <span className="font-mono text-[10px] text-zv-muted">
-                        {`${selectedElement.width} × ${selectedElement.height}`}
-                      </span>
-                      <span className="truncate rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-[9.5px] text-zv-muted">
-                        {selectedElement.selector}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={t('common.close')}
-                      onClick={() => setSelectedElement(null)}
-                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-zv-muted transition-colors hover:bg-white/[0.07] hover:text-zv-primary cursor-pointer"
-                    >
-                      <IconX size={12} stroke={1.75} />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2 px-3 py-2.5">
-                    <IconSparkles size={13.5} stroke={1.6} className="shrink-0 text-indigo-400/85" />
-                    <input
-                      type="text"
-                      autoFocus
-                      value={targetedEditDraft}
-                      onChange={(e) => setTargetedEditDraft(e.target.value)}
-                      placeholder={`Ask to refine this ${selectedElement.label.toLowerCase()}...`}
-                      className="h-6 flex-1 bg-transparent text-[12px] text-zv-primary placeholder:text-zv-muted/75 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!targetedEditDraft.trim()}
-                      aria-label="Apply edit"
-                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zv-primary text-zv-canvas transition-all hover:opacity-90 disabled:opacity-25 cursor-pointer"
-                    >
-                      <IconArrowUp size={13} stroke={2.2} />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 overflow-x-auto border-t border-white/[0.05] bg-black/15 px-3 py-1.5">
-                    {[
-                      'Refine hierarchy',
-                      'Tighten spacing',
-                      'Boost contrast',
-                      'Add subtle glow',
-                    ].map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => setTargetedEditDraft(preset)}
-                        className="shrink-0 rounded-full border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 text-[10px] text-zv-muted transition-colors hover:border-white/[0.15] hover:bg-white/[0.07] hover:text-zv-primary cursor-pointer"
-                      >
-                        {preset}
-                      </button>
-                    ))}
-                  </div>
-                </form>
-              </div>
+              <MinimalTargetedEditPopover
+                value={targetedEditDraft}
+                placeholder={`Refine ${selectedElement.label.toLowerCase()}...`}
+                onChange={setTargetedEditDraft}
+                onSubmit={() => {
+                  void handleTargetedEditSubmit();
+                }}
+                onDismiss={() => setSelectedElement(null)}
+                onVoiceError={(msg) => notify(msg, 'danger')}
+              />
             )}
           </>
         )}
