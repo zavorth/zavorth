@@ -20,6 +20,7 @@ import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
 
 export const $terminalHumanOnlyLocked = atom<boolean>(false);
+export const pendingTerminalCommandStore = atom<string | null>(null);
 import { ZAVORTH_PALETTE, resolveTokenColor, useTranslator } from '@zavorth/ui';
 import { activeWorkspaceStore, pendingTerminalCwdStore } from '@/core/session/SessionBus';
 import {
@@ -472,6 +473,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true, hi
   const t = useTranslator();
   const activeWorkspace = useStore(activeWorkspaceStore);
   const pendingCwd = useStore(pendingTerminalCwdStore);
+  const pendingCommand = useStore(pendingTerminalCommandStore);
   const isHumanOnlyLocked = useStore($terminalHumanOnlyLocked);
   const nextIndexRef = useRef(2);
   const instanceRefs = useRef<Map<string, TerminalInstanceHandle>>(new Map());
@@ -514,6 +516,12 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true, hi
   const [activeTabId, setActiveTabId] = useState<string>('term-1');
   const [isCopied, setIsCopied] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
+
+  useEffect(() => {
+    if (!pendingCommand) return;
+    pendingTerminalCommandStore.set(null);
+    instanceRefs.current.get(activeTabId)?.writeInput(`${pendingCommand}\r`);
+  }, [activeTabId, pendingCommand]);
 
   const handleMetaChange = useCallback(
     (

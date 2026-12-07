@@ -1,5 +1,6 @@
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { NodeMeshTool } from '../domain/ecosystem/tools/NodeMeshTool.js';
+import { DevicePairingTool } from '../domain/ecosystem/tools/DevicePairingTool.js';
 import { KanbanTool } from '../domain/ecosystem/tools/KanbanTool.js';
 import { MultiBackendTerminalTool } from '../domain/ecosystem/tools/MultiBackendTerminalTool.js';
 import { EmailTool } from '../domain/ecosystem/tools/EmailTool.js';
@@ -9,6 +10,7 @@ import { DesignExportUploadTool } from '../domain/ecosystem/tools/DesignExportUp
 
 export function registerNetworkCollaborationTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new NodeMeshTool());
+  toolRegistry.register(new DevicePairingTool());
   toolRegistry.register(new KanbanTool());
   toolRegistry.register(new MultiBackendTerminalTool());
   toolRegistry.register(new EmailTool());

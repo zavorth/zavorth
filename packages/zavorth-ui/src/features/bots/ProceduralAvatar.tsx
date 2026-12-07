@@ -42,6 +42,8 @@ export interface ProceduralAvatarProps {
   readonly size?: number | undefined;
   /** Make the eyes follow the pointer. */
   readonly interactive?: boolean | undefined;
+  /** Track pointer across the whole window (used on Splash / Crew stage). */
+  readonly trackGlobalPointer?: boolean | undefined;
   /** Motion level of the avatar. */
   readonly motion?: 'none' | 'idle' | 'stage' | undefined;
   /** Semantic mood / live activity expression. */
@@ -79,6 +81,7 @@ export function ProceduralAvatar({
   shape,
   size = 48,
   interactive = false,
+  trackGlobalPointer = false,
   motion = 'none',
   mood = 'idle',
   showWorkingBadge = false,
@@ -106,6 +109,31 @@ export function ProceduralAvatar({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!trackGlobalPointer || typeof window === 'undefined') return;
+    const handleWindowPointerMove = (event: PointerEvent): void => {
+      const host = hostRef.current;
+      if (!host) return;
+      const bounds = host.getBoundingClientRect();
+      if (bounds.width === 0 || bounds.height === 0) return;
+      const cx = bounds.left + bounds.width / 2;
+      const cy = bounds.top + bounds.height / 2;
+      const dx = (event.clientX - cx) / 180;
+      const dy = (event.clientY - cy) / 140;
+      setGaze({
+        yaw: Math.max(-1, Math.min(1, dx)) * 16,
+        pitch: Math.max(-1, Math.min(1, dy)) * 12,
+      });
+    };
+    const handleWindowPointerLeave = (): void => setGaze(DEFAULT_GAZE);
+    window.addEventListener('pointermove', handleWindowPointerMove, { passive: true });
+    window.addEventListener('pointerleave', handleWindowPointerLeave);
+    return () => {
+      window.removeEventListener('pointermove', handleWindowPointerMove);
+      window.removeEventListener('pointerleave', handleWindowPointerLeave);
+    };
+  }, [trackGlobalPointer]);
 
   const dna = useMemo(
     () => synthesizeAvatarDna(name, { color, shape: resolveAvatarShape(shape) }),

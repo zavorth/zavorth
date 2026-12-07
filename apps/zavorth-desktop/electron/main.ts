@@ -1,6 +1,7 @@
-import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { readWindowBounds, writeWindowBounds } from './window-bounds.js';
 import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
 import { handleExternalWindowOpen } from './bridge/SystemFileBridge.js';
 import { IPC_CHANNELS } from './bridge/IpcContracts.js';
@@ -118,10 +119,14 @@ async function createMainWindow(): Promise<BrowserWindow> {
 
   const preloadPath = path.join(__dirname, 'preload.cjs');
   const distHtmlPath = path.join(__dirname, '../dist/index.html');
+  const windowBoundsPath = path.join(app.getPath('userData'), 'window-bounds.json');
+  const initialBounds = readWindowBounds(windowBoundsPath, screen.getAllDisplays());
 
   const window = new BrowserWindow({
-    width: 1380,
-    height: 890,
+    x: initialBounds.x,
+    y: initialBounds.y,
+    width: initialBounds.width,
+    height: initialBounds.height,
     minWidth: 960,
     minHeight: 640,
     titleBarStyle: 'hidden',
@@ -397,12 +402,78 @@ async function createMainWindow(): Promise<BrowserWindow> {
 
   registerFindInPageWindow(window);
 
+  let boundsSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  const persistCurrentBounds = () => {
+    if (window.isDestroyed()) return;
+    const isMaximized = window.isMaximized();
+    const bounds = isMaximized ? window.getNormalBounds() : window.getBounds();
+    writeWindowBounds(windowBoundsPath, {
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      isMaximized,
+    });
+  };
+  const scheduleBoundsSave = () => {
+    if (boundsSaveTimer) clearTimeout(boundsSaveTimer);
+    boundsSaveTimer = setTimeout(persistCurrentBounds, 250);
+  };
+  window.on('resize', scheduleBoundsSave);
+  window.on('move', scheduleBoundsSave);
+  window.on('maximize', scheduleBoundsSave);
+  window.on('unmaximize', scheduleBoundsSave);
+
+  window.webContents.on('context-menu', (_event, params) => {
+    const template: Electron.MenuItemConstructorOptions[] = [];
+    if (params.misspelledWord) {
+      for (const suggestion of params.dictionarySuggestions.slice(0, 5)) {
+        template.push({
+          label: suggestion,
+          click: () => window.webContents.replaceMisspelling(suggestion),
+        });
+      }
+      if (params.dictionarySuggestions.length > 0) {
+        template.push({ type: 'separator' });
+      }
+      template.push({
+        label: 'Add to dictionary',
+        click: () => {
+          window.webContents.session.addWordToSpellCheckerDictionary(params.misspelledWord);
+        },
+      });
+      template.push({ type: 'separator' });
+    }
+    if (params.isEditable) {
+      template.push(
+        { role: 'cut', enabled: params.editFlags.canCut },
+        { role: 'copy', enabled: params.editFlags.canCopy },
+        { role: 'paste', enabled: params.editFlags.canPaste },
+        { type: 'separator' },
+        { role: 'selectAll', enabled: params.editFlags.canSelectAll },
+      );
+    } else if (params.selectionText) {
+      template.push({ role: 'copy' });
+    }
+    if (template.length > 0) {
+      Menu.buildFromTemplate(template).popup({ window });
+    }
+  });
+
   window.once('ready-to-show', () => {
+    if (initialBounds.isMaximized) {
+      window.maximize();
+    }
     window.show();
     islandController?.open();
   });
 
   window.on('close', (event) => {
+    if (boundsSaveTimer) {
+      clearTimeout(boundsSaveTimer);
+      boundsSaveTimer = null;
+    }
+    persistCurrentBounds();
     const guard = getWindowCloseGuardState(window);
     if (!guard.hasActiveTasks || !guard.confirmOnClose) return;
 

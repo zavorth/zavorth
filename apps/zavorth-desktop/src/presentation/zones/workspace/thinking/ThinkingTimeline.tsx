@@ -252,7 +252,46 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
 
       {/* 1px Hairline Timeline Spine with Stepped Tool Executions */}
       {steps.length > 0 && (!isCompleted || isThoughtOpen) && (
-        <div className="ml-3 pl-3 border-l border-zv-line/60 mt-0.5 flex flex-col gap-0.5">
+        <div className="ml-3 pl-3 border-l border-zv-line/60 mt-0.5 flex flex-col gap-1">
+          {steps.filter((s) => s.type === 'handoff').length >= 2 && (
+            <div
+              data-testid="parallel-orchestration-graph"
+              className="flex flex-wrap items-center gap-1.5 py-1 text-[11px] text-zv-muted"
+            >
+              {steps
+                .filter((s) => s.type === 'handoff')
+                .map((worker, wIdx) => (
+                  <React.Fragment key={`flow-${worker.id}`}>
+                    {wIdx > 0 && (
+                      <span className="text-zv-line-strong select-none" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onInspectToolCall?.(worker)}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+                        worker.status === 'running'
+                          ? 'border-zv-accent/50 bg-zv-accent-soft/30 text-zv-primary'
+                          : 'border-zv-line/70 bg-zv-sunken/60 text-zv-secondary hover:text-zv-primary hover:border-zv-line-strong'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          worker.status === 'running'
+                            ? 'bg-zv-accent-solid animate-pulse'
+                            : 'bg-zv-success-solid'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="font-medium truncate max-w-[160px]">
+                        {worker.delegateTarget ?? worker.shortName ?? worker.label}
+                      </span>
+                    </button>
+                  </React.Fragment>
+                ))}
+            </div>
+          )}
           {steps.map((step) => (
             <ThinkingStepNode
               key={step.id}

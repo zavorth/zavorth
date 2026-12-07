@@ -165,6 +165,8 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
         timestamp: msg.timestamp,
         toolCalls: msg.toolCalls,
         thoughts: msg.thoughts,
+        ...(msg.deliveryStatus ? { deliveryStatus: msg.deliveryStatus } : {}),
+        ...(msg.retryPrompt ? { retryPrompt: msg.retryPrompt } : {}),
         ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
         ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
       }));

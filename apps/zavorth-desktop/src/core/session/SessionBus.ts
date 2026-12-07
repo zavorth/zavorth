@@ -1,4 +1,5 @@
 import { atom, computed } from 'nanostores';
+import type { AgentId } from '@zavorth/gateway-client-core';
 import { createTranslator, getLoadedLocaleDictionary, type BotGroupSummary, type BotSummary, type ChatAttachment, type SidebarTab } from '@zavorth/ui';
 import { localeStore } from '../i18n/LocaleBus.js';
 import type {
@@ -42,6 +43,7 @@ import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
 import {
   chatMessagesStore,
   chatSessionIdStore,
+  chatStreamingStore,
   closeRoomChatSession,
   createGatewaySession as createRealGatewaySession,
   extractAndRegisterPrismWidgets,
@@ -901,7 +903,7 @@ export function saveBot(bot: BotSummary): void {
   if (gwClient && gwClient.state === 'connected') {
     const syncPromise = existedInGateway
       ? gwClient.updateAgent?.({
-          agentId: bot.id,
+          agentId: bot.id as AgentId,
           name: bot.name,
           role: bot.role,
           modelProfile: bot.modelPreference ?? null,
@@ -1545,6 +1547,17 @@ function setSessionStreaming(sessionId: string, streaming: boolean): void {
   if (streaming) {
     ensureAutoPinnedIfEnabled(sessionId);
   }
+}
+
+if (typeof window !== 'undefined') {
+  chatStreamingStore.listen((streaming) => {
+    if (!streaming) {
+      const sid = chatSessionIdStore.get();
+      if (sid) {
+        setSessionStreaming(sid, false);
+      }
+    }
+  });
 }
 
 function patchSession(

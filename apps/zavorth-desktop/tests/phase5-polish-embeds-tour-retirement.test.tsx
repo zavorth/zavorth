@@ -12,7 +12,6 @@ import {
 } from '@zavorth/ui';
 import { OperatorAccountPopover } from '@/presentation/zones/sidebar/OperatorAccountPopover';
 import { VoiceWaveformBar, advanceWaveformSamples } from '@/presentation/zones/composer/VoiceWaveformBar';
-import { WorkingIndicator } from '@/presentation/zones/workspace/WorkingIndicator';
 import { GuidedTourOverlay } from '@/presentation/zones/chrome/GuidedTourOverlay';
 import {
   $guidedTourActive,
@@ -158,14 +157,7 @@ describe('Phase 5 — Modern Operator Menu, Waveform, Rich Embeds, Working Indic
     expect(container.querySelector('[data-testid="rich-embed-map"]')).not.toBeNull();
   });
 
-  it('renders WorkingIndicator with active tool badge and advances GuidedTourOverlay steps', () => {
-    const { container: wiContainer, unmount: wiUnmount } = mount(
-      <WorkingIndicator active={true} phase="tools" activeToolName="remote_shell" />,
-    );
-    cleanups.push(wiUnmount);
-    const wi = wiContainer.querySelector('[data-testid="working-indicator"]');
-    expect(wi?.textContent).toContain('remote_shell');
-
+  it('advances GuidedTourOverlay steps cleanly', () => {
     act(() => startGuidedTour());
     const { container: tourContainer, unmount: tourUnmount } = mount(<GuidedTourOverlay />);
     cleanups.push(tourUnmount);

@@ -1,4 +1,7 @@
 import { BrowserWindow, ipcMain, session, shell, webContents, type DownloadItem, type Rectangle } from 'electron';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { IPC_CHANNELS } from './IpcContracts.js';
 
 export type BrowserDownloadState = 'progressing' | 'completed' | 'cancelled' | 'interrupted';
@@ -179,6 +182,50 @@ export function registerBrowserNativeBridge(mainWindow: BrowserWindow): () => vo
     },
   );
 
+  ipcMain.handle(
+    IPC_CHANNELS.IDE_RUN_DIAGNOSTICS,
+    async (_ev, payload?: { readonly workspacePath?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      if (!cwd || !fs.existsSync(cwd) || !fs.existsSync(path.join(cwd, 'tsconfig.json'))) {
+        return { ok: true, diagnostics: [] as readonly unknown[] };
+      }
+      const tscBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+      return new Promise((resolve) => {
+        execFile(
+          tscBin,
+          ['tsc', '--noEmit', '--pretty', 'false'],
+          { cwd, timeout: 25_000, maxBuffer: 2 * 1024 * 1024 },
+          (_err, stdout, stderr) => {
+            const output = `${stdout || ''}\n${stderr || ''}`;
+            const parsed: {
+              readonly filePath: string;
+              readonly line: number;
+              readonly col: number;
+              readonly severity: 'error' | 'warning';
+              readonly code: string;
+              readonly message: string;
+            }[] = [];
+            const linePattern = /^(.+?)\((\d+),(\d+)\):\s+(error|warning)\s+(TS\d+):\s+(.+)$/;
+            for (const rawLine of output.split(/\r?\n/)) {
+              const m = rawLine.trim().match(linePattern);
+              if (!m) continue;
+              parsed.push({
+                filePath: m[1] || '',
+                line: Number(m[2]) || 1,
+                col: Number(m[3]) || 1,
+                severity: m[4] === 'warning' ? 'warning' : 'error',
+                code: m[5] || 'TS',
+                message: m[6] || '',
+              });
+              if (parsed.length >= 60) break;
+            }
+            resolve({ ok: true, diagnostics: parsed });
+          },
+        );
+      });
+    },
+  );
+
   return () => {
     session.defaultSession.removeListener('will-download', handleWillDownload);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_DOWNLOADS_LIST);
@@ -186,5 +233,6 @@ export function registerBrowserNativeBridge(mainWindow: BrowserWindow): () => vo
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_DOWNLOAD_REVEAL);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_CAPTURE_PAGE);
     ipcMain.removeHandler(IPC_CHANNELS.STUDIO_LAUNCH_STANDALONE_APP);
+    ipcMain.removeHandler(IPC_CHANNELS.IDE_RUN_DIAGNOSTICS);
   };
 }

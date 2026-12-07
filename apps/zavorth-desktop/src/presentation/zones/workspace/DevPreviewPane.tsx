@@ -1117,7 +1117,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
               type="button"
               onClick={() => setIsDownloadsOpen(false)}
               className="inline-flex size-5 items-center justify-center rounded-md text-zv-muted hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
-              aria-label={t('common.close')}
+              aria-label={t('action.close')}
             >
               <IconX size={12} />
             </button>

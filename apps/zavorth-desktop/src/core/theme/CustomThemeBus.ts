@@ -43,8 +43,39 @@ const SKIN_DERIVED_PRESETS: readonly ThemePresetDefinition[] = THEME_SKINS.map(
   }),
 );
 
-export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
-  ...SKIN_DERIVED_PRESETS,
+const EXTRA_CURATED_PRESETS: readonly ThemePresetDefinition[] = [
+  {
+    id: 'nord-frost',
+    name: 'Nord Frost',
+    mode: 'dark',
+    background: '#2e3440',
+    foreground: '#eceff4',
+    accent: '#88c0d0',
+  },
+  {
+    id: 'catppuccin-mocha',
+    name: 'Catppuccin Mocha',
+    mode: 'dark',
+    background: '#1e1e2e',
+    foreground: '#cdd6f4',
+    accent: '#cba6f7',
+  },
+  {
+    id: 'emerald-obsidian',
+    name: 'Emerald Obsidian',
+    mode: 'dark',
+    background: '#0d1512',
+    foreground: '#e2f1eb',
+    accent: '#10b981',
+  },
+  {
+    id: 'solarized-dusk',
+    name: 'Solarized Dusk',
+    mode: 'dark',
+    background: '#002b36',
+    foreground: '#eee8d5',
+    accent: '#2aa198',
+  },
   {
     id: 'default-dark',
     name: 'Default Dark',
@@ -61,6 +92,13 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
     foreground: '#0a0a0c',
     accent: '#2f75c3',
   },
+];
+
+const seenPresetIds = new Set<string>(SKIN_DERIVED_PRESETS.map((p) => p.id));
+
+export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
+  ...SKIN_DERIVED_PRESETS,
+  ...EXTRA_CURATED_PRESETS.filter((p) => !seenPresetIds.has(p.id)),
 ];
 
 const STORAGE_KEY = 'zavorth.theme.custom';
@@ -434,6 +472,107 @@ export function importVsCodeThemeJson(rawJson: string): ThemePresetDefinition | 
   } catch (err) {
     console.warn('[CustomThemeBus] Failed to persist imported VS Code theme:', err);
   }
+  return preset;
+}
+
+function normalizeCssColorToHex(rawValue: string): string | null {
+  const trimmed = rawValue.trim();
+  if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(trimmed)) {
+    if (trimmed.length === 4) {
+      return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`;
+    }
+    return trimmed;
+  }
+  const hslBareMatch = trimmed.match(
+    /^(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%$/,
+  );
+  const hslFnMatch = trimmed.match(
+    /^hsl\(\s*(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)%[,\s]+(\d+(?:\.\d+)?)%(?:\s*\/\s*[\d.%]+)?\s*\)$/i,
+  );
+  const hsl = hslFnMatch ?? hslBareMatch;
+  if (hsl) {
+    const h = ((Number(hsl[1]) % 360) + 360) % 360;
+    const s = Math.max(0, Math.min(100, Number(hsl[2]))) / 100;
+    const l = Math.max(0, Math.min(100, Number(hsl[3]))) / 100;
+    const a = s * Math.min(l, 1 - l);
+    const channel = (n: number): string => {
+      const k = (n + h / 30) % 12;
+      const val = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * val)
+        .toString(16)
+        .padStart(2, '0');
+    };
+    return `#${channel(0)}${channel(8)}${channel(4)}`;
+  }
+  return null;
+}
+
+/**
+ * Parses TweakCN / shadcn CSS custom properties (--background, --foreground, --primary/--accent)
+ * into a unified Zavorth ThemePresetDefinition.
+ */
+export function parseCssVariablesTheme(rawCss: string): ThemePresetDefinition | null {
+  if (!rawCss || !rawCss.includes('--')) return null;
+  const vars = new Map<string, string>();
+  const propPattern = /--([a-zA-Z0-9-]+)\s*:\s*([^;}\n]+)/g;
+  let match: RegExpExecArray | null = propPattern.exec(rawCss);
+  while (match !== null) {
+    const key = match[1]?.toLowerCase();
+    const value = match[2];
+    if (key && value && !vars.has(key)) {
+      vars.set(key, value);
+    }
+    match = propPattern.exec(rawCss);
+  }
+
+  const background =
+    normalizeCssColorToHex(vars.get('background') ?? '') ??
+    normalizeCssColorToHex(vars.get('zv-canvas') ?? '');
+  const foreground =
+    normalizeCssColorToHex(vars.get('foreground') ?? '') ??
+    normalizeCssColorToHex(vars.get('zv-foreground') ?? '');
+  const accent =
+    normalizeCssColorToHex(vars.get('primary') ?? '') ??
+    normalizeCssColorToHex(vars.get('accent') ?? '') ??
+    normalizeCssColorToHex(vars.get('zv-accent') ?? '');
+
+  if (!background && !foreground && !accent) return null;
+
+  const resolvedBg = background ?? '#191918';
+  const [r, g, b] = hexToRgb(resolvedBg);
+  const bgLuminance = (r * 299 + g * 587 + b * 114) / 1000;
+  const mode: 'dark' | 'light' = bgLuminance > 140 ? 'light' : 'dark';
+
+  return {
+    id: 'imported-css',
+    name: 'TweakCN / CSS Import',
+    mode,
+    background: resolvedBg,
+    foreground: foreground ?? (mode === 'light' ? '#0a0a0c' : '#ecebe8'),
+    accent: accent ?? '#3b82f6',
+  };
+}
+
+/** Imports either VS Code JSON or TweakCN / shadcn CSS variables and applies immediately. */
+export function importThemeFromInput(rawInput: string): ThemePresetDefinition | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('{')) {
+    return importVsCodeThemeJson(trimmed);
+  }
+  const preset = parseCssVariablesTheme(trimmed);
+  if (!preset) return null;
+  const current = customThemeStore.get();
+  const updated: CustomThemeConfig = {
+    ...current,
+    preset: preset.id,
+    mode: preset.mode,
+    background: preset.background,
+    foreground: preset.foreground,
+    accent: preset.accent,
+  };
+  customThemeStore.set(updated);
+  applyCustomTheme(updated);
   return preset;
 }
 

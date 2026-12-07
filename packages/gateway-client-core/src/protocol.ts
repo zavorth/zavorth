@@ -1619,6 +1619,7 @@ export type GatewayEventName =
   | 'room.assignment'
   | 'room.message'
   | 'room.message.delta'
+  | 'canvas.document.chunk'
   | 'agent.terminal.output'
   | 'terminal.close'
   | 'subagent.start'

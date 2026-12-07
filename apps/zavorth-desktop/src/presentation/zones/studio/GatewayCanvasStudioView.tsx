@@ -348,7 +348,20 @@ export const GatewayCanvasStudioView: React.FC = () => {
     const client = getRendererGatewayClient();
     if (!client || typeof client.on !== 'function') return;
     return client.on('canvas.document.chunk', (payload) => {
-      if (!payload || typeof payload.sessionId !== 'string') return;
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        !('sessionId' in payload) ||
+        typeof payload.sessionId !== 'string' ||
+        !('accumulated' in payload) ||
+        typeof payload.accumulated !== 'string' ||
+        !('chunkIndex' in payload) ||
+        typeof payload.chunkIndex !== 'number' ||
+        !('done' in payload) ||
+        typeof payload.done !== 'boolean'
+      ) {
+        return;
+      }
       if (sessionId && payload.sessionId !== sessionId) return;
       applyStudioStreamChunk({
         sessionId: payload.sessionId,

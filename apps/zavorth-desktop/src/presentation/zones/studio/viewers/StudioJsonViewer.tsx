@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconSearch,
   IconChevronRight,
@@ -135,6 +136,7 @@ export const StudioJsonViewer: React.FC<StudioJsonViewerProps> = ({
   content,
   onChange,
 }) => {
+  const t = useTranslator();
   const [viewMode, setViewMode] = useState<'tree' | 'raw'>('tree');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedAll, setCopiedAll] = useState<boolean>(false);
@@ -185,7 +187,7 @@ export const StudioJsonViewer: React.FC<StudioJsonViewerProps> = ({
               }`}
             >
               <IconCode size={12} />
-              <span>Raw</span>
+              <span>{t('chat.code.raw')}</span>
             </button>
           </div>
 

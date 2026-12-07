@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslator } from '@zavorth/ui';
-import { Compartment, EditorState } from '@codemirror/state';
+import { Compartment, EditorState, RangeSetBuilder } from '@codemirror/state';
 import {
+  Decoration,
   EditorView,
+  WidgetType,
   crosshairCursor,
   drawSelection,
   dropCursor,
@@ -32,16 +34,23 @@ import { highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codem
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
 import { tags } from '@lezer/highlight';
 import {
+  IconArrowUp,
   IconCheck,
   IconChevronRight,
   IconCode,
   IconLayoutSidebarRight,
   IconLoader2,
+  IconMessagePlus,
+  IconMicrophone,
+  IconPlayerStop,
+  IconQuote,
   IconSearch,
   IconSparkles,
   IconTextWrap,
   IconX,
 } from '@tabler/icons-react';
+import { useVoiceDictation } from '@/core/voice/useVoiceDictation';
+import { DiffEngine } from '@/core/workbench/DiffEngine';
 import './ide-cursor-theme.css';
 
 export interface EditorSelectionRange {
@@ -50,19 +59,112 @@ export interface EditorSelectionRange {
   readonly text: string;
 }
 
+export interface EditorDiagnostic {
+  readonly line: number;
+  readonly severity: 'error' | 'warning';
+  readonly message: string;
+}
+
 export interface ZavorthCodeEditorProps {
   readonly filePath: string;
   readonly value: string;
   readonly readOnly?: boolean;
   readonly proposedContent?: string | null;
+  readonly diagnostics?: readonly EditorDiagnostic[];
   readonly jumpToLineRequest?: { readonly line: number; readonly seq: number } | null;
   readonly onChange?: (next: string) => void;
   readonly onSave?: () => void;
   readonly onSelectionChange?: (selection: EditorSelectionRange | null) => void;
+  readonly onAddSelectionToChat?: (selection: EditorSelectionRange) => void;
+  readonly onAddSelectionComment?: (selection: EditorSelectionRange, comment: string) => void;
   readonly onInlineEditSubmit?: (instruction: string, selection: EditorSelectionRange | null) => Promise<void> | void;
+  readonly onCodeLensAction?: (
+    action: 'explain' | 'tests' | 'refactor',
+    symbolName: string,
+    lineNumber: number,
+  ) => void;
+  readonly toggleMinimapSeq?: number;
+  readonly onOpenDiffView?: () => void;
   readonly onAcceptProposed?: (acceptedText: string) => void;
   readonly onRejectProposed?: () => void;
 }
+
+class AiCodeLensWidget extends WidgetType {
+  constructor(
+    private readonly symbolName: string,
+    private readonly lineNumber: number,
+    private readonly onAction: (action: 'explain' | 'tests' | 'refactor', symbolName: string, line: number) => void,
+  ) {
+    super();
+  }
+  override eq(other: AiCodeLensWidget): boolean {
+    return other.symbolName === this.symbolName && other.lineNumber === this.lineNumber;
+  }
+  override toDOM(): HTMLElement {
+    const row = document.createElement('div');
+    row.setAttribute('data-testid', 'zavorth-ai-codelens');
+    row.style.cssText =
+      'display:flex;align-items:center;gap:8px;padding:2px 0 0 12px;font-size:10.5px;line-height:1.2;color:#6E6E77;user-select:none;font-family:Inter,sans-serif;';
+    const actions: readonly { id: 'explain' | 'tests' | 'refactor'; label: string }[] = [
+      { id: 'explain', label: 'Explain' },
+      { id: 'tests', label: 'Add Tests' },
+      { id: 'refactor', label: 'Refactor' },
+    ];
+    actions.forEach((act, idx) => {
+      if (idx > 0) {
+        const dot = document.createElement('span');
+        dot.textContent = '·';
+        dot.style.opacity = '0.45';
+        row.appendChild(dot);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = act.label;
+      btn.style.cssText =
+        'background:none;border:none;padding:0;color:#7A7A84;cursor:pointer;font-size:10.5px;font-family:inherit;transition:color 120ms;';
+      btn.onmouseenter = () => {
+        btn.style.color = '#93C5FD';
+      };
+      btn.onmouseleave = () => {
+        btn.style.color = '#7A7A84';
+      };
+      btn.onmousedown = (ev) => {
+        ev.preventDefault();
+        this.onAction(act.id, this.symbolName, this.lineNumber);
+      };
+      row.appendChild(btn);
+    });
+    return row;
+  }
+}
+
+class GhostCompletionWidget extends WidgetType {
+  constructor(private readonly text: string) {
+    super();
+  }
+  override toDOM(): HTMLElement {
+    const span = document.createElement('span');
+    span.textContent = this.text;
+    span.style.color = '#6E6E77';
+    span.style.fontStyle = 'italic';
+    span.style.pointerEvents = 'none';
+    span.setAttribute('data-testid', 'zavorth-ghost-completion');
+    return span;
+  }
+}
+
+function predictGhostCompletion(lineText: string, col: number): string {
+  const before = lineText.slice(0, Math.max(0, col - 1));
+  const trimmed = before.trim();
+  if (!trimmed || lineText.slice(col - 1).trim().length > 0) return '';
+  if (trimmed === 'if (' || trimmed.endsWith('if (')) return '!match) {';
+  if (trimmed.startsWith('export async function ') && !trimmed.includes('{')) return '() {\n  \n}';
+  if (trimmed.startsWith('try') && trimmed === 'try') return ' {\n  \n} catch (err) {\n  console.error(err);\n}';
+  if (trimmed === 'return' || trimmed === 'return ') return ' { ok: true };';
+  return '';
+}
+
+const ideDiffEngine = new DiffEngine();
 
 const zavorthHighlightStyle = HighlightStyle.define([
   { tag: [tags.controlKeyword, tags.moduleKeyword, tags.operatorKeyword], color: 'var(--ide-syn-control)' },
@@ -198,11 +300,17 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   value,
   readOnly = false,
   proposedContent = null,
+  diagnostics = [],
   jumpToLineRequest = null,
   onChange,
   onSave,
   onSelectionChange,
+  onAddSelectionToChat,
+  onAddSelectionComment,
   onInlineEditSubmit,
+  onCodeLensAction,
+  toggleMinimapSeq = 0,
+  onOpenDiffView,
   onAcceptProposed,
   onRejectProposed,
 }) => {
@@ -213,15 +321,24 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   const langCompartmentRef = useRef(new Compartment());
   const wrapCompartmentRef = useRef(new Compartment());
   const readOnlyCompartmentRef = useRef(new Compartment());
+  const diagCompartmentRef = useRef(new Compartment());
+  const ghostCompartmentRef = useRef(new Compartment());
+  const codeLensCompartmentRef = useRef(new Compartment());
+  const ghostTextRef = useRef('');
   const onChangeRef = useRef(onChange);
   const onSaveRef = useRef(onSave);
   const onSelectionChangeRef = useRef(onSelectionChange);
+  const onCodeLensActionRef = useRef(onCodeLensAction);
   onChangeRef.current = onChange;
   onSaveRef.current = onSave;
   onSelectionChangeRef.current = onSelectionChange;
+  onCodeLensActionRef.current = onCodeLensAction;
 
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
   const [selectionRange, setSelectionRange] = useState<EditorSelectionRange | null>(null);
+  const [selectionCoords, setSelectionCoords] = useState<{ readonly top: number; readonly left: number } | null>(null);
+  const [commentPopoverOpen, setCommentPopoverOpen] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
   const [wordWrap, setWordWrap] = useState(false);
   const [showMinimap, setShowMinimap] = useState(true);
   const [goToLineOpen, setGoToLineOpen] = useState(false);
@@ -230,6 +347,17 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   const [inlineEditPrompt, setInlineEditPrompt] = useState('');
   const [inlineEditSending, setInlineEditSending] = useState(false);
   const [scrollRatio, setScrollRatio] = useState(0);
+  const inlinePromptRef = useRef(inlineEditPrompt);
+  inlinePromptRef.current = inlineEditPrompt;
+
+  const inlineVoice = useVoiceDictation({
+    onTranscript: (spoken) => {
+      const cur = inlinePromptRef.current.trim();
+      setInlineEditPrompt(cur ? `${cur} ${spoken}` : spoken);
+    },
+  });
+  const inlineVoiceToggleRef = useRef(inlineVoice.toggle);
+  inlineVoiceToggleRef.current = inlineVoice.toggle;
 
   const pathSegments = useMemo(
     () => filePath.replace(/\\/g, '/').split('/').filter(Boolean).slice(-4),
@@ -284,7 +412,25 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
         langComp.of([]),
         wrapComp.of(wordWrap ? EditorView.lineWrapping : []),
         roComp.of(EditorState.readOnly.of(readOnly)),
+        diagCompartmentRef.current.of([]),
+        ghostCompartmentRef.current.of([]),
+        codeLensCompartmentRef.current.of([]),
         keymap.of([
+          {
+            key: 'Tab',
+            run: (view) => {
+              const ghost = ghostTextRef.current;
+              if (!ghost) return false;
+              const head = view.state.selection.main.head;
+              ghostTextRef.current = '';
+              view.dispatch({
+                changes: { from: head, to: head, insert: ghost },
+                selection: { anchor: head + ghost.length },
+                effects: ghostCompartmentRef.current.reconfigure([]),
+              });
+              return true;
+            },
+          },
           ...closeBracketsKeymap,
           ...defaultKeymap,
           ...searchKeymap,
@@ -313,6 +459,14 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
               return true;
             },
           },
+          {
+            key: 'Alt-v',
+            run: () => {
+              setInlineEditOpen(true);
+              void inlineVoiceToggleRef.current();
+              return true;
+            },
+          },
         ]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -324,6 +478,8 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
             const line = update.state.doc.lineAt(head);
             setCursorPos({ line: line.number, col: head - line.from + 1 });
             if (!sel.empty) {
+              ghostTextRef.current = '';
+              update.view.dispatch({ effects: ghostCompartmentRef.current.reconfigure([]) });
               const startLine = update.state.doc.lineAt(sel.from).number;
               const endLine = update.state.doc.lineAt(sel.to).number;
               const nextSel: EditorSelectionRange = {
@@ -333,9 +489,33 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
               };
               setSelectionRange(nextSel);
               onSelectionChangeRef.current?.(nextSel);
+              const coords = update.view.coordsAtPos(sel.from);
+              const hostRect = hostRef.current?.getBoundingClientRect();
+              if (coords && hostRect) {
+                setSelectionCoords({
+                  top: Math.max(8, coords.top - hostRect.top - 36),
+                  left: Math.max(40, Math.min(hostRect.width - 260, coords.left - hostRect.left)),
+                });
+              }
             } else {
               setSelectionRange(null);
+              setSelectionCoords(null);
+              setCommentPopoverOpen(false);
               onSelectionChangeRef.current?.(null);
+              const col = head - line.from + 1;
+              const suggestion = predictGhostCompletion(line.text, col);
+              if (suggestion !== ghostTextRef.current) {
+                ghostTextRef.current = suggestion;
+                const builder = new RangeSetBuilder<Decoration>();
+                if (suggestion) {
+                  builder.add(head, head, Decoration.widget({ widget: new GhostCompletionWidget(suggestion), side: 1 }));
+                }
+                update.view.dispatch({
+                  effects: ghostCompartmentRef.current.reconfigure(
+                    EditorView.decorations.of(builder.finish()),
+                  ),
+                });
+              }
             }
           }
         }),
@@ -402,6 +582,80 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
       effects: readOnlyCompartmentRef.current.reconfigure(EditorState.readOnly.of(readOnly)),
     });
   }, [readOnly]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const builder = new RangeSetBuilder<Decoration>();
+    const sorted = [...diagnostics]
+      .filter((d) => d.line >= 1 && d.line <= view.state.doc.lines)
+      .sort((a, b) => a.line - b.line);
+    for (const d of sorted) {
+      const lineObj = view.state.doc.line(d.line);
+      if (lineObj.length > 0) {
+        builder.add(
+          lineObj.from,
+          lineObj.to,
+          Decoration.mark({
+            attributes: {
+              title: d.message,
+              style:
+                d.severity === 'error'
+                  ? 'text-decoration: underline wavy #F87171; text-underline-offset: 3px;'
+                  : 'text-decoration: underline wavy #FBBF24; text-underline-offset: 3px;',
+            },
+          }),
+        );
+      }
+    }
+    view.dispatch({
+      effects: diagCompartmentRef.current.reconfigure(EditorView.decorations.of(builder.finish())),
+    });
+  }, [diagnostics, value]);
+
+  useEffect(() => {
+    if (toggleMinimapSeq > 0) {
+      setShowMinimap((m) => !m);
+    }
+  }, [toggleMinimapSeq]);
+
+  // Render subtle AI CodeLens above exported functions, classes, and interfaces
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const builder = new RangeSetBuilder<Decoration>();
+    const lensPattern =
+      /^\s*(?:export\s+)?(?:async\s+)?(?:function|class|interface)\s+([A-Za-z0-9_$]+)/;
+    let count = 0;
+    for (let ln = 1; ln <= view.state.doc.lines && count < 12; ln += 1) {
+      const lineObj = view.state.doc.line(ln);
+      const m = lineObj.text.match(lensPattern);
+      if (!m?.[1]) continue;
+      const sym = m[1];
+      builder.add(
+        lineObj.from,
+        lineObj.from,
+        Decoration.widget({
+          widget: new AiCodeLensWidget(sym, ln, (action, name, lineNum) => {
+            if (action === 'refactor') {
+              setInlineEditPrompt(`Refactor ${name} (L${lineNum}) for clarity and performance`);
+              setInlineEditOpen(true);
+            } else {
+              onCodeLensActionRef.current?.(action, name, lineNum);
+            }
+          }),
+          side: -1,
+          block: true,
+        }),
+      );
+      count += 1;
+    }
+    view.dispatch({
+      effects: codeLensCompartmentRef.current.reconfigure(
+        EditorView.decorations.of(builder.finish()),
+      ),
+    });
+  }, [value, filePath]);
 
   useEffect(() => {
     if (jumpToLineRequest && Number.isFinite(jumpToLineRequest.line)) {
@@ -533,90 +787,6 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
         </div>
       </div>
 
-      {/* Inline Agent Proposed Diff Accept / Reject Bar */}
-      {proposedContent !== null && proposedContent !== value && (
-        <div
-          data-testid="zavorth-editor-inline-diff-bar"
-          className="flex shrink-0 items-center justify-between gap-2 border-y border-zv-success/30 bg-zv-success/10 px-3 py-1.5 text-[11px]"
-        >
-          <span className="font-medium text-zv-success">
-            Agent proposed inline edit ({proposedContent.split('\n').length} lines)
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onAcceptProposed?.(proposedContent)}
-              className="inline-flex items-center gap-1 rounded bg-zv-success/20 px-2 py-0.5 font-medium text-zv-success hover:bg-zv-success/30 cursor-pointer"
-            >
-              <IconCheck size={12} />
-              {t('studio.marginalia.accept')}
-            </button>
-            <button
-              type="button"
-              onClick={() => onRejectProposed?.()}
-              className="inline-flex items-center gap-1 rounded bg-zv-danger/20 px-2 py-0.5 font-medium text-zv-danger hover:bg-zv-danger/30 cursor-pointer"
-            >
-              <IconX size={12} />
-              {t('studio.marginalia.reject')}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Cursor-style Inline Agent Edit Floating Bar (Ctrl+K) */}
-      {inlineEditOpen && onInlineEditSubmit && (
-        <form
-          data-testid="zavorth-editor-inline-edit-bar"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const instruction = inlineEditPrompt.trim();
-            if (!instruction || inlineEditSending) return;
-            setInlineEditSending(true);
-            try {
-              await onInlineEditSubmit(instruction, selectionRange);
-              setInlineEditPrompt('');
-              setInlineEditOpen(false);
-            } finally {
-              setInlineEditSending(false);
-            }
-          }}
-          className="flex shrink-0 items-center gap-2 border-y border-[#3B82F6]/35 bg-[#1B1D24] px-3 py-1.5 text-[11.5px]"
-        >
-          <IconSparkles size={13} className="shrink-0 text-[#60A5FA]" />
-          <input
-            type="text"
-            autoFocus
-            value={inlineEditPrompt}
-            onChange={(e) => setInlineEditPrompt(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setInlineEditOpen(false);
-            }}
-            placeholder={
-              selectionRange
-                ? `Edit lines ${selectionRange.startLine}-${selectionRange.endLine} with agent...`
-                : 'Edit this file with agent (e.g. refactor, add types, explain)...'
-            }
-            className="h-6 min-w-0 flex-1 bg-transparent text-[12px] text-[#F4F4F5] placeholder:text-[#7A7A82] focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={!inlineEditPrompt.trim() || inlineEditSending}
-            className="inline-flex h-6 items-center gap-1 rounded bg-[#2563EB] px-2.5 text-[11px] font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-40 cursor-pointer"
-          >
-            {inlineEditSending ? <IconLoader2 size={11} className="animate-spin" /> : null}
-            <span>{t('action.apply')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setInlineEditOpen(false)}
-            className="inline-flex size-5 items-center justify-center rounded text-[#7A7A82] hover:text-[#E4E4E7] cursor-pointer"
-            aria-label={t('action.dismiss')}
-          >
-            <IconX size={12} />
-          </button>
-        </form>
-      )}
-
       {/* Go-to-Line Command Pill (Ctrl+G) */}
       {goToLineOpen && (
         <form
@@ -648,9 +818,222 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
         </form>
       )}
 
-      {/* Main Editor + Interactive Minimap Rail */}
+      {/* Main Editor + Floating Selection Pill + Sleek Ctrl+K & Diff Review Pills + Interactive Minimap */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div ref={hostRef} className="min-w-0 flex-1 overflow-hidden" />
+
+        {/* Sleek Cursor-style Floating Diff Review Pill (Accept / Reject) */}
+        {proposedContent !== null && proposedContent !== value && !inlineEditOpen && (() => {
+          const hunks = ideDiffEngine.computeUnifiedDiff(value, proposedContent);
+          const summary = ideDiffEngine.computeSummary(hunks);
+          return (
+            <div
+              data-testid="zavorth-editor-inline-diff-bar"
+              className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#34343D] bg-[#16161A]/95 px-3.5 py-1.5 text-[11.5px] shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-2 duration-150"
+            >
+              <div className="flex items-center gap-2">
+                <IconSparkles size={13} className="shrink-0 text-[#93C5FD]" />
+                <span className="font-medium text-[#E4E4E7]">Proposed edit</span>
+                <span className="inline-flex items-center gap-1 font-mono text-[10.5px]">
+                  <span className="text-zv-success">+{summary.additions}</span>
+                  <span className="text-[#5A5A62]">/</span>
+                  <span className="text-zv-danger">-{summary.deletions}</span>
+                </span>
+              </div>
+
+              <div className="h-3.5 w-px bg-[#2C2C34]" />
+
+              <div className="flex items-center gap-1.5">
+                {onOpenDiffView && (
+                  <button
+                    type="button"
+                    data-testid="zavorth-diff-open-split-btn"
+                    onClick={onOpenDiffView}
+                    className="inline-flex h-6 items-center gap-1 rounded-full border border-[#2E2E36] bg-white/[0.04] px-2.5 text-[11px] text-[#93C5FD] transition-colors hover:bg-white/[0.08] cursor-pointer"
+                  >
+                    <span>{t('studio.modeDiff')}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onAcceptProposed?.(proposedContent)}
+                  className="inline-flex h-6 items-center gap-1 rounded-full bg-[#E4E4E7] px-2.5 text-[11px] font-medium text-[#141414] transition-opacity hover:opacity-90 cursor-pointer"
+                >
+                  <IconCheck size={11.5} stroke={2.2} />
+                  <span>{t('studio.marginalia.accept')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRejectProposed?.()}
+                  className="inline-flex h-6 items-center gap-1 rounded-full border border-[#2E2E36] bg-white/[0.04] px-2.5 text-[11px] text-[#B4B4BC] transition-colors hover:bg-white/[0.08] hover:text-[#F4F4F5] cursor-pointer"
+                >
+                  <IconX size={11.5} />
+                  <span>{t('studio.marginalia.reject')}</span>
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* 1. Floating Selection Action Pill (Add to Chat · Comment · Ctrl+K) */}
+        {selectionRange && selectionCoords && !inlineEditOpen && (
+          <div
+            data-testid="zavorth-editor-selection-pill"
+            style={{ top: `${selectionCoords.top}px`, left: `${selectionCoords.left}px` }}
+            className="absolute z-30 flex flex-col gap-1.5 animate-in fade-in zoom-in-95 duration-150"
+          >
+            <div className="inline-flex items-center gap-0.5 rounded-full border border-[#32323A] bg-[#18181C]/95 p-1 text-[11px] shadow-xl backdrop-blur-md">
+              {onAddSelectionToChat && (
+                <button
+                  type="button"
+                  data-testid="zavorth-selection-add-to-chat"
+                  onClick={() => onAddSelectionToChat(selectionRange)}
+                  className="inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[#E4E4E7] hover:bg-white/[0.08] transition-colors cursor-pointer"
+                >
+                  <IconQuote size={11.5} className="text-[#8E8E98]" />
+                  <span>Add to Chat</span>
+                </button>
+              )}
+              {onAddSelectionComment && (
+                <button
+                  type="button"
+                  data-testid="zavorth-selection-comment"
+                  onClick={() => setCommentPopoverOpen((v) => !v)}
+                  className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 transition-colors cursor-pointer ${
+                    commentPopoverOpen
+                      ? 'bg-white/[0.12] text-white'
+                      : 'text-[#D4D4D8] hover:bg-white/[0.08]'
+                  }`}
+                >
+                  <IconMessagePlus size={11.5} className="text-[#8E8E98]" />
+                  <span>Comment</span>
+                </button>
+              )}
+              {onInlineEditSubmit && !readOnly && (
+                <button
+                  type="button"
+                  onClick={() => setInlineEditOpen(true)}
+                  className="inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[#D4D4D8] hover:bg-white/[0.08] transition-colors cursor-pointer"
+                >
+                  <IconSparkles size={11.5} className="text-[#8E8E98]" />
+                  <span>Ctrl+K</span>
+                </button>
+              )}
+            </div>
+
+            {commentPopoverOpen && onAddSelectionComment && (
+              <form
+                data-testid="zavorth-selection-comment-popover"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const clean = commentDraft.trim();
+                  if (!clean) return;
+                  onAddSelectionComment(selectionRange, clean);
+                  setCommentDraft('');
+                  setCommentPopoverOpen(false);
+                }}
+                className="flex items-center gap-1.5 rounded-full border border-[#32323A] bg-[#18181C]/95 px-3 py-1 shadow-xl backdrop-blur-md"
+              >
+                <input
+                  type="text"
+                  autoFocus
+                  value={commentDraft}
+                  onChange={(e) => setCommentDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setCommentPopoverOpen(false);
+                  }}
+                  placeholder={`Comment on L${selectionRange.startLine}-${selectionRange.endLine}...`}
+                  className="h-6 w-56 bg-transparent text-[11.5px] text-[#F4F4F5] placeholder:text-[#7A7A82] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!commentDraft.trim()}
+                  className="inline-flex size-6 items-center justify-center rounded-full bg-[#E4E4E7] text-[#141414] disabled:opacity-30 cursor-pointer"
+                  aria-label="Add comment"
+                >
+                  <IconArrowUp size={12} stroke={2.2} />
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* 2. Sleek Floating Glass Ctrl+K Popover (Centered for editing open document) */}
+        {inlineEditOpen && onInlineEditSubmit && (
+          <form
+            data-testid="zavorth-editor-inline-edit-bar"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const instruction = inlineEditPrompt.trim();
+              if (!instruction || inlineEditSending) return;
+              setInlineEditSending(true);
+              try {
+                await onInlineEditSubmit(instruction, selectionRange);
+                setInlineEditPrompt('');
+                setInlineEditOpen(false);
+              } finally {
+                setInlineEditSending(false);
+              }
+            }}
+            className="absolute bottom-5 left-1/2 z-30 flex w-[min(520px,calc(100%-32px))] -translate-x-1/2 items-center gap-2 rounded-2xl border border-[#34343D] bg-[#16161A]/95 px-3.5 py-2 shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-2 duration-150"
+          >
+            <IconSparkles size={14} className="shrink-0 text-[#93C5FD]" />
+            <input
+              type="text"
+              autoFocus
+              value={inlineEditPrompt}
+              onChange={(e) => setInlineEditPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setInlineEditOpen(false);
+              }}
+              placeholder={
+                selectionRange
+                  ? `Edit L${selectionRange.startLine}-${selectionRange.endLine} in ${pathSegments[pathSegments.length - 1] || 'file'}...`
+                  : `Edit ${pathSegments[pathSegments.length - 1] || 'open file'}...`
+              }
+              className="h-7 min-w-0 flex-1 bg-transparent text-[12.5px] text-[#F4F4F5] placeholder:text-[#7A7A82] focus:outline-none"
+            />
+            <button
+              type="button"
+              disabled={inlineVoice.isTranscribing}
+              onClick={() => void inlineVoice.toggle()}
+              aria-label="Dictate edit"
+              className={`inline-flex size-6 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                inlineVoice.isRecording
+                  ? 'bg-zv-danger/20 text-zv-danger animate-pulse'
+                  : 'text-[#85858D] hover:bg-white/[0.08] hover:text-[#F4F4F5]'
+              }`}
+            >
+              {inlineVoice.isTranscribing ? (
+                <IconLoader2 size={12.5} className="animate-spin" />
+              ) : inlineVoice.isRecording ? (
+                <IconPlayerStop size={11.5} />
+              ) : (
+                <IconMicrophone size={13} />
+              )}
+            </button>
+            <button
+              type="submit"
+              disabled={!inlineEditPrompt.trim() || inlineEditSending}
+              aria-label={t('action.apply')}
+              className="inline-flex size-6 items-center justify-center rounded-full bg-[#E4E4E7] text-[#141414] transition-opacity hover:opacity-90 disabled:opacity-25 cursor-pointer"
+            >
+              {inlineEditSending ? (
+                <IconLoader2 size={12} className="animate-spin" />
+              ) : (
+                <IconArrowUp size={13} stroke={2.2} />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setInlineEditOpen(false)}
+              className="inline-flex size-6 items-center justify-center rounded-full text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7] cursor-pointer"
+              aria-label={t('action.dismiss')}
+            >
+              <IconX size={12.5} />
+            </button>
+          </form>
+        )}
         {showMinimap && (
           <div
             data-testid="zavorth-editor-minimap"

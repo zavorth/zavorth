@@ -1,14 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator, Icon } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
+import { IconVolume, IconSparkles } from '@tabler/icons-react';
 import {
   hapticsMutedStore,
-  physicalHapticChannel,
   toggleDesktopHapticsMuted,
 } from '@/core/motion/HapticsBus';
 import {
+  COMPLETION_SOUND_PRESETS,
+  completionSoundEnabledStore,
+  completionSoundPresetStore,
+  previewSelectedCompletionSound,
+  setCompletionSoundEnabled,
+  setCompletionSoundPreset,
+  setVibeHeartsEnabled,
+  triggerVibeHeartsBurst,
+  vibeHeartsEnabledStore,
+} from '@/core/motion/CompletionSoundBus';
+import {
   activeProfileIdStore,
-  buildSettingsStorageKey,
   readScopedSetting,
   writeScopedSetting,
   settingsVersionStore,
@@ -19,13 +29,15 @@ import {
 export const HapticsSettingsPanel: React.FC = () => {
   const t = useTranslator();
   const hapticsMuted = useStore(hapticsMutedStore);
+  const completionSoundEnabled = useStore(completionSoundEnabledStore);
+  const completionSoundPreset = useStore(completionSoundPresetStore);
+  const vibeHeartsEnabled = useStore(vibeHeartsEnabledStore);
   const activeProfile = useStore(activeProfileIdStore);
   const settingsVersion = useStore(settingsVersionStore);
 
   const [scope, setScope] = useState<SettingsScope>('global');
   const [mutationFailed, setMutationFailed] = useState(false);
 
-  // Additional fine-grained sensory preferences
   const [soundEnabled, setSoundEnabled] = useState(() =>
     readScopedSetting(KNOWN_SETTINGS.HAPTICS_SOUND, true, { scope }),
   );
@@ -76,32 +88,13 @@ export const HapticsSettingsPanel: React.FC = () => {
     }
   };
 
-  const triggerTestPulse = (intensity: number) => {
-    physicalHapticChannel([
-      { duration: 25, intensity, delay: 0 },
-    ]);
-  };
-
-  const triggerDoublePulse = () => {
-    physicalHapticChannel([
-      { duration: 20, intensity: 0.6, delay: 0 },
-      { duration: 30, intensity: 0.8, delay: 60 },
-    ]);
-  };
-
-  const currentStorageKey = buildSettingsStorageKey(
-    KNOWN_SETTINGS.HAPTICS_MUTED,
-    scope,
-    activeProfile,
-  );
-
   return (
     <div
       data-testid="haptics-settings-panel"
-      className="flex flex-col gap-6 p-6 max-w-4xl mx-auto text-[var(--zv-alias-text-primary)] font-sans"
+      className="flex flex-col gap-5 p-6 max-w-3xl mx-auto text-[var(--zv-alias-text-primary)] font-sans"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-[var(--zv-alias-border-subtle)]">
+      {/* Clean Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--zv-alias-border-subtle)]">
         <div>
           <h2 className="text-base font-semibold text-[var(--zv-alias-text-primary)]">
             {t('settings.haptics.title')}
@@ -111,15 +104,14 @@ export const HapticsSettingsPanel: React.FC = () => {
           </p>
         </div>
 
-        {/* Scope selector */}
-        <div className="flex items-center gap-1 bg-[var(--zv-alias-surface-sunken)] p-1 rounded-lg border border-[var(--zv-alias-border-subtle)] text-xs">
+        <div className="flex items-center gap-0.5 bg-[var(--zv-alias-surface-sunken)] p-0.5 rounded-lg border border-[var(--zv-alias-border-subtle)] text-[11px]">
           <button
             type="button"
             data-testid="haptics-scope-global"
             onClick={() => setScope('global')}
             className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
               scope === 'global'
-                ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] font-medium shadow-xs border border-[var(--zv-alias-border-subtle)]'
+                ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] font-medium shadow-xs'
                 : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
             }`}
           >
@@ -131,7 +123,7 @@ export const HapticsSettingsPanel: React.FC = () => {
             onClick={() => setScope('profile')}
             className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
               scope === 'profile'
-                ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] font-medium shadow-xs border border-[var(--zv-alias-border-subtle)]'
+                ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] font-medium shadow-xs'
                 : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
             }`}
           >
@@ -140,24 +132,17 @@ export const HapticsSettingsPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Storage key transparency indicator */}
-      <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] text-[11px] text-[var(--zv-alias-text-muted)] font-mono">
-        <Icon name="chrome.info-circle" size={14} className="shrink-0" />
-        <span className="truncate">{t('settings.haptics.storageKey', { key: currentStorageKey })}</span>
-      </div>
-
       {mutationFailed && (
         <p data-testid="haptics-mutation-error" role="alert" className="text-xs text-zv-danger">
           {t('common.error')}
         </p>
       )}
 
-      {/* Main Settings Rows */}
+      {/* Audio & Tactile Feedback */}
       <div className="flex flex-col divide-y divide-[var(--zv-alias-border-subtle)] border border-[var(--zv-alias-border-subtle)] rounded-xl bg-[var(--zv-alias-surface-canvas)] overflow-hidden">
-        {/* Row 1: Master Haptics Switch */}
-        <div className="flex items-center justify-between p-4 gap-4">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium text-[var(--zv-alias-text-primary)]">
+        <div className="flex items-center justify-between px-4 py-3.5 gap-4">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[13px] font-medium text-[var(--zv-alias-text-primary)]">
               {t('settings.haptics.master.title')}
             </span>
             <span className="text-xs text-[var(--zv-alias-text-muted)]">
@@ -171,7 +156,7 @@ export const HapticsSettingsPanel: React.FC = () => {
             aria-checked={!hapticsMuted}
             data-testid="haptics-master-toggle"
             onClick={handleToggleMuted}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
               hapticsMuted
                 ? 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
                 : 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
@@ -181,10 +166,9 @@ export const HapticsSettingsPanel: React.FC = () => {
           </button>
         </div>
 
-        {/* Row 2: Audio Ticks */}
-        <div className="flex items-center justify-between p-4 gap-4">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium text-[var(--zv-alias-text-primary)]">
+        <div className="flex items-center justify-between px-4 py-3.5 gap-4">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[13px] font-medium text-[var(--zv-alias-text-primary)]">
               {t('settings.haptics.sound.title')}
             </span>
             <span className="text-xs text-[var(--zv-alias-text-muted)]">
@@ -198,7 +182,7 @@ export const HapticsSettingsPanel: React.FC = () => {
             aria-checked={soundEnabled}
             data-testid="haptics-sound-toggle"
             onClick={handleToggleSound}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
               soundEnabled
                 ? 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
                 : 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
@@ -208,10 +192,9 @@ export const HapticsSettingsPanel: React.FC = () => {
           </button>
         </div>
 
-        {/* Row 3: Physical Vibration */}
-        <div className="flex items-center justify-between p-4 gap-4">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium text-[var(--zv-alias-text-primary)]">
+        <div className="flex items-center justify-between px-4 py-3.5 gap-4">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[13px] font-medium text-[var(--zv-alias-text-primary)]">
               {t('settings.haptics.vibration.title')}
             </span>
             <span className="text-xs text-[var(--zv-alias-text-muted)]">
@@ -225,7 +208,7 @@ export const HapticsSettingsPanel: React.FC = () => {
             aria-checked={vibrationEnabled}
             data-testid="haptics-vibration-toggle"
             onClick={handleToggleVibration}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
               vibrationEnabled
                 ? 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
                 : 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
@@ -236,41 +219,96 @@ export const HapticsSettingsPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Interactive Calibration / Pulse Testing Section */}
-      <div className="flex flex-col gap-3 p-4 border border-[var(--zv-alias-border-subtle)] rounded-xl bg-[var(--zv-alias-surface-canvas)]">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--zv-alias-text-muted)]">
-          {t('settings.haptics.calibration.title')}
-        </h3>
-        <p className="text-xs text-[var(--zv-alias-text-muted)]">
-          {t('settings.haptics.calibration.description')}
-        </p>
+      {/* Completion Chimes & Subtle Chat Reactions */}
+      <div className="flex flex-col divide-y divide-[var(--zv-alias-border-subtle)] border border-[var(--zv-alias-border-subtle)] rounded-xl bg-[var(--zv-alias-surface-canvas)] overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between px-4 py-3.5 gap-4">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[13px] font-medium text-[var(--zv-alias-text-primary)]">
+              {t('settings.haptics.completionSound.title')}
+            </span>
+            <span className="text-xs text-[var(--zv-alias-text-muted)]">
+              {t('settings.haptics.completionSound.description')}
+            </span>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-1">
           <button
             type="button"
-            data-testid="haptics-test-light"
-            onClick={() => triggerTestPulse(0.3)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] transition-colors cursor-pointer"
+            role="switch"
+            aria-checked={completionSoundEnabled}
+            data-testid="haptics-completion-sound-toggle"
+            onClick={() => setCompletionSoundEnabled(!completionSoundEnabled)}
+            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
+              completionSoundEnabled
+                ? 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
+                : 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
+            }`}
           >
-            {t('settings.haptics.calibration.light')}
+            {completionSoundEnabled ? t('settings.haptics.state.enabled') : t('settings.haptics.state.disabled')}
           </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between px-4 py-3 gap-3">
+          <span className="text-xs font-medium text-[var(--zv-alias-text-secondary)]">
+            {t('settings.haptics.completionSound.presetLabel')}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              data-testid="haptics-completion-preset-select"
+              value={completionSoundPreset}
+              onChange={(event) => {
+                const nextId = Number(event.target.value);
+                setCompletionSoundPreset(nextId);
+              }}
+              className="px-2.5 py-1.5 rounded-lg text-xs border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-primary)] cursor-pointer"
+            >
+              {COMPLETION_SOUND_PRESETS.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {`${preset.id}. ${preset.name}`}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              data-testid="haptics-completion-preview-btn"
+              onClick={() => previewSelectedCompletionSound(completionSoundPreset)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] transition-colors cursor-pointer"
+            >
+              <IconVolume size={13} />
+              <span>{t('settings.haptics.completionSound.preview')}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between px-4 py-3.5 gap-4">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <IconSparkles size={15} className="text-[var(--zv-alias-text-muted)] mt-0.5 shrink-0" />
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-[13px] font-medium text-[var(--zv-alias-text-primary)]">
+                {t('settings.haptics.vibeHearts.title')}
+              </span>
+              <span className="text-xs text-[var(--zv-alias-text-muted)]">
+                {t('settings.haptics.vibeHearts.description')}
+              </span>
+            </div>
+          </div>
 
           <button
             type="button"
-            data-testid="haptics-test-medium"
-            onClick={() => triggerTestPulse(0.7)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] transition-colors cursor-pointer"
+            role="switch"
+            aria-checked={vibeHeartsEnabled}
+            data-testid="haptics-vibe-hearts-toggle"
+            onClick={() => {
+              const next = !vibeHeartsEnabled;
+              setVibeHeartsEnabled(next);
+              if (next) triggerVibeHeartsBurst(8);
+            }}
+            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
+              vibeHeartsEnabled
+                ? 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
+                : 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
+            }`}
           >
-            {t('settings.haptics.calibration.medium')}
-          </button>
-
-          <button
-            type="button"
-            data-testid="haptics-test-double"
-            onClick={triggerDoublePulse}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] transition-colors cursor-pointer"
-          >
-            {t('settings.haptics.calibration.double')}
+            {vibeHeartsEnabled ? t('settings.haptics.state.enabled') : t('settings.haptics.state.disabled')}
           </button>
         </div>
       </div>

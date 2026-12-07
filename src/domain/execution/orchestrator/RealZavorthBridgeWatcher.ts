@@ -199,9 +199,12 @@ export class RealZavorthBridgeWatcher {
   }
 
   private syncWorkflowContext(): void {
-    const workflow = this.workflow as unknown as RealZavorthBridgeWatcherWorkflowInternal;
+    const workflow = this.workflow as RealZavorthBridgeWatcherWorkflow & Record<string, unknown>;
+    const workflowCtx = Reflect.get(workflow, 'ctx') as RealZavorthBridgeWatcherWorkflowContext;
+    const taskSupport = Reflect.get(workflow, 'taskSupport') as RealZavorthBridgeWatcherWorkflowInternal['taskSupport'];
+    const companionSupport = Reflect.get(workflow, 'companionSupport') as RealZavorthBridgeWatcherWorkflowInternal['companionSupport'] & Record<string, unknown>;
 
-    Object.assign(workflow.ctx, {
+    Object.assign(workflowCtx, {
       logRepo: this.logRepo,
       broadcaster: this.broadcaster,
       deps: this.deps,
@@ -216,14 +219,14 @@ export class RealZavorthBridgeWatcher {
       processPendingDeliveries: () => this.processPendingDeliveries(),
     });
 
-    Object.assign(workflow.taskSupport.host, {
+    Object.assign(taskSupport.host, {
       logRepo: this.logRepo,
       deps: this.deps,
       bridgeManager: this.bridgeManager,
       formatter: this.formatter,
     });
 
-    Object.assign(workflow.companionSupport.host, {
+    Object.assign(companionSupport.host, {
       logRepo: this.logRepo,
       bridgeManager: this.bridgeManager,
       windowAutomator: this.windowAutomator,
@@ -245,7 +248,7 @@ export class RealZavorthBridgeWatcher {
       if (Object.prototype.hasOwnProperty.call(this, methodName)) {
         const maybeOverride = (this as Record<string, unknown>)[methodName];
         if (typeof maybeOverride === 'function') {
-          (workflow as Record<string, unknown>)[methodName] = maybeOverride.bind(this);
+          workflow[methodName] = maybeOverride.bind(this);
         }
       }
     }
@@ -261,7 +264,7 @@ export class RealZavorthBridgeWatcher {
       if (Object.prototype.hasOwnProperty.call(this, methodName)) {
         const maybeOverride = (this as Record<string, unknown>)[methodName];
         if (typeof maybeOverride === 'function') {
-          (workflow.companionSupport as Record<string, unknown>)[methodName] = maybeOverride.bind(this);
+          companionSupport[methodName] = maybeOverride.bind(this);
         }
       }
     }
@@ -269,7 +272,7 @@ export class RealZavorthBridgeWatcher {
 
   private callWorkflow<T>(methodName: string, args: unknown[]): T {
     this.syncWorkflowContext();
-    const method = (this.workflow as unknown as Record<string, (...methodArgs: unknown[]) => T>)[methodName];
+    const method = Reflect.get(this.workflow, methodName) as (...methodArgs: unknown[]) => T;
     return method.apply(this.workflow, args);
   }
 

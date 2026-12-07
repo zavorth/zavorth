@@ -17,7 +17,7 @@ import {
   type UninstallHostSummary,
 } from '../../../electron/bridge/IpcContracts.js';
 import { getRendererGatewayClient } from '../gateway/RendererGatewayClient';
-import { fetchGatewayHttpJson } from '../gateway/gatewayHttpClient';
+import { fetchGatewayHttpJson, resolveGatewayHttpOrigin } from '../gateway/gatewayHttpClient';
 import { activeSessionIdStore } from '../session/SessionBus';
 import { $providers, updateProviderConfig } from '../providers/ProvidersBus';
 import { setVaultSecret, deleteVaultSecret, listVaultSecretKeys } from './SecretsVaultClient';
@@ -61,6 +61,151 @@ export function startReasoningDisplayPreferenceSync(): () => void {
   syncPreference();
   return activeProfileIdStore.listen(syncPreference);
 }
+const CUSTOM_PETS_STORAGE_KEY = 'zavorth.companion.custom_pets';
+
+export interface CustomCompanionEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly prompt: string;
+  readonly style: string;
+  readonly artworkUrl: string;
+  readonly createdAt: string;
+}
+
+function readCustomPetsFromStorage(): readonly CustomCompanionEntry[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(CUSTOM_PETS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is CustomCompanionEntry =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as CustomCompanionEntry).id === 'string' &&
+        typeof (item as CustomCompanionEntry).name === 'string' &&
+        typeof (item as CustomCompanionEntry).artworkUrl === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+function persistCustomPets(entries: readonly CustomCompanionEntry[]): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(CUSTOM_PETS_STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    // Ignore storage quota failures.
+  }
+}
+
+export const customPetsStore = atom<readonly CustomCompanionEntry[]>(readCustomPetsFromStorage());
+
+export function addCustomPet(entry: CustomCompanionEntry): void {
+  const next = [entry, ...customPetsStore.get().filter((p) => p.id !== entry.id)];
+  customPetsStore.set(next);
+  persistCustomPets(next);
+  companionPresetStore.set(entry.id);
+}
+
+export function removeCustomPet(id: string): void {
+  const next = customPetsStore.get().filter((p) => p.id !== id);
+  customPetsStore.set(next);
+  persistCustomPets(next);
+  if (companionPresetStore.get() === id) {
+    companionPresetStore.set('sentinel');
+  }
+}
+
+export function deriveCustomPetName(prompt: string): string {
+  const tokens = prompt
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+    .split(/\s+/)
+    .map((word) => word.trim())
+    .filter((word) => word.length > 2);
+  const picked = (tokens.length > 0 ? tokens : prompt.trim().split(/\s+/)).slice(0, 3);
+  const formatted = picked
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+    .slice(0, 28)
+    .trim();
+  return formatted || 'Companion';
+}
+
+export interface CustomPetGenerationResult {
+  readonly ok: boolean;
+  readonly artworkUrl?: string;
+  readonly suggestedName?: string;
+  readonly error?: string;
+  readonly unavailable?: boolean;
+}
+
+export async function generateCustomPetArtwork(input: {
+  readonly prompt: string;
+  readonly style?: string;
+}): Promise<CustomPetGenerationResult> {
+  const cleanPrompt = input.prompt.trim();
+  if (!cleanPrompt) {
+    return { ok: false, error: 'Prompt is required.' };
+  }
+
+  const styledPrompt = input.style
+    ? `Companion mascot avatar, clean centered composition, ${input.style} aesthetic: ${cleanPrompt}`
+    : `Companion mascot avatar, clean centered composition: ${cleanPrompt}`;
+
+  const res = await fetchGatewayHttpJson<{
+    readonly ok?: boolean;
+    readonly code?: string;
+    readonly error?: string;
+    readonly data?: {
+      readonly artifactId?: string;
+      readonly storageRef?: string;
+      readonly previewDataUrl?: string;
+    };
+  }>('/api/v2/media/generate', {
+    method: 'POST',
+    body: JSON.stringify({
+      prompt: styledPrompt,
+      style: input.style,
+      size: '1024x1024',
+    }),
+  });
+
+  if (!res.ok || !res.data?.ok || !res.data.data) {
+    const code = res.data?.code;
+    const unavailable =
+      res.status === 503 || res.status === 0 || code === 'PROVIDER_UNAVAILABLE';
+    return {
+      ok: false,
+      unavailable,
+      error: res.data?.error || res.error || `HTTP ${res.status}`,
+    };
+  }
+
+  const payload = res.data.data;
+  const artworkUrl =
+    payload.previewDataUrl ||
+    (payload.storageRef
+      ? `${resolveGatewayHttpOrigin()}/api/web/file-asset?path=${encodeURIComponent(payload.storageRef)}`
+      : '');
+
+  if (!artworkUrl) {
+    return {
+      ok: false,
+      error: 'The gateway did not return a displayable artwork reference.',
+    };
+  }
+
+  return {
+    ok: true,
+    artworkUrl,
+    suggestedName: deriveCustomPetName(cleanPrompt),
+  };
+}
+
 export const companionPresetStore = atom<string>('sentinel');
 export const companionScaleStore = atom<number>(1);
 export const companionRoamingStore = atom<boolean>(false);
@@ -1088,5 +1233,78 @@ export async function assignModelsToFolder(
     return Array.isArray(res) ? res : [];
   } catch {
     return [];
+  }
+}
+
+export type ChatMascotSkin =
+  | 'monochrome'
+  | 'emerald'
+  | 'studioWhite'
+  | 'titanium'
+  | 'chrome'
+  | 'hidden';
+
+export type ChatDensityMode = 'compact' | 'comfortable' | 'spacious';
+
+const CHAT_MASCOT_SKIN_KEY = 'zavorth.chat.mascotSkin';
+const CHAT_DENSITY_KEY = 'zavorth.chat.density';
+
+const VALID_MASCOT_SKINS = new Set<ChatMascotSkin>([
+  'monochrome',
+  'emerald',
+  'studioWhite',
+  'titanium',
+  'chrome',
+  'hidden',
+]);
+
+const VALID_DENSITY_MODES = new Set<ChatDensityMode>([
+  'compact',
+  'comfortable',
+  'spacious',
+]);
+
+function readChatMascotSkin(): ChatMascotSkin {
+  if (typeof localStorage === 'undefined') return 'monochrome';
+  try {
+    const raw = localStorage.getItem(CHAT_MASCOT_SKIN_KEY) as ChatMascotSkin | null;
+    return raw && VALID_MASCOT_SKINS.has(raw) ? raw : 'monochrome';
+  } catch {
+    return 'monochrome';
+  }
+}
+
+function readChatDensity(): ChatDensityMode {
+  if (typeof localStorage === 'undefined') return 'comfortable';
+  try {
+    const raw = localStorage.getItem(CHAT_DENSITY_KEY) as ChatDensityMode | null;
+    return raw && VALID_DENSITY_MODES.has(raw) ? raw : 'comfortable';
+  } catch {
+    return 'comfortable';
+  }
+}
+
+export const chatMascotSkinStore = atom<ChatMascotSkin>(readChatMascotSkin());
+export const chatDensityStore = atom<ChatDensityMode>(readChatDensity());
+
+export function setChatMascotSkin(skin: ChatMascotSkin): void {
+  chatMascotSkinStore.set(skin);
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(CHAT_MASCOT_SKIN_KEY, skin);
+    } catch {
+      // Ignore storage quota failures.
+    }
+  }
+}
+
+export function setChatDensity(density: ChatDensityMode): void {
+  chatDensityStore.set(density);
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(CHAT_DENSITY_KEY, density);
+    } catch {
+      // Ignore storage quota failures.
+    }
   }
 }

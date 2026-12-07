@@ -22,7 +22,9 @@ Handle operational, diagnostic, backup, and meeting inspection requests directly
    - Call `memory_lifecycle` (`action: "dream_sweep" | "dream_phase_status" | "import_user_model"`).
 5. **Change Audit & Redacted System Logs**:
    - Call `system_audit` (`action: "recent_changes" | "recent_logs"`, with optional `level`, `category`, `query`, `limit`).
-6. **Self-Repair, Webhooks, Meetings, and Skill Drafting**:
+6. **Device Pairing, Worktrees, Portals & Self-Repair**:
+   - Use `device_pairing` (`list`, `request`, `approve`, `reject`, `rename`, `remove`, `rotate_token`) and `nodes` to manage mobile/companion pairing directly in chat.
+   - Use `zavorth_worktree` (`create`, `list`, `diff`, `commit`, `cleanup`) for isolated Git branch workflows.
    - Use `zavorth_self_repair` / `zavorth_mcp_doctor` / `zavorth_network_diagnostics` for build/network/MCP diagnosis.
    - Use `zavorth_webhook_receiver` (`start`, `stop`, `list`, `log`, `clear`) for webhooks.
    - Use `meeting` (`list`, `status`, `transcript`, `join`, `leave`) for meeting transcripts and summaries.

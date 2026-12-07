@@ -1,13 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
-  IconArrowUp,
+  IconAlertCircle,
+  IconAlertTriangle,
+  IconArrowBackUp,
   IconAt,
   IconBook,
-  IconBrain,
   IconChevronDown,
   IconChevronRight,
   IconCode,
+  IconCopy,
+  IconEdit,
   IconEye,
   IconFile,
   IconFilePlus,
@@ -17,18 +20,24 @@ import {
   IconFolderOpen,
   IconFolderPlus,
   IconGitBranch,
+  IconGitCompare,
   IconLayoutBottombar,
+  IconLayoutColumns,
   IconLayoutSidebar,
   IconLayoutSidebarRight,
   IconLoader2,
-  IconMicrophone,
   IconPhoto,
-  IconPlayerStop,
+  IconPin,
+  IconPlayerPlay,
   IconPlus,
+  IconRadar2,
   IconRefresh,
   IconSearch,
+  IconSparkles,
   IconTable,
   IconTerminal2,
+  IconTrash,
+  IconWorld,
   IconX,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
@@ -40,28 +49,38 @@ import {
   openFileInEditor,
   openFilesStore,
   saveFileWithConflictCheck,
+  searchWorkspaceGrep,
   selectActiveTab,
   updateOpenFileContent,
+  workspaceDiffStore,
+  workspaceGrepResultsStore,
 } from '@/core/workspace/WorkspaceFilesBus';
 import {
   activeSessionIdStore,
   activeWorkspaceStore,
-  effortLevelStore,
+  createNewSession,
   promptOpenProjectFolder,
-  selectedModelStore,
-  updateEffortLevel,
-  updateSelectedModel,
 } from '@/core/session/SessionBus';
 import type { FileTreeNode } from '../../../../electron/bridge/IpcContracts';
-import { useVoiceDictation } from '@/core/voice/useVoiceDictation';
 import { ZavorthCodeEditor, type EditorSelectionRange } from './ZavorthCodeEditor';
-import { TerminalPane } from '../workspace/TerminalPane';
+import { TerminalPane, pendingTerminalCommandStore } from '../workspace/TerminalPane';
 import { ChangesPane } from '../workspace/ChangesPane';
+import { ChatStreamView } from '../workspace/ChatStreamView';
+import { DevPreviewPane } from '../workspace/DevPreviewPane';
+import { TwoLineComposer } from '../composer/TwoLineComposer';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
-import { chatMessagesStore, chatSessionIdStore, chatStreamingStore } from '@/core/gateway/GatewayStores';
-import { ModelSelectorPopover } from '../composer/ModelSelectorPopover';
-import { EffortPopover, formatEffortLabel } from '../composer/EffortPopover';
+import {
+  chatMessagesStore,
+  chatSessionIdStore,
+  sendMessageToGateway,
+  sessionSubagentsStore,
+} from '@/core/gateway/GatewayStores';
+import {
+  addComposerQuote,
+  injectComposerContext,
+} from '@/core/workspace/surfaceNavigationStore';
+import { DocumentModel } from '@/core/workbench/DocumentModel';
+import { FastApplyCoordinator } from '@/core/workbench/FastApplyCoordinator';
 import { StudioMarkdownViewer } from '../studio/viewers/StudioMarkdownViewer';
 import { StudioJsonViewer } from '../studio/viewers/StudioJsonViewer';
 import { StudioPdfViewer } from '../studio/viewers/StudioPdfViewer';
@@ -69,6 +88,7 @@ import { StudioEpubViewer } from '../studio/viewers/StudioEpubViewer';
 import { StudioMediaViewer } from '../studio/viewers/StudioMediaViewer';
 import { StudioSpreadsheetViewer } from '../studio/viewers/StudioSpreadsheetViewer';
 import { StudioOfficeViewer } from '../studio/viewers/StudioOfficeViewer';
+import { IdeSplitDiffViewer } from './IdeSplitDiffViewer';
 import './ide-cursor-theme.css';
 
 export interface IdeWorkspaceViewProps {
@@ -81,6 +101,30 @@ interface OutlineSymbol {
   readonly line: number;
 }
 
+interface IdeContentSearchMatch {
+  readonly filePath: string;
+  readonly fileName: string;
+  readonly line: number;
+  readonly preview: string;
+}
+
+interface IdeContextMenuState {
+  readonly x: number;
+  readonly y: number;
+  readonly path: string;
+  readonly name: string;
+  readonly isDir: boolean;
+}
+
+interface IdeDiagnosticItem {
+  readonly id: string;
+  readonly severity: 'error' | 'warning';
+  readonly filePath: string;
+  readonly fileName: string;
+  readonly line: number;
+  readonly message: string;
+}
+
 type DocumentViewCategory =
   | 'code'
   | 'markdown'
@@ -90,6 +134,8 @@ type DocumentViewCategory =
   | 'epub'
   | 'office'
   | 'media';
+
+const fastApplyCoordinator = new FastApplyCoordinator();
 
 function classifyFileCategory(fileName: string): DocumentViewCategory {
   const ext = (fileName.split('.').pop() || '').toLowerCase();
@@ -123,11 +169,70 @@ function extractOutlineSymbols(content: string): readonly OutlineSymbol[] {
   return results.slice(0, 40);
 }
 
+function getFileBaseName(filePath: string): string {
+  const parts = filePath.split(/[/\\]/);
+  return parts[parts.length - 1] || filePath;
+}
+
+function collectBufferDiagnostics(
+  files: readonly { readonly path: string; readonly name?: string; readonly content: string }[],
+): readonly IdeDiagnosticItem[] {
+  const diagnostics: IdeDiagnosticItem[] = [];
+  for (const file of files) {
+    const fileName = file.name || getFileBaseName(file.path);
+    const ext = (fileName.split('.').pop() || '').toLowerCase();
+    if (ext === 'json' && file.content.trim().length > 0) {
+      try {
+        JSON.parse(file.content);
+      } catch (err: unknown) {
+        diagnostics.push({
+          id: `${file.path}-json`,
+          severity: 'error',
+          filePath: file.path,
+          fileName,
+          line: 1,
+          message: err instanceof Error ? err.message : 'Invalid JSON syntax',
+        });
+      }
+    }
+    const lines = file.content.split('\n');
+    let braceBalance = 0;
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i] ?? '';
+      for (const ch of line) {
+        if (ch === '{') braceBalance += 1;
+        else if (ch === '}') braceBalance -= 1;
+      }
+      if (/\b(?:TODO|FIXME)\b/.test(line)) {
+        diagnostics.push({
+          id: `${file.path}-todo-${i + 1}`,
+          severity: 'warning',
+          filePath: file.path,
+          fileName,
+          line: i + 1,
+          message: line.trim().slice(0, 80),
+        });
+      }
+    }
+    if (braceBalance !== 0 && ['ts', 'tsx', 'js', 'jsx', 'css', 'rs', 'go'].includes(ext)) {
+      diagnostics.push({
+        id: `${file.path}-brace`,
+        severity: 'error',
+        filePath: file.path,
+        fileName,
+        line: lines.length,
+        message: `Unbalanced curly braces (delta ${braceBalance > 0 ? `+${braceBalance}` : braceBalance})`,
+      });
+    }
+  }
+  return diagnostics.slice(0, 30);
+}
+
 function flattenWorkspaceFiles(nodes: readonly FileTreeNode[]): readonly FileTreeNode[] {
   const out: FileTreeNode[] = [];
   const walk = (list: readonly FileTreeNode[]) => {
     for (const node of list) {
-      if (node.type === 'file') out.push(node);
+      if (!node.isDirectory) out.push(node);
       if (node.children && node.children.length > 0) walk(node.children);
     }
   };
@@ -135,7 +240,6 @@ function flattenWorkspaceFiles(nodes: readonly FileTreeNode[]): readonly FileTre
   return out;
 }
 
-/** Crisp Cursor / VS Code-style file glyph for both code and universal document types. */
 const IdeFileGlyph: React.FC<{ readonly fileName: string }> = ({ fileName }) => {
   const ext = (fileName.split('.').pop() || '').toLowerCase();
   const category = classifyFileCategory(fileName);
@@ -177,44 +281,104 @@ const IdeTreeRow: React.FC<{
   readonly node: FileTreeNode;
   readonly depth: number;
   readonly activePath: string | null;
+  readonly gitStatusMap: Readonly<Record<string, string>>;
+  readonly filterText: string;
+  readonly renamingPath: string | null;
+  readonly renameValue: string;
+  readonly onRenameValueChange: (val: string) => void;
+  readonly onCommitRename: () => void;
+  readonly onCancelRename: () => void;
+  readonly onContextMenu: (ev: React.MouseEvent, node: FileTreeNode) => void;
   readonly onSelectFile: (path: string) => void;
-}> = ({ node, depth, activePath, onSelectFile }) => {
+}> = ({
+  node,
+  depth,
+  activePath,
+  gitStatusMap,
+  filterText,
+  renamingPath,
+  renameValue,
+  onRenameValueChange,
+  onCommitRename,
+  onCancelRename,
+  onContextMenu,
+  onSelectFile,
+}) => {
   const [expanded, setExpanded] = useState(depth < 1);
-  const isDir = node.type === 'directory';
+  const isDir = node.isDirectory;
   const isSelected = !isDir && activePath === node.path;
+  const normalizedFilter = filterText.trim().toLowerCase();
+  if (!isDir && normalizedFilter && !node.name.toLowerCase().includes(normalizedFilter)) {
+    return null;
+  }
+  const gitBadge = !isDir ? gitStatusMap[node.path] : undefined;
+  const isRenaming = renamingPath === node.path;
 
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => {
-          if (isDir) setExpanded((e) => !e);
-          else onSelectFile(node.path);
-        }}
-        style={{ paddingLeft: `${10 + depth * 12}px` }}
-        className={`flex h-[24px] w-full items-center gap-1.5 pr-2 text-left text-[12px] transition-colors cursor-pointer ${
-          isSelected
-            ? 'bg-[#26262B] text-[#F4F4F5]'
-            : 'text-[#B4B4BC] hover:bg-[#1E1E22] hover:text-[#E4E4E7]'
-        }`}
-      >
-        {isDir ? (
-          <>
-            {expanded ? (
-              <IconChevronDown size={12} stroke={1.8} className="shrink-0 text-[#7A7A82]" />
-            ) : (
-              <IconChevronRight size={12} stroke={1.8} className="shrink-0 text-[#7A7A82]" />
-            )}
-            <IconFolder size={13.5} stroke={1.6} className="shrink-0 text-[#8E8E98]" />
-          </>
-        ) : (
-          <>
-            <span className="w-3 shrink-0" />
-            <IdeFileGlyph fileName={node.name} />
-          </>
-        )}
-        <span className="truncate">{node.name}</span>
-      </button>
+      {isRenaming ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onCommitRename();
+          }}
+          style={{ paddingLeft: `${10 + depth * 12}px` }}
+          className="flex h-[24px] items-center pr-2"
+        >
+          <input
+            type="text"
+            autoFocus
+            value={renameValue}
+            onChange={(e) => onRenameValueChange(e.target.value)}
+            onBlur={onCancelRename}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') onCancelRename();
+            }}
+            className="h-5 w-full rounded border border-[#3B82F6] bg-[#181818] px-1.5 text-[11.5px] text-[#F4F4F5] focus:outline-none"
+          />
+        </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            if (isDir) setExpanded((e) => !e);
+            else onSelectFile(node.path);
+          }}
+          onContextMenu={(ev) => onContextMenu(ev, node)}
+          style={{ paddingLeft: `${10 + depth * 12}px` }}
+          className={`flex h-[24px] w-full items-center gap-1.5 pr-2 text-left text-[12px] transition-colors cursor-pointer ${
+            isSelected
+              ? 'bg-[#26262B] text-[#F4F4F5]'
+              : 'text-[#B4B4BC] hover:bg-[#1E1E22] hover:text-[#E4E4E7]'
+          }`}
+        >
+          {isDir ? (
+            <>
+              {expanded ? (
+                <IconChevronDown size={12} stroke={1.8} className="shrink-0 text-[#7A7A82]" />
+              ) : (
+                <IconChevronRight size={12} stroke={1.8} className="shrink-0 text-[#7A7A82]" />
+              )}
+              <IconFolder size={13.5} stroke={1.6} className="shrink-0 text-[#8E8E98]" />
+            </>
+          ) : (
+            <>
+              <span className="w-3 shrink-0" />
+              <IdeFileGlyph fileName={node.name} />
+            </>
+          )}
+          <span className="min-w-0 flex-1 truncate">{node.name}</span>
+          {gitBadge && (
+            <span
+              className={`shrink-0 font-mono text-[9.5px] font-semibold ${
+                gitBadge === 'A' || gitBadge === 'U' ? 'text-zv-success' : 'text-zv-warning'
+              }`}
+            >
+              {gitBadge}
+            </span>
+          )}
+        </button>
+      )}
       {isDir && expanded && node.children && node.children.length > 0 && (
         <div>
           {node.children.map((child) => (
@@ -223,6 +387,14 @@ const IdeTreeRow: React.FC<{
               node={child}
               depth={depth + 1}
               activePath={activePath}
+              gitStatusMap={gitStatusMap}
+              filterText={filterText}
+              renamingPath={renamingPath}
+              renameValue={renameValue}
+              onRenameValueChange={onRenameValueChange}
+              onCommitRename={onCommitRename}
+              onCancelRename={onCancelRename}
+              onContextMenu={onContextMenu}
               onSelectFile={onSelectFile}
             />
           ))}
@@ -233,9 +405,8 @@ const IdeTreeRow: React.FC<{
 };
 
 /**
- * Cursor Dark-inspired coupled Zavorth IDE Mode.
- * Full-width 3-pane resizable layout supporting ANY file or document format:
- * Left: File Explorer + Simplified Symbol Outline | Center: Tabbed Universal Editor/Previewer (CodeMirror 6+, Markdown, JSON, PDF, EPUB, Spreadsheets, Office, Media) + Ctrl+K Inline Agent Edit + Ctrl+P Quick Open + Unified Terminal | Right: Agentic AI Chat Sidebar with @ context mentions, active selection context, Model & Reasoning Level selectors.
+ * Unified Cursor Dark Zavorth IDE Mode.
+ * Left: File Explorer + Simplified Symbol Outline | Center: Universal Document/Code Editor (CodeMirror 6+, Markdown, JSON, PDF, EPUB, Spreadsheets, Office, Media) + Ctrl+K Inline Diff (FastApplyCoordinator) + Checkpoints + Real Problems/Output/Terminal | Right: Unified Real ChatStreamView + TwoLineComposer sharing the exact same active session.
  */
 export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMode }) => {
   const t = useTranslator();
@@ -245,53 +416,62 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
   const activeWorkspace = useStore(activeWorkspaceStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const chatSessionId = useStore(chatSessionIdStore);
-  const gatewayMessages = useStore(chatMessagesStore);
-  const isGatewayStreaming = useStore(chatStreamingStore);
-  const selectedModel = useStore(selectedModelStore);
-  const effort = useStore(effortLevelStore);
-
-  const [localMessages, setLocalMessages] = useState<
-    readonly { readonly id: string; readonly role: 'user' | 'assistant'; readonly text: string }[]
-  >([]);
+  const workspaceDiff = useStore(workspaceDiffStore);
+  const workspaceGrepResults = useStore(workspaceGrepResultsStore);
+  const sessionSubagentsMap = useStore(sessionSubagentsStore);
+  const chatMessages = useStore(chatMessagesStore);
 
   // Resizable panel dimensions
   const [explorerWidth, setExplorerWidth] = useState(236);
-  const [chatWidth, setChatWidth] = useState(356);
+  const [chatWidth, setChatWidth] = useState(376);
   const [terminalHeight, setTerminalHeight] = useState(185);
+  const [isResizing, setIsResizing] = useState(false);
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [chatOpen, setChatOpen] = useState(true);
   const [terminalOpen, setTerminalOpen] = useState(true);
+  const [splitEditorOpen, setSplitEditorOpen] = useState(false);
+  const [splitBrowserOpen, setSplitBrowserOpen] = useState(false);
+  const [diffReviewOpen, setDiffReviewOpen] = useState(false);
+  const [scriptsMenuOpen, setScriptsMenuOpen] = useState(false);
+  const [diskPackageScripts, setDiskPackageScripts] = useState<Readonly<Record<string, string>>>({});
 
   const [leftTab, setLeftTab] = useState<'files' | 'search' | 'git'>('files');
   const [bottomTab, setBottomTab] = useState<'terminal' | 'problems' | 'output'>('terminal');
   const [outlineOpen, setOutlineOpen] = useState(true);
+  const [openEditorsOpen, setOpenEditorsOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchCaseSensitive, setSearchCaseSensitive] = useState(false);
+  const [treeFilter, setTreeFilter] = useState('');
   const [creatingKind, setCreatingKind] = useState<'file' | 'folder' | null>(null);
   const [createName, setCreateName] = useState('');
+  const [contextMenu, setContextMenu] = useState<IdeContextMenuState | null>(null);
+  const [renamingPath, setRenamingPath] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
   const [jumpToLineRequest, setJumpToLineRequest] = useState<{ readonly line: number; readonly seq: number } | null>(
     null,
   );
   const [docViewMode, setDocViewMode] = useState<'code' | 'preview'>('code');
   const [quickOpenOpen, setQuickOpenOpen] = useState(false);
   const [quickOpenQuery, setQuickOpenQuery] = useState('');
-
-  // Agentic context & composer state
-  const [editorSelection, setEditorSelection] = useState<EditorSelectionRange | null>(null);
-  const [pinnedContextPaths, setPinnedContextPaths] = useState<readonly string[]>([]);
-  const [mentionPickerOpen, setMentionPickerOpen] = useState(false);
-  const [aiDraft, setAiDraft] = useState('');
-  const [isSendingAi, setIsSendingAi] = useState(false);
-  const [isModelOpen, setIsModelOpen] = useState(false);
-  const [isEffortOpen, setIsEffortOpen] = useState(false);
-  const aiDraftRef = useRef(aiDraft);
-  aiDraftRef.current = aiDraft;
-
-  const voice = useVoiceDictation({
-    onTranscript: (spoken) => {
-      const cur = aiDraftRef.current.trim();
-      setAiDraft(cur ? `${cur} ${spoken}` : spoken);
-    },
+  const [projectDiagnostics, setProjectDiagnostics] = useState<readonly IdeDiagnosticItem[]>([]);
+  const [runningDiagnostics, setRunningDiagnostics] = useState(false);
+  const [toggleMinimapSeq, setToggleMinimapSeq] = useState(0);
+  const [activeCtrlKTargetPath, setActiveCtrlKTargetPath] = useState<string | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [projectRules, setProjectRules] = useState<string>(() => {
+    try {
+      return localStorage.getItem('zavorth.ide.projectRules') || '';
+    } catch {
+      return '';
+    }
   });
+
+  // Inline diff + Turn checkpoints + Selection + @ context state
+  const [editorSelection, setEditorSelection] = useState<EditorSelectionRange | null>(null);
+  const [proposedByPath, setProposedByPath] = useState<Readonly<Record<string, string>>>({});
+  const [checkpointsByPath, setCheckpointsByPath] = useState<Readonly<Record<string, string>>>({});
+  const [mentionPickerOpen, setMentionPickerOpen] = useState(false);
+  const [composerSeed, setComposerSeed] = useState('');
 
   useEffect(() => {
     if (fileTree.length === 0) {
@@ -299,29 +479,62 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
     }
   }, [fileTree.length]);
 
-  // Global Ctrl+P Quick Open palette shortcut inside IDE Mode
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'p') {
+      const mod = ev.ctrlKey || ev.metaKey;
+      const key = ev.key.toLowerCase();
+      if (mod && ev.shiftKey && key === 'f') {
         ev.preventDefault();
+        setExplorerOpen(true);
+        setLeftTab('search');
+      } else if (mod && ev.shiftKey && key === 'p') {
+        ev.preventDefault();
+        setQuickOpenQuery('>');
+        setQuickOpenOpen(true);
+      } else if (mod && ev.shiftKey && key === 'd') {
+        ev.preventDefault();
+        setDiffReviewOpen((v) => !v);
+      } else if (mod && key === 'p') {
+        ev.preventDefault();
+        setQuickOpenQuery('');
         setQuickOpenOpen((v) => !v);
-      } else if (ev.key === 'Escape' && quickOpenOpen) {
-        setQuickOpenOpen(false);
+      } else if (mod && key === 'j') {
+        ev.preventDefault();
+        setTerminalOpen((v) => !v);
+      } else if (mod && key === 'b') {
+        ev.preventDefault();
+        setExplorerOpen((v) => !v);
+      } else if (mod && key === 'l') {
+        ev.preventDefault();
+        setChatOpen((v) => !v);
+      } else if (ev.key === 'Escape') {
+        if (quickOpenOpen) setQuickOpenOpen(false);
+        if (contextMenu) setContextMenu(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [quickOpenOpen]);
+  }, [contextMenu, quickOpenOpen]);
+
+  // Trigger disk workspace grep when searchQuery changes with an open Electron workspace
+  useEffect(() => {
+    if (leftTab !== 'search' || !searchQuery.trim() || !activeWorkspace?.path || !desktopBridge.isElectron) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void searchWorkspaceGrep(searchQuery, activeWorkspace.path);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [activeWorkspace?.path, leftTab, searchQuery]);
 
   const activeCategory = useMemo(
-    () => (activeFile ? classifyFileCategory(activeFile.name) : 'code'),
+    () => (activeFile ? classifyFileCategory(getFileBaseName(activeFile.path)) : 'code'),
     [activeFile],
   );
 
-  // Default non-code rich documents to Preview when switched to
   useEffect(() => {
     if (!activeFile) return;
-    const cat = classifyFileCategory(activeFile.name);
+    const cat = classifyFileCategory(getFileBaseName(activeFile.path));
     setDocViewMode(cat === 'code' || cat === 'json' ? 'code' : 'preview');
     setEditorSelection(null);
   }, [activeFile?.path]);
@@ -333,11 +546,219 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
     [activeCategory, activeFile],
   );
 
+  const diagnostics = useMemo(() => {
+    const local = collectBufferDiagnostics(openFiles);
+    return [...projectDiagnostics, ...local].slice(0, 50);
+  }, [openFiles, projectDiagnostics]);
+
+  const gitStatusMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    const changed = workspaceDiff?.files ?? [];
+    for (const f of changed) {
+      if (f.file) {
+        map[f.file] = f.deletions === 0 && f.additions > 0 ? 'A' : 'M';
+      }
+    }
+    return map;
+  }, [workspaceDiff]);
+
+  const runProjectDiagnostics = useCallback(async () => {
+    if (!activeWorkspace?.path || !desktopBridge.isElectron) return;
+    setRunningDiagnostics(true);
+    try {
+      const res = (await desktopBridge.sendIpc('zavorth:ide:run-diagnostics', {
+        workspacePath: activeWorkspace.path,
+      })) as {
+        readonly ok?: boolean;
+        readonly diagnostics?: readonly {
+          readonly filePath: string;
+          readonly line: number;
+          readonly severity: 'error' | 'warning';
+          readonly code: string;
+          readonly message: string;
+        }[];
+      } | null;
+      if (res?.ok && Array.isArray(res.diagnostics)) {
+        setProjectDiagnostics(
+          res.diagnostics.map((d, idx) => ({
+            id: `tsc-${idx}-${d.filePath}-${d.line}`,
+            severity: d.severity,
+            filePath: d.filePath,
+            fileName: d.filePath.split(/[/\\]/).pop() || d.filePath,
+            line: d.line,
+            message: `${d.code}: ${d.message}`,
+          })),
+        );
+      }
+    } catch {
+      // ignore offline diagnostics errors
+    } finally {
+      setRunningDiagnostics(false);
+    }
+  }, [activeWorkspace?.path]);
+
+  const contentSearchMatches = useMemo<readonly IdeContentSearchMatch[]>(() => {
+    const q = searchQuery.trim();
+    if (!q) return [];
+    const needle = searchCaseSensitive ? q : q.toLowerCase();
+    const out: IdeContentSearchMatch[] = [];
+    const seen = new Set<string>();
+
+    // 1. Live in-memory matches across all open buffers
+    for (const file of openFiles) {
+      const lines = file.content.split('\n');
+      for (let i = 0; i < lines.length; i += 1) {
+        const lineText = lines[i] ?? '';
+        const haystack = searchCaseSensitive ? lineText : lineText.toLowerCase();
+        if (haystack.includes(needle)) {
+          const key = `${file.path}:${i + 1}`;
+          seen.add(key);
+          out.push({
+            filePath: file.path,
+            fileName: getFileBaseName(file.path),
+            line: i + 1,
+            preview: lineText.trim().slice(0, 90),
+          });
+          if (out.length >= 60) return out;
+        }
+      }
+    }
+
+    // 2. Disk workspace grep matches (Electron IPC)
+    for (const match of workspaceGrepResults) {
+      const pathStr = match.path || '';
+      const lineNum = match.line || 1;
+      const key = `${pathStr}:${lineNum}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        filePath: pathStr,
+        fileName: pathStr.split(/[/\\]/).pop() || pathStr,
+        line: lineNum,
+        preview: (match.preview || '').trim().slice(0, 90),
+      });
+      if (out.length >= 60) break;
+    }
+    return out;
+  }, [openFiles, searchCaseSensitive, searchQuery, workspaceGrepResults]);
+
+  const handleOpenContextMenu = useCallback((ev: React.MouseEvent, node: FileTreeNode) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    setContextMenu({
+      x: Math.min(ev.clientX, window.innerWidth - 200),
+      y: Math.min(ev.clientY, window.innerHeight - 200),
+      path: node.path,
+      name: node.name,
+      isDir: node.isDirectory,
+    });
+  }, []);
+
+  const handleCommitRename = useCallback(() => {
+    if (!renamingPath) return;
+    const nextName = renameValue.trim();
+    if (!nextName) {
+      setRenamingPath(null);
+      return;
+    }
+    const parts = renamingPath.split('/');
+    parts[parts.length - 1] = nextName;
+    const nextPath = parts.join('/');
+    openFilesStore.set(
+      openFilesStore.get().map((f) =>
+        f.path === renamingPath ? { ...f, path: nextPath, relativePath: nextPath } : f,
+      ),
+    );
+    if (activeFileStore.get()?.path === renamingPath) {
+      selectActiveTab(nextPath);
+    }
+    setRenamingPath(null);
+  }, [renameValue, renamingPath]);
+
+  const createDocumentTab = useCallback((fileName: string, initialContent = '') => {
+    const targetPath = fileName.includes('/') ? fileName : `src/${fileName}`;
+    openFilesStore.set([
+      ...openFilesStore.get(),
+      {
+        path: targetPath,
+        relativePath: targetPath,
+        content: initialContent,
+        language: targetPath.split('.').pop() || 'plaintext',
+        size: initialContent.length,
+        isDirty: false,
+        diskModifiedExternally: false,
+      },
+    ]);
+    selectActiveTab(targetPath);
+  }, []);
+
+  const handleDuplicateFile = useCallback((targetPath: string, targetName: string) => {
+    const dot = targetName.lastIndexOf('.');
+    const copyName =
+      dot > 0
+        ? `${targetName.slice(0, dot)}.copy${targetName.slice(dot)}`
+        : `${targetName}.copy`;
+    const existing = openFilesStore.get().find((f) => f.path === targetPath);
+    createDocumentTab(copyName, existing?.content ?? '');
+  }, [createDocumentTab]);
+
+  const handleDeleteEntry = useCallback((targetPath: string) => {
+    closeFileTab(targetPath);
+    if (desktopBridge.isElectron && activeWorkspace?.path) {
+      void loadWorkspaceFileTree();
+    }
+  }, [activeWorkspace?.path]);
+
+  // Load package.json scripts when an Electron workspace is open
+  useEffect(() => {
+    if (!activeWorkspace?.path || !desktopBridge.isElectron) return;
+    let cancelled = false;
+    const pkgPath = `${activeWorkspace.path.replace(/[/\\]+$/, '')}/package.json`;
+    void desktopBridge
+      .readWorkspaceFile({ filePath: pkgPath, rootPath: activeWorkspace.path })
+      .then((res) => {
+        if (cancelled || !res?.content) return;
+        const parsed = JSON.parse(res.content) as { scripts?: Record<string, string> };
+        if (parsed?.scripts && typeof parsed.scripts === 'object') {
+          setDiskPackageScripts(parsed.scripts);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeWorkspace?.path]);
+
+  const packageScripts = useMemo<readonly { readonly name: string; readonly cmd: string }[]>(() => {
+    const openPkg = openFiles.find((f) => getFileBaseName(f.path) === 'package.json');
+    let source: Record<string, string> = { ...diskPackageScripts };
+    if (openPkg?.content) {
+      try {
+        const parsed = JSON.parse(openPkg.content) as { scripts?: Record<string, string> };
+        if (parsed?.scripts && typeof parsed.scripts === 'object') {
+          source = parsed.scripts;
+        }
+      } catch {
+        // ignore invalid in-progress package.json edits
+      }
+    }
+    return Object.entries(source)
+      .filter(([, v]) => typeof v === 'string' && v.trim().length > 0)
+      .slice(0, 14)
+      .map(([name, cmd]) => ({ name, cmd }));
+  }, [diskPackageScripts, openFiles]);
+
+  const activeSubagents = useMemo(() => {
+    const list = sessionSubagentsMap[activeSessionId] ?? [];
+    return list.filter((s) => s.status === 'spawning' || s.status === 'waiting_approval');
+  }, [activeSessionId, sessionSubagentsMap]);
+
   const hasOpenedFolder = fileTree.length > 0 && Boolean(activeWorkspace?.path);
 
   const startResize = useCallback(
     (axis: 'explorer' | 'chat' | 'terminal') => (e: React.MouseEvent) => {
       e.preventDefault();
+      setIsResizing(true);
       const startX = e.clientX;
       const startY = e.clientY;
       const initExplorer = explorerWidth;
@@ -348,13 +769,14 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
         if (axis === 'explorer') {
           setExplorerWidth(Math.max(175, Math.min(440, initExplorer + (ev.clientX - startX))));
         } else if (axis === 'chat') {
-          setChatWidth(Math.max(280, Math.min(540, initChat - (ev.clientX - startX))));
+          setChatWidth(Math.max(310, Math.min(580, initChat - (ev.clientX - startX))));
         } else {
           setTerminalHeight(Math.max(105, Math.min(440, initTerm - (ev.clientY - startY))));
         }
       };
 
       const onUp = () => {
+        setIsResizing(false);
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
         document.body.style.cursor = '';
@@ -365,27 +787,6 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
       window.addEventListener('mouseup', onUp);
     },
     [chatWidth, explorerWidth, terminalHeight],
-  );
-
-  const createDocumentTab = useCallback(
-    (fileName: string, initialContent = '') => {
-      const targetPath = fileName.includes('/') ? fileName : `src/${fileName}`;
-      openFilesStore.set([
-        ...openFilesStore.get(),
-        {
-          path: targetPath,
-          name: targetPath.split('/').pop() || targetPath,
-          content: initialContent,
-          savedContent: initialContent,
-          language: targetPath.split('.').pop() || 'plaintext',
-          isDirty: false,
-          isPinned: true,
-          diskModifiedExternally: false,
-        },
-      ]);
-      selectActiveTab(targetPath);
-    },
-    [],
   );
 
   const handleCreateEntry = async (e: React.FormEvent) => {
@@ -407,76 +808,114 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
     createDocumentTab(name, '// Press Ctrl+K for inline agent edit, Ctrl+P to quick open, Ctrl+S to save\n');
   };
 
-  const dispatchPromptToGateway = useCallback(
-    async (promptText: string) => {
-      const client = getRendererGatewayClient();
-      const sid = chatSessionId || activeSessionId;
-      if (client && sid && typeof client.sendSessionMessage === 'function') {
-        await client.sendSessionMessage({ sessionId: sid, content: promptText });
-      }
+  const handleAddSelectionToChat = useCallback(
+    (sel: EditorSelectionRange) => {
+      if (!activeFile) return;
+      addComposerQuote({
+        text: sel.text,
+        sourceTitle: `${getFileBaseName(activeFile.path)} (L${sel.startLine}-${sel.endLine})`,
+      });
+      setChatOpen(true);
     },
-    [activeSessionId, chatSessionId],
+    [activeFile],
   );
+
+  const handleAddSelectionComment = useCallback(
+    (sel: EditorSelectionRange, comment: string) => {
+      if (!activeFile) return;
+      addComposerQuote({
+        text: sel.text,
+        comment,
+        sourceTitle: `${getFileBaseName(activeFile.path)} (L${sel.startLine}-${sel.endLine})`,
+      });
+      setChatOpen(true);
+    },
+    [activeFile],
+  );
+
+  // Load .zavorthrules if present in workspace
+  useEffect(() => {
+    if (!activeWorkspace?.path || !desktopBridge.isElectron) return;
+    let cancelled = false;
+    const rulesPath = `${activeWorkspace.path.replace(/[/\\]+$/, '')}/.zavorthrules`;
+    void desktopBridge
+      .readWorkspaceFile({ filePath: rulesPath, rootPath: activeWorkspace.path })
+      .then((res) => {
+        if (!cancelled && res?.content) {
+          setProjectRules(res.content);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeWorkspace?.path]);
+
+  // Stream live Gateway assistant code block responses back into Ctrl+K proposedContent
+  useEffect(() => {
+    if (!activeCtrlKTargetPath || chatMessages.length === 0) return;
+    const last = chatMessages[chatMessages.length - 1];
+    if (!last || last.role !== 'assistant' || !last.content) return;
+    const fenceMatch = last.content.match(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/);
+    if (fenceMatch?.[1]) {
+      const code = fenceMatch[1].trimEnd();
+      if (code.length > 0) {
+        setProposedByPath((prev) => ({
+          ...prev,
+          [activeCtrlKTargetPath]: code,
+        }));
+      }
+    }
+  }, [activeCtrlKTargetPath, chatMessages]);
 
   const handleInlineEditSubmit = useCallback(
     async (instruction: string, sel: EditorSelectionRange | null) => {
       if (!activeFile) return;
-      const scope = sel
-        ? `[Inline Edit on ${activeFile.path} L${sel.startLine}-${sel.endLine}]\n\`\`\`\n${sel.text}\n\`\`\`\nInstruction: ${instruction}`
-        : `[Inline Edit on ${activeFile.path}]\nInstruction: ${instruction}`;
-      setLocalMessages((prev) => [
+      const targetPath = activeFile.path;
+      // Save automatic checkpoint before applying or staging inline agent edits
+      setActiveCtrlKTargetPath(targetPath);
+      setCheckpointsByPath((prev) => ({
         ...prev,
-        { id: `u-${Date.now()}`, role: 'user', text: `Ctrl+K (${activeFile.name}): ${instruction}` },
-      ]);
-      try {
-        await dispatchPromptToGateway(scope);
-      } catch (err: unknown) {
-        console.warn('[IdeWorkspaceView] Inline edit failed:', err);
+        [targetPath]: activeFile.content,
+      }));
+
+      // Stage preview via FastApplyCoordinator so the Accept / Reject inline diff bar is immediately usable
+      const docModel = new DocumentModel({
+        id: targetPath,
+        path: targetPath,
+        name: getFileBaseName(activeFile.path),
+        language: activeFile.language,
+        content: activeFile.content,
+        originalContent: activeFile.content,
+      });
+      const totalLines = Math.max(1, activeFile.content.split('\n').length);
+      const range = sel
+        ? { startLine: sel.startLine, endLine: sel.endLine }
+        : { startLine: 1, endLine: totalLines };
+      const targetSlice = sel ? sel.text : activeFile.content;
+      const annotatedPatch = `// [Agent Ctrl+K: ${instruction}]\n${targetSlice}`;
+      const result = fastApplyCoordinator.executeFastApply(docModel, {
+        filePath: targetPath,
+        targetRange: range,
+        replacementCode: annotatedPatch,
+        actionDescription: instruction,
+      });
+      setProposedByPath((prev) => ({
+        ...prev,
+        [targetPath]: result.updatedDocument.currentContent,
+      }));
+
+      // Also dispatch full open-file instruction to the connected Gateway session
+      const sid = chatSessionId || activeSessionId;
+      if (sid) {
+        const scope = sel
+          ? `[Ctrl+K Inline Edit on ${targetPath} L${sel.startLine}-${sel.endLine}]\n\`\`\`\n${sel.text}\n\`\`\`\nInstruction: ${instruction}`
+          : `[Ctrl+K Inline Edit on ${targetPath}]\nInstruction: ${instruction}`;
+        await sendMessageToGateway(sid, scope).catch(() => {});
       }
     },
-    [activeFile, dispatchPromptToGateway],
+    [activeFile, activeSessionId, chatSessionId],
   );
-
-  const handleSendAiPrompt = async (e?: React.FormEvent, overrideText?: string) => {
-    e?.preventDefault();
-    const text = (overrideText ?? aiDraft).trim();
-    if (!text || isSendingAi) return;
-    const contextParts: string[] = [];
-    if (activeFile) {
-      contextParts.push(
-        editorSelection
-          ? `[Active file: ${activeFile.path} L${editorSelection.startLine}-${editorSelection.endLine}]\n\`\`\`\n${editorSelection.text}\n\`\`\``
-          : `[Active file: ${activeFile.path}]`,
-      );
-    }
-    for (const pinned of pinnedContextPaths) {
-      if (pinned !== activeFile?.path) {
-        contextParts.push(`[Context file: ${pinned}]`);
-      }
-    }
-    const payload = contextParts.length > 0 ? `${contextParts.join('\n')}\n\n${text}` : text;
-    setAiDraft('');
-    setLocalMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text }]);
-    setIsSendingAi(true);
-    try {
-      await dispatchPromptToGateway(payload);
-    } catch (err: unknown) {
-      console.warn('[IdeWorkspaceView] Failed to send chat prompt:', err);
-    } finally {
-      setIsSendingAi(false);
-    }
-  };
-
-  const renderedMessages = useMemo(() => {
-    if (gatewayMessages.length > 0) {
-      return gatewayMessages.slice(-24).map((m) => ({
-        id: m.id,
-        role: m.role === 'user' ? ('user' as const) : ('assistant' as const),
-        text: m.content,
-      }));
-    }
-    return localMessages;
-  }, [gatewayMessages, localMessages]);
 
   const mentionCandidates = useMemo(() => {
     const seen = new Set<string>();
@@ -484,7 +923,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
     for (const f of openFiles) {
       if (!seen.has(f.path)) {
         seen.add(f.path);
-        list.push({ path: f.path, name: f.name });
+        list.push({ path: f.path, name: getFileBaseName(f.path) });
       }
     }
     for (const f of flatWorkspaceFiles) {
@@ -496,17 +935,112 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
     return list.slice(0, 14);
   }, [flatWorkspaceFiles, openFiles]);
 
+  const commandPaletteActions = useMemo<
+    readonly { readonly id: string; readonly label: string; readonly shortcut?: string; readonly run: () => void }[]
+  >(
+    () => [
+      {
+        id: 'toggle-explorer',
+        label: 'View: Toggle Explorer',
+        shortcut: 'Ctrl+B',
+        run: () => setExplorerOpen((v) => !v),
+      },
+      {
+        id: 'toggle-terminal',
+        label: 'View: Toggle Terminal',
+        shortcut: 'Ctrl+J',
+        run: () => setTerminalOpen((v) => !v),
+      },
+      {
+        id: 'toggle-chat',
+        label: 'View: Toggle AI Chat',
+        shortcut: 'Ctrl+L',
+        run: () => setChatOpen((v) => !v),
+      },
+      {
+        id: 'split-editor',
+        label: 'View: Split Editor Right',
+        run: () => {
+          setSplitBrowserOpen(false);
+          setSplitEditorOpen((v) => !v);
+        },
+      },
+      {
+        id: 'split-browser',
+        label: 'View: Split Live Browser Preview',
+        run: () => {
+          setSplitEditorOpen(false);
+          setSplitBrowserOpen((v) => !v);
+        },
+      },
+      {
+        id: 'toggle-diff',
+        label: 'View: Toggle Side-by-Side Diff',
+        shortcut: 'Ctrl+Shift+D',
+        run: () => setDiffReviewOpen((v) => !v),
+      },
+      {
+        id: 'toggle-minimap',
+        label: 'Editor: Toggle Minimap',
+        run: () => setToggleMinimapSeq((s) => s + 1),
+      },
+      {
+        id: 'format-json',
+        label: 'Editor: Format JSON Document',
+        run: () => {
+          if (!activeFile) return;
+          try {
+            const formatted = JSON.stringify(JSON.parse(activeFile.content), null, 2);
+            updateOpenFileContent(activeFile.path, formatted);
+          } catch {
+            // ignore non-JSON buffers
+          }
+        },
+      },
+      {
+        id: 'check-ts',
+        label: 'TypeScript: Run Project Diagnostics',
+        run: () => {
+          setBottomTab('problems');
+          setTerminalOpen(true);
+          void runProjectDiagnostics();
+        },
+      },
+      {
+        id: 'new-chat',
+        label: 'Chat: New Session',
+        run: () => void createNewSession(),
+      },
+      {
+        id: 'exit-ide',
+        label: 'Mode: Switch to Chat Mode',
+        run: onExitIdeMode,
+      },
+    ],
+    [activeFile, onExitIdeMode, runProjectDiagnostics],
+  );
+
+  const isCommandMode = quickOpenQuery.trimStart().startsWith('>');
+
+  const filteredCommands = useMemo(() => {
+    if (!isCommandMode) return [];
+    const q = quickOpenQuery.trimStart().slice(1).trim().toLowerCase();
+    return commandPaletteActions.filter(
+      (cmd) => !q || cmd.label.toLowerCase().includes(q),
+    );
+  }, [commandPaletteActions, isCommandMode, quickOpenQuery]);
+
   const quickOpenItems = useMemo(() => {
+    if (isCommandMode) return [];
     const q = quickOpenQuery.trim().toLowerCase();
     return mentionCandidates.filter(
       (item) => !q || item.name.toLowerCase().includes(q) || item.path.toLowerCase().includes(q),
     );
-  }, [mentionCandidates, quickOpenQuery]);
-
-  const modelDisplayName =
-    selectedModel.id.toLowerCase() === 'auto' ? t('common.auto') : selectedModel.name;
+  }, [isCommandMode, mentionCandidates, quickOpenQuery]);
 
   const canTogglePreview = activeCategory === 'markdown' || activeCategory === 'json';
+  const activeProposed = activeFile ? (proposedByPath[activeFile.path] ?? null) : null;
+  const activeCheckpoint = activeFile ? checkpointsByPath[activeFile.path] : undefined;
 
   return (
     <div
@@ -519,9 +1053,10 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
           <aside
             data-testid="ide-file-explorer"
             style={{ width: `${explorerWidth}px` }}
-            className="flex h-full shrink-0 flex-col overflow-hidden bg-[#141414]"
+            className={`flex h-full shrink-0 flex-col overflow-hidden bg-[#141414] ${
+              isResizing ? '' : 'transition-[width] duration-150 ease-out'
+            }`}
           >
-            {/* Top Activity Icon Strip */}
             <div className="flex h-9 shrink-0 items-center justify-between border-b border-[#242426] px-2">
               <div className="flex items-center gap-0.5">
                 <button
@@ -596,40 +1131,165 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               </div>
             ) : leftTab === 'search' ? (
               <div className="flex min-h-0 flex-1 flex-col gap-2 p-2.5">
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t('rooms.files.searchPlaceholder')}
-                  className="h-7 w-full rounded-[5px] border border-[#2A2A2E] bg-[#1A1A1D] px-2 text-[12px] text-[#E4E4E7] placeholder:text-[#6E6E77] focus:border-[#3B82F6] focus:outline-none"
-                />
-                <div className="flex-1 overflow-y-auto text-[12px] text-[#8E8E96]">
-                  {flatWorkspaceFiles
-                    .filter(
-                      (n) =>
-                        !searchQuery.trim() ||
-                        n.name.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+                <div className="flex items-center gap-1">
+                  <input
+                    type="text"
+                    autoFocus
+                    data-testid="ide-global-search-input"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search in all files (Ctrl+Shift+F)..."
+                    className="h-7 min-w-0 flex-1 rounded-[5px] border border-[#2A2A2E] bg-[#1A1A1D] px-2 text-[12px] text-[#E4E4E7] placeholder:text-[#6E6E77] focus:border-[#3B82F6] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSearchCaseSensitive((v) => !v)}
+                    title="Match Case"
+                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border font-mono text-[11px] transition-colors cursor-pointer ${
+                      searchCaseSensitive
+                        ? 'border-[#3B82F6] bg-[#3B82F6]/20 text-[#93C5FD]'
+                        : 'border-[#2A2A2E] bg-[#1A1A1D] text-[#7A7A82] hover:text-[#E4E4E7]'
+                    }`}
+                  >
+                    Aa
+                  </button>
+                </div>
+
+                <div className="min-h-0 flex-1 overflow-y-auto text-[11.5px] text-[#8E8E96]">
+                  {searchQuery.trim() ? (
+                    contentSearchMatches.length === 0 ? (
+                      <div className="px-1 py-3 text-center text-[11px] text-[#5A5A62]">
+                        {t('files.grepEmpty')}
+                      </div>
+                    ) : (
+                      <div className="space-y-0.5">
+                        <div className="px-1 pb-1 text-[10px] uppercase tracking-wider text-[#6E6E77]">
+                          {contentSearchMatches.length} match{contentSearchMatches.length === 1 ? '' : 'es'}
+                        </div>
+                        {contentSearchMatches.map((m) => (
+                          <button
+                            key={`${m.filePath}:${m.line}`}
+                            type="button"
+                            onClick={() => {
+                              const openMatch = openFiles.find((f) => f.path === m.filePath);
+                              if (openMatch) selectActiveTab(openMatch.path);
+                              else void openFileInEditor({ path: m.filePath });
+                              setJumpToLineRequest({ line: m.line, seq: Date.now() });
+                            }}
+                            className="flex w-full flex-col gap-0.5 rounded px-1.5 py-1 text-left hover:bg-[#1E1E22] cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="flex min-w-0 items-center gap-1 text-[#D4D4D8]">
+                                <IdeFileGlyph fileName={m.fileName} />
+                                <span className="truncate font-medium">{m.fileName}</span>
+                              </span>
+                              <span className="shrink-0 font-mono text-[10px] text-[#6E6E77]">
+                                :{m.line}
+                              </span>
+                            </div>
+                            <span className="truncate font-mono text-[10.5px] text-[#7A7A82]">
+                              {m.preview}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                     )
-                    .map((n) => (
+                  ) : (
+                    flatWorkspaceFiles.map((n) => (
                       <button
                         key={n.path}
                         type="button"
-                        onClick={() => void openFileInEditor(n.path)}
+                        onClick={() => void openFileInEditor({ path: n.path })}
                         className="flex h-6 w-full items-center gap-1.5 rounded px-1.5 text-left text-[#B4B4BC] hover:bg-[#1E1E22] hover:text-[#F4F4F5] cursor-pointer"
                       >
                         <IdeFileGlyph fileName={n.name} />
                         <span className="truncate">{n.name}</span>
                       </button>
-                    ))}
+                    ))
+                  )}
                 </div>
               </div>
             ) : (
               <>
+                {/* 1. Native Cursor-style Collapsible OPEN EDITORS Section */}
+                {openFiles.length > 0 && (
+                  <div className="shrink-0 border-b border-[#242426]">
+                    <button
+                      type="button"
+                      onClick={() => setOpenEditorsOpen((v) => !v)}
+                      className="flex h-7 w-full items-center justify-between px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#7A7A82] hover:text-[#D4D4D8] transition-colors cursor-pointer"
+                    >
+                      <span className="flex items-center gap-1">
+                        {openEditorsOpen ? <IconChevronDown size={11} /> : <IconChevronRight size={11} />}
+                        <span>Open Editors</span>
+                      </span>
+                      <span className="font-mono text-[10px] font-normal text-[#5A5A62]">
+                        {openFiles.length}
+                      </span>
+                    </button>
+                    {openEditorsOpen && (
+                      <div className="max-h-[148px] overflow-y-auto pb-1">
+                        {openFiles.map((f) => {
+                          const isActive = activeFile?.path === f.path;
+                          const fName = getFileBaseName(f.path);
+                          return (
+                            <div
+                              key={f.path}
+                              onClick={() => selectActiveTab(f.path)}
+                              onContextMenu={(ev) =>
+                                handleOpenContextMenu(ev, {
+                                  name: fName,
+                                  path: f.path,
+                                  relativePath: f.relativePath,
+                                  isDirectory: false,
+                                })
+                              }
+                              className={`group flex h-[24px] w-full items-center justify-between gap-1.5 pl-3 pr-2 text-[12px] transition-colors cursor-pointer ${
+                                isActive
+                                  ? 'bg-[#26262B] text-[#F4F4F5]'
+                                  : 'text-[#B4B4BC] hover:bg-[#1E1E22] hover:text-[#E4E4E7]'
+                              }`}
+                            >
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <IdeFileGlyph fileName={fName} />
+                                <span className="truncate">{fName}</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  closeFileTab(f.path);
+                                }}
+                                className="inline-flex size-4 shrink-0 items-center justify-center rounded text-[#7A7A82] opacity-0 group-hover:opacity-100 hover:bg-white/[0.1] hover:text-[#F4F4F5] cursor-pointer"
+                                aria-label={`Close ${fName}`}
+                              >
+                                <IconX size={10.5} />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex h-7 shrink-0 items-center justify-between px-3 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#7A7A82]">
                   <span className="truncate">
                     {hasOpenedFolder ? activeWorkspace?.name : 'NO FOLDER OPENED'}
                   </span>
                 </div>
+
+                {fileTree.length > 0 && (
+                  <div className="px-2 pb-1">
+                    <input
+                      type="text"
+                      value={treeFilter}
+                      onChange={(e) => setTreeFilter(e.target.value)}
+                      placeholder={t('workspace.files.filter')}
+                      className="h-6 w-full rounded-[4px] border border-[#242426] bg-[#18181B] px-2 text-[11px] text-[#D4D4D8] placeholder:text-[#5A5A62] focus:border-[#3B82F6] focus:outline-none"
+                    />
+                  </div>
+                )}
 
                 {creatingKind && (
                   <form onSubmit={(e) => void handleCreateEntry(e)} className="px-2.5 pb-1.5">
@@ -675,13 +1335,21 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                         node={node}
                         depth={0}
                         activePath={activeFile?.path ?? null}
-                        onSelectFile={(p) => void openFileInEditor(p)}
+                        gitStatusMap={gitStatusMap}
+                        filterText={treeFilter}
+                        renamingPath={renamingPath}
+                        renameValue={renameValue}
+                        onRenameValueChange={setRenameValue}
+                        onCommitRename={handleCommitRename}
+                        onCancelRename={() => setRenamingPath(null)}
+                        onContextMenu={handleOpenContextMenu}
+                        onSelectFile={(p) => void openFileInEditor({ path: p })}
                       />
                     ))
                   )}
                 </div>
 
-                {/* Simplified, Clean Symbol Outline (No clunky boxes) */}
+                {/* Simplified Symbol Outline */}
                 <div className="shrink-0 border-t border-[#242426]">
                   <button
                     type="button"
@@ -694,17 +1362,13 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                   {outlineOpen && (
                     <div className="max-h-[136px] overflow-y-auto pb-1.5">
                       {outlineSymbols.length === 0 ? (
-                        <div className="px-4 py-1 text-[11px] text-[#5A5A62]">
-                          No symbols
-                        </div>
+                        <div className="px-4 py-1 text-[11px] text-[#5A5A62]">No symbols</div>
                       ) : (
                         outlineSymbols.map((sym) => (
                           <button
                             key={`${sym.line}-${sym.name}`}
                             type="button"
-                            onClick={() =>
-                              setJumpToLineRequest({ line: sym.line, seq: Date.now() })
-                            }
+                            onClick={() => setJumpToLineRequest({ line: sym.line, seq: Date.now() })}
                             className="group flex h-[22px] w-full items-center justify-between gap-2 px-3.5 text-left text-[11.5px] text-[#A1A1AA] hover:bg-[#1E1E22] hover:text-[#F4F4F5] transition-colors cursor-pointer"
                           >
                             <span className="flex min-w-0 items-center gap-1.5">
@@ -724,22 +1388,25 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
             )}
           </aside>
 
-          {/* Draggable Divider: Explorer <-> Editor */}
           <div
+            role="separator"
+            aria-orientation="vertical"
             data-testid="ide-resize-explorer"
             onMouseDown={startResize('explorer')}
-            className="w-[1px] shrink-0 cursor-col-resize bg-[#242426] transition-colors hover:w-[2px] hover:bg-[#3B82F6]"
-          />
+            className="group relative z-20 -ml-[3px] -mr-[3px] flex w-[7px] shrink-0 cursor-col-resize justify-center select-none"
+          >
+            <div className="h-full w-px bg-[#242426] transition-colors group-hover:w-[2px] group-hover:bg-[#3B82F6] group-active:w-[2px] group-active:bg-[#3B82F6]" />
+          </div>
         </>
       )}
 
-      {/* 2. CENTER COLUMN: UNIVERSAL MULTI-FORMAT EDITOR / VIEWER + UNIFIED BOTTOM PANEL */}
+      {/* 2. CENTER COLUMN: UNIVERSAL MULTI-FORMAT EDITOR + CHECKPOINTS + REAL DIAGNOSTICS & TERMINAL */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#181818]">
-        {/* Cursor-style Editor Tab Bar */}
         <div className="flex h-9 shrink-0 items-center justify-between border-b border-[#242426] bg-[#141414]">
           <div className="flex h-full min-w-0 flex-1 items-center overflow-x-auto">
             {openFiles.map((tab) => {
               const isActive = activeFile?.path === tab.path;
+              const tabName = getFileBaseName(tab.path);
               return (
                 <div
                   key={tab.path}
@@ -750,8 +1417,14 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                       : 'bg-[#141414] text-[#85858D] hover:bg-[#1A1A1D] hover:text-[#CCCCCC]'
                   }`}
                 >
-                  <IdeFileGlyph fileName={tab.name} />
-                  <span className="max-w-[160px] truncate">{tab.name}</span>
+                  <IdeFileGlyph fileName={tabName} />
+                  <span className="max-w-[160px] truncate">{tabName}</span>
+                  {(proposedByPath[tab.path] !== undefined || activeSubagents.some((s) => s.role?.includes(tabName))) && (
+                    <span
+                      title="Agent active / pending edit"
+                      className="size-1.5 shrink-0 rounded-full bg-[#60A5FA] animate-pulse"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={(ev) => {
@@ -759,7 +1432,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                       closeFileTab(tab.path);
                     }}
                     className="relative ml-0.5 inline-flex size-4 items-center justify-center rounded hover:bg-white/[0.1] cursor-pointer"
-                    aria-label={`Close ${tab.name}`}
+                    aria-label={`Close ${tabName}`}
                   >
                     {tab.isDirty ? (
                       <>
@@ -789,8 +1462,32 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
             </button>
           </div>
 
-          {/* Right Tab Strip Controls: Code/Preview Toggle + Quick Open (Ctrl+P) + Layout Toggles */}
           <div className="flex shrink-0 items-center gap-1 px-2">
+            {activeCheckpoint !== undefined && activeFile && (
+              <button
+                type="button"
+                data-testid="ide-restore-checkpoint-btn"
+                onClick={() => {
+                  updateOpenFileContent(activeFile.path, activeCheckpoint);
+                  setProposedByPath((prev) => {
+                    const next = { ...prev };
+                    delete next[activeFile.path];
+                    return next;
+                  });
+                  setCheckpointsByPath((prev) => {
+                    const next = { ...prev };
+                    delete next[activeFile.path];
+                    return next;
+                  });
+                }}
+                title="Restore pre-agent checkpoint"
+                className="mr-1 inline-flex h-6 items-center gap-1 rounded-[5px] border border-[#2A2A2E] bg-[#1A1A1D] px-2 text-[10.5px] text-[#A1A1AA] hover:text-[#F4F4F5] cursor-pointer"
+              >
+                <IconArrowBackUp size={11.5} />
+                <span>{t('chat.checkpoint.restore')}</span>
+              </button>
+            )}
+
             {canTogglePreview && activeFile && (
               <div className="mr-1 flex items-center rounded-[5px] border border-[#2A2A2E] bg-[#18181B] p-0.5 text-[10.5px]">
                 <button
@@ -801,7 +1498,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                   }`}
                 >
                   <IconCode size={11} />
-                  <span>{t('chat.embed.code')}</span>
+                  <span>{t('team.code')}</span>
                 </button>
                 <button
                   type="button"
@@ -811,7 +1508,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                   }`}
                 >
                   <IconEye size={11} />
-                  <span>{t('studio.tab.preview')}</span>
+                  <span>{t('files.modePreview')}</span>
                 </button>
               </div>
             )}
@@ -827,13 +1524,90 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               <span className="hidden sm:inline">Ctrl+P</span>
             </button>
 
+            {(activeSubagents.length > 0 || Object.keys(proposedByPath).length > 0) && (
+              <div className="mr-1 inline-flex items-center gap-1">
+                <span
+                  data-testid="ide-swarm-radar-pill"
+                  title="Active Swarm & Agent file activity"
+                  className="inline-flex h-6 items-center gap-1 rounded-[5px] border border-[#3B82F6]/35 bg-[#3B82F6]/12 px-2 text-[10.5px] text-[#93C5FD]"
+                >
+                  <IconRadar2 size={12} className="animate-spin" />
+                  <span>
+                    {activeSubagents.length > 0
+                      ? `${activeSubagents.length} Agent${activeSubagents.length === 1 ? '' : 's'}`
+                      : `${Object.keys(proposedByPath).length} Pending`}
+                  </span>
+                </span>
+                {Object.keys(proposedByPath).length > 1 && (
+                  <button
+                    type="button"
+                    data-testid="ide-accept-all-pending-btn"
+                    onClick={() => {
+                      for (const [p, content] of Object.entries(proposedByPath)) {
+                        updateOpenFileContent(p, content);
+                      }
+                      setProposedByPath({});
+                    }}
+                    className="inline-flex h-6 items-center rounded-[5px] border border-zv-success/30 bg-zv-success/12 px-2 text-[10.5px] font-medium text-zv-success hover:bg-zv-success/20 cursor-pointer"
+                  >
+                    Accept All
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(activeProposed !== null || activeFile?.isDirty) && activeFile && (
+              <button
+                type="button"
+                data-testid="ide-diff-review-btn"
+                onClick={() => setDiffReviewOpen((v) => !v)}
+                className={`mr-1 inline-flex h-6 items-center gap-1 rounded-[5px] border px-2 text-[10.5px] transition-colors cursor-pointer ${
+                  diffReviewOpen
+                    ? 'border-[#3B82F6]/60 bg-[#3B82F6]/15 text-[#93C5FD]'
+                    : 'border-[#242426] bg-[#1A1A1D] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                }`}
+                title="Side-by-Side Diff View (Ctrl+Shift+D)"
+              >
+                <IconGitCompare size={11.5} />
+                <span>{t('studio.modeDiff')}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              data-testid="ide-split-editor-btn"
+              onClick={() => {
+                setSplitBrowserOpen(false);
+                setSplitEditorOpen((v) => !v);
+              }}
+              className={`inline-flex size-6 items-center justify-center rounded transition-colors cursor-pointer ${
+                splitEditorOpen ? 'text-[#E4E4E7] bg-white/[0.07]' : 'text-[#7A7A82] hover:text-[#D4D4D8]'
+              }`}
+              title="Split Editor Right"
+            >
+              <IconLayoutColumns size={14} stroke={1.6} />
+            </button>
+            <button
+              type="button"
+              data-testid="ide-split-browser-btn"
+              onClick={() => {
+                setSplitEditorOpen(false);
+                setSplitBrowserOpen((v) => !v);
+              }}
+              className={`inline-flex size-6 items-center justify-center rounded transition-colors cursor-pointer ${
+                splitBrowserOpen ? 'text-[#93C5FD] bg-[#3B82F6]/15' : 'text-[#7A7A82] hover:text-[#D4D4D8]'
+              }`}
+              title="Split Live Browser Preview (localhost)"
+            >
+              <IconWorld size={14} stroke={1.6} />
+            </button>
             <button
               type="button"
               onClick={() => setExplorerOpen((v) => !v)}
               className={`inline-flex size-6 items-center justify-center rounded transition-colors cursor-pointer ${
                 explorerOpen ? 'text-[#E4E4E7] bg-white/[0.07]' : 'text-[#7A7A82] hover:text-[#D4D4D8]'
               }`}
-              title="Toggle Explorer"
+              title="Toggle Explorer (Ctrl+B)"
             >
               <IconLayoutSidebar size={14} stroke={1.6} />
             </button>
@@ -843,7 +1617,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               className={`inline-flex size-6 items-center justify-center rounded transition-colors cursor-pointer ${
                 terminalOpen ? 'text-[#E4E4E7] bg-white/[0.07]' : 'text-[#7A7A82] hover:text-[#D4D4D8]'
               }`}
-              title="Toggle Bottom Panel"
+              title="Toggle Terminal (Ctrl+J)"
             >
               <IconLayoutBottombar size={14} stroke={1.6} />
             </button>
@@ -853,17 +1627,59 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               className={`inline-flex size-6 items-center justify-center rounded transition-colors cursor-pointer ${
                 chatOpen ? 'text-[#E4E4E7] bg-white/[0.07]' : 'text-[#7A7A82] hover:text-[#D4D4D8]'
               }`}
-              title="Toggle AI Sidebar"
+              title="Toggle AI Sidebar (Ctrl+L)"
             >
               <IconLayoutSidebarRight size={14} stroke={1.6} />
             </button>
           </div>
         </div>
 
-        {/* Center Universal Workspace Canvas (Code + Markdown + JSON + PDF + EPUB + Office + Spreadsheets + Media) */}
-        <div className="min-h-0 flex-1 overflow-hidden">
+        {/* Center Universal Workspace Canvas (supports Split Editor side-by-side) */}
+        <div className="min-h-0 flex-1 flex overflow-hidden">
+          <div className="min-w-0 flex-1 overflow-hidden">
           {activeFile ? (
-            activeCategory === 'markdown' && docViewMode === 'preview' ? (
+            diffReviewOpen ? (
+              <IdeSplitDiffViewer
+                filePath={activeFile.path}
+                originalContent={activeProposed ? activeFile.content : (checkpointsByPath[activeFile.path] ?? '')}
+                modifiedContent={activeProposed ?? activeFile.content}
+                originalLabel={activeProposed ? 'Current Buffer' : 'Saved / HEAD'}
+                modifiedLabel={activeProposed ? 'Agent Proposed' : 'Working Tree'}
+                onApplyContent={
+                  activeProposed
+                    ? (nextText) => {
+                        updateOpenFileContent(activeFile.path, nextText);
+                      }
+                    : undefined
+                }
+                onAccept={
+                  activeProposed
+                    ? () => {
+                        updateOpenFileContent(activeFile.path, activeProposed);
+                        setProposedByPath((prev) => {
+                          const next = { ...prev };
+                          delete next[activeFile.path];
+                          return next;
+                        });
+                        setDiffReviewOpen(false);
+                      }
+                    : undefined
+                }
+                onReject={
+                  activeProposed
+                    ? () => {
+                        setProposedByPath((prev) => {
+                          const next = { ...prev };
+                          delete next[activeFile.path];
+                          return next;
+                        });
+                        setDiffReviewOpen(false);
+                      }
+                    : undefined
+                }
+                onClose={() => setDiffReviewOpen(false)}
+              />
+            ) : activeCategory === 'markdown' && docViewMode === 'preview' ? (
               <StudioMarkdownViewer
                 content={activeFile.content}
                 onChange={(next) => updateOpenFileContent(activeFile.path, next)}
@@ -874,28 +1690,62 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                 onChange={(next) => updateOpenFileContent(activeFile.path, next)}
               />
             ) : activeCategory === 'spreadsheet' ? (
-              <StudioSpreadsheetViewer fileName={activeFile.name} content={activeFile.content} />
+              <StudioSpreadsheetViewer fileName={getFileBaseName(activeFile.path)} content={activeFile.content} />
             ) : activeCategory === 'pdf' ? (
-              <StudioPdfViewer fileName={activeFile.name} content={activeFile.content} />
+              <StudioPdfViewer fileName={getFileBaseName(activeFile.path)} content={activeFile.content} />
             ) : activeCategory === 'epub' ? (
-              <StudioEpubViewer fileName={activeFile.name} rawTextFallback={activeFile.content} />
+              <StudioEpubViewer fileName={getFileBaseName(activeFile.path)} rawTextFallback={activeFile.content} />
             ) : activeCategory === 'office' ? (
               <StudioOfficeViewer
-                fileName={activeFile.name}
+                fileName={getFileBaseName(activeFile.path)}
                 filePath={activeFile.path}
                 content={activeFile.content}
               />
             ) : activeCategory === 'media' ? (
-              <StudioMediaViewer fileName={activeFile.name} content={activeFile.content} />
+              <StudioMediaViewer fileName={getFileBaseName(activeFile.path)} content={activeFile.content} />
             ) : (
               <ZavorthCodeEditor
                 filePath={activeFile.path}
                 value={activeFile.content}
+                proposedContent={activeProposed}
+                toggleMinimapSeq={toggleMinimapSeq}
+                diagnostics={diagnostics
+                  .filter((d) => d.filePath === activeFile.path || d.fileName === getFileBaseName(activeFile.path))
+                  .map((d) => ({ line: d.line, severity: d.severity, message: d.message }))}
                 jumpToLineRequest={jumpToLineRequest}
                 onSelectionChange={setEditorSelection}
+                onAddSelectionToChat={handleAddSelectionToChat}
+                onAddSelectionComment={handleAddSelectionComment}
                 onInlineEditSubmit={handleInlineEditSubmit}
+                onCodeLensAction={(action, symbolName, lineNum) => {
+                  const verb =
+                    action === 'tests'
+                      ? `Write unit tests for \`${symbolName}\``
+                      : `Explain \`${symbolName}\` and suggest improvements`;
+                  injectComposerContext(`${verb} (${activeFile.path}:${lineNum})`);
+                  setChatOpen(true);
+                }}
+                onOpenDiffView={() => setDiffReviewOpen(true)}
+                onAcceptProposed={(accepted) => {
+                  updateOpenFileContent(activeFile.path, accepted);
+                  setProposedByPath((prev) => {
+                    const next = { ...prev };
+                    delete next[activeFile.path];
+                    return next;
+                  });
+                }}
+                onRejectProposed={() => {
+                  setProposedByPath((prev) => {
+                    const next = { ...prev };
+                    delete next[activeFile.path];
+                    return next;
+                  });
+                }}
                 onChange={(next) => updateOpenFileContent(activeFile.path, next)}
-                onSave={() => void saveFileWithConflictCheck(activeFile.path, activeFile.content)}
+                onSave={() => {
+                  void saveFileWithConflictCheck(activeFile.path, activeFile.content);
+                  void runProjectDiagnostics();
+                }}
               />
             )
           ) : (
@@ -947,20 +1797,64 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               </div>
             </div>
           )}
+          </div>
+
+          {splitBrowserOpen && (
+            <div
+              data-testid="ide-split-browser-pane"
+              className="w-[46%] min-w-[260px] border-l border-[#242426] overflow-hidden bg-[#141414]"
+            >
+              <DevPreviewPane
+                activeTab="browser"
+                onClose={() => setSplitBrowserOpen(false)}
+              />
+            </div>
+          )}
+
+          {!splitBrowserOpen && splitEditorOpen && openFiles.length > 0 && (() => {
+            const secondaryFile =
+              openFiles.find((f) => f.path !== activeFile?.path) ?? activeFile;
+            if (!secondaryFile) return null;
+            return (
+              <div
+                data-testid="ide-split-secondary-pane"
+                className="w-[46%] min-w-[240px] border-l border-[#242426] overflow-hidden bg-[#181818]"
+              >
+                {classifyFileCategory(getFileBaseName(secondaryFile.path)) === 'markdown' ? (
+                  <StudioMarkdownViewer
+                    content={secondaryFile.content}
+                    onChange={(next) => updateOpenFileContent(secondaryFile.path, next)}
+                  />
+                ) : (
+                  <ZavorthCodeEditor
+                    filePath={secondaryFile.path}
+                    value={secondaryFile.content}
+                    onChange={(next) => updateOpenFileContent(secondaryFile.path, next)}
+                  />
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Vertically Resizable Unified Bottom Panel */}
         {terminalOpen && (
           <>
             <div
+              role="separator"
+              aria-orientation="horizontal"
               data-testid="ide-resize-terminal"
               onMouseDown={startResize('terminal')}
-              className="h-[1px] shrink-0 cursor-row-resize bg-[#242426] transition-colors hover:h-[2px] hover:bg-[#3B82F6]"
-            />
+              className="group relative z-20 -mt-[3px] -mb-[3px] flex h-[7px] shrink-0 cursor-row-resize items-center select-none"
+            >
+              <div className="h-px w-full bg-[#242426] transition-colors group-hover:h-[2px] group-hover:bg-[#3B82F6] group-active:h-[2px] group-active:bg-[#3B82F6]" />
+            </div>
             <div
               data-testid="ide-terminal-drawer"
               style={{ height: `${terminalHeight}px` }}
-              className="flex shrink-0 flex-col overflow-hidden bg-[#141414]"
+              className={`flex shrink-0 flex-col overflow-hidden bg-[#141414] ${
+                isResizing ? '' : 'transition-[height] duration-150 ease-out'
+              }`}
             >
               <div className="flex h-8 shrink-0 items-center justify-between border-b border-[#242426] px-3 text-[10.5px] font-medium uppercase tracking-[0.06em]">
                 <div className="flex items-center gap-5">
@@ -969,17 +1863,102 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                       key={tabId}
                       type="button"
                       onClick={() => setBottomTab(tabId)}
-                      className={`h-8 border-b transition-colors cursor-pointer ${
+                      className={`inline-flex h-8 items-center gap-1.5 border-b transition-colors cursor-pointer ${
                         bottomTab === tabId
                           ? 'border-[#E4E4E7] text-[#F4F4F5]'
                           : 'border-transparent text-[#7A7A82] hover:text-[#CCCCCC]'
                       }`}
                     >
-                      {tabId}
+                      <span>{tabId}</span>
+                      {tabId === 'problems' && diagnostics.length > 0 && (
+                        <span className="rounded-full bg-white/[0.1] px-1.5 py-0.2 font-mono text-[9.5px] text-[#E4E4E7]">
+                          {diagnostics.length}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
-                <div className="flex items-center gap-2 normal-case tracking-normal">
+                <div className="relative flex items-center gap-2 normal-case tracking-normal">
+                  {packageScripts.length > 0 && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        data-testid="ide-run-scripts-btn"
+                        onClick={() => setScriptsMenuOpen((v) => !v)}
+                        className="inline-flex h-5 items-center gap-1 rounded border border-[#2A2A2E] bg-[#1A1A1D] px-2 text-[10.5px] text-[#D4D4D8] hover:border-[#3A3A42] hover:text-white cursor-pointer"
+                        title="Run package.json script"
+                      >
+                        <IconPlayerPlay size={10.5} className="text-zv-success" />
+                        <span>Run Script</span>
+                        <IconChevronDown size={10} className="text-[#7A7A82]" />
+                      </button>
+
+                      {scriptsMenuOpen && (
+                        <div
+                          data-testid="ide-run-scripts-menu"
+                          className="absolute bottom-full right-0 z-40 mb-1.5 w-52 rounded-lg border border-[#2E2E36] bg-[#18181C]/95 p-1 text-[11.5px] shadow-2xl backdrop-blur-xl"
+                        >
+                          <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#7A7A82]">
+                            package.json scripts
+                          </div>
+                          <div className="max-h-[180px] overflow-y-auto">
+                            {packageScripts.map((sc) => (
+                              <button
+                                key={sc.name}
+                                type="button"
+                                onClick={() => {
+                                  setBottomTab('terminal');
+                                  setTerminalOpen(true);
+                                  pendingTerminalCommandStore.set(`npm run ${sc.name}`);
+                                  setScriptsMenuOpen(false);
+                                }}
+                                className="flex h-7 w-full items-center justify-between gap-2 rounded px-2 text-left hover:bg-white/[0.08] cursor-pointer"
+                              >
+                                <span className="flex items-center gap-1.5 font-medium text-[#E4E4E7]">
+                                  <IconPlayerPlay size={11} className="text-zv-success" />
+                                  <span>{sc.name}</span>
+                                </span>
+                                <span className="truncate font-mono text-[10px] text-[#6E6E77]">
+                                  {sc.cmd}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {diagnostics.length > 0 && (
+                    <button
+                      type="button"
+                      data-testid="ide-auto-heal-btn"
+                      onClick={() => {
+                        const first = diagnostics[0];
+                        if (first) {
+                          injectComposerContext(
+                            `Fix ${first.severity} in ${first.filePath}:${first.line}: ${first.message}`,
+                          );
+                          setChatOpen(true);
+                        }
+                      }}
+                      className="inline-flex h-5 items-center gap-1 rounded bg-white/[0.06] px-2 text-[10.5px] text-[#93C5FD] hover:bg-white/[0.12] transition-colors cursor-pointer"
+                    >
+                      <IconSparkles size={10.5} />
+                      <span>Fix error in Chat</span>
+                    </button>
+                  )}
+                  {bottomTab === 'problems' && activeWorkspace?.path && (
+                    <button
+                      type="button"
+                      onClick={() => void runProjectDiagnostics()}
+                      disabled={runningDiagnostics}
+                      className="inline-flex h-5 items-center gap-1 rounded border border-[#2A2A2E] px-2 text-[10.5px] text-[#A1A1AA] hover:text-[#F4F4F5] disabled:opacity-40 cursor-pointer"
+                    >
+                      <IconRefresh size={10.5} className={runningDiagnostics ? 'animate-spin' : ''} />
+                      <span>{runningDiagnostics ? 'Checking...' : 'Check TS'}</span>
+                    </button>
+                  )}
                   <span className="inline-flex items-center gap-1 text-[11px] font-normal text-[#8E8E96]">
                     <IconTerminal2 size={12.5} stroke={1.6} />
                     <span>powershell</span>
@@ -997,9 +1976,56 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               <div className="min-h-0 flex-1 overflow-hidden">
                 {bottomTab === 'terminal' ? (
                   <TerminalPane hideHeader />
+                ) : bottomTab === 'problems' ? (
+                  diagnostics.length === 0 ? (
+                    <div className="flex h-full items-center justify-center text-[11.5px] text-[#6E6E77]">
+                      0 problems detected in open buffers.
+                    </div>
+                  ) : (
+                    <div className="h-full overflow-y-auto p-2 space-y-1">
+                      {diagnostics.map((d) => (
+                        <div
+                          key={d.id}
+                          className="flex items-center justify-between gap-2 rounded px-2 py-1 text-[11.5px] hover:bg-white/[0.04]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              selectActiveTab(d.filePath);
+                              setJumpToLineRequest({ line: d.line, seq: Date.now() });
+                            }}
+                            className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                          >
+                            {d.severity === 'error' ? (
+                              <IconAlertCircle size={13} className="shrink-0 text-[#F87171]" />
+                            ) : (
+                              <IconAlertTriangle size={13} className="shrink-0 text-[#FBBF24]" />
+                            )}
+                            <span className="truncate text-[#E4E4E7]">{d.message}</span>
+                            <span className="shrink-0 font-mono text-[10px] text-[#7A7A82]">
+                              {d.fileName}:{d.line}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              injectComposerContext(
+                                `Fix ${d.severity} in ${d.filePath}:${d.line}: ${d.message}`,
+                              );
+                              setChatOpen(true);
+                            }}
+                            className="inline-flex shrink-0 items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[10.5px] text-[#93C5FD] hover:bg-white/[0.12] cursor-pointer"
+                          >
+                            <IconSparkles size={10.5} />
+                            <span>Fix</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )
                 ) : (
                   <div className="flex h-full items-center justify-center text-[11.5px] text-[#6E6E77]">
-                    {`0 ${bottomTab} entries in workspace.`}
+                    Zavorth IDE Gateway & CodeMirror 6 runtime ready.
                   </div>
                 )}
               </div>
@@ -1008,31 +2034,71 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
         )}
       </div>
 
-      {/* 3. RIGHT COLUMN: AGENTIC CURSOR-STYLE AI CHAT SIDEBAR */}
+      {/* 3. RIGHT COLUMN: UNIFIED REAL ZAVORTH CHAT (ChatStreamView + TwoLineComposer) */}
       {chatOpen && (
         <>
           <div
+            role="separator"
+            aria-orientation="vertical"
             data-testid="ide-resize-chat"
             onMouseDown={startResize('chat')}
-            className="w-[1px] shrink-0 cursor-col-resize bg-[#242426] transition-colors hover:w-[2px] hover:bg-[#3B82F6]"
-          />
+            className="group relative z-20 -ml-[3px] -mr-[3px] flex w-[7px] shrink-0 cursor-col-resize justify-center select-none"
+          >
+            <div className="h-full w-px bg-[#242426] transition-colors group-hover:w-[2px] group-hover:bg-[#3B82F6] group-active:w-[2px] group-active:bg-[#3B82F6]" />
+          </div>
           <aside
             data-testid="ide-coupled-chat-sidebar"
             style={{ width: `${chatWidth}px` }}
-            className="flex h-full shrink-0 flex-col overflow-hidden bg-[#141414]"
+            className={`flex h-full shrink-0 flex-col overflow-hidden bg-[#141414] ${
+              isResizing ? '' : 'transition-[width] duration-150 ease-out'
+            }`}
           >
-            {/* AI Sidebar Header */}
+            {/* Unified Chat Sidebar Header */}
             <div className="flex h-9 shrink-0 items-center justify-between border-b border-[#242426] px-3">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#CCCCCC]">
-                {t('common.chat')}
-              </span>
-              <div className="flex items-center gap-0.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#CCCCCC]">
+                  {t('common.chat')}
+                </span>
+                {activeFile && (
+                  <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-1.5 py-0.5 text-[10.5px] text-[#9E9EA6]">
+                    <IdeFileGlyph fileName={getFileBaseName(activeFile.path)} />
+                    <span className="max-w-[120px] truncate">{getFileBaseName(activeFile.path)}</span>
+                    {editorSelection && (
+                      <span className="font-mono text-[9.5px] text-[#7A7A82]">
+                        L{editorSelection.startLine}-{editorSelection.endLine}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
+
+              <div className="relative flex items-center gap-0.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setLocalMessages([]);
-                    setAiDraft('');
-                  }}
+                  data-testid="ide-project-rules-btn"
+                  onClick={() => setRulesOpen((v) => !v)}
+                  title="Project Rules (.zavorthrules)"
+                  className={`inline-flex h-6 items-center gap-1 rounded px-1.5 text-[10.5px] transition-colors cursor-pointer ${
+                    projectRules.trim()
+                      ? 'bg-[#3B82F6]/15 text-[#93C5FD]'
+                      : 'text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7]'
+                  }`}
+                >
+                  <IconPin size={12} stroke={1.7} />
+                  <span>{t('bots.inspector.section.rules')}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="ide-add-context-btn"
+                  onClick={() => setMentionPickerOpen((v) => !v)}
+                  title="Add file context"
+                  className="inline-flex size-6 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7] transition-colors cursor-pointer"
+                >
+                  <IconAt size={13.5} stroke={1.7} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void createNewSession()}
                   title="New chat"
                   className="inline-flex size-6 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7] transition-colors cursor-pointer"
                 >
@@ -1046,256 +2112,179 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                 >
                   <IconX size={14} stroke={1.7} />
                 </button>
+
+                {mentionPickerOpen && (
+                  <div className="absolute right-0 top-full z-40 mt-1 w-[240px] rounded-lg border border-[#2A2A2E] bg-[#1A1A1D] p-1 shadow-xl">
+                    <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#7A7A82]">
+                      Attach File to Chat
+                    </div>
+                    <div className="max-h-[180px] overflow-y-auto">
+                      {mentionCandidates.length === 0 ? (
+                        <div className="px-2 py-1.5 text-[11px] text-[#6E6E77]">
+                          No workspace files available
+                        </div>
+                      ) : (
+                        mentionCandidates.map((item) => (
+                          <button
+                            key={item.path}
+                            type="button"
+                            onClick={() => {
+                              injectComposerContext(`@${item.path} `);
+                              setMentionPickerOpen(false);
+                            }}
+                            className="flex h-6 w-full items-center gap-1.5 rounded px-2 text-left text-[11.5px] text-[#CCCCCC] hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <IdeFileGlyph fileName={item.name} />
+                            <span className="truncate">{item.name}</span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Agentic Context Strip: @ Add Context + Active File + Live Selection + Pinned Files */}
-            <div className="relative flex shrink-0 flex-wrap items-center gap-1.5 px-3 pt-2.5 pb-1 text-[11px]">
-              <button
-                type="button"
-                data-testid="ide-add-context-btn"
-                onClick={() => setMentionPickerOpen((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-[5px] border border-[#2A2A2E] bg-[#1A1A1D] px-2 py-0.5 text-[#9E9EA6] hover:border-[#3A3A42] hover:text-[#F4F4F5] transition-colors cursor-pointer"
+            {/* Sleek Inline Project Rules Drawer (.zavorthrules) */}
+            {rulesOpen && (
+              <div
+                data-testid="ide-project-rules-popover"
+                className="shrink-0 border-b border-[#242426] bg-[#161619] px-3 py-2.5 text-[11.5px] animate-in fade-in slide-in-from-top-1 duration-150"
               >
-                <IconAt size={11} />
-                <span>Add Context</span>
-              </button>
-
-              {activeFile && (
-                <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#2A2A2E] bg-[#1B1B1E] px-2 py-0.5 text-[#D4D4D8]">
-                  <IdeFileGlyph fileName={activeFile.name} />
-                  <span className="max-w-[130px] truncate">{activeFile.name}</span>
-                  <span className="text-[10px] text-[#7A7A82]">
-                    {editorSelection
-                      ? `L${editorSelection.startLine}-${editorSelection.endLine}`
-                      : 'Current'}
-                  </span>
-                </span>
-              )}
-
-              {pinnedContextPaths.map((p) => {
-                const name = p.split('/').pop() || p;
-                return (
-                  <span
-                    key={p}
-                    className="inline-flex items-center gap-1 rounded-[5px] border border-[#2A2A2E] bg-[#1B1B1E] px-1.5 py-0.5 text-[#D4D4D8]"
-                  >
-                    <IdeFileGlyph fileName={name} />
-                    <span className="max-w-[100px] truncate">{name}</span>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <IconPin size={11.5} className="shrink-0 text-[#93C5FD]" />
+                    <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#CCCCCC]">
+                      {t('bots.inspector.section.rules')}
+                    </span>
+                    <span className="truncate font-mono text-[10px] text-[#6E6E77]">
+                      .zavorthrules
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
-                      onClick={() =>
-                        setPinnedContextPaths((prev) => prev.filter((item) => item !== p))
-                      }
-                      className="text-[#7A7A82] hover:text-[#F4F4F5] cursor-pointer"
+                      onClick={() => {
+                        const trimmed = projectRules.trim();
+                        if (trimmed) {
+                          injectComposerContext(`[Project Rules]\n${trimmed}\n\n`);
+                        }
+                        setRulesOpen(false);
+                      }}
+                      className="rounded-md border border-[#2E2E36] bg-white/[0.06] px-2 py-0.5 text-[10.5px] font-medium text-[#E4E4E7] hover:bg-white/[0.12] transition-colors cursor-pointer"
                     >
-                      <IconX size={10} />
+                      {t('bots.sidebar.pin')}
                     </button>
-                  </span>
-                );
-              })}
-
-              {mentionPickerOpen && (
-                <div className="absolute left-3 top-full z-40 mt-1 w-[240px] rounded-lg border border-[#2A2A2E] bg-[#1A1A1D] p-1 shadow-xl">
-                  <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#7A7A82]">
-                    Attach File Context
-                  </div>
-                  <div className="max-h-[180px] overflow-y-auto">
-                    {mentionCandidates.length === 0 ? (
-                      <div className="px-2 py-1.5 text-[11px] text-[#6E6E77]">
-                        No workspace files available
-                      </div>
-                    ) : (
-                      mentionCandidates.map((item) => (
-                        <button
-                          key={item.path}
-                          type="button"
-                          onClick={() => {
-                            setPinnedContextPaths((prev) =>
-                              prev.includes(item.path) ? prev : [...prev, item.path],
-                            );
-                            setMentionPickerOpen(false);
-                          }}
-                          className="flex h-6 w-full items-center gap-1.5 rounded px-2 text-left text-[11.5px] text-[#CCCCCC] hover:bg-white/[0.06] cursor-pointer"
-                        >
-                          <IdeFileGlyph fileName={item.name} />
-                          <span className="truncate">{item.name}</span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Chat Stream */}
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 select-text">
-              {renderedMessages.length > 0 ? (
-                <div className="space-y-3">
-                  {renderedMessages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`rounded-lg px-3 py-2 text-[12.5px] leading-relaxed whitespace-pre-wrap ${
-                        msg.role === 'user'
-                          ? 'border border-[#2A2A2E] bg-[#1C1C20] text-[#F4F4F5]'
-                          : 'text-[#CCCCCC]'
-                      }`}
+                    <button
+                      type="button"
+                      onClick={() => setRulesOpen(false)}
+                      className="inline-flex size-5 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7] cursor-pointer"
+                      aria-label={t('action.close')}
                     >
-                      {msg.text}
-                    </div>
-                  ))}
-                  {isGatewayStreaming && (
-                    <div className="flex items-center gap-1.5 px-2 text-[11px] text-[#7A7A82]">
-                      <IconLoader2 size={12} className="animate-spin" />
-                      <span>Thinking...</span>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="flex h-full flex-col justify-end pb-2">
-                  <div className="flex flex-col gap-1.5">
-                    {[
-                      'Explain the active file and its architecture',
-                      'Find potential bugs or edge cases',
-                      'Refactor for cleaner types and readability',
-                    ].map((promptText) => (
-                      <button
-                        key={promptText}
-                        type="button"
-                        onClick={() => setAiDraft(promptText)}
-                        className="rounded-md border border-[#242426] bg-[#18181B] px-2.5 py-2 text-left text-[11.5px] text-[#9E9EA6] transition-colors hover:border-[#323238] hover:bg-[#1E1E22] hover:text-[#E4E4E7] cursor-pointer"
-                      >
-                        {promptText}
-                      </button>
-                    ))}
+                      <IconX size={11.5} />
+                    </button>
                   </div>
                 </div>
-              )}
-            </div>
-
-            {/* Refined Cursor-style Composer: Model Name + Reasoning Level + STT Mic + Send */}
-            <form
-              onSubmit={(e) => void handleSendAiPrompt(e)}
-              className="shrink-0 p-2.5 pt-1"
-            >
-              <div className="relative flex flex-col gap-2 rounded-lg border border-[#2A2A2E] bg-[#1B1B1E] px-2.5 py-2 transition-colors focus-within:border-[#3E3E46]">
                 <textarea
-                  rows={2}
-                  value={aiDraft}
-                  onChange={(e) => setAiDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      void handleSendAiPrompt();
+                  rows={3}
+                  value={projectRules}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setProjectRules(val);
+                    try {
+                      localStorage.setItem('zavorth.ide.projectRules', val);
+                    } catch {
+                      // ignore storage errors
                     }
                   }}
-                  placeholder={voice.isRecording ? t('composer.voice.recording') : 'Plan, search, build anything...'}
-                  className="w-full resize-none bg-transparent text-[12.5px] leading-relaxed text-[#F4F4F5] placeholder:text-[#6E6E77] focus:outline-none"
+                  placeholder="Add persistent project rules (e.g. strict TypeScript, i18n keys)..."
+                  className="w-full resize-none rounded-md border border-[#26262C] bg-[#121215] px-2.5 py-1.5 text-[11.5px] leading-relaxed text-[#E4E4E7] placeholder:text-[#5A5A62] focus:border-[#3B82F6]/60 focus:outline-none"
                 />
-
-                <div className="flex items-center justify-between gap-1.5 pt-0.5">
-                  {/* Left: Active Model Name + Reasoning Level Selector */}
-                  <div className="flex min-w-0 items-center gap-1">
-                    <div className="relative min-w-0">
-                      <button
-                        type="button"
-                        data-testid="ide-model-selector-btn"
-                        onClick={() => {
-                          setIsEffortOpen(false);
-                          setIsModelOpen((v) => !v);
-                        }}
-                        className="inline-flex h-6 max-w-[140px] items-center gap-1 rounded-[5px] px-1.5 text-[11.5px] font-medium text-[#CCCCCC] hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
-                        title={t('composer.modelHint')}
-                      >
-                        <span className="truncate">{modelDisplayName}</span>
-                        <IconChevronDown size={11} className="shrink-0 text-[#7A7A82]" />
-                      </button>
-
-                      {isModelOpen && (
-                        <div className="absolute bottom-full left-0 mb-2 z-50">
-                          <ModelSelectorPopover
-                            currentModelId={selectedModel.id}
-                            currentEffort={effort}
-                            onSelectModel={(m) => {
-                              void updateSelectedModel(m);
-                            }}
-                            onSelectEffort={(eff) => {
-                              void updateEffortLevel(eff);
-                            }}
-                            onClose={() => setIsModelOpen(false)}
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <span className="text-[#3A3A40]">·</span>
-
-                    <div className="relative shrink-0">
-                      <button
-                        type="button"
-                        data-testid="ide-effort-selector-btn"
-                        onClick={() => {
-                          setIsModelOpen(false);
-                          setIsEffortOpen((v) => !v);
-                        }}
-                        className="inline-flex h-6 items-center gap-1 rounded-[5px] px-1.5 text-[11.5px] text-[#9E9EA6] hover:bg-white/[0.06] hover:text-[#E4E4E7] transition-colors cursor-pointer"
-                        title={t('effort.selector.hint')}
-                      >
-                        <IconBrain size={12} stroke={1.6} className="shrink-0 text-[#7A7A82]" />
-                        <span>{formatEffortLabel(effort, t)}</span>
-                        <IconChevronDown size={11} className="shrink-0 text-[#7A7A82]" />
-                      </button>
-
-                      {isEffortOpen && (
-                        <div className="absolute bottom-full left-0 mb-2 z-50">
-                          <EffortPopover
-                            currentEffort={effort}
-                            onSelectEffort={(lvl) => {
-                              void updateEffortLevel(lvl);
-                              setIsEffortOpen(false);
-                            }}
-                            onClose={() => setIsEffortOpen(false)}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Right: Real Gateway STT Mic + Send */}
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={voice.isTranscribing}
-                      onClick={() => void voice.toggle()}
-                      aria-label={voice.isRecording ? 'Stop dictation' : t('composer.voice')}
-                      className={`inline-flex size-6 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                        voice.isRecording
-                          ? 'bg-zv-danger/20 text-zv-danger animate-pulse'
-                          : 'text-[#85858D] hover:bg-white/[0.08] hover:text-[#F4F4F5]'
-                      }`}
-                    >
-                      {voice.isTranscribing ? (
-                        <IconLoader2 size={13} className="animate-spin" />
-                      ) : voice.isRecording ? (
-                        <IconPlayerStop size={12} />
-                      ) : (
-                        <IconMicrophone size={13.5} stroke={1.7} />
-                      )}
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={!aiDraft.trim() || isSendingAi}
-                      aria-label={t('conversations.send')}
-                      className="inline-flex size-6 items-center justify-center rounded-full bg-[#E4E4E7] text-[#141414] transition-opacity hover:opacity-90 disabled:opacity-25 cursor-pointer"
-                    >
-                      <IconArrowUp size={13.5} stroke={2.2} />
-                    </button>
-                  </div>
-                </div>
               </div>
-            </form>
+            )}
+
+            {/* Real Unified Chat Stream (same session, swarms, tools, approvals as Chat Mode) */}
+            <div className="min-h-0 flex-1 flex flex-col overflow-hidden bg-zv-canvas">
+              <ChatStreamView
+                sessionId={activeSessionId}
+                compactSidebar
+                onReplyText={(suggested) => setComposerSeed(suggested)}
+                onOpenTerminal={() => {
+                  setTerminalOpen(true);
+                  setBottomTab('terminal');
+                }}
+                onOpenFiles={() => setExplorerOpen(true)}
+              />
+            </div>
+
+            {/* Real Unified TwoLineComposer (Compact IDE mode: sleek height, Model, Reasoning, Permissions, Quotes, STT Mic) */}
+            <div className="shrink-0 border-t border-[#242426] bg-[#141414]">
+              <TwoLineComposer initialPrompt={composerSeed} compact />
+            </div>
           </aside>
         </>
+      )}
+
+      {/* EXPLORER CONTEXT MENU (Rename · Duplicate · Copy Path · Delete) */}
+      {contextMenu && (
+        <div
+          data-testid="ide-explorer-context-menu"
+          style={{ top: `${contextMenu.y}px`, left: `${contextMenu.x}px` }}
+          onMouseLeave={() => setContextMenu(null)}
+          className="fixed z-50 w-44 rounded-lg border border-[#2E2E36] bg-[#18181C]/95 p-1 text-[12px] text-[#D4D4D8] shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100"
+        >
+          <button
+            type="button"
+            data-testid="ide-ctx-rename"
+            onClick={() => {
+              setRenamingPath(contextMenu.path);
+              setRenameValue(contextMenu.name);
+              setContextMenu(null);
+            }}
+            className="flex h-7 w-full items-center gap-2 rounded px-2 text-left hover:bg-white/[0.08] cursor-pointer"
+          >
+            <IconEdit size={13} className="text-[#8E8E96]" />
+            <span>{t('cockpit.devices.rename')}</span>
+          </button>
+          {!contextMenu.isDir && (
+            <button
+              type="button"
+              data-testid="ide-ctx-duplicate"
+              onClick={() => {
+                handleDuplicateFile(contextMenu.path, contextMenu.name);
+                setContextMenu(null);
+              }}
+              className="flex h-7 w-full items-center gap-2 rounded px-2 text-left hover:bg-white/[0.08] cursor-pointer"
+            >
+              <IconCopy size={13} className="text-[#8E8E96]" />
+              <span>Duplicate</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard.writeText(contextMenu.path);
+              setContextMenu(null);
+            }}
+            className="flex h-7 w-full items-center gap-2 rounded px-2 text-left hover:bg-white/[0.08] cursor-pointer"
+          >
+            <IconCopy size={13} className="text-[#8E8E96]" />
+            <span>Copy Path</span>
+          </button>
+          <div className="my-1 border-t border-[#242428]" />
+          <button
+            type="button"
+            data-testid="ide-ctx-delete"
+            onClick={() => {
+              handleDeleteEntry(contextMenu.path);
+              setContextMenu(null);
+            }}
+            className="flex h-7 w-full items-center gap-2 rounded px-2 text-left text-zv-danger hover:bg-zv-danger/15 cursor-pointer"
+          >
+            <IconTrash size={13} />
+            <span>{t('marketplace.action.delete')}</span>
+          </button>
+        </div>
       )}
 
       {/* CURSOR-STYLE QUICK OPEN PALETTE (Ctrl+P) */}
@@ -1324,45 +2313,75 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               </kbd>
             </div>
 
-            <div className="max-h-[260px] overflow-y-auto p-1.5">
-              {quickOpenItems.map((item) => (
-                <button
-                  key={item.path}
-                  type="button"
-                  onClick={() => {
-                    const existing = openFiles.find((f) => f.path === item.path);
-                    if (existing) selectActiveTab(existing.path);
-                    else void openFileInEditor(item.path);
-                    setQuickOpenOpen(false);
-                    setQuickOpenQuery('');
-                  }}
-                  className="flex h-7 w-full items-center justify-between gap-2 rounded-md px-2.5 text-left text-[12px] text-[#D4D4D8] hover:bg-white/[0.06] cursor-pointer"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <IdeFileGlyph fileName={item.name} />
-                    <span className="truncate">{item.name}</span>
-                  </span>
-                  <span className="truncate text-[10.5px] text-[#6E6E77]">{item.path}</span>
-                </button>
-              ))}
+            <div className="max-h-[280px] overflow-y-auto p-1.5">
+              {isCommandMode ? (
+                filteredCommands.length === 0 ? (
+                  <div className="px-2 py-3 text-center text-[11.5px] text-[#6E6E77]">
+                    No matching commands
+                  </div>
+                ) : (
+                  filteredCommands.map((cmd) => (
+                    <button
+                      key={cmd.id}
+                      type="button"
+                      onClick={() => {
+                        cmd.run();
+                        setQuickOpenOpen(false);
+                        setQuickOpenQuery('');
+                      }}
+                      className="flex h-7 w-full items-center justify-between gap-2 rounded-md px-2.5 text-left text-[12px] text-[#D4D4D8] hover:bg-white/[0.06] cursor-pointer"
+                    >
+                      <span className="truncate">{cmd.label}</span>
+                      {cmd.shortcut && (
+                        <kbd className="rounded bg-[#222226] px-1.5 py-0.5 font-mono text-[10px] text-[#8E8E96]">
+                          {cmd.shortcut}
+                        </kbd>
+                      )}
+                    </button>
+                  ))
+                )
+              ) : (
+                <>
+                  {quickOpenItems.map((item) => (
+                    <button
+                      key={item.path}
+                      type="button"
+                      onClick={() => {
+                        const existing = openFiles.find((f) => f.path === item.path);
+                        if (existing) selectActiveTab(existing.path);
+                        else void openFileInEditor({ path: item.path });
+                        setQuickOpenOpen(false);
+                        setQuickOpenQuery('');
+                      }}
+                      className="flex h-7 w-full items-center justify-between gap-2 rounded-md px-2.5 text-left text-[12px] text-[#D4D4D8] hover:bg-white/[0.06] cursor-pointer"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <IdeFileGlyph fileName={item.name} />
+                        <span className="truncate">{item.name}</span>
+                      </span>
+                      <span className="truncate text-[10.5px] text-[#6E6E77]">{item.path}</span>
+                    </button>
+                  ))}
 
-              <div className="mt-1 border-t border-[#242428] pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    createDocumentTab(
-                      `Document-${openFiles.length + 1}.md`,
-                      '# New Document\n\nWrite notes, specs, or architecture plans here.\n',
-                    );
-                    setQuickOpenOpen(false);
-                    setQuickOpenQuery('');
-                  }}
-                  className="flex h-7 w-full items-center gap-2 rounded-md px-2.5 text-left text-[12px] text-[#93C5FD] hover:bg-white/[0.06] cursor-pointer"
-                >
-                  <IconFileText size={13} />
-                  <span>New Markdown Document (.md)</span>
-                </button>
-              </div>
+                  <div className="mt-1 border-t border-[#242428] pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        createDocumentTab(
+                          `Document-${openFiles.length + 1}.md`,
+                          '# New Document\n\nWrite notes, specs, or architecture plans here.\n',
+                        );
+                        setQuickOpenOpen(false);
+                        setQuickOpenQuery('');
+                      }}
+                      className="flex h-7 w-full items-center gap-2 rounded-md px-2.5 text-left text-[12px] text-[#93C5FD] hover:bg-white/[0.06] cursor-pointer"
+                    >
+                      <IconFileText size={13} />
+                      <span>New Markdown Document (.md)</span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>

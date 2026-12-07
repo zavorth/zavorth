@@ -32,7 +32,7 @@ export type SurfaceControllerContext = {
   chatId?: string;
   platform?: MessageChannel;
   tenant?: TenantContext | null;
-  // Index signature required: arbitrary objects are cast to this type via `as unknown as SurfaceControllerContext`
+  // Index signature required: arbitrary objects may be passed as SurfaceControllerContext
   [key: string]: unknown;
 };
 

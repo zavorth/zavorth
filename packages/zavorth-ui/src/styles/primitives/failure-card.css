@@ -10,18 +10,21 @@
   gap: var(--zv-space-3);
   padding: var(--zv-space-4);
   background-color: var(--zv-alias-surface-raised);
-  border: 1px solid var(--zv-alias-border-danger);
-  border-radius: var(--zv-radius-md);
+  border: 1px solid var(--zv-alias-border-default);
+  border-radius: var(--zv-radius-lg);
+  box-shadow: var(--zv-alias-shadow-sm);
   color: var(--zv-alias-text-primary);
   font-family: var(--zv-font-sans);
   font-size: var(--zv-font-size-sm);
   line-height: var(--zv-line-height-normal);
   transition: opacity var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
-    transform var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+    transform var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
 }
 
 .zv-failure-card--inline {
   width: 100%;
+  max-width: 640px;
   margin: var(--zv-space-2) 0;
 }
 
@@ -30,7 +33,7 @@
   max-width: 420px;
   background-color: var(--zv-alias-surface-overlay);
   box-shadow: var(--zv-alias-shadow-lg);
-  border-left-width: 4px;
+  border-color: var(--zv-alias-border-danger);
 }
 
 .zv-failure-card--modal {
@@ -54,37 +57,48 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background-color: var(--zv-alias-danger-soft);
   color: var(--zv-alias-text-danger);
 }
 
 .zv-failure-card__heading {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--zv-space-1);
 }
 
+.zv-failure-card__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--zv-space-2);
+}
+
 .zv-failure-card__title {
   margin: 0;
-  font-size: var(--zv-font-size-md);
+  font-size: var(--zv-font-size-sm);
   font-weight: var(--zv-font-weight-semibold);
-  color: var(--zv-alias-text-danger);
+  color: var(--zv-alias-text-primary);
+  letter-spacing: -0.01em;
 }
 
 .zv-failure-card__layer-badge {
-  display: inline-block;
-  align-self: flex-start;
-  font-size: var(--zv-font-size-xs);
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
   font-weight: var(--zv-font-weight-medium);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   padding: 1px var(--zv-space-2);
-  border-radius: var(--zv-radius-sm);
-  background-color: var(--zv-alias-danger-soft);
-  color: var(--zv-alias-text-danger);
-  border: 1px solid var(--zv-alias-border-danger);
+  border-radius: 9999px;
+  background-color: var(--zv-alias-surface-sunken);
+  color: var(--zv-alias-text-muted);
+  border: 1px solid var(--zv-alias-border-subtle);
 }
 
 .zv-failure-card__dismiss {
@@ -98,15 +112,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+  transition: color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
 }
 
 .zv-failure-card__dismiss:hover {
   color: var(--zv-alias-text-primary);
+  background-color: var(--zv-alias-surface-hover);
 }
 
 .zv-failure-card__body {
   margin: 0;
+  font-size: var(--zv-font-size-xs);
+  line-height: 1.5;
   color: var(--zv-alias-text-secondary);
 }
 
@@ -115,7 +133,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--zv-space-2);
-  margin-top: var(--zv-space-2);
+  padding-left: calc(32px + var(--zv-space-3));
 }
 
 .zv-failure-card__btn {
@@ -127,7 +145,7 @@
   padding: var(--zv-space-1) var(--zv-space-3);
   font-size: var(--zv-font-size-xs);
   font-weight: var(--zv-font-weight-medium);
-  border-radius: var(--zv-radius-sm);
+  border-radius: var(--zv-radius-md);
   cursor: pointer;
   transition: background-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
     border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
@@ -155,9 +173,17 @@
 }
 
 .zv-failure-card__diagnostics-container {
-  margin-top: var(--zv-space-2);
+  margin-top: var(--zv-space-1);
   border-top: 1px solid var(--zv-alias-border-subtle);
   padding-top: var(--zv-space-2);
+  padding-left: calc(32px + var(--zv-space-3));
+}
+
+.zv-failure-card__diagnostics-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zv-space-2);
 }
 
 .zv-failure-card__diagnostics-toggle {

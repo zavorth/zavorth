@@ -130,16 +130,17 @@ export class ZavorthCredentialMasker {
   /**
    * Recursively masks objects or arrays.
    */
-  maskObject<T>(input: T): T {
+  maskObject<T>(input: T): T;
+  maskObject(input: unknown): unknown {
     if (!input || typeof input !== 'object') {
       if (typeof input === 'string') {
-        return this.mask(input).maskedText as unknown as T;
+        return this.mask(input).maskedText;
       }
       return input;
     }
 
     if (Array.isArray(input)) {
-      return input.map((item) => this.maskObject(item)) as unknown as T;
+      return input.map((item) => this.maskObject(item));
     }
 
     const output: Record<string, unknown> = {};

@@ -22,6 +22,9 @@ import {
   IconArrowDown,
   IconGitBranch,
   IconLoader2,
+  IconMail,
+  IconMailOpened,
+  IconClockPause,
   IconMessageCircleQuestion,
 } from '@tabler/icons-react';
 import { useTranslator } from '../../i18n';
@@ -49,6 +52,8 @@ export interface SessionsSidebarProps {
   readonly activeSessionId?: string | undefined;
   readonly onSelectSession: (id: string, isSplit?: boolean) => void;
   readonly onTogglePin: (id: string) => void;
+  readonly onToggleUnreadSession?: ((id: string, nextUnread: boolean) => void) | undefined;
+  readonly onSnoozeSession?: ((id: string, untilMs: number | null) => void) | undefined;
   readonly onRenameSession?: ((id: string, newTitle: string) => void) | undefined;
   readonly onDeleteSession?: ((id: string) => void) | undefined;
   readonly onArchiveSession?: ((id: string) => void) | undefined;
@@ -135,6 +140,8 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   activeSessionId,
   onSelectSession,
   onTogglePin,
+  onToggleUnreadSession,
+  onSnoozeSession,
   onRenameSession,
   onDeleteSession,
   onArchiveSession,
@@ -204,6 +211,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [snoozeMenuSessionId, setSnoozeMenuSessionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!confirmingDeleteId) return;
@@ -546,6 +554,11 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     const isActive = session.id === activeSessionId;
     const isRenaming = renamingSessionId === session.id;
     const isConfirmingDelete = confirmingDeleteId === session.id;
+    const nowRef = referenceNowMs ?? Date.now();
+    const isSnoozed = Boolean(session.snoozedUntil && session.snoozedUntil > nowRef);
+    const sessionTriage = resolveSessionTriage(session);
+    const isUnread = sessionTriage === 'unread';
+    const isSnoozeMenuOpen = snoozeMenuSessionId === session.id;
     const diffBadge = effectiveDisplayFlags.showDecorations
       ? formatDiffDecoration(session.diffAdditions, session.diffDeletions, session.dirtyCount)
       : null;
@@ -662,7 +675,21 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
             </div>
           ) : (
             <>
-              {renderSessionStatusIndicator(resolveSessionTriage(session), session.id)}
+              {renderSessionStatusIndicator(sessionTriage, session.id)}
+              {isSnoozed && (
+                <span
+                  data-testid={`session-snoozed-badge-${session.id}`}
+                  title={t('sidebar.snoozedTooltip', {
+                    time: new Date(session.snoozedUntil ?? nowRef).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                  })}
+                  className="inline-flex items-center text-amber-400/90 group-hover:hidden"
+                >
+                  <IconClockPause size={11} />
+                </span>
+              )}
               {diffBadge && (
                 <span
                   className="text-[10px] font-mono text-zv-muted group-hover:hidden"
@@ -751,6 +778,90 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                     <IconPin size={11} />
                   )}
                 </button>
+
+                {onToggleUnreadSession && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleUnreadSession(session.id, !isUnread);
+                    }}
+                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors cursor-pointer"
+                    title={isUnread ? t('sidebar.markRead') : t('sidebar.markUnread')}
+                    aria-label={isUnread ? t('sidebar.markRead') : t('sidebar.markUnread')}
+                    data-testid={`session-unread-btn-${session.id}`}
+                  >
+                    {isUnread ? <IconMailOpened size={11} /> : <IconMail size={11} />}
+                  </button>
+                )}
+
+                {onSnoozeSession && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSnoozeMenuSessionId((prev) => (prev === session.id ? null : session.id));
+                      }}
+                      className={`p-1 rounded transition-colors cursor-pointer ${
+                        isSnoozed
+                          ? 'text-amber-400 hover:text-amber-300'
+                          : 'text-zv-muted hover:text-zv-primary'
+                      }`}
+                      title={isSnoozed ? t('sidebar.snoozeManage') : t('sidebar.snoozeAction')}
+                      aria-label={isSnoozed ? t('sidebar.snoozeManage') : t('sidebar.snoozeAction')}
+                      data-testid={`session-snooze-btn-${session.id}`}
+                    >
+                      <IconClockPause size={11} />
+                    </button>
+                    {isSnoozeMenuOpen && (
+                      <div
+                        data-testid={`session-snooze-menu-${session.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="absolute right-0 top-full mt-1 w-40 rounded-xl bg-zv-surface/95 backdrop-blur-xl border border-zv-line shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[11px]"
+                      >
+                        <button
+                          type="button"
+                          data-testid={`session-snooze-1h-${session.id}`}
+                          onClick={() => {
+                            onSnoozeSession(session.id, Date.now() + 60 * 60 * 1000);
+                            setSnoozeMenuSessionId(null);
+                          }}
+                          className="w-full text-left px-2 py-1.5 rounded-lg text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                        >
+                          {t('sidebar.snooze1h')}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`session-snooze-tomorrow-${session.id}`}
+                          onClick={() => {
+                            const tomorrow = new Date();
+                            tomorrow.setDate(tomorrow.getDate() + 1);
+                            tomorrow.setHours(9, 0, 0, 0);
+                            onSnoozeSession(session.id, tomorrow.getTime());
+                            setSnoozeMenuSessionId(null);
+                          }}
+                          className="w-full text-left px-2 py-1.5 rounded-lg text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                        >
+                          {t('sidebar.snoozeTomorrow')}
+                        </button>
+                        {isSnoozed && (
+                          <button
+                            type="button"
+                            data-testid={`session-snooze-clear-${session.id}`}
+                            onClick={() => {
+                              onSnoozeSession(session.id, null);
+                              setSnoozeMenuSessionId(null);
+                            }}
+                            className="w-full text-left px-2 py-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer border-t border-zv-line/60 mt-0.5"
+                          >
+                            {t('sidebar.snoozeClear')}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {session.isArchived && onUnarchiveSession && (
                   <button

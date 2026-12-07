@@ -68,6 +68,16 @@ export const ZAVORTH_ORB_SKINS: Record<string, OrbSkin> = {
     glow: '#06B6D4',
     coreIris: 'rgba(6, 182, 212, 0.95)',
   },
+  monochrome: {
+    name: 'Zavorth Monochrome (Studio B&W)',
+    base: ['#FFFFFF', '#F4F4F5', '#D4D4D8', '#71717A'],
+    rimLight: 'rgba(255, 255, 255, 1)',
+    slotBg: '#09090B',
+    innerShadow: 'rgba(0, 0, 0, 0.85)',
+    innerRim: 'rgba(255, 255, 255, 0.45)',
+    glow: '#FFFFFF',
+    coreIris: 'rgba(255, 255, 255, 0.95)',
+  },
 };
 
 function isOrbSkinShape(skin: OrbSkin): boolean {

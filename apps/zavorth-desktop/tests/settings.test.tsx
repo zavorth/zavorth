@@ -214,7 +214,7 @@ describe('HapticsSettingsPanel Real Execution', () => {
     window.zavorthDesktop = originalDesktop;
   });
 
-  it('renders with honest storage key and toggles real haptics state', () => {
+  it('toggles real haptics state without exposing internal storage keys', () => {
     const { container, unmount } = renderNode(
       <I18nProvider locale="en" catalog={EN_MESSAGES}>
         <HapticsSettingsPanel />
@@ -223,7 +223,7 @@ describe('HapticsSettingsPanel Real Execution', () => {
 
     // Initial state: muted
     expect(hapticsMutedStore.get()).toBe(true);
-    expect(container.textContent).toContain('zavorth.settings.haptics.muted');
+    expect(container.textContent).not.toContain('zavorth.settings.haptics.muted');
 
     const toggle = container.querySelector('[data-testid="haptics-master-toggle"]');
     expect(toggle).not.toBeNull();
@@ -246,11 +246,6 @@ describe('HapticsSettingsPanel Real Execution', () => {
       'settings.haptics.sound.description': 'test.haptics.sound.description',
       'settings.haptics.vibration.title': 'test.haptics.vibration.title',
       'settings.haptics.vibration.description': 'test.haptics.vibration.description',
-      'settings.haptics.calibration.title': 'test.haptics.calibration.title',
-      'settings.haptics.calibration.description': 'test.haptics.calibration.description',
-      'settings.haptics.calibration.light': 'test.haptics.calibration.light',
-      'settings.haptics.calibration.medium': 'test.haptics.calibration.medium',
-      'settings.haptics.calibration.double': 'test.haptics.calibration.double',
       'settings.haptics.state.enabled': 'test.haptics.state.enabled',
       'settings.haptics.state.disabled': 'test.haptics.state.disabled',
     } as const;
@@ -260,7 +255,7 @@ describe('HapticsSettingsPanel Real Execution', () => {
       </I18nProvider>,
     );
 
-    for (const value of Object.values(localizedValues).slice(0, 11)) {
+    for (const value of Object.values(localizedValues).slice(0, 6)) {
       expect(container.textContent).toContain(value);
     }
     expect(container.textContent).toContain(localizedValues['settings.haptics.state.enabled']);
@@ -297,15 +292,17 @@ describe('HapticsSettingsPanel Real Execution', () => {
     consoleError.mockRestore();
   });
 
-  it('switches scope between Global and Profile and updates displayed storage key', () => {
+  it('switches scope between Global and Profile and reloads profile sound setting', () => {
     setActiveProfileId('work-profile');
+    writeScopedSetting(KNOWN_SETTINGS.HAPTICS_SOUND, false, { scope: 'profile', profileId: 'work-profile' });
     const { container, unmount } = renderNode(
       <I18nProvider locale="en" catalog={EN_MESSAGES}>
         <HapticsSettingsPanel />
       </I18nProvider>,
     );
 
-    expect(container.textContent).toContain('zavorth.settings.haptics.muted');
+    const soundToggle = () => container.querySelector('[data-testid="haptics-sound-toggle"]');
+    expect(soundToggle()?.getAttribute('aria-checked')).toBe('true');
 
     const profileScopeBtn = container.querySelector('[data-testid="haptics-scope-profile"]');
     expect(profileScopeBtn).not.toBeNull();
@@ -314,7 +311,7 @@ describe('HapticsSettingsPanel Real Execution', () => {
       (profileScopeBtn as HTMLButtonElement).click();
     });
 
-    expect(container.textContent).toContain('zavorth.profile.work-profile.settings.haptics.muted');
+    expect(soundToggle()?.getAttribute('aria-checked')).toBe('false');
 
     unmount();
   });

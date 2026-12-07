@@ -2,9 +2,17 @@ import React from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator, type MessageKey } from '@zavorth/ui';
 import {
+  chatDensityStore,
+  chatMascotSkinStore,
   companionPresetStore,
   companionScaleStore,
+  customPetsStore,
+  setChatDensity,
+  setChatMascotSkin,
+  type ChatDensityMode,
+  type ChatMascotSkin,
 } from '@/core/settings/DomainRuntimeConsumers';
+import { AegisMonochromeAvatar } from '@/presentation/components/AegisMonochromeAvatar';
 import {
   companionSurfaceStateStore,
   hideFloatingSurface,
@@ -15,6 +23,19 @@ import './companion-settings.css';
 
 const PRESETS = ['sentinel', 'spark', 'monolith', 'orbital'] as const;
 const MOOD_OPTIONS = ['idle', 'working', 'thinking', 'searching', 'finished'] as const;
+const CHAT_MASCOT_SKINS: readonly ChatMascotSkin[] = [
+  'monochrome',
+  'emerald',
+  'studioWhite',
+  'titanium',
+  'chrome',
+  'hidden',
+];
+const CHAT_DENSITY_OPTIONS: readonly ChatDensityMode[] = [
+  'compact',
+  'comfortable',
+  'spacious',
+];
 
 export interface CompanionSettingsPanelProps {
   readonly visibleValue: boolean;
@@ -41,7 +62,12 @@ export const CompanionSettingsPanel: React.FC<CompanionSettingsPanelProps> = ({
 }) => {
   const t = useTranslator();
   const preset = useStore(companionPresetStore);
+  const customPets = useStore(customPetsStore);
+  const activeCustomPet = customPets.find((item) => item.id === preset);
+  const activePresetLabel = activeCustomPet ? activeCustomPet.name : preset;
   const scale = useStore(companionScaleStore);
+  const chatMascotSkin = useStore(chatMascotSkinStore);
+  const chatDensity = useStore(chatDensityStore);
   const surfaceState = useStore(companionSurfaceStateStore);
 
   const scaleClass =
@@ -64,7 +90,7 @@ export const CompanionSettingsPanel: React.FC<CompanionSettingsPanelProps> = ({
         </div>
 
         <span className="zv-cmp-stage-badge">
-          {`${preset} · ${scale.toFixed(1)}×`}
+          {`${activePresetLabel} · ${scale.toFixed(1)}×`}
         </span>
 
         <button
@@ -184,6 +210,56 @@ export const CompanionSettingsPanel: React.FC<CompanionSettingsPanelProps> = ({
             onChange={(e) => onChangeGreeting(e.target.value)}
             className="zv-settings__input w-full"
           />
+        </div>
+
+        {/* Chat 3D Mascot Skin */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <div className="zv-settings__row-title flex items-center gap-2">
+              <AegisMonochromeAvatar size={20} active={chatMascotSkin !== 'hidden'} />
+              <span>{t('settings.field.pet.style.label' as MessageKey)}</span>
+            </div>
+            <div className="zv-settings__row-desc">
+              {t('settings.field.pet.style.description' as MessageKey)}
+            </div>
+          </div>
+          <select
+            data-testid="setting-input-chat.mascotSkin"
+            value={chatMascotSkin}
+            onChange={(e) => setChatMascotSkin(e.target.value as ChatMascotSkin)}
+            className="zv-settings__select"
+          >
+            {CHAT_MASCOT_SKINS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Chat Reading Density */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <div className="zv-settings__row-title">
+              {t('theme.style.title' as MessageKey)}
+            </div>
+            <div className="zv-settings__row-desc">
+              {t('companion.title')}
+            </div>
+          </div>
+          <div className="zv-cmp-segmented">
+            {CHAT_DENSITY_OPTIONS.map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                data-testid={`setting-density-${opt}`}
+                onClick={() => setChatDensity(opt)}
+                className={`zv-cmp-seg-btn ${chatDensity === opt ? 'is-active' : ''}`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

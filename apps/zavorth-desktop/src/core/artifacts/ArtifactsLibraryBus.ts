@@ -3,6 +3,9 @@ import { fetchGatewayHttpJson, resolveGatewayHttpOrigin } from '@/core/gateway/g
 import { sessionsStore } from '@/core/session/SessionBus';
 
 export type ArtifactCategory = 'image' | 'file' | 'link';
+export type ArtifactsLibraryFilter = 'all' | ArtifactCategory | 'dashboards' | 'graph';
+
+export const artifactsFilterStore = atom<ArtifactsLibraryFilter>('all');
 
 export interface LibraryArtifactItem {
   readonly id: string;

@@ -25,6 +25,11 @@ import {
   IconVolume,
   IconVolumeOff,
   IconDeviceDesktop,
+  IconSearch,
+  IconChevronUp,
+  IconThumbUp,
+  IconThumbDown,
+  IconPlayerStop,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import { InlineDiffCard } from './InlineDiffCard';
@@ -44,17 +49,18 @@ import {
   feedbackPendingRequest,
   openBotInspector,
   retryFailedTurn,
+  selectedModelStore,
 } from '../../../core/session/SessionBus';
 import { openRightPaneTab } from '../../../core/workspace/workspaceLayoutStorage';
 import {
   ActionApprovalCard,
-  AssistantAvatar,
   TurnTokenomicsBadge,
   ChannelClusterAvatar,
   ProceduralAvatar,
   type BotSummary,
   type BotGroupSummary,
   type MessageKey,
+  triggerHaptic,
   useTranslator,
   useToast,
 } from '@zavorth/ui';
@@ -83,7 +89,6 @@ import {
 import { roomPolicyLabel } from '../../../core/gateway/roomPolicyLabel';
 import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
 import { useUnifiedChat, type UnifiedChatMessage } from '../../../core/gateway/useUnifiedChat';
-import { useAssistantAvatar } from '../../../core/personalization/useAssistantAvatar';
 import { refreshAssistantAvatar } from '../../../core/personalization/AssistantAvatarStore';
 import { $sessionSlices, patchSessionSlice } from '../../../core/session/sessionSliceStore';
 import { $activeReasoningTelemetry } from '../../../core/tokens/tokenomicsStore';
@@ -94,15 +99,24 @@ import { EmptySessionView } from './EmptySessionView';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
-import { WorkingIndicator } from './WorkingIndicator';
+import { AegisMonochromeAvatar } from '../../components/AegisMonochromeAvatar';
+import { inferErrorSurface } from '../../../core/failure/errorSurfaceInference';
+import { TurnFailureCard } from './TurnFailureCard';
 import { SharedTablesModal } from './SharedTablesModal';
+import {
+  playTurnCompletionCue,
+  playTurnErrorCue,
+} from '@/core/motion/CompletionSoundBus';
 import {
   $voiceNarrationEnabled,
   toggleVoiceNarration,
   speakAssistantNarration,
   stopVoiceNarration,
 } from '../../../core/voice/VoiceNarrationService';
-import { reasoningDisplayStore } from '../../../core/settings/DomainRuntimeConsumers';
+import {
+  chatDensityStore,
+  reasoningDisplayStore,
+} from '../../../core/settings/DomainRuntimeConsumers';
 import { sendConversationMessage } from '../../../core/conversation/DesktopConversationService';
 import { createDirectConversationTarget } from '../../../core/conversation/ConversationStore';
 import { MarkdownRenderer } from './MarkdownRenderer';
@@ -124,6 +138,7 @@ import {
 export interface ChatStreamViewProps {
   readonly sessionId?: string;
   readonly isSplitPane?: boolean;
+  readonly compactSidebar?: boolean;
   readonly onCloseSplit?: () => void;
   readonly onToggleSplit?: () => void;
   readonly onToggleBrowser?: () => void;
@@ -266,8 +281,10 @@ interface UserMessageBubbleProps {
   readonly resolveFaviconUrl?: (url: string) => Promise<string | null>;
   readonly onWidgetIntent?: (prompt: string) => void;
   readonly onRetry?: (messageId: string) => void;
+  readonly onEditPrefill?: (text: string) => void;
   readonly isCopied: boolean;
   readonly copyLabel: string;
+  readonly hideWaiting?: boolean;
 }
 
 const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
@@ -286,8 +303,10 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
   resolveFaviconUrl,
   onWidgetIntent,
   onRetry,
+  onEditPrefill,
   isCopied,
   copyLabel,
+  hideWaiting = false,
 }) => {
   const t = useTranslator();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -345,7 +364,7 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
 
       {/* Delivery status (always visible when waiting/failed, subtle otherwise) + 20px hover-reveal action row */}
       <div className="h-5 flex items-center gap-2.5 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
-        {deliveryStatus ? (
+        {deliveryStatus && !(hideWaiting && (deliveryStatus === 'sending' || deliveryStatus === 'sent')) ? (
           <span
             data-testid="user-delivery-status"
             className={`text-[10px] ${
@@ -391,6 +410,18 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
               <IconCopy size={11} />
             )}
           </button>
+          {onEditPrefill && (
+            <button
+              type="button"
+              data-testid="user-msg-edit-btn"
+              onClick={() => onEditPrefill(message.content)}
+              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+              title={t('chat.action.editResend')}
+              aria-label={t('chat.action.editResend')}
+            >
+              <IconPencil size={11} />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onRewind(messageIndex)}
@@ -420,6 +451,7 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
 export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   sessionId,
   isSplitPane = false,
+  compactSidebar = false,
   onCloseSplit,
   onToggleSplit,
   onToggleBrowser,
@@ -436,7 +468,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 }) => {
   const t = useTranslator();
   const toast = useToast();
-  const assistantAvatar = useAssistantAvatar();
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
   const allSessions = useMemo(() => [...sessions, ...botSessions], [sessions, botSessions]);
@@ -463,13 +494,33 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const [isTablesModalOpen, setIsTablesModalOpen] = useState(false);
   const voiceNarrationEnabled = useStore($voiceNarrationEnabled);
   const lastNarratedMsgIdRef = useRef<string | null>(null);
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [reactionsByMessageId, setReactionsByMessageId] = useState<
+    Readonly<Record<string, 'up' | 'down'>>
+  >(() => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem('zavorth:message-reactions');
+        if (raw) return JSON.parse(raw) as Record<string, 'up' | 'down'>;
+      }
+    } catch {
+      // ignore storage failure
+    }
+    return {};
+  });
+  const [isTranscriptSearchOpen, setIsTranscriptSearchOpen] = useState(false);
+  const [transcriptQuery, setTranscriptQuery] = useState('');
+  const [activeSearchMatchIdx, setActiveSearchMatchIdx] = useState(0);
+  const transcriptSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
   const globalLightboxItem = useStore($lightboxRequest);
   const activeLightboxItem = lightboxItem ?? globalLightboxItem;
 
   // Unified Chat Hook (routes through gateway when live)
   const unifiedChat = useUnifiedChat(targetSessionId);
-  const rawIsStreaming = unifiedChat.isStreaming || localIsStreaming;
+  const sessionSlices = useStore($sessionSlices);
+  const currentSlice = targetSessionId ? sessionSlices[targetSessionId] : undefined;
+  const rawIsStreaming = unifiedChat.isStreaming && (currentSlice ? currentSlice.busy : true);
   const [streamHoldActive, setStreamHoldActive] = useState(false);
 
   useEffect(() => {
@@ -486,14 +537,37 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const isStreaming = rawIsStreaming;
   const isStreamingOrHolding = rawIsStreaming || streamHoldActive;
 
-  // Session Slice & Tokenomics
-  const sessionSlices = useStore($sessionSlices);
-  const currentSlice = targetSessionId ? sessionSlices[targetSessionId] : undefined;
+  // Tokenomics & Gateway Stores
   const activeTelemetry = useStore($activeReasoningTelemetry);
   const approvals = useStore(approvalsStore);
 
   const bots = useStore(botsStore);
   const showReasoning = useStore(reasoningDisplayStore);
+  const chatDensity = useStore(chatDensityStore);
+  const [mascotExiting, setMascotExiting] = useState(false);
+  const prevRawStreamingRef = useRef(rawIsStreaming);
+
+  useEffect(() => {
+    const wasStreaming = prevRawStreamingRef.current;
+    prevRawStreamingRef.current = rawIsStreaming;
+    if (rawIsStreaming) {
+      setMascotExiting(false);
+      return undefined;
+    }
+    if (wasStreaming && !rawIsStreaming) {
+      setMascotExiting(true);
+      const timer = setTimeout(() => setMascotExiting(false), 220);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [rawIsStreaming]);
+
+  const densityContainerClass =
+    chatDensity === 'compact'
+      ? 'max-w-[720px] gap-4'
+      : chatDensity === 'spacious'
+        ? 'max-w-[840px] gap-8'
+        : 'max-w-[768px] gap-6';
   const botGroups = useStore(botGroupsStore);
   const gatewayGroups = useStore(gatewayGroupsStore);
   const gatewaySessions = useStore(gatewaySessionsStore);
@@ -632,6 +706,24 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     speakAssistantNarration(latestAssistant.content);
   }, [isStreaming, rawMessages, voiceNarrationEnabled]);
 
+  const wasStreamingCueRef = useRef(false);
+  useEffect(() => {
+    const wasStreaming = wasStreamingCueRef.current;
+    wasStreamingCueRef.current = isStreaming;
+    if (!wasStreaming || isStreaming) return;
+    const latestAssistant = [...rawMessages].reverse().find((msg) => msg.role === 'assistant');
+    const latestFailed = Boolean(
+      latestAssistant &&
+        ((latestAssistant as WorkspaceMessage & { error?: string }).error ||
+          (latestAssistant as WorkspaceMessage).deliveryStatus === 'failed'),
+    );
+    if (latestFailed) {
+      playTurnErrorCue();
+    } else if (latestAssistant) {
+      playTurnCompletionCue();
+    }
+  }, [isStreaming, rawMessages]);
+
   // Windowing state: start with DEFAULT_WINDOW_SIZE (120)
   const [visibleCount, setVisibleCount] = useState<number>(DEFAULT_WINDOW_SIZE);
 
@@ -692,6 +784,101 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     },
     [targetSessionId],
   );
+
+  const matchingTurnIds = useMemo(() => {
+    const q = transcriptQuery.trim().toLowerCase();
+    if (!q) return [] as string[];
+    return visibleMessages
+      .filter((msg) => msg.content.toLowerCase().includes(q))
+      .map((msg) => msg.id);
+  }, [transcriptQuery, visibleMessages]);
+
+  const activeMatchTurnId =
+    matchingTurnIds.length > 0
+      ? matchingTurnIds[Math.min(activeSearchMatchIdx, matchingTurnIds.length - 1)]
+      : null;
+
+  useEffect(() => {
+    setActiveSearchMatchIdx(0);
+  }, [transcriptQuery, targetSessionId]);
+
+  useEffect(() => {
+    if (!activeMatchTurnId || !containerRef.current) return;
+    const targetEl = containerRef.current.querySelector(
+      `[data-turn-id="${activeMatchTurnId}"]`,
+    ) as HTMLElement | null;
+    if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+      targetEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, [activeMatchTurnId]);
+
+  useEffect(() => {
+    const onGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+        if (isOpenRoom || isLegacyGroup) return;
+        event.preventDefault();
+        setIsTranscriptSearchOpen(true);
+        requestAnimationFrame(() => transcriptSearchInputRef.current?.focus());
+      } else if (event.key === 'Escape' && isTranscriptSearchOpen) {
+        setIsTranscriptSearchOpen(false);
+        setTranscriptQuery('');
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, [isLegacyGroup, isOpenRoom, isTranscriptSearchOpen]);
+
+  const stepSearchMatch = useCallback(
+    (delta: number) => {
+      if (matchingTurnIds.length === 0) return;
+      setActiveSearchMatchIdx(
+        (prev) => (prev + delta + matchingTurnIds.length) % matchingTurnIds.length,
+      );
+    },
+    [matchingTurnIds.length],
+  );
+
+  const handleToggleMessageSpeak = useCallback(
+    (msgId: string, content: string) => {
+      if (speakingMessageId === msgId) {
+        stopVoiceNarration();
+        setSpeakingMessageId(null);
+        return;
+      }
+      stopVoiceNarration();
+      setSpeakingMessageId(msgId);
+      speakAssistantNarration(content);
+    },
+    [speakingMessageId],
+  );
+
+  const toggleMessageReaction = useCallback(
+    (msgId: string, reaction: 'up' | 'down') => {
+      setReactionsByMessageId((prev) => {
+        const next: Record<string, 'up' | 'down'> = { ...prev };
+        if (next[msgId] === reaction) {
+          delete next[msgId];
+        } else {
+          next[msgId] = reaction;
+        }
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('zavorth:message-reactions', JSON.stringify(next));
+          }
+        } catch {
+          // ignore storage failure
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handlePrefillComposer = useCallback((text: string) => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('zavorth:prefill-composer', { detail: { text } }));
+    }
+  }, []);
 
   // Scroll management: input-intent auto-follow and smooth scrollTop preservation
   const containerRef = useRef<HTMLDivElement>(null);
@@ -853,8 +1040,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         // Fallback to local session bus
       }
       if (decision === 'approve') {
+        triggerHaptic('success');
         approvePendingRequest(targetSessionId, approvalId);
       } else {
+        triggerHaptic('cancel');
         rejectPendingRequest(targetSessionId, approvalId, reason);
       }
     },
@@ -967,6 +1156,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   return (
     <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
       {/* Window header */}
+      {!compactSidebar && (
       <header className="h-11 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
         {/* Title / Tabs Group */}
         {isGroupSession ? (
@@ -1603,6 +1793,28 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <>
                 <button
                   type="button"
+                  data-testid="chat-search-btn"
+                  onClick={() => {
+                    setIsTranscriptSearchOpen((prev) => {
+                      const next = !prev;
+                      if (next) {
+                        requestAnimationFrame(() => transcriptSearchInputRef.current?.focus());
+                      }
+                      return next;
+                    });
+                  }}
+                  className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                    isTranscriptSearchOpen
+                      ? 'text-zv-accent bg-zv-accent-soft'
+                      : 'hover:text-zv-primary hover:bg-zv-hover'
+                  }`}
+                  title={t('chat.search.open')}
+                  aria-label={t('chat.search.open')}
+                >
+                  <IconSearch size={15} stroke={1.5} />
+                </button>
+                <button
+                  type="button"
                   data-testid="chat-tables-btn"
                   onClick={() => setIsTablesModalOpen(true)}
                   className="p-1.5 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
@@ -1656,9 +1868,81 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           </div>
         )}
       </header>
+      )}
 
       {/* Message stream canvas + TurnNavigator */}
       <div className="relative flex-1 min-h-0 flex flex-col">
+      {isTranscriptSearchOpen && (
+        <div
+          data-testid="chat-transcript-search-bar"
+          className="mx-5 mt-2 mb-1 px-3 py-1.5 rounded-xl border border-zv-line bg-zv-surface/95 backdrop-blur-md shadow-zv-sm flex items-center gap-2 text-xs z-20"
+        >
+          <IconSearch size={14} className="text-zv-muted shrink-0" />
+          <input
+            ref={transcriptSearchInputRef}
+            type="text"
+            data-testid="chat-transcript-search-input"
+            value={transcriptQuery}
+            onChange={(e) => setTranscriptQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                stepSearchMatch(e.shiftKey ? -1 : 1);
+              } else if (e.key === 'Escape') {
+                setIsTranscriptSearchOpen(false);
+                setTranscriptQuery('');
+              }
+            }}
+            placeholder={t('chat.search.placeholder')}
+            className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[12px] text-zv-primary placeholder:text-zv-muted"
+          />
+          <span className="text-[11px] font-mono text-zv-muted tabular-nums shrink-0" data-testid="chat-transcript-search-count">
+            {transcriptQuery.trim()
+              ? matchingTurnIds.length > 0
+                ? t('chat.search.counter', {
+                    current: Math.min(activeSearchMatchIdx, matchingTurnIds.length - 1) + 1,
+                    total: matchingTurnIds.length,
+                  })
+                : t('chat.search.empty')
+              : ''}
+          </span>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => stepSearchMatch(-1)}
+              disabled={matchingTurnIds.length === 0}
+              className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary disabled:opacity-40 cursor-pointer"
+              title={t('chat.search.prev')}
+              aria-label={t('chat.search.prev')}
+            >
+              <IconChevronUp size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={() => stepSearchMatch(1)}
+              disabled={matchingTurnIds.length === 0}
+              className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary disabled:opacity-40 cursor-pointer"
+              title={t('chat.search.next')}
+              aria-label={t('chat.search.next')}
+            >
+              <IconChevronDown size={13} />
+            </button>
+            <button
+              type="button"
+              data-testid="chat-transcript-search-close"
+              onClick={() => {
+                setIsTranscriptSearchOpen(false);
+                setTranscriptQuery('');
+              }}
+              className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary cursor-pointer"
+              title={t('chat.search.close')}
+              aria-label={t('chat.search.close')}
+            >
+              <IconX size={13} />
+            </button>
+          </div>
+        </div>
+      )}
       <div
         id="chat-messages-container"
         ref={containerRef}
@@ -1792,12 +2076,34 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 {t('workspace.sideChat.hint')}
               </p>
             </div>
+          ) : compactSidebar ? (
+            <div
+              data-testid="ide-unified-chat-empty-state"
+              className="flex flex-1 flex-col justify-end px-2 pb-2 select-none"
+            >
+              <div className="flex flex-col gap-1.5">
+                {[
+                  'Explain the active file and its architecture',
+                  'Find potential bugs or edge cases',
+                  'Refactor for cleaner types and readability',
+                ].map((promptText) => (
+                  <button
+                    key={promptText}
+                    type="button"
+                    onClick={() => onReplyText?.(promptText)}
+                    className="rounded-md border border-zv-line/80 bg-zv-sunken/50 px-2.5 py-2 text-left text-[11.5px] text-zv-muted transition-colors hover:border-zv-line hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+                  >
+                    {promptText}
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : (
             <EmptySessionView onSelectSuggestion={onReplyText} />
           )
         ) : (
           /* Centered chat prose column matching unified composer width */
-          <div className="max-w-[768px] mx-auto w-full flex flex-col gap-6 chat-thread-enter">
+          <div className={`mx-auto w-full flex flex-col chat-thread-enter ${densityContainerClass}`}>
             {/* Backward load button when hidden messages exist in huge transcripts */}
             {hiddenCount > 0 && (
               <div className="flex justify-center py-2 shrink-0">
@@ -1862,9 +2168,31 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 (msg as WorkspaceMessage).deliveryStatus === 'failed'
                   ? msg.id
                   : precedingUserMsg?.id;
+              const rawMsgError = (msg as WorkspaceMessage & { error?: string }).error;
+              const inferredRawSurface =
+                isAssistantTurnFailed && msg.content && msg.content.trim().length < 400
+                  ? inferErrorSurface({ errorText: msg.content })
+                  : undefined;
+              const suppressRedundantRawErrorBody =
+                isAssistantTurnFailed &&
+                !(msgAttachments && msgAttachments.length > 0) &&
+                !(msgWidgetIds && msgWidgetIds.length > 0) &&
+                Boolean(
+                  (rawMsgError && msg.content.trim() === rawMsgError.trim()) ||
+                    (inferredRawSurface?.code && inferredRawSurface.code !== 'unknown'),
+                );
 
+              const isActiveSearchMatch = activeMatchTurnId === msg.id;
               return (
-                <div key={msg.id} data-turn-id={msg.id} className="flex flex-col gap-2">
+                <div
+                  key={msg.id}
+                  data-turn-id={msg.id}
+                  className={`flex flex-col gap-2 transition-colors ${
+                    isActiveSearchMatch
+                      ? 'rounded-2xl bg-zv-accent-soft/20 ring-1 ring-zv-accent-solid/40 p-2 -mx-2'
+                      : ''
+                  }`}
+                >
                   {msg.role === 'user' ? (
                     <UserMessageBubble
                       message={msg}
@@ -1882,8 +2210,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       resolveFaviconUrl={resolveFaviconDataUrl}
                       onWidgetIntent={onReplyText}
                       onRetry={handleRetryTurn}
+                      onEditPrefill={handlePrefillComposer}
                       isCopied={copiedId === msg.id}
                       copyLabel={t('action.copy')}
+                      hideWaiting={isStreaming}
                     />
                   ) : (
                     <div
@@ -1903,12 +2233,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                         </div>
                       )}
                       {!isBotSession && (
-                        <div className="shrink-0 mt-1" data-testid="assistant-message-avatar">
-                          <AssistantAvatar
-                            value={assistantAvatar.value}
-                            name={assistantAvatar.name}
-                            size={24}
-                            resolveImage={assistantAvatar.resolveImage}
+                        <div className="shrink-0 mt-0.5" data-testid="assistant-message-avatar">
+                          <AegisMonochromeAvatar
+                            size={26}
+                            active={isActivelyStreaming}
+                            exiting={!isActivelyStreaming && mascotExiting}
                           />
                         </div>
                       )}
@@ -1927,7 +2256,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                         )}
 
                         {/* Structured Markdown + Rich Media + Inline PrismUI Body */}
-                        {hasAssistantBody ? (
+                        {hasAssistantBody && !suppressRedundantRawErrorBody ? (
                           <div
                             className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal ${
                               isBotSession
@@ -1994,24 +2323,30 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           </div>
                         )}
 
-                        {/* Inline Retry button on failed assistant/error turns */}
-                        {isAssistantTurnFailed && retryTargetId ? (
-                          <div className="flex items-center gap-2 pt-0.5">
-                            <button
-                              type="button"
-                              onClick={() => handleRetryTurn(retryTargetId)}
-                              data-testid="assistant-turn-retry"
-                              className="inline-flex items-center gap-1.5 rounded-md border border-zv-line bg-zv-raised px-2.5 py-1 text-[11px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                            >
-                              <IconRefresh size={12} />
-                              <span>{t('action.retry')}</span>
-                            </button>
-                          </div>
+                        {/* Structured recovery card on failed assistant/error turns */}
+                        {isAssistantTurnFailed ? (
+                          <TurnFailureCard
+                            errorText={
+                              (msg as WorkspaceMessage & { error?: string }).error ||
+                              msg.content ||
+                              undefined
+                            }
+                            rawSurface={(msg as unknown as { errorSurface?: unknown }).errorSurface}
+                            provider={selectedModelStore.get()?.provider}
+                            model={selectedModelStore.get()?.id}
+                            onRetry={retryTargetId ? () => handleRetryTurn(retryTargetId) : undefined}
+                            onCompress={() => onReplyText?.('/compact')}
+                            onEditLastPrompt={
+                              precedingUserMsg?.content
+                                ? () => handlePrefillComposer(precedingUserMsg.content)
+                                : undefined
+                            }
+                          />
                         ) : null}
 
                         {/* Clean 20px hover-reveal action row */}
-                        {!isActivelyStreaming && msg.content ? (
-                          <div className="h-5 flex items-center gap-2.5 text-[10.5px] text-zv-muted pt-1 select-none font-mono opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        {!isActivelyStreaming && msg.content && !suppressRedundantRawErrorBody ? (
+                          <div className="h-5 flex items-center gap-2 text-[10.5px] text-zv-muted pt-1 select-none font-mono opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                             <span>{formatTime(msg.timestamp)}</span>
                             <button
                               type="button"
@@ -2026,6 +2361,51 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                                 <IconCopy size={11} />
                               )}
                             </button>
+                            <button
+                              type="button"
+                              data-testid="chat-msg-speak"
+                              onClick={() => handleToggleMessageSpeak(msg.id, msg.content)}
+                              className={`p-0.5 transition-colors cursor-pointer ${
+                                speakingMessageId === msg.id
+                                  ? 'text-zv-accent'
+                                  : 'hover:text-zv-primary'
+                              }`}
+                              title={
+                                speakingMessageId === msg.id
+                                  ? t('chat.action.stopSpeaking')
+                                  : t('chat.action.speak')
+                              }
+                              aria-label={
+                                speakingMessageId === msg.id
+                                  ? t('chat.action.stopSpeaking')
+                                  : t('chat.action.speak')
+                              }
+                            >
+                              {speakingMessageId === msg.id ? (
+                                <IconPlayerStop size={11} />
+                              ) : (
+                                <IconVolume size={11} />
+                              )}
+                            </button>
+                            {precedingUserMsg?.content && (
+                              <button
+                                type="button"
+                                data-testid="chat-msg-regenerate"
+                                onClick={() => {
+                                  if (retryTargetId && precedingUserMsg.deliveryStatus === 'failed') {
+                                    handleRetryTurn(retryTargetId);
+                                  } else {
+                                    onReplyText?.(precedingUserMsg.content);
+                                  }
+                                }}
+                                className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+                                title={t('chat.action.regenerate')}
+                                aria-label={t('chat.action.regenerate')}
+                              >
+                                <IconRefresh size={11} />
+                                <span className="text-[10px]">{t('chat.action.regenerate')}</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setRewindTarget({ isOpen: true, messageIndex: idx })}
@@ -2055,6 +2435,35 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             >
                               <IconShare size={11} />
                             </button>
+                            <span className="w-px h-3 bg-zv-line mx-0.5" aria-hidden="true" />
+                            <button
+                              type="button"
+                              data-testid="chat-msg-reaction-up"
+                              onClick={() => toggleMessageReaction(msg.id, 'up')}
+                              className={`p-0.5 transition-colors cursor-pointer ${
+                                reactionsByMessageId[msg.id] === 'up'
+                                  ? 'text-zv-accent'
+                                  : 'hover:text-zv-primary'
+                              }`}
+                              title={t('chat.action.helpful')}
+                              aria-label={t('chat.action.helpful')}
+                            >
+                              <IconThumbUp size={11} />
+                            </button>
+                            <button
+                              type="button"
+                              data-testid="chat-msg-reaction-down"
+                              onClick={() => toggleMessageReaction(msg.id, 'down')}
+                              className={`p-0.5 transition-colors cursor-pointer ${
+                                reactionsByMessageId[msg.id] === 'down'
+                                  ? 'text-zv-danger'
+                                  : 'hover:text-zv-primary'
+                              }`}
+                              title={t('chat.action.notHelpful')}
+                              aria-label={t('chat.action.notHelpful')}
+                            >
+                              <IconThumbDown size={11} />
+                            </button>
                           </div>
                         ) : null}
                       </div>
@@ -2064,22 +2473,26 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               );
             })}
 
-            {isStreaming && (
-              <WorkingIndicator
-                active={isStreaming}
-                phase={
-                  currentSlice?.liveSteps?.steps.some((s) => s.status === 'running')
-                    ? 'tools'
-                    : visibleMessages[visibleMessages.length - 1]?.role === 'assistant' &&
-                        Boolean(visibleMessages[visibleMessages.length - 1]?.content)
-                      ? 'writing'
-                      : 'thinking'
-                }
-                activeToolName={
-                  currentSlice?.liveSteps?.steps.find((s) => s.status === 'running')?.label ?? null
-                }
-                elapsedMs={activeTelemetry?.elapsedMs ?? null}
-              />
+            {isStreaming && visibleMessages[visibleMessages.length - 1]?.role !== 'assistant' && (
+              <div
+                className="flex items-start gap-3 mr-auto w-full"
+                data-testid="assistant-streaming-mascot"
+              >
+                <div className="shrink-0 mt-0.5">
+                  <AegisMonochromeAvatar size={26} active={true} />
+                </div>
+                <div className="flex flex-col gap-2 flex-1 min-w-0">
+                  <ThinkingTimeline
+                    elapsedSeconds={activeTelemetry ? activeTelemetry.elapsedMs / 1000 : undefined}
+                    isCompleted={false}
+                    activeStatusText={t('chat.thinking.active')}
+                    thinkingText={currentSlice?.thinking}
+                    steps={mapToolCallsToSteps(currentSlice?.toolCalls, targetSessionId || 'session-default')}
+                    liveSteps={currentSlice?.liveSteps ?? null}
+                    onInspectToolCall={onInspectToolCall}
+                  />
+                </div>
+              </div>
             )}
           </div>
         )}

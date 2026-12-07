@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import {
-  CommandPalette,
   MarketplaceView,
   ZAVORTH_MODE_ATTRIBUTE,
   useKeybinding,
@@ -12,6 +11,7 @@ import { AgentInspectorDrawer } from '@/presentation/zones/bots/AgentInspectorDr
 import { ZavorthLoadingScreen } from '@/presentation/components/ZavorthLoadingScreen';
 import { BackdropSceneCanvas } from '@/presentation/components/BackdropSceneCanvas';
 import { CommandPaletteModal } from './CommandPaletteModal';
+import { SessionSwitcherModal } from './SessionSwitcherModal';
 import { Titlebar } from '@/presentation/zones/chrome/Titlebar';
 import { Statusbar } from '@/presentation/zones/chrome/Statusbar';
 import { FindBar } from '@/presentation/zones/chrome/FindBar';
@@ -80,6 +80,7 @@ import {
   createNewSession,
   editingBotStore,
   initRuntimeSync,
+  isStreamingStore,
   saveBot,
   sessionsStore,
   setActiveSession,
@@ -88,6 +89,8 @@ import {
   spawnBotSession,
   splitSessionIdStore,
 } from '@/core/session/SessionBus';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { chatStreamingStore } from '@/core/gateway/GatewayStores';
 import {
   activeSurfaceStore,
   closeSurface,
@@ -161,9 +164,15 @@ export function shouldAutoOpenDesktopOnboarding(
 export const WorkspaceShell: React.FC = () => {
   const isSidebarOpen = useStore(sidebarOpenStore);
   const isPaletteOpen = useStore(commandPaletteOpenStore);
+  const localStreaming = useStore(isStreamingStore);
+  const gatewayStreaming = useStore(chatStreamingStore);
   const workspaceSurfaceMode = useStore($workspaceSurfaceMode);
   const [isHoverPeeking, setIsHoverPeeking] = useState(false);
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const busy = localStreaming || gatewayStreaming;
+    void desktopBridge.setWindowIndicator({ progress: busy ? 0.45 : -1 });
+  }, [gatewayStreaming, localStreaming]);
   const [bootSplashVisible, setBootSplashVisible] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -301,7 +310,7 @@ export const WorkspaceShell: React.FC = () => {
         openSettings();
       } else if (matchesKeybinding(event, bindings.commandPalette)) {
         event.preventDefault();
-        setIsCommandPaletteOpen((previous) => !previous);
+        commandPaletteOpenStore.set(!commandPaletteOpenStore.get());
       } else if (matchesKeybinding(event, bindings.toggleRightPanel)) {
         event.preventDefault();
         toggleRightPane();
@@ -312,7 +321,7 @@ export const WorkspaceShell: React.FC = () => {
           (typeof document !== 'undefined' &&
             document.querySelector('[aria-modal="true"]') !== null);
         if (hasOpenModal) return;
-        setIsCommandPaletteOpen(false);
+        commandPaletteOpenStore.set(false);
         openSurface('workspace');
         void createNewSession().catch((error: unknown) => {
           console.error('[WorkspaceShell] Failed to create new session via shortcut:', error);
@@ -363,7 +372,7 @@ export const WorkspaceShell: React.FC = () => {
       },
       'keybinds.openPanel': () => openSettings('shortcuts'),
       'session.new': () => {
-        setIsCommandPaletteOpen(false);
+        commandPaletteOpenStore.set(false);
         openSurface('workspace');
         void createNewSession();
       },
@@ -439,7 +448,7 @@ export const WorkspaceShell: React.FC = () => {
                 setIsHoverPeeking(false);
                 setSidebarOpen(false);
               }}
-              onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+              onOpenCommandPalette={() => commandPaletteOpenStore.set(true)}
             />
           </div>
         )}
@@ -447,7 +456,7 @@ export const WorkspaceShell: React.FC = () => {
         {isSidebarOpen && activeSurface !== 'onboarding' && workspaceSurfaceMode !== 'ide' && (
           <SidebarRail
             onToggleCollapse={() => setSidebarOpen(false)}
-            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+            onOpenCommandPalette={() => commandPaletteOpenStore.set(true)}
           />
         )}
 
@@ -527,15 +536,11 @@ export const WorkspaceShell: React.FC = () => {
       {activeSurface !== 'onboarding' && <Statusbar />}
 
       <CommandPaletteModal
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
+        isOpen={isPaletteOpen}
+        onClose={() => commandPaletteOpenStore.set(false)}
         onToggleSidebar={() => setSidebarOpen(!sidebarOpenStore.get())}
       />
-
-      <CommandPalette
-        isOpen={isPaletteOpen}
-        onOpenChange={(open) => commandPaletteOpenStore.set(open)}
-      />
+      <SessionSwitcherModal />
 
       <Suspense fallback={null}>
         <SettingsModal isOpen={activeSurface === 'settings'} onClose={closeSettings} />

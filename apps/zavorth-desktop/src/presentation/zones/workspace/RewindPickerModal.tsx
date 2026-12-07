@@ -7,6 +7,9 @@ import {
   IconDownload,
   IconFileText,
   IconHistory,
+  IconMessage,
+  IconFolder,
+  IconLayersSubtract,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
@@ -233,6 +236,8 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
   const [selectedScope, setSelectedScope] = useState<RewindScope>('both');
   const [selectedTargetIndex, setSelectedTargetIndex] = useState<number | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [confirmPending, setConfirmPending] = useState(false);
+  const [skipNextConfirm, setSkipNextConfirm] = useState(false);
 
   // Listen for window event 'zavorth:open-rewind-picker' (e.g. from TwoLineComposer Double-Esc)
   useEffect(() => {
@@ -427,9 +432,17 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, handleClose]);
 
-  const handleRestore = useCallback(async () => {
+  const executeRestore = useCallback(async () => {
     if (!currentSession || selectedTargetIndex === null) return;
 
+    if (skipNextConfirm && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('zavorth:skip-rewind-confirm', 'true');
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setConfirmPending(false);
     setIsBusy(true);
     try {
       // 1. Rollback files if requested
@@ -517,11 +530,29 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
     currentSession,
     selectedTargetIndex,
     selectedScope,
+    skipNextConfirm,
     touchedFiles,
     t,
     toast,
     handleClose,
   ]);
+
+  const handleRestore = useCallback(() => {
+    if (!currentSession || selectedTargetIndex === null) return;
+    let shouldSkip = false;
+    try {
+      shouldSkip =
+        typeof localStorage !== 'undefined' &&
+        localStorage.getItem('zavorth:skip-rewind-confirm') === 'true';
+    } catch {
+      shouldSkip = false;
+    }
+    if (shouldSkip) {
+      void executeRestore();
+      return;
+    }
+    setConfirmPending(true);
+  }, [currentSession, selectedTargetIndex, executeRestore]);
 
   if (!isOpen) {
     return null;
@@ -534,87 +565,93 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
       aria-labelledby="rewind-picker-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
     >
-      <div className="zv-popover-enter w-full max-w-xl bg-zv-surface border border-zv-line rounded-xl shadow-zv-xl flex flex-col overflow-hidden max-h-[85vh]">
+      <div className="zv-popover-enter w-full max-w-[600px] bg-zv-surface border border-zv-line rounded-2xl shadow-zv-xl flex flex-col overflow-hidden max-h-[85vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zv-line bg-zv-raised shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="size-8 rounded-lg bg-zv-sunken border border-zv-line flex items-center justify-center text-zv-primary">
-              <IconHistory size={16} />
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-zv-line bg-zv-raised/70 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="size-9 rounded-xl bg-zv-accent-soft/60 text-zv-accent flex items-center justify-center shrink-0">
+              <IconHistory size={18} stroke={1.75} />
             </div>
-            <div>
-              <h2 id="rewind-picker-title" className="text-sm font-semibold text-zv-primary flex items-center gap-2">
-                <span>{t('rewind.title')}</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zv-sunken text-zv-muted border border-zv-line">
-                  {t('rewind.shortcutHint')}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 id="rewind-picker-title" className="text-[14px] font-semibold text-zv-primary truncate">
+                  {t('rewind.title')}
+                </h2>
+                <span
+                  title={t('rewind.shortcutHint')}
+                  className="px-1.5 py-0.5 rounded-md bg-zv-sunken text-[10px] font-medium text-zv-muted border border-zv-line shrink-0"
+                >
+                  Esc x2
                 </span>
-              </h2>
-              <p className="text-xs text-zv-muted mt-0.5">{t('rewind.subtitle')}</p>
+              </div>
+              <p className="text-[12px] text-zv-muted mt-0.5 truncate">{t('rewind.subtitle')}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="size-7 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            className="size-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
             aria-label={t('action.cancel')}
           >
-            <IconX size={14} />
+            <IconX size={15} />
           </button>
         </div>
 
-        {/* Scope Selector: Conversation only | Code only | Code and conversation */}
-        <div className="p-4 border-b border-zv-line bg-zv-canvas/50 shrink-0">
-          <div className="grid grid-cols-3 gap-2">
+        {/* Scope Selector: Modern Segmented Control + full un-truncated helper caption */}
+        <div className="px-5 pt-3.5 pb-3 border-b border-zv-line bg-zv-canvas/40 shrink-0 flex flex-col gap-2">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zv-sunken border border-zv-line">
             <button
               type="button"
               onClick={() => setSelectedScope('conversation')}
-              className={`p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-[12px] transition-all cursor-pointer ${
                 selectedScope === 'conversation'
-                  ? 'bg-zv-raised border-zv-primary/40 text-zv-primary shadow-xs'
-                  : 'bg-zv-sunken border-zv-line text-zv-muted hover:text-zv-primary hover:border-zv-line-subtle'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs border border-zv-line'
+                  : 'text-zv-muted hover:text-zv-primary font-medium border border-transparent'
               }`}
             >
-              <div className="text-xs font-semibold">{t('rewind.scope.chatOnly')}</div>
-              <div className="text-[10px] text-zv-muted line-clamp-2 mt-1">
-                {t('rewind.scope.chatOnlyDesc')}
-              </div>
+              <IconMessage size={13} stroke={1.7} />
+              <span className="truncate">{t('rewind.scope.chatOnly')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSelectedScope('files')}
-              className={`p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-[12px] transition-all cursor-pointer ${
                 selectedScope === 'files'
-                  ? 'bg-zv-raised border-zv-primary/40 text-zv-primary shadow-xs'
-                  : 'bg-zv-sunken border-zv-line text-zv-muted hover:text-zv-primary hover:border-zv-line-subtle'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs border border-zv-line'
+                  : 'text-zv-muted hover:text-zv-primary font-medium border border-transparent'
               }`}
             >
-              <div className="text-xs font-semibold">{t('rewind.scope.codeOnly')}</div>
-              <div className="text-[10px] text-zv-muted line-clamp-2 mt-1">
-                {t('rewind.scope.codeOnlyDesc')}
-              </div>
+              <IconFolder size={13} stroke={1.7} />
+              <span className="truncate">{t('rewind.scope.codeOnly')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSelectedScope('both')}
-              className={`p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-[12px] transition-all cursor-pointer ${
                 selectedScope === 'both'
-                  ? 'bg-zv-raised border-zv-primary/40 text-zv-primary shadow-xs'
-                  : 'bg-zv-sunken border-zv-line text-zv-muted hover:text-zv-primary hover:border-zv-line-subtle'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs border border-zv-line'
+                  : 'text-zv-muted hover:text-zv-primary font-medium border border-transparent'
               }`}
             >
-              <div className="text-xs font-semibold">{t('rewind.scope.chatAndCode')}</div>
-              <div className="text-[10px] text-zv-muted line-clamp-2 mt-1">
-                {t('rewind.scope.chatAndCodeDesc')}
-              </div>
+              <IconLayersSubtract size={13} stroke={1.7} />
+              <span className="truncate">{t('rewind.scope.chatAndCode')}</span>
             </button>
           </div>
+          <p className="text-[11.5px] text-zv-muted px-0.5">
+            {selectedScope === 'conversation'
+              ? t('rewind.scope.chatOnlyDesc')
+              : selectedScope === 'files'
+                ? t('rewind.scope.codeOnlyDesc')
+                : t('rewind.scope.chatAndCodeDesc')}
+          </p>
         </div>
 
         {/* Turn Checkpoint List */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-3.5 space-y-2">
           {candidateTurns.length === 0 ? (
-            <div className="py-10 text-center text-zv-muted text-xs font-mono">
+            <div className="py-10 text-center text-zv-muted text-xs">
               {t('rewind.empty')}
             </div>
           ) : (
@@ -624,18 +661,23 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                 <div
                   key={turn.messageId}
                   onClick={() => setSelectedTargetIndex(turn.index)}
-                  className={`p-3 rounded-lg border transition-colors cursor-pointer ${
+                  className={`px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-zv-raised border-zv-accent-solid/60 shadow-xs ring-1 ring-zv-accent-solid/30'
-                      : 'bg-zv-sunken/60 border-zv-line hover:border-zv-line-subtle hover:bg-zv-sunken'
+                      ? 'bg-zv-raised border-zv-accent-solid/60 shadow-xs ring-1 ring-zv-accent-solid/20'
+                      : 'bg-zv-sunken/50 border-zv-line hover:border-zv-line-subtle hover:bg-zv-sunken'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xs font-semibold text-zv-primary truncate">
+                      <span
+                        className={`size-2 rounded-full shrink-0 ${
+                          isSelected ? 'bg-zv-accent-solid' : 'bg-zv-line'
+                        }`}
+                      />
+                      <span className="text-[12.5px] font-medium text-zv-primary truncate">
                         {turn.label}
                       </span>
-                      <span className="text-[10px] font-mono tabular-nums text-zv-muted shrink-0">
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-zv-canvas text-zv-muted border border-zv-line tabular-nums shrink-0">
                         #{turn.index + 1}
                       </span>
                     </div>
@@ -662,7 +704,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                           </span>
                         );
                       })()}
-                      <span className="text-[10px] font-mono tabular-nums text-zv-muted">
+                      <span className="text-[11px] tabular-nums text-zv-muted">
                         {new Date(turn.timestamp).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -672,7 +714,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                   </div>
                   {turn.fileStats.length > 0 && (
                     <div
-                      className="mt-1.5 flex flex-wrap gap-1.5"
+                      className="mt-2 pl-4 flex flex-wrap gap-1.5"
                       data-testid="rewind-turn-file-stats"
                     >
                       {turn.fileStats.map((stat) => {
@@ -681,7 +723,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                           <span
                             key={stat.path}
                             title={stat.path}
-                            className="inline-flex items-center gap-1 rounded bg-zv-canvas px-1.5 py-0.5 text-[10px] font-mono tabular-nums border border-zv-line"
+                            className="inline-flex items-center gap-1 rounded-md bg-zv-canvas px-1.5 py-0.5 text-[10px] font-mono tabular-nums border border-zv-line"
                           >
                             <span className="text-zv-secondary truncate max-w-[140px]">
                               {baseName}
@@ -713,7 +755,7 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                 {touchedFiles.map((file) => (
                   <span
                     key={file}
-                    className="px-1.5 py-0.5 rounded bg-zv-canvas text-[10px] font-mono text-zv-muted border border-zv-line truncate max-w-xs"
+                    className="px-1.5 py-0.5 rounded-md bg-zv-canvas text-[10px] font-mono text-zv-muted border border-zv-line truncate max-w-xs"
                     title={file}
                   >
                     {file}
@@ -724,38 +766,84 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
           )}
         </div>
 
-        {/* Footer Actions */}
-        <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-zv-line bg-zv-raised shrink-0">
-          <button
-            type="button"
-            onClick={handleExportBundle}
-            disabled={isBusy}
-            data-testid="rewind-export-bundle-btn"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zv-line bg-zv-sunken hover:bg-zv-hover text-zv-secondary hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+        {/* Seamless Single Footer (transitions smoothly into inline confirmation without duplicate Cancel buttons) */}
+        {confirmPending ? (
+          <div
+            data-testid="rewind-confirm-panel"
+            className="px-5 py-3.5 border-t border-zv-line bg-zv-raised/90 flex flex-wrap items-center justify-between gap-3 shrink-0"
           >
-            <IconDownload size={13} />
-            <span>{t('rewind.action.exportBundle')}</span>
-          </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="px-3 py-1.5 rounded-lg border border-zv-line bg-transparent hover:bg-zv-hover text-zv-muted hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer"
-            >
-              {t('action.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={handleRestore}
-              disabled={isBusy || selectedTargetIndex === null || candidateTurns.length === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zv-accent-solid text-zv-accent-contrast font-medium text-xs hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 shadow-xs"
-            >
-              <IconRotateClockwise size={13} className={isBusy ? 'animate-spin' : ''} />
-              <span>{t('rewind.action.restore')}</span>
-            </button>
+            <div className="min-w-0 flex-1">
+              <div className="text-[12.5px] font-semibold text-zv-primary">
+                {t('rewind.confirm.title')}
+              </div>
+              <div className="text-[11px] text-zv-muted mt-0.5">
+                {t('rewind.confirm.body')}
+              </div>
+              <label className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] text-zv-secondary cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  data-testid="rewind-skip-confirm-checkbox"
+                  checked={skipNextConfirm}
+                  onChange={(e) => setSkipNextConfirm(e.target.checked)}
+                  className="accent-zv-primary cursor-pointer"
+                />
+                <span>{t('rewind.confirm.skipNext')}</span>
+              </label>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="rewind-confirm-cancel-btn"
+                onClick={() => setConfirmPending(false)}
+                className="px-3 py-1.5 rounded-lg border border-zv-line bg-zv-canvas text-xs font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              >
+                {t('action.cancel')}
+              </button>
+              <button
+                type="button"
+                data-testid="rewind-confirm-proceed-btn"
+                disabled={isBusy}
+                onClick={() => void executeRestore()}
+                className="px-3.5 py-1.5 rounded-lg bg-zv-accent-solid text-zv-accent-contrast text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 shadow-xs"
+              >
+                {t('rewind.confirm.proceed')}
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-t border-zv-line bg-zv-raised/70 shrink-0">
+            <button
+              type="button"
+              onClick={handleExportBundle}
+              disabled={isBusy}
+              data-testid="rewind-export-bundle-btn"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zv-line bg-zv-canvas hover:bg-zv-hover text-zv-secondary hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <IconDownload size={13} />
+              <span>{t('rewind.action.exportBundle')}</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-3 py-1.5 rounded-lg border border-zv-line bg-transparent hover:bg-zv-hover text-zv-muted hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer"
+              >
+                {t('action.cancel')}
+              </button>
+              <button
+                type="button"
+                data-testid="rewind-restore-btn"
+                onClick={handleRestore}
+                disabled={isBusy || selectedTargetIndex === null || candidateTurns.length === 0}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-zv-accent-solid text-zv-accent-contrast font-medium text-xs hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 shadow-xs"
+              >
+                <IconRotateClockwise size={13} className={isBusy ? 'animate-spin' : ''} />
+                <span>{t('rewind.action.restore')}</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

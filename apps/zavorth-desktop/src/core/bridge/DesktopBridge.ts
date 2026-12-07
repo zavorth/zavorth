@@ -185,6 +185,14 @@ export interface DesktopBridge {
     readonly cached?: boolean;
     readonly reason?: string;
   }>;
+  readonly getLoginItem: () => Promise<{ readonly openAtLogin: boolean }>;
+  readonly setLoginItem: (openAtLogin: boolean) => Promise<{ readonly openAtLogin: boolean }>;
+  readonly getKeepAwake: () => Promise<{ readonly active: boolean }>;
+  readonly setKeepAwake: (enabled: boolean) => Promise<{ readonly active: boolean }>;
+  readonly setWindowIndicator: (payload: {
+    readonly badgeCount?: number;
+    readonly progress?: number;
+  }) => Promise<void>;
 }
 
 function getPreloadApi(): DesktopPreloadApi | null {
@@ -915,6 +923,67 @@ class SovereignDesktopBridge implements DesktopBridge {
       { filePath: string }
     >(IPC_CHANNELS.STUDIO_CONVERT_OFFICE_PDF, { filePath: filePath.trim() });
     return result ?? { ok: false, reason: 'IPC call returned empty result' };
+  }
+
+  async getLoginItem(): Promise<{ readonly openAtLogin: boolean }> {
+    if (!this.isElectron) return { openAtLogin: false };
+    try {
+      const res = await this.ipcInvoke<{ openAtLogin: boolean }>(IPC_CHANNELS.SYSTEM_LOGIN_ITEM_GET);
+      return { openAtLogin: Boolean(res?.openAtLogin) };
+    } catch {
+      return { openAtLogin: false };
+    }
+  }
+
+  async setLoginItem(openAtLogin: boolean): Promise<{ readonly openAtLogin: boolean }> {
+    if (!this.isElectron) return { openAtLogin: false };
+    try {
+      const res = await this.ipcInvoke<{ openAtLogin: boolean }, { openAtLogin: boolean }>(
+        IPC_CHANNELS.SYSTEM_LOGIN_ITEM_SET,
+        { openAtLogin },
+      );
+      return { openAtLogin: Boolean(res?.openAtLogin) };
+    } catch {
+      return { openAtLogin: false };
+    }
+  }
+
+  async getKeepAwake(): Promise<{ readonly active: boolean }> {
+    if (!this.isElectron) return { active: false };
+    try {
+      const res = await this.ipcInvoke<{ active: boolean }>(IPC_CHANNELS.SYSTEM_KEEP_AWAKE_STATUS);
+      return { active: Boolean(res?.active) };
+    } catch {
+      return { active: false };
+    }
+  }
+
+  async setKeepAwake(enabled: boolean): Promise<{ readonly active: boolean }> {
+    if (!this.isElectron) return { active: false };
+    try {
+      const res = await this.ipcInvoke<{ active: boolean }, { enabled: boolean }>(
+        IPC_CHANNELS.SYSTEM_KEEP_AWAKE_SET,
+        { enabled },
+      );
+      return { active: Boolean(res?.active) };
+    } catch {
+      return { active: false };
+    }
+  }
+
+  async setWindowIndicator(payload: {
+    readonly badgeCount?: number;
+    readonly progress?: number;
+  }): Promise<void> {
+    if (!this.isElectron) return;
+    try {
+      await this.ipcInvoke<{ ok: boolean }, { badgeCount?: number; progress?: number }>(
+        IPC_CHANNELS.SYSTEM_WINDOW_INDICATOR_SET,
+        payload,
+      );
+    } catch {
+      // Ignore outside Electron window lifecycle
+    }
   }
 }
 

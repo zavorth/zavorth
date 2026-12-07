@@ -1863,7 +1863,7 @@ function subscribeToolAndTelemetryEvents(
         markLatestUserMessageDeliveryStatus(event.sessionId, 'failed', isRelevant);
       }
       patchSessionSlice(event.sessionId, {
-        statusMessage: event.message,
+        statusMessage: event.recoverable ? event.message : null,
         ...(event.recoverable ? {} : { busy: false, awaitingResponse: false }),
       });
       if (!event.recoverable && event.sessionId === chatSessionIdStore.get()) {

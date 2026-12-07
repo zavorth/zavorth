@@ -16,13 +16,13 @@ export interface CrewMemberSpec {
  * used across Bots and Salas) with organic wave motion and hover interaction.
  */
 export const ZAVORTH_CREW_LINEUP: readonly CrewMemberSpec[] = [
-  { id: 'crew-1', name: 'Scout', color: 'var(--zv-alias-info-solid, currentColor)', shape: 'pebble', size: 44, offsetY: 8, delayMs: 0 },
-  { id: 'crew-2', name: 'Spark', color: 'var(--zv-alias-danger-solid, currentColor)', shape: 'squircle', size: 42, offsetY: -2, delayMs: 110 },
-  { id: 'crew-3', name: 'Nova', color: 'var(--zv-alias-accent-solid, currentColor)', shape: 'teardrop', size: 60, offsetY: 4, delayMs: 220 },
-  { id: 'crew-4', name: 'Zavorth', color: 'var(--zv-alias-success-solid, currentColor)', shape: 'gumdrop', size: 84, offsetY: -4, delayMs: 60 },
-  { id: 'crew-5', name: 'Pixel', color: 'var(--zv-alias-pink-solid, currentColor)', shape: 'hexagon', size: 62, offsetY: 4, delayMs: 180 },
-  { id: 'crew-6', name: 'Lime', color: 'var(--zv-alias-lime-solid, currentColor)', shape: 'circle', size: 40, offsetY: -2, delayMs: 290 },
-  { id: 'crew-7', name: 'Teal', color: 'var(--zv-alias-teal-solid, currentColor)', shape: 'triangle', size: 46, offsetY: 10, delayMs: 140 },
+  { id: 'crew-1', name: 'Scout', color: 'var(--zv-alias-info-solid)', shape: 'pebble', size: 44, offsetY: 8, delayMs: 0 },
+  { id: 'crew-2', name: 'Spark', color: 'var(--zv-alias-danger-solid)', shape: 'squircle', size: 42, offsetY: -2, delayMs: 110 },
+  { id: 'crew-3', name: 'Nova', color: 'var(--zv-alias-accent-solid)', shape: 'teardrop', size: 60, offsetY: 4, delayMs: 220 },
+  { id: 'crew-4', name: 'Zavorth', color: 'var(--zv-alias-success-solid)', shape: 'gumdrop', size: 84, offsetY: -4, delayMs: 60 },
+  { id: 'crew-5', name: 'Pixel', color: 'var(--zv-alias-violet-solid)', shape: 'hexagon', size: 62, offsetY: 4, delayMs: 180 },
+  { id: 'crew-6', name: 'Lime', color: 'var(--zv-alias-warning-solid)', shape: 'circle', size: 40, offsetY: -2, delayMs: 290 },
+  { id: 'crew-7', name: 'Teal', color: 'color-mix(in srgb, var(--zv-alias-info-solid) 60%, var(--zv-alias-success-solid))', shape: 'triangle', size: 46, offsetY: 10, delayMs: 140 },
 ];
 
 export const InteractiveCrewLineup: React.FC<{ readonly compact?: boolean }> = ({
@@ -38,21 +38,23 @@ export const InteractiveCrewLineup: React.FC<{ readonly compact?: boolean }> = (
     >
       <style>{`
         @keyframes zvCrewBreathe {
-          0%, 100% { transform: translateY(0px) scale(1, 1); }
-          50% { transform: translateY(-6px) scale(0.97, 1.03); }
+          0%, 100% { transform: translateY(0px) rotate(0deg) scale(1, 1); }
+          35% { transform: translateY(-7px) rotate(-1.8deg) scale(0.96, 1.04); }
+          70% { transform: translateY(-2px) rotate(1.6deg) scale(1.02, 0.98); }
         }
         @keyframes zvCrewHoverPop {
-          0% { transform: translateY(0) scale(1, 1); }
-          30% { transform: translateY(-12px) scale(0.92, 1.08); }
-          70% { transform: translateY(2px) scale(1.06, 0.94); }
-          100% { transform: translateY(-3px) scale(1.03, 1.03); }
+          0% { transform: translateY(0) scale(1, 1) rotate(0deg); }
+          28% { transform: translateY(-15px) scale(0.90, 1.12) rotate(-4deg); }
+          65% { transform: translateY(2px) scale(1.08, 0.92) rotate(3deg); }
+          100% { transform: translateY(-5px) scale(1.05, 1.05) rotate(0deg); }
         }
-        @keyframes zvZigzagFlow {
-          0% { stroke-dashoffset: 180; }
-          100% { stroke-dashoffset: 0; }
+        @keyframes zvLoadingBarGlide {
+          0% { transform: translateX(-110%); }
+          50% { transform: translateX(65%); }
+          100% { transform: translateX(210%); }
         }
         @media (prefers-reduced-motion: reduce) {
-          .zv-crew-char, .zv-zigzag-glow { animation: none !important; }
+          .zv-crew-char, .zv-loading-bar { animation: none !important; }
         }
       `}</style>
       {ZAVORTH_CREW_LINEUP.map((member) => {
@@ -79,6 +81,7 @@ export const InteractiveCrewLineup: React.FC<{ readonly compact?: boolean }> = (
               shape={member.shape}
               size={pxSize}
               interactive
+              trackGlobalPointer
               motion="stage"
               mood={isHovered ? 'delegating' : 'idle'}
             />
@@ -129,9 +132,14 @@ export const ZavorthLoadingScreen: React.FC<ZavorthLoadingScreenProps> = ({
       <div className="flex flex-col items-center gap-3">
         <div
           aria-hidden="true"
-          className="h-1 w-28 overflow-hidden rounded-full bg-zv-line/40"
+          className="relative h-1.5 w-32 overflow-hidden rounded-full bg-zv-line/40"
         >
-          <div className="h-full w-1/2 animate-pulse rounded-full bg-zv-success" />
+          <div
+            className="zv-loading-bar h-full w-1/2 rounded-full bg-zv-success shadow-xs"
+            style={{
+              animation: 'zvLoadingBarGlide 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite',
+            }}
+          />
         </div>
 
         <p className="m-0 text-[13.5px] font-medium text-zv-muted">

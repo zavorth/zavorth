@@ -89,7 +89,7 @@ export class ZavorthSecurityMeshService {
     this.operationsHealth = runtime.operationsHealthService || new OperationsHealthService({
       log: () => undefined,
       getRecentLogs: () => [],
-    } as unknown as LogRepository);
+    });
     this.runtimeModes = runtime.runtimeModesService || new ZavorthRuntimeModesService();
   }
 

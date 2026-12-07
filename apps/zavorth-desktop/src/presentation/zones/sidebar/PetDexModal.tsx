@@ -1,17 +1,28 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
+  IconAlertCircle,
+  IconArrowLeft,
   IconCheck,
   IconEye,
   IconEyeOff,
+  IconLoader2,
   IconSparkles,
+  IconTrash,
+  IconWand,
   IconX,
 } from '@tabler/icons-react';
 import { ProceduralAvatar, useTranslator, type AvatarShapeId, type MessageKey } from '@zavorth/ui';
 import {
+  addCustomPet,
   companionPresetStore,
   companionRoamingStore,
   companionScaleStore,
+  customPetsStore,
+  deriveCustomPetName,
+  generateCustomPetArtwork,
+  removeCustomPet,
+  type CustomCompanionEntry,
 } from '@/core/settings/DomainRuntimeConsumers';
 import {
   companionSurfaceStateStore,
@@ -38,12 +49,28 @@ const PET_DEX_ENTRIES: readonly PetDexEntry[] = [
   { id: 'orbital', name: 'Orbital', shape: 'cloud', descKey: 'petDex.desc.orbital' },
 ];
 
+const ART_STYLES: readonly string[] = ['digital-art', 'minimal', 'watercolor', 'photographic'];
+
 export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => {
   const t = useTranslator();
   const activePreset = useStore(companionPresetStore);
+  const customPets = useStore(customPetsStore);
   const scale = useStore(companionScaleStore);
   const roaming = useStore(companionRoamingStore);
   const surfaceState = useStore(companionSurfaceStateStore);
+
+  const [genMode, setGenMode] = useState(false);
+  const [prompt, setPrompt] = useState('');
+  const [style, setStyle] = useState<string>('digital-art');
+  const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
+  const [genUnavailable, setGenUnavailable] = useState(false);
+  const [draft, setDraft] = useState<{
+    readonly artworkUrl: string;
+    readonly prompt: string;
+    readonly style: string;
+    readonly name: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -57,7 +84,49 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
   if (!isOpen) return null;
 
   const isVisible = surfaceState === 'visible';
+  const activeCustom: CustomCompanionEntry | undefined = customPets.find((p) => p.id === activePreset);
   const currentEntry = PET_DEX_ENTRIES.find((p) => p.id === activePreset) ?? PET_DEX_ENTRIES[0];
+  const showcaseSize = Math.round(52 * Math.min(1.25, Math.max(0.8, scale)));
+
+  const handleGenerate = async () => {
+    const cleanPrompt = prompt.trim();
+    if (!cleanPrompt || generating) return;
+    setGenerating(true);
+    setGenError(null);
+    setGenUnavailable(false);
+    try {
+      const result = await generateCustomPetArtwork({ prompt: cleanPrompt, style });
+      if (!result.ok || !result.artworkUrl) {
+        setGenUnavailable(Boolean(result.unavailable));
+        setGenError(result.error ?? t('petDex.gen.errorFallback'));
+        return;
+      }
+      setDraft({
+        artworkUrl: result.artworkUrl,
+        prompt: cleanPrompt,
+        style,
+        name: result.suggestedName || deriveCustomPetName(cleanPrompt),
+      });
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleAdoptDraft = () => {
+    if (!draft) return;
+    const id = `custom-${Date.now().toString(36)}`;
+    addCustomPet({
+      id,
+      name: draft.name.trim() || deriveCustomPetName(draft.prompt),
+      prompt: draft.prompt,
+      style: draft.style,
+      artworkUrl: draft.artworkUrl,
+      createdAt: new Date().toISOString(),
+    });
+    setDraft(null);
+    setPrompt('');
+    setGenMode(false);
+  };
 
   return (
     <div
@@ -70,10 +139,10 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-xl rounded-2xl border border-zv-line bg-zv-canvas text-zv-primary shadow-2xl overflow-hidden zv-animate-modal-surface"
+        className="w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl border border-zv-line bg-zv-canvas text-zv-primary shadow-2xl overflow-hidden zv-animate-modal-surface"
       >
         {/* Header */}
-        <header className="flex items-center justify-between gap-3 border-b border-zv-line px-5 py-4">
+        <header className="flex items-center justify-between gap-3 border-b border-zv-line px-5 py-4 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zv-line bg-zv-surface text-zv-accent">
               <IconSparkles size={18} stroke={1.7} />
@@ -89,6 +158,23 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="pet-dex-generate-toggle"
+              onClick={() => {
+                setGenMode((prev) => !prev);
+                setGenError(null);
+              }}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors cursor-pointer ${
+                genMode
+                  ? 'border border-zv-line bg-zv-surface text-zv-primary hover:bg-zv-hover'
+                  : 'bg-zv-primary text-zv-canvas hover:opacity-90'
+              }`}
+            >
+              {genMode ? <IconArrowLeft size={13.5} /> : <IconWand size={13.5} />}
+              <span>{genMode ? t('petDex.gen.toggleBack') : t('petDex.gen.toggleOpen')}</span>
+            </button>
+
             <button
               type="button"
               data-testid="pet-dex-toggle-visibility"
@@ -119,118 +205,338 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
           </div>
         </header>
 
-        <div className="p-5 space-y-5">
-          {/* Active Companion Showcase */}
-          <div className="flex items-center gap-4 rounded-2xl border border-zv-line/80 bg-zv-surface/65 p-4">
-            <div className="shrink-0">
-              <ProceduralAvatar
-                name={currentEntry.name}
-                shape={currentEntry.shape}
-                size={Math.round(52 * Math.min(1.25, Math.max(0.8, scale)))}
-                interactive
-                motion="stage"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-zv-primary">
-                  {currentEntry.name}
-                </span>
-                <span className="rounded-full bg-zv-accent-soft px-2 py-0.5 font-mono text-[10.5px] font-medium text-zv-accent">
-                  {`${scale.toFixed(1)}x`}
-                </span>
-              </div>
-              <p className="m-0 mt-1 text-xs leading-relaxed text-zv-muted">
-                {t(currentEntry.descKey)}
-              </p>
-            </div>
-          </div>
+        <div className="p-5 space-y-5 overflow-y-auto scrollbar-thin">
+          {genMode ? (
+            <div data-testid="pet-dex-gen-panel" className="space-y-4">
+              <div className="rounded-2xl border border-zv-line/80 bg-zv-surface/55 p-4 space-y-3.5">
+                <div>
+                  <h3 className="m-0 text-[13.5px] font-semibold text-zv-primary">
+                    {t('petDex.gen.title')}
+                  </h3>
+                  <p className="m-0 mt-0.5 text-xs text-zv-muted leading-relaxed">
+                    {t('petDex.gen.subtitle')}
+                  </p>
+                </div>
 
-          {/* 4-Card Companion Roster */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {PET_DEX_ENTRIES.map((pet) => {
-              const selected = activePreset === pet.id;
-              return (
-                <button
-                  key={pet.id}
-                  type="button"
-                  data-testid={`pet-dex-card-${pet.id}`}
-                  onClick={() => companionPresetStore.set(pet.id)}
-                  className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
-                    selected
-                      ? 'border-zv-accent bg-zv-accent-soft/25 ring-1 ring-zv-accent/25'
-                      : 'border-zv-line/80 bg-zv-surface/50 hover:border-zv-line hover:bg-zv-surface'
-                  }`}
+                <div className="space-y-1.5">
+                  <label className="block text-[11.5px] font-medium text-zv-secondary">
+                    {t('petDex.gen.promptLabel')}
+                  </label>
+                  <input
+                    type="text"
+                    data-testid="pet-dex-gen-prompt"
+                    value={prompt}
+                    onChange={(event) => setPrompt(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void handleGenerate();
+                      }
+                    }}
+                    placeholder={t('petDex.gen.promptPlaceholder')}
+                    className="w-full h-9 rounded-xl border border-zv-line bg-zv-canvas px-3 text-xs text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-accent transition-colors"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="block text-[11.5px] font-medium text-zv-secondary">
+                    {t('petDex.gen.styleLabel')}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ART_STYLES.map((styleId) => (
+                      <button
+                        key={styleId}
+                        type="button"
+                        onClick={() => setStyle(styleId)}
+                        className={`px-2.5 py-1 rounded-full text-[11.5px] font-medium border transition-colors cursor-pointer ${
+                          style === styleId
+                            ? 'border-zv-accent bg-zv-accent-soft/30 text-zv-primary'
+                            : 'border-zv-line bg-zv-canvas text-zv-muted hover:text-zv-primary'
+                        }`}
+                      >
+                        {styleId}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    data-testid="pet-dex-gen-submit"
+                    disabled={generating || !prompt.trim()}
+                    onClick={() => void handleGenerate()}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-zv-primary px-3.5 text-xs font-semibold text-zv-canvas hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
+                  >
+                    {generating ? (
+                      <IconLoader2 size={13.5} className="animate-spin" />
+                    ) : (
+                      <IconWand size={13.5} />
+                    )}
+                    <span>
+                      {generating ? t('petDex.gen.generatingBtn') : t('petDex.gen.generateBtn')}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {genError && (
+                <div
+                  data-testid="pet-dex-gen-error"
+                  role="alert"
+                  className="rounded-xl border border-zv-line bg-zv-surface/80 px-3.5 py-3 text-xs text-zv-secondary flex items-start gap-2.5"
                 >
-                  <div className="shrink-0 pt-0.5">
-                    <ProceduralAvatar name={pet.name} shape={pet.shape} size={38} />
+                  <IconAlertCircle size={16} className="shrink-0 text-zv-accent mt-0.5" />
+                  <div className="space-y-1 min-w-0">
+                    <div className="font-medium text-zv-primary break-words">{genError}</div>
+                    {genUnavailable && (
+                      <div className="text-[11px] text-zv-muted leading-relaxed">
+                        {t('petDex.gen.unavailableHint')}
+                      </div>
+                    )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-zv-primary">
-                        {pet.name}
-                      </span>
-                      {selected && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-zv-primary px-2 py-0.5 text-[10px] font-semibold text-zv-canvas">
-                          <IconCheck size={10} stroke={2.4} />
-                          <span>{t('petDex.active')}</span>
-                        </span>
-                      )}
+                </div>
+              )}
+
+              {draft && (
+                <div
+                  data-testid="pet-dex-gen-preview"
+                  className="rounded-2xl border border-zv-accent/50 bg-zv-surface/65 p-4 flex flex-col sm:flex-row items-center gap-4"
+                >
+                  <img
+                    src={draft.artworkUrl}
+                    alt={draft.name}
+                    className="h-24 w-24 rounded-2xl object-cover border border-zv-line bg-zv-sunken shrink-0"
+                  />
+                  <div className="min-w-0 flex-1 w-full space-y-2.5">
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-zv-muted">
+                        {t('petDex.gen.nameLabel')}
+                      </label>
+                      <input
+                        type="text"
+                        data-testid="pet-dex-gen-name"
+                        value={draft.name}
+                        onChange={(event) =>
+                          setDraft((prev) => (prev ? { ...prev, name: event.target.value } : null))
+                        }
+                        placeholder={t('petDex.gen.namePlaceholder')}
+                        className="w-full h-8 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary outline-none focus:border-zv-accent"
+                      />
                     </div>
-                    <p className="m-0 mt-1 text-[11.5px] leading-relaxed text-zv-muted line-clamp-2">
-                      {t(pet.descKey)}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="pet-dex-gen-adopt"
+                        onClick={handleAdoptDraft}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-zv-primary px-3 text-xs font-semibold text-zv-canvas hover:opacity-90 cursor-pointer"
+                      >
+                        <IconCheck size={13} />
+                        <span>{t('petDex.gen.adoptBtn')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="pet-dex-gen-discard"
+                        onClick={() => setDraft(null)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-zv-line bg-zv-canvas px-3 text-xs font-medium text-zv-muted hover:text-zv-primary cursor-pointer"
+                      >
+                        {t('petDex.gen.discardBtn')}
+                      </button>
+                    </div>
                   </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Controls: Scale & Roaming */}
-          <div className="rounded-2xl border border-zv-line/80 bg-zv-surface/50 divide-y divide-zv-line/60">
-            <div className="flex items-center justify-between gap-4 px-4 py-3">
-              <span className="text-xs font-medium text-zv-primary">
-                {t('petDex.scale')}
-              </span>
-              <div className="flex items-center gap-3">
-                <input
-                  type="range"
-                  data-testid="pet-dex-scale-range"
-                  min="0.6"
-                  max="1.6"
-                  step="0.1"
-                  value={scale}
-                  onChange={(event) => companionScaleStore.set(Number(event.target.value))}
-                  className="w-32 accent-zv-primary cursor-pointer"
-                />
-                <span className="w-9 text-right font-mono text-xs text-zv-secondary">
-                  {`${scale.toFixed(1)}x`}
-                </span>
-              </div>
+                </div>
+              )}
             </div>
-
-            <label className="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer">
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-zv-primary">
-                  {t('petDex.roaming')}
+          ) : (
+            <>
+              {/* Active Companion Showcase */}
+              <div className="flex items-center gap-4 rounded-2xl border border-zv-line/80 bg-zv-surface/65 p-4">
+                <div className="shrink-0">
+                  {activeCustom ? (
+                    <img
+                      src={activeCustom.artworkUrl}
+                      alt={activeCustom.name}
+                      style={{ width: showcaseSize, height: showcaseSize }}
+                      className="rounded-2xl object-cover border border-zv-line bg-zv-sunken"
+                    />
+                  ) : (
+                    <ProceduralAvatar
+                      name={currentEntry.name}
+                      shape={currentEntry.shape}
+                      size={showcaseSize}
+                      interactive
+                      motion="stage"
+                    />
+                  )}
                 </div>
-                <div className="text-[11px] text-zv-muted">
-                  {t('petDex.roamingDesc')}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-zv-primary">
+                      {activeCustom ? activeCustom.name : currentEntry.name}
+                    </span>
+                    {activeCustom && (
+                      <span className="rounded-full bg-zv-accent-soft px-2 py-0.5 text-[10px] font-medium text-zv-accent">
+                        {t('petDex.gen.customBadge')}
+                      </span>
+                    )}
+                    <span className="rounded-full bg-zv-accent-soft px-2 py-0.5 font-mono text-[10.5px] font-medium text-zv-accent">
+                      {`${scale.toFixed(1)}x`}
+                    </span>
+                  </div>
+                  <p className="m-0 mt-1 text-xs leading-relaxed text-zv-muted line-clamp-2">
+                    {activeCustom ? activeCustom.prompt : t(currentEntry.descKey)}
+                  </p>
                 </div>
               </div>
-              <span className="relative inline-flex shrink-0 items-center">
-                <input
-                  type="checkbox"
-                  data-testid="pet-dex-roaming-toggle"
-                  checked={roaming}
-                  onChange={(event) => companionRoamingStore.set(event.target.checked)}
-                  className="peer sr-only"
-                />
-                <span className="h-5 w-9 rounded-full border border-zv-line bg-zv-sunken transition-colors peer-checked:border-transparent peer-checked:bg-zv-primary" />
-                <span className="pointer-events-none absolute left-0.5 h-4 w-4 rounded-full bg-zv-canvas shadow-xs transition-transform peer-checked:translate-x-4" />
-              </span>
-            </label>
-          </div>
+
+              {/* Custom + 4-Card Companion Roster */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {customPets.map((pet) => {
+                  const selected = activePreset === pet.id;
+                  return (
+                    <div
+                      key={pet.id}
+                      data-testid={`pet-dex-card-${pet.id}`}
+                      onClick={() => companionPresetStore.set(pet.id)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          companionPresetStore.set(pet.id);
+                        }
+                      }}
+                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                        selected
+                          ? 'border-zv-accent bg-zv-accent-soft/25 ring-1 ring-zv-accent/25'
+                          : 'border-zv-line/80 bg-zv-surface/50 hover:border-zv-line hover:bg-zv-surface'
+                      }`}
+                    >
+                      <img
+                        src={pet.artworkUrl}
+                        alt={pet.name}
+                        className="h-[38px] w-[38px] rounded-xl object-cover border border-zv-line bg-zv-sunken shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-zv-primary truncate">
+                            {pet.name}
+                          </span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {selected && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-zv-primary px-2 py-0.5 text-[10px] font-semibold text-zv-canvas">
+                                <IconCheck size={10} stroke={2.4} />
+                                <span>{t('petDex.active')}</span>
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              data-testid={`pet-dex-card-remove-${pet.id}`}
+                              title={t('petDex.gen.removeCustom')}
+                              aria-label={t('petDex.gen.removeCustom')}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                removeCustomPet(pet.id);
+                              }}
+                              className="p-1 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                            >
+                              <IconTrash size={12} />
+                            </button>
+                          </div>
+                        </div>
+                        <p className="m-0 mt-1 text-[11.5px] leading-relaxed text-zv-muted line-clamp-2">
+                          {pet.prompt}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {PET_DEX_ENTRIES.map((pet) => {
+                  const selected = activePreset === pet.id;
+                  return (
+                    <button
+                      key={pet.id}
+                      type="button"
+                      data-testid={`pet-dex-card-${pet.id}`}
+                      onClick={() => companionPresetStore.set(pet.id)}
+                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                        selected
+                          ? 'border-zv-accent bg-zv-accent-soft/25 ring-1 ring-zv-accent/25'
+                          : 'border-zv-line/80 bg-zv-surface/50 hover:border-zv-line hover:bg-zv-surface'
+                      }`}
+                    >
+                      <div className="shrink-0 pt-0.5">
+                        <ProceduralAvatar name={pet.name} shape={pet.shape} size={38} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-zv-primary">
+                            {pet.name}
+                          </span>
+                          {selected && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-zv-primary px-2 py-0.5 text-[10px] font-semibold text-zv-canvas">
+                              <IconCheck size={10} stroke={2.4} />
+                              <span>{t('petDex.active')}</span>
+                            </span>
+                          )}
+                        </div>
+                        <p className="m-0 mt-1 text-[11.5px] leading-relaxed text-zv-muted line-clamp-2">
+                          {t(pet.descKey)}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Controls: Scale & Roaming */}
+              <div className="rounded-2xl border border-zv-line/80 bg-zv-surface/50 divide-y divide-zv-line/60">
+                <div className="flex items-center justify-between gap-4 px-4 py-3">
+                  <span className="text-xs font-medium text-zv-primary">
+                    {t('petDex.scale')}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="range"
+                      data-testid="pet-dex-scale-range"
+                      min="0.6"
+                      max="1.6"
+                      step="0.1"
+                      value={scale}
+                      onChange={(event) => companionScaleStore.set(Number(event.target.value))}
+                      className="w-32 accent-zv-primary cursor-pointer"
+                    />
+                    <span className="w-9 text-right font-mono text-xs text-zv-secondary">
+                      {`${scale.toFixed(1)}x`}
+                    </span>
+                  </div>
+                </div>
+
+                <label className="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer">
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-zv-primary">
+                      {t('petDex.roaming')}
+                    </div>
+                    <div className="text-[11px] text-zv-muted">
+                      {t('petDex.roamingDesc')}
+                    </div>
+                  </div>
+                  <span className="relative inline-flex shrink-0 items-center">
+                    <input
+                      type="checkbox"
+                      data-testid="pet-dex-roaming-toggle"
+                      checked={roaming}
+                      onChange={(event) => companionRoamingStore.set(event.target.checked)}
+                      className="peer sr-only"
+                    />
+                    <span className="h-5 w-9 rounded-full border border-zv-line bg-zv-sunken transition-colors peer-checked:border-transparent peer-checked:bg-zv-primary" />
+                    <span className="pointer-events-none absolute left-0.5 h-4 w-4 rounded-full bg-zv-canvas shadow-xs transition-transform peer-checked:translate-x-4" />
+                  </span>
+                </label>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

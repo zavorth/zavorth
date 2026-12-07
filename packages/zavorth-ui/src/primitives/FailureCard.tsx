@@ -106,7 +106,8 @@ export function FailureCard({
   const resolved = resolveCardCopy(t, key, surface);
 
   const title = titleProp ?? resolved.title;
-  const body = bodyProp ?? (errorText ? errorText : resolved.body);
+  const body =
+    bodyProp ?? ('code' in key ? resolved.body : errorText || resolved.body);
 
   const plan: ErrorRecoveryPlan = errorRecoveryPlan(surface);
 
@@ -144,15 +145,18 @@ export function FailureCard({
       aria-live="assertive"
     >
       <div className="zv-failure-card__header">
-        <div className="zv-failure-card__icon-wrapper">
-          <Icon name="chrome.alert-circle" size={20} />
+        <div className="zv-failure-card__icon-wrapper" aria-hidden="true">
+          <Icon name="chrome.alert-circle" size={17} />
         </div>
 
         <div className="zv-failure-card__heading">
-          {surface?.layer && (
-            <span className="zv-failure-card__layer-badge">{surface.layer}</span>
-          )}
-          <h3 className="zv-failure-card__title">{title}</h3>
+          <div className="zv-failure-card__title-row">
+            <h3 className="zv-failure-card__title">{title}</h3>
+            {surface?.layer && (
+              <span className="zv-failure-card__layer-badge">{surface.layer}</span>
+            )}
+          </div>
+          <p className="zv-failure-card__body">{body}</p>
         </div>
 
         {onDismiss && (
@@ -162,12 +166,10 @@ export function FailureCard({
             onClick={onDismiss}
             aria-label={t('error.dismiss')}
           >
-            <Icon name="chrome.x" size={16} />
+            <Icon name="chrome.x" size={15} />
           </button>
         )}
       </div>
-
-      <p className="zv-failure-card__body">{body}</p>
 
       {/* Recovery action buttons derived strictly from recovery plan */}
       <div className="zv-failure-card__actions">
@@ -275,7 +277,7 @@ export function FailureCard({
       {/* Diagnostics disclosure and copy feedback */}
       {showDiagnostics && (
         <div className="zv-failure-card__diagnostics-container">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div className="zv-failure-card__diagnostics-bar">
             <button
               type="button"
               className="zv-failure-card__diagnostics-toggle"

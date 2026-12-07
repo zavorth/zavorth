@@ -19,6 +19,29 @@ interface AsyncIterableBody {
   destroy?(): void;
 }
 
+type UndiciRequestInit = Parameters<typeof undiciFetch>[1];
+
+function toUndiciRequestInit(init: RequestInit | undefined, dispatcher: Agent): UndiciRequestInit {
+  const base: Record<string, unknown> = init ? { ...init } : {};
+  return {
+    ...base,
+    dispatcher,
+    redirect: 'manual',
+  } as UndiciRequestInit;
+}
+
+function toWebResponse(res: Awaited<ReturnType<typeof undiciFetch>>): Response {
+  return res as Response;
+}
+
+function isReadableStreamLike(body: unknown): body is ReadableStreamLike {
+  return Boolean(body && typeof body === 'object' && 'getReader' in body && typeof (body as ReadableStreamLike).getReader === 'function');
+}
+
+function isAsyncIterableBody(body: unknown): body is AsyncIterableBody {
+  return Boolean(body && typeof body === 'object' && Symbol.asyncIterator in body && typeof (body as AsyncIterableBody)[Symbol.asyncIterator] === 'function');
+}
+
 export type SafeFetchOptions = {
   serviceName?: string;
   allowPrivateEnvVar?: string;
@@ -127,12 +150,8 @@ async function safeFetchInternal(
       },
     });
 
-    const undiciOpts = {
-      ...(init as unknown as Parameters<typeof undiciFetch>[1]),
-      dispatcher: agent,
-      redirect: 'manual' as const,
-    };
-    response = (await undiciFetch(normalizedUrl, undiciOpts)) as unknown as Response;
+    const undiciOpts = toUndiciRequestInit(init, agent);
+    response = toWebResponse(await undiciFetch(normalizedUrl, undiciOpts));
   } else {
     // Loopback / testing targets:
     const agent = new Agent({
@@ -140,12 +159,8 @@ async function safeFetchInternal(
         ca: context.ca,
       },
     });
-    const undiciOpts = {
-      ...(init as unknown as Parameters<typeof undiciFetch>[1]),
-      dispatcher: agent,
-      redirect: 'manual' as const,
-    };
-    response = (await undiciFetch(normalizedUrl, undiciOpts)) as unknown as Response;
+    const undiciOpts = toUndiciRequestInit(init, agent);
+    response = toWebResponse(await undiciFetch(normalizedUrl, undiciOpts));
   }
 
   if (!REDIRECT_STATUSES.has(response.status)) {
@@ -296,8 +311,8 @@ export async function readSafeJsonResponse<T>(
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
 
-  if (typeof (response.body as unknown as ReadableStreamLike).getReader === 'function') {
-    const reader = (response.body as unknown as ReadableStreamLike).getReader();
+  if (isReadableStreamLike(response.body)) {
+    const reader = response.body.getReader();
     try {
       for (;;) {
         const { done, value } = await reader.read();
@@ -318,8 +333,8 @@ export async function readSafeJsonResponse<T>(
     } finally {
       reader.releaseLock();
     }
-  } else if (typeof (response.body as unknown as AsyncIterableBody)[Symbol.asyncIterator] === 'function') {
-    const stream = response.body as unknown as AsyncIterableBody;
+  } else if (isAsyncIterableBody(response.body)) {
+    const stream = response.body;
     for await (const chunk of stream) {
       const buf = typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk;
       totalBytes += buf.length;

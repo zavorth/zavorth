@@ -72,11 +72,14 @@ import type {
 import type { McpServerSummary } from '@zavorth/gateway-client-core';
 import { McpCrudSection } from './McpCrudSection';
 import { CockpitOpsSection } from './CockpitOpsSection';
+import { openSurface } from '@/core/shell/SurfaceBus';
+import { artifactsFilterStore } from '@/core/artifacts/ArtifactsLibraryBus';
 import {
   companionSurfaceStateStore,
   hideFloatingSurface,
   showFloatingSurface,
 } from '@/core/surfaces/FloatingSurfaceBus';
+import { StarmapPanel } from '../../starmap/StarmapPanel';
 
 interface DomainWidgetProps {
   readonly domainId: string;
@@ -1211,10 +1214,11 @@ export const DomainInteractiveWidgets: React.FC<DomainWidgetProps> = ({
     };
 
     return (
-      <section
-        data-testid="memory-dreams-panel"
-        className="mt-4 rounded-2xl border border-zv-line/80 bg-zv-surface/55 overflow-hidden"
-      >
+      <div className="mt-4 space-y-4">
+        <section
+          data-testid="memory-dreams-panel"
+          className="rounded-2xl border border-zv-line/80 bg-zv-surface/55 overflow-hidden"
+        >
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 border-b border-zv-line/60">
           <div className="flex items-start gap-3 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zv-line/70 bg-zv-canvas text-zv-accent">
@@ -1271,6 +1275,15 @@ export const DomainInteractiveWidgets: React.FC<DomainWidgetProps> = ({
           )}
         </div>
       </section>
+
+      <StarmapPanel
+        embedded
+        onOpenConstellation={() => {
+          artifactsFilterStore.set('graph');
+          openSurface('artifacts');
+        }}
+      />
+      </div>
     );
   }
 

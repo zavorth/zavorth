@@ -117,6 +117,7 @@ import {
   $activeReasoningTelemetry,
   $currentContextProjections,
   $sessionCumulativeSummary,
+  resolveModelPricingRates,
 } from '../../../core/tokens/tokenomicsStore';
 import {
   useComposerQueueUndo,
@@ -133,6 +134,13 @@ import { ModelSelectorPopover } from './ModelSelectorPopover';
 import { EffortPopover, formatEffortLabel } from './EffortPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
+import { VibeHeartField } from '../workspace/VibeHeartField';
+import {
+  playVoiceWakeCue,
+  shouldTriggerVibeHearts,
+  triggerVibeHeartsBurst,
+} from '../../../core/motion/CompletionSoundBus';
+import { triggerHaptic } from '@zavorth/ui';
 import { MentionPopover } from './MentionPopover';
 import { ProviderIcon } from './ProviderIcons';
 import { ComposerQueueTray } from './ComposerQueueTray';
@@ -231,11 +239,25 @@ export interface ComposerProps {
   readonly initialPrompt?: string;
   readonly onTriggerPick?: () => void;
   readonly targetSessionId?: string;
+  readonly compact?: boolean;
   readonly conversationMode?: TwoLineComposerConversationMode;
 }
 
 const MAX_DIRECT_PASTE_BYTES = 65_536;
 const MAX_INLINE_DATA_URL_BYTES = 20 * 1024 * 1024;
+
+function formatCompactTokens(tokens: number): string {
+  if (!Number.isFinite(tokens) || tokens <= 0) return '0';
+  if (tokens >= 1_000_000) {
+    const millions = tokens / 1_000_000;
+    return `${Number.isInteger(millions) ? millions : millions.toFixed(1)}M`;
+  }
+  if (tokens >= 1_000) {
+    const kilo = tokens / 1_000;
+    return `${Number.isInteger(kilo) ? kilo : kilo.toFixed(1)}k`;
+  }
+  return String(Math.round(tokens));
+}
 
 const TEXT_EXTENSIONS = new Set([
   '.txt',
@@ -421,6 +443,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   initialPrompt = '',
   onTriggerPick,
   targetSessionId,
+  compact = false,
   conversationMode,
 }) => {
   const t = useTranslator();
@@ -590,6 +613,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
   const [isEffortPanelOpen, setIsEffortPanelOpen] = useState(false);
+  const [isContextPopoverOpen, setIsContextPopoverOpen] = useState(false);
+  const [webSearchSessions, setWebSearchSessions] = useState<Readonly<Record<string, boolean>>>(() => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem('zavorth:session-web-search');
+        if (raw) return JSON.parse(raw) as Record<string, boolean>;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return {};
+  });
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
 
   const commandRef = useRef<HTMLDivElement>(null);
@@ -598,6 +633,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const connectorsRef = useRef<HTMLDivElement>(null);
   const workspaceMenuRef = useRef<HTMLDivElement>(null);
   const effortPanelRef = useRef<HTMLDivElement>(null);
+  const contextPopoverRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
@@ -827,10 +863,29 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       if (connectorsRef.current && !connectorsRef.current.contains(target)) setIsConnectorsOpen(false);
       if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(target)) setIsWorkspaceMenuOpen(false);
       if (effortPanelRef.current && !effortPanelRef.current.contains(target)) setIsEffortPanelOpen(false);
+      if (contextPopoverRef.current && !contextPopoverRef.current.contains(target)) setIsContextPopoverOpen(false);
     };
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const onPrefill = (event: Event): void => {
+      const detail = (event as CustomEvent<{ readonly text?: string }>).detail;
+      if (typeof detail?.text === 'string') {
+        setPrompt(detail.text);
+        requestAnimationFrame(() => {
+          const el = textareaRef.current;
+          if (el) {
+            el.focus();
+            el.setSelectionRange(detail.text!.length, detail.text!.length);
+          }
+        });
+      }
+    };
+    window.addEventListener('zavorth:prefill-composer', onPrefill);
+    return () => window.removeEventListener('zavorth:prefill-composer', onPrefill);
   }, []);
 
   const closeAllPopovers = () => {
@@ -840,6 +895,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsConnectorsOpen(false);
     setIsWorkspaceMenuOpen(false);
     setIsEffortPanelOpen(false);
+    setIsContextPopoverOpen(false);
   };
 
   // Double-Esc on empty composer: trigger rewind picker modal
@@ -857,6 +913,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           isConnectorsOpen ||
           isWorkspaceMenuOpen ||
           isEffortPanelOpen ||
+          isContextPopoverOpen ||
           isMentionOpen;
 
         if (hasOpenPopover) {
@@ -889,6 +946,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     isConnectorsOpen,
     isWorkspaceMenuOpen,
     isEffortPanelOpen,
+    isContextPopoverOpen,
     isMentionOpen,
     prompt,
   ]);
@@ -1049,6 +1107,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     const activeQuotes = $composerQuotes.get();
     if (!trimmed && !pickedElement && attachments.length === 0 && activeQuotes.length === 0) return;
 
+    triggerHaptic('submit');
+    if (shouldTriggerVibeHearts(trimmed)) {
+      triggerVibeHeartsBurst(10);
+    }
+
     const element = pickedElement;
     const currentAttachments = attachments;
     const plan = planComposerSend({
@@ -1111,6 +1174,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
     const activeQuotes = $composerQuotes.get();
     if (!trimmed && !pickedElement && attachments.length === 0 && activeQuotes.length === 0) return;
+
+    triggerHaptic('submit');
+    if (shouldTriggerVibeHearts(trimmed)) {
+      triggerVibeHeartsBurst(10);
+    }
 
     composerUndo.enqueuePrompt({
       text: trimmed,
@@ -1591,6 +1659,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
       recognitionRef.current = recognition;
       setIsRecordingVoice(true);
+      playVoiceWakeCue();
       recognition.start();
     } catch {
       setInterimTranscript('');
@@ -1609,10 +1678,36 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const turnsCount =
     cumulativeTokenomics?.turnsCount ??
     (activeSession?.messages ? Math.max(1, Math.ceil(activeSession.messages.length / 2)) : 0);
+  const contextLimitTokens =
+    contextProjections?.contextLimitTokens ??
+    resolveModelPricingRates(selectedModel.id || selectedModel.name || 'default').contextWindowTokens;
+  const contextUsedTokens =
+    contextProjections?.usedTokens ?? activeTelemetry?.usage?.totalTokens ?? 0;
   const contextUsedPercent = Math.min(
     100,
-    Math.max(0, Math.round(contextProjections?.usagePercentage ?? (activeTelemetry?.usage ? (activeTelemetry.usage.totalTokens / 200_000) * 100 : 0))),
+    Math.max(
+      0,
+      Math.round(
+        contextProjections?.usagePercentage ??
+          (contextLimitTokens > 0 ? (contextUsedTokens / contextLimitTokens) * 100 : 0),
+      ),
+    ),
   );
+  const isWebSearchActive = Boolean(activeSessionId && webSearchSessions[activeSessionId]);
+  const toggleSessionWebSearch = useCallback(() => {
+    if (!activeSessionId) return;
+    setWebSearchSessions((prev) => {
+      const next = { ...prev, [activeSessionId]: !prev[activeSessionId] };
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('zavorth:session-web-search', JSON.stringify(next));
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, [activeSessionId]);
 
   const isBotSession = activeSession?.workspaceId === 'bots';
   const isLegacyGroup = activeSession?.workspaceId === 'group' && !openRoomId;
@@ -1698,7 +1793,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   return (
     <div
-      className="relative px-5 pb-3 pt-1 shrink-0 bg-zv-canvas select-none"
+      className={
+        compact
+          ? 'relative px-2.5 pb-2 pt-1.5 shrink-0 bg-[#141414] select-none'
+          : 'relative px-5 pb-3 pt-1 shrink-0 bg-zv-canvas select-none'
+      }
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -1733,6 +1832,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       />
 
       <div className="max-w-[768px] mx-auto w-full flex flex-col gap-1.5 relative">
+        <VibeHeartField />
         {Boolean(openRoomId) && groupDeliveryUnavailable && (
           <div
             className="text-[11.5px] text-zv-warning px-1"
@@ -2271,11 +2371,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   />
                 </div>
               ) : (
-              <div className="px-2.5 py-2 flex items-end gap-1.5">
+              <div className={compact ? 'px-2 py-1.5 flex items-center gap-1.5' : 'px-2.5 py-2 flex items-end gap-1.5'}>
               {/* Left: Plus (+) Attach / Command button */}
-              <div className="relative shrink-0 flex items-center mb-0.5" ref={commandRef}>
+              <div className={compact ? 'relative shrink-0 flex items-center' : 'relative shrink-0 flex items-center mb-0.5'} ref={commandRef}>
                 <button
                   type="button"
+                  data-testid="composer-attach-trigger"
                   onClick={() => {
                     const nextState = !isCommandMenuOpen;
                     closeAllPopovers();
@@ -2295,6 +2396,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 {isCommandMenuOpen && (
                   <div className="absolute bottom-full left-0 mb-2 z-50">
                     <CommandMenuPopover
+                      webSearchEnabled={isWebSearchActive}
+                      onToggleWebSearch={toggleSessionWebSearch}
                       onSelectCommand={(cmd) => {
                         setIsCommandMenuOpen(false);
                         if (cmd === 'file') fileInputRef.current?.click();
@@ -2329,14 +2432,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
                 placeholder={composerPlaceholder}
-                className="flex-1 bg-transparent border-0 outline-none font-sans text-[14px] leading-[1.55] text-zv-primary placeholder:text-zv-muted/75 font-normal resize-none py-0.5 custom-scrollbar min-h-[24px]"
+                className={
+                  compact
+                    ? 'flex-1 bg-transparent border-0 outline-none font-sans text-[12.5px] leading-[1.35] text-zv-primary placeholder:text-zv-muted/75 placeholder:truncate font-normal resize-none py-0.5 custom-scrollbar min-h-[20px] max-h-[120px]'
+                    : 'flex-1 bg-transparent border-0 outline-none font-sans text-[14px] leading-[1.55] text-zv-primary placeholder:text-zv-muted/75 font-normal resize-none py-0.5 custom-scrollbar min-h-[24px]'
+                }
                 aria-autocomplete="list"
                 aria-expanded={isMentionOpen}
                 data-testid="composer-input"
               />
 
               {/* Right: Voice Mic & Send / Stop Buttons */}
-              <div className="flex items-center gap-1.5 shrink-0 mb-0.5">
+              <div className={compact ? 'flex items-center gap-1 shrink-0' : 'flex items-center gap-1.5 shrink-0 mb-0.5'}>
                 <button
                   type="button"
                   onClick={handleToggleVoice}
@@ -2426,7 +2533,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             </div>
 
             {/* Clean Reference-Style Footer Row: Workspace & Permission (left) · Model, Effort & Context Ring (right) */}
-            <div className="px-1.5 pt-1.5 flex items-center justify-between gap-2 flex-nowrap min-w-0 text-[11.5px] text-zv-muted select-none">
+            <div className={compact ? 'px-1 pt-1 flex items-center justify-between gap-1.5 flex-nowrap min-w-0 text-[11px] text-zv-muted select-none' : 'px-1.5 pt-1.5 flex items-center justify-between gap-2 flex-nowrap min-w-0 text-[11.5px] text-zv-muted select-none'}>
               {/* Left Controls: Workspace + Permission Mode */}
               <div className="flex items-center gap-1 min-w-0 overflow-hidden">
                 {!isBotSession && activeWorkspace && (
@@ -2527,6 +2634,19 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   )}
                 </div>
 
+                {isWebSearchActive && (
+                  <button
+                    type="button"
+                    data-testid="composer-web-search-pill"
+                    onClick={toggleSessionWebSearch}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-zv-accent-soft text-zv-accent text-[10.5px] font-medium hover:opacity-85 transition-opacity cursor-pointer shrink-0"
+                    title={t('composer.webSearch.title')}
+                  >
+                    <IconWorld size={11} />
+                    <span>{t('composer.webSearch.active')}</span>
+                  </button>
+                )}
+
                 {isConnectorsOpen && (
                   <div ref={connectorsRef} className="absolute bottom-full left-0 mb-2 z-50">
                     <ConnectorsPopover
@@ -2614,29 +2734,115 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   )}
                 </div>
 
-                {/* Clean Context Ring (hover for exact turns / % / tok/s) */}
-                <div
-                  className="flex items-center justify-center pl-1 pr-0.5"
-                  title={`${t('common.contextLabel')} ${contextUsedPercent}% · ${
-                    turnsCount === 1
-                      ? t('common.turnsSingle', { count: turnsCount })
-                      : t('common.turnsCount', { count: turnsCount })
-                  }${
-                    activeTelemetry?.tokensPerSecond
-                      ? ` · ${t('common.tokensPerSecond', { value: Math.round(activeTelemetry.tokensPerSecond) })}`
-                      : ''
-                  }`}
-                >
-                  <span
-                    className="size-3.5 rounded-full shrink-0"
-                    role="img"
-                    aria-label={`${t('common.contextLabel')} ${contextUsedPercent}%`}
-                    style={{
-                      background: `conic-gradient(var(--zv-alias-accent-solid) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-strong) 0)`,
-                      WebkitMaskImage: 'radial-gradient(circle, transparent 0 56%, #000 58%)',
-                      maskImage: 'radial-gradient(circle, transparent 0 56%, #000 58%)',
+                {/* Interactive Context Ring (click for live tokens & compact action) */}
+                <div className="relative flex items-center justify-center pl-1 pr-0.5" ref={contextPopoverRef}>
+                  <button
+                    type="button"
+                    data-testid="composer-context-ring"
+                    onClick={() => {
+                      const next = !isContextPopoverOpen;
+                      closeAllPopovers();
+                      setIsContextPopoverOpen(next);
                     }}
-                  />
+                    className="size-5 rounded-md flex items-center justify-center hover:bg-zv-hover/80 transition-colors cursor-pointer"
+                    title={`${t('common.contextLabel')} ${contextUsedPercent}% · ${
+                      turnsCount === 1
+                        ? t('common.turnsSingle', { count: turnsCount })
+                        : t('common.turnsCount', { count: turnsCount })
+                    }${
+                      activeTelemetry?.tokensPerSecond
+                        ? ` · ${t('common.tokensPerSecond', { value: Math.round(activeTelemetry.tokensPerSecond) })}`
+                        : ''
+                    }`}
+                    aria-label={`${t('common.contextLabel')} ${contextUsedPercent}%`}
+                  >
+                    <span
+                      className="size-3.5 rounded-full shrink-0"
+                      aria-hidden="true"
+                      style={{
+                        background: `conic-gradient(var(--zv-alias-accent-solid) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-strong) 0)`,
+                        WebkitMaskImage: 'radial-gradient(circle, transparent 0 56%, #000 58%)',
+                        maskImage: 'radial-gradient(circle, transparent 0 56%, #000 58%)',
+                      }}
+                    />
+                  </button>
+
+                  {isContextPopoverOpen && (
+                    <div
+                      data-testid="composer-context-popover"
+                      role="dialog"
+                      aria-label={t('composer.context.title')}
+                      className="zv-popover-enter absolute bottom-full right-0 mb-2 w-[216px] bg-zv-surface/95 backdrop-blur-xl border border-zv-line/80 rounded-2xl shadow-zv-xl p-2.5 z-50 flex flex-col gap-2 text-left"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12px] font-medium text-zv-primary">
+                          {t('composer.context.title')}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold tabular-nums ${
+                            contextUsedPercent >= 90
+                              ? 'bg-zv-danger-soft text-zv-danger'
+                              : contextUsedPercent >= 75
+                                ? 'bg-amber-500/15 text-amber-400'
+                                : 'bg-zv-accent-soft text-zv-accent'
+                          }`}
+                        >
+                          {contextUsedPercent}%
+                        </span>
+                      </div>
+
+                      <progress
+                        className="zv-context-meter"
+                        value={contextUsedPercent}
+                        max={100}
+                        data-tone={
+                          contextUsedPercent >= 90
+                            ? 'critical'
+                            : contextUsedPercent >= 75
+                              ? 'warn'
+                              : 'normal'
+                        }
+                        aria-hidden="true"
+                      />
+
+                      <div className="flex items-center justify-between gap-2 text-[11px] leading-tight">
+                        <span
+                          className="font-mono text-zv-secondary tabular-nums"
+                          title={t('composer.context.usedOfLimit', {
+                            used: contextUsedTokens.toLocaleString(),
+                            limit: contextLimitTokens.toLocaleString(),
+                            percent: contextUsedPercent,
+                          })}
+                        >
+                          {formatCompactTokens(contextUsedTokens)} / {formatCompactTokens(contextLimitTokens)}
+                        </span>
+                        <span className="text-zv-muted shrink-0">
+                          {turnsCount === 1
+                            ? t('common.turnsSingle', { count: turnsCount })
+                            : t('common.turnsCount', { count: turnsCount })}
+                        </span>
+                      </div>
+
+                      {contextUsedTokens === 0 && (
+                        <p className="text-[10.5px] text-zv-muted leading-snug">
+                          {t('composer.context.emptyHint')}
+                        </p>
+                      )}
+
+                      <button
+                        type="button"
+                        data-testid="composer-context-compact-btn"
+                        disabled={!activeSessionId || isBusy}
+                        onClick={() => {
+                          setIsContextPopoverOpen(false);
+                          void dispatchThroughConversation('/compact');
+                        }}
+                        className="h-7 w-full px-2.5 rounded-lg bg-zv-hover/70 hover:bg-zv-hover text-[11px] font-medium text-zv-primary flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
+                      >
+                        {t('composer.context.compactAction')}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

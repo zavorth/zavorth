@@ -345,7 +345,7 @@ export const RichUrlEmbedCard: React.FC<RichUrlEmbedCardProps> = ({ url, onOpenE
     >
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-zv-line/70 bg-zv-raised/70 text-[11.5px]">
         <div className="flex items-center gap-2 min-w-0">
-          <Icon name={isYoutube ? 'chrome.play' : 'chrome.world'} size={13} className="text-zv-accent shrink-0" />
+          <Icon name={isYoutube ? 'chrome.player-play' : 'chrome.world'} size={13} className="text-zv-accent shrink-0" />
           <span className="font-medium text-zv-primary truncate">
             {isYoutube ? t('chat.embed.youtubeTitle') : t('chat.embed.mapTitle')}
           </span>

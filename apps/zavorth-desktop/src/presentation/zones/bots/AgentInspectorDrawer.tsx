@@ -47,7 +47,15 @@ import { openSurface } from '@/core/shell/SurfaceBus';
 import { openSettings } from '@/core/settings/SettingsBus';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 
-type InspectorPage = 'root' | 'backup-model' | 'instructions' | 'permissions' | 'folders' | 'advanced';
+type InspectorPage =
+  | 'root'
+  | 'backup-model'
+  | 'instructions'
+  | 'memories'
+  | 'tools'
+  | 'permissions'
+  | 'folders'
+  | 'advanced';
 
 const WIDTH_STORAGE_KEY = 'zavorth.agentInspector.width';
 const DEFAULT_WIDTH = 360;
@@ -244,6 +252,10 @@ export const AgentInspectorDrawer: React.FC = () => {
         return t('bots.inspector.backupModel');
       case 'instructions':
         return t('bots.inspector.instructions');
+      case 'memories':
+        return t('bots.inspector.memories');
+      case 'tools':
+        return t('bots.inspector.skills');
       case 'permissions':
         return t('bots.inspector.permissions');
       case 'folders':
@@ -542,20 +554,15 @@ export const AgentInspectorDrawer: React.FC = () => {
                 <InspectorNavRow
                   icon={<IconBrain size={15} stroke={1.6} />}
                   label={t('bots.inspector.memories')}
-                  onClick={() => {
-                    closeBotInspector();
-                    openSettings('memory');
-                  }}
+                  value={bot.agentsMd?.trim() ? t('bots.inspector.memoryConfigured') : undefined}
+                  onClick={() => setPage('memories')}
                   testId="agent-inspector-row-memories"
                 />
                 <InspectorNavRow
                   icon={<IconPuzzle size={15} stroke={1.6} />}
                   label={t('bots.inspector.skills')}
                   value={bot.allowedTools?.length ? String(bot.allowedTools.length) : undefined}
-                  onClick={() => {
-                    closeBotInspector();
-                    openSurface('marketplace');
-                  }}
+                  onClick={() => setPage('tools')}
                   testId="agent-inspector-row-skills"
                 />
                 <InspectorNavRow
@@ -711,6 +718,109 @@ export const AgentInspectorDrawer: React.FC = () => {
               <span>AGENTS.md</span>
               <span className="font-mono">{(bot.agentsMd ?? '').length} chars</span>
             </div>
+          </div>
+        )}
+
+        {/* Drill-down: Memories Summary */}
+        {page === 'memories' && (
+          <div data-testid="agent-inspector-page-memories" className="space-y-3">
+            <div className="rounded-2xl border border-zv-line/80 bg-zv-surface/55 p-3.5 space-y-2.5">
+              <div className="text-[12.5px] font-semibold text-zv-primary">
+                {t('bots.inspector.memoryScopeTitle')}
+              </div>
+              <p className="m-0 text-xs text-zv-muted leading-relaxed">
+                {bot.agentsMd?.trim()
+                  ? bot.agentsMd.trim().slice(0, 220) + (bot.agentsMd.trim().length > 220 ? '...' : '')
+                  : t('bots.inspector.memoryScopeEmpty')}
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                <span className="rounded-full bg-zv-sunken border border-zv-line/60 px-2 py-0.5 text-[10.5px] text-zv-secondary">
+                  {permissionLabel(bot.permissionMode)}
+                </span>
+                <span className="rounded-full bg-zv-sunken border border-zv-line/60 px-2 py-0.5 text-[10.5px] text-zv-secondary">
+                  {t('bots.inspector.memoryFoldersCount', { count: activeFolders.length })}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                data-testid="agent-inspector-open-instructions-from-memories"
+                onClick={() => setPage('instructions')}
+                className="flex w-full items-center justify-between rounded-xl border border-zv-line bg-zv-surface/60 px-3.5 py-2.5 text-left text-[12.5px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              >
+                <span>{t('bots.inspector.instructions')}</span>
+                <IconChevronRight size={14} className="text-zv-muted" />
+              </button>
+              <button
+                type="button"
+                data-testid="agent-inspector-open-global-memory"
+                onClick={() => {
+                  closeBotInspector();
+                  openSettings('memory');
+                }}
+                className="flex w-full items-center justify-between rounded-xl border border-zv-line bg-zv-surface/60 px-3.5 py-2.5 text-left text-[12.5px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              >
+                <span>{t('bots.inspector.openGlobalMemory')}</span>
+                <IconChevronRight size={14} className="text-zv-muted" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Drill-down: Tools & Skills Summary */}
+        {page === 'tools' && (
+          <div data-testid="agent-inspector-page-tools" className="space-y-3">
+            <div className="rounded-2xl border border-zv-line/80 bg-zv-surface/55 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12.5px] font-semibold text-zv-primary">
+                  {t('bots.inspector.toolsAllowedTitle')}
+                </span>
+                <span className="text-[10.5px] font-mono text-zv-muted">
+                  {bot.allowedTools?.length ?? 0}
+                </span>
+              </div>
+              {bot.allowedTools && bot.allowedTools.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {bot.allowedTools.map((tool) => (
+                    <span
+                      key={tool}
+                      className="rounded-lg bg-zv-sunken border border-zv-line/60 px-2 py-0.5 font-mono text-[11px] text-zv-primary"
+                    >
+                      {tool}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="m-0 text-xs text-zv-muted leading-relaxed">
+                  {t('bots.inspector.toolsAllDefault')}
+                </p>
+              )}
+              <div className="pt-1 border-t border-zv-line/50 flex items-center justify-between text-[11.5px]">
+                <span className="text-zv-muted">{t('bots.inspector.computerUse')}</span>
+                <span
+                  className={`font-medium ${
+                    bot.computerUseEnabled ? 'text-zv-success' : 'text-zv-muted'
+                  }`}
+                >
+                  {bot.computerUseEnabled ? t('bots.inspector.enabled') : t('bots.inspector.disabled')}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-testid="agent-inspector-open-marketplace-from-tools"
+              onClick={() => {
+                closeBotInspector();
+                openSurface('marketplace');
+              }}
+              className="flex w-full items-center justify-between rounded-xl border border-zv-line bg-zv-surface/60 px-3.5 py-2.5 text-left text-[12.5px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            >
+              <span>{t('bots.inspector.browseSkillsMarketplace')}</span>
+              <IconChevronRight size={14} className="text-zv-muted" />
+            </button>
           </div>
         )}
 

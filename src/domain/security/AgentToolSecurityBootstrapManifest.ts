@@ -42,6 +42,7 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'ImageGenerationTool', toolName: 'generate_image' },
   { className: 'MediaAnalysisTool', toolName: 'analyze_media' },
   { className: 'NodeMeshTool', toolName: 'nodes' },
+  { className: 'DevicePairingTool', toolName: 'device_pairing' },
   { className: 'VideoGenerationTool', toolName: 'generate_video' },
   { className: 'KanbanTool', toolName: 'kanban_board' },
   { className: 'SkillFeedbackCollectorTool', toolName: 'skill_feedback' },

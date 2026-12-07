@@ -39,7 +39,7 @@ export type AvatarShapeId = (typeof AVATAR_SHAPE_IDS)[number];
 
 /** Brand-neutral accent colors an agent face can take. */
 export const AVATAR_PALETTE = [
-  { id: 'onyx', hex: '#18181b' },
+  { id: 'onyx', hex: '#64748b' },
   { id: 'blue', hex: '#007aff' },
   { id: 'teal', hex: '#30b0c7' },
   { id: 'green', hex: '#34c759' },
@@ -398,8 +398,8 @@ function coordinatorDna(name: string, color?: string | undefined): AvatarDna {
   return {
     fingerprint: 'CHIEF001',
     name,
-    color: color ?? '#18181b',
-    proceduralColor: '#18181b',
+    color: color ?? '#64748b',
+    proceduralColor: '#64748b',
     primaryShape: 'circle',
     shape: 'circle',
     secondaryShape: 'circle',

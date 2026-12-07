@@ -24,6 +24,7 @@ import {
   sessionsStore,
   botSessionsStore,
 } from '@/core/session/SessionBus';
+import { chatMessagesStore, chatSessionIdStore } from '@/core/gateway/GatewayStores';
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { studioStateStore } from '@/core/studio/StudioGateway';
 import { $composerContextInjection, setComposerQuote } from '@/core/workspace/surfaceNavigationStore';
@@ -129,7 +130,43 @@ export const UnifiedWorkspace: React.FC = () => {
   const botSessions = useStore(botSessionsStore);
   const allSessions = [...sessions, ...botSessions];
   const activeSession = allSessions.find((s) => s.id === activeSessionId);
-  void activeSession;
+  const gatewayMessages = useStore(chatMessagesStore);
+  const gatewaySessionId = useStore(chatSessionIdStore);
+
+  const activeMessageCount =
+    gatewaySessionId === activeSessionId && gatewayMessages.length > 0
+      ? gatewayMessages.length
+      : (activeSession?.messages.length ?? 0);
+  const isChatEmpty = activeMessageCount === 0;
+
+  const [mascotPhase, setMascotPhase] = useState<'visible' | 'exiting' | 'hidden'>(
+    isChatEmpty ? 'visible' : 'hidden',
+  );
+  const prevEmptyRef = useRef<{ sessionId: string | null; empty: boolean }>({
+    sessionId: activeSessionId,
+    empty: isChatEmpty,
+  });
+
+  useEffect(() => {
+    const prev = prevEmptyRef.current;
+    prevEmptyRef.current = { sessionId: activeSessionId, empty: isChatEmpty };
+
+    if (isChatEmpty) {
+      setMascotPhase('visible');
+      return;
+    }
+
+    if (prev.sessionId === activeSessionId && prev.empty && !isChatEmpty) {
+      setMascotPhase('exiting');
+      const timer = window.setTimeout(() => {
+        setMascotPhase('hidden');
+      }, 660);
+      return () => window.clearTimeout(timer);
+    }
+
+    setMascotPhase('hidden');
+    return undefined;
+  }, [activeSessionId, isChatEmpty]);
 
   const layout = useStore($workspaceLayout);
   const {
@@ -530,18 +567,51 @@ export const UnifiedWorkspace: React.FC = () => {
           )}
         </div>
 
-        {/* Single Centered Composer with green ZavorthMascot perched on top-right */}
+        {/* Single Centered Composer with green ZavorthMascot only on empty new chats */}
         <div className="relative w-full">
-          <div className="pointer-events-none mx-auto flex w-full max-w-[780px] justify-end px-6">
-            <div className="pointer-events-auto -mb-2 mr-1 z-10">
-              <ZavorthMascot size={30} interactive />
+          {mascotPhase !== 'hidden' && (
+            <div
+              data-testid="composer-mascot-slot"
+              data-mascot-phase={mascotPhase}
+              className={`pointer-events-none mx-auto flex w-full max-w-[780px] justify-end px-6 ${
+                mascotPhase === 'exiting' ? 'relative z-0' : 'relative z-20'
+              }`}
+            >
+              <style>{`
+                @keyframes zvMascotDiveBehindComposer {
+                  0% { transform: translateY(0px) scale(1, 1) rotate(0deg); opacity: 1; }
+                  16% { transform: translateY(2px) scale(1.08, 0.90) rotate(0deg); opacity: 1; }
+                  44% { transform: translateY(-18px) scale(0.94, 1.08) rotate(-6deg); opacity: 1; }
+                  78% { transform: translateY(34px) scale(0.92, 0.96) rotate(4deg); opacity: 0.72; }
+                  100% { transform: translateY(48px) scale(0.84, 0.84) rotate(6deg); opacity: 0; }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                  .zv-composer-mascot-exiting { animation: none !important; opacity: 0 !important; }
+                }
+              `}</style>
+              <div
+                className={`pointer-events-auto -mb-2 mr-1 ${
+                  mascotPhase === 'exiting' ? 'zv-composer-mascot-exiting pointer-events-none' : ''
+                }`}
+                style={{
+                  transformOrigin: '50% 100%',
+                  animation:
+                    mascotPhase === 'exiting'
+                      ? 'zvMascotDiveBehindComposer 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                      : undefined,
+                }}
+              >
+                <ZavorthMascot size={30} interactive={mascotPhase === 'visible'} />
+              </div>
             </div>
+          )}
+          <div className="relative z-10">
+            <TwoLineComposer
+              initialPrompt={composerPrompt}
+              onTriggerPick={handleTriggerPick}
+              targetSessionId={splitSessionId ? effectiveComposerSessionId : undefined}
+            />
           </div>
-          <TwoLineComposer
-            initialPrompt={composerPrompt}
-            onTriggerPick={handleTriggerPick}
-            targetSessionId={splitSessionId ? effectiveComposerSessionId : undefined}
-          />
         </div>
       </div>
 

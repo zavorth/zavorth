@@ -279,7 +279,7 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
                 onSearchChange('');
                 setSearchOpen(false);
               }}
-              aria-label="Close search"
+              aria-label={uiT('chat.search.close')}
               className="rounded p-0.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary"
             >
               <IconX size={12} stroke={1.8} />

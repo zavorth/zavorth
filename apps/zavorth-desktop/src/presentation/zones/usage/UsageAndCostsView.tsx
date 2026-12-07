@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react';
 import {
   IconArrowLeft,
   IconBolt,
+  IconCalendarStats,
   IconCoin,
   IconCpu,
   IconDatabase,
@@ -13,8 +14,11 @@ import {
   IconRefresh,
   IconRobot,
   IconSearch,
+  IconSparkles,
   IconTerminal,
   IconTool,
+  IconTrendingDown,
+  IconTrendingUp,
 } from '@tabler/icons-react';
 import { useLocale, useTranslator } from '@zavorth/ui';
 import { MachineTelemetrySection } from './MachineTelemetrySection';
@@ -229,6 +233,46 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
     () => Math.max(1, ...dashboard.actors.map((a) => a.totalTokens)),
     [dashboard.actors],
   );
+
+  const windowStats = useMemo(() => {
+    const weeks = heatmap.weeks;
+    const sumWeek = (weekIdx: number): number => {
+      const target = weeks[weekIdx];
+      if (!target) return 0;
+      return target.days.reduce((acc, day) => acc + day.tokens, 0);
+    };
+    const last7dTokens = weeks.length > 0 ? sumWeek(weeks.length - 1) : 0;
+    const prev7dTokens = weeks.length > 1 ? sumWeek(weeks.length - 2) : 0;
+    const delta7dPct =
+      prev7dTokens > 0 ? Math.round(((last7dTokens - prev7dTokens) / prev7dTokens) * 100) : null;
+
+    const recentWeeks = weeks.slice(-4);
+    let last30dTokens = 0;
+    let activeDays30d = 0;
+    for (const wk of recentWeeks) {
+      for (const day of wk.days) {
+        last30dTokens += day.tokens;
+        if (day.tokens > 0) activeDays30d += 1;
+      }
+    }
+
+    const totalBeforeSavings = billing
+      ? billing.estimatedCostUsd + billing.estimatedSavingsUsd
+      : 0;
+    const cacheEfficiencyPct =
+      billing && totalBeforeSavings > 0
+        ? Math.round((billing.estimatedSavingsUsd / totalBeforeSavings) * 100)
+        : null;
+
+    return {
+      last7dTokens,
+      prev7dTokens,
+      delta7dPct,
+      last30dTokens,
+      activeDays30d,
+      cacheEfficiencyPct,
+    };
+  }, [heatmap.weeks, billing]);
 
   return (
     <div
@@ -522,6 +566,73 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
               }`}
             >
               {billing ? billing.sessionsScanned : t('statusbar.state.unavailable')}
+            </div>
+          </div>
+        </div>
+
+        {/* 7d / 30d Window Comparison & Cache Efficiency Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5" data-testid="usage-window-comparison">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[11px] text-zv-muted mb-1">
+                {windowStats.delta7dPct !== null && windowStats.delta7dPct < 0 ? (
+                  <IconTrendingDown size={13} className="text-zv-success" />
+                ) : (
+                  <IconTrendingUp size={13} />
+                )}
+                <span>{t('blocoC.usage.windowLast7d')}</span>
+              </div>
+              <div className="text-[16px] font-semibold text-zv-primary tracking-tight tabular-nums">
+                {formatCompactNumber(windowStats.last7dTokens, locale)}
+              </div>
+              <div className="text-[10.5px] text-zv-muted mt-0.5 tabular-nums">
+                {t('blocoC.usage.windowPrev7d', {
+                  tokens: formatCompactNumber(windowStats.prev7dTokens, locale),
+                })}
+              </div>
+            </div>
+            {windowStats.delta7dPct !== null && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold tabular-nums shrink-0 ${
+                  windowStats.delta7dPct > 0
+                    ? 'bg-amber-500/15 text-amber-400'
+                    : 'bg-zv-success-soft text-zv-success'
+                }`}
+              >
+                {windowStats.delta7dPct > 0 ? `+${windowStats.delta7dPct}%` : `${windowStats.delta7dPct}%`}
+              </span>
+            )}
+          </div>
+
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5">
+            <div className="flex items-center gap-1.5 text-[11px] text-zv-muted mb-1">
+              <IconCalendarStats size={13} />
+              <span>{t('blocoC.usage.windowLast30d')}</span>
+            </div>
+            <div className="text-[16px] font-semibold text-zv-primary tracking-tight tabular-nums">
+              {formatCompactNumber(windowStats.last30dTokens, locale)}
+            </div>
+            <div className="text-[10.5px] text-zv-muted mt-0.5 tabular-nums">
+              {t('blocoC.usage.windowActiveDays', { count: windowStats.activeDays30d })}
+            </div>
+          </div>
+
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5">
+            <div className="flex items-center gap-1.5 text-[11px] text-zv-muted mb-1">
+              <IconSparkles size={13} />
+              <span>{t('blocoC.usage.cacheEfficiencyTitle')}</span>
+            </div>
+            <div className="text-[16px] font-semibold text-zv-primary tracking-tight tabular-nums">
+              {windowStats.cacheEfficiencyPct !== null
+                ? `${windowStats.cacheEfficiencyPct}%`
+                : t('statusbar.state.unavailable')}
+            </div>
+            <div className="text-[10.5px] text-zv-muted mt-0.5 truncate">
+              {billing
+                ? t('blocoC.usage.cacheEfficiencySub', {
+                    saved: formatUsd(billing.estimatedSavingsUsd, locale),
+                  })
+                : t('blocoC.usage.cacheEfficiencyEmpty')}
             </div>
           </div>
         </div>

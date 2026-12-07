@@ -1,7 +1,9 @@
 import { asErrorLike } from '../../../utils/errorLike.js';
 
+import * as fs from 'node:fs/promises';
 import * as http from 'http';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
+import { MediaGenerationService } from '../../channels/application/MediaGenerationService.js';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
 import { NodeRegistryService } from '../../../application/services/NodeRegistryService.js';
 
@@ -764,6 +766,59 @@ export async function handleControlPlatformRoutes(
       canonical: `/api/v2/a2ui/snapshot...surfaceId=${encodeURIComponent(surfaceId)}`,
       data: state,
     });
+    return true;
+  }
+
+  if (pathname === '/api/v2/media/generate' && req.method === 'POST') {
+    if (deps.authService && !deps.authService.resolveAuthenticatedIdentity(req)) {
+      deps.writeJson(res, { ok: false, error: 'Unauthorized' }, 401);
+      return true;
+    }
+    try {
+      const body = await deps.readJsonBody(req);
+      const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+      const styleHint = typeof body.style === 'string' && body.style.trim() ? body.style.trim() : null;
+      const sizeHint = typeof body.size === 'string' && body.size.trim() ? body.size.trim() : '1024x1024';
+      const result = await new MediaGenerationService().generate({
+        prompt,
+        modality: 'image',
+        count: 1,
+        sizeHint,
+        styleHint,
+      });
+      if (!result.ok || result.artifacts.length === 0) {
+        deps.writeJson(
+          res,
+          {
+            ok: false,
+            code: result.error?.code || 'GENERATION_FAILED',
+            error: result.error?.providerDetail || result.error?.message || result.summary,
+          },
+          result.error?.code === 'PROVIDER_UNAVAILABLE' ? 503 : 422,
+        );
+        return true;
+      }
+      const primary = result.artifacts[0];
+      let previewDataUrl: string | undefined;
+      try {
+        const bytes = await fs.readFile(primary.storageRef);
+        previewDataUrl = `data:${primary.contentType};base64,${bytes.toString('base64')}`;
+      } catch (readErr: unknown) {
+        logger.warn('[PlatformRoutes] Failed to inline generated media artifact:', readErr);
+      }
+      deps.writeJson(res, {
+        ok: true,
+        data: {
+          artifactId: primary.artifactId,
+          storageRef: primary.storageRef,
+          contentType: primary.contentType,
+          previewDataUrl,
+        },
+      });
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      deps.writeJson(res, { ok: false, error: (err as Error).message }, 500);
+    }
     return true;
   }
 

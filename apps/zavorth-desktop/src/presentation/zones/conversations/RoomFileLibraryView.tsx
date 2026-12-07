@@ -102,14 +102,22 @@ export const RoomFileLibraryView: React.FC<RoomFileLibraryViewProps> = ({
   const messageFiles = useMemo((): readonly RoomLibraryFile[] => {
     const list: RoomLibraryFile[] = [];
     for (const msg of messages) {
-      const attachments = msg.attachments ?? [];
+      const rawAttachments = msg.metadata?.attachments;
+      const attachments = Array.isArray(rawAttachments) ? rawAttachments : [];
       for (const att of attachments) {
+        if (!att || typeof att !== 'object') continue;
+        const record = att as Readonly<Record<string, unknown>>;
+        const attId = typeof record.id === 'string' ? record.id : String(list.length);
+        const attName = typeof record.name === 'string' && record.name.length > 0 ? record.name : 'attachment';
+        const attMime = typeof record.mimeType === 'string' && record.mimeType.length > 0 ? record.mimeType : 'application/octet-stream';
+        const attSize = typeof record.sizeBytes === 'number' ? record.sizeBytes : undefined;
+        const attUrl = typeof record.url === 'string' ? record.url : undefined;
         list.push({
-          id: `${msg.id}-${att.id}`,
-          name: att.name || 'attachment',
-          mimeType: att.mimeType || 'application/octet-stream',
-          sizeBytes: att.sizeBytes,
-          url: att.url,
+          id: `${msg.id}-${attId}`,
+          name: attName,
+          mimeType: attMime,
+          sizeBytes: attSize,
+          url: attUrl,
           source: 'message',
           createdAt: msg.createdAt,
         });

@@ -203,7 +203,7 @@ export class OperationsHealthService {
   private liveSnapshotCache: { generatedAt: number; snapshot: OperationsHealthSnapshot } | null = null;
 
   constructor(
-    private readonly logRepo: LogRepository,
+    private readonly logRepo: Pick<LogRepository, 'log' | 'getRecentLogs'>,
     runtime: OperationsHealthRuntime = {},
   ) {
     this.now = runtime.now || (() => new Date());

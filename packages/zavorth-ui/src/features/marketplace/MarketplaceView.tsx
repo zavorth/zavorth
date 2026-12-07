@@ -1086,7 +1086,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                             shape={tpl.shape}
                             color={tpl.color}
                             size={38}
-                            motion={isJustInstalled ? 'working' : 'idle'}
+                            motion={isJustInstalled ? 'stage' : 'idle'}
                           />
                         </div>
                         <div className="min-w-0 flex flex-col gap-1">

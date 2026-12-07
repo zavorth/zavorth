@@ -8,6 +8,7 @@ import {
   desktopCapturer,
   systemPreferences,
   globalShortcut,
+  powerSaveBlocker,
 } from 'electron';
 import { exec, execFile } from 'child_process';
 import fs from 'fs';
@@ -3318,10 +3319,59 @@ export function registerSystemBridge(
     });
   };
 
+  let keepAwakeBlockerId: number | null = null;
+  const handleLoginItemGet = async () => {
+    const settings = app.getLoginItemSettings();
+    return { openAtLogin: Boolean(settings.openAtLogin) };
+  };
+  const handleLoginItemSet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { openAtLogin?: boolean },
+  ) => {
+    const openAtLogin = Boolean(payload?.openAtLogin);
+    app.setLoginItemSettings({ openAtLogin });
+    return { openAtLogin: Boolean(app.getLoginItemSettings().openAtLogin) };
+  };
+  const handleKeepAwakeStatus = async () => ({
+    active: keepAwakeBlockerId !== null && powerSaveBlocker.isStarted(keepAwakeBlockerId),
+  });
+  const handleKeepAwakeSet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { enabled?: boolean },
+  ) => {
+    const want = Boolean(payload?.enabled);
+    if (want) {
+      if (keepAwakeBlockerId === null || !powerSaveBlocker.isStarted(keepAwakeBlockerId)) {
+        keepAwakeBlockerId = powerSaveBlocker.start('prevent-app-suspension');
+      }
+    } else if (keepAwakeBlockerId !== null && powerSaveBlocker.isStarted(keepAwakeBlockerId)) {
+      powerSaveBlocker.stop(keepAwakeBlockerId);
+      keepAwakeBlockerId = null;
+    }
+    return { active: keepAwakeBlockerId !== null && powerSaveBlocker.isStarted(keepAwakeBlockerId) };
+  };
+  const handleWindowIndicatorSet = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { badgeCount?: number; progress?: number },
+  ) => {
+    if (typeof payload?.badgeCount === 'number') {
+      app.setBadgeCount(Math.max(0, Math.floor(payload.badgeCount)));
+    }
+    if (typeof payload?.progress === 'number' && !mainWindow.isDestroyed()) {
+      mainWindow.setProgressBar(payload.progress);
+    }
+    return { ok: true };
+  };
+
   registerHandler(IPC_CHANNELS.FAVICON_RESOLVE, handleFaviconResolve);
   registerHandler(IPC_CHANNELS.BROWSER_FETCH_READER, handleBrowserFetchReader);
   registerHandler(IPC_CHANNELS.ATTACHMENT_SAVE_SESSION_FILE, handleSaveSessionAttachment);
   registerHandler(IPC_CHANNELS.STUDIO_CONVERT_OFFICE_PDF, handleConvertOfficePdf);
+  registerHandler(IPC_CHANNELS.SYSTEM_LOGIN_ITEM_GET, handleLoginItemGet);
+  registerHandler(IPC_CHANNELS.SYSTEM_LOGIN_ITEM_SET, handleLoginItemSet);
+  registerHandler(IPC_CHANNELS.SYSTEM_KEEP_AWAKE_STATUS, handleKeepAwakeStatus);
+  registerHandler(IPC_CHANNELS.SYSTEM_KEEP_AWAKE_SET, handleKeepAwakeSet);
+  registerHandler(IPC_CHANNELS.SYSTEM_WINDOW_INDICATOR_SET, handleWindowIndicatorSet);
 
   const cleanupGatewayIpc = initializeGatewayIpcBridge(mainWindow, { backendPool });
   const cleanupSystemFileBridge = registerSystemFileBridge(mainWindow, {
@@ -3348,6 +3398,10 @@ export function registerSystemBridge(
     cleanupCandidates.add(quickEntryPrefs.quickEntryShortcut);
     for (const shortcut of cleanupCandidates) {
       if (quickEntryPort?.isRegistered(shortcut)) quickEntryPort.unregister(shortcut);
+    }
+    if (keepAwakeBlockerId !== null && powerSaveBlocker.isStarted(keepAwakeBlockerId)) {
+      powerSaveBlocker.stop(keepAwakeBlockerId);
+      keepAwakeBlockerId = null;
     }
     windowActiveTasksMap.delete(mainWindow);
     for (const channel of registeredChannels) {

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconChevronDown } from '@tabler/icons-react';
+import { IconChevronDown, IconPalette } from '@tabler/icons-react';
 import {
   AssistantAvatarPicker,
   SettingsSection,
@@ -25,6 +25,7 @@ import {
   applyThemeMod,
   clearThemeMod,
   customThemeStore,
+  importThemeFromInput,
   setCustomPreset,
   THEME_PRESETS,
   triggerThemeReaction,
@@ -364,6 +365,19 @@ const LiveThemeModsSection: React.FC = () => {
   const t = useTranslator();
   const activeMod = useStore(activeThemeModStore);
   const customTheme = useStore(customThemeStore);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importDraft, setImportDraft] = useState('');
+  const [importStatus, setImportStatus] = useState<'idle' | 'applied' | 'invalid'>('idle');
+
+  const handleApplyImportedTheme = (): void => {
+    clearThemeMod();
+    const imported = importThemeFromInput(importDraft);
+    if (!imported) {
+      setImportStatus('invalid');
+      return;
+    }
+    setImportStatus('applied');
+  };
 
   return (
     <SettingsSection
@@ -372,7 +386,7 @@ const LiveThemeModsSection: React.FC = () => {
     >
       <div className="space-y-4">
         <div className="flex flex-wrap gap-1.5" data-testid="appearance-23-skins-grid">
-          {THEME_PRESETS.slice(0, 23).map((preset) => {
+          {THEME_PRESETS.map((preset) => {
             const isSelected = !activeMod && customTheme.preset === preset.id;
             return (
               <button
@@ -458,6 +472,63 @@ const LiveThemeModsSection: React.FC = () => {
               );
             })}
           </div>
+        </div>
+
+        <div className="pt-2 border-t border-zv-line-subtle space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-zv-primary">
+              {t('settings.appearance.importThemeTitle')}
+            </span>
+            <button
+              type="button"
+              data-testid="appearance-import-theme-toggle"
+              onClick={() => {
+                setImportOpen((prev) => !prev);
+                setImportStatus('idle');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zv-line bg-zv-raised px-2.5 py-1 text-[11px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+            >
+              <IconPalette size={12} />
+              <span>{t('settings.appearance.importThemeButton')}</span>
+            </button>
+          </div>
+
+          {importOpen && (
+            <div
+              data-testid="appearance-import-theme-panel"
+              className="rounded-xl border border-zv-line bg-zv-surface/70 p-3 space-y-2"
+            >
+              <textarea
+                rows={4}
+                data-testid="appearance-import-theme-input"
+                value={importDraft}
+                onChange={(e) => {
+                  setImportDraft(e.target.value);
+                  if (importStatus !== 'idle') setImportStatus('idle');
+                }}
+                placeholder={t('settings.appearance.importThemePlaceholder')}
+                className="w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-2 font-mono text-[11px] text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-accent resize-y"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-zv-muted">
+                  {importStatus === 'applied'
+                    ? t('settings.appearance.importThemeApplied')
+                    : importStatus === 'invalid'
+                      ? t('settings.appearance.importThemeInvalid')
+                      : t('settings.appearance.importThemeHint')}
+                </span>
+                <button
+                  type="button"
+                  data-testid="appearance-import-theme-apply"
+                  disabled={!importDraft.trim()}
+                  onClick={handleApplyImportedTheme}
+                  className="rounded-lg bg-zv-primary px-3 py-1 text-[11.5px] font-medium text-zv-canvas hover:opacity-90 disabled:opacity-45 cursor-pointer shrink-0"
+                >
+                  {t('settings.appearance.importThemeApply')}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </SettingsSection>

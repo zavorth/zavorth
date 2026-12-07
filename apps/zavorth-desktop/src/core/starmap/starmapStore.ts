@@ -1,5 +1,6 @@
 import { atom, computed } from 'nanostores';
 import { getRendererGatewayClient } from '../gateway/RendererGatewayClient.js';
+import { fetchGatewayHttpJson } from '../gateway/gatewayHttpClient.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 
 export type StarmapLifecycle = 'active' | 'stale' | 'archived';
@@ -65,33 +66,25 @@ function resolveRpcClient(): GatewayRpcClient | null {
   return null;
 }
 
-function resolveGatewayHttpBase(): string {
-  const envUrl =
-    (typeof import.meta !== 'undefined' &&
-      (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ZAVORTH_GATEWAY_URL) ||
-    '';
-  if (envUrl) {
-    try {
-      return new URL(envUrl.replace(/^ws/i, 'http')).origin;
-    } catch {
-      // ignore invalid URL
-    }
-  }
-  return 'http://127.0.0.1:20128';
-}
-
 export async function fetchStarmapGraph(): Promise<StarmapGraph> {
   $starmapLoading.set(true);
   $starmapError.set(null);
 
   try {
-    const res = await fetch(`${resolveGatewayHttpBase()}/api/v2/memory-graph`, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
-    if (res.ok) {
-      const payload = (await res.json()) as StarmapGraph;
-      const sanitized = normalizeGraph(payload);
+    const v2Res = await fetchGatewayHttpJson<Record<string, unknown>>('/api/v2/memory-graph');
+    if (v2Res.ok && v2Res.data) {
+      const unwrapped =
+        v2Res.data.data && typeof v2Res.data.data === 'object' ? v2Res.data.data : v2Res.data;
+      const sanitized = normalizeGraph(unwrapped);
+      if (sanitized.nodes.length > 0) {
+        $starmapGraph.set(sanitized);
+        return sanitized;
+      }
+    }
+
+    const learningRes = await fetchGatewayHttpJson<Record<string, unknown>>('/api/learning/graph');
+    if (learningRes.ok && learningRes.data) {
+      const sanitized = normalizeGraph(learningRes.data);
       $starmapGraph.set(sanitized);
       return sanitized;
     }
@@ -104,8 +97,16 @@ export async function fetchStarmapGraph(): Promise<StarmapGraph> {
       return sanitized;
     }
 
+    if (v2Res.ok) {
+      const emptyGraph: StarmapGraph = { nodes: [], edges: [] };
+      $starmapGraph.set(emptyGraph);
+      return emptyGraph;
+    }
+
     $starmapGraph.set({ nodes: [], edges: [] });
-    $starmapError.set(`Memory graph endpoint returned HTTP ${res.status}`);
+    $starmapError.set(
+      v2Res.error || learningRes.error || `Memory graph endpoint returned HTTP ${v2Res.status}`,
+    );
     return { nodes: [], edges: [] };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to fetch starmap graph';
@@ -119,17 +120,28 @@ export async function fetchStarmapGraph(): Promise<StarmapGraph> {
 
 export async function fetchPendingProposals(): Promise<readonly PendingLearningProposal[]> {
   try {
-    const res = await fetch(`${resolveGatewayHttpBase()}/api/experience/learning`, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
-    if (res.ok) {
-      const payload = (await res.json()) as { proposals?: readonly PendingLearningProposal[] } | readonly PendingLearningProposal[];
-      const raw = Array.isArray(payload)
+    type ProposalsEnvelope = {
+      readonly proposals?: readonly PendingLearningProposal[];
+      readonly candidates?: readonly PendingLearningProposal[];
+      readonly items?: readonly PendingLearningProposal[];
+    };
+    const res = await fetchGatewayHttpJson<ProposalsEnvelope | readonly PendingLearningProposal[]>(
+      '/api/experience/learning',
+    );
+    if (res.ok && res.data) {
+      const payload = res.data;
+      const raw: readonly PendingLearningProposal[] = Array.isArray(payload)
         ? payload
-        : 'proposals' in payload && Array.isArray(payload.proposals)
-          ? payload.proposals
-          : [];
+        : (() => {
+            const envelope = payload as ProposalsEnvelope;
+            return Array.isArray(envelope.proposals)
+              ? envelope.proposals
+              : Array.isArray(envelope.candidates)
+                ? envelope.candidates
+                : Array.isArray(envelope.items)
+                  ? envelope.items
+                  : [];
+          })();
       const sanitized = raw.map(normalizeProposal);
       $pendingProposals.set(sanitized);
       return sanitized;
@@ -166,6 +178,11 @@ export async function setNodeLifecycle(
       await rpc.call('starmap.setLifecycle', { id: nodeId, lifecycle });
     } else if (desktopBridge.isElectron) {
       await desktopBridge.ipcInvoke('zavorth:starmap:setLifecycle', { id: nodeId, lifecycle });
+    } else if (lifecycle === 'archived') {
+      await fetchGatewayHttpJson('/api/learning/node', {
+        method: 'DELETE',
+        body: JSON.stringify({ id: nodeId }),
+      });
     }
 
     // Non-destructive transition preserving full history
@@ -185,11 +202,20 @@ export async function setNodeLifecycle(
 export async function approveProposal(proposalId: string): Promise<boolean> {
   $starmapError.set(null);
   try {
-    const rpc = resolveRpcClient();
-    if (rpc) {
-      await rpc.call('learning.approve', { id: proposalId });
-    } else if (desktopBridge.isElectron) {
-      await desktopBridge.ipcInvoke('zavorth:learning:approve', { id: proposalId });
+    const res = await fetchGatewayHttpJson(
+      `/api/experience/learning/${encodeURIComponent(proposalId)}/decision`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ decision: 'approve' }),
+      },
+    );
+    if (!res.ok) {
+      const rpc = resolveRpcClient();
+      if (rpc) {
+        await rpc.call('learning.approve', { id: proposalId });
+      } else if (desktopBridge.isElectron) {
+        await desktopBridge.ipcInvoke('zavorth:learning:approve', { id: proposalId });
+      }
     }
 
     const current = $pendingProposals.get();
@@ -205,11 +231,20 @@ export async function approveProposal(proposalId: string): Promise<boolean> {
 export async function rejectProposal(proposalId: string): Promise<boolean> {
   $starmapError.set(null);
   try {
-    const rpc = resolveRpcClient();
-    if (rpc) {
-      await rpc.call('learning.reject', { id: proposalId });
-    } else if (desktopBridge.isElectron) {
-      await desktopBridge.ipcInvoke('zavorth:learning:reject', { id: proposalId });
+    const res = await fetchGatewayHttpJson(
+      `/api/experience/learning/${encodeURIComponent(proposalId)}/decision`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ decision: 'reject' }),
+      },
+    );
+    if (!res.ok) {
+      const rpc = resolveRpcClient();
+      if (rpc) {
+        await rpc.call('learning.reject', { id: proposalId });
+      } else if (desktopBridge.isElectron) {
+        await desktopBridge.ipcInvoke('zavorth:learning:reject', { id: proposalId });
+      }
     }
 
     const current = $pendingProposals.get();
@@ -235,11 +270,25 @@ function normalizeGraph(raw: unknown): StarmapGraph {
     const node = (n && typeof n === 'object' ? n : {}) as Record<string, unknown>;
     const id = typeof node.id === 'string' ? node.id : 'unknown-node';
     const label = typeof node.label === 'string' ? node.label : id;
-    const kind = node.kind === 'skill' ? 'skill' : 'memory';
-    const category = typeof node.category === 'string' ? node.category : 'general';
-    const useCount = typeof node.useCount === 'number' ? node.useCount : 0;
+    const kind = node.kind === 'skill' || node.type === 'skill' ? 'skill' : 'memory';
+    const category =
+      typeof node.category === 'string'
+        ? node.category
+        : typeof node.type === 'string'
+          ? node.type
+          : 'general';
+    const useCount =
+      typeof node.useCount === 'number'
+        ? node.useCount
+        : typeof node.access_count === 'number'
+          ? node.access_count
+          : 0;
     const lifecycle: StarmapLifecycle =
-      node.lifecycle === 'stale' || node.lifecycle === 'archived' ? node.lifecycle : 'active';
+      node.lifecycle === 'stale' || node.state === 'stale'
+        ? 'stale'
+        : node.lifecycle === 'archived' || node.state === 'archived'
+          ? 'archived'
+          : 'active';
     const memorySource =
       node.memorySource === 'profile' ? 'profile' : node.memorySource === 'memory' ? 'memory' : undefined;
     const timestamp = typeof node.timestamp === 'number' ? node.timestamp : null;
@@ -263,8 +312,18 @@ function normalizeGraph(raw: unknown): StarmapGraph {
   const edges: StarmapEdge[] = rawEdges.map((e: unknown) => {
     const edge = (e && typeof e === 'object' ? e : {}) as Record<string, unknown>;
     return {
-      source: typeof edge.source === 'string' ? edge.source : '',
-      target: typeof edge.target === 'string' ? edge.target : '',
+      source:
+        typeof edge.source === 'string'
+          ? edge.source
+          : typeof edge.source_id === 'string'
+            ? edge.source_id
+            : '',
+      target:
+        typeof edge.target === 'string'
+          ? edge.target
+          : typeof edge.target_id === 'string'
+            ? edge.target_id
+            : '',
     };
   });
 

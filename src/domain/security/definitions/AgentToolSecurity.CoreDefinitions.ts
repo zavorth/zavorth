@@ -317,6 +317,15 @@ export const CORE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[]
     description: 'Lists, previews and queues governed Node Mesh companion invocations.',
   },
   {
+    toolName: 'device_pairing',
+    surface: 'native-tool',
+    capabilities: ['network', 'external-send'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description:
+      'Manages companion device pairing requests, approvals, renaming, removal, and token rotation directly from chat.',
+  },
+  {
     toolName: 'workspace.pty.propose',
     surface: 'native-tool',
     capabilities: ['shell', 'destructive'],

@@ -28,6 +28,7 @@ import {
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { gatewayStatusStore, refreshGatewayStatus } from '@/core/shell/LayoutBus';
 import { checkForUpdates } from '@/core/settings/updaterClient';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 import { ShortcutsSettingsPanel } from './panels/ShortcutsSettingsPanel';
 import { HapticsSettingsPanel } from './panels/HapticsSettingsPanel';
@@ -77,6 +78,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const [footerNotice, setFooterNotice] = useState<string | null>(null);
+  const [loginItemEnabled, setLoginItemEnabled] = useState(false);
+  const [keepAwakeEnabled, setKeepAwakeEnabled] = useState(false);
 
   const activeTab = useStore(settingsTabStore);
   const noticeKey = useStore(settingsNoticeStore);
@@ -113,6 +116,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     if (isOpen) {
       void loadSystemInfo();
       void refreshGatewayStatus();
+      if (desktopBridge.isElectron) {
+        void desktopBridge.getLoginItem().then((res) => setLoginItemEnabled(res.openAtLogin));
+        void desktopBridge.getKeepAwake().then((res) => setKeepAwakeEnabled(res.active));
+      }
     }
   }, [isOpen]);
 
@@ -406,7 +413,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       };
     });
 
-    return [...memberTabs, ...providerAliasTabs, ...advancedAliasTabs, ...groupTabs];
+    return [...groupTabs, ...memberTabs, ...providerAliasTabs, ...advancedAliasTabs];
   }, [activeTab, interfaceMode, t]);
 
   if (!isOpen) {
@@ -453,37 +460,97 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             extraTabs={extraTabs}
             appearanceExtra={<AppearancePanel />}
             generalExtra={
-              <div className="zv-settings__row">
-                <div className="zv-settings__row-info">
-                  <div className="zv-settings__row-title">{t('settings.general.interfaceMode')}</div>
-                  <div className="zv-settings__row-desc">{t('settings.general.interfaceModeDesc')}</div>
+              <div className="flex flex-col gap-4">
+                <div className="zv-settings__row">
+                  <div className="zv-settings__row-info">
+                    <div className="zv-settings__row-title">{t('settings.general.interfaceMode')}</div>
+                    <div className="zv-settings__row-desc">{t('settings.general.interfaceModeDesc')}</div>
+                  </div>
+                  <div className="inline-flex items-center rounded-lg border border-zv-line bg-zv-surface p-0.5 gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      data-testid="settings-interface-mode-simple"
+                      onClick={() => updateDesktopPreferences({ interfaceMode: 'simple' })}
+                      className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                        interfaceMode === 'simple'
+                          ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                          : 'text-zv-muted hover:text-zv-primary'
+                      }`}
+                    >
+                      {t('settings.general.interfaceMode.simple')}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="settings-interface-mode-advanced"
+                      onClick={() => updateDesktopPreferences({ interfaceMode: 'advanced' })}
+                      className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                        interfaceMode === 'advanced'
+                          ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                          : 'text-zv-muted hover:text-zv-primary'
+                      }`}
+                    >
+                      {t('settings.general.interfaceMode.advanced')}
+                    </button>
+                  </div>
                 </div>
-                <div className="inline-flex items-center rounded-lg border border-zv-line bg-zv-surface p-0.5 gap-0.5 shrink-0">
-                  <button
-                    type="button"
-                    data-testid="settings-interface-mode-simple"
-                    onClick={() => updateDesktopPreferences({ interfaceMode: 'simple' })}
-                    className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                      interfaceMode === 'simple'
-                        ? 'bg-zv-canvas text-zv-primary shadow-xs'
-                        : 'text-zv-muted hover:text-zv-primary'
-                    }`}
-                  >
-                    {t('settings.general.interfaceMode.simple')}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="settings-interface-mode-advanced"
-                    onClick={() => updateDesktopPreferences({ interfaceMode: 'advanced' })}
-                    className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                      interfaceMode === 'advanced'
-                        ? 'bg-zv-canvas text-zv-primary shadow-xs'
-                        : 'text-zv-muted hover:text-zv-primary'
-                    }`}
-                  >
-                    {t('settings.general.interfaceMode.advanced')}
-                  </button>
-                </div>
+
+                {desktopBridge.isElectron && (
+                  <>
+                    <div className="zv-settings__row">
+                      <div className="zv-settings__row-info">
+                        <div className="zv-settings__row-title">{t('settings.general.launchAtLogin')}</div>
+                        <div className="zv-settings__row-desc">{t('settings.general.launchAtLoginDesc')}</div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={loginItemEnabled}
+                        data-testid="settings-launch-at-login-toggle"
+                        onClick={() => {
+                          const next = !loginItemEnabled;
+                          setLoginItemEnabled(next);
+                          void desktopBridge.setLoginItem(next).then((res) => {
+                            setLoginItemEnabled(res.openAtLogin);
+                          });
+                        }}
+                        className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
+                          loginItemEnabled
+                            ? 'bg-zv-accent-soft text-zv-accent border-zv-accent-solid'
+                            : 'bg-zv-surface text-zv-muted border-zv-line'
+                        }`}
+                      >
+                        {loginItemEnabled ? t('settings.haptics.state.enabled') : t('settings.haptics.state.disabled')}
+                      </button>
+                    </div>
+
+                    <div className="zv-settings__row">
+                      <div className="zv-settings__row-info">
+                        <div className="zv-settings__row-title">{t('settings.general.keepAwake')}</div>
+                        <div className="zv-settings__row-desc">{t('settings.general.keepAwakeDesc')}</div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={keepAwakeEnabled}
+                        data-testid="settings-keep-awake-toggle"
+                        onClick={() => {
+                          const next = !keepAwakeEnabled;
+                          setKeepAwakeEnabled(next);
+                          void desktopBridge.setKeepAwake(next).then((res) => {
+                            setKeepAwakeEnabled(res.active);
+                          });
+                        }}
+                        className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
+                          keepAwakeEnabled
+                            ? 'bg-zv-accent-soft text-zv-accent border-zv-accent-solid'
+                            : 'bg-zv-surface text-zv-muted border-zv-line'
+                        }`}
+                      >
+                        {keepAwakeEnabled ? t('settings.haptics.state.enabled') : t('settings.haptics.state.disabled')}
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             }
             onCheckUpdates={checkForUpdates}

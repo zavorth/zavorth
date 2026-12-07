@@ -54,7 +54,7 @@ export const ScheduleWebhooksPanel: React.FC<ScheduleWebhooksPanelProps> = ({ on
       } else {
         const list = Array.isArray(res.data)
           ? res.data
-          : Array.isArray(res.data?.webhooks)
+          : res.data && 'webhooks' in res.data && Array.isArray(res.data.webhooks)
           ? res.data.webhooks
           : [];
         setWebhooks(list);

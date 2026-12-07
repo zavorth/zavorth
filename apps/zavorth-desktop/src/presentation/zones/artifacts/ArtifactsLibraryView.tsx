@@ -14,8 +14,10 @@ import {
 import { useTranslator } from '@zavorth/ui';
 import {
   $artifactsLibrary,
+  artifactsFilterStore,
   loadArtifactsLibrary,
   type ArtifactCategory,
+  type ArtifactsLibraryFilter,
   type LibraryArtifactItem,
 } from '@/core/artifacts/ArtifactsLibraryBus';
 import {
@@ -34,7 +36,7 @@ export interface ArtifactsLibraryViewProps {
   readonly className?: string;
 }
 
-type LibraryFilter = 'all' | ArtifactCategory | 'dashboards' | 'graph';
+type LibraryFilter = ArtifactsLibraryFilter;
 
 function renderCategoryIcon(category: ArtifactCategory): React.ReactNode {
   if (category === 'image') return <IconPhoto size={15} />;
@@ -50,7 +52,8 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
   const t = useTranslator();
   const state = useStore($artifactsLibrary);
   const desktopWidgetsMap = useStore($desktopWidgets);
-  const [filter, setFilter] = useState<LibraryFilter>('all');
+  const filter = useStore(artifactsFilterStore);
+  const setFilter = (next: ArtifactsLibraryFilter) => artifactsFilterStore.set(next);
   const [query, setQuery] = useState('');
 
   const dashboardWidgets = useMemo(() => {

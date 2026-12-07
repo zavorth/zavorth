@@ -215,7 +215,7 @@ export function patchSessionSlice(
       : {
           ...base,
           ...patchOrUpdater,
-          updatedAt: patchOrUpdater.updatedAt ?? Date.now(),
+          updatedAt: patchOrUpdater.updatedAt ?? Math.max(Date.now(), base.updatedAt + 1),
         };
   if (next !== base || !(sessionId in current)) {
     $sessionSlices.set({ ...current, [sessionId]: next });

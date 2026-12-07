@@ -1,4 +1,4 @@
-import React, { useState, useId, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useId, useCallback, useRef, useEffect, useMemo } from 'react';
 import { Icon, describeFileType, type FileTypeTone } from '../../icons';
 import { useTranslator } from '../../i18n';
 import type { ChatAttachment } from './types';
@@ -299,6 +299,75 @@ export function tryParsePartialPrismFence(
   return partial;
 }
 
+const LONG_CODE_BLOCK_LINES = 24;
+
+interface JsonTreeNodeProps {
+  readonly name?: string;
+  readonly value: unknown;
+  readonly depth?: number;
+}
+
+const JsonTreeNode: React.FC<JsonTreeNodeProps> = ({ name, value, depth = 0 }) => {
+  const [open, setOpen] = useState(depth < 2);
+  const isArray = Array.isArray(value);
+  const isObject = typeof value === 'object' && value !== null;
+
+  if (!isObject) {
+    const rendered =
+      typeof value === 'string'
+        ? `"${value}"`
+        : value === null
+          ? 'null'
+          : String(value);
+    return (
+      <div className="flex items-baseline gap-1.5 py-0.5 font-mono text-[12px] leading-[19px]">
+        {name !== undefined && (
+          <span className="text-zv-secondary shrink-0">{name}:</span>
+        )}
+        <span className="text-zv-code-plain break-all">{rendered}</span>
+      </div>
+    );
+  }
+
+  const entries = isArray
+    ? value.map((item, idx): readonly [string, unknown] => [String(idx), item])
+    : Object.entries(value as Record<string, unknown>);
+  const bracketOpen = isArray ? '[' : '{';
+  const bracketClose = isArray ? ']' : '}';
+
+  return (
+    <div className="font-mono text-[12px] leading-[19px]">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="inline-flex items-center gap-1 py-0.5 text-left text-zv-muted hover:text-zv-primary cursor-pointer"
+      >
+        <Icon
+          name={open ? 'chrome.chevron-down' : 'chrome.chevron-right'}
+          size={11}
+        />
+        {name !== undefined && (
+          <span className="text-zv-secondary font-medium">{name}:</span>
+        )}
+        <span>{bracketOpen}</span>
+        {!open && (
+          <span className="text-[11px] text-zv-muted">
+            {entries.length} {bracketClose}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div className="pl-4 border-l border-zv-line/60 ml-1.5">
+          {entries.map(([key, child]) => (
+            <JsonTreeNode key={key} name={key} value={child} depth={depth + 1} />
+          ))}
+          <div className="text-zv-muted py-0.5">{bracketClose}</div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 interface RichCodeBlockProps {
   readonly language: string;
   readonly code: string;
@@ -309,6 +378,27 @@ const RichCodeBlock: React.FC<RichCodeBlockProps> = ({ language, code, renderCod
   const t = useTranslator();
   const [copied, setCopied] = useState(false);
   const [isWrapped, setIsWrapped] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [viewMode, setViewMode] = useState<'raw' | 'tree'>('raw');
+
+  const lineCount = useMemo(() => code.split('\n').length, [code]);
+  const isLongBlock = lineCount > LONG_CODE_BLOCK_LINES;
+
+  const parsedJson = useMemo((): { readonly valid: boolean; readonly data: unknown } => {
+    const trimmed = code.trim();
+    const looksLikeJson =
+      language.toLowerCase() === 'json' ||
+      trimmed.startsWith('{') ||
+      trimmed.startsWith('[');
+    if (!looksLikeJson || trimmed.length === 0) {
+      return { valid: false, data: undefined };
+    }
+    try {
+      return { valid: true, data: JSON.parse(trimmed) as unknown };
+    } catch {
+      return { valid: false, data: undefined };
+    }
+  }, [code, language]);
 
   const handleCopy = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -322,14 +412,36 @@ const RichCodeBlock: React.FC<RichCodeBlockProps> = ({ language, code, renderCod
 
   return (
     <div
-      className="my-3 rounded-lg border border-zv-line overflow-hidden bg-zv-code shadow-zv-sm group/code"
+      className="my-3 rounded-xl border border-zv-line overflow-hidden bg-zv-code shadow-zv-sm group/code"
       data-testid="markdown-code-block"
     >
-      <div className="h-7 px-3 bg-zv-raised border-b border-zv-line flex items-center justify-between text-[11px] text-zv-muted select-none">
+      <div className="h-8 px-3 bg-zv-raised border-b border-zv-line flex items-center justify-between text-[11px] text-zv-muted select-none sticky top-0 z-10">
         <span className="font-mono text-zv-secondary font-medium lowercase">
           {language || 'text'}
         </span>
         <div className="flex items-center gap-1.5">
+          {parsedJson.valid && (
+            <button
+              type="button"
+              data-testid="code-block-json-toggle"
+              onClick={() => setViewMode((prev) => (prev === 'raw' ? 'tree' : 'raw'))}
+              className="px-1.5 py-0.5 hover:text-zv-primary transition-colors cursor-pointer text-[10.5px] rounded hover:bg-zv-hover"
+            >
+              {viewMode === 'raw' ? t('chat.code.tree') : t('chat.code.raw')}
+            </button>
+          )}
+          {isLongBlock && (
+            <button
+              type="button"
+              data-testid="code-block-expand-toggle"
+              onClick={() => setIsExpanded((prev) => !prev)}
+              className="px-1.5 py-0.5 hover:text-zv-primary transition-colors cursor-pointer text-[10.5px] rounded hover:bg-zv-hover"
+            >
+              {isExpanded
+                ? t('chat.code.collapse')
+                : t('chat.code.expand', { lines: lineCount })}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setIsWrapped(!isWrapped)}
@@ -355,8 +467,12 @@ const RichCodeBlock: React.FC<RichCodeBlockProps> = ({ language, code, renderCod
           </button>
         </div>
       </div>
-      <div className="max-h-[500px] overflow-auto">
-        {renderCodeContent ? (
+      <div className={isLongBlock && !isExpanded ? 'max-h-[320px] overflow-auto' : 'overflow-auto'}>
+        {viewMode === 'tree' && parsedJson.valid ? (
+          <div className="p-3" data-testid="code-block-json-tree">
+            <JsonTreeNode value={parsedJson.data} />
+          </div>
+        ) : renderCodeContent ? (
           renderCodeContent({ language: language || 'plaintext', code, isWrapped })
         ) : (
           <pre

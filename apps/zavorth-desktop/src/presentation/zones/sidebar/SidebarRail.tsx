@@ -14,6 +14,7 @@ import {
 } from '@zavorth/ui';
 import { useAssistantAvatar } from '@/core/personalization/useAssistantAvatar';
 import { SidebarQuotaWidget } from './SidebarQuotaWidget';
+import { SidebarConnectionStatus } from './SidebarConnectionStatus';
 import { OperatorAccountPopover } from './OperatorAccountPopover';
 import { PetDexModal } from './PetDexModal';
 import { $userProfile, PROFILE_AVATAR_SHAPES } from '@/core/profile/UserProfileStore';
@@ -90,6 +91,10 @@ import {
   ackSessionViewed,
   getTriagePillCounts,
   unreadSessionIdsStore,
+  snoozedSessionsStore,
+  snoozeSessionUntil,
+  markSessionAsUnread,
+  markSessionAsRead,
   type SessionTriageFilter,
 } from '@/core/session/sessionUnreadStore';
 import { ProjectContextMenu } from './ProjectContextMenu';
@@ -175,6 +180,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   // Reactive subscriptions for triage, grouping, sorting, filtering, and decorations
   const triageFilter = useStore(triageFilterStore);
   const unreadIds = useStore(unreadSessionIdsStore);
+  const snoozedMap = useStore(snoozedSessionsStore);
   const [operatorMenuOpen, setOperatorMenuOpen] = useState(false);
   const [petDexOpen, setPetDexOpen] = useState(false);
   const streamingIds = useStore(streamingSessionIdsStore);
@@ -373,6 +379,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         statusIndicator,
         triageStatus: triage,
         isArchived,
+        snoozedUntil: snoozedMap[s.id],
         parentSessionId: s.parentSessionId,
         branchKind: s.branchKind,
         repoName,
@@ -401,6 +408,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
     archivedIds,
     worktreesByCwd,
     channels,
+    snoozedMap,
     activeSessionId,
     activeWorkspace,
     workspaceDiff,
@@ -446,7 +454,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
       .filter((s) => (archivedOnly ? Boolean(s.isArchived) : !s.isArchived))
       .map((s) => s.id);
     return getTriagePillCounts(scopedIds);
-  }, [mappedSessions, archivedOnly, unreadIds, streamingIds, serverRequests, approvals]);
+  }, [mappedSessions, archivedOnly, unreadIds, snoozedMap, streamingIds, serverRequests, approvals]);
 
   const activeFilterChips = useMemo<readonly SidebarActiveFilterChip[]>(() => {
     const chips: SidebarActiveFilterChip[] = [];
@@ -671,6 +679,10 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               onSelectTriageFilter={setTriageFilter}
               onSelectSession={handleSelectSession}
               onTogglePin={togglePinSession}
+              onToggleUnreadSession={(id, nextUnread) =>
+                nextUnread ? markSessionAsUnread(id) : markSessionAsRead(id)
+              }
+              onSnoozeSession={(id, untilMs) => snoozeSessionUntil(id, untilMs)}
               onRenameSession={renameSession}
               onDeleteSession={deleteSession}
               onArchiveSession={archiveSession}
@@ -785,6 +797,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               assistantName={assistantAvatar.name}
             />
           </div>
+          <SidebarConnectionStatus />
           <SidebarQuotaWidget onOpenUsage={() => openSurface('usage')} />
           <div className="relative border-t border-zv-line/60 px-2 py-1.5">
             <OperatorAccountPopover

@@ -21,41 +21,87 @@ const SUBAGENT_GLYPH_TONES = [
   'bg-zv-accent-solid',
   'bg-zv-success-solid',
   'bg-zv-warning-solid',
-  'bg-zv-primary',
   'bg-zv-danger-solid',
 ] as const;
 
+const SUBAGENT_PIXEL_SPRITES: readonly (readonly string[])[] = [
+  // 0: Classic Space Invader (antennas + wide arms + legs)
+  ['.#..#.', '######', '#.##.#', '######', '.#..#.', '#....#'],
+  // 1: Cute Ghost (dome + eyes + wavy bottom)
+  ['.####.', '######', '#.##.#', '######', '######', '#.##.#'],
+  // 2: Rocket Ship (nosecone + cockpit + wide fins)
+  ['..##..', '..##..', '.####.', '.#..#.', '######', '#.##.#'],
+  // 3: Cat / Fox (tall ears + cheeks + chin)
+  ['#....#', '##..##', '#.##.#', '######', '.####.', '..##..'],
+  // 4: Plump Slime (rounded dome + wide base)
+  ['......', '..##..', '.####.', '#.##.#', '######', '######'],
+  // 5: Crown Bot (3-point crown + visor + base)
+  ['#.##.#', '######', '#.##.#', '######', '.####.', '.####.'],
+  // 6: Bat / Winged Drone (spread wings + narrow tail)
+  ['.#..#.', '#.##.#', '######', '######', '.####.', '..##..'],
+  // 7: Octo / Squid (round head + 3 tentacles)
+  ['.####.', '######', '#.##.#', '.####.', '#.##.#', '#....#'],
+  // 8: Mushroom / Toad (wide cap + narrow stem)
+  ['.####.', '#.##.#', '######', '..##..', '..##..', '.####.'],
+  // 9: Crab Pinchers (raised claws + shell + legs)
+  ['#....#', '#.##.#', '.####.', '######', '.#..#.', '#....#'],
+  // 10: Diamond Star Bot (diamond silhouette + eye)
+  ['..##..', '.####.', '##..##', '######', '.####.', '..##..'],
+  // 11: Shield Knight (flat helm + visor + tapered point)
+  ['######', '#.##.#', '######', '######', '.####.', '..##..'],
+];
+
 /**
- * Modern Desktop geometric subagent identicon (3x3 symmetric micro-matrix).
- * Visually distinct from Bot `ProceduralAvatar` (organic character) and CLI 5x5 pixel-art.
+ * Curated 6x6 retro pixel-art bot/creature sprite for ephemeral subagents.
+ * Uses integer 3px x 3px crisp square pixels (zero gap, zero radius) and transparent background,
+ * with independent deterministic hashing for sprite silhouette and color so siblings look distinct.
  */
-const SubagentModernIdenticon: React.FC<{
+const SubagentPixelIdenticon: React.FC<{
   readonly seed: string;
   readonly running: boolean;
 }> = ({ seed, running }) => {
-  const hash = Math.abs(stableSubagentHash(seed));
-  const tone = SUBAGENT_GLYPH_TONES[hash % SUBAGENT_GLYPH_TONES.length] ?? 'bg-zv-accent-solid';
+  const toneHash = Math.abs(stableSubagentHash(`${seed}#tone`));
+  const spriteHash = Math.abs(stableSubagentHash(`${seed}#sprite`));
+  const tone = SUBAGENT_GLYPH_TONES[toneHash % SUBAGENT_GLYPH_TONES.length] ?? 'bg-zv-accent-solid';
+  const sprite =
+    SUBAGENT_PIXEL_SPRITES[spriteHash % SUBAGENT_PIXEL_SPRITES.length] ?? SUBAGENT_PIXEL_SPRITES[0]!;
   const cells: boolean[] = [];
-  for (let r = 0; r < 3; r += 1) {
-    const left = ((hash >> (r * 2 + 3)) & 1) === 1;
-    const center = ((hash >> (r * 2 + 4)) & 1) === 1 || r === 1;
-    cells.push(left, center, left);
+  for (const row of sprite) {
+    for (let c = 0; c < row.length; c += 1) {
+      cells.push(row[c] === '#');
+    }
   }
   return (
     <span
-      data-testid="subagent-modern-identicon"
-      className={`inline-grid grid-cols-3 gap-[1.5px] w-[18px] h-[18px] p-[3px] rounded-[5px] bg-zv-sunken border border-zv-line/80 items-center justify-items-center shrink-0 transition-all ${
-        running ? 'ring-1 ring-zv-accent/70 shadow-xs' : ''
-      }`}
+      data-testid="subagent-pixel-identicon"
+      className="inline-grid grid-cols-6 gap-0 w-[18px] h-[18px] shrink-0 bg-transparent"
+      style={{
+        animation: running
+          ? 'zvSubagentPixelHop 1.3s ease-in-out infinite'
+          : 'zvSubagentPixelIdle 3.8s ease-in-out infinite',
+      }}
       aria-hidden="true"
     >
+      <style>{`
+        @keyframes zvSubagentPixelHop {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-2px); }
+        }
+        @keyframes zvSubagentPixelIdle {
+          0%, 100% { opacity: 0.94; }
+          50% { opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [data-testid="subagent-pixel-identicon"] { animation: none !important; }
+        }
+      `}</style>
       {cells.map((lit, idx) => (
         <span
           key={idx}
-          className={`w-[3px] h-[3px] rounded-[1px] transition-opacity ${
+          className={`w-[3px] h-[3px] rounded-none ${
             lit
-              ? `${tone} ${running ? 'animate-pulse' : 'opacity-90'}`
-              : 'bg-zv-muted/20'
+              ? `${tone} ${running ? 'animate-pulse' : ''}`
+              : 'bg-transparent'
           }`}
         />
       ))}
@@ -155,7 +201,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
         );
       }
       return (
-        <SubagentModernIdenticon
+        <SubagentPixelIdenticon
           seed={step.delegateTarget}
           running={step.status === 'running'}
         />
@@ -209,15 +255,6 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
             {step.type === 'handoff' ? (
               <>
                 <span className="text-zv-muted">{t('chat.handoff.label')}</span>
-                <span
-                  className={`rounded px-1.5 py-0 text-[10px] font-medium shrink-0 border ${
-                    step.delegateKind === 'bot'
-                      ? 'bg-zv-accent-soft/50 text-zv-accent border-zv-accent/25'
-                      : 'bg-zv-sunken text-zv-secondary border-zv-line/70'
-                  }`}
-                >
-                  {step.delegateKind === 'bot' ? 'Bot' : 'Subagent'}
-                </span>
                 {step.delegateTarget && (
                   <span className="font-medium text-zv-primary shrink-0">
                     {step.delegateTarget}

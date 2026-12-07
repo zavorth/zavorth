@@ -438,9 +438,9 @@ export const RemoteMachinesPanel: React.FC = () => {
             </div>
           </div>
 
-          {termReport?.selected && (
+          {termReport?.active && (
             <span className="rounded-md border border-zv-line bg-zv-canvas px-2 py-0.5 font-mono text-[10.5px] text-zv-muted">
-              {termReport.selected}
+              {termReport.active}
             </span>
           )}
         </div>

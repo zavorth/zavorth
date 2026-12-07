@@ -48,6 +48,8 @@ export interface UnifiedSidebarProps {
   readonly activeSessionId?: string | undefined;
   readonly onSelectSession: (id: string, isSplit?: boolean) => void;
   readonly onTogglePin: (id: string) => void;
+  readonly onToggleUnreadSession?: ((id: string, nextUnread: boolean) => void) | undefined;
+  readonly onSnoozeSession?: ((id: string, untilMs: number | null) => void) | undefined;
   readonly onRenameSession?: ((id: string, newTitle: string) => void) | undefined;
   readonly onDeleteSession?: ((id: string) => void) | undefined;
   readonly onArchiveSession?: ((id: string) => void) | undefined;
@@ -140,6 +142,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   activeSessionId,
   onSelectSession,
   onTogglePin,
+  onToggleUnreadSession,
+  onSnoozeSession,
   onRenameSession,
   onDeleteSession,
   onArchiveSession,
@@ -519,6 +523,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             activeSessionId={activeSessionId}
             onSelectSession={onSelectSession}
             onTogglePin={onTogglePin}
+            onToggleUnreadSession={onToggleUnreadSession}
+            onSnoozeSession={onSnoozeSession}
             onRenameSession={onRenameSession}
             onDeleteSession={onDeleteSession}
             onArchiveSession={onArchiveSession}

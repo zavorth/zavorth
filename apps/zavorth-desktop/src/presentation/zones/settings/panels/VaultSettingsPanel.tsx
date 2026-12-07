@@ -439,8 +439,6 @@ export const VaultSettingsPanel: React.FC = () => {
                   <div className="flex items-center gap-2.5 min-w-0">
                     <ProceduralAvatar
                       name={bot.name}
-                      shape={bot.avatarShape}
-                      color={bot.avatarColor}
                       size={26}
                       motion="idle"
                     />
