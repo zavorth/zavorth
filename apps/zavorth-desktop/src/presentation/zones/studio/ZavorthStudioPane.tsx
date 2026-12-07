@@ -96,6 +96,7 @@ import { StudioPdfViewer } from './viewers/StudioPdfViewer';
 import { StudioMarkdownViewer } from './viewers/StudioMarkdownViewer';
 import { StudioSpreadsheetViewer } from './viewers/StudioSpreadsheetViewer';
 import { StudioOfficeViewer } from './viewers/StudioOfficeViewer';
+import { StudioEpubViewer } from './viewers/StudioEpubViewer';
 import {
   buildAmbientFingerprint,
   registerAmbientSurfaceProvider,
@@ -554,6 +555,51 @@ export const ZavorthStudioPane: React.FC = () => {
                 }`}
               >
                 JSON
+              </button>
+            )}
+
+            {activeTab.fileType === 'office' && (
+              <button
+                type="button"
+                data-testid="studio-mode-office"
+                onClick={() => $studioViewMode.set('office')}
+                className={`px-2.5 py-0.5 rounded-md transition-colors cursor-pointer ${
+                  viewMode === 'office'
+                    ? 'bg-zv-raised text-zv-primary font-medium shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+              >
+                Slides / Doc
+              </button>
+            )}
+
+            {activeTab.fileType === 'spreadsheet' && (
+              <button
+                type="button"
+                data-testid="studio-mode-spreadsheet"
+                onClick={() => $studioViewMode.set('spreadsheet')}
+                className={`px-2.5 py-0.5 rounded-md transition-colors cursor-pointer ${
+                  viewMode === 'spreadsheet'
+                    ? 'bg-zv-raised text-zv-primary font-medium shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+              >
+                Sheet
+              </button>
+            )}
+
+            {activeTab.fileType === 'epub' && (
+              <button
+                type="button"
+                data-testid="studio-mode-epub"
+                onClick={() => $studioViewMode.set('epub')}
+                className={`px-2.5 py-0.5 rounded-md transition-colors cursor-pointer ${
+                  viewMode === 'epub'
+                    ? 'bg-zv-raised text-zv-primary font-medium shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+              >
+                EPUB
               </button>
             )}
 
@@ -1121,6 +1167,15 @@ export const ZavorthStudioPane: React.FC = () => {
               filePath={activeTab.path}
               content={activeTab.content}
               binaryData={activeTab.binaryData}
+            />
+          )}
+
+          {/* D4. EPUB READER MODE */}
+          {viewMode === 'epub' && (
+            <StudioEpubViewer
+              fileName={activeTab.name}
+              binaryData={activeTab.binaryData}
+              rawTextFallback={activeTab.content}
             />
           )}
 

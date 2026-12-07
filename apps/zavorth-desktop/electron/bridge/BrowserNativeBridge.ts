@@ -1,4 +1,4 @@
-import { ipcMain, session, shell, webContents, type BrowserWindow, type DownloadItem, type Rectangle } from 'electron';
+import { BrowserWindow, ipcMain, session, shell, webContents, type DownloadItem, type Rectangle } from 'electron';
 import { IPC_CHANNELS } from './IpcContracts.js';
 
 export type BrowserDownloadState = 'progressing' | 'completed' | 'cancelled' | 'interrupted';
@@ -156,11 +156,35 @@ export function registerBrowserNativeBridge(mainWindow: BrowserWindow): () => vo
     },
   );
 
+  ipcMain.handle(
+    IPC_CHANNELS.STUDIO_LAUNCH_STANDALONE_APP,
+    async (_ev, payload?: { title?: string; html?: string; width?: number; height?: number }) => {
+      const html = typeof payload?.html === 'string' ? payload.html : '';
+      if (!html.trim()) return { ok: false, error: 'Cannot launch an empty Studio app.' };
+      const title = (typeof payload?.title === 'string' && payload.title.trim()) || 'Zavorth App';
+      const win = new BrowserWindow({
+        width: Math.max(420, Math.min(1440, Number(payload?.width) || 960)),
+        height: Math.max(400, Math.min(1000, Number(payload?.height) || 720)),
+        title,
+        backgroundColor: '#0d0e11',
+        autoHideMenuBar: true,
+        webPreferences: {
+          contextIsolation: true,
+          nodeIntegration: false,
+          sandbox: true,
+        },
+      });
+      await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+      return { ok: true, windowId: win.id };
+    },
+  );
+
   return () => {
     session.defaultSession.removeListener('will-download', handleWillDownload);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_DOWNLOADS_LIST);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_DOWNLOAD_OPEN);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_DOWNLOAD_REVEAL);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_CAPTURE_PAGE);
+    ipcMain.removeHandler(IPC_CHANNELS.STUDIO_LAUNCH_STANDALONE_APP);
   };
 }

@@ -581,6 +581,7 @@ export const IPC_CHANNELS = {
   BROWSER_DOWNLOAD_UPDATED: 'zavorth:browser:download-updated',
   ATTACHMENT_SAVE_SESSION_FILE: 'zavorth:attachment:save-session-file',
   STUDIO_CONVERT_OFFICE_PDF: 'zavorth:studio:convert-office-pdf',
+  STUDIO_LAUNCH_STANDALONE_APP: 'zavorth:studio:launch-standalone-app',
   SYSTEM_OPEN_EXTERNAL: 'zavorth:system:open-external',
   SYSTEM_NOTIFICATION_SHOW: 'zavorth:system:notification-show',
   SYSTEM_NOTIFICATION_ACTIVATED: 'zavorth:system:notification-activated',

@@ -3,11 +3,10 @@ import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import {
   IconPin,
-  IconSend,
-  IconTrash,
   IconX,
   IconPlus,
 } from '@tabler/icons-react';
+import { MinimalTargetedEditPopover } from '../studio/MinimalTargetedEditPopover';
 import {
   $annotationMode,
   $annotateStack,
@@ -126,52 +125,17 @@ export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> =
         </div>
       </div>
 
-      {/* Floating Interactive Card for Selected Pin */}
+      {/* Minimalist floating pill (input + real Gateway STT mic + send) for Selected Pin */}
       {selectedPin && (
-        <div className="annotation-ui-interactive self-center w-full max-w-sm p-3 rounded-xl bg-zv-surface border border-zv-line shadow-zv-xl cursor-default flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="flex items-center justify-center size-5 rounded-full bg-zv-accent-solid text-zv-accent-contrast text-[11px] font-bold">
-                {selectedPin.number}
-              </span>
-              <span className="text-xs font-semibold text-zv-primary">
-                {t('annotate.pinLabel', { index: selectedPin.number })}
-              </span>
-              {selectedPin.identity?.selector && (
-                <span className="max-w-[160px] truncate rounded bg-zv-sunken px-1.5 py-0.5 font-mono text-[10px] text-zv-muted">
-                  {selectedPin.identity.selector}
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => removeAnnotatePin(selectedPin.id)}
-              className="p-1 rounded text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
-              title="Delete pin"
-            >
-              <IconTrash size={12} />
-            </button>
-          </div>
-
-          <textarea
+        <div className="annotation-ui-interactive relative w-full h-14 cursor-default">
+          <MinimalTargetedEditPopover
+            testId="browser-inspect-comment-popover"
             value={selectedPin.note}
-            onChange={(e) => updateAnnotatePinNote(selectedPin.id, e.target.value)}
             placeholder={t('annotate.placeholder', { index: selectedPin.number })}
-            rows={2}
-            className="w-full px-2.5 py-1.5 rounded-lg bg-zv-sunken border border-zv-line text-xs text-zv-primary placeholder:text-zv-muted resize-none focus:outline-none focus:border-zv-primary"
+            onChange={(next) => updateAnnotatePinNote(selectedPin.id, next)}
+            onSubmit={() => handleAttach(selectedPin)}
+            onDismiss={() => removeAnnotatePin(selectedPin.id)}
           />
-
-          <div className="flex items-center justify-end gap-2 pt-1 border-t border-zv-line">
-            <button
-              type="button"
-              onClick={() => handleAttach(selectedPin)}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zv-accent-solid text-zv-accent-contrast text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer shadow-xs"
-            >
-              <IconSend size={12} />
-              <span>{t('annotate.attachToComposer')}</span>
-            </button>
-          </div>
         </div>
       )}
 

@@ -12,12 +12,15 @@ import {
   type SwarmAgentDescriptor,
 } from '@zavorth/ui';
 import {
+  IconAppWindow,
   IconDeviceDesktop,
   IconDeviceMobile,
   IconDeviceTablet,
   IconDownload,
   IconPointer,
 } from '@tabler/icons-react';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { IPC_CHANNELS } from '../../../../electron/bridge/IpcContracts';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import {
   decodeStudioDesignFormats,
@@ -112,11 +115,72 @@ function buildWysiwygScript(): string {
 
     el.contentEditable = 'true';
     el.focus();
-    el.style.outline = '2px solid #6366f1';
-    el.style.outlineOffset = '2px';
-    el.style.borderRadius = '3px';
+    el.style.outline = '1.5px solid rgba(129, 140, 248, 0.85)';
+    el.style.outlineOffset = '3px';
+    el.style.borderRadius = '4px';
+
+    // Sleek inline rich-formatting toolbar (Bold, Italic, Color swatches, Comment)
+    const bar = document.createElement('div');
+    bar.setAttribute('data-zv-inline-format-bar', 'true');
+    const r = el.getBoundingClientRect();
+    bar.style.cssText = [
+      'position:fixed',
+      'z-index:9999',
+      'left:' + Math.max(8, Math.min(window.innerWidth - 210, r.left)) + 'px',
+      'top:' + Math.max(8, r.top - 36) + 'px',
+      'display:inline-flex',
+      'align-items:center',
+      'gap:4px',
+      'padding:4px 6px',
+      'border-radius:999px',
+      'background:rgba(15,17,23,0.94)',
+      'border:1px solid rgba(255,255,255,0.12)',
+      'box-shadow:0 10px 28px rgba(0,0,0,0.48)',
+      'backdrop-filter:blur(10px)',
+      'font-family:Inter,system-ui,sans-serif',
+    ].join(';');
+
+    function mkBtn(label, title, onDown) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.title = title;
+      b.style.cssText = 'border:none;background:transparent;color:#e2e8f0;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;cursor:pointer;';
+      b.addEventListener('mousedown', (ev) => { ev.preventDefault(); onDown(); });
+      return b;
+    }
+
+    bar.appendChild(mkBtn('B', 'Bold', () => { el.style.fontWeight = el.style.fontWeight === '700' ? '400' : '700'; }));
+    bar.appendChild(mkBtn('I', 'Italic', () => { el.style.fontStyle = el.style.fontStyle === 'italic' ? 'normal' : 'italic'; }));
+
+    ['#f8fafc', '#818cf8', '#34d399', '#fbbf24', '#f43f5e'].forEach((hex) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.title = 'Text color ' + hex;
+      dot.style.cssText = 'width:13px;height:13px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:' + hex + ';cursor:pointer;padding:0;';
+      dot.addEventListener('mousedown', (ev) => { ev.preventDefault(); el.style.color = hex; });
+      bar.appendChild(dot);
+    });
+
+    bar.appendChild(mkBtn('Ask', 'Targeted edit', () => {
+      finish();
+      if (window.parent && window.parent !== window) {
+        const rect = el.getBoundingClientRect();
+        window.parent.postMessage({
+          type: 'zavorth:design:select-element',
+          selector: buildSelector(el),
+          label: el.tagName.toLowerCase(),
+          textPreview: (el.textContent || '').trim().slice(0, 80),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        }, '*');
+      }
+    }));
+
+    document.body.appendChild(bar);
 
     function finish() {
+      bar.remove();
       el.contentEditable = 'false';
       el.style.outline = prevOutline;
       el.style.outlineOffset = prevOutlineOffset;
@@ -581,6 +645,36 @@ export const GatewayCanvasStudioView: React.FC = () => {
               </Tooltip>
             ))}
           </div>
+
+          <Tooltip label="Open as Standalone App">
+            <button
+              type="button"
+              data-testid="studio-launch-app-btn"
+              disabled={!studioDocument}
+              aria-label="Open as Standalone App"
+              onClick={() => {
+                if (!studioDocument) return;
+                void desktopBridge
+                  .sendIpc<{ ok?: boolean; error?: string }>(IPC_CHANNELS.STUDIO_LAUNCH_STANDALONE_APP, {
+                    title: studioDocument.fileName.replace(/\.html$/i, ''),
+                    html: studioDocument.html,
+                  })
+                  .then((res) => {
+                    if (res?.ok) {
+                      notify('Launched as standalone Zavorth App window.', 'success');
+                    } else {
+                      notify(res?.error || 'Standalone App window requires Electron runtime.', 'info');
+                    }
+                  })
+                  .catch((err: unknown) => {
+                    notify(err instanceof Error ? err.message : String(err), 'danger');
+                  });
+              }}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zv-muted transition-colors hover:bg-zv-sunken/80 hover:text-zv-primary disabled:opacity-35 cursor-pointer"
+            >
+              <IconAppWindow size={14} stroke={1.75} />
+            </button>
+          </Tooltip>
 
           <Menu
             align="end"

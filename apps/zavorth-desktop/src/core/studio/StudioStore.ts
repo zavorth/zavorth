@@ -41,6 +41,7 @@ export function resolveFileType(filePath: string): StudioFileType {
   if (ext === 'pdf') return 'pdf';
   if (ext === 'csv' || ext === 'tsv' || ext === 'xlsx' || ext === 'ods') return 'spreadsheet';
   if (ext === 'docx' || ext === 'odt' || ext === 'rtf' || ext === 'pptx' || ext === 'odp') return 'office';
+  if (ext === 'epub') return 'epub';
   if (ext === 'svg') return 'svg';
   if (ext === 'json' || ext === 'geojson') return 'json';
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'webm', 'mp3', 'wav'].includes(ext)) {
@@ -228,6 +229,9 @@ function routeViewModeForFileType(fileType: StudioFileType): void {
       break;
     case 'office':
       $studioViewMode.set('office');
+      break;
+    case 'epub':
+      $studioViewMode.set('epub');
       break;
     case 'media':
     case 'svg':
