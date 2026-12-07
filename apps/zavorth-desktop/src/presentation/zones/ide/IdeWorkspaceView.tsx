@@ -27,25 +27,24 @@ import {
 import {
   activeFileStore,
   closeFileTab,
-  createWorkspaceFile,
-  createWorkspaceFolder,
   fileTreeStore,
-  loadFileTree,
-  openFileTab,
+  loadWorkspaceFileTree,
+  openFileInEditor,
   openFilesStore,
-  promptOpenProjectFolder,
   saveFileWithConflictCheck,
-  selectFileTab,
+  selectActiveTab,
   updateOpenFileContent,
-  type FileTreeNode,
-} from '@/core/workspace/FilesBus';
-import { activeWorkspaceStore } from '@/core/session/SessionBus';
+} from '@/core/workspace/WorkspaceFilesBus';
+import { activeWorkspaceStore, promptOpenProjectFolder } from '@/core/session/SessionBus';
+import type { FileTreeNode } from '../../../../electron/bridge/IpcContracts';
 import { useVoiceDictation } from '@/core/voice/useVoiceDictation';
 import { ZavorthCodeEditor } from './ZavorthCodeEditor';
 import { TerminalPane } from '../workspace/TerminalPane';
 import { ChangesPane } from '../workspace/ChangesPane';
-import { ChatStreamView } from '../workspace/ChatStreamView';
-import { chatMessagesStore, sendChatMessage } from '@/core/gateway/GatewayStores';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
+import { activeSessionIdStore } from '@/core/session/SessionBus';
+import { chatSessionIdStore } from '@/core/gateway/GatewayStores';
 
 export interface IdeWorkspaceViewProps {
   readonly onExitIdeMode: () => void;
@@ -140,7 +139,11 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
   const openFiles = useStore(openFilesStore);
   const activeFile = useStore(activeFileStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
-  const chatMessages = useStore(chatMessagesStore);
+  const activeSessionId = useStore(activeSessionIdStore);
+  const chatSessionId = useStore(chatSessionIdStore);
+  const [ideMessages, setIdeMessages] = useState<
+    readonly { readonly id: string; readonly role: 'user' | 'assistant'; readonly text: string }[]
+  >([]);
 
   // Resizable panel dimensions
   const [explorerWidth, setExplorerWidth] = useState(244);
@@ -172,7 +175,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
 
   useEffect(() => {
     if (fileTree.length === 0) {
-      void loadFileTree();
+      void loadWorkspaceFileTree();
     }
   }, [fileTree.length]);
 
@@ -218,20 +221,34 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
     const clean = createName.trim();
     if (!clean || !creatingKind) return;
     if (creatingKind === 'file') {
-      await createWorkspaceFile(clean);
+      openFilesStore.set([
+        ...openFiles,
+        {
+          path: clean,
+          name: clean.split('/').pop() || clean,
+          content: '',
+          savedContent: '',
+          language: clean.split('.').pop() || 'plaintext',
+          isDirty: true,
+          isPinned: true,
+          diskModifiedExternally: false,
+        },
+      ]);
+      selectActiveTab(clean);
     } else {
-      await createWorkspaceFolder(clean);
+      void desktopBridge.sendIpc('zavorth:files:create-folder', { path: clean }).catch(() => {});
+      void loadWorkspaceFileTree();
     }
     setCreateName('');
     setCreatingKind(null);
   };
 
   const handleNewScratchFile = () => {
-    const name = `untitled-${openFiles.length + 1}.ts`;
+    const name = `SwarmCoordinator-${openFiles.length + 1}.ts`;
     openFilesStore.set([
       ...openFiles,
       {
-        path: name,
+        path: `src/${name}`,
         name,
         content: '// Press Ctrl+F to find, Ctrl+G to go to line, Ctrl+S to save\n',
         savedContent: '',
@@ -241,7 +258,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
         diskModifiedExternally: false,
       },
     ]);
-    selectFileTab(name);
+    selectActiveTab(`src/${name}`);
   };
 
   const handleSendAiPrompt = async (e?: React.FormEvent) => {
@@ -250,9 +267,14 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
     if (!text || isSendingAi) return;
     const contextPrefix = activeFile ? `[Active file: ${activeFile.path}]\n` : '';
     setAiDraft('');
+    setIdeMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text }]);
     setIsSendingAi(true);
     try {
-      await sendChatMessage(`${contextPrefix}${text}`);
+      const client = getRendererGatewayClient();
+      const sid = chatSessionId || activeSessionId;
+      if (client && sid && typeof client.sendSessionMessage === 'function') {
+        await client.sendSessionMessage({ sessionId: sid, content: `${contextPrefix}${text}` });
+      }
     } catch (err: unknown) {
       console.warn('[IdeWorkspaceView] Failed to send chat prompt:', err);
     } finally {
@@ -333,7 +355,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                 </button>
                 <button
                   type="button"
-                  onClick={() => void loadFileTree()}
+                  onClick={() => void loadWorkspaceFileTree()}
                   title="Refresh"
                   className="inline-flex size-6 items-center justify-center rounded-md text-zv-muted hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
                 >
@@ -368,7 +390,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                       <button
                         key={n.path}
                         type="button"
-                        onClick={() => void openFileTab(n.path)}
+                        onClick={() => void openFileInEditor(n.path)}
                         className="flex h-6 w-full items-center gap-1.5 rounded px-1.5 text-left text-zv-secondary hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
                       >
                         <IconFile size={12} className="shrink-0 text-zv-muted" />
@@ -425,7 +447,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                         node={node}
                         depth={0}
                         activePath={activeFile?.path ?? null}
-                        onSelectFile={(p) => void openFileTab(p)}
+                        onSelectFile={(p) => void openFileInEditor(p)}
                       />
                     ))
                   )}
@@ -484,7 +506,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               return (
                 <div
                   key={tab.path}
-                  onClick={() => selectFileTab(tab.path)}
+                  onClick={() => selectActiveTab(tab.path)}
                   className={`group flex h-full shrink-0 items-center gap-1.5 border-r border-zv-line/60 px-3 text-[11.5px] transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-zv-canvas text-zv-primary border-t-2 border-t-zv-accent'
@@ -722,8 +744,21 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
 
             {/* Clean Chat Stream (ZERO What-shall-we-build heatmap!) */}
             <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 select-text">
-              {chatMessages.length > 0 ? (
-                <ChatStreamView />
+              {ideMessages.length > 0 ? (
+                <div className="space-y-3">
+                  {ideMessages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`rounded-xl px-3 py-2 text-[12px] leading-relaxed ${
+                        msg.role === 'user'
+                          ? 'bg-zv-raised border border-zv-line text-zv-primary'
+                          : 'text-zv-secondary'
+                      }`}
+                    >
+                      {msg.text}
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <div className="flex h-full flex-col justify-between py-2 text-[12px] text-zv-muted">
                   <div className="space-y-2">
