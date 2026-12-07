@@ -19,6 +19,14 @@ import {
   parseMermaidGraph,
   sanitizeSvgMarkup,
 } from './ChatRichEmbeds';
+import {
+  AudioWaveformEmbed,
+  InteractiveTableEmbed,
+  JsonHttpInspectorEmbed,
+  parseAudioEmbedPayload,
+  parseHttpInspectorPayload,
+  parseTableEmbedPayload,
+} from './embeds';
 
 export {
   RichDiagramEmbed,
@@ -38,7 +46,6 @@ import {
   parseMarkdownDestination,
   parseMarkdownTable,
   type MarkdownDestination,
-  type MarkdownTableAlignment,
 } from './markdown';
 
 export interface RichWidgetSpecPayload {
@@ -727,7 +734,7 @@ const InlineAudioPill: React.FC<InlineAudioPillProps> = ({ src, name }) => {
         type="button"
         onClick={toggleMute}
         className="flex size-5 shrink-0 items-center justify-center rounded-full text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-        aria-label={isMuted ? 'Unmute' : 'Mute'}
+        aria-label={isMuted ? t('codex.studio.unmuteAudio') : t('codex.studio.muteAudio')}
       >
         <Icon name={isMuted ? 'chrome.volume-off' : 'chrome.volume'} size={12} />
       </button>
@@ -1574,12 +1581,6 @@ function renderLinkNode(
   );
 }
 
-function tableAlignmentClass(alignment: MarkdownTableAlignment): string {
-  if (alignment === 'center') return 'text-center';
-  if (alignment === 'right') return 'text-right';
-  return 'text-left';
-}
-
 function renderInlineContent(
   text: string,
   baseKey: string,
@@ -2004,6 +2005,47 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           continue;
         }
 
+        if (normalizedFenceLang === 'zv-audio') {
+          const audioSpec = parseAudioEmbedPayload(rawCode);
+          if (audioSpec) {
+            blocks.push(
+              <AudioWaveformEmbed
+                key={`${uniquePrefix}-audio-embed-${blockKey++}`}
+                spec={audioSpec}
+              />,
+            );
+            continue;
+          }
+        }
+
+        if (normalizedFenceLang === 'zv-table') {
+          const tableSpec = parseTableEmbedPayload(rawCode);
+          if (tableSpec) {
+            blocks.push(
+              <InteractiveTableEmbed
+                key={`${uniquePrefix}-table-embed-${blockKey++}`}
+                title={tableSpec.title}
+                headers={tableSpec.headers}
+                rows={tableSpec.rows}
+              />,
+            );
+            continue;
+          }
+        }
+
+        if (normalizedFenceLang === 'zv-http' || normalizedFenceLang === 'zv-json-inspector') {
+          const httpSpec = parseHttpInspectorPayload(rawCode);
+          if (httpSpec) {
+            blocks.push(
+              <JsonHttpInspectorEmbed
+                key={`${uniquePrefix}-http-embed-${blockKey++}`}
+                spec={httpSpec}
+              />,
+            );
+            continue;
+          }
+        }
+
         blocks.push(
           <RichCodeBlock
             key={`${uniquePrefix}-block-${blockKey++}`}
@@ -2266,58 +2308,31 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         continue;
       }
 
-      // 6. Tables: GFM pipe tables, with or without leading/trailing pipes.
+      // 6. Tables: GFM pipe tables upgraded to InteractiveTableEmbed.
       const table = parseMarkdownTable(lines, i);
       if (table) {
+        const tableBlockIdx = blockKey++;
         blocks.push(
-          <div
-            key={`${uniquePrefix}-block-${blockKey++}`}
-            className="overflow-x-auto my-3 rounded-lg border border-zv-line"
-          >
-            <table className="w-full border-collapse text-[12px]">
-              <thead className="bg-zv-raised border-b border-zv-line text-zv-primary font-medium">
-                <tr>
-                  {table.header.map((headerCell, hIdx) => (
-                    <th
-                      key={hIdx}
-                      className={`px-3 py-1.5 border-r border-zv-line last:border-r-0 ${tableAlignmentClass(
-                        table.alignments[hIdx] ?? null,
-                      )}`}
-                    >
-                      {renderInlineContent(
-                        headerCell,
-                        `${uniquePrefix}-th-${hIdx}`,
-                        inlineCtx,
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map((cells, rIdx) => (
-                  <tr
-                    key={rIdx}
-                    className="border-b border-zv-line-subtle last:border-b-0 hover:bg-zv-hover/40 transition-colors"
-                  >
-                    {cells.map((cell, cIdx) => (
-                      <td
-                        key={cIdx}
-                        className={`px-3 py-1.5 border-r border-zv-line-subtle last:border-r-0 text-zv-secondary ${tableAlignmentClass(
-                          table.alignments[cIdx] ?? null,
-                        )}`}
-                      >
-                        {renderInlineContent(
-                          cell,
-                          `${uniquePrefix}-td-${rIdx}-${cIdx}`,
-                          inlineCtx,
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>,
+          <InteractiveTableEmbed
+            key={`${uniquePrefix}-block-${tableBlockIdx}`}
+            headers={table.header}
+            rows={table.rows}
+            alignments={table.alignments}
+            renderHeader={(headerCell, hIdx) =>
+              renderInlineContent(
+                headerCell,
+                `${uniquePrefix}-th-${tableBlockIdx}-${hIdx}`,
+                inlineCtx,
+              )
+            }
+            renderCell={(cell, rIdx, cIdx) =>
+              renderInlineContent(
+                cell,
+                `${uniquePrefix}-td-${tableBlockIdx}-${rIdx}-${cIdx}`,
+                inlineCtx,
+              )
+            }
+          />,
         );
         i = table.endIndex;
         continue;

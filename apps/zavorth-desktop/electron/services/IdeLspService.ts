@@ -18,6 +18,21 @@ export interface LspHoverResult {
   readonly contents: string;
 }
 
+export interface LspCompletionItem {
+  readonly label: string;
+  readonly detail?: string;
+  readonly insertText?: string;
+}
+
+export interface LspWorkspaceEdit {
+  readonly filePath: string;
+  readonly startLine: number;
+  readonly startChar: number;
+  readonly endLine: number;
+  readonly endChar: number;
+  readonly newText: string;
+}
+
 export interface LspStatusResult {
   readonly available: boolean;
   readonly languageId: string;
@@ -334,6 +349,115 @@ export class IdeLspService {
     if (!result || typeof result !== 'object' || !('contents' in result)) return null;
     const contents = formatHoverContents((result as { contents: unknown }).contents);
     return contents ? { contents } : null;
+  }
+
+  public async completion(
+    workspacePath: string,
+    filePath: string,
+    content: string,
+    line: number,
+    character: number,
+    languageId = 'typescript',
+  ): Promise<readonly LspCompletionItem[]> {
+    const session = await this.ensureSession(workspacePath, languageId);
+    if (!session) return [];
+    const uri = this.syncDocument(session, filePath, content, languageId);
+    const result = await this.sendRequest(session, 'textDocument/completion', {
+      textDocument: { uri },
+      position: { line: Math.max(0, line - 1), character: Math.max(0, character) },
+    });
+    const rawItems = Array.isArray(result)
+      ? result
+      : result && typeof result === 'object' && 'items' in result && Array.isArray(result.items)
+      ? result.items
+      : [];
+    return rawItems
+      .filter((it): it is Readonly<Record<string, unknown>> => Boolean(it && typeof it === 'object'))
+      .slice(0, 40)
+      .map((it) => ({
+        label: typeof it.label === 'string' ? it.label : '',
+        detail: typeof it.detail === 'string' ? it.detail : undefined,
+        insertText: typeof it.insertText === 'string' ? it.insertText : undefined,
+      }))
+      .filter((it) => it.label.length > 0);
+  }
+
+  public async references(
+    workspacePath: string,
+    filePath: string,
+    content: string,
+    line: number,
+    character: number,
+    languageId = 'typescript',
+  ): Promise<readonly LspLocationResult[]> {
+    const session = await this.ensureSession(workspacePath, languageId);
+    if (!session) return [];
+    const uri = this.syncDocument(session, filePath, content, languageId);
+    const result = await this.sendRequest(session, 'textDocument/references', {
+      textDocument: { uri },
+      position: { line: Math.max(0, line - 1), character: Math.max(0, character) },
+      context: { includeDeclaration: true },
+    });
+    if (!Array.isArray(result)) return [];
+    const out: LspLocationResult[] = [];
+    for (const item of result.slice(0, 50)) {
+      const loc = extractLocation(item);
+      if (loc) out.push(loc);
+    }
+    return out;
+  }
+
+  public async rename(
+    workspacePath: string,
+    filePath: string,
+    content: string,
+    line: number,
+    character: number,
+    newName: string,
+    languageId = 'typescript',
+  ): Promise<readonly LspWorkspaceEdit[]> {
+    const trimmed = newName.trim();
+    if (!trimmed) return [];
+    const session = await this.ensureSession(workspacePath, languageId);
+    if (!session) return [];
+    const uri = this.syncDocument(session, filePath, content, languageId);
+    const result = await this.sendRequest(session, 'textDocument/rename', {
+      textDocument: { uri },
+      position: { line: Math.max(0, line - 1), character: Math.max(0, character) },
+      newName: trimmed,
+    });
+    if (!result || typeof result !== 'object' || !('changes' in result)) return [];
+    const changes = (result as { changes?: Record<string, readonly unknown[]> }).changes;
+    if (!changes || typeof changes !== 'object') return [];
+    const edits: LspWorkspaceEdit[] = [];
+    for (const [editUri, list] of Object.entries(changes)) {
+      if (!Array.isArray(list)) continue;
+      let targetPath = editUri;
+      if (editUri.startsWith('file://')) {
+        try {
+          targetPath = fileURLToPath(editUri);
+        } catch {
+          targetPath = editUri;
+        }
+      }
+      for (const rawEdit of list) {
+        if (!rawEdit || typeof rawEdit !== 'object') continue;
+        const rec = rawEdit as {
+          range?: { start?: { line?: number; character?: number }; end?: { line?: number; character?: number } };
+          newText?: string;
+        };
+        if (!rec.range?.start || !rec.range?.end || typeof rec.newText !== 'string') continue;
+        edits.push({
+          filePath: targetPath,
+          startLine: (rec.range.start.line ?? 0) + 1,
+          startChar: rec.range.start.character ?? 0,
+          endLine: (rec.range.end.line ?? 0) + 1,
+          endChar: rec.range.end.character ?? 0,
+          newText: rec.newText,
+        });
+      }
+    }
+    return edits;
   }
 
   private stopSession(key: string): void {

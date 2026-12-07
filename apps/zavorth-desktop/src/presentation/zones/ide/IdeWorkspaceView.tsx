@@ -22,6 +22,9 @@ import {
   IconFolderPlus,
   IconGitBranch,
   IconGitCompare,
+  IconHistory,
+  IconBug,
+  IconPlayerStop,
   IconLayoutBottombar,
   IconLayoutColumns,
   IconLayoutSidebar,
@@ -93,6 +96,10 @@ import {
   rollbackLastAppliedBatch,
   stageMultiFilePatches,
 } from '@/core/workbench/MultiFilePatchQueue';
+import {
+  localHistoryByPathStore,
+  recordLocalFileSnapshot,
+} from '@/core/workbench/LocalHistoryStore';
 import { StudioMarkdownViewer } from '../studio/viewers/StudioMarkdownViewer';
 import { StudioJsonViewer } from '../studio/viewers/StudioJsonViewer';
 import { StudioPdfViewer } from '../studio/viewers/StudioPdfViewer';
@@ -434,6 +441,16 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
   const chatMessages = useStore(chatMessagesStore);
   const stagedPatches = useStore(multiFilePatchQueueStore);
   const appliedBatches = useStore(appliedPatchBatchesStore);
+  const localHistoryByPath = useStore(localHistoryByPathStore);
+
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [breakpointsByPath, setBreakpointsByPath] = useState<Readonly<Record<string, readonly number[]>>>({});
+  const [debugStatus, setDebugStatus] = useState<{
+    readonly active: boolean;
+    readonly state: string;
+    readonly entryFile?: string;
+    readonly outputLines: readonly string[];
+  }>({ active: false, state: 'idle', outputLines: [] });
 
   const [indexedSymbols, setIndexedSymbols] = useState<
     readonly { readonly name: string; readonly kind: string; readonly filePath: string; readonly relativePath: string; readonly line: number }[]
@@ -444,6 +461,14 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
   >([]);
   const [newWorktreeBranch, setNewWorktreeBranch] = useState('');
   const [worktreeNotice, setWorktreeNotice] = useState<string | null>(null);
+  const [referencesList, setReferencesList] = useState<
+    readonly { readonly filePath: string; readonly line: number; readonly character: number }[] | null
+  >(null);
+  const [gitNotice, setGitNotice] = useState<string | null>(null);
+  const [gitBranches, setGitBranches] = useState<readonly { readonly name: string; readonly current: boolean }[]>([]);
+  const [gitBranchesOpen, setGitBranchesOpen] = useState(false);
+  const [blameText, setBlameText] = useState<string | null>(null);
+  const [autoVerifyLoop, setAutoVerifyLoop] = useState(true);
 
   // Resizable panel dimensions
   const [explorerWidth, setExplorerWidth] = useState(236);
@@ -460,9 +485,10 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
   const [diskPackageScripts, setDiskPackageScripts] = useState<Readonly<Record<string, string>>>({});
 
   const [leftTab, setLeftTab] = useState<'files' | 'search' | 'git'>('files');
-  const [bottomTab, setBottomTab] = useState<'terminal' | 'problems' | 'output'>('terminal');
+  const [bottomTab, setBottomTab] = useState<'terminal' | 'problems' | 'output' | 'debug'>('terminal');
   const [outlineOpen, setOutlineOpen] = useState(true);
-  const [openEditorsOpen, setOpenEditorsOpen] = useState(true);
+  const [openEditorsOpen, setOpenEditorsOpen] = useState(false);
+  const [treeFilterOpen, setTreeFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchCaseSensitive, setSearchCaseSensitive] = useState(false);
   const [treeFilter, setTreeFilter] = useState('');
@@ -616,6 +642,184 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
     },
     [activeFile, activeWorkspace?.path],
   );
+
+  const handleLspHoverInfo = useCallback(
+    async (line: number, character: number): Promise<string | null> => {
+      if (!activeFile || !activeWorkspace?.path || !desktopBridge.isElectron) return null;
+      const res = await desktopBridge
+        .sendIpc<{ readonly ok: boolean; readonly result?: { readonly contents?: string } | null }>(
+          IPC_CHANNELS.IDE_LSP_REQUEST,
+          {
+            method: 'hover',
+            workspacePath: activeWorkspace.path,
+            filePath: activeFile.path,
+            content: activeFile.content,
+            line,
+            character,
+            languageId: activeFile.language || 'typescript',
+          },
+        )
+        .catch(() => null);
+      return res?.ok && res.result?.contents ? res.result.contents : null;
+    },
+    [activeFile, activeWorkspace?.path],
+  );
+
+  const handleLspCompletions = useCallback(
+    async (line: number, character: number) => {
+      if (!activeFile || !activeWorkspace?.path || !desktopBridge.isElectron) return [];
+      const res = await desktopBridge
+        .sendIpc<{
+          readonly ok: boolean;
+          readonly result?: readonly { readonly label: string; readonly detail?: string; readonly insertText?: string }[];
+        }>(IPC_CHANNELS.IDE_LSP_REQUEST, {
+          method: 'completion',
+          workspacePath: activeWorkspace.path,
+          filePath: activeFile.path,
+          content: activeFile.content,
+          line,
+          character,
+          languageId: activeFile.language || 'typescript',
+        })
+        .catch(() => null);
+      return res?.ok && Array.isArray(res.result) ? res.result : [];
+    },
+    [activeFile, activeWorkspace?.path],
+  );
+
+  const handleLspFindReferences = useCallback(
+    async (line: number, character: number) => {
+      if (!activeFile || !activeWorkspace?.path || !desktopBridge.isElectron) return;
+      const res = await desktopBridge
+        .sendIpc<{
+          readonly ok: boolean;
+          readonly result?: readonly { readonly filePath: string; readonly line: number; readonly character: number }[];
+        }>(IPC_CHANNELS.IDE_LSP_REQUEST, {
+          method: 'references',
+          workspacePath: activeWorkspace.path,
+          filePath: activeFile.path,
+          content: activeFile.content,
+          line,
+          character,
+          languageId: activeFile.language || 'typescript',
+        })
+        .catch(() => null);
+      if (res?.ok && Array.isArray(res.result) && res.result.length > 0) {
+        setReferencesList(res.result);
+      }
+    },
+    [activeFile, activeWorkspace?.path],
+  );
+
+  const handleLspRenameSymbol = useCallback(
+    async (line: number, character: number, newName: string) => {
+      if (!activeFile || !activeWorkspace?.path || !desktopBridge.isElectron) return;
+      const res = await desktopBridge
+        .sendIpc<{
+          readonly ok: boolean;
+          readonly result?: readonly {
+            readonly filePath: string;
+            readonly startLine: number;
+            readonly startChar: number;
+            readonly endLine: number;
+            readonly endChar: number;
+            readonly newText: string;
+          }[];
+        }>(IPC_CHANNELS.IDE_LSP_REQUEST, {
+          method: 'rename',
+          workspacePath: activeWorkspace.path,
+          filePath: activeFile.path,
+          content: activeFile.content,
+          line,
+          character,
+          newName,
+          languageId: activeFile.language || 'typescript',
+        })
+        .catch(() => null);
+      if (!res?.ok || !Array.isArray(res.result) || res.result.length === 0) return;
+
+      // Group edits per file and apply in reverse order so offsets stay valid
+      const byFile = new Map<string, typeof res.result[number][]>();
+      for (const ed of res.result) {
+        const list = byFile.get(ed.filePath) ?? [];
+        list.push(ed);
+        byFile.set(ed.filePath, list);
+      }
+      for (const [targetPath, edits] of byFile.entries()) {
+        const doc = openFilesStore.get().find((f) => f.path === targetPath);
+        if (!doc) continue;
+        const lines = doc.content.split('\n');
+        const sorted = [...edits].sort((a, b) => b.startLine - a.startLine || b.startChar - a.startChar);
+        for (const ed of sorted) {
+          const lnIdx = Math.max(0, ed.startLine - 1);
+          const lineText = lines[lnIdx] ?? '';
+          lines[lnIdx] = lineText.slice(0, ed.startChar) + ed.newText + lineText.slice(ed.endChar);
+        }
+        updateOpenFileContent(targetPath, lines.join('\n'));
+      }
+    },
+    [activeFile, activeWorkspace?.path],
+  );
+
+  const handleFormatAndSave = useCallback(async () => {
+    if (!activeFile) return;
+    let nextContent = activeFile.content;
+    if (activeWorkspace?.path && desktopBridge.isElectron) {
+      const fmt = await desktopBridge
+        .sendIpc<{ readonly ok: boolean; readonly formatted?: string }>(IPC_CHANNELS.IDE_FORMAT_DOCUMENT, {
+          workspacePath: activeWorkspace.path,
+          filePath: activeFile.path,
+          content: activeFile.content,
+        })
+        .catch(() => null);
+      if (fmt?.ok && typeof fmt.formatted === 'string' && fmt.formatted !== activeFile.content) {
+        nextContent = fmt.formatted;
+        updateOpenFileContent(activeFile.path, nextContent);
+      }
+    }
+    recordLocalFileSnapshot(activeFile.path, nextContent, 'Saved');
+    await saveFileWithConflictCheck(activeFile.path, nextContent);
+    void runProjectDiagnostics();
+  }, [activeFile, activeWorkspace?.path]);
+
+  useEffect(() => {
+    if (!activeFile || !activeWorkspace?.path || !desktopBridge.isElectron) {
+      setBlameText(null);
+      return;
+    }
+    let cancelled = false;
+    void desktopBridge
+      .sendIpc<{ readonly ok: boolean; readonly blame?: { readonly author: string; readonly summary: string; readonly commit: string } | null }>(
+        IPC_CHANNELS.WORKSPACE_GIT_BLAME_LINE,
+        { workspacePath: activeWorkspace.path, filePath: activeFile.path, line: 1 },
+      )
+      .then((res) => {
+        if (!cancelled && res?.ok && res.blame) {
+          setBlameText(`${res.blame.author} · ${res.blame.summary || res.blame.commit}`);
+        } else if (!cancelled) {
+          setBlameText(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setBlameText(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeFile?.path, activeWorkspace?.path]);
+
+  useEffect(() => {
+    if (leftTab !== 'git' || !activeWorkspace?.path || !desktopBridge.isElectron) return;
+    void desktopBridge
+      .sendIpc<{ readonly ok: boolean; readonly branches?: typeof gitBranches }>(
+        IPC_CHANNELS.WORKSPACE_GIT_BRANCHES,
+        { workspacePath: activeWorkspace.path },
+      )
+      .then((res) => {
+        if (res?.ok && Array.isArray(res.branches)) setGitBranches(res.branches);
+      })
+      .catch(() => {});
+  }, [activeWorkspace?.path, leftTab]);
 
   const activeCategory = useMemo(
     () => (activeFile ? classifyFileCategory(getFileBaseName(activeFile.path)) : 'code'),
@@ -1145,7 +1349,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
   return (
     <div
       data-testid="zavorth-ide-workspace"
-      className="relative flex h-full w-full min-h-0 overflow-hidden bg-[#141414] text-[#D4D4D8] select-none"
+      className="relative flex h-full w-full min-h-0 overflow-hidden bg-[#111113] text-[#D4D4D8] select-none"
     >
       {/* 1. LEFT COLUMN: CURSOR DARK FILE EXPLORER + SIMPLIFIED OUTLINE */}
       {explorerOpen && (
@@ -1153,81 +1357,121 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
           <aside
             data-testid="ide-file-explorer"
             style={{ width: `${explorerWidth}px` }}
-            className={`flex h-full shrink-0 flex-col overflow-hidden bg-[#141414] ${
+            className={`flex h-full shrink-0 flex-col overflow-hidden bg-[#111113] ${
               isResizing ? '' : 'transition-[width] duration-150 ease-out'
             }`}
           >
-            <div className="flex h-9 shrink-0 items-center justify-between border-b border-[#242426] px-2">
-              <div className="flex items-center gap-0.5">
+            <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.06] px-2">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setLeftTab('files')}
                   title="Explorer"
-                  className={`inline-flex size-7 items-center justify-center rounded-[5px] transition-colors cursor-pointer ${
+                  className={`inline-flex size-7 items-center justify-center rounded-md transition-colors cursor-pointer ${
                     leftTab === 'files'
                       ? 'bg-white/[0.08] text-[#F4F4F5]'
-                      : 'text-[#7A7A82] hover:bg-white/[0.04] hover:text-[#D4D4D8]'
+                      : 'text-[#6E6E77] hover:bg-white/[0.04] hover:text-[#D4D4D8]'
                   }`}
                 >
-                  <IconFiles size={15} stroke={1.6} />
+                  <IconFiles size={15} stroke={1.5} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setLeftTab('search')}
                   title={t('common.search')}
-                  className={`inline-flex size-7 items-center justify-center rounded-[5px] transition-colors cursor-pointer ${
+                  className={`inline-flex size-7 items-center justify-center rounded-md transition-colors cursor-pointer ${
                     leftTab === 'search'
                       ? 'bg-white/[0.08] text-[#F4F4F5]'
-                      : 'text-[#7A7A82] hover:bg-white/[0.04] hover:text-[#D4D4D8]'
+                      : 'text-[#6E6E77] hover:bg-white/[0.04] hover:text-[#D4D4D8]'
                   }`}
                 >
-                  <IconSearch size={15} stroke={1.6} />
+                  <IconSearch size={15} stroke={1.5} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setLeftTab('git')}
                   title="Source Control"
-                  className={`inline-flex size-7 items-center justify-center rounded-[5px] transition-colors cursor-pointer ${
+                  className={`inline-flex size-7 items-center justify-center rounded-md transition-colors cursor-pointer ${
                     leftTab === 'git'
                       ? 'bg-white/[0.08] text-[#F4F4F5]'
-                      : 'text-[#7A7A82] hover:bg-white/[0.04] hover:text-[#D4D4D8]'
+                      : 'text-[#6E6E77] hover:bg-white/[0.04] hover:text-[#D4D4D8]'
                   }`}
                 >
-                  <IconGitBranch size={15} stroke={1.6} />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => setCreatingKind('file')}
-                  title="New File"
-                  className="inline-flex size-6 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7] transition-colors cursor-pointer"
-                >
-                  <IconFilePlus size={14} stroke={1.6} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCreatingKind('folder')}
-                  title="New Folder"
-                  className="inline-flex size-6 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7] transition-colors cursor-pointer"
-                >
-                  <IconFolderPlus size={14} stroke={1.6} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void loadWorkspaceFileTree()}
-                  title={t('instructions.refresh')}
-                  className="inline-flex size-6 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7] transition-colors cursor-pointer"
-                >
-                  <IconRefresh size={13.5} stroke={1.6} />
+                  <IconGitBranch size={15} stroke={1.5} />
                 </button>
               </div>
             </div>
 
             {leftTab === 'git' ? (
-              <div className="min-h-0 flex-1 overflow-hidden">
-                <ChangesPane />
+              <div data-testid="ide-git-source-control" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <div className="relative flex h-8 shrink-0 items-center justify-between gap-1.5 border-b border-[#242426] px-2.5 text-[11px]">
+                  <button
+                    type="button"
+                    data-testid="ide-git-branch-btn"
+                    onClick={() => setGitBranchesOpen((v) => !v)}
+                    className="inline-flex min-w-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] text-[#D4D4D8] hover:bg-white/[0.06] cursor-pointer"
+                  >
+                    <IconGitBranch size={11.5} className="shrink-0 text-[#93C5FD]" />
+                    <span className="truncate">
+                      {gitBranches.find((b) => b.current)?.name || workspaceDiff?.branch || 'main'}
+                    </span>
+                    <IconChevronDown size={10.5} className="shrink-0 text-[#7A7A82]" />
+                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      data-testid="ide-git-stage-all-btn"
+                      onClick={() => {
+                        if (!activeWorkspace?.path) return;
+                        void desktopBridge
+                          .sendIpc<{ readonly ok: boolean; readonly message: string }>(
+                            IPC_CHANNELS.WORKSPACE_GIT_STAGE,
+                            { workspacePath: activeWorkspace.path },
+                          )
+                          .then((res) => setGitNotice(res?.message || null));
+                      }}
+                      title="Stage All"
+                      className="inline-flex h-5 items-center rounded px-1.5 text-[10px] text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F4F4F5] cursor-pointer"
+                    >
+                      Stage All
+                    </button>
+                  </div>
+                  {gitBranchesOpen && gitBranches.length > 0 && (
+                    <div className="absolute left-2 right-2 top-full z-40 mt-1 max-h-[140px] space-y-0.5 overflow-y-auto rounded-lg border border-[#2E2E36] bg-[#18181C] p-1 shadow-xl">
+                      {gitBranches.map((br) => (
+                        <button
+                          key={br.name}
+                          type="button"
+                          onClick={() => {
+                            if (!activeWorkspace?.path) return;
+                            void desktopBridge
+                              .sendIpc<{ readonly ok: boolean; readonly message: string }>(
+                                IPC_CHANNELS.WORKSPACE_GIT_CHECKOUT,
+                                { workspacePath: activeWorkspace.path, branch: br.name },
+                              )
+                              .then((res) => {
+                                setGitNotice(res?.message || null);
+                                setGitBranchesOpen(false);
+                              });
+                          }}
+                          className={`flex w-full items-center justify-between rounded px-2 py-1 text-left font-mono text-[10.5px] cursor-pointer ${
+                            br.current ? 'bg-[#3B82F6]/20 text-[#93C5FD]' : 'text-[#A1A1AA] hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <span className="truncate">{br.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {gitNotice && (
+                  <div className="shrink-0 truncate border-b border-[#242426] bg-[#18181B] px-2.5 py-1 text-[10px] text-[#93C5FD]">
+                    {gitNotice}
+                  </div>
+                )}
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <ChangesPane />
+                </div>
               </div>
             ) : leftTab === 'search' ? (
               <div className="flex min-h-0 flex-1 flex-col gap-2 p-2.5">
@@ -1403,20 +1647,60 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                   </div>
                 )}
 
-                <div className="flex h-7 shrink-0 items-center justify-between px-3 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#7A7A82]">
+                {/* Workspace Folder Header with Clean Hover Actions (Cursor / VS Code style) */}
+                <div className="group flex h-7 shrink-0 items-center justify-between px-3 text-[11px] font-medium text-[#8E8E96]">
                   <span className="truncate">
-                    {hasOpenedFolder ? activeWorkspace?.name : 'NO FOLDER OPENED'}
+                    {hasOpenedFolder ? activeWorkspace?.name : 'Workspace'}
                   </span>
+                  <div className="flex items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
+                    <button
+                      type="button"
+                      onClick={() => setCreatingKind('file')}
+                      title="New File"
+                      className="inline-flex size-5 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.07] hover:text-[#E4E4E7] cursor-pointer"
+                    >
+                      <IconFilePlus size={13} stroke={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCreatingKind('folder')}
+                      title="New Folder"
+                      className="inline-flex size-5 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.07] hover:text-[#E4E4E7] cursor-pointer"
+                    >
+                      <IconFolderPlus size={13} stroke={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTreeFilterOpen((v) => !v)}
+                      title={t('workspace.files.filter')}
+                      className={`inline-flex size-5 items-center justify-center rounded cursor-pointer ${
+                        treeFilterOpen || treeFilter
+                          ? 'bg-white/[0.08] text-[#E4E4E7]'
+                          : 'text-[#7A7A82] hover:bg-white/[0.07] hover:text-[#E4E4E7]'
+                      }`}
+                    >
+                      <IconSearch size={12.5} stroke={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void loadWorkspaceFileTree()}
+                      title={t('instructions.refresh')}
+                      className="inline-flex size-5 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.07] hover:text-[#E4E4E7] cursor-pointer"
+                    >
+                      <IconRefresh size={12.5} stroke={1.5} />
+                    </button>
+                  </div>
                 </div>
 
-                {fileTree.length > 0 && (
+                {fileTree.length > 0 && (treeFilterOpen || treeFilter.length > 0) && (
                   <div className="px-2 pb-1">
                     <input
                       type="text"
+                      autoFocus
                       value={treeFilter}
                       onChange={(e) => setTreeFilter(e.target.value)}
                       placeholder={t('workspace.files.filter')}
-                      className="h-6 w-full rounded-[4px] border border-[#242426] bg-[#18181B] px-2 text-[11px] text-[#D4D4D8] placeholder:text-[#5A5A62] focus:border-[#3B82F6] focus:outline-none"
+                      className="h-6 w-full rounded border border-white/[0.08] bg-[#18181B] px-2 text-[11px] text-[#D4D4D8] placeholder:text-[#5A5A62] focus:border-[#3B82F6] focus:outline-none"
                     />
                   </div>
                 )}
@@ -1480,11 +1764,11 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                 </div>
 
                 {/* Simplified Symbol Outline */}
-                <div className="shrink-0 border-t border-[#242426]">
+                <div className="shrink-0 border-t border-white/[0.06]">
                   <button
                     type="button"
                     onClick={() => setOutlineOpen((v) => !v)}
-                    className="flex h-7 w-full items-center gap-1 px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#7A7A82] hover:text-[#D4D4D8] transition-colors cursor-pointer"
+                    className="flex h-7 w-full items-center gap-1 px-2.5 text-[11px] font-medium text-[#7A7A82] hover:text-[#D4D4D8] transition-colors cursor-pointer"
                   >
                     {outlineOpen ? <IconChevronDown size={11} /> : <IconChevronRight size={11} />}
                     <span>Outline</span>
@@ -1531,8 +1815,8 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
       )}
 
       {/* 2. CENTER COLUMN: UNIVERSAL MULTI-FORMAT EDITOR + CHECKPOINTS + REAL DIAGNOSTICS & TERMINAL */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#181818]">
-        <div className="flex h-9 shrink-0 items-center justify-between border-b border-[#242426] bg-[#141414]">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#161618]">
+        <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#111113]">
           <div className="flex h-full min-w-0 flex-1 items-center overflow-x-auto">
             {openFiles.map((tab) => {
               const isActive = activeFile?.path === tab.path;
@@ -1541,10 +1825,10 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                 <div
                   key={tab.path}
                   onClick={() => selectActiveTab(tab.path)}
-                  className={`group flex h-full shrink-0 items-center gap-1.5 border-r border-[#242426] pl-3 pr-2 text-[12px] transition-colors cursor-pointer ${
+                  className={`group flex h-full shrink-0 items-center gap-1.5 border-r border-white/[0.05] pl-3 pr-2 text-[12px] transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#181818] text-[#F4F4F5]'
-                      : 'bg-[#141414] text-[#85858D] hover:bg-[#1A1A1D] hover:text-[#CCCCCC]'
+                      ? 'border-t-2 border-t-[#E4E4E7]/80 bg-[#161618] text-[#F4F4F5]'
+                      : 'border-t-2 border-t-transparent bg-[#111113] text-[#7A7A82] hover:bg-white/[0.03] hover:text-[#CCCCCC]'
                   }`}
                 >
                   <IdeFileGlyph fileName={tabName} />
@@ -1648,42 +1932,85 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               data-testid="ide-quick-open-btn"
               onClick={() => setQuickOpenOpen(true)}
               title="Quick Open (Ctrl+P)"
-              className="mr-1 inline-flex h-6 items-center gap-1.5 rounded-[5px] border border-[#242426] bg-[#1A1A1D] px-2 text-[10.5px] text-[#85858D] hover:border-[#323238] hover:text-[#E4E4E7] transition-colors cursor-pointer"
+              className="inline-flex size-6 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#D4D4D8] transition-colors cursor-pointer"
             >
-              <IconSearch size={11} />
-              <span className="hidden sm:inline">Ctrl+P</span>
+              <IconSearch size={13.5} stroke={1.6} />
             </button>
 
-            {(activeSubagents.length > 0 || Object.keys(proposedByPath).length > 0) && (
-              <div className="mr-1 inline-flex items-center gap-1">
-                <span
-                  data-testid="ide-swarm-radar-pill"
-                  title="Active Swarm & Agent file activity"
-                  className="inline-flex h-6 items-center gap-1 rounded-[5px] border border-[#3B82F6]/35 bg-[#3B82F6]/12 px-2 text-[10.5px] text-[#93C5FD]"
+            {activeFile && (
+              <div className="relative">
+                <button
+                  type="button"
+                  data-testid="ide-local-history-btn"
+                  onClick={() => setHistoryOpen((v) => !v)}
+                  title="Local History"
+                  className={`inline-flex size-6 items-center justify-center rounded transition-colors cursor-pointer ${
+                    historyOpen
+                      ? 'bg-white/[0.08] text-[#93C5FD]'
+                      : 'text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#D4D4D8]'
+                  }`}
                 >
-                  <IconRadar2 size={12} className="animate-spin" />
-                  <span>
-                    {activeSubagents.length > 0
-                      ? `${activeSubagents.length} Agent${activeSubagents.length === 1 ? '' : 's'}`
-                      : `${Object.keys(proposedByPath).length} Pending`}
-                  </span>
-                </span>
-                {Object.keys(proposedByPath).length > 1 && (
-                  <button
-                    type="button"
-                    data-testid="ide-accept-all-pending-btn"
-                    onClick={() => {
-                      for (const [p, content] of Object.entries(proposedByPath)) {
-                        updateOpenFileContent(p, content);
-                      }
-                      setProposedByPath({});
-                    }}
-                    className="inline-flex h-6 items-center rounded-[5px] border border-zv-success/30 bg-zv-success/12 px-2 text-[10.5px] font-medium text-zv-success hover:bg-zv-success/20 cursor-pointer"
+                  <IconHistory size={13.5} stroke={1.5} />
+                </button>
+                {historyOpen && (
+                  <div
+                    data-testid="ide-local-history-popover"
+                    className="absolute right-0 top-full z-50 mt-1.5 w-[260px] rounded-lg border border-white/[0.1] bg-[#18181C]/95 p-2 text-[11px] shadow-2xl backdrop-blur-xl"
                   >
-                    Accept All
-                  </button>
+                    <div className="mb-1.5 flex items-center justify-between px-1">
+                      <span className="font-medium text-[#E4E4E7]">Timeline</span>
+                      <button
+                        type="button"
+                        onClick={() => setHistoryOpen(false)}
+                        className="text-[#7A7A82] hover:text-white cursor-pointer"
+                        aria-label={t('action.close')}
+                      >
+                        <IconX size={12} />
+                      </button>
+                    </div>
+                    {(localHistoryByPath[activeFile.path] ?? []).length === 0 ? (
+                      <div className="px-1 py-2 text-[#6E6E77]">Save (Ctrl+S) to record snapshots.</div>
+                    ) : (
+                      <div className="max-h-[160px] space-y-1 overflow-y-auto">
+                        {(localHistoryByPath[activeFile.path] ?? []).map((snap) => (
+                          <div
+                            key={snap.id}
+                            className="flex items-center justify-between gap-2 rounded px-1.5 py-1 hover:bg-white/[0.05]"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-[#D4D4D8]">{snap.label}</div>
+                              <div className="font-mono text-[9.5px] text-[#6E6E77]">
+                                {new Date(snap.savedAt).toLocaleTimeString()}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateOpenFileContent(activeFile.path, snap.content);
+                                setHistoryOpen(false);
+                              }}
+                              className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[10px] text-[#E4E4E7] hover:bg-white/[0.14] cursor-pointer"
+                            >
+                              {t('chat.checkpoint.restore')}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
+            )}
+
+            {activeSubagents.length > 0 && (
+              <span
+                data-testid="ide-swarm-radar-pill"
+                title="Active Swarm & Agent file activity"
+                className="inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10.5px] text-[#93C5FD]"
+              >
+                <IconRadar2 size={11.5} className="animate-spin" />
+                <span>{activeSubagents.length}</span>
+              </span>
             )}
 
             {(activeProposed !== null || activeFile?.isDirty) && activeFile && (
@@ -1691,33 +2018,31 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                 type="button"
                 data-testid="ide-diff-review-btn"
                 onClick={() => setDiffReviewOpen((v) => !v)}
-                className={`mr-1 inline-flex h-6 items-center gap-1 rounded-[5px] border px-2 text-[10.5px] transition-colors cursor-pointer ${
+                className={`inline-flex size-6 items-center justify-center rounded transition-colors cursor-pointer ${
                   diffReviewOpen
-                    ? 'border-[#3B82F6]/60 bg-[#3B82F6]/15 text-[#93C5FD]'
-                    : 'border-[#242426] bg-[#1A1A1D] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                    ? 'bg-white/[0.08] text-[#93C5FD]'
+                    : 'text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#D4D4D8]'
                 }`}
                 title="Side-by-Side Diff View (Ctrl+Shift+D)"
               >
-                <IconGitCompare size={11.5} />
-                <span>{t('studio.modeDiff')}</span>
+                <IconGitCompare size={14} stroke={1.6} />
               </button>
             )}
 
             {hasOpenedFolder && (
-              <div className="relative mr-1">
+              <div className="relative">
                 <button
                   type="button"
                   data-testid="ide-worktrees-btn"
                   onClick={() => setWorktreesOpen((v) => !v)}
-                  className={`inline-flex h-6 items-center gap-1 rounded-[5px] border px-2 text-[10.5px] transition-colors cursor-pointer ${
+                  className={`inline-flex size-6 items-center justify-center rounded transition-colors cursor-pointer ${
                     worktreesOpen
-                      ? 'border-[#3B82F6]/60 bg-[#3B82F6]/15 text-[#93C5FD]'
-                      : 'border-[#242426] bg-[#1A1A1D] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                      ? 'bg-white/[0.08] text-[#93C5FD]'
+                      : 'text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#D4D4D8]'
                   }`}
                   title="Git Worktrees"
                 >
-                  <IconGitBranch size={11.5} />
-                  <span>{worktrees.length > 1 ? worktrees.length : 'WT'}</span>
+                  <IconGitBranch size={14} stroke={1.6} />
                 </button>
                 {worktreesOpen && (
                   <div
@@ -1843,7 +2168,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               }`}
               title="Split Editor Right"
             >
-              <IconLayoutColumns size={14} stroke={1.6} />
+              <IconLayoutColumns size={14} stroke={1.5} />
             </button>
             <button
               type="button"
@@ -1857,8 +2182,9 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               }`}
               title="Split Live Browser Preview (localhost)"
             >
-              <IconWorld size={14} stroke={1.6} />
+              <IconWorld size={14} stroke={1.5} />
             </button>
+            <span className="mx-1 h-3.5 w-px bg-white/[0.08]" aria-hidden="true" />
             <button
               type="button"
               onClick={() => setExplorerOpen((v) => !v)}
@@ -1867,7 +2193,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               }`}
               title="Toggle Explorer (Ctrl+B)"
             >
-              <IconLayoutSidebar size={14} stroke={1.6} />
+              <IconLayoutSidebar size={14} stroke={1.5} />
             </button>
             <button
               type="button"
@@ -1877,7 +2203,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               }`}
               title="Toggle Terminal (Ctrl+J)"
             >
-              <IconLayoutBottombar size={14} stroke={1.6} />
+              <IconLayoutBottombar size={14} stroke={1.5} />
             </button>
             <button
               type="button"
@@ -1887,13 +2213,13 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               }`}
               title="Toggle AI Sidebar (Ctrl+L)"
             >
-              <IconLayoutSidebarRight size={14} stroke={1.6} />
+              <IconLayoutSidebarRight size={14} stroke={1.5} />
             </button>
           </div>
         </div>
 
-        {/* Multi-File Agent Patch Queue Review Bar */}
-        {(stagedPatches.length > 0 || appliedBatches.length > 0) && (
+        {/* Multi-File Agent Patch Queue Review Bar (shown when 2+ files are staged or a batch can be restored) */}
+        {(stagedPatches.length > 1 || appliedBatches.length > 0) && (
           <div
             data-testid="ide-multifile-patch-bar"
             className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-[#242426] bg-[#141418] px-3 text-[11px]"
@@ -1914,7 +2240,14 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                   </button>
                   <button
                     type="button"
-                    onClick={() => acceptStagedPatch(patch.filePath, updateOpenFileContent)}
+                    onClick={() => {
+                      acceptStagedPatch(patch.filePath, updateOpenFileContent);
+                      setProposedByPath((prev) => {
+                        const next = { ...prev };
+                        delete next[patch.filePath];
+                        return next;
+                      });
+                    }}
                     className="inline-flex items-center text-[#34D399] hover:opacity-80 cursor-pointer"
                     aria-label={t('action.approve')}
                   >
@@ -1922,7 +2255,14 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                   </button>
                   <button
                     type="button"
-                    onClick={() => rejectStagedPatch(patch.filePath)}
+                    onClick={() => {
+                      rejectStagedPatch(patch.filePath);
+                      setProposedByPath((prev) => {
+                        const next = { ...prev };
+                        delete next[patch.filePath];
+                        return next;
+                      });
+                    }}
                     className="inline-flex items-center text-[#F87171] hover:opacity-80 cursor-pointer"
                     aria-label={t('action.deny')}
                   >
@@ -1936,14 +2276,20 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                 <>
                   <button
                     type="button"
-                    onClick={() => acceptAllStagedPatches(updateOpenFileContent)}
+                    onClick={() => {
+                      acceptAllStagedPatches(updateOpenFileContent);
+                      setProposedByPath({});
+                    }}
                     className="rounded bg-[#E4E4E7] px-2 py-0.5 text-[10.5px] font-medium text-[#141414] hover:opacity-90 cursor-pointer"
                   >
                     {t('action.approve')} ({stagedPatches.length})
                   </button>
                   <button
                     type="button"
-                    onClick={() => rejectAllStagedPatches()}
+                    onClick={() => {
+                      rejectAllStagedPatches();
+                      setProposedByPath({});
+                    }}
                     className="rounded border border-[#2E2E36] px-2 py-0.5 text-[10.5px] text-[#A1A1AA] hover:text-white cursor-pointer"
                   >
                     {t('action.deny')}
@@ -2057,6 +2403,25 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                 }}
                 onOpenDiffView={() => setDiffReviewOpen(true)}
                 onGoToDefinition={(line, col) => void handleLspGoToDefinition(line, col)}
+                onHoverInfo={handleLspHoverInfo}
+                onRequestCompletions={handleLspCompletions}
+                onFindReferences={(line, col) => void handleLspFindReferences(line, col)}
+                onRenameSymbol={handleLspRenameSymbol}
+                onQuickFixDiagnostic={(diag) => {
+                  injectComposerContext(`Fix ${diag.severity} on ${activeFile.path}:${diag.line}: ${diag.message}`);
+                  setChatOpen(true);
+                }}
+                hideInlineDiffBar={stagedPatches.length > 1}
+                blameText={blameText}
+                breakpoints={breakpointsByPath[activeFile.path] ?? []}
+                onToggleBreakpoint={(lineNum) => {
+                  setBreakpointsByPath((prev) => {
+                    const current = prev[activeFile.path] ?? [];
+                    const exists = current.includes(lineNum);
+                    const next = exists ? current.filter((n) => n !== lineNum) : [...current, lineNum].sort((a, b) => a - b);
+                    return { ...prev, [activeFile.path]: next };
+                  });
+                }}
                 onAcceptProposed={(accepted) => {
                   updateOpenFileContent(activeFile.path, accepted);
                   setProposedByPath((prev) => {
@@ -2064,6 +2429,9 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                     delete next[activeFile.path];
                     return next;
                   });
+                  if (autoVerifyLoop) {
+                    void runProjectDiagnostics();
+                  }
                 }}
                 onRejectProposed={() => {
                   setProposedByPath((prev) => {
@@ -2073,10 +2441,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                   });
                 }}
                 onChange={(next) => updateOpenFileContent(activeFile.path, next)}
-                onSave={() => {
-                  void saveFileWithConflictCheck(activeFile.path, activeFile.content);
-                  void runProjectDiagnostics();
-                }}
+                onSave={() => void handleFormatAndSave()}
               />
             )
           ) : (
@@ -2183,25 +2548,30 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
             <div
               data-testid="ide-terminal-drawer"
               style={{ height: `${terminalHeight}px` }}
-              className={`flex shrink-0 flex-col overflow-hidden bg-[#141414] ${
+              className={`flex shrink-0 flex-col overflow-hidden bg-[#111113] ${
                 isResizing ? '' : 'transition-[height] duration-150 ease-out'
               }`}
             >
-              <div className="flex h-8 shrink-0 items-center justify-between border-b border-[#242426] px-3 text-[10.5px] font-medium uppercase tracking-[0.06em]">
-                <div className="flex items-center gap-5">
-                  {(['problems', 'output', 'terminal'] as const).map((tabId) => (
+              <div className="flex h-8 shrink-0 items-center justify-between border-b border-white/[0.06] px-3 text-[11px] font-medium">
+                <div className="flex items-center gap-4">
+                  {([
+                    { id: 'problems', label: 'Problems' },
+                    { id: 'output', label: 'Output' },
+                    { id: 'terminal', label: 'Terminal' },
+                    { id: 'debug', label: 'Debug' },
+                  ] as const).map((tabItem) => (
                     <button
-                      key={tabId}
+                      key={tabItem.id}
                       type="button"
-                      onClick={() => setBottomTab(tabId)}
-                      className={`inline-flex h-8 items-center gap-1.5 border-b transition-colors cursor-pointer ${
-                        bottomTab === tabId
+                      onClick={() => setBottomTab(tabItem.id)}
+                      className={`inline-flex h-8 items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+                        bottomTab === tabItem.id
                           ? 'border-[#E4E4E7] text-[#F4F4F5]'
-                          : 'border-transparent text-[#7A7A82] hover:text-[#CCCCCC]'
+                          : 'border-transparent text-[#6E6E77] hover:text-[#CCCCCC]'
                       }`}
                     >
-                      <span>{tabId}</span>
-                      {tabId === 'problems' && diagnostics.length > 0 && (
+                      <span>{tabItem.label}</span>
+                      {tabItem.id === 'problems' && diagnostics.length > 0 && (
                         <span className="rounded-full bg-white/[0.1] px-1.5 py-0.2 font-mono text-[9.5px] text-[#E4E4E7]">
                           {diagnostics.length}
                         </span>
@@ -2210,6 +2580,19 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                   ))}
                 </div>
                 <div className="relative flex items-center gap-2 normal-case tracking-normal">
+                  <button
+                    type="button"
+                    data-testid="ide-auto-verify-toggle"
+                    onClick={() => setAutoVerifyLoop((v) => !v)}
+                    className={`inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10px] transition-colors cursor-pointer ${
+                      autoVerifyLoop
+                        ? 'text-[#93C5FD] hover:bg-white/[0.05]'
+                        : 'text-[#6E6E77] hover:text-[#D4D4D8]'
+                    }`}
+                  >
+                    <IconCheck size={10.5} />
+                    <span>Auto-Verify</span>
+                  </button>
                   {packageScripts.length > 0 && (
                     <div className="relative">
                       <button
@@ -2354,6 +2737,81 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                       ))}
                     </div>
                   )
+                ) : bottomTab === 'debug' ? (
+                  <div data-testid="ide-debug-panel" className="flex h-full flex-col overflow-hidden bg-[#111113] text-[11px]">
+                    <div className="flex h-8 shrink-0 items-center justify-between border-b border-white/[0.06] px-3">
+                      <div className="flex items-center gap-2">
+                        <IconBug size={13} className="text-[#93C5FD]" />
+                        <span className="font-medium text-[#E4E4E7]">
+                          {activeFile ? getFileBaseName(activeFile.path) : 'Node Inspector'}
+                        </span>
+                        {activeFile && (breakpointsByPath[activeFile.path]?.length ?? 0) > 0 && (
+                          <span className="rounded bg-[#EF4444]/15 px-1.5 py-0.5 font-mono text-[10px] text-[#F87171]">
+                            {breakpointsByPath[activeFile.path]?.length} BP
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {!debugStatus.active ? (
+                          <button
+                            type="button"
+                            data-testid="ide-debug-start-btn"
+                            onClick={() => {
+                              if (!activeFile) return;
+                              if (activeWorkspace?.path && desktopBridge.isElectron) {
+                                void desktopBridge
+                                  .sendIpc<{ readonly ok: boolean; readonly status: typeof debugStatus }>(
+                                    IPC_CHANNELS.IDE_DEBUG_START,
+                                    { workspacePath: activeWorkspace.path, entryFile: activeFile.path },
+                                  )
+                                  .then((res) => {
+                                    if (res?.status) setDebugStatus(res.status);
+                                  });
+                              } else {
+                                setDebugStatus({
+                                  active: true,
+                                  state: 'running',
+                                  entryFile: activeFile.path,
+                                  outputLines: [`[debug] Attached to ${getFileBaseName(activeFile.path)}`],
+                                });
+                              }
+                            }}
+                            className="inline-flex h-5 items-center gap-1 rounded bg-[#E4E4E7] px-2 text-[10.5px] font-medium text-[#141414] cursor-pointer"
+                          >
+                            <IconPlayerPlay size={10.5} />
+                            <span>{t('action.start')}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            data-testid="ide-debug-stop-btn"
+                            onClick={() => {
+                              if (desktopBridge.isElectron) {
+                                void desktopBridge.sendIpc<typeof debugStatus>(IPC_CHANNELS.IDE_DEBUG_STOP, {});
+                              }
+                              setDebugStatus((prev) => ({
+                                ...prev,
+                                active: false,
+                                state: 'stopped',
+                                outputLines: [...prev.outputLines, '[debug] Session stopped'],
+                              }));
+                            }}
+                            className="inline-flex h-5 items-center gap-1 rounded bg-[#EF4444]/20 px-2 text-[10.5px] text-[#F87171] cursor-pointer"
+                          >
+                            <IconPlayerStop size={10.5} />
+                            <span>{t('island.stop')}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 font-mono text-[11px] text-[#A1A1AA]">
+                      {debugStatus.outputLines.length === 0 ? (
+                        <div className="text-[#6E6E77]">Click line gutter to toggle breakpoints, then press Start.</div>
+                      ) : (
+                        debugStatus.outputLines.map((ln, idx) => <div key={idx}>{ln}</div>)
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <div className="flex h-full items-center justify-center text-[11.5px] text-[#6E6E77]">
                     Zavorth IDE Gateway & CodeMirror 6 runtime ready.
@@ -2380,22 +2838,22 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
           <aside
             data-testid="ide-coupled-chat-sidebar"
             style={{ width: `${chatWidth}px` }}
-            className={`flex h-full shrink-0 flex-col overflow-hidden bg-[#141414] ${
+            className={`flex h-full shrink-0 flex-col overflow-hidden bg-[#111113] ${
               isResizing ? '' : 'transition-[width] duration-150 ease-out'
             }`}
           >
             {/* Unified Chat Sidebar Header */}
-            <div className="flex h-9 shrink-0 items-center justify-between border-b border-[#242426] px-3">
+            <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.06] px-3">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#CCCCCC]">
+                <span className="text-[12px] font-medium text-[#E4E4E7]">
                   {t('common.chat')}
                 </span>
                 {activeFile && (
-                  <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-1.5 py-0.5 text-[10.5px] text-[#9E9EA6]">
+                  <span className="inline-flex items-center gap-1 rounded bg-white/[0.04] px-1.5 py-0.5 text-[10.5px] text-[#8E8E96]">
                     <IdeFileGlyph fileName={getFileBaseName(activeFile.path)} />
                     <span className="max-w-[120px] truncate">{getFileBaseName(activeFile.path)}</span>
                     {editorSelection && (
-                      <span className="font-mono text-[9.5px] text-[#7A7A82]">
+                      <span className="font-mono text-[9.5px] text-[#6E6E77]">
                         L{editorSelection.startLine}-{editorSelection.endLine}
                       </span>
                     )}
@@ -2404,19 +2862,45 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               </div>
 
               <div className="relative flex items-center gap-0.5">
+                {activeFile && chatMessages.some((m) => m.role === 'assistant' && /```[\s\S]*?```/.test(m.content || '')) && (
+                  <button
+                    type="button"
+                    data-testid="ide-chat-stage-snippet-btn"
+                    onClick={() => {
+                      const latest = [...chatMessages].reverse().find((m) => m.role === 'assistant' && /```[\s\S]*?```/.test(m.content || ''));
+                      const match = latest?.content?.match(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/);
+                      const code = match?.[1]?.trimEnd();
+                      if (!code) return;
+                      stageMultiFilePatches([
+                        {
+                          batchId: `chat-${Date.now()}`,
+                          filePath: activeFile.path,
+                          originalContent: activeFile.content,
+                          proposedContent: code,
+                          description: 'Apply snippet from Chat',
+                          source: 'chat',
+                        },
+                      ]);
+                      setProposedByPath((prev) => ({ ...prev, [activeFile.path]: code }));
+                    }}
+                    title="Stage latest Chat code snippet into IDE"
+                    className="inline-flex size-6 items-center justify-center rounded text-[#93C5FD] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  >
+                    <IconSparkles size={13.5} stroke={1.6} />
+                  </button>
+                )}
                 <button
                   type="button"
                   data-testid="ide-project-rules-btn"
                   onClick={() => setRulesOpen((v) => !v)}
                   title="Project Rules (.zavorthrules)"
-                  className={`inline-flex h-6 items-center gap-1 rounded px-1.5 text-[10.5px] transition-colors cursor-pointer ${
-                    projectRules.trim()
-                      ? 'bg-[#3B82F6]/15 text-[#93C5FD]'
+                  className={`inline-flex size-6 items-center justify-center rounded transition-colors cursor-pointer ${
+                    rulesOpen || projectRules.trim()
+                      ? 'bg-white/[0.08] text-[#93C5FD]'
                       : 'text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7]'
                   }`}
                 >
-                  <IconPin size={12} stroke={1.7} />
-                  <span>{t('bots.inspector.section.rules')}</span>
+                  <IconPin size={13.5} stroke={1.6} />
                 </button>
                 <button
                   type="button"
@@ -2535,7 +3019,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
             )}
 
             {/* Real Unified Chat Stream (same session, swarms, tools, approvals as Chat Mode) */}
-            <div className="min-h-0 flex-1 flex flex-col overflow-hidden bg-zv-canvas">
+            <div className="min-h-0 flex-1 flex flex-col overflow-hidden bg-[#111113]">
               <ChatStreamView
                 sessionId={activeSessionId}
                 compactSidebar
@@ -2548,12 +3032,55 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               />
             </div>
 
-            {/* Real Unified TwoLineComposer (Compact IDE mode: sleek height, Model, Reasoning, Permissions, Quotes, STT Mic) */}
-            <div className="shrink-0 border-t border-[#242426] bg-[#141414]">
+            {/* Real Unified TwoLineComposer (Compact IDE mode: sleek height, no duplicate folder selector) */}
+            <div className="shrink-0 border-t border-white/[0.06] bg-[#111113]">
               <TwoLineComposer initialPrompt={composerSeed} compact />
             </div>
           </aside>
         </>
+      )}
+
+      {/* LSP References Floating Card (Shift+F12) — positioned cleanly inside top-right of Editor */}
+      {referencesList && (
+        <div
+          data-testid="ide-references-popover"
+          className="absolute right-[400px] top-24 z-50 w-[340px] rounded-xl border border-[#2E2E36] bg-[#18181C]/95 p-2 text-[11.5px] shadow-2xl backdrop-blur-xl"
+        >
+          <div className="mb-1.5 flex items-center justify-between px-1">
+            <span className="font-mono text-[10.5px] font-semibold text-[#93C5FD]">
+              References ({referencesList.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => setReferencesList(null)}
+              className="text-[#7A7A82] hover:text-[#F4F4F5] cursor-pointer"
+              aria-label={t('action.close')}
+            >
+              <IconX size={12} />
+            </button>
+          </div>
+          <div className="max-h-[180px] space-y-0.5 overflow-y-auto">
+            {referencesList.map((ref, i) => (
+              <button
+                key={`${ref.filePath}:${ref.line}:${i}`}
+                type="button"
+                onClick={() => {
+                  void openFileInEditor({ path: ref.filePath });
+                  setJumpToLineRequest({ line: ref.line, seq: Date.now() });
+                  setReferencesList(null);
+                }}
+                className="flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left hover:bg-white/[0.06] cursor-pointer"
+              >
+                <span className="truncate font-mono text-[11px] text-[#E4E4E7]">
+                  {getFileBaseName(ref.filePath)}
+                </span>
+                <span className="shrink-0 font-mono text-[10px] text-[#7A7A82]">
+                  :{ref.line}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* EXPLORER CONTEXT MENU (Rename · Duplicate · Copy Path · Delete) */}

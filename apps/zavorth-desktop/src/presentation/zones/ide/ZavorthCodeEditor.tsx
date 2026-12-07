@@ -4,13 +4,16 @@ import { Compartment, EditorState, RangeSetBuilder } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
+  GutterMarker,
   WidgetType,
   crosshairCursor,
   drawSelection,
   dropCursor,
+  gutter,
   highlightActiveLine,
   highlightActiveLineGutter,
   highlightSpecialChars,
+  hoverTooltip,
   keymap,
   lineNumbers,
   rectangularSelection,
@@ -88,7 +91,31 @@ export interface ZavorthCodeEditorProps {
   readonly onAcceptProposed?: (acceptedText: string) => void;
   readonly onRejectProposed?: () => void;
   readonly onGoToDefinition?: (line: number, character: number) => void;
+  readonly onHoverInfo?: (line: number, character: number) => Promise<string | null> | string | null;
+  readonly onRequestCompletions?: (
+    line: number,
+    character: number,
+    prefix: string,
+  ) => Promise<readonly { readonly label: string; readonly detail?: string; readonly insertText?: string }[]>;
+  readonly onFindReferences?: (line: number, character: number) => void;
+  readonly onRenameSymbol?: (line: number, character: number, newName: string) => Promise<void> | void;
+  readonly onQuickFixDiagnostic?: (diagnostic: EditorDiagnostic) => void;
+  readonly hideInlineDiffBar?: boolean;
+  readonly blameText?: string | null;
+  readonly breakpoints?: readonly number[];
+  readonly onToggleBreakpoint?: (line: number) => void;
 }
+
+class BreakpointGutterMarker extends GutterMarker {
+  override toDOM(): HTMLElement {
+    const dot = document.createElement('span');
+    dot.style.cssText =
+      'display:inline-block;width:7px;height:7px;border-radius:9999px;background:#EF4444;margin-left:3px;vertical-align:middle;';
+    return dot;
+  }
+}
+
+const breakpointMarkerInstance = new BreakpointGutterMarker();
 
 class AiCodeLensWidget extends WidgetType {
   constructor(
@@ -105,7 +132,7 @@ class AiCodeLensWidget extends WidgetType {
     const row = document.createElement('div');
     row.setAttribute('data-testid', 'zavorth-ai-codelens');
     row.style.cssText =
-      'display:flex;align-items:center;gap:8px;padding:2px 0 0 12px;font-size:10.5px;line-height:1.2;color:#6E6E77;user-select:none;font-family:Inter,sans-serif;';
+      'display:flex;align-items:center;gap:6px;padding:0 0 2px 12px;font-size:10px;line-height:1.1;color:#5C5C66;user-select:none;font-family:Inter,sans-serif;';
     const actions: readonly { id: 'explain' | 'tests' | 'refactor'; label: string }[] = [
       { id: 'explain', label: 'Explain' },
       { id: 'tests', label: 'Add Tests' },
@@ -315,6 +342,15 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   onAcceptProposed,
   onRejectProposed,
   onGoToDefinition,
+  onHoverInfo,
+  onRequestCompletions,
+  onFindReferences,
+  onRenameSymbol,
+  onQuickFixDiagnostic,
+  hideInlineDiffBar = false,
+  blameText = null,
+  breakpoints = [],
+  onToggleBreakpoint,
 }) => {
   const t = useTranslator();
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -324,6 +360,8 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   const wrapCompartmentRef = useRef(new Compartment());
   const readOnlyCompartmentRef = useRef(new Compartment());
   const diagCompartmentRef = useRef(new Compartment());
+  const diffHunkCompartmentRef = useRef(new Compartment());
+  const breakpointCompartmentRef = useRef(new Compartment());
   const ghostCompartmentRef = useRef(new Compartment());
   const codeLensCompartmentRef = useRef(new Compartment());
   const ghostTextRef = useRef('');
@@ -331,7 +369,19 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   const onSaveRef = useRef(onSave);
   const onSelectionChangeRef = useRef(onSelectionChange);
   const onGoToDefinitionRef = useRef(onGoToDefinition);
+  const onHoverInfoRef = useRef(onHoverInfo);
+  const onRequestCompletionsRef = useRef(onRequestCompletions);
+  const onFindReferencesRef = useRef(onFindReferences);
+  const onRenameSymbolRef = useRef(onRenameSymbol);
+  const onQuickFixDiagnosticRef = useRef(onQuickFixDiagnostic);
+  const onToggleBreakpointRef = useRef(onToggleBreakpoint);
   onGoToDefinitionRef.current = onGoToDefinition;
+  onHoverInfoRef.current = onHoverInfo;
+  onRequestCompletionsRef.current = onRequestCompletions;
+  onFindReferencesRef.current = onFindReferences;
+  onRenameSymbolRef.current = onRenameSymbol;
+  onQuickFixDiagnosticRef.current = onQuickFixDiagnostic;
+  onToggleBreakpointRef.current = onToggleBreakpoint;
   const onCodeLensActionRef = useRef(onCodeLensAction);
   onChangeRef.current = onChange;
   onSaveRef.current = onSave;
@@ -344,12 +394,16 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   const [commentPopoverOpen, setCommentPopoverOpen] = useState(false);
   const [commentDraft, setCommentDraft] = useState('');
   const [wordWrap, setWordWrap] = useState(false);
-  const [showMinimap, setShowMinimap] = useState(true);
+  const [showMinimap, setShowMinimap] = useState(false);
   const [goToLineOpen, setGoToLineOpen] = useState(false);
   const [goToLineInput, setGoToLineInput] = useState('');
   const [inlineEditOpen, setInlineEditOpen] = useState(false);
   const [inlineEditPrompt, setInlineEditPrompt] = useState('');
   const [inlineEditSending, setInlineEditSending] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameTargetPos, setRenameTargetPos] = useState<{ readonly line: number; readonly character: number } | null>(null);
+  const [renameInput, setRenameInput] = useState('');
+  const [stickyScope, setStickyScope] = useState<{ readonly label: string; readonly line: number } | null>(null);
   const [scrollRatio, setScrollRatio] = useState(0);
   const inlinePromptRef = useRef(inlineEditPrompt);
   inlinePromptRef.current = inlineEditPrompt;
@@ -364,7 +418,7 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   inlineVoiceToggleRef.current = inlineVoice.toggle;
 
   const pathSegments = useMemo(
-    () => filePath.replace(/\\/g, '/').split('/').filter(Boolean).slice(-4),
+    () => filePath.replace(/\\/g, '/').split('/').filter(Boolean).slice(-2),
     [filePath],
   );
   const activeSymbol = useMemo(
@@ -396,6 +450,7 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
       doc: value,
       extensions: [
         lineNumbers(),
+        breakpointCompartmentRef.current.of([]),
         highlightActiveLineGutter(),
         highlightSpecialChars(),
         history(),
@@ -407,7 +462,62 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
         syntaxHighlighting(zavorthHighlightStyle, { fallback: true }),
         bracketMatching(),
         closeBrackets(),
-        autocompletion(),
+        autocompletion({
+          override: [
+            async (ctx) => {
+              const word = ctx.matchBefore(/[A-Za-z_$][A-Za-z0-9_$]*/);
+              if (!word && !ctx.explicit) return null;
+              const prefix = word?.text ?? '';
+              const lineObj = ctx.state.doc.lineAt(ctx.pos);
+              const char = ctx.pos - lineObj.from;
+              const remoteItems = onRequestCompletionsRef.current
+                ? await onRequestCompletionsRef.current(lineObj.number, char, prefix).catch(() => [])
+                : [];
+              const docWords = new Set<string>();
+              const text = ctx.state.doc.toString();
+              const matches = text.match(/\b[A-Za-z_$][A-Za-z0-9_$]{2,}\b/g) ?? [];
+              for (const m of matches) {
+                if (m !== prefix && (!prefix || m.toLowerCase().startsWith(prefix.toLowerCase()))) {
+                  docWords.add(m);
+                  if (docWords.size >= 20) break;
+                }
+              }
+              const options = [
+                ...remoteItems.map((it) => ({
+                  label: it.label,
+                  detail: it.detail,
+                  apply: it.insertText || it.label,
+                  type: 'property',
+                })),
+                ...[...docWords]
+                  .filter((w) => !remoteItems.some((r) => r.label === w))
+                  .map((w) => ({ label: w, type: 'text' })),
+              ];
+              if (options.length === 0) return null;
+              return { from: word ? word.from : ctx.pos, options };
+            },
+          ],
+        }),
+        hoverTooltip(async (view, pos) => {
+          if (!onHoverInfoRef.current) return null;
+          const lineObj = view.state.doc.lineAt(pos);
+          const text = await Promise.resolve(onHoverInfoRef.current(lineObj.number, pos - lineObj.from)).catch(
+            () => null,
+          );
+          if (!text) return null;
+          return {
+            pos,
+            above: true,
+            create: () => {
+              const dom = document.createElement('div');
+              dom.setAttribute('data-testid', 'zavorth-lsp-hover-tooltip');
+              dom.style.cssText =
+                'max-width:420px;padding:6px 10px;border-radius:8px;border:1px solid #2E2E36;background:#18181C;color:#E4E4E7;font-family:"JetBrains Mono",monospace;font-size:11px;line-height:1.45;box-shadow:0 12px 32px rgba(0,0,0,0.45);white-space:pre-wrap;';
+              dom.textContent = text;
+              return { dom };
+            },
+          };
+        }),
         rectangularSelection(),
         crosshairCursor(),
         highlightActiveLine(),
@@ -417,6 +527,7 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
         wrapComp.of(wordWrap ? EditorView.lineWrapping : []),
         roComp.of(EditorState.readOnly.of(readOnly)),
         diagCompartmentRef.current.of([]),
+        diffHunkCompartmentRef.current.of([]),
         ghostCompartmentRef.current.of([]),
         codeLensCompartmentRef.current.of([]),
         keymap.of([
@@ -427,6 +538,41 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
               const head = view.state.selection.main.head;
               const lineObj = view.state.doc.lineAt(head);
               onGoToDefinitionRef.current(lineObj.number, head - lineObj.from);
+              return true;
+            },
+          },
+          {
+            key: 'Shift-F12',
+            run: (view) => {
+              if (!onFindReferencesRef.current) return false;
+              const head = view.state.selection.main.head;
+              const lineObj = view.state.doc.lineAt(head);
+              onFindReferencesRef.current(lineObj.number, head - lineObj.from);
+              return true;
+            },
+          },
+          {
+            key: 'F2',
+            run: (view) => {
+              const head = view.state.selection.main.head;
+              const lineObj = view.state.doc.lineAt(head);
+              const wordRange = view.state.wordAt(head);
+              const currentWord = wordRange ? view.state.sliceDoc(wordRange.from, wordRange.to) : '';
+              setRenameTargetPos({ line: lineObj.number, character: head - lineObj.from });
+              setRenameInput(currentWord);
+              setRenameOpen(true);
+              return true;
+            },
+          },
+          {
+            key: 'Mod-.',
+            run: (view) => {
+              if (!onQuickFixDiagnosticRef.current) return false;
+              const head = view.state.selection.main.head;
+              const lineNum = view.state.doc.lineAt(head).number;
+              const match = diagnostics.find((d) => d.line === lineNum) ?? diagnostics[0];
+              if (!match) return false;
+              onQuickFixDiagnosticRef.current(match);
               return true;
             },
           },
@@ -538,6 +684,22 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
             const dom = view.scrollDOM;
             const max = Math.max(1, dom.scrollHeight - dom.clientHeight);
             setScrollRatio(dom.scrollTop / max);
+            const topPos = view.lineBlockAtHeight(dom.scrollTop + 4).from;
+            const topLineNum = view.state.doc.lineAt(topPos).number;
+            if (topLineNum > 2) {
+              let foundScope: { readonly label: string; readonly line: number } | null = null;
+              for (let ln = topLineNum - 1; ln >= Math.max(1, topLineNum - 80); ln -= 1) {
+                const txt = view.state.doc.line(ln).text;
+                const m = /^\s*(?:export\s+)?(?:async\s+)?(function|class|interface|const)\s+([A-Za-z_$][A-Za-z0-9_$]*)/.exec(txt);
+                if (m?.[1] && m[2]) {
+                  foundScope = { label: `${m[1]} ${m[2]}`, line: ln };
+                  break;
+                }
+              }
+              setStickyScope(foundScope);
+            } else {
+              setStickyScope(null);
+            }
           },
         }),
       ],
@@ -563,6 +725,56 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
       });
     }
   }, [value]);
+
+  // Inline diff hunk line highlights when agent proposes changes
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    if (!proposedContent || proposedContent === value) {
+      view.dispatch({ effects: diffHunkCompartmentRef.current.reconfigure([]) });
+      return;
+    }
+    const hunks = ideDiffEngine.computeUnifiedDiff(value, proposedContent);
+    const builder = new RangeSetBuilder<Decoration>();
+    const totalLines = view.state.doc.lines;
+    const marked = new Set<number>();
+    for (const hunk of hunks) {
+      for (const h of hunk.lines) {
+        if (h.kind !== 'addition' && h.kind !== 'deletion') continue;
+        const targetLine = Math.min(Math.max(1, h.oldLineNumber ?? h.newLineNumber ?? 1), totalLines);
+        if (marked.has(targetLine)) continue;
+        marked.add(targetLine);
+        const lineObj = view.state.doc.line(targetLine);
+        const cls = h.kind === 'deletion' ? 'bg-[#EF4444]/12 border-l-2 border-[#EF4444]/60' : 'bg-[#10B981]/12 border-l-2 border-[#10B981]/60';
+        builder.add(lineObj.from, lineObj.from, Decoration.line({ attributes: { class: cls } }));
+      }
+    }
+    view.dispatch({
+      effects: diffHunkCompartmentRef.current.reconfigure(EditorView.decorations.of(builder.finish())),
+    });
+  }, [proposedContent, value]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const bpSet = new Set(breakpoints);
+    const ext = gutter({
+      class: 'cm-zavorth-breakpoints',
+      lineMarker: (v, line) => {
+        const lineNum = v.state.doc.lineAt(line.from).number;
+        return bpSet.has(lineNum) ? breakpointMarkerInstance : null;
+      },
+      initialSpacer: () => breakpointMarkerInstance,
+      domEventHandlers: {
+        mousedown: (v, line) => {
+          const lineNum = v.state.doc.lineAt(line.from).number;
+          onToggleBreakpointRef.current?.(lineNum);
+          return true;
+        },
+      },
+    });
+    view.dispatch({ effects: breakpointCompartmentRef.current.reconfigure(ext) });
+  }, [breakpoints, filePath]);
 
   // Dynamic syntax language loading from filename
   useEffect(() => {
@@ -640,8 +852,7 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
     const builder = new RangeSetBuilder<Decoration>();
     const lensPattern =
       /^\s*(?:export\s+)?(?:async\s+)?(?:function|class|interface)\s+([A-Za-z0-9_$]+)/;
-    let count = 0;
-    for (let ln = 1; ln <= view.state.doc.lines && count < 12; ln += 1) {
+    for (let ln = Math.min(cursorPos.line, view.state.doc.lines); ln >= Math.max(1, cursorPos.line - 20); ln -= 1) {
       const lineObj = view.state.doc.line(ln);
       const m = lineObj.text.match(lensPattern);
       if (!m?.[1]) continue;
@@ -662,14 +873,14 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
           block: true,
         }),
       );
-      count += 1;
+      break;
     }
     view.dispatch({
       effects: codeLensCompartmentRef.current.reconfigure(
         EditorView.decorations.of(builder.finish()),
       ),
     });
-  }, [value, filePath]);
+  }, [value, filePath, cursorPos.line]);
 
   useEffect(() => {
     if (jumpToLineRequest && Number.isFinite(jumpToLineRequest.line)) {
@@ -718,9 +929,9 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   };
 
   return (
-    <div data-testid="zavorth-code-editor" className="flex h-full w-full flex-col overflow-hidden bg-[#181818]">
+    <div data-testid="zavorth-code-editor" className="flex h-full w-full flex-col overflow-hidden bg-[#161618]">
       {/* Cursor / VS Code Minimalist Breadcrumbs Bar */}
-      <div className="flex h-6 shrink-0 items-center justify-between gap-2 bg-[#181818] px-3 text-[11.5px] text-[#85858A]">
+      <div className="flex h-7 shrink-0 items-center justify-between gap-2 bg-[#161618] px-3 text-[11px] text-[#7A7A82]">
         <div className="flex items-center gap-1 min-w-0 overflow-hidden">
           {pathSegments.map((seg, idx) => (
             <React.Fragment key={`${seg}-${idx}`}>
@@ -760,33 +971,13 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
               className={`inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10.5px] transition-colors cursor-pointer ${
                 inlineEditOpen
                   ? 'bg-[#2563EB]/20 text-[#93C5FD]'
-                  : 'text-[#85858D] hover:bg-white/[0.06] hover:text-[#E4E4E7]'
+                  : 'text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7]'
               }`}
             >
               <IconSparkles size={11} />
               <span>Ctrl+K</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              if (viewRef.current) openSearchPanel(viewRef.current);
-            }}
-            title="Find & Replace (Ctrl+F)"
-            className="inline-flex size-5 items-center justify-center rounded text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7] transition-colors cursor-pointer"
-          >
-            <IconSearch size={12} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setWordWrap((w) => !w)}
-            title="Toggle Word Wrap"
-            className={`inline-flex size-5 items-center justify-center rounded transition-colors cursor-pointer ${
-              wordWrap ? 'bg-white/[0.08] text-[#E4E4E7]' : 'text-[#7A7A82] hover:bg-white/[0.06] hover:text-[#E4E4E7]'
-            }`}
-          >
-            <IconTextWrap size={12} />
-          </button>
           <button
             type="button"
             data-testid="zavorth-editor-minimap-toggle"
@@ -832,12 +1023,61 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
         </form>
       )}
 
-      {/* Main Editor + Floating Selection Pill + Sleek Ctrl+K & Diff Review Pills + Interactive Minimap */}
+      {/* Sticky Scroll Enclosing Scope Header */}
+      {stickyScope && (
+        <button
+          type="button"
+          data-testid="zavorth-editor-sticky-scroll"
+          onClick={() => jumpToLine(stickyScope.line)}
+          className="flex h-[22px] w-full shrink-0 items-center gap-1.5 border-b border-[#222226] bg-[#161618] px-3 text-left font-mono text-[10.5px] text-[#8E8E96] hover:bg-[#1C1C20] hover:text-[#E4E4E7] transition-colors cursor-pointer"
+        >
+          <IconCode size={11} className="shrink-0 text-[#60A5FA]" />
+          <span className="truncate">{stickyScope.label}</span>
+          <span className="ml-auto text-[9.5px] text-[#5A5A62]">L{stickyScope.line}</span>
+        </button>
+      )}
+
+      {/* Main Editor + Floating Selection Pill + Sleek Ctrl+K, Rename & Diff Review Pills + Interactive Minimap */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {/* Compact Floating Rename Symbol Popover (F2) */}
+        {renameOpen && renameTargetPos && (
+          <form
+            data-testid="zavorth-editor-rename-bar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!renameInput.trim() || !onRenameSymbolRef.current) {
+                setRenameOpen(false);
+                return;
+              }
+              void Promise.resolve(
+                onRenameSymbolRef.current(renameTargetPos.line, renameTargetPos.character, renameInput.trim()),
+              ).finally(() => setRenameOpen(false));
+            }}
+            className="absolute left-6 top-3 z-40 flex w-[280px] items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#18181C]/95 px-2.5 py-1.5 text-[11px] shadow-2xl backdrop-blur-xl"
+          >
+            <span className="font-mono text-[10px] text-[#7A7A82]">F2</span>
+            <input
+              type="text"
+              autoFocus
+              value={renameInput}
+              onChange={(e) => setRenameInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setRenameOpen(false);
+              }}
+              className="h-6 min-w-0 flex-1 rounded bg-[#111114] px-2 font-mono text-[11px] text-[#E4E4E7] focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded bg-[#E4E4E7] px-2 py-0.5 text-[10.5px] font-medium text-[#141414] cursor-pointer"
+            >
+              {t('cockpit.devices.rename')}
+            </button>
+          </form>
+        )}
         <div ref={hostRef} className="min-w-0 flex-1 overflow-hidden" />
 
         {/* Sleek Cursor-style Floating Diff Review Pill (Accept / Reject) */}
-        {proposedContent !== null && proposedContent !== value && !inlineEditOpen && (() => {
+        {!hideInlineDiffBar && proposedContent !== null && proposedContent !== value && !inlineEditOpen && (() => {
           const hunks = ideDiffEngine.computeUnifiedDiff(value, proposedContent);
           const summary = ideDiffEngine.computeSummary(hunks);
           return (
@@ -1067,7 +1307,7 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
       </div>
 
       {/* Cursor-style Minimalist Editor Footer Strip */}
-      <div className="flex h-[22px] shrink-0 items-center justify-between border-t border-[#242426] bg-[#141414] px-3 text-[10.5px] text-[#7A7A82]">
+      <div className="flex h-[22px] shrink-0 items-center justify-between border-t border-white/[0.06] bg-[#111113] px-3 text-[10.5px] text-[#6E6E77]">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -1079,7 +1319,12 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
           <span>Spaces: 2</span>
           <span>UTF-8</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {blameText && (
+            <span className="max-w-[260px] truncate text-[#6E6E77]" title={blameText}>
+              {blameText}
+            </span>
+          )}
           <span className="text-[#9E9EA6]">{languageLabel}</span>
           {readOnly && <span>Read-Only</span>}
         </div>

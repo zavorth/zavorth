@@ -1,9 +1,9 @@
 /* Zavorth IDE Mode — Cursor Dark / VS Code Dark Modern Local Theme Variables */
 :root {
-  --ide-bg-editor: #181818;
-  --ide-bg-chrome: #141414;
-  --ide-bg-panel: #1e1e1e;
-  --ide-border: #242426;
+  --ide-bg-editor: #161618;
+  --ide-bg-chrome: #111113;
+  --ide-bg-panel: #18181b;
+  --ide-border: rgba(255, 255, 255, 0.06);
   --ide-fg: #d4d4d4;
   --ide-gutter: #5a5a62;
   --ide-gutter-active: #cccccc;

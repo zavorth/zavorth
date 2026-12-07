@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
+import { injectComposerContext } from '@/core/workspace/surfaceNavigationStore';
 import {
   IconWorld,
   IconCode,
@@ -1324,6 +1325,23 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
               </span>
               <button
                 type="button"
+                data-testid="browser-console-send-chat-btn"
+                onClick={() => {
+                  const summary = consoleLogs
+                    .slice(-12)
+                    .map((l) => `[${l.level.toUpperCase()}] ${l.message}${l.line ? ` (:${l.line})` : ''}`)
+                    .join('\n');
+                  injectComposerContext(`[Browser Console @ ${activeUrl}]\n\`\`\`\n${summary}\n\`\`\`\n`);
+                }}
+                disabled={consoleLogs.length === 0}
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-sans text-zv-accent hover:bg-zv-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                title={t('preview.askAboutPage')}
+              >
+                <IconMessagePlus size={11} />
+                <span>{t('action.add')}</span>
+              </button>
+              <button
+                type="button"
                 data-testid="browser-console-clear-btn"
                 onClick={() => setConsoleLogs([])}
                 disabled={consoleLogs.length === 0}
@@ -1444,13 +1462,13 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       case 'files':
         return { label: t('common.files'), icon: <IconFolder size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'browser':
-        return { label: 'Browser', icon: <IconWorld size={14} stroke={1.4} className="text-zv-secondary" /> };
+        return { label: t('workspace.rightRail.browser'), icon: <IconWorld size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'screen':
         return { label: t('screen.tabLabel'), icon: <IconDeviceDesktop size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'sources':
         return { label: t('chat.sources.label'), icon: <IconBook size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'changes':
-        return { label: 'Changes', icon: <IconGitBranch size={14} stroke={1.4} className="text-zv-secondary" /> };
+        return { label: t('workspace.rightRail.changes'), icon: <IconGitBranch size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'session':
         return { label: t('common.session'), icon: <IconLayoutSidebar size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'studio':
@@ -1461,7 +1479,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           icon: <IconActivity size={14} stroke={1.4} className="text-zv-secondary" />,
         };
       case 'widget':
-        return { label: 'Surface', icon: <IconPuzzle size={14} stroke={1.4} className="text-zv-secondary" /> };
+        return { label: t('workspace.rightRail.surface'), icon: <IconPuzzle size={14} stroke={1.4} className="text-zv-secondary" /> };
     }
   };
 
@@ -1470,10 +1488,10 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   const availableTabs: readonly { readonly id: RightRailTab; readonly label: string; readonly icon: React.ReactNode }[] = [
     { id: 'terminal', label: t('common.terminal'), icon: <IconTerminal size={13} stroke={1.4} /> },
     { id: 'files', label: t('common.files'), icon: <IconFolder size={13} stroke={1.4} /> },
-    { id: 'browser', label: 'Browser', icon: <IconWorld size={13} stroke={1.4} /> },
+    { id: 'browser', label: t('workspace.rightRail.browser'), icon: <IconWorld size={13} stroke={1.4} /> },
     { id: 'screen', label: t('screen.tabLabel'), icon: <IconDeviceDesktop size={13} stroke={1.4} /> },
     { id: 'sources', label: t('chat.sources.label'), icon: <IconBook size={13} stroke={1.4} /> },
-    { id: 'changes', label: 'Changes', icon: <IconGitBranch size={13} stroke={1.4} /> },
+    { id: 'changes', label: t('workspace.rightRail.changes'), icon: <IconGitBranch size={13} stroke={1.4} /> },
     { id: 'session', label: t('common.session'), icon: <IconLayoutSidebar size={13} stroke={1.4} /> },
     { id: 'studio', label: t('common.studio'), icon: <IconCode size={13} stroke={1.4} /> },
     ...(showWatchesTab
@@ -1485,7 +1503,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           },
         ]
       : []),
-    { id: 'widget', label: 'Surface', icon: <IconPuzzle size={13} stroke={1.4} /> },
+    { id: 'widget', label: t('workspace.rightRail.surface'), icon: <IconPuzzle size={13} stroke={1.4} /> },
   ];
 
   const renderContent = () => {

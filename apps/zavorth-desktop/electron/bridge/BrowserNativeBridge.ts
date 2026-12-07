@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { IPC_CHANNELS } from './IpcContracts.js';
 import { ideLspService } from '../services/IdeLspService.js';
+import { ideDebugService } from '../services/IdeDebugService.js';
 import { codebaseIndexService } from '../services/CodebaseIndexService.js';
 import {
   createGitWorktree,
@@ -11,6 +12,15 @@ import {
   mergeGitWorktreeBranch,
   removeGitWorktree,
 } from '../services/GitWorktreeService.js';
+import {
+  gitBlameLine,
+  gitCheckoutBranch,
+  gitCommitStaged,
+  gitDiscardFile,
+  gitListBranches,
+  gitStageFile,
+  gitUnstageFile,
+} from '../services/GitSourceControlService.js';
 
 export type BrowserDownloadState = 'progressing' | 'completed' | 'cancelled' | 'interrupted';
 
@@ -250,12 +260,13 @@ export function registerBrowserNativeBridge(mainWindow: BrowserWindow): () => vo
     async (
       _ev,
       payload?: {
-        readonly method?: 'definition' | 'hover';
+        readonly method?: 'definition' | 'hover' | 'completion' | 'references' | 'rename';
         readonly workspacePath?: string;
         readonly filePath?: string;
         readonly content?: string;
         readonly line?: number;
         readonly character?: number;
+        readonly newName?: string;
         readonly languageId?: string;
       },
     ) => {
@@ -270,8 +281,64 @@ export function registerBrowserNativeBridge(mainWindow: BrowserWindow): () => vo
         const result = await ideLspService.definition(workspacePath, filePath, content, line, character, languageId);
         return { ok: true, result };
       }
+      if (payload?.method === 'completion') {
+        const result = await ideLspService.completion(workspacePath, filePath, content, line, character, languageId);
+        return { ok: true, result };
+      }
+      if (payload?.method === 'references') {
+        const result = await ideLspService.references(workspacePath, filePath, content, line, character, languageId);
+        return { ok: true, result };
+      }
+      if (payload?.method === 'rename') {
+        const result = await ideLspService.rename(
+          workspacePath,
+          filePath,
+          content,
+          line,
+          character,
+          payload?.newName || '',
+          languageId,
+        );
+        return { ok: true, result };
+      }
       const result = await ideLspService.hover(workspacePath, filePath, content, line, character, languageId);
       return { ok: true, result };
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.IDE_FORMAT_DOCUMENT,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly filePath?: string; readonly content?: string }) => {
+      const content = typeof payload?.content === 'string' ? payload.content : '';
+      const filePath = typeof payload?.filePath === 'string' ? payload.filePath : 'file.ts';
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) {
+        return { ok: true, formatted: content, engine: 'none' };
+      }
+      const prettierBin = path.join(
+        cwd,
+        'node_modules',
+        '.bin',
+        process.platform === 'win32' ? 'prettier.cmd' : 'prettier',
+      );
+      if (!fs.existsSync(prettierBin)) {
+        return { ok: true, formatted: content, engine: 'none' };
+      }
+      return new Promise((resolve) => {
+        const child = execFile(
+          prettierBin,
+          ['--stdin-filepath', filePath],
+          { cwd, timeout: 8000, maxBuffer: 2 * 1024 * 1024, shell: process.platform === 'win32' },
+          (err, stdout) => {
+            if (err || typeof stdout !== 'string' || stdout.length === 0) {
+              resolve({ ok: true, formatted: content, engine: 'none' });
+            } else {
+              resolve({ ok: true, formatted: stdout, engine: 'prettier' });
+            }
+          },
+        );
+        child.stdin?.end(content);
+      });
     },
   );
 
@@ -337,8 +404,99 @@ export function registerBrowserNativeBridge(mainWindow: BrowserWindow): () => vo
     },
   );
 
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_GIT_STAGE,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly filePath?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, message: 'Invalid workspace path' };
+      return gitStageFile(cwd, payload?.filePath);
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_GIT_UNSTAGE,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly filePath?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, message: 'Invalid workspace path' };
+      return gitUnstageFile(cwd, payload?.filePath);
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_GIT_DISCARD,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly filePath?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      const filePath = typeof payload?.filePath === 'string' ? payload.filePath : '';
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, message: 'Invalid workspace path' };
+      return gitDiscardFile(cwd, filePath);
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_GIT_COMMIT,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly message?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      const msg = typeof payload?.message === 'string' ? payload.message : '';
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, message: 'Invalid workspace path' };
+      return gitCommitStaged(cwd, msg);
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_GIT_BRANCHES,
+    async (_ev, payload?: { readonly workspacePath?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, branches: [] };
+      const branches = await gitListBranches(cwd);
+      return { ok: true, branches };
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_GIT_CHECKOUT,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly branch?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      const branch = typeof payload?.branch === 'string' ? payload.branch : '';
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, message: 'Invalid workspace path' };
+      return gitCheckoutBranch(cwd, branch);
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.IDE_DEBUG_START,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly entryFile?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      const entryFile = typeof payload?.entryFile === 'string' ? payload.entryFile.trim() : '';
+      if (!cwd || !entryFile) {
+        return { ok: false, message: 'Workspace path and entry file are required', status: ideDebugService.getStatus() };
+      }
+      return ideDebugService.startNodeDebug(cwd, entryFile);
+    },
+  );
+
+  ipcMain.handle(IPC_CHANNELS.IDE_DEBUG_STATUS, async () => {
+    return ideDebugService.getStatus();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.IDE_DEBUG_STOP, async () => {
+    return ideDebugService.stop();
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_GIT_BLAME_LINE,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly filePath?: string; readonly line?: number }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      const filePath = typeof payload?.filePath === 'string' ? payload.filePath : '';
+      const line = typeof payload?.line === 'number' ? payload.line : 1;
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, blame: null };
+      const blame = await gitBlameLine(cwd, filePath, line);
+      return { ok: true, blame };
+    },
+  );
+
   return () => {
     ideLspService.shutdownAll();
+    ideDebugService.stop();
     session.defaultSession.removeListener('will-download', handleWillDownload);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_DOWNLOADS_LIST);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_DOWNLOAD_OPEN);
@@ -348,11 +506,22 @@ export function registerBrowserNativeBridge(mainWindow: BrowserWindow): () => vo
     ipcMain.removeHandler(IPC_CHANNELS.IDE_RUN_DIAGNOSTICS);
     ipcMain.removeHandler(IPC_CHANNELS.IDE_LSP_STATUS);
     ipcMain.removeHandler(IPC_CHANNELS.IDE_LSP_REQUEST);
+    ipcMain.removeHandler(IPC_CHANNELS.IDE_FORMAT_DOCUMENT);
+    ipcMain.removeHandler(IPC_CHANNELS.IDE_DEBUG_START);
+    ipcMain.removeHandler(IPC_CHANNELS.IDE_DEBUG_STATUS);
+    ipcMain.removeHandler(IPC_CHANNELS.IDE_DEBUG_STOP);
     ipcMain.removeHandler(IPC_CHANNELS.IDE_INDEX_BUILD);
     ipcMain.removeHandler(IPC_CHANNELS.IDE_INDEX_QUERY);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_WORKTREE_LIST);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_WORKTREE_CREATE);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_WORKTREE_MERGE);
     ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_WORKTREE_REMOVE);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_GIT_STAGE);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_GIT_UNSTAGE);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_GIT_DISCARD);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_GIT_COMMIT);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_GIT_BRANCHES);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_GIT_CHECKOUT);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_GIT_BLAME_LINE);
   };
 }

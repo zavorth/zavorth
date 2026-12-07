@@ -2534,9 +2534,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
             {/* Clean Reference-Style Footer Row: Workspace & Permission (left) · Model, Effort & Context Ring (right) */}
             <div className={compact ? 'px-1 pt-1 flex items-center justify-between gap-1.5 flex-nowrap min-w-0 text-[11px] text-zv-muted select-none' : 'px-1.5 pt-1.5 flex items-center justify-between gap-2 flex-nowrap min-w-0 text-[11.5px] text-zv-muted select-none'}>
-              {/* Left Controls: Workspace + Permission Mode */}
+              {/* Left Controls: Workspace (hidden in compact IDE mode since Explorer owns it) + Permission Mode */}
               <div className="flex items-center gap-1 min-w-0 overflow-hidden">
-                {!isBotSession && activeWorkspace && (
+                {!compact && !isBotSession && activeWorkspace && (
                   <div className="relative min-w-0 shrink" ref={workspaceMenuRef}>
                     <button
                       type="button"

@@ -12,6 +12,21 @@ import {
   parseGitWorktreePorcelain,
   removeGitWorktree,
 } from '../electron/services/GitWorktreeService';
+import {
+  gitBlameLine,
+  gitCheckoutBranch,
+  gitCommitStaged,
+  gitDiscardFile,
+  gitListBranches,
+  gitStageFile,
+  gitUnstageFile,
+} from '../electron/services/GitSourceControlService';
+import { IdeDebugService } from '../electron/services/IdeDebugService';
+import {
+  getLocalFileSnapshots,
+  localHistoryByPathStore,
+  recordLocalFileSnapshot,
+} from '../src/core/workbench/LocalHistoryStore';
 import { IdeLspService, LspMessageParser, encodeLspMessage } from '../electron/services/IdeLspService';
 import {
   acceptAllStagedPatches,
@@ -29,6 +44,24 @@ function makeTempDir(prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   tempDirs.push(dir);
   return dir;
+}
+
+function buildIsolatedGitEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  delete env.GIT_OBJECT_DIRECTORY;
+  delete env.GIT_ALTERNATE_OBJECT_DIRECTORIES;
+  delete env.GIT_COMMON_DIR;
+  delete env.GIT_PREFIX;
+  delete env.GIT_AUTHOR_NAME;
+  delete env.GIT_AUTHOR_EMAIL;
+  delete env.GIT_AUTHOR_DATE;
+  delete env.GIT_COMMITTER_NAME;
+  delete env.GIT_COMMITTER_EMAIL;
+  delete env.GIT_COMMITTER_DATE;
+  return env;
 }
 
 afterEach(() => {
@@ -161,13 +194,7 @@ describe('IDE Next Evolution Services', () => {
     expect(parsed[1]?.branch).toBe('feat');
 
     const repo = makeTempDir('zavorth-wt-');
-    const cleanEnv: NodeJS.ProcessEnv = { ...process.env };
-    delete cleanEnv.GIT_DIR;
-    delete cleanEnv.GIT_WORK_TREE;
-    delete cleanEnv.GIT_INDEX_FILE;
-    delete cleanEnv.GIT_OBJECT_DIRECTORY;
-    delete cleanEnv.GIT_ALTERNATE_OBJECT_DIRECTORIES;
-    delete cleanEnv.GIT_COMMON_DIR;
+    const cleanEnv = buildIsolatedGitEnv();
     execFileSync('git', ['init'], { cwd: repo, env: cleanEnv });
     execFileSync('git', ['config', 'user.email', 'test@zavorth.local'], { cwd: repo, env: cleanEnv });
     execFileSync('git', ['config', 'user.name', 'Zavorth Test'], { cwd: repo, env: cleanEnv });
@@ -192,5 +219,54 @@ describe('IDE Next Evolution Services', () => {
 
     const removed = await removeGitWorktree(repo, created.createdPath!, 'agent/isolated-task');
     expect(removed.ok).toBe(true);
+  });
+
+  it('stages, commits, lists branches, blames lines, and discards changes in a real git repo', async () => {
+    const repo = makeTempDir('zavorth-git-sc-');
+    const cleanEnv = buildIsolatedGitEnv();
+    execFileSync('git', ['init'], { cwd: repo, env: cleanEnv });
+    execFileSync('git', ['config', 'user.email', 'dev@zavorth.local'], { cwd: repo, env: cleanEnv });
+    execFileSync('git', ['config', 'user.name', 'Zavorth Dev'], { cwd: repo, env: cleanEnv });
+
+    const targetFile = path.join(repo, 'app.ts');
+    fs.writeFileSync(targetFile, 'export const version = 1;\n', 'utf8');
+    expect((await gitStageFile(repo, 'app.ts')).ok).toBe(true);
+    expect((await gitCommitStaged(repo, 'feat: initial app')).ok).toBe(true);
+
+    const branches = await gitListBranches(repo);
+    expect(branches.some((b) => b.current)).toBe(true);
+
+    const blame = await gitBlameLine(repo, 'app.ts', 1);
+    expect(blame?.author).toBe('Zavorth Dev');
+    expect(blame?.summary).toBe('feat: initial app');
+
+    fs.writeFileSync(targetFile, 'export const version = 2;\n', 'utf8');
+    expect((await gitStageFile(repo, 'app.ts')).ok).toBe(true);
+    expect((await gitUnstageFile(repo, 'app.ts')).ok).toBe(true);
+    expect((await gitDiscardFile(repo, 'app.ts')).ok).toBe(true);
+    expect(fs.readFileSync(targetFile, 'utf8').trim()).toBe('export const version = 1;');
+
+    execFileSync('git', ['checkout', '-b', 'feat/ui'], { cwd: repo, env: cleanEnv });
+    const prevBranch = branches.find((b) => b.current)?.name;
+    if (prevBranch) {
+      expect((await gitCheckoutBranch(repo, prevBranch)).ok).toBe(true);
+    }
+  });
+
+  it('records deduplicated local history snapshots and manages node debug lifecycle', () => {
+    localHistoryByPathStore.set({});
+    const s1 = recordLocalFileSnapshot('src/index.ts', 'const v = 1;', 'Saved');
+    const s2 = recordLocalFileSnapshot('src/index.ts', 'const v = 1;', 'Saved');
+    expect(s1.id).toBe(s2.id);
+    const s3 = recordLocalFileSnapshot('src/index.ts', 'const v = 2;', 'Saved');
+    expect(s3.id).not.toBe(s1.id);
+    const list = getLocalFileSnapshots('src/index.ts');
+    expect(list).toHaveLength(2);
+    expect(list[0]?.content).toBe('const v = 2;');
+
+    const dbg = new IdeDebugService();
+    const missing = dbg.startNodeDebug(process.cwd(), 'nonexistent-entry-file-12345.js');
+    expect(missing.ok).toBe(false);
+    expect(dbg.stop().state).toBe('idle');
   });
 });

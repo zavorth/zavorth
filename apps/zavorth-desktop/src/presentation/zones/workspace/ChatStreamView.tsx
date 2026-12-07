@@ -6,6 +6,8 @@ import {
   IconShare,
   IconPencil,
   IconChevronDown,
+  IconChevronRight,
+  IconSparkles,
   IconDots,
   IconCheck,
   IconLayoutColumns,
@@ -1148,7 +1150,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   }, [activeSession?.title, buildExportMessages, t, toast]);
 
   return (
-    <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
+    <div
+      className={
+        compactSidebar
+          ? 'flex-1 h-full flex flex-col bg-transparent overflow-hidden select-none'
+          : 'flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none'
+      }
+    >
       {/* Window header */}
       {!compactSidebar && (
       <header className="h-11 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
@@ -1952,7 +1960,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               }
             : undefined
         }
-        className="flex-1 overflow-y-auto px-5 py-5 scrollbar-none relative zv-scroll-fade-y"
+        className={
+          compactSidebar
+            ? 'flex-1 flex flex-col overflow-y-auto px-2 py-2 scrollbar-none relative zv-scroll-fade-y'
+            : 'flex-1 overflow-y-auto px-5 py-5 scrollbar-none relative zv-scroll-fade-y'
+        }
       >
         {/* Floating Contextual Selection Toolbar */}
         <SelectionToolbar
@@ -2073,9 +2085,20 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           ) : compactSidebar ? (
             <div
               data-testid="ide-unified-chat-empty-state"
-              className="flex flex-1 flex-col justify-end px-2 pb-2 select-none"
+              className="flex min-h-full flex-1 flex-col justify-between px-3.5 py-5 select-none"
             >
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-1 flex-col items-center justify-center gap-1.5 text-center px-2">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-white/[0.04] text-[#9E9EA6] mb-1">
+                  <IconSparkles size={15} stroke={1.5} />
+                </div>
+                <p className="text-[12.5px] font-medium text-[#E4E4E7]">
+                  Zavorth Agent
+                </p>
+                <p className="text-[11px] leading-relaxed text-[#6E6E77] max-w-[240px]">
+                  Use @ for file context or Ctrl+K inline in the editor.
+                </p>
+              </div>
+              <div className="flex flex-col gap-0.5 pt-2">
                 {[
                   'Explain the active file and its architecture',
                   'Find potential bugs or edge cases',
@@ -2085,9 +2108,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     key={promptText}
                     type="button"
                     onClick={() => onReplyText?.(promptText)}
-                    className="rounded-md border border-zv-line/80 bg-zv-sunken/50 px-2.5 py-2 text-left text-[11.5px] text-zv-muted transition-colors hover:border-zv-line hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+                    className="group flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[11.5px] text-[#8E8E96] transition-colors hover:bg-white/[0.04] hover:text-[#E4E4E7] cursor-pointer"
                   >
-                    {promptText}
+                    <span className="truncate">{promptText}</span>
+                    <IconChevronRight size={12} className="shrink-0 opacity-0 transition-opacity group-hover:opacity-70" />
                   </button>
                 ))}
               </div>
