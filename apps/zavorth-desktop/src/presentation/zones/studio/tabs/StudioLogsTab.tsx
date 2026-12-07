@@ -86,9 +86,9 @@ export const StudioLogsTab: React.FC<StudioLogsTabProps> = ({
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 text-zv-primary font-semibold text-[13px]">
             <IconTerminal2 size={16} className="text-zv-accent" />
-            <span>Execution Logs</span>
+            <span>{t('studio.logs.executionTitle')}</span>
             <span className="text-[10px] font-mono text-zv-muted bg-zv-sunken px-1.5 py-0.2 rounded border border-zv-line">
-              {filteredLogs.length} events
+              {t('studio.logs.eventsCount', { count: filteredLogs.length })}
             </span>
           </div>
 

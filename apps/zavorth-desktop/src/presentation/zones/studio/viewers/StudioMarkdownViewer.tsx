@@ -63,7 +63,7 @@ export const StudioMarkdownViewer: React.FC<StudioMarkdownViewerProps> = ({
             className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary flex items-center gap-1 transition-colors cursor-pointer"
           >
             <IconTable size={12} />
-            <span>Table</span>
+            <span>{t('studio.doc.tableInsert')}</span>
           </button>
           <button
             type="button"
@@ -90,7 +90,7 @@ export const StudioMarkdownViewer: React.FC<StudioMarkdownViewerProps> = ({
             className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary flex items-center gap-1 transition-colors cursor-pointer"
           >
             {copiedAll ? <IconCheck size={12} className="text-zv-success" /> : <IconCopy size={12} />}
-            <span>{copiedAll ? 'Copied' : 'Copy'}</span>
+            <span>{copiedAll ? t('action.copied') : t('action.copy')}</span>
           </button>
 
           <div className="flex items-center gap-0.5 bg-zv-sunken p-0.5 rounded-md border border-zv-line">
@@ -112,7 +112,7 @@ export const StudioMarkdownViewer: React.FC<StudioMarkdownViewerProps> = ({
               }`}
             >
               <IconColumns size={11} />
-              <span>Split</span>
+              <span>{t('studio.doc.splitLayout')}</span>
             </button>
             <button
               type="button"

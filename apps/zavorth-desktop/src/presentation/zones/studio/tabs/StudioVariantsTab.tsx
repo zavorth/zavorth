@@ -221,7 +221,7 @@ export const StudioVariantsTab: React.FC<StudioVariantsTabProps> = ({
                 title="Responsive Grid Matrix (Grid)"
               >
                 <IconLayoutGrid size={13} />
-                <span>Grid</span>
+                <span>{t('studio.variants.gridLabel')}</span>
               </button>
             </div>
           </div>

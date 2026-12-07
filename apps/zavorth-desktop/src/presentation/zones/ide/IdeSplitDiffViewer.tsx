@@ -81,7 +81,7 @@ export const IdeSplitDiffViewer: React.FC<IdeSplitDiffViewerProps> = ({
               onClick={handleAcceptFirstHunk}
               className="inline-flex h-6 items-center gap-1 rounded-full border border-[#2E2E36] bg-white/[0.04] px-2.5 text-[11px] text-[#93C5FD] hover:bg-white/[0.08] cursor-pointer"
             >
-              <span>Accept Next Hunk</span>
+              <span>{t('ide.diff.acceptNextHunk')}</span>
             </button>
           )}
           {onAccept && (

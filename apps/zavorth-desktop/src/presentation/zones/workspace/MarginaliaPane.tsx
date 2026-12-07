@@ -61,9 +61,9 @@ export const MarginaliaPane: React.FC = () => {
       className="flex-1 flex flex-col min-h-0 bg-zv-canvas overflow-hidden text-xs"
     >
       <div className="h-8 px-3 border-b border-zv-line flex items-center justify-between shrink-0">
-        <span className="font-medium text-zv-primary">Marginalia</span>
+        <span className="font-medium text-zv-primary">{t('workspace.marginalia.title')}</span>
         <span className="font-mono text-[11px] text-zv-muted">
-          {`${summary.open} open · ${summary.resolved} resolved`}
+          {t('workspace.marginalia.summaryCount', { open: summary.open, resolved: summary.resolved })}
         </span>
       </div>
 
@@ -75,8 +75,8 @@ export const MarginaliaPane: React.FC = () => {
             className="px-1.5 py-1 rounded bg-zv-raised border border-zv-line text-zv-primary text-[11px]"
           >
             <option value="file">{t('watches.tagFile')}</option>
-            <option value="diff">diff</option>
-            <option value="turn">turn</option>
+            <option value="diff">{t('workspace.marginalia.diffKind')}</option>
+            <option value="turn">{t('workspace.marginalia.turnKind')}</option>
           </select>
           <input
             type="text"

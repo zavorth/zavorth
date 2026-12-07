@@ -177,7 +177,7 @@ export const StudioJsonViewer: React.FC<StudioJsonViewerProps> = ({
               }`}
             >
               <IconListTree size={12} />
-              <span>Tree</span>
+              <span>{t('studio.json.treeView')}</span>
             </button>
             <button
               type="button"

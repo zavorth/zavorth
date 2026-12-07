@@ -914,8 +914,8 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
                 ? 'bg-zv-raised text-zv-primary border-zv-line'
                 : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
             }`}
-            title="Downloads"
-            aria-label="Downloads"
+            title={t('workspace.browser.downloadsTitle')}
+            aria-label={t('workspace.browser.downloadsTitle')}
           >
             <IconDownload size={13.5} stroke={1.75} />
             {browserDownloads.length > 0 && (
@@ -1113,7 +1113,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           className="absolute right-3 top-11 z-40 w-[300px] overflow-hidden rounded-xl border border-zv-line bg-zv-raised/96 shadow-2xl backdrop-blur-xl"
         >
           <div className="flex items-center justify-between border-b border-zv-line/70 px-3 py-2">
-            <span className="text-[11.5px] font-semibold text-zv-primary">Downloads</span>
+            <span className="text-[11.5px] font-semibold text-zv-primary">{t('workspace.browser.downloadsTitle')}</span>
             <button
               type="button"
               onClick={() => setIsDownloadsOpen(false)}

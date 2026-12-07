@@ -136,15 +136,15 @@ export const RoomSharedTablesView: React.FC<RoomSharedTablesViewProps> = ({
     const cols: SharedTableColumn[] =
       preset === 'decisions'
         ? [
-            { id: 'c1', label: 'Decision' },
-            { id: 'c2', label: 'Owner' },
-            { id: 'c3', label: 'Status' },
+            { id: 'c1', label: t('rooms.tables.colDecision') },
+            { id: 'c2', label: t('rooms.tables.colOwner') },
+            { id: 'c3', label: t('rooms.tables.colStatus') },
           ]
         : [
-            { id: 'c1', label: 'Item' },
-            { id: 'c2', label: 'Assignee' },
-            { id: 'c3', label: 'Status' },
-            { id: 'c4', label: 'Notes' },
+            { id: 'c1', label: t('rooms.tables.colItem') },
+            { id: 'c2', label: t('rooms.tables.colAssignee') },
+            { id: 'c3', label: t('rooms.tables.colStatus') },
+            { id: 'c4', label: t('rooms.tables.colNotes') },
           ];
 
     const name =

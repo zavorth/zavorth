@@ -379,14 +379,14 @@ export const ZavorthStudioPane: React.FC = () => {
 
   const iframeSrcDoc = useMemo(() => {
     if (!activeTab || (activeTab.language !== 'html' && activeTab.language !== 'svg')) {
-      return `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#94a3b8;background:#090a0f;"><h3>Preview available for HTML & Canvas</h3><p>Switch to Code or Document mode to inspect.</p></body></html>`;
+      return `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#94a3b8;background:#090a0f;"><h3>${t('studio.previewNonVisualTitle')}</h3><p>${t('studio.previewNonVisualBody')}</p></body></html>`;
     }
     const wysiwygScript = buildWysiwygScript();
     if (activeTab.content.includes('</body>')) {
       return activeTab.content.replace('</body>', `${wysiwygScript}</body>`);
     }
     return `${activeTab.content}${wysiwygScript}`;
-  }, [activeTab?.content, activeTab?.language]);
+  }, [activeTab?.content, activeTab?.language, t]);
 
   const handleCopyCode = () => {
     if (!activeTab) return;

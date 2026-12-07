@@ -160,7 +160,7 @@ export const StudioMediaViewer: React.FC<StudioMediaViewerProps> = ({
               <IconPlayerPlay size={24} />
             </div>
             <h3 className="font-semibold text-[14px] text-zv-primary mb-1">{fileName}</h3>
-            <p className="text-[11px] text-zv-muted font-mono mb-4">Audio Buffer Stream</p>
+            <p className="text-[11px] text-zv-muted font-mono mb-4">{t('studio.media.audioBufferStream')}</p>
             {mediaSrc ? (
               <audio src={mediaSrc} controls className="w-full" />
             ) : (
@@ -171,7 +171,7 @@ export const StudioMediaViewer: React.FC<StudioMediaViewerProps> = ({
           </div>
         ) : (
           <div className="text-center text-zv-muted font-mono text-[12px]">
-            Unrecognized media stream format.
+            {t('studio.media.unrecognizedFormat')}
           </div>
         )}
       </div>

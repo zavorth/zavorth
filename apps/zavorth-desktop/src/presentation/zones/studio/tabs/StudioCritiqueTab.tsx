@@ -4,6 +4,7 @@ import {
   IconSparkles,
   IconCheck,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import type { StudioCritiqueFinding } from '../../../../core/studio/StudioContracts';
 
 export interface StudioCritiqueTabProps {
@@ -17,6 +18,7 @@ export const StudioCritiqueTab: React.FC<StudioCritiqueTabProps> = ({
   findings,
   onAutoFix,
 }) => {
+  const t = useTranslator();
   const [isAuditing, setIsAuditing] = useState<boolean>(false);
 
   const handleRunAutoFix = () => {
@@ -48,9 +50,9 @@ export const StudioCritiqueTab: React.FC<StudioCritiqueTabProps> = ({
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <h2 className="text-[16px] font-bold text-zv-primary">WCAG 2.2 AA Quality Governance</h2>
+              <h2 className="text-[16px] font-bold text-zv-primary">{t('studio.critique.governanceTitle')}</h2>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zv-success-soft text-zv-success border border-zv-line-success/30 uppercase font-semibold">
-                {score === 100 ? 'Compliant' : 'Needs Auto-Fix'}
+                {score === 100 ? t('studio.critique.compliant') : t('studio.critique.needsAutoFix')}
               </span>
             </div>
             <p className="text-[12px] text-zv-muted leading-relaxed max-w-xl">
@@ -70,14 +72,14 @@ export const StudioCritiqueTab: React.FC<StudioCritiqueTabProps> = ({
           }`}
         >
           <IconSparkles size={14} className={isAuditing ? 'animate-spin' : ''} />
-          <span>{isAuditing ? 'Applying Fixes...' : score === 100 ? '100% Certified' : 'Auto-Fix (0 tokens)'}</span>
+          <span>{isAuditing ? t('studio.critique.applyingFixes') : score === 100 ? t('studio.critique.certified') : t('studio.critique.autoFixZero')}</span>
         </button>
       </div>
 
       <div>
         <h3 className="text-[13.5px] font-semibold text-zv-primary mb-3 flex items-center gap-2">
           <IconShieldCheck size={16} className="text-zv-accent" />
-          <span>Accessibility Evaluation Matrix</span>
+          <span>{t('studio.critique.matrixTitle')}</span>
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

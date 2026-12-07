@@ -186,7 +186,7 @@ export const StudioNodeMapTab: React.FC<StudioNodeMapTabProps> = ({
             <div>
               <h3 className="text-[14px] font-bold text-zv-primary flex items-center gap-2">
                 <IconCode size={16} className="text-zv-accent" />
-                <span>Mermaid Architecture Specification</span>
+                <span>{t('studio.nodemap.mermaidSpecTitle')}</span>
               </h3>
               <p className="text-[12px] text-zv-muted">
                 Standard directional graph representing autonomous mesh relationships, sandboxed boundaries, and execution gates.

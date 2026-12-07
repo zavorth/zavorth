@@ -5,6 +5,7 @@ import {
   IconCheck,
   IconShieldCheck,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import type { StudioTokenItem } from '../../../../core/studio/StudioContracts';
 
 export interface StudioTokensTabProps {
@@ -12,6 +13,7 @@ export interface StudioTokensTabProps {
 }
 
 export const StudioTokensTab: React.FC<StudioTokensTabProps> = ({ tokens }) => {
+  const t = useTranslator();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState<boolean>(false);
 
@@ -37,7 +39,7 @@ export const StudioTokensTab: React.FC<StudioTokensTabProps> = ({ tokens }) => {
         <div className="flex items-center gap-2.5">
           <IconPalette size={18} className="text-zv-accent" />
           <div>
-            <h2 className="text-[15px] font-bold text-zv-primary">Design System Token Registry</h2>
+            <h2 className="text-[15px] font-bold text-zv-primary">{t('studio.tokens.registryTitle')}</h2>
             <p className="text-[11.5px] text-zv-muted">
               Active CSS custom properties, responsive scales, and harmonic color palette tokens.
             </p>
@@ -50,12 +52,12 @@ export const StudioTokensTab: React.FC<StudioTokensTabProps> = ({ tokens }) => {
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium bg-zv-sunken border border-zv-line hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer shadow-xs"
         >
           {copiedAll ? <IconCheck size={13} className="text-zv-success" /> : <IconCopy size={13} />}
-          <span>{copiedAll ? 'Copied :root' : 'Copy CSS Variables'}</span>
+          <span>{copiedAll ? t('studio.tokens.copiedRoot') : t('studio.tokens.copyCssVars')}</span>
         </button>
       </div>
 
       <div>
-        <h3 className="text-[13px] font-semibold text-zv-primary mb-3">Color Palette Swatches</h3>
+        <h3 className="text-[13px] font-semibold text-zv-primary mb-3">{t('studio.tokens.colorSwatches')}</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
           {colors.map((c) => {
             const isCopied = copiedKey === c.key;
@@ -86,7 +88,7 @@ export const StudioTokensTab: React.FC<StudioTokensTabProps> = ({ tokens }) => {
       </div>
 
       <div>
-        <h3 className="text-[13px] font-semibold text-zv-primary mb-3">Metrics, Scales & Spacing</h3>
+        <h3 className="text-[13px] font-semibold text-zv-primary mb-3">{t('studio.tokens.metricsScales')}</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-[11px]">
           {metrics.map((m) => (
             <div

@@ -100,7 +100,7 @@ export const StudioDesignPinsOverlay: React.FC<StudioDesignPinsOverlayProps> = (
             <div className="flex items-center justify-between mb-2">
               <span className="font-semibold text-[11px] text-zv-primary flex items-center gap-1.5">
                 <IconPin size={12} className="text-zv-accent" />
-                <span>New Design Pin</span>
+                <span>{t('studio.pins.newPinTitle')}</span>
               </span>
               <button
                 type="button"
@@ -114,7 +114,7 @@ export const StudioDesignPinsOverlay: React.FC<StudioDesignPinsOverlayProps> = (
             <textarea
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Leave feedback on this element..."
+              placeholder={t('studio.pins.feedbackPlaceholder')}
               className="w-full h-16 p-2 rounded-lg bg-zv-sunken border border-zv-line text-[11px] text-zv-primary outline-none resize-none mb-2"
               autoFocus
             />

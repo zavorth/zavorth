@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { IconBinary, IconSearch } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 
 export interface StudioBinaryViewerProps {
   readonly fileName: string;
@@ -18,6 +19,7 @@ export const StudioBinaryViewer: React.FC<StudioBinaryViewerProps> = ({
   content = '',
   binaryData,
 }) => {
+  const t = useTranslator();
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   const bytes = useMemo<Uint8Array>(() => {
@@ -89,7 +91,7 @@ export const StudioBinaryViewer: React.FC<StudioBinaryViewerProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search hex / text..."
+            placeholder={t('studio.binary.searchPlaceholder')}
             className="bg-transparent border-none outline-none text-[10.5px] text-zv-primary w-28 focus:w-40 transition-all font-sans"
           />
         </div>
@@ -97,9 +99,9 @@ export const StudioBinaryViewer: React.FC<StudioBinaryViewerProps> = ({
 
       <div className="flex-1 overflow-auto p-4 scrollbar-thin">
         <div className="flex items-center text-zv-muted text-[10px] pb-2 border-b border-zv-line/40 mb-2 font-mono">
-          <span className="w-20 shrink-0 text-zv-disabled">OFFSET</span>
+          <span className="w-20 shrink-0 text-zv-disabled">{t('studio.binary.offset')}</span>
           <span className="w-80 shrink-0 tracking-wider">00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F</span>
-          <span className="ml-4 tracking-wider">DECODED TEXT</span>
+          <span className="ml-4 tracking-wider">{t('studio.binary.decodedText')}</span>
         </div>
 
         <div className="space-y-0.5">
