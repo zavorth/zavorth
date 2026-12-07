@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconChevronDown, IconPalette } from '@tabler/icons-react';
+import { IconCheck, IconChevronDown, IconPalette, IconSparkles } from '@tabler/icons-react';
 import {
   AssistantAvatarPicker,
   SettingsSection,
@@ -361,13 +361,66 @@ export const AppearancePanel: React.FC = () => {
   );
 };
 
+const FLAGSHIP_PRESET_IDS: readonly string[] = [
+  'zavorth',
+  'obsidian',
+  'tokyo-night',
+  'catppuccin-mocha',
+  'nord-frost',
+  'default-light',
+];
+
 const LiveThemeModsSection: React.FC = () => {
   const t = useTranslator();
   const activeMod = useStore(activeThemeModStore);
   const customTheme = useStore(customThemeStore);
+  const [showAllSkins, setShowAllSkins] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importDraft, setImportDraft] = useState('');
   const [importStatus, setImportStatus] = useState<'idle' | 'applied' | 'invalid'>('idle');
+
+  const { flagshipPresets, extraPresets } = useMemo(() => {
+    const flagshipSet = new Set(FLAGSHIP_PRESET_IDS);
+    const orderedFlagships = FLAGSHIP_PRESET_IDS.map((id) =>
+      THEME_PRESETS.find((p) => p.id === id),
+    ).filter((p): p is (typeof THEME_PRESETS)[number] => Boolean(p));
+    const extras = THEME_PRESETS.filter((p) => !flagshipSet.has(p.id));
+    return { flagshipPresets: orderedFlagships, extraPresets: extras };
+  }, []);
+
+  const visiblePresets = showAllSkins ? [...flagshipPresets, ...extraPresets] : flagshipPresets;
+
+  const localizedModCopy = (
+    mod: (typeof CURATED_THEME_MOD_EXAMPLES)[number],
+  ): { readonly description: string; readonly effectLabel: string } => {
+    switch (mod.id) {
+      case 'espresso-cream':
+        return {
+          description: t('settings.appearance.mod.espresso.desc'),
+          effectLabel: t('settings.appearance.modEffect.particles'),
+        };
+      case 'aurora-glass':
+        return {
+          description: t('settings.appearance.mod.aurora.desc'),
+          effectLabel: t('settings.appearance.modEffect.aurora'),
+        };
+      case 'cyberpunk-pulse':
+        return {
+          description: t('settings.appearance.mod.cyberpunk.desc'),
+          effectLabel: t('settings.appearance.modEffect.particles'),
+        };
+      case 'zen-minimal':
+        return {
+          description: t('settings.appearance.mod.zen.desc'),
+          effectLabel: t('settings.appearance.modEffect.minimal'),
+        };
+      default:
+        return {
+          description: mod.description,
+          effectLabel: mod.backdrop.kind,
+        };
+    }
+  };
 
   const handleApplyImportedTheme = (): void => {
     clearThemeMod();
@@ -384,48 +437,85 @@ const LiveThemeModsSection: React.FC = () => {
       title={t('settings.appearance.themeModsTitle')}
       description={t('settings.appearance.themeModsDescription')}
     >
-      <div className="space-y-4">
-        <div className="flex flex-wrap gap-1.5" data-testid="appearance-23-skins-grid">
-          {THEME_PRESETS.map((preset) => {
-            const isSelected = !activeMod && customTheme.preset === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => {
-                  clearThemeMod();
-                  setCustomPreset(preset.id);
-                }}
-                data-testid={`appearance-skin-${preset.id}`}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'border-zv-line-accent bg-zv-accent-soft text-zv-accent'
-                    : 'border-zv-line bg-zv-raised text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                }`}
-              >
-                <span
-                  className="size-2.5 rounded-full border border-white/20 shrink-0"
-                  style={{ backgroundColor: preset.accent }}
-                />
-                <span>{preset.name}</span>
-              </button>
-            );
-          })}
+      <div className="space-y-5">
+        {/* Sleek Visual Theme Gallery */}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" data-testid="appearance-23-skins-grid">
+            {visiblePresets.map((preset) => {
+              const isSelected = !activeMod && customTheme.preset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    clearThemeMod();
+                    setCustomPreset(preset.id);
+                  }}
+                  data-testid={`appearance-skin-${preset.id}`}
+                  className={`group flex items-center gap-2.5 rounded-xl border p-2 text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-zv-line-accent bg-zv-accent-soft/50 text-zv-primary ring-1 ring-zv-accent/30'
+                      : 'border-zv-line/70 bg-zv-surface/55 text-zv-secondary hover:border-zv-line hover:bg-zv-hover/70 hover:text-zv-primary'
+                  }`}
+                >
+                  <span
+                    className="flex h-7 w-9 shrink-0 flex-col justify-between rounded-lg border border-black/15 p-1 shadow-2xs"
+                    style={{ backgroundColor: preset.background }}
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="h-1 w-4 rounded-full opacity-80"
+                      style={{ backgroundColor: preset.foreground }}
+                    />
+                    <span
+                      className="h-1.5 w-1.5 self-end rounded-full"
+                      style={{ backgroundColor: preset.accent }}
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
+                    {preset.name}
+                  </span>
+                  {isSelected && <IconCheck size={13} stroke={2.2} className="shrink-0 text-zv-accent" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {extraPresets.length > 0 && (
+            <button
+              type="button"
+              data-testid="appearance-toggle-all-skins"
+              onClick={() => setShowAllSkins((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-hover/70 transition-colors cursor-pointer"
+            >
+              <span>
+                {showAllSkins
+                  ? t('settings.appearance.skinsCollapse')
+                  : t('settings.appearance.skinsShowMore', { count: extraPresets.length })}
+              </span>
+              <IconChevronDown
+                size={12}
+                className={`transition-transform duration-150 ${showAllSkins ? 'rotate-180' : ''}`}
+              />
+            </button>
+          )}
         </div>
 
-        <div className="space-y-2 pt-2 border-t border-zv-line-subtle">
+        {/* Clean Ambient Atmosphere Presets */}
+        <div className="space-y-2.5 pt-3 border-t border-zv-line-subtle">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-zv-primary">
-              {t('settings.appearance.themeModsExamplesLabel')}
-            </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 text-[12px] font-medium text-zv-primary">
+              <IconSparkles size={13} className="text-zv-accent" />
+              <span>{t('settings.appearance.themeModsExamplesLabel')}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
               {activeMod && (
                 <>
                   <button
                     type="button"
                     onClick={() => triggerThemeReaction('onMerge')}
                     data-testid="appearance-theme-mod-test-reaction"
-                    className="rounded-lg border border-zv-line bg-zv-raised px-2.5 py-1 text-[11px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
+                    className="rounded-lg bg-zv-hover/70 px-2.5 py-1 text-[11px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors"
                   >
                     {t('settings.appearance.themeModsTestReaction')}
                   </button>
@@ -433,7 +523,7 @@ const LiveThemeModsSection: React.FC = () => {
                     type="button"
                     onClick={() => clearThemeMod()}
                     data-testid="appearance-theme-mod-clear"
-                    className="rounded-lg border border-zv-line bg-transparent px-2.5 py-1 text-[11px] font-medium text-zv-muted hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium text-zv-muted hover:bg-zv-hover hover:text-zv-primary cursor-pointer transition-colors"
                   >
                     {t('settings.appearance.themeModsClear')}
                   </button>
@@ -442,43 +532,53 @@ const LiveThemeModsSection: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" data-testid="appearance-theme-mods-grid">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" data-testid="appearance-theme-mods-grid">
             {CURATED_THEME_MOD_EXAMPLES.map((mod) => {
               const isSelected = activeMod?.id === mod.id;
+              const copy = localizedModCopy(mod);
               return (
                 <button
                   key={mod.id}
                   type="button"
                   onClick={() => applyThemeMod(mod)}
                   data-testid={`appearance-theme-mod-${mod.id}`}
-                  className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                  className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
                     isSelected
-                      ? 'border-zv-line-accent bg-zv-accent-soft/60 text-zv-primary'
-                      : 'border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-primary'
+                      ? 'border-zv-line-accent bg-zv-accent-soft/50 text-zv-primary ring-1 ring-zv-accent/25'
+                      : 'border-zv-line/70 bg-zv-surface/50 hover:border-zv-line hover:bg-zv-hover/60 text-zv-primary'
                   }`}
                 >
                   <div className="flex items-center gap-2 w-full">
                     <span
                       className="size-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: mod.backdrop.primaryColor ?? mod.palette.dark?.accent ?? '#8b7cf6' }}
+                      style={{ backgroundColor: mod.backdrop.primaryColor ?? mod.palette.dark?.accent ?? mod.palette.light?.accent }}
                     />
                     <span className="text-[12.5px] font-semibold truncate">{mod.name}</span>
-                    <span className="ml-auto rounded bg-zv-sunken px-1.5 py-0.5 font-mono text-[10px] text-zv-muted">
-                      {mod.backdrop.kind}
+                    <span className="ml-auto rounded-full bg-zv-sunken/80 px-2 py-0.5 text-[10px] font-medium text-zv-muted shrink-0">
+                      {copy.effectLabel}
                     </span>
                   </div>
-                  <span className="text-[11px] text-zv-muted line-clamp-2">{mod.description}</span>
+                  <span className="text-[11px] text-zv-muted leading-relaxed line-clamp-2">
+                    {copy.description}
+                  </span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="pt-2 border-t border-zv-line-subtle space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-zv-primary">
-              {t('settings.appearance.importThemeTitle')}
-            </span>
+        {/* Sleek Unified Theme Importer */}
+        <div className="rounded-2xl border border-zv-line/75 bg-zv-surface/50 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <IconPalette size={14} className="text-zv-muted shrink-0" />
+              <span className="text-[12.5px] font-medium text-zv-primary truncate">
+                {t('settings.appearance.importThemeTitle')}
+              </span>
+              <span className="hidden sm:inline rounded-full bg-zv-sunken px-2 py-0.5 text-[10px] text-zv-muted">
+                TweakCN · VS Code
+              </span>
+            </div>
             <button
               type="button"
               data-testid="appearance-import-theme-toggle"
@@ -486,20 +586,27 @@ const LiveThemeModsSection: React.FC = () => {
                 setImportOpen((prev) => !prev);
                 setImportStatus('idle');
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zv-line bg-zv-raised px-2.5 py-1 text-[11px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-zv-hover/70 hover:bg-zv-hover px-2.5 py-1 text-[11px] font-medium text-zv-primary cursor-pointer transition-colors shrink-0"
             >
-              <IconPalette size={12} />
-              <span>{t('settings.appearance.importThemeButton')}</span>
+              <span>
+                {importOpen
+                  ? t('action.close')
+                  : t('settings.appearance.importThemeButton')}
+              </span>
+              <IconChevronDown
+                size={12}
+                className={`transition-transform duration-150 ${importOpen ? 'rotate-180' : ''}`}
+              />
             </button>
           </div>
 
           {importOpen && (
             <div
               data-testid="appearance-import-theme-panel"
-              className="rounded-xl border border-zv-line bg-zv-surface/70 p-3 space-y-2"
+              className="border-t border-zv-line/60 bg-zv-sunken/40 p-3 space-y-2.5"
             >
               <textarea
-                rows={4}
+                rows={3}
                 data-testid="appearance-import-theme-input"
                 value={importDraft}
                 onChange={(e) => {
@@ -507,25 +614,48 @@ const LiveThemeModsSection: React.FC = () => {
                   if (importStatus !== 'idle') setImportStatus('idle');
                 }}
                 placeholder={t('settings.appearance.importThemePlaceholder')}
-                className="w-full rounded-lg border border-zv-line bg-zv-canvas px-2.5 py-2 font-mono text-[11px] text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-accent resize-y"
+                className="w-full rounded-xl border border-zv-line/70 bg-zv-canvas px-3 py-2 font-mono text-[11px] text-zv-primary placeholder:text-zv-muted/75 outline-none focus:border-zv-accent resize-y"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-zv-muted">
+                <span
+                  className={`text-[11px] ${
+                    importStatus === 'applied'
+                      ? 'text-zv-success font-medium'
+                      : importStatus === 'invalid'
+                        ? 'text-zv-danger'
+                        : 'text-zv-muted'
+                  }`}
+                >
                   {importStatus === 'applied'
                     ? t('settings.appearance.importThemeApplied')
                     : importStatus === 'invalid'
                       ? t('settings.appearance.importThemeInvalid')
                       : t('settings.appearance.importThemeHint')}
                 </span>
-                <button
-                  type="button"
-                  data-testid="appearance-import-theme-apply"
-                  disabled={!importDraft.trim()}
-                  onClick={handleApplyImportedTheme}
-                  className="rounded-lg bg-zv-primary px-3 py-1 text-[11.5px] font-medium text-zv-canvas hover:opacity-90 disabled:opacity-45 cursor-pointer shrink-0"
-                >
-                  {t('settings.appearance.importThemeApply')}
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="appearance-import-theme-reset"
+                    onClick={() => {
+                      clearThemeMod();
+                      setCustomPreset('default-dark');
+                      setImportDraft('');
+                      setImportStatus('idle');
+                    }}
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium text-zv-muted hover:bg-zv-hover hover:text-zv-primary cursor-pointer transition-colors"
+                  >
+                    {t('action.reset')}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="appearance-import-theme-apply"
+                    disabled={!importDraft.trim()}
+                    onClick={handleApplyImportedTheme}
+                    className="rounded-lg bg-zv-accent-solid px-3 py-1 text-[11.5px] font-medium text-zv-accent-contrast hover:opacity-90 disabled:opacity-40 cursor-pointer transition-opacity"
+                  >
+                    {t('settings.appearance.importThemeApply')}
+                  </button>
+                </div>
               </div>
             </div>
           )}

@@ -15,5 +15,8 @@
 @import './features/avatar/avatar.css';
 @import './features/settings/settings.css';
 @import './features/command-palette/command-palette.css';
+@import './effects/flip-text/flip-text.css';
+@import './effects/text-reel/text-reel.css';
+@import './effects/status-bars/status-bars.css';
 @import './surfaces/surfaces.css';
 @import './base.css';

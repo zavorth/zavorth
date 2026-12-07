@@ -232,19 +232,22 @@ describe('Phase 8 parity & UI refinement', () => {
 
     expect(host.querySelector('[data-testid="session-snoozed-badge-s-ui-1"]')).not.toBeNull();
 
+    const menuTrigger = host.querySelector('[data-testid="session-actions-menu-trigger-s-ui-1"]') as HTMLButtonElement;
+    expect(menuTrigger).not.toBeNull();
+    act(() => {
+      menuTrigger.click();
+    });
+    expect(host.querySelector('[data-testid="session-actions-menu-s-ui-1"]')).not.toBeNull();
+
     const unreadBtn = host.querySelector('[data-testid="session-unread-btn-s-ui-1"]') as HTMLButtonElement;
     act(() => {
       unreadBtn.click();
     });
     expect(onToggleUnreadSession).toHaveBeenCalledWith('s-ui-1', false);
 
-    const snoozeBtn = host.querySelector('[data-testid="session-snooze-btn-s-ui-1"]') as HTMLButtonElement;
     act(() => {
-      snoozeBtn.click();
+      menuTrigger.click();
     });
-    const menu = host.querySelector('[data-testid="session-snooze-menu-s-ui-1"]');
-    expect(menu).not.toBeNull();
-
     const snooze1hBtn = host.querySelector('[data-testid="session-snooze-1h-s-ui-1"]') as HTMLButtonElement;
     act(() => {
       snooze1hBtn.click();

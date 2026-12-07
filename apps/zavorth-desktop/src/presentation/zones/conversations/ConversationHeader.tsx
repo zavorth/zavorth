@@ -397,8 +397,8 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
               setPinsOpen(false);
             }}
             aria-expanded={moreOpen}
-            aria-label="More actions"
-            title="More actions"
+            aria-label={uiT('sidebar.moreActions')}
+            title={uiT('sidebar.moreActions')}
             className={`relative inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
               moreOpen
                 ? 'bg-zv-hover text-zv-primary'

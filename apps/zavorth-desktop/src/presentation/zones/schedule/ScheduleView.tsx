@@ -812,6 +812,57 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
             <form onSubmit={(e) => void handleCreate(e)} className="flex flex-col gap-4 text-xs">
               <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] font-medium text-zv-muted">
+                  {t('schedule.modal.blueprintsLabel')}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      {
+                        id: 'git-summary',
+                        labelKey: 'schedule.blueprint.gitSummary.label',
+                        nameKey: 'schedule.blueprint.gitSummary.name',
+                        promptKey: 'schedule.blueprint.gitSummary.prompt',
+                        mode: 'weekdays',
+                        time: '18:00',
+                      },
+                      {
+                        id: 'health-check',
+                        labelKey: 'schedule.blueprint.healthCheck.label',
+                        nameKey: 'schedule.blueprint.healthCheck.name',
+                        promptKey: 'schedule.blueprint.healthCheck.prompt',
+                        mode: 'daily',
+                        time: '08:30',
+                      },
+                      {
+                        id: 'weekly-digest',
+                        labelKey: 'schedule.blueprint.weeklyDigest.label',
+                        nameKey: 'schedule.blueprint.weeklyDigest.name',
+                        promptKey: 'schedule.blueprint.weeklyDigest.prompt',
+                        mode: 'weekly',
+                        time: '09:00',
+                      },
+                    ] as const
+                  ).map((bp) => (
+                    <button
+                      key={bp.id}
+                      type="button"
+                      data-testid={`schedule-blueprint-${bp.id}`}
+                      onClick={() => {
+                        setNewName(t(bp.nameKey));
+                        setCadenceMode(bp.mode);
+                        setCadenceTime(bp.time);
+                        setNewPrompt(t(bp.promptKey));
+                      }}
+                      className="rounded-full bg-zv-surface/80 hover:bg-zv-hover border border-zv-line/60 px-2.5 py-1 text-[11px] font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                    >
+                      {t(bp.labelKey)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-medium text-zv-secondary">
                   {t('schedule.modal.name')}
                 </label>

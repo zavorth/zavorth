@@ -1,0 +1,62 @@
+/*
+ * Flip Text effect.
+ *
+ * Each glyph turns around its own X axis. The delay travels through a style
+ * variable set by the component, so the animation itself stays declarative.
+ */
+
+.zv-flip-text {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  perspective: 1000px;
+  line-height: 1;
+}
+
+.zv-flip-text__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.zv-flip-text__row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.zv-flip-text__glyph {
+  display: inline-block;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  will-change: transform;
+  animation: zv-flip-text-turn var(--zv-flip-duration, 2.2s) cubic-bezier(0.45, 0, 0.55, 1)
+    var(--zv-flip-delay, 0s) var(--zv-flip-iteration, infinite);
+}
+
+@keyframes zv-flip-text-turn {
+  0%,
+  58% {
+    transform: rotateX(0deg);
+  }
+
+  82% {
+    transform: rotateX(180deg);
+  }
+
+  100% {
+    transform: rotateX(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-flip-text__glyph {
+    animation: none;
+  }
+}

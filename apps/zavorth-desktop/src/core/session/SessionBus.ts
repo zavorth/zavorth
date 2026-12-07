@@ -999,6 +999,184 @@ export async function createNewSession(title = 'New Session'): Promise<string> {
   return key;
 }
 
+export interface ImportedConversationPayload {
+  readonly title: string;
+  readonly messages: readonly {
+    readonly role: 'user' | 'assistant' | 'system';
+    readonly content: string;
+    readonly timestamp: number;
+  }[];
+}
+
+export function parseImportedConversationText(
+  filename: string,
+  rawContent: string,
+): ImportedConversationPayload | null {
+  const trimmed = rawContent.trim();
+  if (!trimmed) return null;
+
+  const fallbackTitle =
+    filename.replace(/\.(json|md|markdown|txt)$/i, '').trim() || 'Imported Chat';
+
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      const rawMessages: unknown[] = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === 'object' && Array.isArray((parsed as { messages?: unknown[] }).messages)
+          ? (parsed as { messages: unknown[] }).messages
+          : [];
+
+      const parsedTitle =
+        !Array.isArray(parsed) &&
+        parsed &&
+        typeof parsed === 'object' &&
+        typeof (parsed as { title?: unknown }).title === 'string' &&
+        (parsed as { title: string }).title.trim()
+          ? (parsed as { title: string }).title.trim()
+          : fallbackTitle;
+
+      const messages = rawMessages
+        .map((entry, idx) => {
+          if (!entry || typeof entry !== 'object') return null;
+          const record = entry as Record<string, unknown>;
+          const content =
+            typeof record.content === 'string'
+              ? record.content
+              : typeof record.text === 'string'
+                ? record.text
+                : '';
+          if (!content.trim()) return null;
+          const rawRole = typeof record.role === 'string' ? record.role.toLowerCase() : 'user';
+          const role: 'user' | 'assistant' | 'system' =
+            rawRole === 'assistant' || rawRole === 'model'
+              ? 'assistant'
+              : rawRole === 'system'
+                ? 'system'
+                : 'user';
+          const timestamp =
+            typeof record.timestamp === 'number' && Number.isFinite(record.timestamp)
+              ? record.timestamp
+              : Date.now() + idx;
+          return { role, content, timestamp };
+        })
+        .filter((item): item is ImportedConversationPayload['messages'][number] => Boolean(item));
+
+      if (messages.length > 0) {
+        return { title: parsedTitle, messages };
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  // Markdown / Plain text transcript parsing (# Title, ## User / ### Assistant or **Role:** blocks)
+  const lines = trimmed.split(/\r?\n/);
+  let title = fallbackTitle;
+  let contentStartIdx = 0;
+  if (lines[0]?.startsWith('# ')) {
+    title = lines[0].slice(2).trim() || fallbackTitle;
+    contentStartIdx = 1;
+  }
+
+  const messages: Array<{
+    readonly role: 'user' | 'assistant' | 'system';
+    readonly content: string;
+    readonly timestamp: number;
+  }> = [];
+  let currentRole: 'user' | 'assistant' | 'system' = 'user';
+  let buffer: string[] = [];
+
+  const flushBuffer = () => {
+    const body = buffer.join('\n').trim();
+    if (body) {
+      messages.push({
+        role: currentRole,
+        content: body,
+        timestamp: Date.now() + messages.length,
+      });
+    }
+    buffer = [];
+  };
+
+  for (let i = contentStartIdx; i < lines.length; i += 1) {
+    const line = lines[i] ?? '';
+    const headingMatch = line.match(/^#{2,3}\s+(user|you|assistant|zavorth|model|system)\b[:\s-]*(.*)$/i);
+    const labelMatch = line.match(/^\*{0,2}(user|you|assistant|zavorth|model|system)\*{0,2}:\s*(.*)$/i);
+    const match = headingMatch ?? labelMatch;
+    if (match) {
+      flushBuffer();
+      const rawSpeaker = match[1]?.toLowerCase() ?? 'user';
+      currentRole =
+        rawSpeaker === 'assistant' || rawSpeaker === 'zavorth' || rawSpeaker === 'model'
+          ? 'assistant'
+          : rawSpeaker === 'system'
+            ? 'system'
+            : 'user';
+      if (match[2]?.trim()) {
+        buffer.push(match[2].trim());
+      }
+      continue;
+    }
+    buffer.push(line);
+  }
+  flushBuffer();
+
+  if (messages.length === 0) {
+    return null;
+  }
+
+  return { title, messages };
+}
+
+export function importConversationSession(filename: string, rawContent: string): string | null {
+  const payload = parseImportedConversationText(filename, rawContent);
+  if (!payload) return null;
+
+  const id = `import-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const now = Date.now();
+  const newSession: WorkspaceSession = {
+    id,
+    title: payload.title,
+    isPinned: false,
+    statusIndicator: 'none',
+    createdAt: now,
+    updatedAt: now,
+    messages: payload.messages.map((msg, idx) => ({
+      id: `${id}-m-${idx}`,
+      role: msg.role,
+      content: msg.content,
+      timestamp: msg.timestamp,
+    })),
+    subagents: [],
+    activeTasks: [],
+  };
+
+  sessionsStore.set([newSession, ...sessionsStore.get()]);
+  activeSessionIdStore.set(id);
+  $activeSliceSessionId.set(id);
+  syncSessionToSlice(newSession);
+  return id;
+}
+
+export function promptImportConversationFile(onImported?: (sessionId: string) => void): void {
+  if (typeof document === 'undefined') return;
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,.md,.markdown,.txt';
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    void file.text().then((raw) => {
+      const createdId = importConversationSession(file.name, raw);
+      if (createdId) {
+        onImported?.(createdId);
+      }
+    });
+  };
+  input.click();
+}
+
 export async function createNewSessionInWorkspace(
   workspaceId: string,
   workspaceName: string,

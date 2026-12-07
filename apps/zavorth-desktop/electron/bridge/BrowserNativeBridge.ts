@@ -3,6 +3,14 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { IPC_CHANNELS } from './IpcContracts.js';
+import { ideLspService } from '../services/IdeLspService.js';
+import { codebaseIndexService } from '../services/CodebaseIndexService.js';
+import {
+  createGitWorktree,
+  listGitWorktrees,
+  mergeGitWorktreeBranch,
+  removeGitWorktree,
+} from '../services/GitWorktreeService.js';
 
 export type BrowserDownloadState = 'progressing' | 'completed' | 'cancelled' | 'interrupted';
 
@@ -226,7 +234,111 @@ export function registerBrowserNativeBridge(mainWindow: BrowserWindow): () => vo
     },
   );
 
+  ipcMain.handle(
+    IPC_CHANNELS.IDE_LSP_STATUS,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly languageId?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) {
+        return { available: false, languageId: payload?.languageId || 'typescript', serverCommand: '' };
+      }
+      return ideLspService.getStatus(cwd, payload?.languageId || 'typescript');
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.IDE_LSP_REQUEST,
+    async (
+      _ev,
+      payload?: {
+        readonly method?: 'definition' | 'hover';
+        readonly workspacePath?: string;
+        readonly filePath?: string;
+        readonly content?: string;
+        readonly line?: number;
+        readonly character?: number;
+        readonly languageId?: string;
+      },
+    ) => {
+      const workspacePath = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      const filePath = typeof payload?.filePath === 'string' ? payload.filePath.trim() : '';
+      const content = typeof payload?.content === 'string' ? payload.content : '';
+      const line = typeof payload?.line === 'number' ? payload.line : 1;
+      const character = typeof payload?.character === 'number' ? payload.character : 0;
+      const languageId = payload?.languageId || 'typescript';
+      if (!workspacePath || !filePath) return { ok: false, result: null };
+      if (payload?.method === 'definition') {
+        const result = await ideLspService.definition(workspacePath, filePath, content, line, character, languageId);
+        return { ok: true, result };
+      }
+      const result = await ideLspService.hover(workspacePath, filePath, content, line, character, languageId);
+      return { ok: true, result };
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.IDE_INDEX_BUILD,
+    async (_ev, payload?: { readonly workspacePath?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) {
+        return { workspacePath: cwd, fileCount: 0, symbolCount: 0, edgeCount: 0, durationMs: 0 };
+      }
+      return codebaseIndexService.buildIndex(cwd);
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.IDE_INDEX_QUERY,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly query?: string; readonly limit?: number }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) {
+        return { symbols: [], files: [], relatedEdges: [] };
+      }
+      return codebaseIndexService.query(cwd, payload?.query || '', payload?.limit ?? 25);
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_WORKTREE_LIST,
+    async (_ev, payload?: { readonly workspacePath?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, worktrees: [] };
+      const worktrees = await listGitWorktrees(cwd);
+      return { ok: true, worktrees };
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_WORKTREE_CREATE,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly branch?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      const branch = typeof payload?.branch === 'string' ? payload.branch.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, message: 'Invalid workspace path' };
+      return createGitWorktree(cwd, branch);
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_WORKTREE_MERGE,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly branch?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      const branch = typeof payload?.branch === 'string' ? payload.branch.trim() : '';
+      if (!cwd || !fs.existsSync(cwd)) return { ok: false, message: 'Invalid workspace path' };
+      return mergeGitWorktreeBranch(cwd, branch);
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WORKSPACE_WORKTREE_REMOVE,
+    async (_ev, payload?: { readonly workspacePath?: string; readonly worktreePath?: string; readonly branch?: string }) => {
+      const cwd = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
+      const wt = typeof payload?.worktreePath === 'string' ? payload.worktreePath.trim() : '';
+      if (!cwd || !wt) return { ok: false, message: 'Invalid worktree parameters' };
+      return removeGitWorktree(cwd, wt, payload?.branch);
+    },
+  );
+
   return () => {
+    ideLspService.shutdownAll();
     session.defaultSession.removeListener('will-download', handleWillDownload);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_DOWNLOADS_LIST);
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_DOWNLOAD_OPEN);
@@ -234,5 +346,13 @@ export function registerBrowserNativeBridge(mainWindow: BrowserWindow): () => vo
     ipcMain.removeHandler(IPC_CHANNELS.BROWSER_CAPTURE_PAGE);
     ipcMain.removeHandler(IPC_CHANNELS.STUDIO_LAUNCH_STANDALONE_APP);
     ipcMain.removeHandler(IPC_CHANNELS.IDE_RUN_DIAGNOSTICS);
+    ipcMain.removeHandler(IPC_CHANNELS.IDE_LSP_STATUS);
+    ipcMain.removeHandler(IPC_CHANNELS.IDE_LSP_REQUEST);
+    ipcMain.removeHandler(IPC_CHANNELS.IDE_INDEX_BUILD);
+    ipcMain.removeHandler(IPC_CHANNELS.IDE_INDEX_QUERY);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_WORKTREE_LIST);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_WORKTREE_CREATE);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_WORKTREE_MERGE);
+    ipcMain.removeHandler(IPC_CHANNELS.WORKSPACE_WORKTREE_REMOVE);
   };
 }

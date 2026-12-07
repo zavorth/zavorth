@@ -11,6 +11,7 @@ import {
   IconX,
   IconFolder,
   IconFolderPlus,
+  IconDots,
   IconDotsVertical,
   IconPlus,
   IconFilter,
@@ -211,7 +212,25 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
-  const [snoozeMenuSessionId, setSnoozeMenuSessionId] = useState<string | null>(null);
+  const [actionsMenuSessionId, setActionsMenuSessionId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!actionsMenuSessionId) return;
+    const handlePointerDown = () => {
+      setActionsMenuSessionId(null);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActionsMenuSessionId(null);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [actionsMenuSessionId]);
 
   useEffect(() => {
     if (!confirmingDeleteId) return;
@@ -558,7 +577,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     const isSnoozed = Boolean(session.snoozedUntil && session.snoozedUntil > nowRef);
     const sessionTriage = resolveSessionTriage(session);
     const isUnread = sessionTriage === 'unread';
-    const isSnoozeMenuOpen = snoozeMenuSessionId === session.id;
+    const isActionsMenuOpen = actionsMenuSessionId === session.id;
     const diffBadge = effectiveDisplayFlags.showDecorations
       ? formatDiffDecoration(session.diffAdditions, session.diffDeletions, session.dirtyCount)
       : null;
@@ -704,211 +723,240 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 </span>
               )}
 
-              <div className="hidden group-hover:flex items-center gap-0.5">
-                {isCustomSessionSort && onMoveSession && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={index === 0}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onMoveSession(session.id, 'up', siblingIds);
-                      }}
-                      className="p-0.5 text-zv-muted hover:text-zv-primary rounded transition-colors disabled:opacity-30 cursor-pointer disabled:cursor-default"
-                      title={t('sidebar.moveUp')}
-                      aria-label={t('sidebar.moveUp')}
-                      data-testid={`session-move-up-${session.id}`}
-                    >
-                      <IconArrowUp size={11} />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={index === siblingIds.length - 1}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onMoveSession(session.id, 'down', siblingIds);
-                      }}
-                      className="p-0.5 text-zv-muted hover:text-zv-primary rounded transition-colors disabled:opacity-30 cursor-pointer disabled:cursor-default"
-                      title={t('sidebar.moveDown')}
-                      aria-label={t('sidebar.moveDown')}
-                      data-testid={`session-move-down-${session.id}`}
-                    >
-                      <IconArrowDown size={11} />
-                    </button>
-                  </>
-                )}
-
+              <div
+                className={`relative items-center gap-0.5 ${
+                  isActionsMenuOpen ? 'flex' : 'hidden group-hover:flex'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onSelectSession(session.id, true);
+                    setActionsMenuSessionId((prev) => (prev === session.id ? null : session.id));
                   }}
-                  className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                  title={t('workspace.splitEditorHint')}
-                  aria-label={t('workspace.splitEditorHint')}
-                  data-testid={`session-split-btn-${session.id}`}
+                  className={`p-1 rounded-md transition-colors cursor-pointer ${
+                    isActionsMenuOpen
+                      ? 'bg-zv-hover text-zv-primary'
+                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover/80'
+                  }`}
+                  title={t('sidebar.moreActions')}
+                  aria-label={t('sidebar.moreActions')}
+                  aria-expanded={isActionsMenuOpen}
+                  data-testid={`session-actions-menu-trigger-${session.id}`}
                 >
-                  <IconLayoutColumns size={11} />
+                  <IconDots size={13} />
                 </button>
 
-                {onRenameSession && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleStartRename(e, session)}
-                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                    title={t('sidebar.renameConversation')}
+                {isActionsMenuOpen && (
+                  <div
+                    role="menu"
+                    data-testid={`session-actions-menu-${session.id}`}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute right-0 top-full mt-1 w-48 rounded-xl bg-zv-surface/95 backdrop-blur-xl border border-zv-line shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[11.5px]"
                   >
-                    <IconEdit size={11} />
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onTogglePin(session.id);
-                  }}
-                  className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                  title={session.isPinned ? t('sidebar.unpinConversation') : t('sidebar.pinConversation')}
-                >
-                  {session.isPinned ? (
-                    <IconPinFilled size={11} className="text-zv-violet" />
-                  ) : (
-                    <IconPin size={11} />
-                  )}
-                </button>
-
-                {onToggleUnreadSession && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleUnreadSession(session.id, !isUnread);
-                    }}
-                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors cursor-pointer"
-                    title={isUnread ? t('sidebar.markRead') : t('sidebar.markUnread')}
-                    aria-label={isUnread ? t('sidebar.markRead') : t('sidebar.markUnread')}
-                    data-testid={`session-unread-btn-${session.id}`}
-                  >
-                    {isUnread ? <IconMailOpened size={11} /> : <IconMail size={11} />}
-                  </button>
-                )}
-
-                {onSnoozeSession && (
-                  <div className="relative">
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSnoozeMenuSessionId((prev) => (prev === session.id ? null : session.id));
+                      role="menuitem"
+                      onClick={() => {
+                        setActionsMenuSessionId(null);
+                        onSelectSession(session.id, true);
                       }}
-                      className={`p-1 rounded transition-colors cursor-pointer ${
-                        isSnoozed
-                          ? 'text-amber-400 hover:text-amber-300'
-                          : 'text-zv-muted hover:text-zv-primary'
-                      }`}
-                      title={isSnoozed ? t('sidebar.snoozeManage') : t('sidebar.snoozeAction')}
-                      aria-label={isSnoozed ? t('sidebar.snoozeManage') : t('sidebar.snoozeAction')}
-                      data-testid={`session-snooze-btn-${session.id}`}
+                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      data-testid={`session-split-btn-${session.id}`}
                     >
-                      <IconClockPause size={11} />
+                      <IconLayoutColumns size={13} className="text-zv-muted shrink-0" />
+                      <span className="truncate">{t('workspace.splitEditorHint')}</span>
                     </button>
-                    {isSnoozeMenuOpen && (
-                      <div
-                        data-testid={`session-snooze-menu-${session.id}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="absolute right-0 top-full mt-1 w-40 rounded-xl bg-zv-surface/95 backdrop-blur-xl border border-zv-line shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[11px]"
+
+                    {onRenameSession && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={(e) => {
+                          setActionsMenuSessionId(null);
+                          handleStartRename(e, session);
+                        }}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                        data-testid={`session-rename-btn-${session.id}`}
                       >
+                        <IconEdit size={13} className="text-zv-muted shrink-0" />
+                        <span className="truncate">{t('sidebar.renameConversation')}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActionsMenuSessionId(null);
+                        onTogglePin(session.id);
+                      }}
+                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      data-testid={`session-pin-btn-${session.id}`}
+                    >
+                      {session.isPinned ? (
+                        <IconPinFilled size={13} className="text-zv-accent shrink-0" />
+                      ) : (
+                        <IconPin size={13} className="text-zv-muted shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {session.isPinned ? t('sidebar.unpinConversation') : t('sidebar.pinConversation')}
+                      </span>
+                    </button>
+
+                    {onToggleUnreadSession && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActionsMenuSessionId(null);
+                          onToggleUnreadSession(session.id, !isUnread);
+                        }}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                        data-testid={`session-unread-btn-${session.id}`}
+                      >
+                        {isUnread ? (
+                          <IconMailOpened size={13} className="text-zv-muted shrink-0" />
+                        ) : (
+                          <IconMail size={13} className="text-zv-muted shrink-0" />
+                        )}
+                        <span className="truncate">
+                          {isUnread ? t('sidebar.markRead') : t('sidebar.markUnread')}
+                        </span>
+                      </button>
+                    )}
+
+                    {isCustomSessionSort && onMoveSession && (
+                      <>
                         <button
                           type="button"
-                          data-testid={`session-snooze-1h-${session.id}`}
+                          role="menuitem"
+                          disabled={index === 0}
                           onClick={() => {
-                            onSnoozeSession(session.id, Date.now() + 60 * 60 * 1000);
-                            setSnoozeMenuSessionId(null);
+                            setActionsMenuSessionId(null);
+                            onMoveSession(session.id, 'up', siblingIds);
                           }}
-                          className="w-full text-left px-2 py-1.5 rounded-lg text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors disabled:opacity-35 cursor-pointer disabled:cursor-default"
+                          data-testid={`session-move-up-${session.id}`}
                         >
-                          {t('sidebar.snooze1h')}
+                          <IconArrowUp size={13} className="text-zv-muted shrink-0" />
+                          <span className="truncate">{t('sidebar.moveUp')}</span>
                         </button>
                         <button
                           type="button"
-                          data-testid={`session-snooze-tomorrow-${session.id}`}
+                          role="menuitem"
+                          disabled={index === siblingIds.length - 1}
                           onClick={() => {
-                            const tomorrow = new Date();
-                            tomorrow.setDate(tomorrow.getDate() + 1);
-                            tomorrow.setHours(9, 0, 0, 0);
-                            onSnoozeSession(session.id, tomorrow.getTime());
-                            setSnoozeMenuSessionId(null);
+                            setActionsMenuSessionId(null);
+                            onMoveSession(session.id, 'down', siblingIds);
                           }}
-                          className="w-full text-left px-2 py-1.5 rounded-lg text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors disabled:opacity-35 cursor-pointer disabled:cursor-default"
+                          data-testid={`session-move-down-${session.id}`}
                         >
-                          {t('sidebar.snoozeTomorrow')}
+                          <IconArrowDown size={13} className="text-zv-muted shrink-0" />
+                          <span className="truncate">{t('sidebar.moveDown')}</span>
                         </button>
-                        {isSnoozed && (
+                      </>
+                    )}
+
+                    {onSnoozeSession && (
+                      <div className="my-0.5 pt-1.5 pb-1 px-1.5 border-y border-zv-line/60 flex flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5 px-0.5 text-[10.5px] font-medium text-zv-muted">
+                          <IconClockPause size={12} className={isSnoozed ? 'text-amber-400' : ''} />
+                          <span>{t('sidebar.snoozeAction')}</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
                           <button
                             type="button"
-                            data-testid={`session-snooze-clear-${session.id}`}
+                            data-testid={`session-snooze-1h-${session.id}`}
                             onClick={() => {
-                              onSnoozeSession(session.id, null);
-                              setSnoozeMenuSessionId(null);
+                              onSnoozeSession(session.id, Date.now() + 60 * 60 * 1000);
+                              setActionsMenuSessionId(null);
                             }}
-                            className="w-full text-left px-2 py-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer border-t border-zv-line/60 mt-0.5"
+                            className="px-2 py-1 rounded-md bg-zv-sunken hover:bg-zv-hover text-[10.5px] font-medium text-zv-primary transition-colors cursor-pointer"
                           >
-                            {t('sidebar.snoozeClear')}
+                            {t('sidebar.snooze1h')}
                           </button>
-                        )}
+                          <button
+                            type="button"
+                            data-testid={`session-snooze-tomorrow-${session.id}`}
+                            onClick={() => {
+                              const tomorrow = new Date();
+                              tomorrow.setDate(tomorrow.getDate() + 1);
+                              tomorrow.setHours(9, 0, 0, 0);
+                              onSnoozeSession(session.id, tomorrow.getTime());
+                              setActionsMenuSessionId(null);
+                            }}
+                            className="px-2 py-1 rounded-md bg-zv-sunken hover:bg-zv-hover text-[10.5px] font-medium text-zv-primary transition-colors cursor-pointer"
+                          >
+                            {t('sidebar.snoozeTomorrow')}
+                          </button>
+                          {isSnoozed && (
+                            <button
+                              type="button"
+                              data-testid={`session-snooze-clear-${session.id}`}
+                              onClick={() => {
+                                onSnoozeSession(session.id, null);
+                                setActionsMenuSessionId(null);
+                              }}
+                              className="px-2 py-1 rounded-md bg-zv-sunken/70 hover:bg-zv-hover text-[10.5px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                            >
+                              {t('sidebar.snoozeClear')}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )}
+
+                    {session.isArchived && onUnarchiveSession && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActionsMenuSessionId(null);
+                          onUnarchiveSession(session.id);
+                        }}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                        data-testid={`session-unarchive-btn-${session.id}`}
+                      >
+                        <IconArchiveOff size={13} className="text-zv-muted shrink-0" />
+                        <span className="truncate">{t('sidebar.unarchiveConversation')}</span>
+                      </button>
+                    )}
+
+                    {!session.isArchived && onArchiveSession && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActionsMenuSessionId(null);
+                          onArchiveSession(session.id);
+                        }}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                        data-testid={`session-archive-btn-${session.id}`}
+                      >
+                        <IconArchive size={13} className="text-zv-muted shrink-0" />
+                        <span className="truncate">{t('sidebar.archiveConversation')}</span>
+                      </button>
+                    )}
+
+                    {onDeleteSession && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActionsMenuSessionId(null);
+                          setConfirmingDeleteId(session.id);
+                        }}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-zv-danger hover:bg-zv-danger-soft/60 transition-colors cursor-pointer"
+                        data-testid={`session-delete-btn-${session.id}`}
+                      >
+                        <IconTrash size={13} className="shrink-0" />
+                        <span className="truncate">{t('sidebar.deleteConversation')}</span>
+                      </button>
+                    )}
                   </div>
-                )}
-
-                {session.isArchived && onUnarchiveSession && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onUnarchiveSession(session.id);
-                    }}
-                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors cursor-pointer"
-                    title={t('sidebar.unarchiveConversation')}
-                    aria-label={t('sidebar.unarchiveConversation')}
-                    data-testid={`session-unarchive-btn-${session.id}`}
-                  >
-                    <IconArchiveOff size={11} />
-                  </button>
-                )}
-
-                {!session.isArchived && onArchiveSession && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onArchiveSession(session.id);
-                    }}
-                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors cursor-pointer"
-                    title={t('sidebar.archiveConversation')}
-                    aria-label={t('sidebar.archiveConversation')}
-                    data-testid={`session-archive-btn-${session.id}`}
-                  >
-                    <IconArchive size={11} />
-                  </button>
-                )}
-
-                {onDeleteSession && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setConfirmingDeleteId(session.id);
-                    }}
-                    className="p-1 text-zv-muted hover:text-zv-danger rounded transition-colors cursor-pointer"
-                    title={t('sidebar.deleteConversation')}
-                    aria-label={t('sidebar.deleteConversation')}
-                    data-testid={`session-delete-btn-${session.id}`}
-                  >
-                    <IconTrash size={11} />
-                  </button>
                 )}
               </div>
             </>

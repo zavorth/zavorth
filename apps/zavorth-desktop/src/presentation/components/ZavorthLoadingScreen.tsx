@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ProceduralAvatar, type AvatarShapeId } from '@zavorth/ui';
+import { FlipText, ProceduralAvatar, type AvatarShapeId } from '@zavorth/ui';
 
 export interface CrewMemberSpec {
   readonly id: string;
@@ -143,7 +143,7 @@ export const ZavorthLoadingScreen: React.FC<ZavorthLoadingScreenProps> = ({
         </div>
 
         <p className="m-0 text-[13.5px] font-medium text-zv-muted">
-          {label ?? lines[lineIdx]}
+          <FlipText text={label ?? lines[lineIdx] ?? ''} loop={false} durationSeconds={1.1} />
         </p>
       </div>
     </div>

@@ -6,6 +6,7 @@ import {
   IconArrowBackUp,
   IconAt,
   IconBook,
+  IconCheck,
   IconChevronDown,
   IconChevronRight,
   IconCode,
@@ -62,6 +63,7 @@ import {
   promptOpenProjectFolder,
 } from '@/core/session/SessionBus';
 import type { FileTreeNode } from '../../../../electron/bridge/IpcContracts';
+import { IPC_CHANNELS } from '../../../../electron/bridge/IpcContracts';
 import { ZavorthCodeEditor, type EditorSelectionRange } from './ZavorthCodeEditor';
 import { TerminalPane, pendingTerminalCommandStore } from '../workspace/TerminalPane';
 import { ChangesPane } from '../workspace/ChangesPane';
@@ -81,6 +83,16 @@ import {
 } from '@/core/workspace/surfaceNavigationStore';
 import { DocumentModel } from '@/core/workbench/DocumentModel';
 import { FastApplyCoordinator } from '@/core/workbench/FastApplyCoordinator';
+import {
+  acceptAllStagedPatches,
+  acceptStagedPatch,
+  appliedPatchBatchesStore,
+  multiFilePatchQueueStore,
+  rejectAllStagedPatches,
+  rejectStagedPatch,
+  rollbackLastAppliedBatch,
+  stageMultiFilePatches,
+} from '@/core/workbench/MultiFilePatchQueue';
 import { StudioMarkdownViewer } from '../studio/viewers/StudioMarkdownViewer';
 import { StudioJsonViewer } from '../studio/viewers/StudioJsonViewer';
 import { StudioPdfViewer } from '../studio/viewers/StudioPdfViewer';
@@ -420,6 +432,18 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
   const workspaceGrepResults = useStore(workspaceGrepResultsStore);
   const sessionSubagentsMap = useStore(sessionSubagentsStore);
   const chatMessages = useStore(chatMessagesStore);
+  const stagedPatches = useStore(multiFilePatchQueueStore);
+  const appliedBatches = useStore(appliedPatchBatchesStore);
+
+  const [indexedSymbols, setIndexedSymbols] = useState<
+    readonly { readonly name: string; readonly kind: string; readonly filePath: string; readonly relativePath: string; readonly line: number }[]
+  >([]);
+  const [worktreesOpen, setWorktreesOpen] = useState(false);
+  const [worktrees, setWorktrees] = useState<
+    readonly { readonly path: string; readonly head: string; readonly branch: string; readonly isMain: boolean }[]
+  >([]);
+  const [newWorktreeBranch, setNewWorktreeBranch] = useState('');
+  const [worktreeNotice, setWorktreeNotice] = useState<string | null>(null);
 
   // Resizable panel dimensions
   const [explorerWidth, setExplorerWidth] = useState(236);
@@ -516,16 +540,82 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [contextMenu, quickOpenOpen]);
 
-  // Trigger disk workspace grep when searchQuery changes with an open Electron workspace
+  // Trigger disk workspace grep & codebase symbol index query when searchQuery changes
   useEffect(() => {
     if (leftTab !== 'search' || !searchQuery.trim() || !activeWorkspace?.path || !desktopBridge.isElectron) {
+      setIndexedSymbols([]);
       return;
     }
     const timer = setTimeout(() => {
       void searchWorkspaceGrep(searchQuery, activeWorkspace.path);
+      void desktopBridge
+        .sendIpc<{
+          readonly symbols?: readonly {
+            readonly name: string;
+            readonly kind: string;
+            readonly filePath: string;
+            readonly relativePath: string;
+            readonly line: number;
+          }[];
+        }>(IPC_CHANNELS.IDE_INDEX_QUERY, {
+          workspacePath: activeWorkspace.path,
+          query: searchQuery,
+          limit: 15,
+        })
+        .then((res) => {
+          if (Array.isArray(res?.symbols)) setIndexedSymbols(res.symbols);
+        })
+        .catch(() => {});
     }, 180);
     return () => clearTimeout(timer);
   }, [activeWorkspace?.path, leftTab, searchQuery]);
+
+  const refreshWorktrees = useCallback(async () => {
+    if (!activeWorkspace?.path || !desktopBridge.isElectron) return;
+    const res = await desktopBridge
+      .sendIpc<{
+        readonly ok: boolean;
+        readonly worktrees?: readonly { readonly path: string; readonly head: string; readonly branch: string; readonly isMain: boolean }[];
+      }>(IPC_CHANNELS.WORKSPACE_WORKTREE_LIST, { workspacePath: activeWorkspace.path })
+      .catch(() => null);
+    if (res?.ok && Array.isArray(res.worktrees)) {
+      setWorktrees(res.worktrees);
+    }
+  }, [activeWorkspace?.path]);
+
+  useEffect(() => {
+    if (worktreesOpen) {
+      void refreshWorktrees();
+    }
+  }, [worktreesOpen, refreshWorktrees]);
+
+  const handleLspGoToDefinition = useCallback(
+    async (line: number, character: number) => {
+      if (!activeFile || !activeWorkspace?.path || !desktopBridge.isElectron) return;
+      const res = await desktopBridge
+        .sendIpc<{
+          readonly ok: boolean;
+          readonly result?: { readonly filePath: string; readonly line: number; readonly character: number } | null;
+        }>(IPC_CHANNELS.IDE_LSP_REQUEST, {
+          method: 'definition',
+          workspacePath: activeWorkspace.path,
+          filePath: activeFile.path,
+          content: activeFile.content,
+          line,
+          character,
+          languageId: activeFile.language || 'typescript',
+        })
+        .catch(() => null);
+      if (res?.ok && res.result?.filePath) {
+        const targetPath = res.result.filePath;
+        const existing = openFilesStore.get().find((f) => f.path === targetPath);
+        if (existing) selectActiveTab(existing.path);
+        else await openFileInEditor({ path: targetPath });
+        setJumpToLineRequest({ line: res.result.line, seq: Date.now() });
+      }
+    },
+    [activeFile, activeWorkspace?.path],
+  );
 
   const activeCategory = useMemo(
     () => (activeFile ? classifyFileCategory(getFileBaseName(activeFile.path)) : 'code'),
@@ -904,6 +994,16 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
         ...prev,
         [targetPath]: result.updatedDocument.currentContent,
       }));
+      stageMultiFilePatches([
+        {
+          batchId: `ctrlk-${Date.now()}`,
+          filePath: targetPath,
+          originalContent: activeFile.content,
+          proposedContent: result.updatedDocument.currentContent,
+          description: instruction,
+          source: 'ctrl-k',
+        },
+      ]);
 
       // Also dispatch full open-file instruction to the connected Gateway session
       const sid = chatSessionId || activeSessionId;
@@ -1157,11 +1257,40 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
 
                 <div className="min-h-0 flex-1 overflow-y-auto text-[11.5px] text-[#8E8E96]">
                   {searchQuery.trim() ? (
-                    contentSearchMatches.length === 0 ? (
-                      <div className="px-1 py-3 text-center text-[11px] text-[#5A5A62]">
-                        {t('files.grepEmpty')}
-                      </div>
-                    ) : (
+                    <>
+                      {indexedSymbols.length > 0 && (
+                        <div className="mb-2 border-b border-[#242426] pb-1.5">
+                          <div className="px-1 pb-1 font-mono text-[10px] uppercase tracking-wider text-[#93C5FD]">
+                            @codebase ({indexedSymbols.length})
+                          </div>
+                          {indexedSymbols.map((sym) => (
+                            <button
+                              key={`${sym.filePath}:${sym.line}:${sym.name}`}
+                              type="button"
+                              onClick={() => {
+                                const openMatch = openFiles.find((f) => f.path === sym.filePath);
+                                if (openMatch) selectActiveTab(openMatch.path);
+                                else void openFileInEditor({ path: sym.filePath });
+                                setJumpToLineRequest({ line: sym.line, seq: Date.now() });
+                              }}
+                              className="flex w-full items-center justify-between gap-1.5 rounded px-1.5 py-0.5 text-left hover:bg-[#1E1E22] cursor-pointer"
+                            >
+                              <span className="truncate text-[#E4E4E7]">
+                                <span className="mr-1 font-mono text-[9.5px] text-[#60A5FA]">{sym.kind}</span>
+                                {sym.name}
+                              </span>
+                              <span className="shrink-0 font-mono text-[10px] text-[#6E6E77]">
+                                :{sym.line}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {contentSearchMatches.length === 0 ? (
+                        <div className="px-1 py-3 text-center text-[11px] text-[#5A5A62]">
+                          {t('files.grepEmpty')}
+                        </div>
+                      ) : (
                       <div className="space-y-0.5">
                         <div className="px-1 pb-1 text-[10px] uppercase tracking-wider text-[#6E6E77]">
                           {contentSearchMatches.length} match{contentSearchMatches.length === 1 ? '' : 'es'}
@@ -1193,7 +1322,8 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                           </button>
                         ))}
                       </div>
-                    )
+                    )}
+                    </>
                   ) : (
                     flatWorkspaceFiles.map((n) => (
                       <button
@@ -1573,6 +1703,134 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
               </button>
             )}
 
+            {hasOpenedFolder && (
+              <div className="relative mr-1">
+                <button
+                  type="button"
+                  data-testid="ide-worktrees-btn"
+                  onClick={() => setWorktreesOpen((v) => !v)}
+                  className={`inline-flex h-6 items-center gap-1 rounded-[5px] border px-2 text-[10.5px] transition-colors cursor-pointer ${
+                    worktreesOpen
+                      ? 'border-[#3B82F6]/60 bg-[#3B82F6]/15 text-[#93C5FD]'
+                      : 'border-[#242426] bg-[#1A1A1D] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                  }`}
+                  title="Git Worktrees"
+                >
+                  <IconGitBranch size={11.5} />
+                  <span>{worktrees.length > 1 ? worktrees.length : 'WT'}</span>
+                </button>
+                {worktreesOpen && (
+                  <div
+                    data-testid="ide-worktrees-popover"
+                    className="absolute right-0 top-full z-50 mt-1.5 w-[290px] rounded-lg border border-[#2E2E36] bg-[#18181B] p-2.5 text-[11.5px] shadow-2xl"
+                  >
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#CCCCCC]">
+                        Git Worktrees
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setWorktreesOpen(false)}
+                        className="text-[#7A7A82] hover:text-[#F4F4F5] cursor-pointer"
+                        aria-label={t('action.close')}
+                      >
+                        <IconX size={12} />
+                      </button>
+                    </div>
+                    <form
+                      onSubmit={(ev) => {
+                        ev.preventDefault();
+                        if (!activeWorkspace?.path || !newWorktreeBranch.trim()) return;
+                        void desktopBridge
+                          .sendIpc<{ readonly ok: boolean; readonly message: string; readonly worktrees?: typeof worktrees }>(
+                            IPC_CHANNELS.WORKSPACE_WORKTREE_CREATE,
+                            { workspacePath: activeWorkspace.path, branch: newWorktreeBranch.trim() },
+                          )
+                          .then((res) => {
+                            setWorktreeNotice(res?.message || null);
+                            if (Array.isArray(res?.worktrees)) setWorktrees(res.worktrees);
+                            if (res?.ok) setNewWorktreeBranch('');
+                          });
+                      }}
+                      className="mb-2 flex items-center gap-1"
+                    >
+                      <input
+                        type="text"
+                        value={newWorktreeBranch}
+                        onChange={(e) => setNewWorktreeBranch(e.target.value)}
+                        placeholder="agent/task-branch"
+                        className="h-6 min-w-0 flex-1 rounded border border-[#2A2A2E] bg-[#111113] px-2 text-[11px] text-[#E4E4E7] focus:border-[#3B82F6] focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        className="h-6 rounded bg-[#E4E4E7] px-2 text-[10.5px] font-medium text-[#141414] cursor-pointer"
+                      >
+                        {t('action.add')}
+                      </button>
+                    </form>
+                    {worktreeNotice && (
+                      <div className="mb-2 truncate rounded bg-[#222226] px-2 py-1 text-[10.5px] text-[#93C5FD]">
+                        {worktreeNotice}
+                      </div>
+                    )}
+                    <div className="max-h-[150px] space-y-1 overflow-y-auto">
+                      {worktrees.map((wt) => (
+                        <div
+                          key={wt.path}
+                          className="flex items-center justify-between gap-1.5 rounded border border-[#242426] bg-[#141414] px-2 py-1"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-mono text-[11px] text-[#E4E4E7]">{wt.branch}</div>
+                            <div className="truncate text-[9.5px] text-[#6E6E77]">{wt.head}</div>
+                          </div>
+                          {!wt.isMain && (
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!activeWorkspace?.path) return;
+                                  void desktopBridge
+                                    .sendIpc<{ readonly ok: boolean; readonly message: string; readonly worktrees?: typeof worktrees }>(
+                                      IPC_CHANNELS.WORKSPACE_WORKTREE_MERGE,
+                                      { workspacePath: activeWorkspace.path, branch: wt.branch },
+                                    )
+                                    .then((res) => {
+                                      setWorktreeNotice(res?.message || null);
+                                      if (Array.isArray(res?.worktrees)) setWorktrees(res.worktrees);
+                                    });
+                                }}
+                                className="rounded bg-[#222226] px-1.5 py-0.5 text-[10px] text-[#34D399] hover:bg-[#2A2A2E] cursor-pointer"
+                              >
+                                {t('action.apply')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!activeWorkspace?.path) return;
+                                  void desktopBridge
+                                    .sendIpc<{ readonly ok: boolean; readonly message: string; readonly worktrees?: typeof worktrees }>(
+                                      IPC_CHANNELS.WORKSPACE_WORKTREE_REMOVE,
+                                      { workspacePath: activeWorkspace.path, worktreePath: wt.path, branch: wt.branch },
+                                    )
+                                    .then((res) => {
+                                      setWorktreeNotice(res?.message || null);
+                                      if (Array.isArray(res?.worktrees)) setWorktrees(res.worktrees);
+                                    });
+                                }}
+                                className="rounded bg-[#222226] px-1.5 py-0.5 text-[10px] text-[#F87171] hover:bg-[#2A2A2E] cursor-pointer"
+                              >
+                                <IconX size={10} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <button
               type="button"
               data-testid="ide-split-editor-btn"
@@ -1633,6 +1891,78 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
             </button>
           </div>
         </div>
+
+        {/* Multi-File Agent Patch Queue Review Bar */}
+        {(stagedPatches.length > 0 || appliedBatches.length > 0) && (
+          <div
+            data-testid="ide-multifile-patch-bar"
+            className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-[#242426] bg-[#141418] px-3 text-[11px]"
+          >
+            <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto">
+              <IconSparkles size={12} className="shrink-0 text-[#60A5FA]" />
+              {stagedPatches.map((patch) => (
+                <div
+                  key={patch.id}
+                  className="inline-flex shrink-0 items-center gap-1 rounded border border-[#2A2A2E] bg-[#1C1C21] px-1.5 py-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => void openFileInEditor({ path: patch.filePath })}
+                    className="max-w-[110px] truncate text-[#D4D4D8] hover:text-white cursor-pointer"
+                  >
+                    {getFileBaseName(patch.filePath)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => acceptStagedPatch(patch.filePath, updateOpenFileContent)}
+                    className="inline-flex items-center text-[#34D399] hover:opacity-80 cursor-pointer"
+                    aria-label={t('action.approve')}
+                  >
+                    <IconCheck size={11} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => rejectStagedPatch(patch.filePath)}
+                    className="inline-flex items-center text-[#F87171] hover:opacity-80 cursor-pointer"
+                    aria-label={t('action.deny')}
+                  >
+                    <IconX size={11} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {stagedPatches.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => acceptAllStagedPatches(updateOpenFileContent)}
+                    className="rounded bg-[#E4E4E7] px-2 py-0.5 text-[10.5px] font-medium text-[#141414] hover:opacity-90 cursor-pointer"
+                  >
+                    {t('action.approve')} ({stagedPatches.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => rejectAllStagedPatches()}
+                    className="rounded border border-[#2E2E36] px-2 py-0.5 text-[10.5px] text-[#A1A1AA] hover:text-white cursor-pointer"
+                  >
+                    {t('action.deny')}
+                  </button>
+                </>
+              )}
+              {appliedBatches.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => rollbackLastAppliedBatch(updateOpenFileContent)}
+                  className="inline-flex items-center gap-1 rounded border border-[#2E2E36] px-2 py-0.5 text-[10.5px] text-[#93C5FD] hover:bg-white/[0.06] cursor-pointer"
+                >
+                  <IconArrowBackUp size={11} />
+                  <span>{t('chat.checkpoint.restore')}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Center Universal Workspace Canvas (supports Split Editor side-by-side) */}
         <div className="min-h-0 flex-1 flex overflow-hidden">
@@ -1726,6 +2056,7 @@ export const IdeWorkspaceView: React.FC<IdeWorkspaceViewProps> = ({ onExitIdeMod
                   setChatOpen(true);
                 }}
                 onOpenDiffView={() => setDiffReviewOpen(true)}
+                onGoToDefinition={(line, col) => void handleLspGoToDefinition(line, col)}
                 onAcceptProposed={(accepted) => {
                   updateOpenFileContent(activeFile.path, accepted);
                   setProposedByPath((prev) => {

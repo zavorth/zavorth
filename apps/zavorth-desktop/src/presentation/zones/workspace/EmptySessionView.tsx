@@ -112,7 +112,9 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
   const firstName = profile.displayName.trim().split(/\s+/)[0] ?? '';
   const hasCustomName =
     firstName.length > 0 && profile.displayName.trim() !== 'Zavorth Operator';
-  const greeting = hasCustomName ? `What shall we build, ${firstName}?` : 'What shall we build?';
+  const greeting = hasCustomName
+    ? t('chat.empty.greetingNamed', { name: firstName })
+    : t('chat.empty.greeting');
 
   const subtlePrompts = [
     t('chat.empty.suggestion.audit'),

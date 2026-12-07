@@ -1,0 +1,221 @@
+/*
+ * Status Bars effect.
+ *
+ * One bar per day. The level paints the bar through an alias token, and the
+ * tooltip is a plain absolutely-positioned card: no animation library, only
+ * CSS transitions that stop under prefers-reduced-motion.
+ */
+
+.zv-status-bars {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--zv-alias-text-primary);
+  font-size: 13px;
+}
+
+.zv-status-bars__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.zv-status-bars__label {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zv-status-bars__headline {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--zv-alias-text-muted);
+  font-size: 12px;
+}
+
+.zv-status-bars__dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--zv-alias-text-muted);
+}
+
+.zv-status-bars__dot[data-status='up'],
+.zv-status-bars__headline[data-status='up'] .zv-status-bars__dot {
+  background: var(--zv-alias-success-solid);
+}
+
+.zv-status-bars__dot[data-status='degraded'],
+.zv-status-bars__headline[data-status='degraded'] .zv-status-bars__dot {
+  background: var(--zv-alias-warning-solid);
+}
+
+.zv-status-bars__dot[data-status='down'],
+.zv-status-bars__headline[data-status='down'] .zv-status-bars__dot {
+  background: var(--zv-alias-danger-solid);
+}
+
+.zv-status-bars__wrap {
+  position: relative;
+}
+
+.zv-status-bars__strip {
+  display: flex;
+  height: 32px;
+  gap: 2px;
+  border-radius: 3px;
+  outline: none;
+}
+
+.zv-status-bars__strip:focus-visible {
+  outline: 1px solid var(--zv-alias-focus-ring);
+  outline-offset: 3px;
+}
+
+.zv-status-bars__day {
+  min-width: 0;
+  flex: 1 1 0;
+  transform-origin: bottom;
+  border-radius: 2px;
+  background: color-mix(in oklab, currentColor 9%, transparent);
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.zv-status-bars__day[data-status='up'] {
+  background: color-mix(in oklab, var(--zv-alias-success-solid) 75%, transparent);
+}
+
+.zv-status-bars__day[data-status='degraded'] {
+  background: var(--zv-alias-warning-solid);
+}
+
+.zv-status-bars__day[data-status='down'] {
+  background: var(--zv-alias-danger-solid);
+}
+
+/* Pointing at one day quiets the rest so its colour reads against them. */
+.zv-status-bars__strip[data-hovering='true'] .zv-status-bars__day {
+  opacity: 0.35;
+}
+
+.zv-status-bars__strip .zv-status-bars__day[data-active='true'] {
+  opacity: 1;
+  transform: scaleY(1.08);
+}
+
+.zv-status-bars__tooltip {
+  position: absolute;
+  bottom: 100%;
+  z-index: 20;
+  padding-bottom: 10px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.zv-status-bars__tooltip-card {
+  display: flex;
+  max-width: 260px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--zv-alias-border-default);
+  border-radius: 8px;
+  background: var(--zv-alias-surface-overlay);
+  box-shadow: var(--zv-alias-shadow-lg);
+  color: var(--zv-alias-text-primary);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.zv-status-bars__tooltip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-weight: 500;
+}
+
+.zv-status-bars__tooltip-value {
+  color: var(--zv-alias-text-muted);
+  font-family: var(--zv-font-family-mono, monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zv-status-bars__tooltip-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-status-bars__tooltip-muted {
+  color: var(--zv-alias-text-muted);
+  opacity: 0.8;
+}
+
+.zv-status-bars__tooltip-incident {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--zv-alias-border-subtle);
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-status-bars__footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--zv-alias-text-muted);
+  font-size: 11px;
+}
+
+.zv-status-bars__footer-date,
+.zv-status-bars__uptime {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.zv-status-bars__uptime {
+  color: var(--zv-alias-text-secondary);
+}
+
+.zv-status-bars__rule {
+  height: 1px;
+  flex: 1;
+  background: var(--zv-alias-border-subtle);
+}
+
+.zv-status-bars__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-status-bars__day {
+    transition: none;
+  }
+
+  .zv-status-bars__strip .zv-status-bars__day[data-active='true'] {
+    transform: none;
+  }
+}

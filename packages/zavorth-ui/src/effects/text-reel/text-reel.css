@@ -1,0 +1,72 @@
+/*
+ * Text Reel effect.
+ *
+ * The window clips a column of repeated lines; the component moves the column
+ * with a transform. The mask fades both edges so the loop has no visible seam.
+ */
+
+.zv-text-reel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-text-reel__prefix {
+  margin: 0;
+  font-size: clamp(0.65rem, 1.5vw, 0.85rem);
+  font-weight: 400;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  opacity: 0.4;
+}
+
+.zv-text-reel__viewport {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-align: center;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 30%, black 70%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 30%, black 70%, transparent 100%);
+}
+
+.zv-text-reel__track {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  will-change: transform;
+}
+
+.zv-text-reel__copy {
+  display: flex;
+  flex-direction: column;
+}
+
+.zv-text-reel__item {
+  padding: 6px 0;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-text-reel__viewport {
+    display: flex;
+    align-items: center;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .zv-text-reel__track {
+    position: relative;
+    transform: none !important;
+  }
+
+  .zv-text-reel__copy + .zv-text-reel__copy {
+    display: none;
+  }
+}

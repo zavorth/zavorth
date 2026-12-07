@@ -23,6 +23,7 @@ import {
   toggleAutoPin,
   toggleArchivedOnly,
   markAllSessionsAsRead,
+  promptImportConversationFile,
   type ProjectSortOrder,
   type SessionGroupByMode,
   type SessionSortOrder,
@@ -34,6 +35,7 @@ import {
   unreadSessionIdsStore,
   type SessionTriageFilter,
 } from '@/core/session/sessionUnreadStore';
+import { openSurface } from '@/core/shell/SurfaceBus';
 import { approvalsStore } from '@/core/gateway/GatewayStores';
 import { serverRequestsStore } from '@/core/gateway/serverRequestsStore';
 
@@ -550,6 +552,21 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
           className="flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
         >
           <span className="whitespace-nowrap">{t('display.markAllRead')}</span>
+        </button>
+
+        {/* Import conversation */}
+        <button
+          type="button"
+          onMouseEnter={scheduleCloseSubmenu}
+          onClick={() => {
+            promptImportConversationFile(() => openSurface('workspace'));
+            restoresFocusRef.current = true;
+            onClose();
+          }}
+          data-testid="display-action-import-conversation"
+          className="flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+        >
+          <span className="whitespace-nowrap">{t('sidebar.importConversation')}</span>
         </button>
       </div>
 

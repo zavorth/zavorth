@@ -7,6 +7,7 @@ import { reasoningDisplayStore } from '../src/core/settings/DomainRuntimeConsume
 import {
   activeSessionIdStore,
   botSessionsStore,
+  legacyBotsStore,
   sessionsStore,
   streamingSessionIdsStore,
 } from '../src/core/session/SessionBus';
@@ -15,6 +16,7 @@ import {
   activeGroupMembersStore,
   botsStore as gatewayBotsStore,
   chatMessagesStore,
+  chatSessionIdStore,
   chatStreamingStore,
   gatewayGroupsStore,
   gatewaySessionsStore,
@@ -185,10 +187,12 @@ describe('ChatStreamView authoritative runtime records', () => {
     refreshAssistantAvatarMock.mockReset();
     sessionsStore.set([]);
     botSessionsStore.set([]);
+    legacyBotsStore.set([]);
     gatewayBotsStore.set([]);
     gatewayGroupsStore.set([]);
     gatewaySessionsStore.set([]);
     chatMessagesStore.set([]);
+    chatSessionIdStore.set(null);
     chatStreamingStore.set(false);
     activeGroupIdStore.set(null);
     activeGroupMembersStore.set(null);

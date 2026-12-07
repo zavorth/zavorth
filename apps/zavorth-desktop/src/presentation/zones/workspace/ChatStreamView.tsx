@@ -544,23 +544,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const bots = useStore(botsStore);
   const showReasoning = useStore(reasoningDisplayStore);
   const chatDensity = useStore(chatDensityStore);
-  const [mascotExiting, setMascotExiting] = useState(false);
-  const prevRawStreamingRef = useRef(rawIsStreaming);
-
-  useEffect(() => {
-    const wasStreaming = prevRawStreamingRef.current;
-    prevRawStreamingRef.current = rawIsStreaming;
-    if (rawIsStreaming) {
-      setMascotExiting(false);
-      return undefined;
-    }
-    if (wasStreaming && !rawIsStreaming) {
-      setMascotExiting(true);
-      const timer = setTimeout(() => setMascotExiting(false), 220);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
-  }, [rawIsStreaming]);
 
   const densityContainerClass =
     chatDensity === 'compact'
@@ -897,6 +880,17 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }, []);
+
+  useEffect(() => {
+    const onFocusMessage = (event: Event): void => {
+      const detail = (event as CustomEvent<{ readonly sessionId?: string; readonly messageId?: string }>).detail;
+      if (!detail?.messageId) return;
+      if (detail.sessionId && detail.sessionId !== targetSessionId) return;
+      requestAnimationFrame(() => handleJumpToTurn(detail.messageId!));
+    };
+    window.addEventListener('zavorth:focus-message', onFocusMessage);
+    return () => window.removeEventListener('zavorth:focus-message', onFocusMessage);
+  }, [handleJumpToTurn, targetSessionId]);
 
   const pauseAutoFollow = useCallback((reason: 'user-scroll' | 'selection') => {
     const next = pauseFollowOnUserInput(followIntentRef.current, reason);
@@ -2237,7 +2231,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           <AegisMonochromeAvatar
                             size={26}
                             active={isActivelyStreaming}
-                            exiting={!isActivelyStreaming && mascotExiting}
                           />
                         </div>
                       )}

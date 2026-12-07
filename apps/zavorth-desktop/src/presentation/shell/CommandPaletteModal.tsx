@@ -29,6 +29,7 @@ import {
   IconChartBar,
   IconBox,
   IconUsersGroup,
+  IconUpload,
 } from '@tabler/icons-react';
 import { useTranslator, type MessageKey, type BotSummary } from '@zavorth/ui';
 
@@ -45,6 +46,7 @@ import {
   spawnBotSession,
   updateActiveWorkspace,
   openBotCreator,
+  promptImportConversationFile,
 } from '@/core/session/SessionBus';
 import type { WorkspaceSession } from '@/core/session/types';
 import { fileTreeStore, openFileInEditor } from '@/core/workspace/WorkspaceFilesBus';
@@ -342,6 +344,19 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     keywords: ['split', 'dual', 'side by side', 'compare', 'screen', 'columns'],
   });
 
+  items.push({
+    id: 'action-import-conversation',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('sidebar.importConversation'),
+    subtitle: t('sidebar.importConversationDesc'),
+    icon: <IconUpload size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      promptImportConversationFile(() => openSurface('workspace'));
+    },
+    keywords: ['import', 'importar', 'json', 'markdown', 'chat', 'session', 'transcript'],
+  });
+
   // UI Zoom Scale Actions
   items.push({
     id: 'action-zoom-in',
@@ -545,6 +560,64 @@ export function filterPaletteItems(items: readonly PaletteItem[], query: string)
   });
 }
 
+function buildMessageExcerpt(content: string, query: string): string {
+  const compact = content.replace(/\s+/g, ' ').trim();
+  if (!query) return compact.slice(0, 96);
+  const idx = compact.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return compact.slice(0, 96);
+  const start = Math.max(0, idx - 24);
+  const end = Math.min(compact.length, idx + query.length + 64);
+  return `${start > 0 ? '…' : ''}${compact.slice(start, end)}${end < compact.length ? '…' : ''}`;
+}
+
+export function buildMessageSearchItems(
+  sessions: readonly WorkspaceSession[],
+  query: string,
+  translate: (key: MessageKey, params?: Record<string, string | number>) => string,
+): readonly PaletteItem[] {
+  const trimmed = query.trim().toLowerCase();
+  const categoryLabel = translate('commandPalette.modeMessages');
+  const hits: PaletteItem[] = [];
+
+  for (const session of sessions) {
+    const msgs = session.messages ?? [];
+    for (let i = msgs.length - 1; i >= 0; i -= 1) {
+      const msg = msgs[i];
+      if (!msg || typeof msg.content !== 'string' || !msg.content.trim()) continue;
+      if (trimmed && !msg.content.toLowerCase().includes(trimmed)) continue;
+      const roleLabel =
+        msg.role === 'assistant'
+          ? translate('chat.role.assistant')
+          : msg.role === 'system'
+            ? translate('chat.role.system')
+            : translate('chat.role.user');
+      hits.push({
+        id: `msg-hit-${session.id}-${msg.id}`,
+        category: 'sessions',
+        categoryLabel,
+        title: session.title || translate('chat.thread.fallbackTitle'),
+        subtitle: `${roleLabel}: ${buildMessageExcerpt(msg.content, trimmed)}`,
+        icon: <IconMessageCircle size={15} stroke={1.4} aria-hidden="true" />,
+        onSelect: () => {
+          openSurface('workspace');
+          setActiveSession(session.id);
+          if (typeof window !== 'undefined') {
+            setTimeout(() => {
+              window.dispatchEvent(
+                new CustomEvent('zavorth:focus-message', {
+                  detail: { sessionId: session.id, messageId: msg.id },
+                }),
+              );
+            }, 60);
+          }
+        },
+      });
+      if (hits.length >= 60) return hits;
+    }
+  }
+  return hits;
+}
+
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   isOpen,
   onClose,
@@ -552,6 +625,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 }) => {
   const t = useTranslator();
   const [query, setQuery] = useState('');
+  const [searchMode, setSearchMode] = useState<'all' | 'messages'>('all');
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -568,6 +642,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setQuery('');
+      setSearchMode('all');
       setSelectedIndex(0);
       setTimeout(() => {
         inputRef.current?.focus();
@@ -586,9 +661,17 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     });
   }, [t, onToggleSidebar, sessions, bots, projects, flatFiles]);
 
+  const messageSearchItems: readonly PaletteItem[] = useMemo(() => {
+    if (searchMode !== 'messages') return [];
+    return buildMessageSearchItems(sessions, query, (key, params) => t(key, params));
+  }, [searchMode, sessions, query, t]);
+
   const filteredItems: readonly PaletteItem[] = useMemo(() => {
+    if (searchMode === 'messages') {
+      return messageSearchItems;
+    }
     return filterPaletteItems(allItems, query);
-  }, [allItems, query]);
+  }, [searchMode, messageSearchItems, allItems, query]);
 
   // Adjust selected index if it falls outside boundaries
   useEffect(() => {
@@ -652,10 +735,46 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder={placeholderText}
+            placeholder={
+              searchMode === 'messages'
+                ? t('commandPalette.messagesPlaceholder')
+                : placeholderText
+            }
             className="flex-1 bg-transparent border-none outline-none text-[13px] text-zv-primary placeholder:text-zv-muted focus:ring-0 focus:outline-none"
             data-testid="command-palette-input"
           />
+          <div className="inline-flex items-center gap-0.5 rounded-lg bg-zv-sunken p-0.5 border border-zv-line/60 text-[11px] shrink-0">
+            <button
+              type="button"
+              data-testid="command-palette-mode-all"
+              onClick={() => {
+                setSearchMode('all');
+                setSelectedIndex(0);
+              }}
+              className={`px-2 py-0.5 rounded-md font-medium transition-colors cursor-pointer ${
+                searchMode === 'all'
+                  ? 'bg-zv-raised text-zv-primary shadow-2xs'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              {t('commandPalette.modeAll')}
+            </button>
+            <button
+              type="button"
+              data-testid="command-palette-mode-messages"
+              onClick={() => {
+                setSearchMode('messages');
+                setSelectedIndex(0);
+              }}
+              className={`px-2 py-0.5 rounded-md font-medium transition-colors cursor-pointer ${
+                searchMode === 'messages'
+                  ? 'bg-zv-raised text-zv-primary shadow-2xs'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              {t('commandPalette.modeMessages')}
+            </button>
+          </div>
           {query ? (
             <button
               type="button"

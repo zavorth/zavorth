@@ -87,6 +87,7 @@ export interface ZavorthCodeEditorProps {
   readonly onOpenDiffView?: () => void;
   readonly onAcceptProposed?: (acceptedText: string) => void;
   readonly onRejectProposed?: () => void;
+  readonly onGoToDefinition?: (line: number, character: number) => void;
 }
 
 class AiCodeLensWidget extends WidgetType {
@@ -313,6 +314,7 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   onOpenDiffView,
   onAcceptProposed,
   onRejectProposed,
+  onGoToDefinition,
 }) => {
   const t = useTranslator();
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -328,6 +330,8 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
   const onChangeRef = useRef(onChange);
   const onSaveRef = useRef(onSave);
   const onSelectionChangeRef = useRef(onSelectionChange);
+  const onGoToDefinitionRef = useRef(onGoToDefinition);
+  onGoToDefinitionRef.current = onGoToDefinition;
   const onCodeLensActionRef = useRef(onCodeLensAction);
   onChangeRef.current = onChange;
   onSaveRef.current = onSave;
@@ -416,6 +420,16 @@ export const ZavorthCodeEditor: React.FC<ZavorthCodeEditorProps> = ({
         ghostCompartmentRef.current.of([]),
         codeLensCompartmentRef.current.of([]),
         keymap.of([
+          {
+            key: 'F12',
+            run: (view) => {
+              if (!onGoToDefinitionRef.current) return false;
+              const head = view.state.selection.main.head;
+              const lineObj = view.state.doc.lineAt(head);
+              onGoToDefinitionRef.current(lineObj.number, head - lineObj.from);
+              return true;
+            },
+          },
           {
             key: 'Tab',
             run: (view) => {

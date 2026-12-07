@@ -96,14 +96,33 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) {
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('node_modules/react/') || normalized.includes('node_modules/react-dom/') || normalized.includes('node_modules/scheduler/')) {
             return 'vendor-react';
           }
-          if (id.includes('node_modules/@tabler/icons-react') || id.includes('node_modules/lucide-react')) {
+          if (normalized.includes('@tabler/icons-react') || normalized.includes('lucide-react')) {
             return 'vendor-icons';
           }
-          if (id.includes('node_modules/zod') || id.includes('node_modules/nanostores')) {
+          if (normalized.includes('node_modules/zod') || normalized.includes('node_modules/nanostores')) {
             return 'vendor-state';
+          }
+          if (normalized.includes('@codemirror/') || normalized.includes('@lezer/') || normalized.includes('/codemirror/')) {
+            return 'vendor-codemirror';
+          }
+          if (normalized.includes('@xterm/') || normalized.includes('/xterm/')) {
+            return 'vendor-xterm';
+          }
+          if (normalized.includes('/three/') || normalized.includes('@react-three/')) {
+            return 'vendor-three';
+          }
+          if (normalized.includes('pdfjs-dist') || normalized.includes('jszip') || normalized.includes('xlsx') || normalized.includes('mammoth')) {
+            return 'vendor-viewers';
+          }
+          if (normalized.includes('marked') || normalized.includes('dompurify') || normalized.includes('highlight.js')) {
+            return 'vendor-markdown';
+          }
+          if (normalized.includes('packages/zavorth-ui/src/i18n/dictionaries/')) {
+            return 'vendor-i18n-dicts';
           }
           return undefined;
         },
