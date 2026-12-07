@@ -21,3 +21,4 @@ export * from './useStreamingReveal';
 export * from './followIntent';
 export * from './SelectionActionsBar';
 export * from './ConversationTabStrip';
+export * from './embeds';

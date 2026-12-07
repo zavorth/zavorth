@@ -1,0 +1,66 @@
+/*
+ * Soft Reveal effect.
+ *
+ * Both lines share one grid cell, so the swap never moves the layout. The
+ * leaving line fades up and out; the arriving line resolves from a small blur.
+ */
+
+.zv-soft-reveal {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.zv-soft-reveal__line {
+  grid-area: 1 / 1;
+  animation-duration: var(--zv-soft-reveal-duration, 380ms);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+  will-change: opacity, transform, filter;
+}
+
+.zv-soft-reveal__line--arriving {
+  animation-name: zv-soft-reveal-arrive;
+}
+
+.zv-soft-reveal__line--leaving {
+  animation-name: zv-soft-reveal-leave;
+}
+
+@keyframes zv-soft-reveal-arrive {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes zv-soft-reveal-leave {
+  from {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-soft-reveal__line {
+    animation: none;
+  }
+
+  .zv-soft-reveal__line--leaving {
+    display: none;
+  }
+}

@@ -34,7 +34,6 @@ import {
   IconPlayerStop,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
-import { InlineDiffCard } from './InlineDiffCard';
 import {
   sessionsStore,
   botSessionsStore,
@@ -2022,6 +2021,46 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 openLocalSideSession();
               });
           }}
+          onBranchSelection={(text) => {
+            const snippet = text.trim();
+            const sourceTitle = activeSession?.title || t('chat.thread.fallbackTitle');
+            const title = `${t('chat.selection.branch')}: ${snippet.slice(0, 28)}${snippet.length > 28 ? '…' : ''}`;
+            const now = Date.now();
+            void createNewSession(title)
+              .then((newId) => {
+                const updated = sessionsStore.get().map((s) =>
+                  s.id === newId
+                    ? {
+                        ...s,
+                        parentSessionId: targetSessionId,
+                        branchKind: 'fork' as const,
+                      }
+                    : s,
+                );
+                sessionsStore.set(updated);
+                setComposerQuote({ text: snippet, sourceTitle });
+              })
+              .catch(() => {
+                const localId = `branch-${now}`;
+                sessionsStore.set([
+                  ...sessionsStore.get(),
+                  {
+                    id: localId,
+                    title,
+                    isPinned: false,
+                    parentSessionId: targetSessionId,
+                    branchKind: 'fork',
+                    messages: [],
+                    subagents: [],
+                    activeTasks: [],
+                    createdAt: now,
+                    updatedAt: now,
+                  } as WorkspaceSession,
+                ]);
+                setSplitSession(localId);
+                setComposerQuote({ text: snippet, sourceTitle });
+              });
+          }}
         />
 
         {isOpenRoom && openRoomId ? (
@@ -2296,10 +2335,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               onWidgetIntent={onReplyText}
                             />
                           </div>
-                        ) : null}
-
-                        {msgToolCalls && msgToolCalls.length > 0 ? (
-                          <InlineDiffCard toolCalls={msgToolCalls} />
                         ) : null}
 
                         {/* Action Approval Card */}

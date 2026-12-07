@@ -27,6 +27,7 @@ import { localeOverridesStore, localeStore, setLocale } from '@/core/i18n/Locale
 import { useUnifiedOnboarding } from '@/core/onboarding/useUnifiedOnboarding';
 import type { OnboardingPersonalizationAnswers } from '@/core/onboarding/onboardingTypes';
 import { OnboardingStepRail } from './OnboardingStepRail';
+import { OnboardingHero } from './OnboardingHero';
 import { QuickStepRail, type QuickStepId } from './QuickStepRail';
 import { StatusPill } from './StatusPill';
 import { ChannelsStep } from './steps/ChannelsStep';
@@ -37,7 +38,6 @@ import { PersonalizationChatStep } from './steps/PersonalizationChatStep';
 import { ProfileStep } from './steps/ProfileStep';
 import { ProviderStep } from './steps/ProviderStep';
 import { QuickConnectStep } from './steps/QuickConnectStep';
-import { InteractiveCrewLineup } from '@/presentation/components/ZavorthLoadingScreen';
 import { QuickMissionStep } from './steps/QuickMissionStep';
 import { SecurityStep } from './steps/SecurityStep';
 import './onboarding.css';
@@ -410,7 +410,7 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
           <div
             role="status"
             aria-live="polite"
-            className="flex items-center gap-2 rounded-lg border border-zv-line-info bg-zv-info-soft px-3 py-2 text-[12px] text-zv-info"
+            className="zv-onboarding-soft-enter flex items-center gap-2 rounded-lg border border-zv-line-info bg-zv-info-soft px-3 py-2 text-[12px] text-zv-info"
           >
             <IconInfoCircle size={14} className="shrink-0" aria-hidden={true} />
             <span>
@@ -423,7 +423,7 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
         {error && (
           <div
             role="alert"
-            className="flex items-start justify-between gap-3 rounded-lg border border-zv-line-danger bg-zv-danger-soft px-3.5 py-2.5 text-[12px]"
+            className="zv-onboarding-soft-enter flex items-start justify-between gap-3 rounded-lg border border-zv-line-danger bg-zv-danger-soft px-3.5 py-2.5 text-[12px]"
           >
             <div className="flex items-start gap-2 text-zv-danger">
               <IconAlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden={true} />
@@ -538,20 +538,7 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
         ) : variant === 'quick' ? (
           <>
             {quickStep === 'connect' ? (
-              <div
-                data-testid="onboarding-crew-hero"
-                className="flex flex-col items-center gap-4 pb-2 pt-2 text-center"
-              >
-                <InteractiveCrewLineup compact />
-                <div className="space-y-1.5">
-                  <h1 className="m-0 text-[34px] font-bold leading-[1.06] tracking-tight text-zv-primary sm:text-[42px]">
-                    Build your AI team.
-                  </h1>
-                  <p className="m-0 text-[13.5px] text-zv-muted">
-                    Connect your local models or AI subscriptions to power your agents.
-                  </p>
-                </div>
-              </div>
+              <OnboardingHero locale={resolveLocale(effectiveLocale)} />
             ) : null}
 
             <QuickStepRail

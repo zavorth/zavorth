@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/styles.css';
 import { I18nProvider } from '../src/i18n';
-import { FlipText, StatusBars, TextReel, fillStatusDays, type StatusDay } from '../src/effects';
+import { FlipText, SoftReveal, StatusBars, TextReel, fillStatusDays, type StatusDay } from '../src/effects';
 
 const INCIDENTS: readonly StatusDay[] = [
   { date: '2026-11-14', downtime: 18, incidents: [{ title: 'Gateway restart', minutes: 18 }] },
@@ -12,6 +12,23 @@ const INCIDENTS: readonly StatusDay[] = [
 ];
 
 const DAYS = fillStatusDays('2026-11-08', '2026-12-07', INCIDENTS);
+
+const REVEAL_LINES = ['Opening Zavorth...', 'Waking up your agents...', 'Connecting to your workspace...'];
+
+function SoftRevealDemo(): React.ReactElement {
+  const [index, setIndex] = React.useState(0);
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setIndex((value) => (value + 1) % REVEAL_LINES.length), 2000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <p style={{ margin: 0, fontSize: 13.5, fontWeight: 500, color: 'var(--zv-alias-text-muted)' }}>
+      <SoftReveal text={REVEAL_LINES[index] ?? ''} />
+    </p>
+  );
+}
 
 function Section({
   id,
@@ -100,6 +117,14 @@ function EffectsPlayground(): React.ReactElement {
         <div style={{ fontSize: 'clamp(1.8rem, 5vw, 3rem)', fontWeight: 700, letterSpacing: '-0.02em' }}>
           <FlipText text="Zavorth builds itself." />
         </div>
+      </Section>
+
+      <Section
+        id="section-soft-reveal"
+        title="Soft Reveal"
+        note="The quiet swap used by the boot line: the old line dissolves upward, the new one resolves from a blur."
+      >
+        <SoftRevealDemo />
       </Section>
     </main>
   );

@@ -57,6 +57,7 @@ try {
     ['#section-text-reel', 'text-reel.png'],
     ['#section-status-bars', 'status-bars.png'],
     ['#section-flip-text', 'flip-text.png'],
+    ['#section-soft-reveal', 'soft-reveal.png'],
   ];
   for (const [selector, file] of shots) {
     await page.locator(selector).screenshot({ path: path.join(outputDir, file) });

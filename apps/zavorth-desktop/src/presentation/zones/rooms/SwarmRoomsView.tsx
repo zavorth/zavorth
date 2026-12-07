@@ -4,26 +4,36 @@ import {
   IconArrowLeft,
   IconArrowUpRight,
   IconPlus,
-  IconRobot,
   IconUsersGroup,
 } from '@tabler/icons-react';
-import { RichMessageBody, useTranslator } from '@zavorth/ui';
+import { ProceduralAvatar, RichMessageBody, useTranslator } from '@zavorth/ui';
 import {
   activeGroupIdStore,
   botsStore,
+  chatStreamingStore,
   createGatewayGroup,
   gatewayGroupsStore,
   openGroupChatSession,
   roomMessagesStore,
+  sendRoomMessageToGateway,
   type RoomMessage,
 } from '../../../core/gateway/GatewayStores';
 import { spawnBotSession } from '../../../core/session/SessionBus';
 import { openSurface } from '../../../core/shell/SurfaceBus';
+import { TwoLineComposer } from '../composer/TwoLineComposer';
 import { PrismWidgetCard } from '../workspace/prism/PrismWidgetCard';
 
 export interface SwarmRoomsViewProps {
   readonly onNavigateBack: () => void;
   readonly className?: string;
+}
+
+function toMentionHandle(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '')
+    .slice(0, 24) || 'bot';
 }
 
 export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
@@ -35,11 +45,31 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
   const activeGroupId = useStore(activeGroupIdStore);
   const roomMessages = useStore(roomMessagesStore);
   const bots = useStore(botsStore);
+  const isStreaming = useStore(chatStreamingStore);
   const [creating, setCreating] = useState(false);
 
   const selectedRoom = useMemo(
     () => rooms.find((room) => room.id === activeGroupId) ?? rooms[0] ?? null,
     [rooms, activeGroupId],
+  );
+
+  const memberBots = useMemo(() => {
+    if (!selectedRoom) return [];
+    const byId = new Map(bots.map((bot) => [bot.id, bot]));
+    return selectedRoom.memberIds
+      .map((id) => byId.get(id))
+      .filter((bot): bot is NonNullable<typeof bot> => Boolean(bot));
+  }, [selectedRoom, bots]);
+
+  const mentionOptions = useMemo(
+    () =>
+      (memberBots.length > 0 ? memberBots : bots).map((bot) => ({
+        id: bot.id,
+        handle: toMentionHandle(bot.name),
+        label: bot.name,
+        type: 'agent' as const,
+      })),
+    [memberBots, bots],
   );
 
   useEffect(() => {
@@ -85,8 +115,7 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
       className={`flex-1 flex flex-col h-full bg-zv-canvas text-zv-primary overflow-hidden ${className}`}
       data-testid="swarm-rooms-view"
     >
-      {/* Unified Header */}
-      <header className="px-6 py-4 border-b border-zv-line bg-zv-canvas flex items-center justify-between gap-4 shrink-0">
+      <header className="px-6 py-3.5 border-b border-zv-line bg-zv-canvas flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -98,10 +127,10 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
             <IconArrowLeft size={16} aria-hidden="true" />
           </button>
           <div className="min-w-0">
-            <h1 className="text-[15px] font-semibold text-zv-primary truncate">
+            <h1 className="text-[14.5px] font-semibold text-zv-primary truncate">
               {t('roomsSurface.title')}
             </h1>
-            <p className="text-[12px] text-zv-muted truncate">
+            <p className="text-[11.5px] text-zv-muted truncate">
               {t('roomsSurface.subtitle')}
             </p>
           </div>
@@ -111,7 +140,7 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
           type="button"
           onClick={handleCreateRoom}
           disabled={creating}
-          className="h-8 px-3 rounded-lg bg-zv-primary text-zv-canvas hover:opacity-90 disabled:opacity-50 transition-opacity text-[12.5px] font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="h-8 px-3 rounded-lg bg-zv-primary text-zv-canvas hover:opacity-90 disabled:opacity-50 transition-opacity text-[12px] font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
           data-testid="rooms-create-btn"
         >
           <IconPlus size={14} aria-hidden="true" />
@@ -119,18 +148,16 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
         </button>
       </header>
 
-      {/* Two-Column Unified Body */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        {/* Left Navigation Column: Rooms & Active Bots */}
-        <aside className="w-[220px] lg:w-[280px] border-r border-zv-line bg-zv-sunken flex flex-col min-h-0 overflow-y-auto p-3 gap-5 shrink-0">
-          <div className="flex flex-col gap-1.5">
-            <div className="px-2 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-zv-muted">
+        <aside className="w-[220px] lg:w-[264px] border-r border-zv-line bg-zv-sunken flex flex-col min-h-0 overflow-y-auto p-3 gap-5 shrink-0">
+          <div className="flex flex-col gap-1">
+            <div className="px-2 flex items-center justify-between text-[11px] font-medium text-zv-muted">
               <span>{t('roomsSurface.title')}</span>
-              <span>{rooms.length}</span>
+              <span className="tabular-nums">{rooms.length}</span>
             </div>
 
             {rooms.length === 0 ? (
-              <div className="px-3 py-4 rounded-xl border border-zv-line bg-zv-raised/50 text-[12px] text-zv-muted">
+              <div className="px-3 py-4 rounded-xl border border-zv-line/60 bg-zv-raised/40 text-[12px] text-zv-muted">
                 {t('roomsSurface.emptyTitle')}
               </div>
             ) : (
@@ -143,7 +170,7 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
                     onClick={() => handleSelectRoom(room.id, room.memberIds)}
                     className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-2.5 ${
                       isSelected
-                        ? 'bg-zv-raised border-zv-primary/40 text-zv-primary'
+                        ? 'bg-zv-raised border-zv-line text-zv-primary'
                         : 'bg-transparent border-transparent hover:bg-zv-hover text-zv-secondary'
                     }`}
                     data-testid={`room-item-${room.id}`}
@@ -165,10 +192,10 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
             )}
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <div className="px-2 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-zv-muted">
+          <div className="flex flex-col gap-1">
+            <div className="px-2 flex items-center justify-between text-[11px] font-medium text-zv-muted">
               <span>{t('roomsSurface.activeBotsHeading')}</span>
-              <span>{bots.length}</span>
+              <span className="tabular-nums">{bots.length}</span>
             </div>
 
             {bots.map((bot) => (
@@ -176,11 +203,11 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
                 key={bot.id}
                 type="button"
                 onClick={() => handleOpenBotInWorkspace(bot.id)}
-                className="w-full text-left px-3 py-2 rounded-xl hover:bg-zv-hover transition-colors flex items-center justify-between gap-2 text-zv-secondary hover:text-zv-primary cursor-pointer"
+                className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-zv-hover transition-colors flex items-center justify-between gap-2 text-zv-secondary hover:text-zv-primary cursor-pointer"
                 data-testid={`rooms-bot-${bot.id}`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <IconRobot size={14} className="text-zv-muted shrink-0" aria-hidden="true" />
+                  <ProceduralAvatar name={bot.name} size={20} />
                   <span className="text-[12.5px] truncate">{bot.name}</span>
                 </div>
                 <IconArrowUpRight size={13} className="text-zv-muted shrink-0" aria-hidden="true" />
@@ -189,35 +216,55 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
           </div>
         </aside>
 
-        {/* Main Transcript Inspector Canvas */}
+        {/* Unified Chat-First Room Canvas with Live TwoLineComposer + @Bot Mentions */}
         <div className="flex-1 min-w-0 flex flex-col bg-zv-canvas overflow-hidden">
           {selectedRoom ? (
             <>
-              <div className="px-6 py-3.5 border-b border-zv-line flex items-center justify-between gap-4 shrink-0">
-                <div className="min-w-0">
-                  <h2 className="text-[14px] font-semibold text-zv-primary truncate">
-                    {selectedRoom.title}
-                  </h2>
-                  <p className="text-[11.5px] text-zv-muted">
-                    {t('roomsSurface.membersLabel', { count: selectedRoom.memberIds.length })}
-                  </p>
+              <div className="px-6 py-3 border-b border-zv-line/80 flex items-center justify-between gap-4 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex -space-x-1.5 shrink-0">
+                    {memberBots.slice(0, 4).map((bot) => (
+                      <span
+                        key={bot.id}
+                        title={bot.name}
+                        className="inline-flex rounded-full ring-2 ring-zv-canvas"
+                      >
+                        <ProceduralAvatar name={bot.name} size={24} />
+                      </span>
+                    ))}
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-[14px] font-semibold text-zv-primary truncate">
+                      {selectedRoom.title}
+                    </h2>
+                    <p className="text-[11px] text-zv-muted">
+                      {t('roomsSurface.membersLabel', { count: selectedRoom.memberIds.length })}
+                    </p>
+                  </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleOpenRoomInWorkspace}
-                  className="h-8 px-3 rounded-lg border border-zv-line bg-zv-raised hover:bg-zv-hover text-[12px] font-medium text-zv-primary flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                  className="h-7 px-2.5 rounded-lg border border-zv-line bg-zv-raised hover:bg-zv-hover text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                   data-testid="rooms-open-workspace-btn"
                 >
                   <span>{t('roomsSurface.openInWorkspace')}</span>
-                  <IconArrowUpRight size={14} aria-hidden="true" />
+                  <IconArrowUpRight size={13} aria-hidden="true" />
                 </button>
               </div>
 
               <div className="flex-1 overflow-y-auto px-6 py-5">
                 {roomMessages.length === 0 ? (
-                  <div className="h-full flex items-center justify-center text-[13px] text-zv-muted">
-                    {t('roomsSurface.noMessages')}
+                  <div className="h-full flex flex-col items-center justify-center gap-2 text-center">
+                    <div className="flex -space-x-2 mb-1">
+                      {memberBots.slice(0, 4).map((bot) => (
+                        <ProceduralAvatar key={bot.id} name={bot.name} size={34} />
+                      ))}
+                    </div>
+                    <p className="text-[13px] text-zv-muted max-w-sm">
+                      {t('roomsSurface.noMessages')}
+                    </p>
                   </div>
                 ) : (
                   <div className="max-w-3xl mx-auto flex flex-col gap-5">
@@ -228,9 +275,14 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
                           msg.role === 'user' ? 'items-end' : 'items-start'
                         }`}
                       >
-                        <span className="text-[11px] font-medium text-zv-muted px-1">
-                          {msg.author ?? msg.role}
-                        </span>
+                        <div className="flex items-center gap-1.5 px-1">
+                          {msg.role !== 'user' && (
+                            <ProceduralAvatar name={msg.author ?? 'Zavorth'} size={18} />
+                          )}
+                          <span className="text-[11px] font-medium text-zv-muted">
+                            {msg.author ?? msg.role}
+                          </span>
+                        </div>
                         <div
                           className={
                             msg.role === 'user'
@@ -267,6 +319,24 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
                     ))}
                   </div>
                 )}
+              </div>
+
+              <div className="px-4 pb-3 pt-1 max-w-3xl w-full mx-auto shrink-0">
+                <TwoLineComposer
+                  isRunning={isStreaming}
+                  conversationMode={{
+                    placeholder: t('roomsSurface.composerPlaceholder'),
+                    mentionOptions,
+                    onSend: async ({ text, attachments }) => {
+                      const result = await sendRoomMessageToGateway(
+                        selectedRoom.id,
+                        text,
+                        attachments,
+                      );
+                      return Boolean(result);
+                    },
+                  }}
+                />
               </div>
             </>
           ) : (

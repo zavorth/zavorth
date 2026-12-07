@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
-import { IconMessagePlus, IconQuote, IconTrash, IconX } from '@tabler/icons-react';
+import { IconGitBranch, IconMessagePlus, IconQuote, IconTrash, IconX } from '@tabler/icons-react';
 import {
   $activeEditingQuoteId,
   $composerQuotes,
@@ -17,6 +17,7 @@ import {
 export interface SelectionToolbarProps {
   readonly onReply?: (selectedText: string) => void;
   readonly onStartSideChat?: (selectedText: string) => void;
+  readonly onBranchSelection?: (selectedText: string) => void;
   readonly sourceSessionTitle?: string;
 }
 
@@ -64,6 +65,7 @@ function computeRangeGeometry(
 
 export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
   onStartSideChat,
+  onBranchSelection,
   sourceSessionTitle,
 }) => {
   const t = useTranslator();
@@ -445,6 +447,28 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
             <IconQuote size={13} className="text-zv-secondary" />
             <span>{t('studio.doc.quote')}</span>
           </button>
+
+          {onBranchSelection && (
+            <>
+              <span className="w-px h-3.5 bg-zv-line/80" />
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onBranchSelection(selectedText);
+                  window.getSelection()?.removeAllRanges();
+                  setPendingGeom(null);
+                }}
+                data-testid="chat-selection-branch"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap"
+                title={t('chat.selection.branch')}
+              >
+                <IconGitBranch size={13} className="text-zv-secondary" />
+                <span>{t('chat.selection.branch')}</span>
+              </button>
+            </>
+          )}
         </div>
       )}
     </>

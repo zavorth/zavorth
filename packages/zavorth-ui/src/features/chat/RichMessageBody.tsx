@@ -21,11 +21,14 @@ import {
 } from './ChatRichEmbeds';
 import {
   AudioWaveformEmbed,
+  ChatFirstActionCard,
   InteractiveTableEmbed,
   JsonHttpInspectorEmbed,
   parseAudioEmbedPayload,
+  parseChatFirstActionPayload,
   parseHttpInspectorPayload,
   parseTableEmbedPayload,
+  type ChatFirstActionSpec,
 } from './embeds';
 
 export {
@@ -92,6 +95,7 @@ export interface RichMessageBodyProps {
     specOrId: RichWidgetSpecPayload | string,
     key: string,
   ) => React.ReactNode) | undefined;
+  readonly onChatFirstAction?: ((spec: ChatFirstActionSpec) => void | Promise<void>) | undefined;
 }
 
 export function isSafeLinkUrl(url: string): boolean {
@@ -1873,6 +1877,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   resolveLinkPreview,
   renderCodeContent,
   renderWidget,
+  onChatFirstAction,
 }) => {
   const t = useTranslator();
   const uniquePrefix = useId();
@@ -2027,6 +2032,20 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                 title={tableSpec.title}
                 headers={tableSpec.headers}
                 rows={tableSpec.rows}
+              />,
+            );
+            continue;
+          }
+        }
+
+        if (normalizedFenceLang === 'zv-action') {
+          const actionSpec = parseChatFirstActionPayload(rawCode);
+          if (actionSpec) {
+            blocks.push(
+              <ChatFirstActionCard
+                key={`${uniquePrefix}-action-embed-${blockKey++}`}
+                spec={actionSpec}
+                onConfirm={onChatFirstAction}
               />,
             );
             continue;

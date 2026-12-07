@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import {
   FlipText,
+  SoftReveal,
   StatusBars,
   TextReel,
   fillStatusDays,
@@ -12,7 +14,7 @@ import {
   summarizeDays,
   toIsoDate,
 } from '../src/effects';
-import { render } from './harness';
+import { click, render } from './harness';
 
 describe('status bars model', () => {
   it('fills every day in the range and keeps the provided entries', () => {
@@ -73,6 +75,31 @@ describe('effects render', () => {
     const view = await render(<FlipText text="Zavorth" />);
     expect(view.container.querySelector('.zv-flip-text__sr')?.textContent).toBe('Zavorth');
     expect(view.container.querySelectorAll('.zv-flip-text__glyph')).toHaveLength(7);
+    view.unmount();
+  });
+
+  it('cross-fades the leaving line into the arriving one', async () => {
+    function Toggle() {
+      const [text, setText] = useState('Opening Zavorth...');
+      return (
+        <>
+          <button type="button" onClick={() => setText('Waking up your agents...')}>
+            next
+          </button>
+          <SoftReveal text={text} durationMs={50} />
+        </>
+      );
+    }
+
+    const view = await render(<Toggle />);
+    expect(view.container.textContent).toContain('Opening Zavorth...');
+
+    await click(view.container.querySelector('button')!);
+
+    expect(view.container.textContent).toContain('Waking up your agents...');
+    const leaving = view.container.querySelector('.zv-soft-reveal__line--leaving');
+    expect(leaving?.textContent).toBe('Opening Zavorth...');
+    expect(leaving?.getAttribute('aria-hidden')).toBe('true');
     view.unmount();
   });
 });

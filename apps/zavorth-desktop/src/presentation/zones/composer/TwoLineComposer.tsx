@@ -60,9 +60,11 @@ import {
   sessionsStore,
   activeSessionIdStore,
   appendMessageToSession,
+  createNewSession,
   splitSessionIdStore,
   setSplitSession,
 } from '../../../core/session/SessionBus';
+import { getWorkspaceGatewayPort } from '../../../core/gateway/IWorkspaceGatewayPort';
 import { openSettings } from '../../../core/settings/SettingsBus';
 import {
   $pendingPinAttachments,
@@ -702,12 +704,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       attachedItems?: readonly ChatAttachment[],
     ): Promise<void> => {
       const selected = selectedConversationStore.get();
-      const sessionId = targetSessionId || activeSessionIdStore.get();
+      let sessionId = targetSessionId || activeSessionIdStore.get();
+      const backend = getWorkspaceGatewayPort().isLive() ? 'gateway' : 'local';
+      if (!sessionId && !(selected && selected.kind === 'direct' && (!targetSessionId || selected.sessionId === targetSessionId))) {
+        sessionId = await createNewSession(messageText.trim().slice(0, 48) || 'New Session');
+      }
       const target =
         selected && selected.kind === 'direct' && (!targetSessionId || selected.sessionId === targetSessionId)
           ? selected
           : sessionId
-            ? createDirectConversationTarget({ id: sessionId, backend: 'local' })
+            ? createDirectConversationTarget({ id: sessionId, backend })
             : null;
       if (!target) return;
       const conversationAttachments = toConversationAttachments(attachedItems);

@@ -145,14 +145,20 @@ export function registerGatewayServerRequestHandlers(client: GatewayClient): () 
   };
 }
 
+let initPromise: Promise<void> | null = null;
+
 export async function initializeGateway(options: GatewayInitOptions = {}): Promise<void> {
   if (isInitialized) {
     console.warn('[GatewayInit] Already initialized');
     return;
   }
+  if (initPromise) {
+    return initPromise;
+  }
 
-  try {
-    let dataLoaded = false;
+  initPromise = (async () => {
+    try {
+      let dataLoaded = false;
 
     const loadHarnessData = async (): Promise<void> => {
       try {
@@ -215,7 +221,12 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
     console.error('[GatewayInit] Failed to initialize gateway:', err);
     options.onError?.(err);
     throw err;
+  } finally {
+    initPromise = null;
   }
+  })();
+
+  return initPromise;
 }
 
 export async function shutdownGateway(): Promise<void> {

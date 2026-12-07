@@ -4,6 +4,7 @@ import {
   RichMessageBody,
   useStreamingReveal,
   type ChatAttachment,
+  type ChatFirstActionSpec,
   type MediaLightboxItem,
   type ParsedCitation,
   type RichCodeBlockSlotProps,
@@ -11,6 +12,9 @@ import {
   type RichWidgetSpecPayload,
 } from '@zavorth/ui/features/chat';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { createGatewayGroup, openGroupChatSession } from '@/core/gateway/GatewayStores';
+import { saveBot, setSelectedBotId, spawnBotSession } from '@/core/session/SessionBus';
+import { openSurface } from '@/core/shell/SurfaceBus';
 import { $desktopWidgets } from '@/core/prism/widgetsStore';
 import { CodeSyntaxView } from './CodeSyntaxView';
 import { PrismWidgetCard } from './prism/PrismWidgetCard';
@@ -115,6 +119,35 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     [widgets, onWidgetIntent, onOpenLightbox],
   );
 
+  const handleChatFirstAction = useCallback(async (spec: ChatFirstActionSpec) => {
+    if (spec.kind === 'create-room') {
+      const group = await createGatewayGroup(spec.title, spec.members ?? []);
+      openGroupChatSession(group.id, group.memberIds);
+      openSurface('rooms');
+      return;
+    }
+    if (spec.kind === 'create-bot') {
+      const slug = spec.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `bot-${Date.now()}`;
+      const botId = `bot-${slug}`;
+      const mandate = spec.description ?? spec.title;
+      saveBot({
+        id: botId,
+        name: spec.title,
+        role: mandate,
+        avatar: 'bot',
+        composition: 'specialist',
+        isolationMode: 'direct',
+        presence: 'idle',
+        mandate,
+        agentsMd: spec.instructions ?? spec.description ?? '',
+        shape: 'gumdrop',
+        color: 'var(--zv-alias-success-solid)',
+      });
+      setSelectedBotId(botId);
+      void spawnBotSession(botId);
+    }
+  }, []);
+
   return (
     <RichMessageBody
       content={revealedContent}
@@ -132,6 +165,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       resolveLinkPreview={fetchCachedLinkPreview}
       renderCodeContent={handleRenderCodeContent}
       renderWidget={handleRenderWidget}
+      onChatFirstAction={handleChatFirstAction}
     />
   );
 };

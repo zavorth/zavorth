@@ -1,6 +1,9 @@
 export { FlipText } from './flip-text/FlipText';
 export type { FlipTextProps } from './flip-text/FlipText';
 
+export { SoftReveal } from './soft-reveal/SoftReveal';
+export type { SoftRevealProps } from './soft-reveal/SoftReveal';
+
 export { TextReel } from './text-reel/TextReel';
 export type { TextReelProps } from './text-reel/TextReel';
 

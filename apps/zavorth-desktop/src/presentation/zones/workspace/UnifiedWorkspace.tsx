@@ -4,6 +4,7 @@ import { useStore } from '@nanostores/react';
 
 export const workspaceConversationModeStore = atom<'classic' | 'conversations'>('classic');
 import { ChatStreamView } from './ChatStreamView';
+import { TurnProgressPill } from './TurnProgressPill';
 import { ZavorthMascot } from '@/presentation/components/ZavorthMascot';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';
@@ -23,8 +24,9 @@ import {
   setSplitSession,
   sessionsStore,
   botSessionsStore,
+  isStreamingStore,
 } from '@/core/session/SessionBus';
-import { chatMessagesStore, chatSessionIdStore } from '@/core/gateway/GatewayStores';
+import { chatMessagesStore, chatSessionIdStore, chatStreamingStore } from '@/core/gateway/GatewayStores';
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { studioStateStore } from '@/core/studio/StudioGateway';
 import { $composerContextInjection, setComposerQuote } from '@/core/workspace/surfaceNavigationStore';
@@ -132,6 +134,8 @@ export const UnifiedWorkspace: React.FC = () => {
   const activeSession = allSessions.find((s) => s.id === activeSessionId);
   const gatewayMessages = useStore(chatMessagesStore);
   const gatewaySessionId = useStore(chatSessionIdStore);
+  const isSessionStreaming = useStore(isStreamingStore);
+  const isChatStreaming = useStore(chatStreamingStore) || isSessionStreaming;
 
   const activeMessageCount =
     gatewaySessionId === activeSessionId && gatewayMessages.length > 0
@@ -605,6 +609,7 @@ export const UnifiedWorkspace: React.FC = () => {
               </div>
             </div>
           )}
+          <TurnProgressPill visible={isChatStreaming} />
           <div className="relative z-10">
             <TwoLineComposer
               initialPrompt={composerPrompt}

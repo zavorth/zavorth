@@ -43,6 +43,7 @@ export interface SelectionActionsBarProps {
   readonly containerRef: React.RefObject<HTMLElement | null>;
   readonly onSubmitInstruction: (submission: SelectionActionSubmission) => void | Promise<void>;
   readonly onQuote?: ((selection: { messageId: string; selectedText: string }) => void) | undefined;
+  readonly onBranch?: ((selection: { messageId: string; selectedText: string }) => void) | undefined;
 }
 
 const VIEWPORT_MARGIN = 12;
@@ -167,6 +168,7 @@ export const SelectionActionsBar: React.FC<SelectionActionsBarProps> = ({
   containerRef,
   onSubmitInstruction,
   onQuote,
+  onBranch,
 }) => {
   const t = useTranslator();
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -380,6 +382,20 @@ export const SelectionActionsBar: React.FC<SelectionActionsBarProps> = ({
               className="px-2 py-0.5 rounded-full hover:bg-zv-hover text-zv-secondary hover:text-zv-primary font-medium cursor-pointer whitespace-nowrap"
             >
               {t('chat.selection.quote')}
+            </button>
+          )}
+          {onBranch && (
+            <button
+              type="button"
+              data-testid="selection-actions-branch"
+              disabled={submitting}
+              onClick={() => {
+                onBranch({ messageId: active.messageId, selectedText: active.selectedText });
+                dismiss();
+              }}
+              className="px-2 py-0.5 rounded-full hover:bg-zv-hover text-zv-secondary hover:text-zv-primary font-medium cursor-pointer whitespace-nowrap"
+            >
+              {t('chat.selection.branch')}
             </button>
           )}
           <button
