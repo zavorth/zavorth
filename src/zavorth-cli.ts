@@ -146,10 +146,12 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     command === 'palette' ||
     command === 'hud' ||
     command === 'diff' ||
-    command === 'comms'
+    command === 'comms' ||
+    command === 'search' ||
+    command === 'worktree'
   ) {
-    const { runZavorthV2Command } = await import('./presentation/cli/v2/ZavorthCliV2Command.js');
-    return runZavorthV2Command(command, restArgs);
+    const { runWorkspaceCliCommand } = await import('./presentation/cli/workspace/WorkspaceCliCommand.js');
+    return runWorkspaceCliCommand(command, restArgs);
   }
 
   if (command === 'setup' || command === 'onboard' || command === 'quickstart') {

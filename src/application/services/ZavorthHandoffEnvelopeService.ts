@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   ZAVORTH_HANDOFF_ENVELOPE_SECTION_ORDER,
   ZAVORTH_HANDOFF_ENVELOPE_SECTION_TITLES,
@@ -176,5 +178,45 @@ export class ZavorthHandoffEnvelopeService {
     ]);
 
     return [...header, ...body, ''].join('\n');
+  }
+
+  /**
+   * Idempotently persists an operator-approved handoff envelope to disk using
+   * atomic write-and-rename so Gateway restarts can recover session context safely.
+   */
+  public persistApprovedEnvelope(
+    sessionId: string,
+    envelope: ZavorthHandoffEnvelopeSnapshot,
+    projectRoot: string = process.cwd(),
+  ): string {
+    const safeId = String(sessionId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || 'default';
+    const handoffDir = path.resolve(projectRoot, '.zavorth', 'handoffs');
+    fs.mkdirSync(handoffDir, { recursive: true });
+    const targetPath = path.join(handoffDir, `${safeId}.json`);
+    const tmpPath = `${targetPath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpPath, `${JSON.stringify(envelope, null, 2)}\n`, 'utf8');
+    fs.renameSync(tmpPath, targetPath);
+    return targetPath;
+  }
+
+  /** Loads a previously persisted handoff envelope for a session, or returns null when absent. */
+  public loadPersistedEnvelope(
+    sessionId: string,
+    projectRoot: string = process.cwd(),
+  ): ZavorthHandoffEnvelopeSnapshot | null {
+    const safeId = String(sessionId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || 'default';
+    const targetPath = path.resolve(projectRoot, '.zavorth', 'handoffs', `${safeId}.json`);
+    if (!fs.existsSync(targetPath)) {
+      return null;
+    }
+    try {
+      const parsed: unknown = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
+      if (parsed && typeof parsed === 'object' && 'envelopeId' in parsed) {
+        return parsed as ZavorthHandoffEnvelopeSnapshot;
+      }
+      return null;
+    } catch {
+      return null;
+    }
   }
 }

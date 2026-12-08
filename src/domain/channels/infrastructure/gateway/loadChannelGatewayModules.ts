@@ -45,7 +45,19 @@ function resolveRegisterModule(dir: string): string | null {
   return null;
 }
 
-export async function loadChannelGatewayModules(options: { force?: boolean } = {}): Promise<void> {
+export async function loadChannelGatewayModules(
+  options: { force?: boolean; onlyIds?: readonly string[] } = {},
+): Promise<void> {
+  if (options.onlyIds && options.onlyIds.length > 0) {
+    for (const id of options.onlyIds) {
+      const trimmed = String(id || '').trim();
+      if (trimmed) {
+        await loadChannelGatewayModuleUntilRegistered(trimmed);
+      }
+    }
+    return;
+  }
+
   if (loadedOnce && !options.force) return;
   loadedOnce = true;
 

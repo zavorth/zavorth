@@ -67,11 +67,46 @@ export async function handleZavorthChatChannelCommand(
   params: CommandExecutionParams,
 ): Promise<CliExecutionResult> {
   const { args, flags, writer } = params;
-  const extendedFlags = flags as ZavorthCliFlags & { quiet?: boolean; noTty?: boolean; ['no-tty']?: boolean };
+  const extendedFlags = flags as ZavorthCliFlags & {
+    quiet?: boolean;
+    noTty?: boolean;
+    ['no-tty']?: boolean;
+    resume?: string | boolean;
+    fork?: string | boolean;
+    compact?: boolean;
+  };
   const isQuiet = Boolean(extendedFlags.quiet || loadUiYaml().quiet || yamlFirst(null, envString('ZAVORTH_QUIET'), 'ZAVORTH_QUIET', 'ui.quiet', (raw) => raw, ''));
   const isJson = Boolean(flags.json || extendedFlags.noTty || extendedFlags['no-tty']);
-  const sessionId = String(flags.sessionId || `cli_session_${Date.now()}`);
+
+  const resumeId =
+    typeof extendedFlags.resume === 'string' && extendedFlags.resume.trim().length > 0
+      ? extendedFlags.resume.trim()
+      : undefined;
+  const forkSourceId =
+    typeof extendedFlags.fork === 'string' && extendedFlags.fork.trim().length > 0
+      ? extendedFlags.fork.trim()
+      : undefined;
+  const sessionId = forkSourceId
+    ? `cli_fork_${forkSourceId}_${Date.now()}`
+    : resumeId || String(flags.sessionId || `cli_session_${Date.now()}`);
   const runtime = getOrCreateCentralRuntime();
+
+  if (extendedFlags.compact && args.join(' ').trim().length === 0) {
+    const compactResult = await dispatchTerminalTurn(runtime, sessionId, '/compact run');
+    if (isJson) {
+      writer.line(JSON.stringify({ sessionId, action: 'compact', status: compactResult.status, text: compactResult.response?.text || null }, null, 2));
+    } else {
+      writer.line(compactResult.response?.text || `Compaction triggered for session ${sessionId}.`);
+    }
+    return {
+      ok: compactResult.status !== 'failed',
+      exitCode: compactResult.status === 'failed' ? 1 : 0,
+      command: 'chat',
+      surface: 'cli',
+      sessionId,
+      data: compactResult,
+    };
+  }
 
   // If initial text prompt is supplied via args, dispatch single turn
   const initialText = args.join(' ').trim();

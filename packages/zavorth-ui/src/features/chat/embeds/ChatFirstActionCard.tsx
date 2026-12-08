@@ -4,7 +4,8 @@ import { useTranslator } from '../../../i18n';
 import { ProceduralAvatar } from '../../bots/ProceduralAvatar';
 
 export interface ChatFirstActionSpec {
-  readonly kind: 'create-bot' | 'create-room';
+  readonly kind: 'create-bot' | 'create-bot-group' | 'create-room';
+  readonly scope?: 'bots' | 'rooms' | undefined;
   readonly title: string;
   readonly description?: string | undefined;
   readonly members?: readonly string[] | undefined;
@@ -18,11 +19,19 @@ export function parseChatFirstActionPayload(raw: string): ChatFirstActionSpec | 
     const parsed: unknown = JSON.parse(trimmed);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const record = parsed as Record<string, unknown>;
-    const kind = record.kind === 'create-bot' || record.kind === 'create-room' ? record.kind : null;
+    const kind =
+      record.kind === 'create-bot' ||
+      record.kind === 'create-bot-group' ||
+      record.kind === 'create-room'
+        ? record.kind
+        : null;
+    const scope =
+      record.scope === 'bots' || record.scope === 'rooms' ? record.scope : undefined;
     const title = typeof record.title === 'string' ? record.title.trim() : '';
     if (!kind || !title) return null;
     return {
       kind,
+      scope,
       title,
       description: typeof record.description === 'string' ? record.description.trim() : undefined,
       members: Array.isArray(record.members)
@@ -47,6 +56,7 @@ export const ChatFirstActionCard: React.FC<ChatFirstActionCardProps> = ({ spec, 
   const [status, setStatus] = useState<'idle' | 'confirmed'>('idle');
 
   const isBot = spec.kind === 'create-bot';
+  const isBotGroup = spec.kind === 'create-bot-group' || spec.scope === 'bots';
   const roomMembers = spec.members && spec.members.length > 0 ? spec.members : [spec.title];
 
   const ctaLabel =
@@ -54,7 +64,9 @@ export const ChatFirstActionCard: React.FC<ChatFirstActionCardProps> = ({ spec, 
       ? t('chat.firstAction.confirmed')
       : isBot
         ? t('chat.firstAction.createBot')
-        : t('chat.firstAction.createRoom');
+        : isBotGroup
+          ? t('bots.sidebar.createGroup')
+          : t('chat.firstAction.createRoom');
 
   return (
     <div

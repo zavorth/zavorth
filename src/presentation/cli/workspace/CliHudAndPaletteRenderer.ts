@@ -28,7 +28,7 @@ function renderContextMeter(percent: number, ctx: TerminalCapabilityContext): st
   return `${paint(bar, tone, ctx)} ${paint(`${clamped}%`, ANSI.muted, ctx)}`;
 }
 
-/** Renders the Zavorth CLI v2 status HUD with context-window meter and width-safe truncation. */
+/** Renders the workspace CLI status HUD with context-window meter and width-safe truncation. */
 export function renderCliHudBar(
   snapshot: CliHudSnapshot,
   overrides: Partial<TerminalCapabilityContext> = {},
@@ -73,23 +73,25 @@ export interface CliPaletteCommand {
   readonly shortcut?: string | undefined;
 }
 
-export const ZAVORTH_CLI_V2_COMMANDS: readonly CliPaletteCommand[] = [
+export const WORKSPACE_CLI_COMMANDS: readonly CliPaletteCommand[] = [
   { command: '/model', category: 'agent', description: 'Switch active model or provider', shortcut: 'Ctrl+M' },
   { command: '/agents', category: 'agent', description: 'Inspect live Coordinator and subagent tree' },
   { command: '/forge', category: 'agent', description: 'Invoke Zavorth Forge to author skills or plugins' },
   { command: '/diff', category: 'workspace', description: 'Show inline colored workspace diff' },
+  { command: '/worktree', category: 'workspace', description: 'List, create, or remove isolated git worktrees' },
+  { command: '/search', category: 'session', description: 'Search past sessions using local SQLite FTS5' },
   { command: '/compact', category: 'session', description: 'Compact conversation context window' },
   { command: '/export', category: 'session', description: 'Export session transcript to Markdown or JSON' },
   { command: '/clear', category: 'session', description: 'Clear active terminal transcript', shortcut: 'Ctrl+L' },
-  { command: '/theme', category: 'system', description: 'Switch Zavorth CLI color theme', shortcut: 'Ctrl+T' },
+  { command: '/theme', category: 'system', description: 'Switch CLI color theme', shortcut: 'Ctrl+T' },
   { command: '/status', category: 'system', description: 'Show gateway, runtime, and token telemetry' },
-  { command: '/help', category: 'system', description: 'List interactive CLI v2 commands', shortcut: 'Ctrl+K' },
+  { command: '/help', category: 'system', description: 'List interactive workspace CLI commands', shortcut: 'Ctrl+K' },
 ] as const;
 
-/** Filters the CLI v2 command palette by prefix or substring match. */
+/** Filters the workspace CLI command palette by prefix or substring match. */
 export function searchCliCommandPalette(
   query: string,
-  commands: readonly CliPaletteCommand[] = ZAVORTH_CLI_V2_COMMANDS,
+  commands: readonly CliPaletteCommand[] = WORKSPACE_CLI_COMMANDS,
 ): readonly CliPaletteCommand[] {
   const normalized = query.trim().toLowerCase().replace(/^\/+/, '');
   if (!normalized) return commands;
@@ -108,7 +110,7 @@ export function searchCliCommandPalette(
     });
 }
 
-/** Renders the CLI v2 command palette cleanly for terminal output. */
+/** Renders the workspace CLI command palette cleanly for terminal output. */
 export function renderCliCommandPalette(
   query = '',
   overrides: Partial<TerminalCapabilityContext> = {},

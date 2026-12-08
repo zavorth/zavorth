@@ -238,7 +238,7 @@ export const TrajectoryInspectorDrawer: React.FC<TrajectoryInspectorDrawerProps>
 
             {toolCalls.length === 0 ? (
               <div className="text-xs text-zv-muted py-1">
-                No tool executions in this step
+                {t('trajectory.noToolExecutions')}
               </div>
             ) : (
               <div className="flex flex-col gap-1.5">

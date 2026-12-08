@@ -1131,9 +1131,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                             justInstalledTimerRef.current = null;
                           }, 1600);
                           showToast(
-                            isPt
-                              ? `${displayName} adicionado aos seus Bots.`
-                              : `${displayName} added to your Bots.`,
+                            t('marketplace.readyAgents.addedToBots', { name: displayName }),
                           );
                         }}
                         className={`shrink-0 inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11.5px] font-medium transition-all duration-200 cursor-pointer active:scale-95 ${

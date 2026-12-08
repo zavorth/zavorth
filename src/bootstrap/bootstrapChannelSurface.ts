@@ -2,6 +2,8 @@ import { logger } from '../logger.js';
 import { loadChannelGatewayModules } from '../domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
 import { readChannelPluginCatalogRaw } from '../domain/channels/infrastructure/gateway/channelPluginCatalogFile.js';
+import { parseChannelPluginCatalog } from '../domain/channels/application/plugins/ChannelPluginCatalogContract.js';
+import { RuntimeProfileService } from '../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type {
   BootstrapFoundation,
@@ -26,7 +28,18 @@ export async function startZavorthControlSurface(
   foundation: BootstrapFoundation,
   supervisor: BootstrapSupervisor,
 ): Promise<IBotGateway> {
-  await loadChannelGatewayModules();
+  const rawCatalog = readChannelPluginCatalogRaw();
+  const parsedCatalog = parseChannelPluginCatalog(rawCatalog);
+  const activeProfile = new RuntimeProfileService().getProfile();
+  const primaryIds = parsedCatalog.plugins
+    .filter((entry) => entry.enabled && entry.primary)
+    .map((entry) => entry.id);
+
+  if (activeProfile === 'core' && primaryIds.length > 0) {
+    await loadChannelGatewayModules({ onlyIds: primaryIds });
+  } else {
+    await loadChannelGatewayModules();
+  }
 
   const registry = getChannelPluginRegistry();
   const undeclared = registry.listUndeclaredPluginIds();
@@ -35,7 +48,7 @@ export async function startZavorthControlSurface(
       `[BOOT] channel plugin catalog does not declare: ${undeclared.join(', ')} — these plugins stay disabled until declared.`,
     );
   }
-  registry.loadChannelPluginCatalog(readChannelPluginCatalogRaw());
+  registry.loadChannelPluginCatalog(rawCatalog);
 
   const primary = registry.resolvePrimarySurfacePlugin();
   if (!primary) {

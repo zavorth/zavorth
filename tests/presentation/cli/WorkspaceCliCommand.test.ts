@@ -1,15 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import {
   renderCliCommandPalette,
   renderCliHudBar,
   renderSubagentTree,
   renderTerminalDiff,
+  runWorkspaceCliCommand,
   searchCliCommandPalette,
   stripAnsi,
   visibleLength,
-} from '../../../src/presentation/cli/v2/index.js';
+} from '../../../src/presentation/cli/workspace/index.js';
+import { ZavorthHandoffEnvelopeService } from '../../../src/application/services/ZavorthHandoffEnvelopeService.ts';
 
-describe('Zavorth CLI v2 renderers', () => {
+describe('Workspace CLI renderers', () => {
   it('renders Coordinator + parallel subagents tree with Unicode and clean NO_COLOR fallback', () => {
     const tree = renderSubagentTree(
       [
@@ -97,9 +102,11 @@ describe('Zavorth CLI v2 renderers', () => {
     expect(visibleLength(narrow)).toBeLessThanOrEqual(52);
   });
 
-  it('filters and renders the CLI v2 command palette accurately', () => {
+  it('filters and renders the workspace CLI command palette including /search and /worktree', () => {
     const matches = searchCliCommandPalette('/for');
     expect(matches.map((m) => m.command)).toContain('/forge');
+    expect(searchCliCommandPalette('/sea').map((m) => m.command)).toContain('/search');
+    expect(searchCliCommandPalette('/work').map((m) => m.command)).toContain('/worktree');
 
     const emptyMsg = renderCliCommandPalette('nonexistent-xyz', {
       width: 80,
@@ -107,5 +114,53 @@ describe('Zavorth CLI v2 renderers', () => {
       unicodeEnabled: true,
     });
     expect(emptyMsg).toContain('No commands matching');
+  });
+
+  it('executes workspace CLI search --json and worktree list --json cleanly', async () => {
+    const chunks: string[] = [];
+    const spy = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      chunks.push(String(chunk));
+      return true;
+    });
+    try {
+      const searchExit = await runWorkspaceCliCommand('search', ['--json', '--limit', '3']);
+      expect(searchExit).toBe(0);
+      const searchJsonChunk = chunks[chunks.length - 1] ?? '';
+      const searchParsed = JSON.parse(searchJsonChunk) as { safety: { llmUsed: boolean }; hits: unknown[] };
+      expect(searchParsed.safety.llmUsed).toBe(false);
+      expect(Array.isArray(searchParsed.hits)).toBe(true);
+
+      chunks.length = 0;
+      const wtExit = await runWorkspaceCliCommand('worktree', ['list', '--json']);
+      expect(wtExit).toBe(0);
+      const wtJsonChunk = chunks[chunks.length - 1] ?? '';
+      const wtParsed = JSON.parse(wtJsonChunk) as { ok: boolean; worktrees: unknown[] };
+      expect(wtParsed.ok).toBe(true);
+      expect(Array.isArray(wtParsed.worktrees)).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('persists and reloads approved compaction handoff envelopes idempotently', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-handoff-'));
+    try {
+      const service = new ZavorthHandoffEnvelopeService();
+      const envelope = service.buildEnvelope({
+        sessionId: 'sess-wave1',
+        workspace: tmpDir,
+        operator: 'tester',
+        objective: 'Verify durable handoff persistence',
+      });
+      const savedPath = service.persistApprovedEnvelope('sess-wave1', envelope, tmpDir);
+      expect(fs.existsSync(savedPath)).toBe(true);
+      // Second call is idempotent
+      service.persistApprovedEnvelope('sess-wave1', envelope, tmpDir);
+      const loaded = service.loadPersistedEnvelope('sess-wave1', tmpDir);
+      expect(loaded?.envelopeId).toBe(envelope.envelopeId);
+      expect(service.loadPersistedEnvelope('missing-session', tmpDir)).toBeNull();
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

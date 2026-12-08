@@ -65,7 +65,6 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
   onOpenStudio,
 }) => {
   const t = useTranslator();
-  const isPt = (typeof navigator !== 'undefined' ? navigator.language : '').toLowerCase().startsWith('pt');
   const [searchQuery, setSearchQuery] = useState('');
   const [isAgentsCollapsed, setIsAgentsCollapsed] = useState(false);
   const [isGroupsCollapsed, setIsGroupsCollapsed] = useState(false);
@@ -166,8 +165,8 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
                 {...restTriggerProps}
                 type="button"
                 className="w-7 h-7 rounded-md bg-zv-raised/80 hover:bg-zv-hover hover:text-zv-primary border border-zv-line text-zv-secondary flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-zv-sm"
-                title={isPt ? 'Criar novo' : 'Create new'}
-                aria-label={isPt ? 'Criar novo' : 'Create new'}
+                title={t('sidebar.bots.createNew')}
+                aria-label={t('sidebar.bots.createNew')}
                 data-testid="bots-unified-create-trigger"
               >
                 <IconPlus size={14} />
@@ -178,7 +177,7 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
               <MenuItem onSelect={onCreateBot} data-testid="bots-create-bot">
                 <span className="inline-flex items-center gap-2">
                   <IconRobot size={14} stroke={1.8} />
-                  <span>{isPt ? 'Novo agente' : 'New agent'}</span>
+                  <span>{t('bots.creator.title')}</span>
                 </span>
               </MenuItem>
             )}
@@ -186,7 +185,7 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
               <MenuItem onSelect={onCreateGroup} data-testid="bots-create-group">
                 <span className="inline-flex items-center gap-2">
                   <IconHash size={14} stroke={1.8} />
-                  <span>{isPt ? 'Novo canal' : 'New channel'}</span>
+                  <span>{t('conversations.ui.new_channel')}</span>
                 </span>
               </MenuItem>
             )}
@@ -194,7 +193,7 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
               <MenuItem onSelect={onCreateFolder} data-testid="bots-create-folder">
                 <span className="inline-flex items-center gap-2">
                   <IconFolderPlus size={14} stroke={1.8} />
-                  <span>{isPt ? 'Nova pasta' : 'New folder'}</span>
+                  <span>{t('files.newFolder')}</span>
                 </span>
               </MenuItem>
             )}
@@ -246,7 +245,7 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zv-warning-soft px-2 py-0.5 text-[10.5px] font-medium text-zv-warning">
                         <IconMessageCircleQuestion size={11} stroke={2} />
-                        <span>{isPt ? 'Responder' : 'Reply'}</span>
+                        <span>{t('conversations.ui.replyAction')}</span>
                       </span>
                     </div>
                     <span className="truncate text-[11px] leading-tight text-zv-muted">

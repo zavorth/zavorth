@@ -13,7 +13,16 @@ import {
 } from '@zavorth/ui/features/chat';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { createGatewayGroup, openGroupChatSession } from '@/core/gateway/GatewayStores';
-import { saveBot, setSelectedBotId, spawnBotSession } from '@/core/session/SessionBus';
+import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
+import { selectRoomConversation } from '@/core/conversation/ConversationStore';
+import {
+  saveBot,
+  selectedBotIdStore,
+  selectedGroupIdStore,
+  setSelectedBotId,
+  setSidebarTab,
+  spawnBotSession,
+} from '@/core/session/SessionBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import { $desktopWidgets } from '@/core/prism/widgetsStore';
 import { CodeSyntaxView } from './CodeSyntaxView';
@@ -120,10 +129,59 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   );
 
   const handleChatFirstAction = useCallback(async (spec: ChatFirstActionSpec) => {
-    if (spec.kind === 'create-room') {
+    const isBotGroup = spec.kind === 'create-bot-group' || (spec.kind === 'create-room' && spec.scope === 'bots');
+    if (isBotGroup) {
       const group = await createGatewayGroup(spec.title, spec.members ?? []);
+      setSidebarTab('bots');
+      selectedBotIdStore.set(null);
+      selectedGroupIdStore.set(group.id);
       openGroupChatSession(group.id, group.memberIds);
-      openSurface('rooms');
+      openSurface('workspace');
+      return;
+    }
+    if (spec.kind === 'create-room') {
+      const client = getRendererGatewayClient() as
+        | {
+            readonly createConversation?: (params: {
+              readonly name: string;
+              readonly visibility: 'public';
+              readonly topic?: string;
+            }) => Promise<{ readonly conversation?: { readonly id: string; readonly memberSessionIds?: readonly string[] } }>;
+            readonly call?: <T>(method: string, params: Record<string, unknown>) => Promise<T>;
+          }
+        | null;
+      let createdRoomId: string | null = null;
+      let createdMembers: readonly string[] = spec.members ?? [];
+      try {
+        const payload = {
+          name: spec.title,
+          visibility: 'public' as const,
+          ...(spec.description ? { topic: spec.description } : {}),
+        };
+        const created = client?.createConversation
+          ? await client.createConversation(payload)
+          : client?.call
+            ? await client.call<{
+                readonly conversation?: { readonly id: string; readonly memberSessionIds?: readonly string[] };
+              }>('conversation.create', payload)
+            : null;
+        if (created?.conversation?.id) {
+          createdRoomId = created.conversation.id;
+          createdMembers = created.conversation.memberSessionIds ?? createdMembers;
+        }
+      } catch {
+        // Fallback to gateway group creation if conversation.create is unavailable
+      }
+      if (!createdRoomId) {
+        const group = await createGatewayGroup(spec.title, spec.members ?? []);
+        createdRoomId = group.id;
+        createdMembers = group.memberIds;
+      }
+      selectRoomConversation({
+        id: createdRoomId,
+        memberSessionIds: createdMembers,
+      });
+      openSurface('conversations');
       return;
     }
     if (spec.kind === 'create-bot') {
@@ -143,7 +201,9 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         shape: 'gumdrop',
         color: 'var(--zv-alias-success-solid)',
       });
+      setSidebarTab('bots');
       setSelectedBotId(botId);
+      openSurface('workspace');
       void spawnBotSession(botId);
     }
   }, []);

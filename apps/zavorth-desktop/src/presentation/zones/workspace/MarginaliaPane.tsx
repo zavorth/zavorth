@@ -83,7 +83,7 @@ export const MarginaliaPane: React.FC = () => {
             data-testid="marginalia-target-input"
             value={targetId}
             onChange={(e) => setTargetId(e.target.value)}
-            placeholder="Target path or turn id"
+            placeholder={t('workspace.marginalia.targetPlaceholder')}
             className="flex-1 px-2 py-1 rounded bg-zv-raised border border-zv-line text-zv-primary text-[11px]"
           />
         </div>
@@ -93,7 +93,7 @@ export const MarginaliaPane: React.FC = () => {
             data-testid="marginalia-body-input"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Note"
+            placeholder={t('workspace.marginalia.notePlaceholder')}
             className="flex-1 px-2 py-1 rounded bg-zv-raised border border-zv-line text-zv-primary text-[11px]"
           />
           <button

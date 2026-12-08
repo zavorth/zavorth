@@ -242,13 +242,13 @@ export function CommandPalette({
         <div className="zv-command-palette__footer">
           <div className="zv-command-palette__footer-hints">
             <span>
-              <Kbd>↑</Kbd> <Kbd>↓</Kbd> Navigate
+              <Kbd>↑</Kbd> <Kbd>↓</Kbd> {t('palette.hint.navigate')}
             </span>
             <span>
-              <Kbd>↵</Kbd> Execute
+              <Kbd>↵</Kbd> {t('palette.hint.execute')}
             </span>
           </div>
-          <span>{flatItems.length} commands</span>
+          <span>{t('palette.footer.commandsCount', { count: flatItems.length })}</span>
         </div>
       </div>
     </div>
