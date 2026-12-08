@@ -129,7 +129,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     if (spec.kind === 'create-bot') {
       const slug = spec.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `bot-${Date.now()}`;
       const botId = `bot-${slug}`;
-      const mandate = spec.description ?? spec.title;
+      const mandate = (spec.description ?? spec.title).trim().replace(/\.+$/, '');
       saveBot({
         id: botId,
         name: spec.title,

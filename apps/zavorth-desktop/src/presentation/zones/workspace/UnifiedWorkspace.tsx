@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
 
@@ -136,6 +136,20 @@ export const UnifiedWorkspace: React.FC = () => {
   const gatewaySessionId = useStore(chatSessionIdStore);
   const isSessionStreaming = useStore(isStreamingStore);
   const isChatStreaming = useStore(chatStreamingStore) || isSessionStreaming;
+  const activeSpecialistCount = (activeSession?.subagents ?? []).filter(
+    (subagent) => subagent.status === 'running' || subagent.status === 'spawning',
+  ).length;
+  const activeStepLabel = useMemo(() => {
+    const messages = activeSession?.messages ?? [];
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const msg = messages[i];
+      if (msg && msg.role === 'assistant') {
+        const runningTool = msg.toolCalls?.find((tc) => tc.status === 'running');
+        return runningTool?.toolName;
+      }
+    }
+    return undefined;
+  }, [activeSession?.messages]);
 
   const activeMessageCount =
     gatewaySessionId === activeSessionId && gatewayMessages.length > 0
@@ -609,7 +623,11 @@ export const UnifiedWorkspace: React.FC = () => {
               </div>
             </div>
           )}
-          <TurnProgressPill visible={isChatStreaming} />
+          <TurnProgressPill
+            visible={isChatStreaming}
+            activeStepLabel={activeStepLabel}
+            activeSpecialistCount={activeSpecialistCount}
+          />
           <div className="relative z-10">
             <TwoLineComposer
               initialPrompt={composerPrompt}
