@@ -224,7 +224,15 @@ export class SystemBackupTool extends BaseTool {
       return result.ok ? formatToolSuccess({ backups: result.data }) : formatToolError(result.error);
     }
 
-    return this.executeMutatingIdAction(input);
+    if (input.action === 'restore' || input.action === 'delete') {
+      return this.executeMutatingIdAction({
+        action: input.action,
+        scope: input.scope,
+        backupId: input.backupId,
+        targetPath: input.targetPath,
+      });
+    }
+    return formatToolError(`Unsupported action "${String(input.action)}".`);
   }
 
   private async executeMutatingIdAction(input: {

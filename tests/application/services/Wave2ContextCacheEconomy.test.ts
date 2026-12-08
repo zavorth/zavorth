@@ -173,7 +173,7 @@ describe('Wave 2 Context, Prompt Cache & Token Economy', () => {
   it('supports Progressive Tool Disclosure via tool_describe and tool_call', async () => {
     const catalog = [
       {
-        toolId: 'mcp.demo.echo',
+        id: 'mcp.demo.echo',
         name: 'demo_echo',
         description: 'Echoes a message back',
         group: 'general',
@@ -193,13 +193,13 @@ describe('Wave 2 Context, Prompt Cache & Token Economy', () => {
         catalog.filter(
           (item) =>
             item.name.toLowerCase().includes(q.toLowerCase()) ||
-            item.toolId.toLowerCase().includes(q.toLowerCase()),
+            item.id.toLowerCase().includes(q.toLowerCase()),
         ),
     } as unknown as UnifiedToolSearchEngine;
 
     const describeCmd = createToolDescribeCommandDescriptor(engine);
     const descRes = await describeCmd.execute({ toolName: 'demo_echo' }, {} as never);
-    expect(descRes.ok).toBe(true);
+    expect(descRes.success).toBe(true);
     expect(descRes.data?.found[0]?.name).toBe('demo_echo');
 
     const callCmd = createToolCallProxyCommandDescriptor(engine, async (name, args) => ({
@@ -207,13 +207,13 @@ describe('Wave 2 Context, Prompt Cache & Token Economy', () => {
       echoed: args.text,
     }));
     const badRes = await callCmd.execute({ toolName: 'demo_echo', arguments: {} }, {} as never);
-    expect(badRes.ok).toBe(false);
+    expect(badRes.success).toBe(false);
 
     const goodRes = await callCmd.execute(
       { toolName: 'demo_echo', arguments: { text: 'hello' } },
       {} as never,
     );
-    expect(goodRes.ok).toBe(true);
+    expect(goodRes.success).toBe(true);
     expect(goodRes.data?.result).toEqual({ called: 'demo_echo', echoed: 'hello' });
   });
 

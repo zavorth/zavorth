@@ -310,9 +310,10 @@ export async function readSafeJsonResponse<T>(
 
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
+  const responseBody: unknown = response.body;
 
-  if (isReadableStreamLike(response.body)) {
-    const reader = response.body.getReader();
+  if (isReadableStreamLike(responseBody)) {
+    const reader = responseBody.getReader();
     try {
       for (;;) {
         const { done, value } = await reader.read();
@@ -333,8 +334,8 @@ export async function readSafeJsonResponse<T>(
     } finally {
       reader.releaseLock();
     }
-  } else if (isAsyncIterableBody(response.body)) {
-    const stream = response.body;
+  } else if (isAsyncIterableBody(responseBody)) {
+    const stream = responseBody;
     for await (const chunk of stream) {
       const buf = typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk;
       totalBytes += buf.length;

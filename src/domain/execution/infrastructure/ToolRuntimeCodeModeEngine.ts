@@ -802,19 +802,29 @@ export class ToolRuntimeCodeModeEngine {
       ? resolveRegistryPort(input.toolRegistry)
       : this.defaultToolRegistry;
     const allowedSet = input.allowedTools ? new Set(input.allowedTools) : null;
-    const runtime = new PtcRpcWorkerRuntime(registryPort, {
-      timeoutMs: input.timeoutMs ?? 15000,
+    let executedToolCallsCount = 0;
+    const runtime = new PtcRpcWorkerRuntime({
+      toolCaller: {
+        callTool: async (toolName, args) => {
+          if (allowedSet && !allowedSet.has(toolName)) {
+            throw new Error(`Tool "${toolName}" is not permitted in this sandbox.`);
+          }
+          const entry = registryPort.getTool(toolName);
+          if (!entry) {
+            throw new Error(`Unknown tool "${toolName}".`);
+          }
+          executedToolCallsCount += 1;
+          return entry.execute(args);
+        },
+      },
     });
     try {
-      const result = await runtime.execute(input.script, {
-        allowedTools: allowedSet ? [...allowedSet] : undefined,
-        timeoutMs: input.timeoutMs ?? 15000,
-      });
+      const result = await runtime.executeCode(input.script, input.timeoutMs ?? 15000);
       return {
-        success: result.success,
-        returnValue: result.returnValue,
+        success: result.ok,
+        returnValue: result.output,
         logs: [...result.logs],
-        executedToolCallsCount: result.executedToolCallsCount,
+        executedToolCallsCount,
         executionTimeMs: Date.now() - startTime,
         ...(result.error ? { error: result.error } : {}),
       };

@@ -25,6 +25,7 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "paths": {
+      "@/*": ["./src/ai-gateway/*"],
       "@zavorth/*": ["./src/*"],
       "@zavorth/shared/*": ["./apps/shared/src/*", "./src/shared/*"],
       "@zavorth/shared": ["./apps/shared/src/index"],

@@ -52,7 +52,7 @@ export function createToolCallProxyCommandDescriptor(
     toolName: 'tool_call',
     slashAliases: ['/tool_call', 'tool_call'],
     group: 'general',
-    riskLevel: 'standard',
+    riskLevel: 'safe_mutation',
     requiresApproval: false,
     policyTags: ['discovery', 'meta-tool', 'progressive-disclosure'],
     parameters: {
@@ -75,7 +75,7 @@ export function createToolCallProxyCommandDescriptor(
     ): Promise<CommandExecutionResult<ToolCallProxyResultData>> => {
       const targetName = typeof args.toolName === 'string' ? args.toolName.trim() : '';
       if (!targetName) {
-        return { ok: false, error: 'toolName is required.' };
+        return { success: false, message: 'toolName is required.', error: 'toolName is required.' };
       }
 
       const payload =
@@ -87,26 +87,25 @@ export function createToolCallProxyCommandDescriptor(
       const exact = hits.find(
         (h) =>
           h.name.toLowerCase() === targetName.toLowerCase() ||
-          h.toolId.toLowerCase() === targetName.toLowerCase(),
+          h.id.toLowerCase() === targetName.toLowerCase(),
       );
       if (!exact) {
-        return {
-          ok: false,
-          error: `Unknown tool "${targetName}". Call tool_search first to discover valid tool names.`,
-        };
+        const msg = `Unknown tool "${targetName}". Call tool_search first to discover valid tool names.`;
+        return { success: false, message: msg, error: msg };
       }
 
-      const missingRequired = validateRequiredParams(exact.parameters, payload);
+      const missingRequired = validateRequiredParams(
+        exact.parameters as unknown as Record<string, unknown> | undefined,
+        payload,
+      );
       if (missingRequired.length > 0) {
-        return {
-          ok: false,
-          error: `Missing required parameter(s) for "${exact.name}": ${missingRequired.join(', ')}`,
-        };
+        const msg = `Missing required parameter(s) for "${exact.name}": ${missingRequired.join(', ')}`;
+        return { success: false, message: msg, error: msg };
       }
 
       const result = await invoker(exact.name, payload, context);
       return {
-        ok: true,
+        success: true,
         data: { toolName: exact.name, result },
         message: `Executed deferred tool "${exact.name}".`,
       };

@@ -4,9 +4,9 @@ import { queryUniversalAgentRuns } from './flows/RunObservatory.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 import {
   CronBlueprintSuggestionService,
-  type CronSuggestion,
+  type CronScheduleSuggestion,
   type SkillBlueprintSuggestion,
-  type RecurringTaskPattern,
+  type ObservedRunPattern,
 } from './CronBlueprintSuggestionService.js';
 
 export const CAPABILITY_AUTOPILOT_CONTRACT_VERSION = CONTRACTS.CAPABILITY_AUTOPILOT;
@@ -764,10 +764,10 @@ export class CapabilityAutopilotService {
    * Generates 1-click cron automation and reusable skill blueprint suggestions
    * from recurring operator patterns observed by CapabilityAutopilotService.
    */
-  public suggestAutomationsFromPatterns(patterns: readonly RecurringTaskPattern[]): {
-    readonly cronSuggestions: readonly CronSuggestion[];
+  public suggestAutomationsFromPatterns(patterns: readonly ObservedRunPattern[]): {
+    readonly cronSuggestions: readonly CronScheduleSuggestion[];
     readonly skillBlueprints: readonly SkillBlueprintSuggestion[];
   } {
-    return new CronBlueprintSuggestionService().suggest(patterns);
+    return new CronBlueprintSuggestionService().generateSuggestions(patterns);
   }
 }

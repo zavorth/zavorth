@@ -15,6 +15,7 @@ import type {
 } from '../../../domain/models/index.js';
 import type { IContainerEngine } from '../../../domain/ports/IContainerEngine.js';
 import {
+  quotePosixArg,
   SshRemoteCapabilityProvider,
   type IWorkspaceFsProvider,
   type ISubprocessProvider,
@@ -230,16 +231,33 @@ export class RemoteSshEngine implements IContainerEngine {
     readonly subprocess: ISubprocessProvider;
     readonly sandbox: ISandboxProvider;
   } {
-    const provider = new SshRemoteCapabilityProvider({
-      host: this.options.host,
-      user: this.options.user,
-      port: this.options.port,
-      keyPath: this.options.keyPath || undefined,
-      remoteWorkspaceRoot,
+    const provider = new SshRemoteCapabilityProvider(async (remoteCommand, timeoutMs) => {
+      const { execFile } = await import('node:child_process');
+      const { promisify } = await import('node:util');
+      const execFileAsync = promisify(execFile);
+      const command =
+        remoteWorkspaceRoot && remoteWorkspaceRoot !== '.'
+          ? `cd ${quotePosixArg(remoteWorkspaceRoot)} && ${remoteCommand}`
+          : remoteCommand;
+      try {
+        const res = await execFileAsync('ssh', [...this.buildSshArgs(), command], {
+          encoding: 'utf8',
+          timeout: timeoutMs ?? this.options.connectTimeoutMs,
+          env: this.buildSshEnv(),
+        });
+        return { stdout: res.stdout ?? '', stderr: res.stderr ?? '', exitCode: 0 };
+      } catch (error: unknown) {
+        const execError = error as { stdout?: string | Buffer; stderr?: string | Buffer; status?: number | null };
+        return {
+          stdout: execError.stdout ? String(execError.stdout) : '',
+          stderr: execError.stderr ? String(execError.stderr) : String(error),
+          exitCode: typeof execError.status === 'number' ? execError.status : -1,
+        };
+      }
     });
     return {
-      fs: provider,
-      subprocess: provider,
+      fs: provider.fs,
+      subprocess: provider.subprocess,
       sandbox: provider,
     };
   }

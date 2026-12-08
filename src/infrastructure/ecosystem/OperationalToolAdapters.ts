@@ -113,13 +113,13 @@ export class NodeSystemHealthAdapter implements ISystemHealthPort {
     try {
       const snap = await this.opsHealthService.readSnapshotFast();
       const recentIssues = Array.isArray(snap.errors?.recent)
-        ? snap.errors.recent.slice(0, 5).map((item) => String(item.message ?? item.code ?? 'error'))
+        ? snap.errors.recent.slice(0, 5).map((item) => String(item.message ?? item.category ?? 'error'))
         : [];
       return {
         status: recentIssues.length > 0 ? 'degraded' : 'healthy',
         sidecarsCount: Array.isArray(snap.sidecars) ? snap.sidecars.length : 0,
         channelsCount: Array.isArray(snap.channels) ? snap.channels.length : 0,
-        activeErrorsCount: typeof snap.errors?.total === 'number' ? snap.errors.total : recentIssues.length,
+        activeErrorsCount: Array.isArray(snap.errors?.recent) ? snap.errors.recent.length : 0,
         recentIssues,
       };
     } catch (error: unknown) {

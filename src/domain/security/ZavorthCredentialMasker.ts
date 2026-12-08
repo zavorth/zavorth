@@ -154,7 +154,7 @@ export class ZavorthCredentialMasker {
       }
     }
 
-    return output as T;
+    return output;
   }
 
   /**

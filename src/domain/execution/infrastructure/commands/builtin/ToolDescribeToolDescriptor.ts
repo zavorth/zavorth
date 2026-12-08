@@ -53,7 +53,6 @@ export function createToolDescribeCommandDescriptor(
         },
         toolNames: {
           type: 'array',
-          items: { type: 'string' },
           description: 'Multiple tool names or IDs to inspect in one call (max 10).',
         },
       },
@@ -75,10 +74,8 @@ export function createToolDescribeCommandDescriptor(
       }
 
       if (requested.size === 0) {
-        return {
-          ok: false,
-          error: 'Provide at least one toolName or toolNames entry to describe.',
-        };
+        const msg = 'Provide at least one toolName or toolNames entry to describe.';
+        return { success: false, message: msg, error: msg };
       }
 
       const found: ToolDescribeEntry[] = [];
@@ -89,25 +86,25 @@ export function createToolDescribeCommandDescriptor(
         const exact = hits.find(
           (h) =>
             h.name.toLowerCase() === name.toLowerCase() ||
-            h.toolId.toLowerCase() === name.toLowerCase(),
+            h.id.toLowerCase() === name.toLowerCase(),
         );
         if (!exact) {
           missing.push(name);
           continue;
         }
         found.push({
-          toolId: exact.toolId,
+          toolId: exact.id,
           name: exact.name,
           description: exact.description,
           group: exact.group,
           risk: exact.risk,
           requiresApproval: exact.requiresApproval,
-          parameters: exact.parameters,
+          parameters: exact.parameters as unknown as Record<string, unknown> | undefined,
         });
       }
 
       return {
-        ok: true,
+        success: true,
         data: { found, missing },
         message: `Described ${found.length} tool(s)${missing.length ? `, missing ${missing.length}` : ''}.`,
       };

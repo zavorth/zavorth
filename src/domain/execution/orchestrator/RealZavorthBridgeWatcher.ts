@@ -201,8 +201,8 @@ export class RealZavorthBridgeWatcher {
   private syncWorkflowContext(): void {
     const workflow = this.workflow as RealZavorthBridgeWatcherWorkflow & Record<string, unknown>;
     const workflowCtx = Reflect.get(workflow, 'ctx') as RealZavorthBridgeWatcherWorkflowContext;
-    const taskSupport = Reflect.get(workflow, 'taskSupport') as RealZavorthBridgeWatcherWorkflowInternal['taskSupport'];
-    const companionSupport = Reflect.get(workflow, 'companionSupport') as RealZavorthBridgeWatcherWorkflowInternal['companionSupport'] & Record<string, unknown>;
+    const taskSupport = Reflect.get(workflow, 'taskSupport') as unknown as RealZavorthBridgeWatcherWorkflowInternal['taskSupport'];
+    const companionSupport = Reflect.get(workflow, 'companionSupport') as unknown as RealZavorthBridgeWatcherWorkflowInternal['companionSupport'] & Record<string, unknown>;
 
     Object.assign(workflowCtx, {
       logRepo: this.logRepo,
