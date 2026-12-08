@@ -49,10 +49,18 @@ describe('file type description', () => {
   });
 
   it('falls back to a neutral file when there is no extension', () => {
-    expect(describeFileType('LICENSE')).toEqual({
+    expect(describeFileType('NOTES')).toEqual({
       icon: 'chrome.file',
       tone: 'neutral',
       kind: 'File',
+    });
+  });
+
+  it('recognises special extensionless license files', () => {
+    expect(describeFileType('LICENSE')).toEqual({
+      icon: 'chrome.file-text',
+      tone: 'neutral',
+      kind: 'License',
     });
   });
 
