@@ -6,6 +6,7 @@ import { parseChannelPluginCatalog } from '../domain/channels/application/plugin
 import { RuntimeProfileService } from '../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { defaultChannelGatewayRegistry } from '../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js';
 import { attachProactivePushToChannelRegistry } from '../domain/channels/application/ProactivePushChannelBridge.js';
+import { registerCoreRuntimeServicesOnKernel } from '../domain/ecosystem/plugins/ZavorthKernelBuiltinBridges.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type {
   BootstrapFoundation,
@@ -68,6 +69,29 @@ export async function startZavorthControlSurface(
   supervisor.updateProgress('web-surface');
   logger.info(`[BOOT] web-surface (primary channel plugin: ${primary.id})`);
   attachProactivePushToChannelRegistry({ registry: defaultChannelGatewayRegistry });
+  registerCoreRuntimeServicesOnKernel(undefined, process.cwd(), {
+    llmRuntime: foundation.runtimeComposition.getLlmRuntime(),
+    providerRegistry: foundation.runtimeComposition,
+    sessionStore: foundation.sessionAnchorService,
+    memoryManager: foundation.contextEngine,
+    compactionService: foundation.episodicMemoryBridge,
+    cronScheduler: foundation.runtimeProfileService,
+    autonomyEngine: foundation.agentGateway,
+    swarmCoordinator: foundation.taskManager,
+    subagentRegistry: foundation.capabilityLifecycleService,
+    toolRuntime: foundation.toolRuntime,
+    mcpRuntime: foundation.mcpRuntime,
+    onDisposeSubsystem: (subsystem) => {
+      if (subsystem === 'autonomy') {
+        foundation.stopRuntimeMaintenance();
+      }
+      foundation.logRepo.log(
+        'info',
+        'ZavorthPluginKernel',
+        `Disposed core subsystem plugin: ${subsystem}`,
+      );
+    },
+  });
 
   setTimeout(() => {
     void foundation.configVersioningService.snapshot('bootstrap').catch((error: unknown) => {

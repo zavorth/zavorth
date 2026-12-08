@@ -35,6 +35,8 @@ import { ZavorthSessionEventJournalStore } from '../sessions/ZavorthSessionEvent
 import { ZavorthSessionForkEngine } from '../sessions/ZavorthSessionForkEngine.js';
 import { bindPtcRuntimePorts } from '../ptc/PtcRuntimePorts.js';
 import type { CanonicalModelRuntime } from '../../../../contracts/runtime/model/index.js';
+import { CORE_SUBSYSTEM_PLUGIN_IDS } from '../../../ecosystem/plugins/CoreSubsystemKernelPlugins.js';
+import { resolveKernelManagedService } from '../../../ecosystem/plugins/KernelServiceResolver.js';
 
 export type RuntimeCompositionDiagnostics = {
   surface: string;
@@ -123,12 +125,16 @@ export class RuntimeCompositionRoot {
 
   /** The canonical engine every surface of this process must consume. */
   public getLlmRuntimeService(): LlmRuntimeService {
-    return this.engine;
+    return resolveKernelManagedService({
+      pluginId: CORE_SUBSYSTEM_PLUGIN_IDS.providers,
+      serviceKey: 'llm.runtime',
+      fallback: this.engine,
+    });
   }
 
   /** The same engine behind the narrow canonical contract. */
   public getCanonicalModelRuntime(): CanonicalModelRuntime {
-    return this.engine;
+    return this.getLlmRuntimeService();
   }
 
   /** Compatibility facade over the shared engine (legacy consumer shape). */
@@ -148,7 +154,11 @@ export class RuntimeCompositionRoot {
 
   /** The append-only session journal (fork, replay, token and PTC events). */
   public getSessionEventJournal(): SessionEventJournal {
-    return this.sessionEventJournal;
+    return resolveKernelManagedService({
+      pluginId: CORE_SUBSYSTEM_PLUGIN_IDS.sessions,
+      serviceKey: 'sessions.journal',
+      fallback: this.sessionEventJournal,
+    });
   }
 
   /** The mirror that keeps the journal in sync with session persistence. */

@@ -4,9 +4,26 @@ import crypto from 'crypto';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { logger } from '../../../../logger.js';
 
+export interface PendingChannelPairingRequest {
+  readonly id: string;
+  readonly channelId: string;
+  readonly userId: string;
+  readonly senderLabel: string;
+  readonly code: string;
+  readonly requestedAt: string;
+  readonly status: 'pending' | 'approved' | 'rejected';
+}
+
+export interface ChannelPairingChallenge {
+  readonly code: string;
+  readonly expiresAt: number;
+  readonly ttlSeconds: number;
+}
+
 export class ZavorthChannelPairingService {
   private static instance: ZavorthChannelPairingService | null = null;
   private pairedUsers: Set<string> = new Set(); // format: channelId:userId
+  private pendingRequests: Map<string, PendingChannelPairingRequest> = new Map();
   private activeCode: string | null = null;
   private codeExpiresAt: number = 0;
   private readonly storagePath: string;
@@ -55,11 +72,69 @@ export class ZavorthChannelPairingService {
     }
   }
 
-  public generateCode(durationMs: number = 300000): string { // 5 minutes default
-    const code = crypto.randomBytes(3).toString('hex').toUpperCase();
+  public generateCode(durationMs: number = 60_000): string {
+    const code = crypto.randomBytes(4).toString('hex').toUpperCase();
     this.activeCode = code;
     this.codeExpiresAt = Date.now() + durationMs;
     return code;
+  }
+
+  /** Issues a short-lived rotating pairing challenge (default 60s) and invalidates any previous code. */
+  public issuePairingChallenge(durationMs: number = 60_000): ChannelPairingChallenge {
+    const clampedMs = Math.max(15_000, Math.min(300_000, durationMs));
+    const code = this.generateCode(clampedMs);
+    return {
+      code,
+      expiresAt: this.codeExpiresAt,
+      ttlSeconds: Math.round(clampedMs / 1000),
+    };
+  }
+
+  /** Records a real inbound pairing request from a channel user for explicit desktop approval. */
+  public submitPairingRequest(input: {
+    readonly channelId: string;
+    readonly userId: string;
+    readonly senderLabel: string;
+    readonly code: string;
+  }): PendingChannelPairingRequest | null {
+    const active = this.getActiveCode();
+    if (!active || input.code.trim().toUpperCase() !== active) {
+      return null;
+    }
+    const id = `pair-${crypto.randomBytes(4).toString('hex')}`;
+    const req: PendingChannelPairingRequest = {
+      id,
+      channelId: input.channelId.toLowerCase(),
+      userId: input.userId,
+      senderLabel: input.senderLabel || input.userId,
+      code: active,
+      requestedAt: new Date().toISOString(),
+      status: 'pending',
+    };
+    this.pendingRequests.set(id, req);
+    this.activeCode = null;
+    return req;
+  }
+
+  public listPendingRequests(channelId?: string): readonly PendingChannelPairingRequest[] {
+    const normalized = channelId?.trim().toLowerCase();
+    return Array.from(this.pendingRequests.values()).filter((req) =>
+      normalized ? req.channelId === normalized : true,
+    );
+  }
+
+  public decidePendingRequest(
+    requestId: string,
+    decision: 'approved' | 'rejected',
+  ): PendingChannelPairingRequest | null {
+    const existing = this.pendingRequests.get(requestId);
+    if (!existing) return null;
+    const updated: PendingChannelPairingRequest = { ...existing, status: decision };
+    this.pendingRequests.set(requestId, updated);
+    if (decision === 'approved') {
+      this.addAllowlistedUser(existing.channelId, existing.userId);
+    }
+    return updated;
   }
 
   public getActiveCode(): string | null {

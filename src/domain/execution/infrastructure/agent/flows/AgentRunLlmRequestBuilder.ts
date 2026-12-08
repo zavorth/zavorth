@@ -31,6 +31,8 @@ import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src
 import { ModelToolCallingCapabilityTracker } from '../../../../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
 import { resolveSurfaceCapabilityContext, ChannelCapabilityEvidenceStore } from '../../../../channels/application/capabilities/SurfaceCapabilityGate.js';
 import { buildSurfaceCapabilitiesBlock } from '../../../../../application/services/DynamicSystemPromptService.js';
+import { loadCorePersonalityPrompt } from '../../../application/CorePersonalityPromptLoader.js';
+import { getGlobalAgentOutputStyleService } from '../../../../surface/experience/AgentOutputStyleService.js';
 import { filterToolsByCapabilityContext } from '../../../../../shared/runtime/agent/tools/ToolExposureProfile.js';
 import { readExplicitProviderSelection } from '../../../../../shared/config/sections/providerConfig.js';
 import { logger } from '../../../../../logger.js';
@@ -250,7 +252,15 @@ export class AgentRunLlmRequestBuilder {
     }
 
     const userLanguageInstruction = buildUserLanguageInstruction(request.text);
+    const corePersonalityPrompt = loadCorePersonalityPrompt({
+      projectRoot: resolvePluginOsProjectRoot(run.metadata),
+    });
+    const outputStylePrompt = getGlobalAgentOutputStyleService().buildSystemPromptInjection(
+      run.sessionId,
+    );
     const contextPrompt = [
+      corePersonalityPrompt,
+      outputStylePrompt,
       this.maturity.buildSnapshot({ run, request }).prompt,
       this.buildAgentKernelPrompt(run.metadata),
       this.buildCognitiveContextPrompt(run.metadata),

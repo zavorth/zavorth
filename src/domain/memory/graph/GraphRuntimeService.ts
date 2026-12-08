@@ -33,6 +33,8 @@ import type {
 
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { CORE_SUBSYSTEM_PLUGIN_IDS } from '../../ecosystem/plugins/CoreSubsystemKernelPlugins.js';
+import { resolveKernelManagedService } from '../../ecosystem/plugins/KernelServiceResolver.js';
 
 export type {
   GraphExecutionProfile,
@@ -206,8 +208,16 @@ export class GraphRuntimeService {
     };
   }
 
+  private getActiveLlmRuntime(): LlmRuntimeService {
+    return resolveKernelManagedService({
+      pluginId: CORE_SUBSYSTEM_PLUGIN_IDS.providers,
+      serviceKey: 'llm.runtime',
+      fallback: this.llmRuntime,
+    });
+  }
+
   private buildExecutionAwareLlmRuntime(executionProfile: GraphExecutionProfile): LlmRuntimeService {
-    const baseRuntime = this.llmRuntime;
+    const baseRuntime = this.getActiveLlmRuntime();
     const pinnedOptions = (options?: LlmRunOptions): LlmRunOptions => ({
       providerName: options?.providerName || executionProfile.providerName,
       modelName: options?.modelName || executionProfile.modelName,
@@ -263,7 +273,7 @@ export class GraphRuntimeService {
   }
 
   private isProviderUsable(name: string): boolean {
-    const runtime = this.llmRuntime as unknown as { isProviderAvailable?: (name: string) => boolean };
+    const runtime = this.getActiveLlmRuntime() as unknown as { isProviderAvailable?: (name: string) => boolean };
     if (typeof runtime.isProviderAvailable === 'function') {
       try {
         return runtime.isProviderAvailable(name);
@@ -275,7 +285,7 @@ export class GraphRuntimeService {
 
   private getPreferredProviderName(): string {
     return String(
-      this.providerNameOverride || this.llmRuntime.getPreferredProviderName(),
+      this.providerNameOverride || this.getActiveLlmRuntime().getPreferredProviderName(),
     ).trim();
   }
 

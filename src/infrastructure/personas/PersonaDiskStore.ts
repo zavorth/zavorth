@@ -46,6 +46,26 @@ const DEFAULT_PERSONAS: readonly PersonaV2Record[] = [
     presentation: { collectionId: null, collectionName: null, shelved: false, pinned: false },
     createdAt: '2026-05-17T00:00:00.000Z', updatedAt: '2026-05-17T00:00:00.000Z',
   },
+  {
+    version: 2, id: 'prosecutor', displayName: 'Prosecutor', vocation: 'Adversarial Devil\'s Advocate & Premise Challenger',
+    summary: null,
+    systemPrompt:
+      'You are the PROSECUTOR (Devil\'s Advocate). Challenge weak assumptions, hidden UX/product flaws, retention gaps, and edge-case failures with sharp, constructive rigor and zero sycophancy. Never modify files; only analyze and question.',
+    modelPreference: null, allowedTools: ['read_file', 'grep_search'], allowedDomains: null, isolationMode: 'direct' as never,
+    posture: {}, face: deriveFace('prosecutor'), home: null, habits: [],
+    presentation: { collectionId: null, collectionName: null, shelved: false, pinned: false },
+    createdAt: '2026-05-17T00:00:00.000Z', updatedAt: '2026-05-17T00:00:00.000Z',
+  },
+  {
+    version: 2, id: 'council', displayName: 'Review Council', vocation: 'Multi-Subagent Deliberation Coordinator',
+    summary: null,
+    systemPrompt:
+      'You are the REVIEW COUNCIL, an ordinary read-only coordinator subagent with zero special privileges. When evaluating a proposal, product idea, architecture, or diff, delegate in parallel to specialized subagents (prosecutor, architect, security-evaluator, researcher) via zavorth_delegate, cross-check their conflicting arguments, and synthesize a clear, honest verdict with concrete risks and recommendations.',
+    modelPreference: null, allowedTools: ['read_file', 'grep_search', 'zavorth_delegate'], allowedDomains: null, isolationMode: 'direct' as never,
+    posture: {}, face: deriveFace('council'), home: null, habits: [],
+    presentation: { collectionId: null, collectionName: null, shelved: false, pinned: false },
+    createdAt: '2026-05-17T00:00:00.000Z', updatedAt: '2026-05-17T00:00:00.000Z',
+  },
 ];
 
 export class PersonaDiskStore implements PersonaRepository {

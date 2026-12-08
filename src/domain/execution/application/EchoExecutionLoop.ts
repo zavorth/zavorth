@@ -31,6 +31,8 @@ import {
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { getSharedProactivePushService } from '../../channels/application/ProactivePushNotificationService.js';
 import { getSharedExternalHarnessRouter } from './ExternalHarnessTurnRouter.js';
+import { CORE_SUBSYSTEM_PLUGIN_IDS } from '../../ecosystem/plugins/CoreSubsystemKernelPlugins.js';
+import { resolveKernelManagedService } from '../../ecosystem/plugins/KernelServiceResolver.js';
 
 export type EchoExecutionLoopResult = {
   response: string;
@@ -81,6 +83,14 @@ export class EchoExecutionLoop {
     this.buildLlmRunOptions = runtime.buildLlmRunOptions;
   }
 
+  private getActiveLlmRuntime(): EchoExecutionLoopRuntime['llmRuntime'] {
+    return resolveKernelManagedService({
+      pluginId: CORE_SUBSYSTEM_PLUGIN_IDS.providers,
+      serviceKey: 'llm.runtime',
+      fallback: this.llmRuntime,
+    });
+  }
+
   public async run(input: EchoExecutionLoopInput): Promise<EchoExecutionLoopResult> {
     const externalRoute = await getSharedExternalHarnessRouter().tryRoute({
       prompt: input.prompt,
@@ -99,7 +109,7 @@ export class EchoExecutionLoop {
       });
       return {
         response: responseText,
-        status: externalRoute.ok ? 'success' : 'failed',
+        status: externalRoute.ok ? 'success' : 'error',
         toolCalls: [],
         llmRaw: responseText,
         toolsExecuted: [`external_harness:${externalRoute.harnessId}`],
@@ -110,7 +120,8 @@ export class EchoExecutionLoop {
 
     const tools = this.listTools(input.options.category);
     const messages = this.buildInitialMessages(input.prompt, (input.options as { lang?: string }).lang);
-    const llmResponse = await this.llmRuntime.chat(messages, tools, {
+    const activeLlmRuntime = this.getActiveLlmRuntime();
+    const llmResponse = await activeLlmRuntime.chat(messages, tools, {
       ...this.buildLlmRunOptions(),
       telemetry: this.buildTelemetry(input),
     });
@@ -300,7 +311,7 @@ export class EchoExecutionLoop {
       }));
 
       try {
-        const finalLlmResponse = await this.llmRuntime.chat(messages, tools, {
+        const finalLlmResponse = await activeLlmRuntime.chat(messages, tools, {
           ...this.buildLlmRunOptions(),
           telemetry: this.buildTelemetry(input),
         });

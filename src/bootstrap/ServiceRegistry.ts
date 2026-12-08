@@ -1,6 +1,7 @@
 import { ServiceTokens, isDynamicToken } from './ServiceTokens.js';
 import type { ServiceToken } from './ServiceTokens.js';
 import { logger } from '../logger.js';
+import { getSharedZavorthPluginKernel } from '../domain/ecosystem/plugins/ZavorthPluginKernel.js';
 
 export type ServiceDisposer = () => void;
 
@@ -26,6 +27,42 @@ export class ServiceRegistry {
 
   private constructor() {
     // Prevent instantiation
+  }
+
+  private static kernelPluginId(token: ServiceToken<unknown>): string {
+    return `zavorth.service.${token.description}`;
+  }
+
+  private static kernelServiceKey(token: ServiceToken<unknown>): string {
+    return `service.${token.description}`;
+  }
+
+  private static syncToKernel<T>(token: ServiceToken<T>, instance: T): void {
+    const kernel = getSharedZavorthPluginKernel();
+    const pluginId = this.kernelPluginId(token as ServiceToken<unknown>);
+    const serviceKey = this.kernelServiceKey(token as ServiceToken<unknown>);
+    kernel.register({
+      id: pluginId,
+      name: token.description,
+      version: '1.0.0',
+      permissions: ['service.provide'],
+      apply: (ctx) => {
+        ctx.provide(serviceKey, instance);
+      },
+    });
+  }
+
+  private static removeFromKernel<T>(token: ServiceToken<T>): void {
+    getSharedZavorthPluginKernel().unregister(
+      this.kernelPluginId(token as ServiceToken<unknown>),
+    );
+  }
+
+  private static isDisabledInKernel<T>(token: ServiceToken<T>): boolean {
+    const state = getSharedZavorthPluginKernel().getPluginState(
+      this.kernelPluginId(token as ServiceToken<unknown>),
+    );
+    return state !== null && state !== 'active';
   }
 
   private static validateToken<T>(token: ServiceToken<T>): void {
@@ -96,6 +133,7 @@ export class ServiceRegistry {
 
     this.services.set(token.id, nextInstance);
     this.factories.delete(token.id);
+    this.syncToKernel(token, nextInstance);
 
     logger.info(`[ServiceRegistry] Hot-swapped instance for service "${token.description}"`);
 
@@ -119,9 +157,11 @@ export class ServiceRegistry {
       }
       if (previous !== null) {
         this.services.set(token.id, previous);
+        this.syncToKernel(token, previous);
         logger.info(`[ServiceRegistry] Rolled back hot-swap for service "${token.description}"`);
       } else {
         this.services.delete(token.id);
+        this.removeFromKernel(token);
         logger.info(`[ServiceRegistry] Evicted hot-swapped service "${token.description}"`);
       }
     };
@@ -142,6 +182,7 @@ export class ServiceRegistry {
       throw new Error(`Duplicate service registration: Service "${token.description}" is already registered.`);
     }
     this.services.set(token.id, instance);
+    this.syncToKernel(token, instance);
   }
 
   public static registerOrReplace<T>(token: ServiceToken<T>, instance: T): void {
@@ -186,6 +227,7 @@ export class ServiceRegistry {
       disposed = true;
       this.services.delete(token.id);
       this.disposables.delete(token.id);
+      this.removeFromKernel(token);
       if (onDispose) {
         try {
           onDispose();
@@ -207,6 +249,15 @@ export class ServiceRegistry {
 
   public static get<T>(token: ServiceToken<T>): T {
     this.validateToken(token);
+    if (this.isDisabledInKernel(token)) {
+      throw new Error(`Service disabled in ZavorthPluginKernel: "${token.description}".`);
+    }
+    const kernelInstance = getSharedZavorthPluginKernel().getService<T>(
+      this.kernelServiceKey(token as ServiceToken<unknown>),
+    );
+    if (kernelInstance !== undefined) {
+      return kernelInstance;
+    }
     const instance = this.services.get(token.id);
     if (instance !== undefined) {
       return instance as T;
@@ -225,6 +276,7 @@ export class ServiceRegistry {
       }
       this.factories.delete(token.id);
       this.services.set(token.id, resolved);
+      this.syncToKernel(token, resolved as T);
       return resolved as T;
     }
     throw new Error(`Service not found: "${token.description}" has not been registered in the container.`);
@@ -236,6 +288,9 @@ export class ServiceRegistry {
     }
     try {
       this.validateToken(token);
+      if (this.isDisabledInKernel(token)) {
+        return false;
+      }
       return this.services.has(token.id) || this.factories.has(token.id);
     } catch {
       return false;
@@ -255,6 +310,12 @@ export class ServiceRegistry {
       throw new Error('resetForTests is only allowed in test environment');
     }
     this.disposeAll();
+    const kernel = getSharedZavorthPluginKernel();
+    for (const entry of kernel.snapshot().plugins) {
+      if (entry.id.startsWith('zavorth.service.')) {
+        kernel.unregister(entry.id);
+      }
+    }
     this.services.clear();
     this.disposables.clear();
     this.factories.clear();

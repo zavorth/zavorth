@@ -10,6 +10,9 @@ export * from './builtin/AutomationSchedulerCommandDescriptor.js';
 import { globalCommandRegistry } from './UniversalCommandRegistry.js';
 import { getBuiltinWaveCommandDescriptors } from './BuiltinWaveCommandDescriptors.js';
 import { registerCliCommandsInUniversalRegistry } from './CliCommandBridge.js';
+import { registerBuiltinSlashCommandPluginsOnKernel } from '../../../ecosystem/plugins/SlashCommandKernelPlugins.js';
+import { registerCoreCliDomainCommandPlugins } from '../../../ecosystem/plugins/CliDomainCommandPlugins.js';
+import { getSharedZavorthPluginKernel } from '../../../ecosystem/plugins/ZavorthPluginKernel.js';
 
 let initialized = false;
 
@@ -18,9 +21,13 @@ export async function initializeBuiltinCommands(): Promise<void> {
     return;
   }
   initialized = true;
-  for (const descriptor of getBuiltinWaveCommandDescriptors()) {
-    globalCommandRegistry.register(descriptor);
-  }
+  const kernel = getSharedZavorthPluginKernel();
+  registerBuiltinSlashCommandPluginsOnKernel(
+    kernel,
+    globalCommandRegistry,
+    getBuiltinWaveCommandDescriptors(),
+  );
+  registerCoreCliDomainCommandPlugins(kernel, globalCommandRegistry);
   await registerCliCommandsInUniversalRegistry();
 }
 

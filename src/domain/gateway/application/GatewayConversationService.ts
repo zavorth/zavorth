@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { evaluateChannelPermissionOverride } from './RoomReplyPolicyEvaluator.js';
 import type {
   Channel,
   ChannelViewMode,
@@ -657,6 +658,12 @@ export class GatewayConversationService {
     const targetId = input.targetId.trim();
     if (!scopeId || !targetId) {
       throw new GatewayConversationError('invalid_params', 'scopeId and targetId are required.');
+    }
+    if (input.scopeType === 'channel') {
+      const channel = this.#requireChannel(ctx.orgId, scopeId as ConversationId);
+      this.#requireManageAccess(ctx, channel);
+    } else if (ctx.orgRole !== 'admin' && ctx.orgRole !== 'owner') {
+      throw new GatewayConversationError('forbidden', 'Insufficient permissions to manage category overrides.');
     }
     const allow = [...new Set(input.allow)];
     const deny = [...new Set(input.deny.filter((f) => !allow.includes(f)))];
@@ -1531,8 +1538,17 @@ export class GatewayConversationService {
       return channel.createdByUserId === ctx.userId;
     }
 
-    if (isActiveMember || channel.visibility === 'public') return true;
     if (ctx.orgRole === 'admin' || ctx.orgRole === 'owner') return true;
+    const overrides = this.listPermissionOverrides(ctx, 'channel', channel.id);
+    const verdict = evaluateChannelPermissionOverride(
+      overrides,
+      ctx.userId,
+      [ctx.orgRole],
+      'view_channel',
+    );
+    if (verdict === 'deny') return false;
+    if (verdict === 'allow') return true;
+    if (isActiveMember || channel.visibility === 'public') return true;
     if (channel.visibility === 'role_restricted') {
       return this.#hasAllowedRole(ctx, channel);
     }
@@ -1547,6 +1563,17 @@ export class GatewayConversationService {
     }
     if (channel.visibility === 'user_only') {
       return channel.createdByUserId === ctx.userId;
+    }
+    if (ctx.orgRole !== 'admin' && ctx.orgRole !== 'owner') {
+      const overrides = this.listPermissionOverrides(ctx, 'channel', channel.id);
+      const verdict = evaluateChannelPermissionOverride(
+        overrides,
+        ctx.userId,
+        [ctx.orgRole],
+        'send_messages',
+      );
+      if (verdict === 'deny') return false;
+      if (verdict === 'allow') return true;
     }
     if (channel.visibility === 'public') return true;
     if (channel.visibility === 'role_restricted') {

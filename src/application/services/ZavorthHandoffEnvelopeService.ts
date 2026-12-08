@@ -59,6 +59,18 @@ function stableId(input: string): string {
   return Math.abs(hash).toString(36);
 }
 
+function isHandoffEnvelopeSnapshot(value: unknown): value is ZavorthHandoffEnvelopeSnapshot {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.version === 'string' &&
+    typeof candidate.generatedAt === 'string' &&
+    Array.isArray(candidate.sections) &&
+    typeof candidate.markdown === 'string' &&
+    Boolean(candidate.receipt && typeof candidate.receipt === 'object')
+  );
+}
+
 export class ZavorthHandoffEnvelopeService {
   private readonly now: () => Date;
   private readonly compactionService: Pick<ContextCompactionService, 'compact'>;
@@ -211,10 +223,7 @@ export class ZavorthHandoffEnvelopeService {
     }
     try {
       const parsed: unknown = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
-      if (parsed && typeof parsed === 'object' && 'envelopeId' in parsed) {
-        return parsed as ZavorthHandoffEnvelopeSnapshot;
-      }
-      return null;
+      return isHandoffEnvelopeSnapshot(parsed) ? parsed : null;
     } catch {
       return null;
     }

@@ -13,6 +13,8 @@ import { logger } from '../../../../../logger.js';
 import { ToolHookPipelineService, type HookListenerResult } from '../../../../workspace/application/ToolHookPipelineService.js';
 import { SystemLifecycleBus } from '../../lifecycle/SystemLifecycleBus.js';
 import { PluginForgeService, type PluginForgeApplyResult } from '../../../../ecosystem/application/PluginForgeService.js';
+import { getSharedZavorthPluginKernel } from '../../../../ecosystem/plugins/ZavorthPluginKernel.js';
+import { syncDynamicModToKernel } from '../../../../ecosystem/plugins/BackendPluginKernelBridges.js';
 
 export const HOOK_EVENT_ALIASES: Readonly<Record<string, ZavorthPluginRuntimeHookEvent>> = Object.freeze({
   // Channel hooks
@@ -883,6 +885,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
           // Bus notification is best-effort
         }
         this.emitModRosterEvent(mod.id, mod.name, mod.hooks);
+        syncDynamicModToKernel(mod, getSharedZavorthPluginKernel());
         logger.info('[EcosystemExtensionsSubsystem] Created dynamic mod', { modId: mod.id, hooks: mod.hooks });
         result = { success: true, action, modId: mod.id, mod };
         break;
@@ -903,6 +906,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
           this.registerModHooks(mod);
         }
         this.emitModRosterEvent(mod.id, mod.name, mod.hooks);
+        syncDynamicModToKernel(mod, getSharedZavorthPluginKernel());
         logger.info('[EcosystemExtensionsSubsystem] Updated dynamic mod', { modId: mod.id });
         result = { success: true, action, modId: mod.id, mod };
         break;
@@ -917,6 +921,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         mod.updatedAt = new Date().toISOString();
         this.registerModHooks(mod);
         this.emitModRosterEvent(mod.id, mod.name, mod.hooks);
+        getSharedZavorthPluginKernel().enable(`zavorth.mod.${targetId}`);
         logger.info('[EcosystemExtensionsSubsystem] Enabled dynamic mod', { modId: targetId });
         result = { success: true, action, modId: targetId, enabled: true };
         break;
@@ -931,6 +936,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         mod.updatedAt = new Date().toISOString();
         this.unregisterModHooks(targetId);
         this.emitModRosterEvent(mod.id, mod.name, mod.hooks);
+        getSharedZavorthPluginKernel().disable(`zavorth.mod.${targetId}`);
         logger.info('[EcosystemExtensionsSubsystem] Disabled dynamic mod', { modId: targetId });
         result = { success: true, action, modId: targetId, enabled: false };
         break;
@@ -940,6 +946,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         this.unregisterModHooks(targetId);
         const existed = this.dynamicMods.delete(targetId);
         this.emitModRosterEvent(targetId, targetId, []);
+        getSharedZavorthPluginKernel().unregister(`zavorth.mod.${targetId}`);
         logger.info('[EcosystemExtensionsSubsystem] Deleted dynamic mod', { modId: targetId, existed });
         result = { success: true, action, modId: targetId, deleted: existed };
         break;

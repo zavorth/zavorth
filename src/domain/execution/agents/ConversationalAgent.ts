@@ -58,6 +58,11 @@ import { UserModelFactStore } from '../../../domain/memory/user-model/UserModelF
 import { UserModelContextInjectionService } from '../../../domain/memory/user-model/UserModelContextInjectionService.js';
 import { captureConversationTurn } from '../../../domain/memory/learned-knowledge/ConversationContinuumCapture.js';
 import { classifyHallucinationTurn } from '../../security/HallucinationTurnClassifier.js';
+import { CORE_SUBSYSTEM_PLUGIN_IDS } from '../../ecosystem/plugins/CoreSubsystemKernelPlugins.js';
+import {
+  resolveKernelManagedService,
+  resolveOptionalKernelManagedService,
+} from '../../ecosystem/plugins/KernelServiceResolver.js';
 type InlineData = Array<{ mimeType: string; data: string }>;
 type ConversationalToolTelemetry = {
   exposedToolNames: string[];
@@ -223,6 +228,22 @@ export class ConversationalAgent {
     this.contextEngine = runtime.contextEngine || null;
   }
 
+  private getActiveLlmRuntime(): LlmRuntimeService {
+    return resolveKernelManagedService({
+      pluginId: CORE_SUBSYSTEM_PLUGIN_IDS.providers,
+      serviceKey: 'llm.runtime',
+      fallback: this.llmRuntime,
+    });
+  }
+
+  private getActiveContextEngine(): Pick<ContextEngine, 'prepareAsync'> | null {
+    return resolveOptionalKernelManagedService({
+      pluginId: CORE_SUBSYSTEM_PLUGIN_IDS.memory,
+      serviceKey: 'memory.manager',
+      fallback: this.contextEngine,
+    });
+  }
+
   public async chat(
     message: string,
     inlineData?: InlineData,
@@ -240,7 +261,7 @@ export class ConversationalAgent {
     const roleScopeId =
       String(options?.roleScopeId || resolveLlmRoleScopeId({ userId: options?.userId, surface })).trim() || 'global';
     const roleService = new LlmRoleRoutingService();
-    const isUsable = (name: string) => this.llmRuntime.isProviderAvailable(name);
+    const isUsable = (name: string) => this.getActiveLlmRuntime().isProviderAvailable(name);
 
     // Multi-surface role setup: intercept free text only when this scope is awaiting a reply.
     // Works on any surface that passed options.surface; skipped in unit tests unless opted in.
@@ -255,7 +276,7 @@ export class ConversationalAgent {
           await roleService.refreshLiveCatalog(isUsable).catch(() => 0);
           const setupLlm: Pick<ILlmProvider, 'chat'> = {
             chat: async (messages) => {
-              const result = await this.llmRuntime.chatDetailed(messages);
+              const result = await this.getActiveLlmRuntime().chatDetailed(messages);
               return result.response;
             },
           };
@@ -394,7 +415,7 @@ export class ConversationalAgent {
       }
     }
 
-    let { providerName, response } = await this.llmRuntime
+    let { providerName, response } = await this.getActiveLlmRuntime()
       .chatDetailed(messages, activeTools.length > 0 ? activeTools : undefined, chatOptions)
       .catch(async (error: unknown) => {
         const roleRetry = this.tryStrongFallbackAfterDefaultFailure(roleScopeId, llmStrategy, error);
@@ -408,7 +429,7 @@ export class ConversationalAgent {
           allowFallback: roleRetry.allowFallback,
           fallbackOrder: roleRetry.fallbackOrder,
         };
-        return this.llmRuntime.chatDetailed(messages, activeTools.length > 0 ? activeTools : undefined, chatOptions);
+        return this.getActiveLlmRuntime().chatDetailed(messages, activeTools.length > 0 ? activeTools : undefined, chatOptions);
       });
 
     for (let round = 0; round < MAX_CONVERSATIONAL_TOOL_ROUNDS; round += 1) {
@@ -559,7 +580,7 @@ export class ConversationalAgent {
         }
       }
 
-      const followUp = await this.llmRuntime.chatDetailed(
+      const followUp = await this.getActiveLlmRuntime().chatDetailed(
         messages,
         activeTools.length > 0 ? activeTools : undefined,
         chatOptions,
@@ -973,7 +994,7 @@ const hallucinationSignals = classifyHallucinationTurn({
       }
       return resolveWorkspaceLlmStrategy('unknown', 'unknown', {
         configuredProviderName: current.providerName,
-        isProviderUsable: (name) => this.llmRuntime.isProviderAvailable(name),
+        isProviderUsable: (name) => this.getActiveLlmRuntime().isProviderAvailable(name),
         roleScopeId,
         defaultFailed: true,
       });
@@ -1315,14 +1336,15 @@ const hallucinationSignals = classifyHallucinationTurn({
   ) {
     const userId = String(options?.userId || '').trim();
     const chatId = String(options?.chatId || '').trim();
-    if (!this.contextEngine || !userId || !chatId) {
+    const activeContextEngine = this.getActiveContextEngine();
+    if (!activeContextEngine || !userId || !chatId) {
       if (options?.requireContextEngine) {
         throw new Error('ContextEngine.prepareAsync is required for natural conversation before calling the LLM.');
       }
       return null;
     }
 
-    return this.contextEngine.prepareAsync(
+    return activeContextEngine.prepareAsync(
       message,
       userId,
       chatId,

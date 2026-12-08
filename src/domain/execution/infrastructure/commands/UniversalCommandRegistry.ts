@@ -44,6 +44,24 @@ export class UniversalCommandRegistry {
     }
   }
 
+  public unregister(id: string): boolean {
+    const existing = this.commandsById.get(id);
+    if (!existing) {
+      return false;
+    }
+    this.commandsById.delete(id);
+    if (this.commandsByToolName.get(existing.toolName) === existing) {
+      this.commandsByToolName.delete(existing.toolName);
+    }
+    for (const alias of existing.slashAliases) {
+      const normalizedAlias = this.normalizeAlias(alias);
+      if (this.commandsByAlias.get(normalizedAlias) === existing) {
+        this.commandsByAlias.delete(normalizedAlias);
+      }
+    }
+    return true;
+  }
+
   public getById(id: string): UniversalCommandDescriptor | undefined {
     return this.commandsById.get(id);
   }

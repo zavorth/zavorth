@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "zavorth.plugin-catalog/1",
+  "corePlugins": [
+    { "id": "zavorth.core.providers", "enabled": true, "description": "LLM runtime & provider registry" },
+    { "id": "zavorth.core.sessions", "enabled": true, "description": "SQLite session & transcript persistence" },
+    { "id": "zavorth.core.memory", "enabled": true, "description": "Context engine & memory compaction" },
+    { "id": "zavorth.core.autonomy", "enabled": true, "description": "Cron scheduler & autonomous execution" },
+    { "id": "zavorth.core.orchestration", "enabled": true, "description": "Swarm & subagent orchestration" },
+    { "id": "zavorth.core.creator", "enabled": true, "description": "Zavorth Forge Creator Mode preset" },
+    { "id": "zavorth.core.tools", "enabled": true, "description": "Unified tool runtime & schemas" },
+    { "id": "zavorth.core.mcp", "enabled": true, "description": "Model Context Protocol servers & tools" }
+  ],
+  "diskPluginRoots": ["plugins"],
+  "includeUserPluginsDir": true
+}

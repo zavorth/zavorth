@@ -141,12 +141,14 @@ const LANE_FOR_DELEGATE_ROLE: Record<string, SwarmPlaneLane> = {
   researcher: 'researcher',
   executor: 'builder',
   reviewer: 'critic',
+  prosecutor: 'critic',
+  council: 'planner',
 };
 
 type DelegatedTask = {
   id: string;
   task_description: string;
-  role: 'orchestrator' | 'leaf' | 'researcher' | 'executor' | 'reviewer';
+  role: 'orchestrator' | 'leaf' | 'researcher' | 'executor' | 'reviewer' | 'prosecutor' | 'council';
   status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
   parent_id: string | null;
   children_ids: string[];
@@ -167,12 +169,24 @@ type DelegatedTask = {
   plane_agent_ids?: string[];
 };
 
+const VALID_DELEGATE_ROLES: readonly DelegatedTask['role'][] = [
+  'orchestrator',
+  'leaf',
+  'researcher',
+  'executor',
+  'reviewer',
+  'prosecutor',
+  'council',
+];
+
 const ROLE_TASK_KIND: Record<DelegatedTask['role'], { kind: string; subtype?: string }> = {
   orchestrator: { kind: 'code' },
   leaf: { kind: 'code' },
   researcher: { kind: 'research' },
   executor: { kind: 'code' },
   reviewer: { kind: 'code', subtype: 'review' },
+  prosecutor: { kind: 'code', subtype: 'review' },
+  council: { kind: 'code', subtype: 'review' },
 };
 
 export class ZavorthDelegateTool extends BaseTool {
@@ -215,7 +229,7 @@ export class ZavorthDelegateTool extends BaseTool {
       },
       role: {
         type: 'string',
-        description: "Subagent role: 'orchestrator', 'leaf', 'researcher', 'executor', 'reviewer'. Default: 'leaf'.",
+        description: "Subagent role: 'orchestrator', 'leaf', 'researcher', 'executor', 'reviewer', 'prosecutor', 'council'. Default: 'leaf'.",
       },
       parent_id: {
         type: 'string',
@@ -665,9 +679,8 @@ export class ZavorthDelegateTool extends BaseTool {
     if (injectionBlock) return injectionBlock;
 
     const role = String(args.role || 'leaf') as DelegatedTask['role'];
-    const validRoles = ['orchestrator', 'leaf', 'researcher', 'executor', 'reviewer'];
-    if (!validRoles.includes(role)) {
-      return `Error: invalid role "${role}". Use: ${validRoles.join(', ')}.`;
+    if (!VALID_DELEGATE_ROLES.includes(role)) {
+      return `Error: invalid role "${role}". Use: ${VALID_DELEGATE_ROLES.join(', ')}.`;
     }
 
     const spawnParse = this.parseSpawnRequest(args);
@@ -922,9 +935,8 @@ export class ZavorthDelegateTool extends BaseTool {
         continue;
       }
 
-      const validRoles = ['orchestrator', 'leaf', 'researcher', 'executor', 'reviewer'];
       const taskRole = (t.role as DelegatedTask['role']) || 'leaf';
-      if (!validRoles.includes(taskRole)) continue;
+      if (!VALID_DELEGATE_ROLES.includes(taskRole)) continue;
 
       const spawnParse = this.parseSpawnRequest({
         provider: t.provider,

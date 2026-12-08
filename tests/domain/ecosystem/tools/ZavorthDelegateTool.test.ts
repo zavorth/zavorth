@@ -146,7 +146,7 @@ describe('ZavorthDelegateTool', () => {
       effort: 'mega',
     });
     expect(result).toContain('Error: invalid effort "mega"');
-    expect(result).toContain('none, low, medium, high, xhigh');
+    expect(result).toContain('none, minimal, low, medium, high, xhigh');
   });
 
   it('auto-corrects a near-miss provider via fuzzy resolve', async () => {

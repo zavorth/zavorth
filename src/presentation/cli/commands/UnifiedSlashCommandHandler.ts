@@ -29,6 +29,8 @@ import { CrossSurfaceSatelliteBridgeService } from '../../../domain/surface/infr
 import { getDefaultInterruptSteeringController } from '../../../domain/channels/infrastructure/channel-core/InterruptSteeringController.js';
 import { bindSatelliteSteering } from '../../../domain/channels/infrastructure/channel-core/SatelliteInterruptBridge.js';
 import { globalCommandRegistry, initializeBuiltinCommands } from '../../../domain/execution/infrastructure/commands/index.js';
+import { getSharedZavorthPluginKernel } from '../../../domain/ecosystem/plugins/ZavorthPluginKernel.js';
+import { bindCoreCliCommandHandlers } from '../../../domain/ecosystem/plugins/CliDomainCommandPlugins.js';
 import type { ZavorthCliRuntime, ZavorthCliFlags, CliExecutionResult, CliWriter } from '../ZavorthCliContract.js';
 import { PluginInstallService, type PluginSpec } from '../../../domain/ecosystem/plugins/PluginInstallService.js';
 import { detectSource } from '../../../domain/ecosystem/skills/marketplace/SkillSourceDetector.js';
@@ -152,6 +154,9 @@ export class UnifiedSlashCommandHandler {
       return true;
     }
     initializeBuiltinCommands();
+    bindCoreCliCommandHandlers({
+      listModels: (filter) => ModelPickerModal.renderCatalogTable(filter),
+    });
     if (globalCommandRegistry.hasAlias(cmd)) {
       return true;
     }
@@ -169,22 +174,22 @@ export class UnifiedSlashCommandHandler {
     if (!cmd) return null;
     try {
       const bridge = new SkillWorkshopBridgeService();
-      const installed = bridge.listInstalledSkills();
+      const installed = bridge.listInstalledSkillsSync();
       const normalized = cmd.trim().toLowerCase();
       for (const skill of installed) {
-        const slug = (skill.id || skill.name)
+        const slug = skill.name
           .trim()
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-+|-+$/g, '');
         if (slug === normalized) {
           let instructions = '';
-          const candidateManifest = skill.path ? path.join(skill.path, 'SKILL.md') : '';
+          const candidateManifest = skill.path;
           if (candidateManifest && fs.existsSync(candidateManifest)) {
             instructions = fs.readFileSync(candidateManifest, 'utf8').trim();
           }
           return {
-            id: skill.id,
+            id: slug,
             name: skill.name,
             description: skill.description || '',
             instructions,
@@ -215,6 +220,27 @@ export class UnifiedSlashCommandHandler {
     const currentSessionId = flags.sessionId || globalActiveSessionId;
 
     initializeBuiltinCommands();
+    bindCoreCliCommandHandlers({
+      listModels: (filter) => ModelPickerModal.renderCatalogTable(filter),
+    });
+
+    const kernel = getSharedZavorthPluginKernel();
+    const migratedState = kernel.getPluginState(`zavorth.commands.migrated.plugin.${command}`);
+    if (migratedState !== null && migratedState !== 'active') {
+      const error = `Command plugin "zavorth.commands.migrated.plugin.${command}" is disabled.`;
+      writer.line(error);
+      return { ok: false, handled: true, output: [error], error };
+    }
+
+    const migratedDescriptor = globalCommandRegistry.getByAlias(command);
+    if (migratedDescriptor && migratedDescriptor.id.startsWith('plugin.')) {
+      return await UnifiedSlashCommandHandler.dispatchRegistryCommand(
+        command,
+        args,
+        currentSessionId,
+        writer,
+      );
+    }
 
     switch (command) {
       case 'models':

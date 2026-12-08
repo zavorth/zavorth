@@ -93,6 +93,17 @@ export class ZavorthToolRuntimeOrchestrator {
     }
 
     /**
+     * Unregisters a tool from the Echo catalog (used by reversible plugin fibers).
+     */
+    public unregisterTool(name: string): boolean {
+        if (!name || !(name in this.tools)) {
+            return false;
+        }
+        delete this.tools[name];
+        return true;
+    }
+
+    /**
      * Returns a tool by name.
      */
     public getToolByName(name: string): IZavorthTool | null {

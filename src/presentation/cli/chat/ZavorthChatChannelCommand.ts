@@ -99,12 +99,10 @@ export async function handleZavorthChatChannelCommand(
       writer.line(compactResult.response?.text || `Compaction triggered for session ${sessionId}.`);
     }
     return {
-      ok: compactResult.status !== 'failed',
-      exitCode: compactResult.status === 'failed' ? 1 : 0,
-      command: 'chat',
-      surface: 'cli',
-      sessionId,
-      data: compactResult,
+      ok: compactResult.status !== 'error',
+      handled: true,
+      output: [compactResult.response?.text || `Compaction triggered for session ${sessionId}.`],
+      error: compactResult.error || null,
     };
   }
 

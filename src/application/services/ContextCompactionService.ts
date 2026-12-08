@@ -452,16 +452,18 @@ export class ContextCompactionService {
     if (triggered && input.handoffPersistence?.persistDir) {
       try {
         const handoffService = new ZavorthHandoffEnvelopeService();
-        const envelope = handoffService.createEnvelope({
-          fromRole: 'session-compactor',
-          toRole: 'resumed-session',
-          taskTitle: `Compacted session ${input.handoffPersistence.sessionId}`,
-          summary: anchorSummary?.primaryIntent || reason,
-          decisions: anchorSummary?.stateMap ?? [],
-          remainingWork: anchorSummary?.pendingChecklist ?? [],
-          evidenceRefs: anchorSummary?.modifiedPaths ?? [],
+        const envelope = handoffService.buildEnvelope({
+          sessionId: input.handoffPersistence.sessionId,
+          activeMandate: anchorSummary?.primaryIntent || reason,
+          architectureDecisions: anchorSummary?.stateMap ?? [],
+          remainingTodos: anchorSummary?.pendingChecklist ?? [],
+          modifiedPaths: anchorSummary?.modifiedPaths ?? [],
         });
-        handoffService.persistApprovedEnvelope(envelope, input.handoffPersistence.persistDir);
+        handoffService.persistApprovedEnvelope(
+          input.handoffPersistence.sessionId,
+          envelope,
+          input.handoffPersistence.persistDir,
+        );
       } catch {
         // Persistence is best-effort so compaction remains deterministic and non-throwing.
       }

@@ -78,14 +78,54 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   // Add Custom Modal
   const [showAddModal, setShowAddModal] = useState(false);
   const [addType, setAddType] = useState<'mcp' | 'plugin' | 'skill'>('mcp');
+  const [addTransport, setAddTransport] = useState<'stdio' | 'streamable-http' | 'sse'>('stdio');
   const [addName, setAddName] = useState('');
   const [addDesc, setAddDesc] = useState('');
   const [addCommand, setAddCommand] = useState('');
+  const [addUrl, setAddUrl] = useState('');
 
   // Connector Credential State when inspecting a Channel Connector
   const [connectorToken, setConnectorToken] = useState('');
   const [connectorWebhook, setConnectorWebhook] = useState('');
   const [isSavingConfig, setIsSavingConfig] = useState(false);
+
+  // Layout mode (grid vs list) + inline SKILL.md editor & lock state
+  const [layoutMode, setLayoutMode] = useState<'grid' | 'list'>('grid');
+  const [skillLocks, setSkillLocks] = useState<Readonly<Record<string, boolean>>>({});
+  const [editingSkill, setEditingSkill] = useState(false);
+  const [skillDraft, setSkillDraft] = useState('');
+  const [savingSkill, setSavingSkill] = useState(false);
+
+  useEffect(() => {
+    if (!operations?.listSkillLocks) return;
+    let cancelled = false;
+    void operations.listSkillLocks().then((locks) => {
+      if (!cancelled) setSkillLocks(locks);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [operations]);
+
+  useEffect(() => {
+    setEditingSkill(false);
+    setSkillDraft(selectedItem?.instructions ?? '');
+  }, [selectedItem?.id, selectedItem?.instructions]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return;
+      if (searchInputRef.current) {
+        event.preventDefault();
+        searchInputRef.current.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (!selectedItem || selectedItem.section !== 'channels' || !operations?.getConnectorConfig) {
@@ -288,7 +328,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       type: addType,
       name,
       description: addDesc.trim(),
-      command: addCommand.trim(),
+      command: addType === 'mcp' && addTransport !== 'stdio' ? addUrl.trim() : addCommand.trim(),
+      ...(addType === 'mcp' ? { transport: addTransport } : {}),
+      ...(addType === 'mcp' && addTransport !== 'stdio' && addUrl.trim()
+        ? { url: addUrl.trim() }
+        : {}),
     };
 
     try {
@@ -300,6 +344,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           setAddName('');
           setAddDesc('');
           setAddCommand('');
+          setAddUrl('');
           await loadCatalog();
           return;
         }
@@ -591,14 +636,102 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 {selectedItem.description}
               </p>
 
-              {/* Content Block: Playbook */}
-              <div className="flex flex-col gap-2">
-                <h4 className="text-xs font-semibold text-zv-primary">
-                  {t('marketplace.skill.playbook')}
-                </h4>
-                <div className="rounded-xl bg-zv-surface p-4 text-xs text-zv-secondary leading-relaxed whitespace-pre-wrap font-sans max-h-[40vh] overflow-y-auto">
-                  {selectedItem.instructions || t('marketplace.skill.noInstructions')}
+              {/* Content Block: Playbook + Inline SKILL.md Editor & Lock */}
+              <div className="flex flex-col gap-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="m-0 text-xs font-semibold text-zv-primary">
+                    {t('marketplace.skill.playbook')}
+                  </h4>
+                  <div className="flex items-center gap-3 text-[11.5px]">
+                    {operations?.toggleSkillLock && (
+                      <button
+                        type="button"
+                        data-testid="skill-lock-toggle-btn"
+                        onClick={() => {
+                          const nextLocked = !skillLocks[selectedItem.id];
+                          setSkillLocks((prev) => ({ ...prev, [selectedItem.id]: nextLocked }));
+                          if (nextLocked) setEditingSkill(false);
+                          void operations.toggleSkillLock?.(selectedItem.id, nextLocked);
+                        }}
+                        className={`font-medium transition-colors cursor-pointer ${
+                          skillLocks[selectedItem.id]
+                            ? 'text-zv-warning'
+                            : 'text-zv-muted hover:text-zv-primary'
+                        }`}
+                      >
+                        {skillLocks[selectedItem.id] ? 'Locked (Unlock)' : 'Lock editing'}
+                      </button>
+                    )}
+                    {operations?.saveSkillContent && !skillLocks[selectedItem.id] && (
+                      <button
+                        type="button"
+                        data-testid="skill-edit-toggle-btn"
+                        onClick={() => {
+                          setEditingSkill((prev) => !prev);
+                          setSkillDraft(selectedItem.instructions ?? '');
+                        }}
+                        className="font-medium text-zv-accent hover:underline cursor-pointer"
+                      >
+                        {editingSkill ? t('action.cancel') : 'Edit SKILL.md'}
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {editingSkill ? (
+                  <div className="space-y-2.5">
+                    <textarea
+                      rows={10}
+                      value={skillDraft}
+                      onChange={(e) => setSkillDraft(e.target.value)}
+                      data-testid="skill-editor-textarea"
+                      className="w-full rounded-xl border border-zv-line/60 bg-zv-surface p-3.5 text-xs font-mono text-zv-primary leading-relaxed outline-none focus:border-zv-accent resize-y"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingSkill(false)}
+                        className="px-3 py-1.5 rounded-lg text-xs text-zv-muted hover:text-zv-primary cursor-pointer"
+                      >
+                        {t('action.cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingSkill || !skillDraft.trim()}
+                        data-testid="skill-editor-save-btn"
+                        onClick={() => {
+                          setSavingSkill(true);
+                          void operations?.saveSkillContent
+                            ?.(selectedItem.id, skillDraft)
+                            .then((res) => {
+                              if (res.ok) {
+                                setSkills((prev) =>
+                                  prev.map((s) =>
+                                    s.id === selectedItem.id ? { ...s, instructions: skillDraft } : s,
+                                  ),
+                                );
+                                setSelectedItem((prev) =>
+                                  prev ? { ...prev, instructions: skillDraft } : null,
+                                );
+                                setEditingSkill(false);
+                                showToast('SKILL.md saved successfully.');
+                              } else {
+                                showToast(res.error || 'Error saving SKILL.md.');
+                              }
+                            })
+                            .finally(() => setSavingSkill(false));
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg bg-zv-primary text-zv-canvas text-xs font-medium hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                      >
+                        {savingSkill ? 'Saving…' : 'Save changes'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-zv-surface p-4 text-xs text-zv-secondary leading-relaxed whitespace-pre-wrap font-sans max-h-[40vh] overflow-y-auto">
+                    {selectedItem.instructions || t('marketplace.skill.noInstructions')}
+                  </div>
+                )}
               </div>
 
               {/* Bottom Actions: Clean & Organized */}
@@ -977,6 +1110,33 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 </button>
               </div>
 
+              <div className="hidden sm:flex items-center rounded-full bg-zv-surface border border-zv-line/40 p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  data-testid="marketplace-layout-grid"
+                  onClick={() => setLayoutMode('grid')}
+                  className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
+                    layoutMode === 'grid'
+                      ? 'bg-zv-canvas text-zv-primary font-semibold shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  Grade
+                </button>
+                <button
+                  type="button"
+                  data-testid="marketplace-layout-list"
+                  onClick={() => setLayoutMode('list')}
+                  className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
+                    layoutMode === 'list'
+                      ? 'bg-zv-canvas text-zv-primary font-semibold shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  Lista
+                </button>
+              </div>
+
               <button
                 type="button"
                 data-testid="marketplace-add-custom"
@@ -1317,7 +1477,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 </div>
 
                 {isLoading ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className={layoutMode === 'list' ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-1 md:grid-cols-2 gap-4'}>
                     {[0, 1, 2, 3, 4, 5].map((idx) => (
                       <div
                         key={idx}
@@ -1340,7 +1500,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     <span className="text-[11px] text-zv-muted mt-1">{t('marketplace.emptyBody')}</span>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className={layoutMode === 'list' ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-1 md:grid-cols-2 gap-4'}>
                     {visibleItems.map((item, idx) => renderCard(item, idx))}
                   </div>
                 )}
@@ -1435,17 +1595,59 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 />
               </div>
 
+              {addType === 'mcp' && (
+                <div className="flex flex-col gap-1">
+                  <label className="text-[11px] font-medium text-zv-secondary">
+                    Transporte MCP
+                  </label>
+                  <div className="grid grid-cols-3 p-0.5 rounded-lg bg-zv-surface border border-zv-line text-center text-[11px]">
+                    {(
+                      [
+                        { id: 'stdio', label: 'stdio' },
+                        { id: 'streamable-http', label: 'HTTP' },
+                        { id: 'sse', label: 'SSE' },
+                      ] as const
+                    ).map((tr) => (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        onClick={() => setAddTransport(tr.id)}
+                        className={`py-1 rounded-md transition-colors cursor-pointer ${
+                          addTransport === tr.id
+                            ? 'bg-zv-canvas text-zv-primary shadow-xs font-medium'
+                            : 'text-zv-muted hover:text-zv-primary'
+                        }`}
+                      >
+                        {tr.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-col gap-1">
                 <label className="text-[11px] font-medium text-zv-secondary">
-                  {t('marketplace.executionCommand')}
+                  {addType === 'mcp' && addTransport !== 'stdio'
+                    ? 'URL do servidor MCP'
+                    : t('marketplace.executionCommand')}
                 </label>
-                <input
-                  type="text"
-                  value={addCommand}
-                  onChange={(e) => setAddCommand(e.target.value)}
-                  placeholder="npx -y @modelcontextprotocol/server-filesystem"
-                  className="bg-zv-surface border border-zv-line focus:border-zv-line-accent rounded-lg px-2.5 py-1.5 text-xs text-zv-primary font-mono outline-none"
-                />
+                {addType === 'mcp' && addTransport !== 'stdio' ? (
+                  <input
+                    type="url"
+                    value={addUrl}
+                    onChange={(e) => setAddUrl(e.target.value)}
+                    placeholder="https://mcp.exemplo.com/mcp"
+                    className="bg-zv-surface border border-zv-line focus:border-zv-line-accent rounded-lg px-2.5 py-1.5 text-xs text-zv-primary font-mono outline-none"
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={addCommand}
+                    onChange={(e) => setAddCommand(e.target.value)}
+                    placeholder="npx -y @modelcontextprotocol/server-filesystem"
+                    className="bg-zv-surface border border-zv-line focus:border-zv-line-accent rounded-lg px-2.5 py-1.5 text-xs text-zv-primary font-mono outline-none"
+                  />
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-zv-line mt-1">

@@ -464,7 +464,7 @@ export class SkillWorkshopBridgeService implements ISkillWorkshopBridge {
     };
   }
 
-  public async listInstalledSkills(workspaceId?: string): Promise<Array<{ name: string; path: string; description: string; version: string }>> {
+  public listInstalledSkillsSync(): Array<{ name: string; path: string; description: string; version: string }> {
     const results: Array<{ name: string; path: string; description: string; version: string }> = [];
     if (!fs.existsSync(this.skillsRootDirectory)) {
       return results;
@@ -502,6 +502,10 @@ export class SkillWorkshopBridgeService implements ISkillWorkshopBridge {
     }
 
     return results;
+  }
+
+  public async listInstalledSkills(_workspaceId?: string): Promise<Array<{ name: string; path: string; description: string; version: string }>> {
+    return this.listInstalledSkillsSync();
   }
 
   public async getAuditChanges(limit = 50): Promise<SkillWorkshopAuditChange[]> {
