@@ -14,7 +14,8 @@ import {
 
 describe('useStreamingReveal pure helpers', () => {
   it('advances revealed count proportionally to elapsedMs and clamps to targetLength', () => {
-    expect(computeNextRevealedLength(0, 100, 100, 120)).toBe(12);
+    expect(computeNextRevealedLength(0, 20, 100, 120)).toBe(12);
+    expect(computeNextRevealedLength(0, 100, 100, 120)).toBe(26);
     expect(computeNextRevealedLength(95, 100, 500, 120)).toBe(100);
     expect(computeNextRevealedLength(10, 10, 100, 120)).toBe(10);
     expect(computeNextRevealedLength(10, 50, 0, 120)).toBe(10);

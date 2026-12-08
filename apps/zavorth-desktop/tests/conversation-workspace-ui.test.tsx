@@ -73,8 +73,9 @@ function setTextareaValue(textarea: HTMLTextAreaElement, value: string): void {
   });
 }
 
-function setInputValue(input: HTMLInputElement, value: string): void {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+function setInputValue(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(proto, 'value')!.set!;
   act(() => {
     setter.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -328,7 +329,7 @@ describe('Item 4 — WorkspaceConversationsView authoritative RPCs, realtime sub
 
     // Thread reply rejection -> keeps draft intact and surfaces safe localized copy inside ThreadPanel.
     const threadPanel = rootEl.querySelector('[data-testid="thread-panel"]')!;
-    const threadInput = threadPanel.querySelector('input[type="text"]') as HTMLInputElement;
+    const threadInput = threadPanel.querySelector('textarea, input[type="text"]') as HTMLTextAreaElement | HTMLInputElement;
     setInputValue(threadInput, 'Confirmed by operator');
     await act(async () => {
       const sendReplyBtn = Array.from(threadPanel.querySelectorAll('button')).find((b) => b.textContent === 'Send')!;

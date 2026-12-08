@@ -28,6 +28,22 @@ export interface SkillSynthesisInput {
   readonly allowedTools?: readonly string[];
 }
 
+export interface SessionTranscriptForSkill {
+  readonly id: string;
+  readonly title?: string;
+  readonly messages?: readonly { readonly role: string; readonly content: unknown }[];
+}
+
+/**
+ * Pluggable LLM-centered synthesizer adapter for extracting reusable skills from complex sessions.
+ * Keeps SkillLifecycleCuratorService 100% provider-agnostic and local-first.
+ */
+export interface ISkillDraftSynthesizer {
+  readonly synthesize: (
+    session: SessionTranscriptForSkill,
+  ) => Promise<SkillSynthesisInput | null> | SkillSynthesisInput | null;
+}
+
 export interface DraftSkillResult {
   readonly success: boolean;
   readonly skillId: string;
@@ -154,5 +170,90 @@ export class SkillLifecycleCuratorService {
         error: `Failed to synthesize draft skill: ${message}`,
       };
     }
+  }
+
+  public async synthesizeDraftFromSessionAsync(
+    session: SessionTranscriptForSkill,
+    options: {
+      readonly minTurns?: number;
+      readonly draftsDir?: string;
+      readonly synthesizer?: ISkillDraftSynthesizer;
+    } = {},
+  ): Promise<DraftSkillResult | null> {
+    const messages = session.messages ?? [];
+    const minTurns = options.minTurns ?? 6;
+    if (messages.length < minTurns) {
+      return null;
+    }
+
+    const draftsDir = options.draftsDir || path.join(this.projectRoot, '.zavorth', 'skill-drafts');
+    if (options.synthesizer) {
+      try {
+        const llmDraft = await options.synthesizer.synthesize(session);
+        if (llmDraft) {
+          const safeSlug =
+            llmDraft.skillName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') ||
+            `learned-${session.id}`;
+          if (fs.existsSync(path.join(draftsDir, safeSlug, 'SKILL.md'))) {
+            return null;
+          }
+          return this.synthesizeDraftSkill({ ...llmDraft, skillName: safeSlug }, draftsDir);
+        }
+      } catch {
+        // Fall through gracefully to structured local synthesis.
+      }
+    }
+
+    return this.synthesizeDraftFromSession(session, options);
+  }
+
+  public synthesizeDraftFromSession(
+    session: SessionTranscriptForSkill,
+    options: { readonly minTurns?: number; readonly draftsDir?: string } = {},
+  ): DraftSkillResult | null {
+    const messages = session.messages ?? [];
+    const minTurns = options.minTurns ?? 6;
+    if (messages.length < minTurns) {
+      return null;
+    }
+
+    const draftsDir = options.draftsDir || path.join(this.projectRoot, '.zavorth', 'skill-drafts');
+    const rawTitle = (session.title || session.id || 'session-workflow').trim();
+    const skillName = `learned-${rawTitle.slice(0, 48)}`;
+    const safeSlug = skillName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || `learned-${session.id}`;
+    const existingManifest = path.join(draftsDir, safeSlug, 'SKILL.md');
+    if (fs.existsSync(existingManifest)) {
+      return null;
+    }
+
+    const userGoals = messages
+      .filter((m) => m.role === 'user')
+      .slice(0, 3)
+      .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).trim().slice(0, 180))
+      .filter(Boolean);
+    const assistantOutcomes = messages
+      .filter((m) => m.role === 'assistant')
+      .slice(-2)
+      .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).trim().slice(0, 240))
+      .filter(Boolean);
+
+    const instructions = [
+      `Captured automatically from session \`${session.id}\` (${messages.length} turns).`,
+      '',
+      '### Observed Goals',
+      ...(userGoals.length > 0 ? userGoals.map((g) => `- ${g}`) : ['- Review session context']),
+      '',
+      '### Verified Resolution Steps',
+      ...(assistantOutcomes.length > 0 ? assistantOutcomes.map((o) => `- ${o}`) : ['- Apply verified workflow steps']),
+    ].join('\n');
+
+    return this.synthesizeDraftSkill(
+      {
+        skillName: safeSlug,
+        description: `Draft skill synthesized from session "${rawTitle}"`,
+        promptInstructions: instructions,
+      },
+      draftsDir,
+    );
   }
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createTranslator, DICTIONARIES, type BotSummary } from '@zavorth/ui';
+import type { BotSummary } from '@zavorth/ui';
 import { resetFeatureFlags, setFeatureFlag } from '../src/core/gateway/FeatureFlags';
 import { localeStore } from '../src/core/i18n/LocaleBus';
 import {
@@ -28,21 +28,16 @@ afterEach(() => {
 });
 
 describe('bot session localization', () => {
-  it('builds the opening message from the active locale catalog', () => {
+  it('creates an empty bot session bound to the bot identity without synthetic opening chatter', () => {
     setFeatureFlag('FEAT_REAL_BOTS', false);
     legacyBotsStore.set([bot]);
     botSessionsStore.set([]);
     localeStore.set('it');
 
     const sessionId = ensureBotSession(bot.id);
-    const content = botSessionsStore.get().find((session) => session.id === sessionId)?.messages[0]?.content;
-    const translate = createTranslator('it', DICTIONARIES.it);
-    const expected = [
-      translate('bots.chat.greeting', { name: bot.name }),
-      `${bot.role}.`,
-      translate('bots.chat.howCanIHelp'),
-    ].join('\n\n');
-
-    expect(content).toBe(expected);
+    const session = botSessionsStore.get().find((entry) => entry.id === sessionId);
+    expect(session).toBeDefined();
+    expect(session?.title).toBe(bot.name);
+    expect(session?.messages).toEqual([]);
   });
 });

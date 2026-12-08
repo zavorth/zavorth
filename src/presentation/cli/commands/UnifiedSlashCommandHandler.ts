@@ -40,6 +40,7 @@ import {
   type OutputStyleId,
 } from '../../../domain/surface/experience/AgentOutputStyleService.js';
 import { getGlobalExecutiveBriefService } from '../../../domain/channels/companion/application/services/SovereignExecutiveBriefService.js';
+import { SkillWorkshopBridgeService } from '../../../domain/ecosystem/skills/application/SkillWorkshopBridgeService.js';
 import { envString } from '@zavorth/config/runtimeEnv';
 import { setEnvEntry } from '@zavorth/config/processEnvironment.js';
 
@@ -141,7 +142,7 @@ export class UnifiedSlashCommandHandler {
       'skills', 'tools',
       'plugins', 'plugin', 'add',
       'undo', 'checkpoint',
-      'timeline', 'diagram', 'mermaid',
+      'timeline', 'tree', 'diagram', 'mermaid',
       'companion', 'pair', 'watchdog',
       'doctor',
       'output_style', 'output-style',
@@ -151,7 +152,49 @@ export class UnifiedSlashCommandHandler {
       return true;
     }
     initializeBuiltinCommands();
-    return globalCommandRegistry.hasAlias(cmd);
+    if (globalCommandRegistry.hasAlias(cmd)) {
+      return true;
+    }
+    return UnifiedSlashCommandHandler.resolveInstalledSkillCommand(cmd) !== null;
+  }
+
+  private static resolveInstalledSkillCommand(
+    cmd: string,
+  ): {
+    readonly id: string;
+    readonly name: string;
+    readonly description: string;
+    readonly instructions: string;
+  } | null {
+    if (!cmd) return null;
+    try {
+      const bridge = new SkillWorkshopBridgeService();
+      const installed = bridge.listInstalledSkills();
+      const normalized = cmd.trim().toLowerCase();
+      for (const skill of installed) {
+        const slug = (skill.id || skill.name)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        if (slug === normalized) {
+          let instructions = '';
+          const candidateManifest = skill.path ? path.join(skill.path, 'SKILL.md') : '';
+          if (candidateManifest && fs.existsSync(candidateManifest)) {
+            instructions = fs.readFileSync(candidateManifest, 'utf8').trim();
+          }
+          return {
+            id: skill.id,
+            name: skill.name,
+            description: skill.description || '',
+            instructions,
+          };
+        }
+      }
+    } catch {
+      return null;
+    }
+    return null;
   }
 
   /**
@@ -336,6 +379,19 @@ export class UnifiedSlashCommandHandler {
         const output = navigator.formatTimelineForCli(timeline);
         writer.line(output);
         return { ok: true, handled: true, output: [output], error: null };
+      }
+
+      case 'tree': {
+        const targetSessionId = args[0] || currentSessionId;
+        const navigator = new SessionTimelineNavigatorService();
+        const treeOutput = navigator.formatBranchTreeForCli(targetSessionId);
+        if (!treeOutput) {
+          const err = `No active session found for tree (${targetSessionId}).`;
+          writer.error(err);
+          return { ok: false, handled: true, output: [err], error: err };
+        }
+        writer.line(treeOutput);
+        return { ok: true, handled: true, output: [treeOutput], error: null };
       }
 
       case 'diagram':
@@ -1077,6 +1133,22 @@ export class UnifiedSlashCommandHandler {
           return await UnifiedSlashCommandHandler.dispatchRegistryCommand(
             command, args, currentSessionId, writer,
           );
+        }
+        {
+          const matchedSkill = UnifiedSlashCommandHandler.resolveInstalledSkillCommand(command);
+          if (matchedSkill) {
+            const promptArgs = args.join(' ').trim();
+            const header = `Skill "/${command}" (${matchedSkill.name})`;
+            const bodyParts = [
+              header,
+              matchedSkill.description ? `Description: ${matchedSkill.description}` : '',
+              promptArgs ? `Task: ${promptArgs}` : '',
+              matchedSkill.instructions ? `\n${matchedSkill.instructions}` : '',
+            ].filter(Boolean);
+            const output = bodyParts.join('\n');
+            writer.line(output);
+            return { ok: true, handled: true, output: [output], error: null };
+          }
         }
         return null;
     }

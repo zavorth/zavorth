@@ -18,6 +18,8 @@ import {
   IconFileSearch,
   IconArrowLeft,
   IconSearch,
+  IconUpload,
+  IconGitPullRequest,
 } from '@tabler/icons-react';
 import {
   fileTreeStore,
@@ -31,8 +33,10 @@ import {
   activeFileStore,
   openFilesStore,
 } from '@/core/workspace/WorkspaceFilesBus';
-import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { activeWorkspaceStore, createNewSession, updateActiveWorkspace } from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { startIssueInWorktree } from '@/core/workspace/issueToWorktreeService';
+import { attachPinToComposer } from '@/core/workspace/previewOverlayStore';
 import { FileTypeIcon } from './FileTypeIcon';
 import { useToast, useTranslator } from '@zavorth/ui';
 import type {
@@ -42,6 +46,7 @@ import type {
   WorkspaceGitCommit,
   WorkspaceGitCommitDetail,
   WorkspaceGitBlameLine,
+  WorkspaceGitIssueItem,
 } from '../../../../electron/bridge/IpcContracts';
 
 export const DIFF_CHUNK_SIZE = 100;
@@ -260,7 +265,7 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({
 // Pure TS Multi-Lane Git Commit Graph Layout
 // ============================================================================
 
-type ChangesSubView = 'working' | 'history' | 'blame';
+type ChangesSubView = 'working' | 'history' | 'blame' | 'issues';
 
 interface GraphEdge {
   readonly fromLane: number;
@@ -588,6 +593,11 @@ export const ChangesPane: React.FC = () => {
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
   const [commitMessage, setCommitMessage] = useState('');
   const [isCommitting, setIsCommitting] = useState(false);
+  const [isPushing, setIsPushing] = useState(false);
+  const [isPrFormOpen, setIsPrFormOpen] = useState(false);
+  const [prTitle, setPrTitle] = useState('');
+  const [prBody, setPrBody] = useState('');
+  const [isCreatingPr, setIsCreatingPr] = useState(false);
   const [armedRevertFile, setArmedRevertFile] = useState<string | null>(null);
   const revertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -608,6 +618,10 @@ export const ChangesPane: React.FC = () => {
   const [blameError, setBlameError] = useState<string | null>(null);
   const [isBlamePickerOpen, setIsBlamePickerOpen] = useState(false);
   const [blameSearchQuery, setBlameSearchQuery] = useState('');
+  const [issues, setIssues] = useState<readonly WorkspaceGitIssueItem[]>([]);
+  const [isLoadingIssues, setIsLoadingIssues] = useState(false);
+  const [issuesError, setIssuesError] = useState<string | null>(null);
+  const [startingIssueNumber, setStartingIssueNumber] = useState<number | null>(null);
   const blamePickerRef = useRef<HTMLDivElement | null>(null);
   const blameSearchInputRef = useRef<HTMLInputElement | null>(null);
   const hasRequestedTreeRef = useRef<string | null>(null);
@@ -752,6 +766,78 @@ export const ChangesPane: React.FC = () => {
     },
     [workspacePath, t],
   );
+
+  const loadIssues = useCallback(async () => {
+    setIsLoadingIssues(true);
+    setIssuesError(null);
+    try {
+      const res = await desktopBridge.workspaceGitOp({
+        op: 'list-issues',
+        cwd: workspacePath || undefined,
+        limit: 25,
+        state: 'open',
+      });
+      if (res.ok && Array.isArray(res.issues)) {
+        setIssues(res.issues);
+      } else {
+        setIssues([]);
+        setIssuesError(res.error || 'Failed to load repository issues');
+      }
+    } catch (err) {
+      setIssues([]);
+      setIssuesError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsLoadingIssues(false);
+    }
+  }, [workspacePath]);
+
+  const handleStartIssueInWorktree = useCallback(
+    async (issue: WorkspaceGitIssueItem) => {
+      setStartingIssueNumber(issue.number);
+      try {
+        const result = await startIssueInWorktree(issue, {
+          cwd: workspacePath || undefined,
+          workspaceGitOp: (payload) => desktopBridge.workspaceGitOp(payload),
+          createLinkedSession: async ({ title, cwd, initialPrompt }) => {
+            await updateActiveWorkspace({
+              id: `worktree-issue-${issue.number}`,
+              name: `issue-${issue.number}`,
+              path: cwd,
+              createdAt: Date.now(),
+            });
+            const sessionId = await createNewSession(title);
+            attachPinToComposer({
+              id: `issue-worktree-${issue.number}-${Date.now()}`,
+              number: issue.number,
+              note: initialPrompt,
+              kind: 'area',
+              pageTitle: title,
+              pageUrl: issue.url || undefined,
+              identity: {
+                selector: cwd,
+                tagName: 'issue-worktree',
+              },
+            });
+            return sessionId;
+          },
+        });
+        if (result.ok) {
+          toast.success(`Worktree ready on ${result.branchName || `issue/${issue.number}`}`);
+        } else {
+          toast.error(result.error || `Could not start worktree for #${issue.number}`);
+        }
+      } finally {
+        setStartingIssueNumber(null);
+      }
+    },
+    [workspacePath, toast],
+  );
+
+  useEffect(() => {
+    if (subView === 'issues' && issues.length === 0 && !isLoadingIssues && !issuesError) {
+      void loadIssues();
+    }
+  }, [subView, issues.length, isLoadingIssues, issuesError, loadIssues]);
 
   useEffect(() => {
     if (subView === 'history' && commits.length === 0 && !isLoadingHistory && !historyError) {
@@ -950,6 +1036,63 @@ export const ChangesPane: React.FC = () => {
     }
   };
 
+  const handlePush = async () => {
+    setIsPushing(true);
+    try {
+      const res = await desktopBridge.workspaceGitOp({
+        op: 'push',
+        cwd: workspacePath || undefined,
+        setUpstream: true,
+      });
+      if (res.ok) {
+        toast.success(`Pushed ${res.branch || diffState?.branch || 'branch'}`);
+      } else {
+        toast.error(res.error || 'Push failed');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsPushing(false);
+    }
+  };
+
+  const handleOpenPrForm = () => {
+    setIsPrFormOpen((prev) => {
+      const next = !prev;
+      if (next && !prTitle.trim()) {
+        const defaultTitle = commits[0]?.subject || diffState?.branch || '';
+        setPrTitle(defaultTitle);
+      }
+      return next;
+    });
+  };
+
+  const handleCreatePr = async () => {
+    const trimmedTitle = prTitle.trim();
+    if (!trimmedTitle) return;
+    setIsCreatingPr(true);
+    try {
+      const res = await desktopBridge.workspaceGitOp({
+        op: 'create-pr',
+        cwd: workspacePath || undefined,
+        title: trimmedTitle,
+        body: prBody.trim() || undefined,
+      });
+      if (res.ok) {
+        setIsPrFormOpen(false);
+        setPrTitle('');
+        setPrBody('');
+        toast.success(res.prUrl ? `PR created: ${res.prUrl}` : 'Pull request created');
+      } else {
+        toast.error(res.error || 'Failed to create pull request');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsCreatingPr(false);
+    }
+  };
+
   const handleInspectBlameForFile = (filePath: string) => {
     setSubView('blame');
     setIsBlamePickerOpen(false);
@@ -1009,6 +1152,38 @@ export const ChangesPane: React.FC = () => {
             </span>
           )}
 
+          {diffState && (
+            <>
+              <button
+                type="button"
+                data-testid="changes-push-btn"
+                onClick={() => void handlePush()}
+                disabled={isPushing}
+                className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary border border-transparent hover:border-zv-line text-[10.5px] transition-colors cursor-pointer disabled:opacity-45"
+                title={t('changes.pushTitle')}
+                aria-label={t('changes.pushTitle')}
+              >
+                <IconUpload size={12} className={isPushing ? 'animate-pulse' : ''} />
+                <span>{t('changes.push')}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="changes-open-pr-btn"
+                onClick={handleOpenPrForm}
+                className={`flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] transition-colors cursor-pointer ${
+                  isPrFormOpen
+                    ? 'bg-zv-raised border-zv-line-strong text-zv-primary'
+                    : 'border-transparent hover:bg-zv-hover hover:border-zv-line hover:text-zv-primary'
+                }`}
+                title={t('changes.openPrTitle')}
+                aria-label={t('changes.openPrTitle')}
+              >
+                <IconGitPullRequest size={12} />
+                <span>{t('changes.prShort')}</span>
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             onClick={handleRefresh}
@@ -1020,6 +1195,56 @@ export const ChangesPane: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {isPrFormOpen && (
+        <div
+          data-testid="changes-pr-form"
+          className="px-3 py-2 bg-zv-raised/50 border-b border-zv-line flex flex-col gap-1.5 shrink-0"
+        >
+          <input
+            type="text"
+            data-testid="changes-pr-title-input"
+            value={prTitle}
+            onChange={(e) => setPrTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void handleCreatePr();
+              } else if (e.key === 'Escape') {
+                setIsPrFormOpen(false);
+              }
+            }}
+            placeholder={t('changes.prTitlePlaceholder')}
+            className="w-full bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-strong"
+          />
+          <div className="flex items-center gap-1.5">
+            <input
+              type="text"
+              data-testid="changes-pr-body-input"
+              value={prBody}
+              onChange={(e) => setPrBody(e.target.value)}
+              placeholder={t('changes.prBodyPlaceholder')}
+              className="flex-1 bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-strong"
+            />
+            <button
+              type="button"
+              data-testid="changes-pr-submit-btn"
+              onClick={() => void handleCreatePr()}
+              disabled={!prTitle.trim() || isCreatingPr}
+              className="px-2.5 py-1 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line-strong text-zv-primary font-medium text-[11px] transition-colors cursor-pointer disabled:opacity-45"
+            >
+              {isCreatingPr ? t('changes.startingWorktree') : t('changes.openPr')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsPrFormOpen(false)}
+              className="px-2 py-1 rounded hover:bg-zv-hover text-zv-muted text-[11px] cursor-pointer"
+            >
+              {t('action.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Tier 2: Minimalist Underline Sub-Tabs */}
       <div
@@ -1068,6 +1293,20 @@ export const ChangesPane: React.FC = () => {
           }`}
         >
           {t('changes.tabBlame')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === 'issues'}
+          data-testid="changes-tab-issues"
+          onClick={() => setSubView('issues')}
+          className={`h-full flex items-center text-[11.5px] border-b-2 -mb-px transition-colors cursor-pointer ${
+            subView === 'issues'
+              ? 'border-zv-primary text-zv-primary font-medium'
+              : 'border-transparent text-zv-muted hover:text-zv-secondary'
+          }`}
+        >
+          {t('changes.tabIssues')}
         </button>
       </div>
 
@@ -1529,6 +1768,78 @@ export const ChangesPane: React.FC = () => {
               </table>
             )}
           </div>
+        </div>
+      )}
+
+      {subView === 'issues' && (
+        <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-3 space-y-2 scrollbar-thin scrollbar-thumb-zv-scrollbar">
+          {isLoadingIssues ? (
+            <div className="flex items-center justify-center p-10 text-zv-muted text-[11.5px] gap-2">
+              <IconRefresh size={14} className="animate-spin" />
+              <span>{t('changes.issuesLoading')}</span>
+            </div>
+          ) : issuesError ? (
+            <div className="flex flex-col items-center justify-center p-10 text-center text-zv-muted gap-2">
+              <IconAlertCircle size={24} className="text-zv-danger" />
+              <p className="text-[11.5px] text-zv-secondary max-w-xs">{issuesError}</p>
+              <button
+                type="button"
+                onClick={() => void loadIssues()}
+                className="px-3 py-1 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line text-[11px] text-zv-primary cursor-pointer"
+              >
+                {t('action.retry')}
+              </button>
+            </div>
+          ) : issues.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-10 text-center text-zv-muted gap-1.5">
+              <IconCheck size={24} className="text-zv-disabled" />
+              <p className="text-[11.5px] text-zv-secondary">{t('changes.issuesEmpty')}</p>
+            </div>
+          ) : (
+            issues.map((issue) => {
+              const isStarting = startingIssueNumber === issue.number;
+              return (
+                <div
+                  key={issue.number}
+                  data-testid={`changes-issue-card-${issue.number}`}
+                  className="rounded-lg border border-zv-line bg-zv-raised/50 px-3 py-2 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
+                        #{issue.number}
+                      </span>
+                      <span className="text-[11.5px] font-medium text-zv-primary truncate">
+                        {issue.title}
+                      </span>
+                    </div>
+                    {issue.labels.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {issue.labels.slice(0, 4).map((label) => (
+                          <span
+                            key={label}
+                            className="px-1.5 py-0.5 rounded bg-zv-sunken text-[9.5px] font-mono text-zv-muted"
+                          >
+                            {label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid={`issue-start-worktree-${issue.number}`}
+                    disabled={isStarting}
+                    onClick={() => void handleStartIssueInWorktree(issue)}
+                    className="shrink-0 flex items-center gap-1 px-2 py-1 rounded bg-zv-canvas hover:bg-zv-hover border border-zv-line-strong text-[10.5px] font-medium text-zv-primary transition-colors cursor-pointer disabled:opacity-45"
+                  >
+                    <IconGitBranch size={11} />
+                    <span>{isStarting ? t('changes.startingWorktree') : t('changes.startInWorktree')}</span>
+                  </button>
+                </div>
+              );
+            })
+          )}
         </div>
       )}
     </div>

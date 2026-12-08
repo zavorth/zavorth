@@ -15,6 +15,8 @@ import fs from 'fs';
 import net from 'node:net';
 import os from 'os';
 import path from 'path';
+import { linkWorktreeSharedPaths } from '../services/GitWorktreeService';
+import { defaultGitForgeRegistry } from '../services/GitForgeAdapter';
 import {
   IPC_CHANNELS,
   CRON_IPC_CHANNELS,
@@ -48,6 +50,8 @@ import {
   type WriteFileResult,
   type WorkspaceSearchContentPayload,
   type WorkspaceSearchMatch,
+  type WorkspaceSearchHistoryPayload,
+  type WorkspaceSearchHistoryHit,
   type FileTreeNode,
   type WorkspaceGetDiffPayload,
   type WorkspaceGetDiffResult,
@@ -1973,6 +1977,7 @@ export function registerSystemBridge(
         );
         resolveConfinedPath(targetDir, workspaceRoot, confinedMainRoot, 'Worktree add');
         await runHardenedGit(['worktree', 'add', targetDir, branch], confinedMainRoot, gitBin);
+        linkWorktreeSharedPaths(confinedMainRoot, targetDir);
         return {
           ok: true,
           op: 'worktree',
@@ -1990,6 +1995,7 @@ export function registerSystemBridge(
         args.push(sanitizeGitBranchName(payload.base));
       }
       await runHardenedGit(args, confinedMainRoot, gitBin);
+      linkWorktreeSharedPaths(confinedMainRoot, targetDir);
       return {
         ok: true,
         op: 'worktree',
@@ -2079,6 +2085,77 @@ export function registerSystemBridge(
     return { ok: true, op: 'blame', blameLines };
   };
 
+  const executeGitPush = async (
+    cwd: string,
+    payload: Extract<WorkspaceGitOpPayload, { op: 'push' }>,
+  ): Promise<WorkspaceGitOpResult> => {
+    const rawRemote = (payload.remote ?? 'origin').trim();
+    if (!rawRemote || rawRemote.startsWith('-') || /\s/.test(rawRemote)) {
+      throw new Error('Invalid git remote name.');
+    }
+    const currentBranch = (
+      await runHardenedGit(['rev-parse', '--abbrev-ref', 'HEAD'], cwd, gitBin)
+    ).trim();
+    const targetBranch = payload.branch
+      ? sanitizeGitBranchName(payload.branch)
+      : sanitizeGitBranchName(currentBranch);
+    if (!targetBranch || targetBranch === 'HEAD') {
+      throw new Error('Cannot push from a detached HEAD state.');
+    }
+    const args = payload.setUpstream === false
+      ? ['push', rawRemote, targetBranch]
+      : ['push', '-u', rawRemote, targetBranch];
+    const pushOutput = await runHardenedGit(args, cwd, gitBin);
+    return {
+      ok: true,
+      op: 'push',
+      branch: targetBranch,
+      pushOutput: pushOutput.trim(),
+    };
+  };
+
+  const executeGitCreatePr = async (
+    cwd: string,
+    payload: Extract<WorkspaceGitOpPayload, { op: 'create-pr' }>,
+  ): Promise<WorkspaceGitOpResult> => {
+    const title = typeof payload.title === 'string' ? payload.title.trim() : '';
+    if (!title) {
+      throw new Error('Pull request title is required.');
+    }
+    const body = typeof payload.body === 'string' ? payload.body.trim() : '';
+    const base = payload.base?.trim() ? sanitizeGitBranchName(payload.base.trim()) : undefined;
+    const remoteUrl = (await tryHardenedGit(['remote', 'get-url', 'origin'], cwd, gitBin)) ?? '';
+    const forge = defaultGitForgeRegistry.resolveForRemoteUrl(remoteUrl);
+    const result = await forge.createPullRequest({
+      cwd,
+      title,
+      body,
+      base,
+      draft: payload.draft,
+    });
+    return {
+      ok: true,
+      op: 'create-pr',
+      prUrl: result.prUrl,
+    };
+  };
+
+  const executeGitListIssues = async (
+    cwd: string,
+    payload: Extract<WorkspaceGitOpPayload, { op: 'list-issues' }>,
+  ): Promise<WorkspaceGitOpResult> => {
+    const limit = Math.max(1, Math.min(50, Math.floor(Number(payload.limit ?? 20) || 20)));
+    const state = payload.state === 'closed' || payload.state === 'all' ? payload.state : 'open';
+    const remoteUrl = (await tryHardenedGit(['remote', 'get-url', 'origin'], cwd, gitBin)) ?? '';
+    const forge = defaultGitForgeRegistry.resolveForRemoteUrl(remoteUrl);
+    const issues = await forge.listIssues({ cwd, limit, state });
+    return {
+      ok: true,
+      op: 'list-issues',
+      issues,
+    };
+  };
+
   const handleWorkspaceGitOp = async (
     _event: Electron.IpcMainInvokeEvent,
     payload: WorkspaceGitOpPayload,
@@ -2114,6 +2191,12 @@ export function registerSystemBridge(
         return executeGitCommitDetail(cwd, payload);
       case 'blame':
         return executeGitBlame(cwd, payload);
+      case 'push':
+        return executeGitPush(cwd, payload);
+      case 'create-pr':
+        return executeGitCreatePr(cwd, payload);
+      case 'list-issues':
+        return executeGitListIssues(cwd, payload);
     }
   };
 
@@ -2327,6 +2410,44 @@ export function registerSystemBridge(
     }
   };
 
+  const handleWorkspaceSearchHistory = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: WorkspaceSearchHistoryPayload,
+  ): Promise<readonly WorkspaceSearchHistoryHit[]> => {
+    const query = typeof payload?.query === 'string' ? payload.query.trim() : '';
+    if (!query) return [];
+    const limit = Math.max(1, Math.min(20, Math.floor(Number(payload.limit ?? 6) || 6)));
+    try {
+      const result = await callGatewayRpc<{
+        readonly hits?: ReadonlyArray<{
+          readonly sessionId?: string;
+          readonly title?: string;
+          readonly messageId?: string;
+          readonly role?: string;
+          readonly snippet?: string;
+          readonly content?: string;
+          readonly score?: number;
+        }>;
+      }>('session.recall', { query, limit });
+      if (!result || !Array.isArray(result.hits)) {
+        return [];
+      }
+      return result.hits
+        .filter((h) => typeof h?.sessionId === 'string')
+        .map((h, idx) => ({
+          sessionId: h.sessionId as string,
+          sessionTitle: (h.title || h.sessionId) as string,
+          messageId: h.messageId || `fts-${idx}`,
+          role: h.role || 'assistant',
+          snippet: (h.snippet || h.content || '').trim().slice(0, 140),
+          score: typeof h.score === 'number' ? h.score : 10,
+        }))
+        .filter((h) => h.snippet.length > 0);
+    } catch {
+      return [];
+    }
+  };
+
   const handleDispatchPrompt = async (
     _event: Electron.IpcMainInvokeEvent,
     payload: GatewayPromptDispatchPayload,
@@ -2334,7 +2455,11 @@ export function registerSystemBridge(
     try {
       const client = getGatewayClient();
       if (!client) throw new Error('Gateway client not initialized');
-      await client.submitPrompt({ sessionId: payload.sessionId, message: payload.prompt });
+      const outgoingMessage =
+        payload.harnessId && payload.harnessId !== 'native' && !payload.prompt.startsWith('[harness:')
+          ? `[harness:${payload.harnessId}] ${payload.prompt}`
+          : payload.prompt;
+      await client.submitPrompt({ sessionId: payload.sessionId, message: outgoingMessage });
       return { ok: true };
     } catch (err: unknown) {
       console.error('Failed to dispatch prompt to gateway:', err);
@@ -3258,6 +3383,7 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.WORKSPACE_READ_FILE, handleWorkspaceReadFile);
   registerHandler(IPC_CHANNELS.WORKSPACE_WRITE_FILE, handleWorkspaceWriteFile);
   registerHandler(IPC_CHANNELS.WORKSPACE_SEARCH_CONTENT, handleWorkspaceSearchContent);
+  registerHandler(IPC_CHANNELS.WORKSPACE_SEARCH_HISTORY, handleWorkspaceSearchHistory);
   registerHandler(IPC_CHANNELS.WORKSPACE_GET_DIFF, handleWorkspaceGetDiff);
   registerHandler(IPC_CHANNELS.WORKSPACE_GIT_OP, handleWorkspaceGitOp);
   registerHandler(IPC_CHANNELS.STUDIO_ROLLBACK, handleStudioRollback);

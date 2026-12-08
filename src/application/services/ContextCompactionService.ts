@@ -11,6 +11,7 @@ import {
 import { countTokens, countMessagesTokens } from '../../utils/tokenCounter.js';
 import { redactSecrets as sanitizeSecretText } from '../../domain/security/domain/services/SecretSanitizer.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { ZavorthHandoffEnvelopeService } from './ZavorthHandoffEnvelopeService.js';
 
 import type {
   DeterministicPruneConfig,
@@ -115,6 +116,10 @@ export type ContextCompactionInput = {
   cacheTtlMs?: number;
   pruneConfig?: Partial<DeterministicPruneConfig>;
   existingAnchorSummary?: string | null;
+  handoffPersistence?: {
+    readonly persistDir: string;
+    readonly sessionId: string;
+  };
 };
 
 export type ContextCompactionAnchorSummary = {
@@ -443,6 +448,24 @@ export class ContextCompactionService {
     const estimatedAfterTokens = this.estimateTokensForMessages(compactedMessages);
     const triggered = mode !== 'none';
     const generatedAt = now.toISOString();
+
+    if (triggered && input.handoffPersistence?.persistDir) {
+      try {
+        const handoffService = new ZavorthHandoffEnvelopeService();
+        const envelope = handoffService.createEnvelope({
+          fromRole: 'session-compactor',
+          toRole: 'resumed-session',
+          taskTitle: `Compacted session ${input.handoffPersistence.sessionId}`,
+          summary: anchorSummary?.primaryIntent || reason,
+          decisions: anchorSummary?.stateMap ?? [],
+          remainingWork: anchorSummary?.pendingChecklist ?? [],
+          evidenceRefs: anchorSummary?.modifiedPaths ?? [],
+        });
+        handoffService.persistApprovedEnvelope(envelope, input.handoffPersistence.persistDir);
+      } catch {
+        // Persistence is best-effort so compaction remains deterministic and non-throwing.
+      }
+    }
 
     return {
       mode,

@@ -16,6 +16,8 @@ export interface AnnotateIdentity {
   readonly tagName?: string;
   readonly elementText?: string;
   readonly htmlSnippet?: string;
+  readonly computedStyles?: Readonly<Record<string, string>>;
+  readonly elementBounds?: AnnotateRect;
 }
 
 export interface AnnotatePin {
@@ -217,6 +219,19 @@ export function formatPinSummary(pin: AnnotatePin): string {
   }
   if (pin.identity?.elementText) {
     parts.push(`Text: "${pin.identity.elementText.slice(0, 100)}"`);
+  }
+  if (pin.identity?.elementBounds && pin.identity.elementBounds.width > 0 && pin.identity.elementBounds.height > 0) {
+    const b = pin.identity.elementBounds;
+    parts.push(`Box: ${Math.round(b.width)}x${Math.round(b.height)}`);
+  }
+  if (pin.identity?.computedStyles) {
+    const styleEntries = Object.entries(pin.identity.computedStyles)
+      .filter(([, value]) => typeof value === 'string' && value.trim().length > 0)
+      .slice(0, 8)
+      .map(([key, value]) => `${key}:${value.trim()}`);
+    if (styleEntries.length > 0) {
+      parts.push(`CSS: ${styleEntries.join('; ')}`);
+    }
   }
   if (pin.pageUrl) {
     parts.push(`URL: ${pin.pageUrl}`);

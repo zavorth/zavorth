@@ -22,6 +22,31 @@ import {
 const MAX_REMEMBERED_NOTIFICATIONS = 512;
 const rememberedNotificationIds = new Set<string>();
 
+export type ProactiveRemotePushListener = (request: SystemNotificationRequest) => void | Promise<void>;
+const proactiveRemotePushListeners = new Set<ProactiveRemotePushListener>();
+
+export function registerProactiveRemotePushListener(
+  listener: ProactiveRemotePushListener,
+): () => void {
+  proactiveRemotePushListeners.add(listener);
+  return () => {
+    proactiveRemotePushListeners.delete(listener);
+  };
+}
+
+function fanOutProactiveRemotePush(request: SystemNotificationRequest): void {
+  if (proactiveRemotePushListeners.size === 0) return;
+  for (const listener of proactiveRemotePushListeners) {
+    try {
+      void Promise.resolve(listener(request)).catch((err) => {
+        console.warn('[NativeNotifications] Proactive remote push listener failed:', err);
+      });
+    } catch (err) {
+      console.warn('[NativeNotifications] Proactive remote push listener threw:', err);
+    }
+  }
+}
+
 export interface TurnCompletionNotificationEvent {
   readonly sessionId: string;
   readonly rowId: string;
@@ -100,6 +125,8 @@ async function showNotification(
   request: SystemNotificationRequest,
 ): Promise<DesktopNotificationResult> {
   if (!claimNotification(request.id)) return { status: 'suppressed', reason: 'duplicate' };
+
+  fanOutProactiveRemotePush(request);
 
   if (isDynamicIslandRoutingEnabled()) {
     const isApproval = request.kind === 'approval-required';

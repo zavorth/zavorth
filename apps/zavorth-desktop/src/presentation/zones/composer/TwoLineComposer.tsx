@@ -28,6 +28,7 @@ import {
   shouldConvertPasteToAttachment,
 } from '../../../core/composer/smartPasteAttachment';
 import { registerComposerFileAttachmentConsumer } from '../../../core/composer/ComposerFileAttachments';
+import { desktopBridge } from '../../../core/bridge/DesktopBridge';
 import type { NativePickedFile } from '../../../../electron/bridge/IpcContracts.js';
 import {
   $composerAttachmentInjection,
@@ -144,6 +145,30 @@ import {
 } from '../../../core/motion/CompletionSoundBus';
 import { triggerHaptic } from '@zavorth/ui';
 import { MentionPopover } from './MentionPopover';
+import { SessionBranchTreePopover } from '../workspace/SessionBranchTreePopover';
+import {
+  buildSkillSlashCandidates,
+  formatSkillSlashInvocation,
+  type ComposerSlashCandidate,
+} from '@/core/composer/skillSlashCommands';
+import {
+  $activeExecutionHarness,
+  cycleExecutionHarness,
+  formatHarnessPromptPrefix,
+  getExecutionHarnessOption,
+} from '@/core/composer/executionHarnessStore';
+import {
+  applyHistoryRecallHit,
+  extractHistoryRecallQuery,
+  searchLocalSessionHistory,
+  type HistoryRecallHit,
+} from '@/core/composer/historyRecallHelper';
+import {
+  clearSessionDraft,
+  getSessionDraft,
+  setSessionDraft,
+} from '@/core/composer/sessionDraftStore';
+import { IPC_CHANNELS } from '../../../../electron/bridge/IpcContracts.js';
 import { ProviderIcon } from './ProviderIcons';
 import { ComposerQueueTray } from './ComposerQueueTray';
 import { ComposerStatusStack } from './ComposerStatusStack';
@@ -516,6 +541,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const withDraftUndoPointRef = useRef(withDraftUndoPoint);
   withDraftUndoPointRef.current = withDraftUndoPoint;
+  const previousDraftSessionIdRef = useRef<string>(activeSessionId);
+
+  // Restore saved unsent draft when switching sessions, and persist live edits per session.
+  useEffect(() => {
+    if (conversationMode) return;
+    const prevId = previousDraftSessionIdRef.current;
+    if (prevId !== activeSessionId) {
+      previousDraftSessionIdRef.current = activeSessionId;
+      const restored = getSessionDraft(activeSessionId);
+      if (restored !== prompt) {
+        setPrompt(restored);
+      }
+      return;
+    }
+    if (activeSessionId) {
+      setSessionDraft(activeSessionId, prompt);
+    }
+  }, [activeSessionId, conversationMode, prompt, setPrompt]);
 
   useEffect(() => {
     setGroupDeliveryUnavailable(false);
@@ -607,8 +650,32 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const [isRoomSending, setIsRoomSending] = useState(false);
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
+  const [isBranchTreeOpen, setIsBranchTreeOpen] = useState(false);
   const [slashIndex, setSlashIndex] = useState(0);
   const [slashDismissed, setSlashDismissed] = useState(false);
+  const activeExecutionHarness = useStore($activeExecutionHarness);
+  const activeHarnessOption = getExecutionHarnessOption(activeExecutionHarness);
+  const allSessionsForRecall = useStore(sessionsStore);
+  const [installedSkillSlashCandidates, setInstalledSkillSlashCandidates] = useState<
+    readonly ComposerSlashCandidate[]
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    void desktopBridge
+      .marketplaceListSkills()
+      .then((skills) => {
+        if (!active || !Array.isArray(skills)) return;
+        const reserved = new Set(['/split', '/usage', '/connectors', '/export', '/rewind']);
+        setInstalledSkillSlashCandidates(buildSkillSlashCandidates(skills, reserved));
+      })
+      .catch(() => {
+        // Installed skill discovery is optional; keep built-in slash commands.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [connectorsFilter, setConnectorsFilter] = useState('');
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [isPermissionOpen, setIsPermissionOpen] = useState(false);
@@ -1135,6 +1202,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     setPrompt('');
+    clearSessionDraft(activeSessionId);
     setMentionQuery(null);
     attachPickedElement(null);
     setAttachments([]);
@@ -1150,8 +1218,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
     clearComposerQuotes();
     setIsAnnotationHoverOpen(false);
+    const rawUserPayload = trimmed || (element ? 'Inspect and refactor attached element' : '');
+    const routedPayload = formatHarnessPromptPrefix(activeExecutionHarness, rawUserPayload);
     void dispatchThroughConversation(
-      `${quotePrefix}${trimmed || (element ? 'Inspect and refactor attached element' : '')}`,
+      `${quotePrefix}${routedPayload}`,
       element
         ? {
             selector: element.selector,
@@ -1281,15 +1351,17 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     });
   };
 
-  const slashCandidates = useMemo(
+  const slashCandidates = useMemo<readonly ComposerSlashCandidate[]>(
     () => [
       { id: '/split', description: t('commandPalette.action.toggleSplit') },
       { id: '/usage', description: t('blocoC.usage.title') },
       { id: '/connectors', argsHint: '[name]', description: t('composer.commandMenu.mcpTools') },
       { id: '/export', argsHint: '[json|md]', description: t('composer.commandMenu.exportZip') },
       { id: '/rewind', argsHint: '[turn]', description: t('rewind.openButton') },
+      { id: '/tree', description: t('workspace.tree.title') },
+      ...installedSkillSlashCandidates,
     ],
-    [t],
+    [t, installedSkillSlashCandidates],
   );
 
   const slashQuery = useMemo(() => {
@@ -1309,6 +1381,53 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   }, [slashCandidates, slashQuery]);
 
   const isSlashOpen = slashQuery !== null && slashMatches.length > 0;
+
+  const historyRecallMatch = useMemo(() => extractHistoryRecallQuery(prompt), [prompt]);
+  const [remoteHistoryHits, setRemoteHistoryHits] = useState<readonly HistoryRecallHit[]>([]);
+
+  useEffect(() => {
+    const query = historyRecallMatch?.query ?? '';
+    if (!query || query.length < 2 || !desktopBridge.isElectron) {
+      setRemoteHistoryHits([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void desktopBridge
+        .sendIpc<readonly HistoryRecallHit[]>(IPC_CHANNELS.WORKSPACE_SEARCH_HISTORY, {
+          query,
+          limit: 6,
+        })
+        .then((hits) => {
+          if (!cancelled && Array.isArray(hits)) {
+            setRemoteHistoryHits(hits);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setRemoteHistoryHits([]);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [historyRecallMatch?.query]);
+
+  const historyRecallHits = useMemo(() => {
+    if (!historyRecallMatch) return [];
+    const localHits = searchLocalSessionHistory(historyRecallMatch.query, allSessionsForRecall, 5);
+    if (remoteHistoryHits.length === 0) return localHits;
+    const seen = new Set<string>();
+    const merged: HistoryRecallHit[] = [];
+    for (const hit of [...remoteHistoryHits, ...localHits]) {
+      const key = `${hit.sessionId}:${hit.messageId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(hit);
+    }
+    return merged.slice(0, 6);
+  }, [historyRecallMatch, allSessionsForRecall, remoteHistoryHits]);
+  const isHistoryRecallOpen = historyRecallMatch !== null && historyRecallHits.length > 0;
 
   useEffect(() => {
     setSlashIndex(0);
@@ -1362,6 +1481,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         setIsConnectorsOpen(true);
       } else if (cmdId === '/export') {
         handleExportSession(args);
+      } else if (cmdId === '/tree') {
+        setIsBranchTreeOpen(true);
       } else if (cmdId === '/rewind') {
         if (typeof window !== 'undefined') {
           const parsedTurn = args ? Number.parseInt(args, 10) : Number.NaN;
@@ -1371,10 +1492,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               : undefined;
           window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker', { detail }));
         }
+      } else {
+        const matchedSkill = installedSkillSlashCandidates.find((c) => c.id === cmdId && c.skillName);
+        if (matchedSkill?.skillName) {
+          setPrompt(formatSkillSlashInvocation(matchedSkill.skillName, args));
+        }
       }
       requestAnimationFrame(() => textareaRef.current?.focus());
     },
-    [activeSessionId, handleExportSession],
+    [activeSessionId, handleExportSession, installedSkillSlashCandidates],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -2536,12 +2662,81 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   onHover={setMentionIndex}
                 />
               )}
+
+              {isBranchTreeOpen && (
+                <SessionBranchTreePopover
+                  sessions={allSessionsForRecall.map((s) => ({
+                    id: s.id,
+                    title: s.title || s.id,
+                    parentSessionId: (s as { parentSessionId?: string | null }).parentSessionId ?? null,
+                    messageCount: s.messages.length,
+                  }))}
+                  activeSessionId={activeSessionId}
+                  onSelectSession={(sessionId) => {
+                    activeSessionIdStore.set(sessionId);
+                  }}
+                  onClose={() => setIsBranchTreeOpen(false)}
+                />
+              )}
+
+              {isHistoryRecallOpen && historyRecallMatch && (
+                <div
+                  data-testid="composer-history-recall-popover"
+                  role="listbox"
+                  aria-label="Session history recall"
+                  className="absolute bottom-full left-0 mb-2 w-[360px] rounded-xl border border-zv-line bg-zv-overlay shadow-zv-xl overflow-hidden z-50"
+                >
+                  <div className="px-2.5 py-1.5 border-b border-zv-line/60 text-[10px] font-mono uppercase tracking-wider text-zv-muted">
+                    @history
+                  </div>
+                  {historyRecallHits.map((hit) => (
+                    <button
+                      key={`${hit.sessionId}:${hit.messageId}`}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                        setPrompt((prev) => applyHistoryRecallHit(prev, historyRecallMatch, hit));
+                        requestAnimationFrame(() => textareaRef.current?.focus());
+                      }}
+                      className="w-full flex flex-col gap-0.5 px-2.5 py-1.5 text-left hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <span className="text-[11px] font-medium text-zv-primary truncate">
+                        {hit.sessionTitle}
+                      </span>
+                      <span className="text-[10.5px] text-zv-muted truncate">
+                        {hit.snippet}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Clean Reference-Style Footer Row: Workspace & Permission (left) · Model, Effort & Context Ring (right) */}
             <div className={compact ? 'px-1 pt-1 flex items-center justify-between gap-1.5 flex-nowrap min-w-0 text-[11px] text-zv-muted select-none' : 'px-1.5 pt-1.5 flex items-center justify-between gap-2 flex-nowrap min-w-0 text-[11.5px] text-zv-muted select-none'}>
               {/* Left Controls: Workspace (hidden in compact IDE mode since Explorer owns it) + Permission Mode */}
               <div className="flex items-center gap-1 min-w-0 overflow-hidden">
+                {!conversationMode && (compact || activeExecutionHarness !== 'native') && (
+                  <button
+                    type="button"
+                    data-testid="composer-harness-switcher"
+                    onClick={() => {
+                      cycleExecutionHarness(activeExecutionHarness);
+                    }}
+                    className={`flex items-center gap-1 text-[11px] py-0.5 px-1.5 rounded-md transition-colors cursor-pointer select-none whitespace-nowrap shrink-0 ${
+                      activeExecutionHarness === 'native'
+                        ? 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover/70'
+                        : 'bg-zv-accent-soft text-zv-accent border border-zv-line-accent/50'
+                    }`}
+                    title={`Execution harness: ${activeHarnessOption.label}`}
+                    aria-label={`Execution harness: ${activeHarnessOption.label}`}
+                  >
+                    <IconTerminal2 size={11.5} stroke={1.6} className="shrink-0" />
+                    <span className="font-mono font-medium">{activeHarnessOption.shortLabel}</span>
+                  </button>
+                )}
                 {!compact && !isBotSession && activeWorkspace && (
                   <div className="relative min-w-0 shrink" ref={workspaceMenuRef}>
                     <button

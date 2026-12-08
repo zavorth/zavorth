@@ -9,6 +9,7 @@ import { SessionPersistenceService } from '../../../../shared/infrastructure/sto
 import { AutonomousMemoryConsolidationService } from './AutonomousMemoryConsolidationService.js';
 import { getSharedKnowledgeGraphStore } from '../../infrastructure/graph/SharedKnowledgeGraphStore.js';
 import { ZavorthComposeParserService } from '../../../surface/application/services/compose/ZavorthComposeParserService.js';
+import { SkillLifecycleCuratorService } from '../../../ecosystem/skills/skills/SkillLifecycleCuratorService.js';
 import { logger } from '../../../../logger.js';
 
 export class AutonomousMemorySessionLifecycleBridge {
@@ -27,6 +28,7 @@ export class AutonomousMemorySessionLifecycleBridge {
     // on every save, so all in-process writers must share one instance.
     const graphStore = getSharedKnowledgeGraphStore(path.join(projectRoot, '.zavorth', 'memory'));
     const consolidator = new AutonomousMemoryConsolidationService({ projectRoot, graphStore });
+    const skillCurator = new SkillLifecycleCuratorService({ projectRoot });
 
     this.activeUnsubscribe = SessionPersistenceService.onLifecycle((event, session) => {
       if (event === 'closed') {
@@ -45,10 +47,12 @@ export class AutonomousMemorySessionLifecycleBridge {
         setImmediate(() => {
           try {
             const report = consolidator.consolidate({ maxSessionsToScan, minConfidence });
+            const draftSkill = skillCurator.synthesizeDraftFromSession(session);
             logger.info('[AutonomousMemory] Background memory consolidation completed on session close', {
               sessionId: session.id,
               factsExtracted: report.factsExtracted.length,
               newRulesPersisted: report.newRulesPersisted,
+              draftSkillId: draftSkill?.success ? draftSkill.skillId : null,
             });
           } catch (err: unknown) {
             logger.warn('[AutonomousMemory] Background consolidation failed', {

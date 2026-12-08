@@ -80,6 +80,14 @@ export const MemoryDreamingConfigSchema = z
 export type MemoryDreamingPhaseYaml = z.infer<typeof MemoryDreamingPhaseSchema>;
 export type MemoryDreamingYamlConfig = z.infer<typeof MemoryDreamingConfigSchema>;
 
+export const WorktreeConfigSchema = z
+  .object({
+    sharedPaths: z.array(z.string().min(1)).default([]),
+  })
+  .partial();
+
+export type WorktreeYamlConfig = z.infer<typeof WorktreeConfigSchema>;
+
 export const ZavorthYamlSchema = z
   .object({
     version: z.number().default(1),
@@ -150,6 +158,7 @@ export const ZavorthYamlSchema = z
       })
       .partial()
       .default({}),
+    worktree: WorktreeConfigSchema.default({}),
     computerUse: z
       .object({
         enabled: z.boolean().optional(),

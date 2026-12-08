@@ -18,6 +18,7 @@ import { SidebarConnectionStatus } from './SidebarConnectionStatus';
 import { OperatorAccountPopover } from './OperatorAccountPopover';
 import { PetDexModal } from './PetDexModal';
 import { $userProfile, PROFILE_AVATAR_SHAPES } from '@/core/profile/UserProfileStore';
+import { $sessionDrafts, hasSessionDraft } from '@/core/composer/sessionDraftStore';
 import {
   sessionsStore,
   botSessionsStore,
@@ -160,6 +161,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const layout = useStore($workspaceLayout);
   const sessions = useStore(sessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
+  const sessionDrafts = useStore($sessionDrafts);
   const projects = useStore(projectsStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
   const bots = useStore(botsStore);
@@ -445,6 +447,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         isArchived,
         parentSessionId: s.parentSessionId,
         branchKind: s.branchKind,
+        hasDraft: s.id !== activeSessionId && hasSessionDraft(sessionDrafts, s.id),
         repoName,
         environment,
         source,
@@ -472,6 +475,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
     worktreesByCwd,
     channels,
     activeSessionId,
+    sessionDrafts,
     activeWorkspace,
     workspaceDiff,
   ]);

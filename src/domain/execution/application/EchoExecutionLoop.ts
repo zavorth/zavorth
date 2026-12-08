@@ -29,6 +29,8 @@ import {
   withUntrustedInputMetadata,
 } from '../../security/UntrustedContent.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { getSharedProactivePushService } from '../../channels/application/ProactivePushNotificationService.js';
+import { getSharedExternalHarnessRouter } from './ExternalHarnessTurnRouter.js';
 
 export type EchoExecutionLoopResult = {
   response: string;
@@ -80,6 +82,32 @@ export class EchoExecutionLoop {
   }
 
   public async run(input: EchoExecutionLoopInput): Promise<EchoExecutionLoopResult> {
+    const externalRoute = await getSharedExternalHarnessRouter().tryRoute({
+      prompt: input.prompt,
+      harnessId: (input.options as { harnessId?: string }).harnessId,
+      sessionId: input.options.sessionId || null,
+    });
+    if (externalRoute) {
+      const responseText = externalRoute.ok
+        ? externalRoute.output
+        : externalRoute.error || `External harness "${externalRoute.harnessId}" failed.`;
+      void getSharedProactivePushService().notifyTurnCompleted({
+        sessionId: input.options.sessionId || 'default',
+        title: `Harness ${externalRoute.harnessId} completed`,
+        summary: responseText.slice(0, 180),
+        durationMs: Date.now() - input.startTime,
+      });
+      return {
+        response: responseText,
+        status: externalRoute.ok ? 'success' : 'failed',
+        toolCalls: [],
+        llmRaw: responseText,
+        toolsExecuted: [`external_harness:${externalRoute.harnessId}`],
+        permissionsRequested: [],
+        blockedTools: [],
+      };
+    }
+
     const tools = this.listTools(input.options.category);
     const messages = this.buildInitialMessages(input.prompt, (input.options as { lang?: string }).lang);
     const llmResponse = await this.llmRuntime.chat(messages, tools, {
@@ -194,6 +222,12 @@ export class EchoExecutionLoop {
         const pendingMessage =
           `Action "${toolCall.name}" requires permission. `
           + `ID: ${permission.id}. Approve in the panel to run.`;
+        void getSharedProactivePushService().notifyApprovalRequired({
+          sessionId: input.options.sessionId || 'default',
+          approvalId: permission.id,
+          title: `Approval required: ${toolCall.name}`,
+          summary: pendingMessage,
+        });
         traces.push({
           toolCall: {
             toolName: toolCall.name,
@@ -278,9 +312,20 @@ export class EchoExecutionLoop {
       }
     }
 
+    const turnStatus =
+      blockedTools.length > 0 ? 'blocked' : permissionsRequested.length > 0 ? 'permission_pending' : 'success';
+    if (turnStatus === 'success') {
+      void getSharedProactivePushService().notifyTurnCompleted({
+        sessionId: input.options.sessionId || 'default',
+        title: 'Turn completed',
+        summary: finalResponse.slice(0, 180),
+        durationMs: Date.now() - input.startTime,
+      });
+    }
+
     return {
       response: finalResponse,
-      status: blockedTools.length > 0 ? 'blocked' : permissionsRequested.length > 0 ? 'permission_pending' : 'success',
+      status: turnStatus,
       toolCalls: traces.map((trace) => trace.toolCall),
       llmRaw: llmResponse.content,
       toolsExecuted,

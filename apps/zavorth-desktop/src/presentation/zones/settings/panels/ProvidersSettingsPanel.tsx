@@ -265,18 +265,20 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         </button>
       </div>
 
-      {/* Sub-view route strip (accounts, keys, custom-endpoints, local) */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-2 pb-1">
+      {/* Sub-view tabs */}
+      <div className="flex items-center gap-1 pb-2" role="tablist">
         {subViewTabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
+            role="tab"
+            aria-selected={subView === tab.id}
             data-testid={`providers-pview-${tab.id}`}
             onClick={() => setProviderSubView(tab.id)}
-            className={`px-2.5 py-1 rounded-lg text-[11.5px] font-medium border transition-colors cursor-pointer ${
+            className={`h-7 px-2.5 rounded-lg text-[11.5px] font-medium transition-colors cursor-pointer ${
               subView === tab.id
-                ? 'bg-zv-accent-soft border-zv-line-accent text-zv-accent'
-                : 'bg-zv-surface border-zv-line text-zv-muted hover:text-zv-primary'
+                ? 'bg-zv-raised text-zv-primary border border-zv-line'
+                : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
             }`}
           >
             {tab.label}
@@ -284,8 +286,8 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         ))}
       </div>
 
-      {/* Unified Search & Filter Pills */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1 pb-3">
+      {/* Unified Search & Single Filter Pill Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 pb-3">
         {externalSearchQuery === undefined ? (
           <div className="relative w-full sm:w-64">
             <IconSearch size={13} className="absolute left-2.5 top-2.5 text-zv-muted" />
@@ -312,13 +314,13 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         )}
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-1 bg-zv-surface p-0.5 rounded-xl border border-zv-line self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-1 bg-zv-surface p-0.5 rounded-xl border border-zv-line self-start sm:self-auto">
           {filterOptions.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => setFilterCategory(cat.id)}
-              className={`h-6.5 px-3 rounded-lg text-[11.5px] font-medium transition-colors cursor-pointer ${
+              className={`h-6.5 px-2.5 rounded-lg text-[11.5px] font-medium transition-colors cursor-pointer ${
                 filterCategory === cat.id
                   ? 'bg-zv-canvas text-zv-primary shadow-xs font-semibold'
                   : 'text-zv-muted hover:text-zv-primary'
@@ -487,13 +489,13 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
               {t('providers.localRuntime')}
             </span>
           )}
-          {caps.slice(0, 3).map(renderCapBadge)}
-          {caps.length > 3 && (
+          {caps.slice(0, 2).map(renderCapBadge)}
+          {caps.length > 2 && (
             <span
-              className="text-[10px] text-zv-muted font-mono px-1.5 py-0.5 rounded-md bg-zv-canvas/80 border border-zv-line/35"
-              title={caps.slice(3).map(translateCapLabel).join(', ')}
+              className="text-[10px] text-zv-muted font-mono px-1.5 py-0.5 rounded-md bg-zv-canvas/80 border border-zv-line/35 shrink-0"
+              title={caps.slice(2).map(translateCapLabel).join(', ')}
             >
-              +{caps.length - 3}
+              +{caps.length - 2}
             </span>
           )}
         </div>

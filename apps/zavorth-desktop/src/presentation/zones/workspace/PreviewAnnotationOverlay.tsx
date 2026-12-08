@@ -17,6 +17,7 @@ import {
   attachPinToComposer,
   type AnnotateIdentity,
   type AnnotatePin,
+  type AnnotateRect,
 } from '@/core/workspace/previewOverlayStore';
 
 export interface PreviewAnnotationOverlayProps {
@@ -25,6 +26,7 @@ export interface PreviewAnnotationOverlayProps {
   readonly pageTitle?: string;
   readonly pageUrl?: string;
   readonly resolveElementAtPoint?: (clientX: number, clientY: number) => Promise<AnnotateIdentity | null>;
+  readonly captureElementCrop?: (bounds?: AnnotateRect) => Promise<string | undefined>;
 }
 
 export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> = ({
@@ -33,6 +35,7 @@ export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> =
   pageTitle = 'Preview',
   pageUrl = 'http://localhost:3000',
   resolveElementAtPoint,
+  captureElementCrop,
 }) => {
   const t = useTranslator();
   const storeMode = useStore($annotationMode);
@@ -64,18 +67,28 @@ export const PreviewAnnotationOverlay: React.FC<PreviewAnnotationOverlayProps> =
         }
       }
 
+      let imageDataUrl: string | undefined;
+      if (identity?.elementBounds && captureElementCrop) {
+        try {
+          imageDataUrl = await captureElementCrop(identity.elementBounds);
+        } catch (err) {
+          console.warn('[PreviewAnnotationOverlay] Failed to capture element crop:', err);
+        }
+      }
+
       const newPin = addAnnotatePin({
         kind: identity ? 'element' : 'area',
         note: '',
-        rect: { x, y, width: 0, height: 0 },
+        rect: { x, y, width: identity?.elementBounds?.width ?? 0, height: identity?.elementBounds?.height ?? 0 },
         pageTitle,
         pageUrl,
+        ...(imageDataUrl ? { imageDataUrl } : {}),
         ...(identity ? { identity } : {}),
       });
 
       setSelectedPinId(newPin.id);
     },
-    [pageTitle, pageUrl, resolveElementAtPoint],
+    [pageTitle, pageUrl, resolveElementAtPoint, captureElementCrop],
   );
 
   const handleAttach = useCallback((pin: AnnotatePin) => {

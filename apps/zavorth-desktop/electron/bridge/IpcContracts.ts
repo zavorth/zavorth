@@ -157,6 +157,7 @@ export interface GatewayPromptDispatchPayload {
   readonly effort?: string;
   readonly permissionsMode?: string;
   readonly workspacePath?: string;
+  readonly harnessId?: string;
   readonly elementContext?: {
     readonly selector: string;
     readonly text: string;
@@ -227,6 +228,21 @@ export interface WriteFileResult {
   readonly mtimeMs?: number;
 }
 
+export interface WorkspaceSearchHistoryPayload {
+  readonly query: string;
+  readonly limit?: number;
+  readonly cwd?: string;
+}
+
+export interface WorkspaceSearchHistoryHit {
+  readonly sessionId: string;
+  readonly sessionTitle: string;
+  readonly messageId: string;
+  readonly role: string;
+  readonly snippet: string;
+  readonly score: number;
+}
+
 export interface WorkspaceSearchContentPayload {
   readonly query: string;
   readonly rootPath?: string;
@@ -261,7 +277,36 @@ export type WorkspaceGitOpPayload =
     }
   | { readonly op: 'log'; readonly cwd?: string; readonly limit?: number }
   | { readonly op: 'commit-detail'; readonly cwd?: string; readonly sha: string }
-  | { readonly op: 'blame'; readonly cwd?: string; readonly filePath: string };
+  | { readonly op: 'blame'; readonly cwd?: string; readonly filePath: string }
+  | {
+      readonly op: 'push';
+      readonly cwd?: string;
+      readonly remote?: string;
+      readonly branch?: string;
+      readonly setUpstream?: boolean;
+    }
+  | {
+      readonly op: 'create-pr';
+      readonly cwd?: string;
+      readonly title: string;
+      readonly body?: string;
+      readonly base?: string;
+      readonly draft?: boolean;
+    }
+  | {
+      readonly op: 'list-issues';
+      readonly cwd?: string;
+      readonly limit?: number;
+      readonly state?: 'open' | 'closed' | 'all';
+    };
+
+export interface WorkspaceGitIssueItem {
+  readonly number: number;
+  readonly title: string;
+  readonly url: string;
+  readonly state: string;
+  readonly labels: readonly string[];
+}
 
 export interface WorkspaceGitBranchInfo {
   readonly name: string;
@@ -318,6 +363,9 @@ export interface WorkspaceGitOpResult {
   readonly commits?: readonly WorkspaceGitCommit[];
   readonly commitDetail?: WorkspaceGitCommitDetail;
   readonly blameLines?: readonly WorkspaceGitBlameLine[];
+  readonly pushOutput?: string;
+  readonly prUrl?: string;
+  readonly issues?: readonly WorkspaceGitIssueItem[];
   readonly error?: string;
 }
 
@@ -537,6 +585,7 @@ export const IPC_CHANNELS = {
   WORKSPACE_READ_FILE: 'zavorth:workspace:read-file',
   WORKSPACE_WRITE_FILE: 'zavorth:workspace:write-file',
   WORKSPACE_SEARCH_CONTENT: 'workspace:search-content',
+  WORKSPACE_SEARCH_HISTORY: 'zavorth:workspace:search-history',
   WORKSPACE_GET_DIFF: 'zavorth:workspace:get-diff',
   WORKSPACE_GIT_OP: 'zavorth:workspace:git-op',
   STUDIO_ROLLBACK: 'studio:rollback',

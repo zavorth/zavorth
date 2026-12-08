@@ -29,6 +29,12 @@ import {
 } from '@/core/settings/DomainRuntimeConsumers';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
+import {
+  appendTerminalScrollback,
+  clearTerminalScrollback,
+  flushTerminalScrollback,
+  readTerminalScrollback,
+} from '@/core/workspace/terminalScrollbackStore';
 
 /**
  * The terminal's ANSI palette.
@@ -180,6 +186,11 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
           statusMessage: t('terminal.remoteConnecting'),
         });
 
+        const restoredRemote = readTerminalScrollback(tabId);
+        if (restoredRemote) {
+          term.write(restoredRemote);
+        }
+
         const streamUrl = `${base}/api/system/terminal/stream?${params.toString()}`;
         const es = new EventSource(streamUrl);
         eventSourceRef.current = es;
@@ -201,6 +212,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
                 statusMessage: t('terminal.remoteConnected'),
               });
             } else if (payload.type === 'output' && typeof payload.chunk === 'string') {
+              appendTerminalScrollback(tabId, payload.chunk);
               term.write(payload.chunk);
             }
           } catch {
@@ -278,6 +290,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
           });
 
           const unsubData = desktopBridge.onTerminalData(result.sessionId, (data) => {
+            appendTerminalScrollback(tabId, data);
             term.write(data);
           });
           const unsubExit = desktopBridge.onTerminalExit(result.sessionId, (code) => {
@@ -340,6 +353,11 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
       termRef.current = term;
       fitAddonRef.current = fitAddon;
 
+      const restoredScrollback = readTerminalScrollback(tabId);
+      if (restoredScrollback) {
+        term.write(restoredScrollback);
+      }
+
       void startElectronSession(term, latestWorkspacePathRef.current);
 
       const dataDisposable = term.onData((data) => {
@@ -375,6 +393,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
       return () => {
         unmountedRef.current = true;
         startSeqRef.current += 1;
+        flushTerminalScrollback(tabId);
         resizeObserver.disconnect();
         dataDisposable?.dispose?.();
         closeActiveElectronSession();
@@ -410,6 +429,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
 
     useImperativeHandle(ref, () => ({
       clear: () => {
+        clearTerminalScrollback(tabId);
         termRef.current?.clear();
       },
       copyAll: () => {

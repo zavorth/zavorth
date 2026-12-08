@@ -22,6 +22,15 @@ export interface SessionTimeline {
   readonly turns: readonly SessionTurnSummary[];
 }
 
+export interface SessionBranchTreeNode {
+  readonly sessionId: string;
+  readonly title: string;
+  readonly parentSessionId: string | null;
+  readonly turnCount: number;
+  readonly isActive: boolean;
+  readonly children: readonly SessionBranchTreeNode[];
+}
+
 export interface ForkFromTurnResult {
   readonly success: boolean;
   readonly newSessionId: string;
@@ -294,6 +303,89 @@ export class SessionTimelineNavigatorService {
     }
 
     lines.push(`\n\x1b[2mUse '/fork --turn <N>' to branch from any turn.\x1b[0m`);
+    return lines.join('\n');
+  }
+
+  public getSessionBranchTree(activeSessionId: string): SessionBranchTreeNode | null {
+    const target = SessionPersistenceService.getSession(activeSessionId);
+    if (!target) {
+      return null;
+    }
+
+    const allSessions = SessionPersistenceService.listSessions();
+    const byId = new Map(allSessions.map((s) => [s.id, s]));
+    if (!byId.has(target.id)) {
+      byId.set(target.id, target);
+    }
+
+    const getParentId = (s: { metadata?: Record<string, unknown> }): string | null => {
+      const parent = s.metadata?.parentSessionId ?? s.metadata?.forkedFromSessionId;
+      return typeof parent === 'string' && parent.trim() ? parent.trim() : null;
+    };
+
+    // Walk up to root ancestor
+    let rootId = target.id;
+    const visited = new Set<string>([rootId]);
+    while (true) {
+      const current = byId.get(rootId);
+      const parentId = current ? getParentId(current as { metadata?: Record<string, unknown> }) : null;
+      if (!parentId || !byId.has(parentId) || visited.has(parentId)) {
+        break;
+      }
+      visited.add(parentId);
+      rootId = parentId;
+    }
+
+    const childrenByParent = new Map<string, string[]>();
+    for (const s of byId.values()) {
+      const parentId = getParentId(s as { metadata?: Record<string, unknown> });
+      if (parentId && byId.has(parentId) && parentId !== s.id) {
+        const list = childrenByParent.get(parentId) ?? [];
+        list.push(s.id);
+        childrenByParent.set(parentId, list);
+      }
+    }
+
+    const buildNode = (id: string, seen: Set<string>): SessionBranchTreeNode => {
+      seen.add(id);
+      const s = byId.get(id)!;
+      const parentId = getParentId(s as { metadata?: Record<string, unknown> });
+      const childIds = (childrenByParent.get(id) ?? []).filter((cid) => !seen.has(cid));
+      return {
+        sessionId: s.id,
+        title: s.title || 'Untitled Session',
+        parentSessionId: parentId,
+        turnCount: Array.isArray(s.messages) ? s.messages.length : 0,
+        isActive: s.id === activeSessionId,
+        children: childIds.map((cid) => buildNode(cid, seen)),
+      };
+    };
+
+    return buildNode(rootId, new Set<string>());
+  }
+
+  public formatBranchTreeForCli(sessionId: string): string | null {
+    const tree = this.getSessionBranchTree(sessionId);
+    if (!tree) {
+      return null;
+    }
+    const lines: string[] = [];
+    lines.push(`\x1b[36m=== Session Branch Tree (${sessionId}) ===\x1b[0m`);
+
+    const renderNode = (node: SessionBranchTreeNode, prefix: string, isLast: boolean, isRoot: boolean): void => {
+      const connector = isRoot ? '' : isLast ? '└─ ' : '├─ ';
+      const marker = node.isActive ? ' \x1b[32m(active)\x1b[0m' : '';
+      lines.push(
+        `${prefix}${connector}\x1b[1m${node.title}\x1b[0m \x1b[2m[${node.sessionId} · ${node.turnCount} turns]\x1b[0m${marker}`,
+      );
+      const childPrefix = isRoot ? '' : `${prefix}${isLast ? '   ' : '│  '}`;
+      node.children.forEach((child, idx) => {
+        renderNode(child, childPrefix, idx === node.children.length - 1, false);
+      });
+    };
+
+    renderNode(tree, '', true, true);
+    lines.push(`\n\x1b[2mUse '/resume <sessionId>' to switch branches or '/fork --turn <N>' to branch.\x1b[0m`);
     return lines.join('\n');
   }
 }

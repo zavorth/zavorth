@@ -4,6 +4,8 @@ import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gate
 import { readChannelPluginCatalogRaw } from '../domain/channels/infrastructure/gateway/channelPluginCatalogFile.js';
 import { parseChannelPluginCatalog } from '../domain/channels/application/plugins/ChannelPluginCatalogContract.js';
 import { RuntimeProfileService } from '../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
+import { defaultChannelGatewayRegistry } from '../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js';
+import { attachProactivePushToChannelRegistry } from '../domain/channels/application/ProactivePushChannelBridge.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type {
   BootstrapFoundation,
@@ -65,6 +67,7 @@ export async function startZavorthControlSurface(
 
   supervisor.updateProgress('web-surface');
   logger.info(`[BOOT] web-surface (primary channel plugin: ${primary.id})`);
+  attachProactivePushToChannelRegistry({ registry: defaultChannelGatewayRegistry });
 
   setTimeout(() => {
     void foundation.configVersioningService.snapshot('bootstrap').catch((error: unknown) => {

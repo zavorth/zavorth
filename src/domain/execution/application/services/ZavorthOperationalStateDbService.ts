@@ -28,12 +28,24 @@ type AppendSessionMessageInput = {
   role: string;
   content: string;
   messageId?: string | null;
+  parentMessageId?: string | null;
   createdAt?: string | null;
   metadata?: Record<string, unknown>;
   profileId?: string | null;
   parentSessionId?: string | null;
   source?: string | null;
 };
+
+export interface SessionMessageTreeNode {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly parentMessageId: string | null;
+  readonly role: string;
+  readonly content: string;
+  readonly createdAt: string;
+  readonly ordinal: number;
+  readonly children: readonly SessionMessageTreeNode[];
+}
 
 type RecallInput = {
   query?: string | null;
@@ -216,10 +228,23 @@ export class ZavorthOperationalStateDbService {
       }
 
       const ordinal = this.nextMessageOrdinal(sessionId);
+      const resolvedParentMessageId =
+        input.parentMessageId !== undefined
+          ? normalize(input.parentMessageId) || null
+          : this.latestActiveMessageId(sessionId);
       this.db.prepare(`
-        INSERT INTO zavorth_messages (id, session_id, role, content, created_at, ordinal, metadata_json, active)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-      `).run(messageId, sessionId, role, content, timestamp, ordinal, JSON.stringify(input.metadata || {}));
+        INSERT INTO zavorth_messages (id, session_id, parent_message_id, role, content, created_at, ordinal, metadata_json, active)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+      `).run(
+        messageId,
+        sessionId,
+        resolvedParentMessageId,
+        role,
+        content,
+        timestamp,
+        ordinal,
+        JSON.stringify(input.metadata || {}),
+      );
       this.indexMessage(messageId, sessionId, normalize(input.title) || title, content);
       this.recordEventSync('sessions', 'session.message.appended', sessionId, {
         sessionId,
@@ -918,8 +943,72 @@ export class ZavorthOperationalStateDbService {
         metadata_json TEXT DEFAULT '{}'
       );
     `);
+    this.ensureMessageTreeColumns();
     this.ensureFts();
-    this.setMeta('schema.version', 1);
+    this.setMeta('schema.version', 2);
+  }
+
+  private ensureMessageTreeColumns(): void {
+    const columns = this.db.prepare('PRAGMA table_info(zavorth_messages)').all() as Array<{ name: string }>;
+    const hasParentMessageId = columns.some((column) => column.name === 'parent_message_id');
+    if (!hasParentMessageId) {
+      this.db.exec('ALTER TABLE zavorth_messages ADD COLUMN parent_message_id TEXT;');
+    }
+    this.db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_zavorth_messages_parent
+      ON zavorth_messages(session_id, parent_message_id);
+    `);
+  }
+
+  public getSessionMessageTree(sessionId: string): readonly SessionMessageTreeNode[] {
+    const rows = this.db.prepare(`
+      SELECT id, session_id, parent_message_id, role, content, created_at, ordinal
+      FROM zavorth_messages
+      WHERE session_id = ? AND active = 1
+      ORDER BY ordinal ASC
+    `).all(sessionId) as Array<{
+      id: string;
+      session_id: string;
+      parent_message_id: string | null;
+      role: string;
+      content: string;
+      created_at: string;
+      ordinal: number;
+    }>;
+
+    type MutableNode = {
+      id: string;
+      sessionId: string;
+      parentMessageId: string | null;
+      role: string;
+      content: string;
+      createdAt: string;
+      ordinal: number;
+      children: MutableNode[];
+    };
+
+    const byId = new Map<string, MutableNode>();
+    const roots: MutableNode[] = [];
+    for (const row of rows) {
+      byId.set(row.id, {
+        id: row.id,
+        sessionId: row.session_id,
+        parentMessageId: row.parent_message_id || null,
+        role: row.role,
+        content: row.content,
+        createdAt: row.created_at,
+        ordinal: Number(row.ordinal),
+        children: [],
+      });
+    }
+    for (const node of byId.values()) {
+      if (node.parentMessageId && byId.has(node.parentMessageId)) {
+        byId.get(node.parentMessageId)!.children.push(node);
+      } else {
+        roots.push(node);
+      }
+    }
+    return roots;
   }
 
   private ensureFts(): void {
@@ -1227,6 +1316,16 @@ export class ZavorthOperationalStateDbService {
   private nextMessageOrdinal(sessionId: string): number {
     const row = this.db.prepare('SELECT COALESCE(MAX(ordinal), -1) + 1 AS next FROM zavorth_messages WHERE session_id = ?').get(sessionId) as { next: number } | undefined;
     return Number(row?.next || 0);
+  }
+
+  private latestActiveMessageId(sessionId: string): string | null {
+    const row = this.db.prepare(`
+      SELECT id FROM zavorth_messages
+      WHERE session_id = ? AND active = 1
+      ORDER BY ordinal DESC
+      LIMIT 1
+    `).get(sessionId) as { id: string } | undefined;
+    return row?.id ?? null;
   }
 
   private count(tableName: string): number {

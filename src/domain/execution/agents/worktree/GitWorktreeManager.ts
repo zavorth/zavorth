@@ -11,6 +11,7 @@ import * as path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { logger } from '../../../../logger.js';
+import { loadZavorthYaml } from '../../../../shared/config/zavorthYaml.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -96,6 +97,7 @@ export class GitWorktreeManager {
 
     logger.info(`[GitWorktree] Creating isolated worktree at "${targetDir}" on branch "${branchName}".`);
     await this.execGit(['worktree', 'add', '-b', branchName, targetDir, base]);
+    this.linkConfiguredSharedPaths(targetDir);
 
     const info: WorktreeInfo = {
       id: safeId,
@@ -107,6 +109,38 @@ export class GitWorktreeManager {
 
     this.activeWorktrees.set(safeId, info);
     return info;
+  }
+
+  private linkConfiguredSharedPaths(targetDir: string): void {
+    try {
+      const yamlConfig = loadZavorthYaml(this.projectRoot);
+      const sharedPaths = yamlConfig.worktree?.sharedPaths ?? [];
+      if (sharedPaths.length === 0) return;
+
+      const resolvedMain = path.resolve(this.projectRoot);
+      const resolvedTarget = path.resolve(targetDir);
+
+      for (const rawRel of sharedPaths) {
+        const rel = rawRel.trim().replace(/^[\\/]+/, '');
+        if (!rel || path.isAbsolute(rawRel) || rel.split(/[\\/]/).includes('..')) continue;
+        const srcPath = path.resolve(resolvedMain, rel);
+        const destPath = path.resolve(resolvedTarget, rel);
+        if (!srcPath.startsWith(`${resolvedMain}${path.sep}`) || !destPath.startsWith(`${resolvedTarget}${path.sep}`)) {
+          continue;
+        }
+        if (!fs.existsSync(srcPath) || fs.existsSync(destPath)) continue;
+        const stat = fs.statSync(srcPath);
+        fs.mkdirSync(path.dirname(destPath), { recursive: true });
+        const symlinkType: fs.symlink.Type = stat.isDirectory()
+          ? process.platform === 'win32'
+            ? 'junction'
+            : 'dir'
+          : 'file';
+        fs.symlinkSync(srcPath, destPath, symlinkType);
+      }
+    } catch (err: unknown) {
+      logger.debug(`[GitWorktree] Shared path linking skipped: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   /**

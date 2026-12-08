@@ -58,6 +58,7 @@ import {
   TurnTokenomicsBadge,
   ChannelClusterAvatar,
   ProceduralAvatar,
+  resolveAvatarMoodForTool,
   type BotSummary,
   type BotGroupSummary,
   type MessageKey,
@@ -99,6 +100,7 @@ import { RoomTranscriptView } from './RoomTranscriptView';
 import { EmptySessionView } from './EmptySessionView';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
+import { ConversationTimelineRail } from './ConversationTimelineRail';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
 import { AegisMonochromeAvatar } from '../../components/AegisMonochromeAvatar';
 import { inferErrorSurface } from '../../../core/failure/errorSurfaceInference';
@@ -510,6 +512,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     return {};
   });
   const [isTranscriptSearchOpen, setIsTranscriptSearchOpen] = useState(false);
+  const [activeTimelineTurnId, setActiveTimelineTurnId] = useState<string | null>(null);
   const [transcriptQuery, setTranscriptQuery] = useState('');
   const [activeSearchMatchIdx, setActiveSearchMatchIdx] = useState(0);
   const transcriptSearchInputRef = useRef<HTMLInputElement | null>(null);
@@ -1231,28 +1234,30 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             )}
           </div>
         ) : isBotSession && activeBot ? (
-          <div className="flex items-center gap-2.5 min-w-0" data-testid="bot-chat-header">
-            <div className="relative shrink-0">
+          <div
+            className="flex items-center gap-2.5 min-w-0"
+            data-testid="bot-chat-header"
+            title={activeBot.role ?? t('bots.chat.defaultRole')}
+          >
+            <div className="shrink-0">
               <ProceduralAvatar
-                size={28}
+                size={26}
                 name={activeBot.name}
                 shape={activeBot.shape}
                 color={activeBot.color}
                 motion="idle"
+                mood={resolveAvatarMoodForTool({
+                  isStreaming,
+                  activeToolName: rawMessages[rawMessages.length - 1]?.toolCalls?.find(
+                    (tc) => tc.status === 'running',
+                  )?.toolName,
+                })}
+                interactive
               />
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-zv-success border-2 border-zv-canvas ring-1 ring-zv-success/40" />
             </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
-                {activeBot.name}
-              </h2>
-              <span className="text-[10.5px] font-mono text-zv-muted">
-                @{activeBot.id}
-              </span>
-              <span className="text-[11px] text-zv-muted truncate hidden sm:inline-block max-w-[280px]">
-                · {activeBot.role ?? t('bots.chat.defaultRole')}
-              </span>
-            </div>
+            <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
+              {activeBot.name}
+            </h2>
           </div>
         ) : (
           <div className="relative min-w-0 flex-1 pr-2" ref={titleMenuRef}>
@@ -1675,88 +1680,55 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           </div>
         ) : (
           <div className="flex items-center gap-1 text-zv-muted shrink-0">
-            {onToggleRightTab && (
-              <>
-                {(
-                  [
-                    {
-                      id: 'session' as RightRailTab,
-                      testId: 'rail-btn-session',
-                      label: t('workspace.sessionDetails'),
-                      Icon: IconLayoutSidebar,
-                    },
-                    {
-                      id: 'terminal' as RightRailTab,
-                      testId: 'rail-btn-terminal',
-                      label: `${t('common.terminal')} (Ctrl+Shift+B)`,
-                      Icon: IconTerminal,
-                    },
-                    {
-                      id: 'changes' as RightRailTab,
-                      testId: 'rail-btn-changes',
-                      label: t('commandPalette.action.openChanges'),
-                      Icon: IconGitBranch,
-                    },
-                    {
-                      id: 'browser' as RightRailTab,
-                      testId: 'rail-btn-browser',
-                      label: t('commandPalette.action.openBrowser'),
-                      Icon: IconWorld,
-                    },
-                    {
-                      id: 'files' as RightRailTab,
-                      testId: 'rail-btn-files',
-                      label: t('common.files'),
-                      Icon: IconFolder,
-                    },
-                  ] as const
-                ).map(({ id, testId, label, Icon }) => {
-                  const isActive = isRightPaneOpen && activeRightTab === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      data-testid={testId}
-                      onClick={() => onToggleRightTab(id)}
-                      className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-zv-raised text-zv-primary'
-                          : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-                      }`}
-                      title={label}
-                      aria-label={label}
-                    >
-                      <Icon size={14} stroke={1.4} />
-                    </button>
-                  );
-                })}
-                <span className="w-px h-3.5 bg-zv-line mx-1" aria-hidden="true" />
-              </>
-            )}
-
             <div className="relative" ref={exportMenuRef}>
               <button
                 type="button"
                 data-testid="chat-export-btn"
                 onClick={() => setIsExportMenuOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 px-1.5 py-1 rounded-md text-[11px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap"
+                className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                  isExportMenuOpen
+                    ? 'bg-zv-raised text-zv-primary'
+                    : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                }`}
                 title={t('chat.export.button')}
                 aria-label={t('chat.export.button')}
               >
-                <IconUpload size={13} stroke={1.4} className="shrink-0" />
-                {!isRightPaneOpen && (
-                  <span className="hidden lg:inline">{t('chat.export.button')}</span>
-                )}
+                <IconDots size={15} stroke={1.5} />
               </button>
 
               {isExportMenuOpen && (
                 <div
                   data-testid="chat-export-menu"
-                  className="absolute right-0 top-8 z-50 w-max min-w-[240px] whitespace-nowrap rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-8 z-50 w-max min-w-[230px] whitespace-nowrap rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
                 >
-                  <div className="px-2.5 py-1 text-[10.5px] font-medium text-zv-muted border-b border-zv-line/80 mb-0.5">
-                    {t('chat.export.button')}
-                  </div>
+                  {onToggleRightTab && (
+                    <>
+                      {(
+                        [
+                          { id: 'session' as RightRailTab, testId: 'rail-btn-session', label: t('workspace.sessionDetails'), Icon: IconLayoutSidebar },
+                          { id: 'terminal' as RightRailTab, testId: 'rail-btn-terminal', label: t('common.terminal'), Icon: IconTerminal },
+                          { id: 'changes' as RightRailTab, testId: 'rail-btn-changes', label: t('commandPalette.action.openChanges'), Icon: IconGitBranch },
+                          { id: 'browser' as RightRailTab, testId: 'rail-btn-browser', label: t('commandPalette.action.openBrowser'), Icon: IconWorld },
+                          { id: 'files' as RightRailTab, testId: 'rail-btn-files', label: t('common.files'), Icon: IconFolder },
+                        ] as const
+                      ).map(({ id, testId, label, Icon }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          data-testid={testId}
+                          onClick={() => {
+                            setIsExportMenuOpen(false);
+                            onToggleRightTab(id);
+                          }}
+                          className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                        >
+                          <Icon size={14} stroke={1.4} className="text-zv-muted shrink-0" />
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                      <div className="border-t border-zv-line/80 my-1" />
+                    </>
+                  )}
                   <button
                     type="button"
                     data-testid="chat-export-md"
@@ -1943,6 +1915,20 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             </button>
           </div>
         </div>
+      )}
+      {!compactSidebar && visibleMessages.length >= 2 && (
+        <ConversationTimelineRail
+          sessionTitle={activeSession?.title || t('chat.thread.fallbackTitle')}
+          messages={visibleMessages}
+          activeMessageId={activeTimelineTurnId}
+          onJumpToMessage={(messageId) => {
+            setActiveTimelineTurnId(messageId);
+            const container = containerRef.current;
+            if (!container) return;
+            const target = container.querySelector<HTMLElement>(`[data-turn-id="${messageId}"]`);
+            target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
       )}
       <div
         id="chat-messages-container"

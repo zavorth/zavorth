@@ -28,6 +28,113 @@ export interface GitWorktreeActionResult {
   readonly message: string;
   readonly worktrees?: readonly GitWorktreeEntry[];
   readonly createdPath?: string;
+  readonly linkedSharedPaths?: readonly string[];
+}
+
+/**
+ * Parses `worktree.sharedPaths` entries from a repository's `zavorth.yaml` or `zavorth.yml`.
+ * Uses a minimal, dependency-free YAML block reader so Electron main process needs no extra runtime parser.
+ */
+export function readWorktreeSharedPaths(workspacePath: string): readonly string[] {
+  const candidates = [path.join(workspacePath, 'zavorth.yaml'), path.join(workspacePath, 'zavorth.yml')];
+  const configFile = candidates.find((p) => fs.existsSync(p));
+  if (!configFile) return [];
+
+  try {
+    const lines = fs.readFileSync(configFile, 'utf8').split(/\r?\n/);
+    let inWorktree = false;
+    let inSharedPaths = false;
+    const shared: string[] = [];
+
+    for (const rawLine of lines) {
+      const stripped = rawLine.replace(/#.*$/, '');
+      if (!stripped.trim()) continue;
+      const indent = rawLine.length - rawLine.trimStart().length;
+      const trimmed = stripped.trim();
+
+      if (indent === 0) {
+        inWorktree = trimmed === 'worktree:';
+        inSharedPaths = false;
+        continue;
+      }
+      if (!inWorktree) continue;
+
+      if (trimmed.startsWith('sharedPaths:')) {
+        const inline = trimmed.slice('sharedPaths:'.length).trim();
+        if (inline.startsWith('[') && inline.endsWith(']')) {
+          const items = inline
+            .slice(1, -1)
+            .split(',')
+            .map((s) => s.trim().replace(/^['"]|['"]$/g, ''))
+            .filter(Boolean);
+          shared.push(...items);
+          inSharedPaths = false;
+        } else {
+          inSharedPaths = true;
+        }
+        continue;
+      }
+
+      if (inSharedPaths) {
+        if (trimmed.startsWith('- ')) {
+          const val = trimmed.slice(2).trim().replace(/^['"]|['"]$/g, '');
+          if (val) shared.push(val);
+        } else {
+          inSharedPaths = false;
+        }
+      }
+    }
+    return shared;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Idempotently links configured shared dependency directories (e.g. `node_modules`, `.venv`, `.cache`)
+ * from the main workspace into an isolated worktree without escaping the workspace root.
+ */
+export function linkWorktreeSharedPaths(
+  workspacePath: string,
+  targetWorktreePath: string,
+  explicitPaths?: readonly string[],
+): readonly string[] {
+  const sharedPaths = explicitPaths ?? readWorktreeSharedPaths(workspacePath);
+  if (sharedPaths.length === 0) return [];
+
+  const resolvedMain = path.resolve(workspacePath);
+  const resolvedTarget = path.resolve(targetWorktreePath);
+  const linked: string[] = [];
+
+  for (const rawRel of sharedPaths) {
+    const rel = rawRel.trim().replace(/^[\\/]+/, '');
+    if (!rel || path.isAbsolute(rawRel) || rel.split(/[\\/]/).includes('..')) {
+      continue;
+    }
+    const srcPath = path.resolve(resolvedMain, rel);
+    const destPath = path.resolve(resolvedTarget, rel);
+    if (!srcPath.startsWith(`${resolvedMain}${path.sep}`) || !destPath.startsWith(`${resolvedTarget}${path.sep}`)) {
+      continue;
+    }
+    if (!fs.existsSync(srcPath) || fs.existsSync(destPath)) {
+      continue;
+    }
+    try {
+      const stat = fs.statSync(srcPath);
+      fs.mkdirSync(path.dirname(destPath), { recursive: true });
+      const symlinkType: fs.symlink.Type = stat.isDirectory()
+        ? process.platform === 'win32'
+          ? 'junction'
+          : 'dir'
+        : 'file';
+      fs.symlinkSync(srcPath, destPath, symlinkType);
+      linked.push(rel);
+    } catch {
+      // Skip individual paths that cannot be linked (e.g., restricted file symlinks on Windows).
+    }
+  }
+
+  return linked;
 }
 
 function sanitizeBranchSegment(raw: string): string {
@@ -101,12 +208,17 @@ export async function createGitWorktree(
       env: cleanGitEnv(),
       timeout: 15_000,
     });
+    const linkedSharedPaths = linkWorktreeSharedPaths(workspacePath, targetDir);
     const worktrees = await listGitWorktrees(workspacePath);
     return {
       ok: true,
-      message: `Created isolated worktree on branch ${branch}`,
+      message:
+        linkedSharedPaths.length > 0
+          ? `Created isolated worktree on branch ${branch} (shared: ${linkedSharedPaths.join(', ')})`
+          : `Created isolated worktree on branch ${branch}`,
       createdPath: targetDir,
       worktrees,
+      linkedSharedPaths,
     };
   } catch (err: unknown) {
     return {

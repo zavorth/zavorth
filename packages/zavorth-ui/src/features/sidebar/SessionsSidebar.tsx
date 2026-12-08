@@ -5,6 +5,7 @@ import {
   IconPinFilled,
   IconTrash,
   IconEdit,
+  IconPencil,
   IconChevronDown,
   IconChevronRight,
   IconCheck,
@@ -653,6 +654,16 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {session.hasDraft && !isConfirmingDelete && (
+            <span
+              data-testid={`session-draft-indicator-${session.id}`}
+              className="inline-flex items-center justify-center text-zv-muted/90 group-hover:text-zv-secondary transition-colors shrink-0"
+              title={t('sidebar.unsentDraft')}
+              aria-label={t('sidebar.unsentDraft')}
+            >
+              <IconPencil size={12.5} stroke={1.65} />
+            </span>
+          )}
           {isConfirmingDelete && onDeleteSession ? (
             <div
               className="flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-zv-raised border border-zv-line-danger/40 shrink-0"
@@ -1121,7 +1132,18 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
+                        {session.hasDraft && (
+                          <span
+                            data-testid={`session-draft-indicator-${session.id}`}
+                            className="inline-flex items-center justify-center text-zv-muted/90 group-hover:text-zv-secondary transition-colors shrink-0"
+                            title={t('sidebar.unsentDraft')}
+                            aria-label={t('sidebar.unsentDraft')}
+                          >
+                            <IconPencil size={12.5} stroke={1.65} />
+                          </span>
+                        )}
+                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                         {isCustomSessionSort && onMoveSession && (
                           <>
                             <button
@@ -1202,6 +1224,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                             <IconArchive size={11} />
                           </button>
                         )}
+                        </div>
                       </div>
                     </div>
                   );

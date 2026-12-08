@@ -424,13 +424,30 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           const selector = (tag + idPart + cls).slice(0, 120);
           const elementText = (el.innerText || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 140);
           const htmlSnippet = (el.outerHTML || '').slice(0, 240);
-          return { selector, tagName: tag, elementText, htmlSnippet };
+          const r = el.getBoundingClientRect();
+          const elementBounds = {
+            x: Math.round(r.left),
+            y: Math.round(r.top),
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+          };
+          const cs = window.getComputedStyle(el);
+          const styleKeys = ['display', 'padding', 'margin', 'gap', 'fontSize', 'fontWeight', 'color', 'backgroundColor', 'borderRadius'];
+          const computedStyles = {};
+          for (const key of styleKeys) {
+            const val = cs[key];
+            if (typeof val === 'string' && val.trim() && val !== 'normal' && val !== 'rgba(0, 0, 0, 0)') {
+              computedStyles[key] = val.trim();
+            }
+          }
+          return { selector, tagName: tag, elementText, htmlSnippet, elementBounds, computedStyles };
         })()`;
         return await webviewRef.current.executeJavaScript<AnnotateIdentity | null>(script);
       }
 
       try {
         const doc = iframeRef.current?.contentDocument;
+        const win = iframeRef.current?.contentWindow;
         const el = doc?.elementFromPoint(localX, localY);
         if (!el) return null;
         const tag = el.tagName.toLowerCase();
@@ -438,15 +455,105 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         const cls = typeof el.className === 'string' && el.className.trim()
           ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}`
           : '';
+        const rect = el.getBoundingClientRect();
+        const computedStyles: Record<string, string> = {};
+        if (win?.getComputedStyle) {
+          const cs = win.getComputedStyle(el);
+          const styleKeys = [
+            'display',
+            'padding',
+            'margin',
+            'gap',
+            'fontSize',
+            'fontWeight',
+            'color',
+            'backgroundColor',
+            'borderRadius',
+          ] as const;
+          for (const key of styleKeys) {
+            const val = cs[key];
+            if (typeof val === 'string' && val.trim() && val !== 'normal' && val !== 'rgba(0, 0, 0, 0)') {
+              computedStyles[key] = val.trim();
+            }
+          }
+        }
         return {
           selector: `${tag}${idPart}${cls}`.slice(0, 120),
           tagName: tag,
           elementText: (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 140),
           htmlSnippet: el.outerHTML.slice(0, 240),
+          elementBounds: {
+            x: Math.round(rect.left),
+            y: Math.round(rect.top),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+          },
+          computedStyles,
         };
       } catch (err) {
         console.debug('[DevPreviewPane] Cross-origin iframe element inspection unavailable:', err);
         return null;
+      }
+    },
+    [],
+  );
+
+  const captureElementCrop = useCallback(
+    async (elementBounds?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): Promise<string | undefined> => {
+      if (!desktopBridge.isElectron || !elementBounds || elementBounds.width <= 0 || elementBounds.height <= 0) {
+        return undefined;
+      }
+      const stage = previewStageRef.current;
+      if (!stage) return undefined;
+      try {
+        const captured = await desktopBridge.sendIpc<{ ok?: boolean; dataUrl?: string }>(
+          IPC_CHANNELS.BROWSER_CAPTURE_PAGE,
+          {},
+        );
+        const dataUrl = captured?.dataUrl;
+        if (!dataUrl) return undefined;
+        const stageBounds = stage.getBoundingClientRect();
+        const zoomFactor =
+          typeof (webviewRef.current as unknown as { getZoomFactor?: () => number })?.getZoomFactor === 'function'
+            ? (webviewRef.current as unknown as { getZoomFactor: () => number }).getZoomFactor() || 1
+            : 1;
+
+        return await new Promise<string | undefined>((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const winW = typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : stageBounds.width || img.width;
+            const winH = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : stageBounds.height || img.height;
+            const scaleX = img.width / winW;
+            const scaleY = img.height / winH;
+            const cropX = Math.max(0, Math.round((stageBounds.left + elementBounds.x * zoomFactor) * scaleX));
+            const cropY = Math.max(0, Math.round((stageBounds.top + elementBounds.y * zoomFactor) * scaleY));
+            const cropW = Math.max(1, Math.round(elementBounds.width * zoomFactor * scaleX));
+            const cropH = Math.max(1, Math.round(elementBounds.height * zoomFactor * scaleY));
+            const safeX = Math.min(cropX, Math.max(0, img.width - 1));
+            const safeY = Math.min(cropY, Math.max(0, img.height - 1));
+            const safeW = Math.min(cropW, img.width - safeX);
+            const safeH = Math.min(cropH, img.height - safeY);
+            if (safeW <= 0 || safeH <= 0) {
+              resolve(dataUrl);
+              return;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = safeW;
+            canvas.height = safeH;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(dataUrl);
+              return;
+            }
+            ctx.drawImage(img, safeX, safeY, safeW, safeH, 0, 0, safeW, safeH);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => resolve(undefined);
+          img.src = dataUrl;
+        });
+      } catch (err) {
+        console.debug('[DevPreviewPane] Element crop capture unavailable:', err);
+        return undefined;
       }
     },
     [],
@@ -1209,6 +1316,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           pageTitle={readerData?.title || 'Preview'}
           pageUrl={activeUrl}
           resolveElementAtPoint={resolvePreviewElementAtPoint}
+          captureElementCrop={captureElementCrop}
         />
         {isDraggingShield && (
           <div
