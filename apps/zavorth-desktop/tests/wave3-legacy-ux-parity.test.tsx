@@ -6,6 +6,8 @@ import { getAmbientRadioFrequencyLevels } from '../src/core/audio/AmbientRadioEn
 import { AmbientRadioModalBody } from '../src/presentation/zones/marketplace/AmbientRadioModalBody';
 import { AppearancePanel } from '../src/presentation/zones/settings/panels/AppearancePanel';
 import { SettingsModal } from '../src/presentation/zones/settings/SettingsModal';
+import { CameraCaptureModal } from '../src/presentation/zones/composer/CameraCaptureModal';
+import { VoiceFanMenu } from '../src/presentation/zones/composer/VoiceFanMenu';
 import { setSettingsSearchQuery, settingsSearchQueryStore } from '../src/core/settings/SettingsBus';
 
 describe('Wave 3 - Desktop legacy UX parity migrations', () => {
@@ -97,6 +99,45 @@ describe('Wave 3 - Desktop legacy UX parity migrations', () => {
     });
 
     expect(getEmbedConsentHosts()).toEqual([]);
+
+    act(() => {
+      root.unmount();
+    });
+  });
+
+  it('toggles Auto-Speak and Wake Word inside VoiceFanMenu and opens CameraCaptureModal fallback', () => {
+    const onFallbackUpload = vi.fn();
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nProvider locale="en">
+          <div>
+            <VoiceFanMenu isRecording={false} voiceTitle="Voice" onToggleVoice={vi.fn()} />
+            <CameraCaptureModal
+              isOpen
+              onCapture={vi.fn()}
+              onFallbackUpload={onFallbackUpload}
+              onClose={vi.fn()}
+            />
+          </div>
+        </I18nProvider>,
+      );
+    });
+
+    const voiceBtn = container.querySelector('[data-testid="composer-voice-btn"]') as HTMLButtonElement;
+    act(() => {
+      voiceBtn.focus();
+    });
+
+    const autoSpeakBtn = container.querySelector('[data-testid="voice-fan-autospeak"]') as HTMLButtonElement;
+    expect(autoSpeakBtn).not.toBeNull();
+    expect(autoSpeakBtn.getAttribute('aria-pressed')).toBe('false');
+    act(() => {
+      autoSpeakBtn.click();
+    });
+    expect(autoSpeakBtn.getAttribute('aria-pressed')).toBe('true');
+
+    expect(container.querySelector('[data-testid="camera-capture-modal"]')).not.toBeNull();
 
     act(() => {
       root.unmount();

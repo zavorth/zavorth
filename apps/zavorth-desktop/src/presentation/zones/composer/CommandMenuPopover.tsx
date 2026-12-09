@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslator } from '@zavorth/ui';
 import {
+  IconCamera,
   IconPaperclip,
   IconDownload,
   IconCrosshair,
@@ -37,6 +38,19 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
       >
         <IconPaperclip size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
         <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.file')}</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="composer-camera-option"
+        onClick={() => {
+          onSelectCommand('camera');
+          onClose();
+        }}
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
+      >
+        <IconCamera size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <span className="font-medium text-zv-primary truncate">Camera snapshot</span>
       </button>
 
       <button

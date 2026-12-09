@@ -4,7 +4,6 @@ import {
   IconPlus,
   IconArrowUp,
   IconChevronDown,
-  IconMicrophone,
   IconWaveSine,
   IconCrosshair,
   IconMessageCircle,
@@ -74,6 +73,8 @@ import {
   formatPinSummary,
 } from '../../../core/workspace/previewOverlayStore';
 import { ConversationAllowancesBanner } from './ConversationAllowancesBanner';
+import { CameraCaptureModal } from './CameraCaptureModal';
+import { VoiceFanMenu } from './VoiceFanMenu';
 import { grantConversationAllowance } from '../../../core/approval/ConversationAllowancesStore';
 import {
   buildMentionCandidates,
@@ -401,9 +402,6 @@ async function readFileAsChatAttachment(
   file: File,
   origin: 'upload' | 'paste',
 ): Promise<ChatAttachment> {
-  const [liveTalkOpen, setLiveTalkOpen] = useState(false);
-  const [liveTalkPhase, setLiveTalkPhase] = useState<LiveTalkTurnPhase>('listening');
-
   const { kind, mimeType } = detectFileKindAndMime(file);
   const ext = getFileExtension(file.name);
   const id = `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -727,14 +725,13 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const dragDepthRef = useRef(0);
   const injectedAttachment = useStore($composerAttachmentInjection);
   const lastAttachmentNonceRef = useRef(0);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   useEffect(() => {
     if (!injectedAttachment || injectedAttachment.nonce <= lastAttachmentNonceRef.current) return;
     lastAttachmentNonceRef.current = injectedAttachment.nonce;
-    const [liveTalkOpen, setLiveTalkOpen] = useState(false);
-  const [liveTalkPhase, setLiveTalkPhase] = useState<LiveTalkTurnPhase>('listening');
 
-  const { attachment, rawText, lineCount } = injectedAttachment;
+    const { attachment, rawText, lineCount } = injectedAttachment;
     rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
     setAttachments((prev) => {
       if (attachment.url) {
@@ -1427,6 +1424,40 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const isSlashOpen = slashQuery !== null && slashMatches.length > 0;
 
+  const ghostSuggestion = useMemo(() => {
+    const trimmed = prompt.trim();
+    if (!trimmed || prompt.endsWith(' ')) return null;
+    if (trimmed.startsWith('/')) {
+      const match = slashCandidates.find(
+        (cmd) => cmd.id.startsWith(trimmed) && cmd.id !== trimmed,
+      );
+      if (match) {
+        return {
+          token: trimmed,
+          replacement: `${match.id} `,
+          suffix: match.id.slice(trimmed.length),
+        };
+      }
+    }
+    const atMatch = /(?:^|\s)(@[\w./-]+)$/.exec(prompt);
+    if (atMatch?.[1]) {
+      const prefix = atMatch[1].slice(1).toLowerCase();
+      const cand = mentionCandidates.find(
+        (item) =>
+          item.handle.toLowerCase().startsWith(prefix) &&
+          item.handle.toLowerCase() !== prefix,
+      );
+      if (cand) {
+        return {
+          token: atMatch[1],
+          replacement: `@${cand.handle} `,
+          suffix: cand.handle.slice(prefix.length),
+        };
+      }
+    }
+    return null;
+  }, [prompt, slashCandidates, mentionCandidates]);
+
   const historyRecallMatch = useMemo(() => extractHistoryRecallQuery(prompt), [prompt]);
   const [remoteHistoryHits, setRemoteHistoryHits] = useState<readonly HistoryRecallHit[]>([]);
 
@@ -1632,6 +1663,48 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         if (!candidate) return;
         e.preventDefault();
         acceptMention(candidate);
+        return;
+      }
+    }
+
+    // 1-Backspace atomic deletion for trailing @mention / /skill chip tokens
+    if (e.key === 'Backspace') {
+      const targetEl = e.currentTarget;
+      const start = targetEl.selectionStart;
+      const end = targetEl.selectionEnd;
+      if (start === end && start > 0) {
+        const beforeCaret = prompt.slice(0, start);
+        const tokenMatch = /(^|\s)([@/][\w./:-]+)$/.exec(beforeCaret);
+        if (tokenMatch && tokenMatch[2]) {
+          e.preventDefault();
+          const leadingSpace = tokenMatch[1] ?? '';
+          const cutIndex = beforeCaret.length - tokenMatch[0].length + (leadingSpace ? 1 : 0);
+          const nextPrompt = `${prompt.slice(0, cutIndex)}${prompt.slice(end)}`;
+          setPrompt(nextPrompt);
+          requestAnimationFrame(() => {
+            targetEl.focus();
+            targetEl.setSelectionRange(cutIndex, cutIndex);
+          });
+          return;
+        }
+      }
+    }
+
+    if (e.key === 'Tab' && ghostSuggestion && !isSlashOpen && !isMentionOpen) {
+      e.preventDefault();
+      const idx = prompt.lastIndexOf(ghostSuggestion.token);
+      if (idx >= 0) {
+        const nextPrompt =
+          prompt.slice(0, idx) +
+          ghostSuggestion.replacement +
+          prompt.slice(idx + ghostSuggestion.token.length);
+        const nextCaret = idx + ghostSuggestion.replacement.length;
+        setPrompt(nextPrompt);
+        setMentionQuery(null);
+        requestAnimationFrame(() => {
+          textareaRef.current?.focus();
+          textareaRef.current?.setSelectionRange(nextCaret, nextCaret);
+        });
         return;
       }
     }
@@ -2008,6 +2081,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         onChange={handleFileChange}
         multiple
         className="hidden"
+      />
+      <CameraCaptureModal
+        isOpen={cameraOpen}
+        onCapture={(file) => ingestFiles([file], 'upload')}
+        onFallbackUpload={() => fileInputRef.current?.click()}
+        onClose={() => setCameraOpen(false)}
       />
 
       <div className="max-w-[768px] mx-auto w-full flex flex-col gap-1.5 relative">
@@ -2605,6 +2684,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       onSelectCommand={(cmd) => {
                         setIsCommandMenuOpen(false);
                         if (cmd === 'file') fileInputRef.current?.click();
+                        else if (cmd === 'camera') setCameraOpen(true);
                         else if (cmd === '/permission') setIsPermissionOpen(true);
                         else if (cmd === '/model') setIsModelOpen(true);
                         else if (cmd === '/export') handleExportSession();
@@ -2646,19 +2726,13 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 data-testid="composer-input"
               />
 
-              {/* Right: Voice Mic & Dynamic Live Talk / Send / Stop Button */}
+              {/* Right: Voice Mic & Fan + Dynamic Live Talk / Send / Stop Button */}
               <div className={compact ? 'flex items-center gap-1 shrink-0' : 'flex items-center gap-1.5 shrink-0 mb-0.5'}>
-                <button
-                  type="button"
-                  onClick={handleToggleVoice}
-                  aria-pressed={false}
-                  data-testid="composer-voice-btn"
-                  className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer text-zv-muted hover:text-zv-primary hover:bg-zv-hover"
-                  title={t('composer.voice')}
-                  aria-label={t('composer.voice')}
-                >
-                  <IconMicrophone size={15} stroke={1.4} />
-                </button>
+                <VoiceFanMenu
+                  isRecording={isRecordingVoice}
+                  voiceTitle={t('composer.voice')}
+                  onToggleVoice={handleToggleVoice}
+                />
 
                 {isBusy && !prompt.trim() ? (
                   <button
@@ -2686,8 +2760,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         ? 'bg-zv-accent-solid text-zv-canvas shadow-xs'
                         : 'bg-zv-primary text-zv-canvas hover:opacity-90 shadow-xs'
                     }`}
-                    title="Conversa por voz"
-                    aria-label="Conversa por voz"
+                    title={t('composer.voice')}
+                    aria-label={t('composer.voice')}
                   >
                     <IconWaveSine size={14} stroke={2} />
                   </button>
@@ -2807,6 +2881,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             </div>
 
             {/* Clean Reference-Style Footer Row: Workspace & Permission (left) · Model, Effort & Context Ring (right) */}
+            {ghostSuggestion && !isSlashOpen && !isMentionOpen && (
+              <div
+                data-testid="composer-ghost-hint"
+                className="px-2 pb-1 flex items-center gap-1.5 text-[11px] text-zv-muted/85 select-none"
+              >
+                <span className="font-mono text-zv-secondary">{ghostSuggestion.replacement.trim()}</span>
+                <span className="rounded border border-zv-line px-1 py-0.2 text-[9.5px] font-mono">
+                  Tab
+                </span>
+              </div>
+            )}
+
             <div className={compact ? 'px-1 pt-1 flex items-center justify-between gap-1.5 flex-nowrap min-w-0 text-[11px] text-zv-muted select-none' : 'px-1.5 pt-1.5 flex items-center justify-between gap-2 flex-nowrap min-w-0 text-[11.5px] text-zv-muted select-none'}>
               {/* Left Controls: Workspace (hidden in compact IDE mode since Explorer owns it) + Permission Mode */}
               <div className="flex items-center gap-1 min-w-0 overflow-hidden">

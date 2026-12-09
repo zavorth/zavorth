@@ -23,8 +23,11 @@ describe('Wave 4 - Cockpit canvas, working surprises, PetDex dream scene & PiP s
     container.remove();
   });
 
-  it('selects among 12 deterministic working surprises cleanly', () => {
+  it('selects among 12 canonical working surprises cleanly', () => {
     expect(WORKING_SURPRISE_KINDS).toHaveLength(12);
+    expect(WORKING_SURPRISE_KINDS).toContain('southpaw');
+    expect(WORKING_SURPRISE_KINDS).toContain('shadowbox');
+    expect(WORKING_SURPRISE_KINDS).toContain('fakeout');
     const kindA = selectWorkingSurprise('tool-1:search');
     const kindB = selectWorkingSurprise('tool-1:search');
     expect(kindA).toBe(kindB);
@@ -69,6 +72,7 @@ describe('Wave 4 - Cockpit canvas, working surprises, PetDex dream scene & PiP s
     });
 
     const mascot = container.querySelector('[data-testid="zavorth-mascot"]') as HTMLElement;
+    expect(container.querySelector('[data-testid="zavorth-mascot-canvas"]')).not.toBeNull();
     expect(mascot.getAttribute('data-pet-count')).toBe('0');
     act(() => {
       mascot.click();

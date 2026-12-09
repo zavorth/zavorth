@@ -32,32 +32,25 @@ describe('Onda 2 — Multi-Audience Profiles & Simple/Advanced Progressive Discl
     container.remove();
   });
 
-  it('provides audience profiles and specialist Ready Agent templates for every role', () => {
+  it('unifies with canonical onboarding profiles without example policy roles and includes UI/UX Design Partner', () => {
     const ids = WORKSPACE_AUDIENCE_PROFILES.map((p) => p.id);
-    expect(ids).toEqual([
-      'everyday',
-      'developer',
-      'founder',
-      'designer',
-      'marketer',
-      'researcher',
-      'politician',
-    ]);
-    expect(resolveWorkspaceAudienceProfile('unknown').id).toBe('everyday');
-    expect(resolveWorkspaceAudienceProfile('politician').toolExposurePreset).toBe('safe');
+    expect(ids).toEqual(['personal', 'creator', 'developer', 'business', 'power']);
+    expect(resolveWorkspaceAudienceProfile('unknown').id).toBe('personal');
+    expect(resolveWorkspaceAudienceProfile('politician').id).toBe('personal');
+    expect(resolveWorkspaceAudienceProfile('designer').id).toBe('creator');
+    expect(resolveWorkspaceAudienceProfile('creator').defaultInterfaceMode).toBe('simple');
     expect(resolveWorkspaceAudienceProfile('developer').defaultInterfaceMode).toBe('advanced');
 
     const designerTpl = READY_AGENT_TEMPLATES.find((t) => t.id === 'tpl-uiux-designer');
     const policyTpl = READY_AGENT_TEMPLATES.find((t) => t.id === 'tpl-public-policy-strategist');
     expect(designerTpl).toBeDefined();
-    expect(policyTpl).toBeDefined();
+    expect(policyTpl).toBeUndefined();
     expect(instantiateReadyAgentTemplate(designerTpl!, false).name).toBe('UI/UX Design Partner');
-    expect(instantiateReadyAgentTemplate(policyTpl!, false).permissionMode).toBe('ask');
   });
 
   it('hides developer operations and IDE switcher in Simple mode and reveals on toggle', async () => {
-    await applyAudienceProfile('designer', false);
-    expect(desktopPreferencesStore.get().audienceProfile).toBe('designer');
+    await applyAudienceProfile('creator', false);
+    expect(desktopPreferencesStore.get().audienceProfile).toBe('creator');
     expect(desktopPreferencesStore.get().interfaceMode).toBe('simple');
 
     const root = createRoot(container);

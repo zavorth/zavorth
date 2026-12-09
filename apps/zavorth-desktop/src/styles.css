@@ -1199,3 +1199,38 @@
 .zv-tool-memory-legendary {
   animation: zvMemoryLegendaryGlow 1.6s ease-out 1;
 }
+
+/* 12 deterministic working indicator choreographies */
+@keyframes zvWorkSouthpaw { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-3px) rotate(-14deg); } 60% { transform: translateX(3px) rotate(6deg); } }
+@keyframes zvWorkFlurry { 0%,100% { transform: scale(1); } 25%,75% { transform: scale(1.22) translateY(-1px); } 50% { transform: scale(0.92); } }
+@keyframes zvWorkSpin { to { transform: rotateY(360deg); } }
+@keyframes zvWorkShadowbox { 0%,100% { transform: translateX(0); } 20% { transform: translateX(4px); } 45% { transform: translateX(-2px); } 70% { transform: translateX(5px) scale(1.1); } }
+@keyframes zvWorkBackflip { 0% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-4px) rotate(-180deg); } 100% { transform: translateY(0) rotate(-360deg); } }
+@keyframes zvWorkZen { 0%,100% { transform: translateY(0); opacity: 0.72; } 50% { transform: translateY(-2.5px); opacity: 1; } }
+@keyframes zvWorkDrummer { 0%,100% { transform: scaleY(1); } 25% { transform: scaleY(1.45); } 50% { transform: scaleY(0.8); } 75% { transform: scaleY(1.3); } }
+@keyframes zvWorkPeekaboo { 0%,100% { opacity: 1; transform: scale(1); } 45% { opacity: 0.25; transform: scale(0.7); } 75% { opacity: 1; transform: scale(1.15); } }
+@keyframes zvWorkNodoff { 0%,70%,100% { transform: rotate(0deg); } 35% { transform: rotate(16deg) translateY(1px); } }
+@keyframes zvWorkCurious { 0%,100% { transform: rotate(0deg); } 40% { transform: rotate(-18deg) translateY(-1px); } 70% { transform: rotate(10deg); } }
+@keyframes zvWorkOmnom { 0%,100% { transform: scaleX(1); } 35% { transform: scaleX(1.35) scaleY(0.78); } 70% { transform: scaleX(0.88) scaleY(1.2); } }
+@keyframes zvWorkFakeout { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 55% { transform: translateX(4px) scale(1.12); } 80% { transform: translateX(1px); } }
+
+.zv-working-surprise--southpaw { animation: zvWorkSouthpaw 1.3s ease-in-out infinite; }
+.zv-working-surprise--flurry { animation: zvWorkFlurry 0.75s ease-in-out infinite; }
+.zv-working-surprise--spin { animation: zvWorkSpin 1.1s linear infinite; }
+.zv-working-surprise--shadowbox { animation: zvWorkShadowbox 1.2s ease-out infinite; }
+.zv-working-surprise--backflip { animation: zvWorkBackflip 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.zv-working-surprise--zen { animation: zvWorkZen 2.2s ease-in-out infinite; }
+.zv-working-surprise--drummer { animation: zvWorkDrummer 0.8s ease-in-out infinite; }
+.zv-working-surprise--peekaboo { animation: zvWorkPeekaboo 1.5s ease-in-out infinite; }
+.zv-working-surprise--nodoff { animation: zvWorkNodoff 2.0s ease-in-out infinite; }
+.zv-working-surprise--curious { animation: zvWorkCurious 1.6s ease-in-out infinite; }
+.zv-working-surprise--omnom { animation: zvWorkOmnom 1.0s ease-in-out infinite; }
+.zv-working-surprise--fakeout { animation: zvWorkFakeout 1.35s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-arc-row::before,
+  .zv-tool-memory-legendary,
+  .zv-working-surprise {
+    animation: none !important;
+  }
+}

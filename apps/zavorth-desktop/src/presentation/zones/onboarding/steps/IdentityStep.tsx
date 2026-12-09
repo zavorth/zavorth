@@ -21,10 +21,13 @@ import type { OnboardingCopy } from '@/core/onboarding/onboardingI18n';
 import type {
   OnboardingJourneySnapshot,
   OnboardingPersonalizationAnswers,
+  OnboardingProfileId,
 } from '@/core/onboarding/onboardingTypes';
 
 export interface IdentityStepProps {
   readonly snapshot: OnboardingJourneySnapshot | null;
+  readonly selectedProfileId?: OnboardingProfileId | null;
+  readonly onSelectProfile?: (profileId: OnboardingProfileId) => Promise<unknown>;
   readonly copy: OnboardingCopy;
   readonly mutating: boolean;
   readonly onSaveAndContinue: (answers: OnboardingPersonalizationAnswers) => Promise<unknown>;
@@ -32,6 +35,8 @@ export interface IdentityStepProps {
 
 export const IdentityStep: React.FC<IdentityStepProps> = ({
   snapshot,
+  selectedProfileId = null,
+  onSelectProfile,
   copy,
   mutating,
   onSaveAndContinue,
@@ -185,7 +190,7 @@ export const IdentityStep: React.FC<IdentityStepProps> = ({
         </span>
         <div className="flex flex-wrap gap-1.5">
           {WORKSPACE_AUDIENCE_PROFILES.map((profile) => {
-            const selected = desktopPrefs.audienceProfile === profile.id;
+            const selected = (selectedProfileId ?? desktopPrefs.audienceProfile) === profile.id;
             return (
               <button
                 key={profile.id}
@@ -193,7 +198,12 @@ export const IdentityStep: React.FC<IdentityStepProps> = ({
                 aria-pressed={selected}
                 disabled={mutating}
                 data-testid={`onboarding-audience-${profile.id}`}
-                onClick={() => void applyAudienceProfile(profile.id, true)}
+                onClick={() => {
+                  void applyAudienceProfile(profile.id, true);
+                  if (onSelectProfile) {
+                    void onSelectProfile(profile.id);
+                  }
+                }}
                 title={profile.summary}
                 className={[
                   'rounded-full px-3 py-1.5 text-[12px] zv-onboarding-transition cursor-pointer',

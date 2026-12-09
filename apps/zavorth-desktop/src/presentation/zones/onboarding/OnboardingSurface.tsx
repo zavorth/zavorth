@@ -25,7 +25,11 @@ import {
 } from '@/core/onboarding/onboardingI18n';
 import { localeOverridesStore, localeStore, setLocale } from '@/core/i18n/LocaleBus';
 import { useUnifiedOnboarding } from '@/core/onboarding/useUnifiedOnboarding';
-import type { OnboardingPersonalizationAnswers } from '@/core/onboarding/onboardingTypes';
+import type {
+  OnboardingPersonalizationAnswers,
+  OnboardingProfileId,
+} from '@/core/onboarding/onboardingTypes';
+import { applyAudienceProfile } from '@/core/settings/DesktopPreferencesBus';
 import { OnboardingStepRail } from './OnboardingStepRail';
 import { OnboardingHero } from './OnboardingHero';
 import { QuickStepRail, type QuickStepId } from './QuickStepRail';
@@ -231,6 +235,13 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
     }),
     [copy],
   );
+
+  const handleSelectUnifiedProfile = async (
+    profileId: OnboardingProfileId,
+  ): Promise<unknown> => {
+    void applyAudienceProfile(profileId, true);
+    return selectProfile(profileId);
+  };
 
   const handleQuickStart = async (): Promise<void> => {
     await startJourney({ surface: snapshot?.surface ?? 'desktop', locale: copy.locale });
@@ -564,6 +575,8 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
               {quickStep === 'identity' && (
                 <IdentityStep
                   snapshot={snapshot}
+                  selectedProfileId={selectedProfileId}
+                  onSelectProfile={handleSelectUnifiedProfile}
                   copy={copy}
                   mutating={mutating}
                   onSaveAndContinue={handleQuickIdentity}
@@ -610,7 +623,7 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
                   selectedProfileId={selectedProfileId}
                   copy={copy}
                   mutating={mutating}
-                  onSelectProfile={selectProfile}
+                  onSelectProfile={handleSelectUnifiedProfile}
                   onContinue={() => setActiveStep('provider')}
                 />
               )}

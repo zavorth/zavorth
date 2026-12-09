@@ -318,23 +318,6 @@ export const READY_AGENT_TEMPLATES: readonly ReadyAgentTemplate[] = [
     agentsMdEn: 'Critique spacing, visual hierarchy, WCAG AA contrast, and empty/loading/error states systematically.',
     tags: ['Design', 'UI/UX', 'WCAG'],
   },
-  {
-    id: 'tpl-public-policy-strategist',
-    category: 'business',
-    namePt: 'Policy & Public Affairs Advisor',
-    nameEn: 'Policy & Public Affairs Advisor',
-    rolePt: 'Briefings, speech drafting, stakeholder analysis & media prep',
-    roleEn: 'Briefings, speech drafting, stakeholder analysis & media prep',
-    descriptionPt: 'Synthesizes policy drafts, talking points, legislative risks, and public communications concisely.',
-    descriptionEn: 'Synthesizes policy drafts, talking points, legislative risks, and public communications concisely.',
-    shape: 'pebble',
-    color: paletteHex('blue'),
-    reasoningEffort: 'high',
-    permissionMode: 'ask',
-    agentsMdPt: 'Separate verified facts from framing risks; summarize positions in 3 crisp bullet takeaways plus Q&A prep.',
-    agentsMdEn: 'Separate verified facts from framing risks; summarize positions in 3 crisp bullet takeaways plus Q&A prep.',
-    tags: ['Policy', 'Communications', 'Briefings'],
-  },
 
   // Personal Life
   {

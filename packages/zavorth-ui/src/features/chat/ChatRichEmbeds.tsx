@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../icons';
 import { useTranslator } from '../../i18n';
 
@@ -377,6 +377,40 @@ export const RichDiagramEmbed: React.FC<RichDiagramEmbedProps> = ({ kind, code }
   const [mode, setMode] = useState<'visual' | 'code'>('visual');
   const [copied, setCopied] = useState(false);
   const [zoomPct, setZoomPct] = useState<number>(100);
+  const [mermaidSvg, setMermaidSvg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (kind !== 'mermaid') {
+      setMermaidSvg(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      if (typeof document === 'undefined' || typeof SVGElement === 'undefined') return;
+      try {
+        const mod = await import('mermaid');
+        const mermaidApi = mod.default;
+        const darkMode = document.documentElement.getAttribute('data-zv-mode') !== 'light';
+        mermaidApi.initialize({
+          startOnLoad: false,
+          securityLevel: 'strict',
+          theme: darkMode ? 'dark' : 'default',
+        });
+        const diagramId = `zv-mmd-${Math.random().toString(36).slice(2, 10)}`;
+        const result = await mermaidApi.render(diagramId, code);
+        if (!cancelled && result?.svg && !result.svg.includes('Syntax error')) {
+          setMermaidSvg(sanitizeSvgMarkup(result.svg) ?? result.svg);
+        }
+      } catch {
+        if (!cancelled) {
+          setMermaidSvg(null);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [kind, code]);
 
   const mermaidGraph = useMemo(
     () => (kind === 'mermaid' ? parseMermaidGraph(code) : null),
@@ -389,7 +423,7 @@ export const RichDiagramEmbed: React.FC<RichDiagramEmbedProps> = ({ kind, code }
 
   const canShowVisual =
     kind === 'mermaid'
-      ? (mermaidGraph?.nodes.length ?? 0) > 0
+      ? Boolean(mermaidSvg) || (mermaidGraph?.nodes.length ?? 0) > 0
       : safeSvg !== null;
 
   const handleCopy = () => {
@@ -401,6 +435,18 @@ export const RichDiagramEmbed: React.FC<RichDiagramEmbedProps> = ({ kind, code }
   };
 
   const renderMermaidDiagram = () => {
+    if (mermaidSvg) {
+      return (
+        <div
+          data-testid="rich-embed-mermaid-svg"
+          data-mermaid-engine="mermaid-svg"
+          role="img"
+          aria-label={t('chat.embed.mermaidTitle')}
+          className="max-w-full overflow-auto"
+          dangerouslySetInnerHTML={{ __html: mermaidSvg }}
+        />
+      );
+    }
     if (!mermaidGraph || mermaidGraph.nodes.length === 0) return null;
     const nodeLabels = new Map(mermaidGraph.nodes.map((n) => [n.id, n.label]));
 
