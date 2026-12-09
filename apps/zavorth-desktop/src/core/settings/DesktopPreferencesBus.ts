@@ -1,5 +1,13 @@
 import { atom } from 'nanostores';
+import {
+  isToolsetRecommendedForAudience,
+  parseWorkspaceAudienceProfileId,
+  resolveWorkspaceAudienceProfile,
+  WORKSPACE_AUDIENCE_PROFILES,
+  type WorkspaceAudienceProfileId,
+} from '@zavorth/core';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 
 export type WindowMaterialOption = 'none' | 'mica' | 'acrylic';
 export type InterfaceModeOption = 'simple' | 'advanced';
@@ -9,6 +17,7 @@ export interface DesktopPreferences {
   readonly backgroundNotifications: boolean;
   readonly confirmCloseWithActiveTasks: boolean;
   readonly interfaceMode: InterfaceModeOption;
+  readonly audienceProfile: WorkspaceAudienceProfileId;
 }
 
 export const DESKTOP_PREFERENCES_STORAGE_KEY = 'zavorth.desktop.preferences.v1';
@@ -18,6 +27,7 @@ export const DEFAULT_DESKTOP_PREFERENCES: DesktopPreferences = {
   backgroundNotifications: true,
   confirmCloseWithActiveTasks: true,
   interfaceMode: 'advanced',
+  audienceProfile: 'developer',
 };
 
 const WINDOW_SET_MATERIAL_CHANNEL = 'zavorth:window:set-material';
@@ -61,6 +71,9 @@ export function readStoredDesktopPreferences(): DesktopPreferences {
       interfaceMode: isInterfaceModeOption(record.interfaceMode)
         ? record.interfaceMode
         : DEFAULT_DESKTOP_PREFERENCES.interfaceMode,
+      audienceProfile:
+        parseWorkspaceAudienceProfileId(record.audienceProfile) ??
+        DEFAULT_DESKTOP_PREFERENCES.audienceProfile,
     };
   } catch (error) {
     console.warn('[DesktopPreferencesBus] Failed to read stored desktop preferences:', error);
@@ -131,6 +144,8 @@ export function updateDesktopPreferences(
         : current.confirmCloseWithActiveTasks,
     interfaceMode:
       patch.interfaceMode !== undefined ? patch.interfaceMode : current.interfaceMode,
+    audienceProfile:
+      patch.audienceProfile !== undefined ? patch.audienceProfile : current.audienceProfile,
   };
   desktopPreferencesStore.set(next);
   persistDesktopPreferences(next);
@@ -155,6 +170,52 @@ export function resetDesktopPreferences(): DesktopPreferences {
   void syncCloseGuardState(false);
   return DEFAULT_DESKTOP_PREFERENCES;
 }
+
+const KNOWN_TOOLSET_KEYS = [
+  'web',
+  'browser',
+  'terminal',
+  'files',
+  'vision',
+  'voice',
+  'schedule',
+  'delegation',
+  'memory',
+] as const;
+
+/**
+ * Applies a multi-audience workspace profile by updating the preferred audience,
+ * aligning `interfaceMode` (`simple` vs. `advanced`), and optionally synchronizing
+ * recommended toolset toggles with the local gateway runtime.
+ */
+export async function applyAudienceProfile(
+  profileId: WorkspaceAudienceProfileId,
+  syncToolsets = false,
+): Promise<DesktopPreferences> {
+  const profile = resolveWorkspaceAudienceProfile(profileId);
+  const updated = updateDesktopPreferences({
+    audienceProfile: profile.id,
+    interfaceMode: profile.defaultInterfaceMode,
+  });
+
+  if (syncToolsets) {
+    await Promise.allSettled(
+      KNOWN_TOOLSET_KEYS.map((toolsetId) =>
+        fetchGatewayHttpJson('/api/marketplace/toolsets', {
+          method: 'POST',
+          body: JSON.stringify({
+            toolsetId,
+            enabled: isToolsetRecommendedForAudience(profile.id, toolsetId),
+          }),
+        }),
+      ),
+    );
+  }
+
+  return updated;
+}
+
+export { WORKSPACE_AUDIENCE_PROFILES };
 
 if (typeof document !== 'undefined') {
   initializeDesktopPreferences();

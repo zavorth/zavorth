@@ -666,6 +666,7 @@ export const IPC_CHANNELS = {
   DESKTOP_PLUGIN_PROFILE_SET: 'zavorth:desktop-plugin-profile:set',
   BACKEND_KERNEL_SNAPSHOT: 'zavorth:backend-kernel:snapshot',
   BACKEND_KERNEL_TOGGLE: 'zavorth:backend-kernel:toggle',
+  BACKEND_KERNEL_RELOAD: 'zavorth:backend-kernel:reload',
   PROVIDERS_SYNC: 'zavorth:providers:sync',
   PROVIDERS_SAVE: 'zavorth:providers:save',
   PROVIDERS_DELETE: 'zavorth:providers:delete',

@@ -142,8 +142,10 @@ export function ensureDefaultBackendKernelTransport(): void {
         pluginId,
         enabled,
       }),
-    reloadPlugin: () =>
-      desktopBridge.sendIpc<BackendKernelSnapshot>(IPC_CHANNELS.BACKEND_KERNEL_SNAPSHOT),
+    reloadPlugin: (pluginId) =>
+      desktopBridge.sendIpc<BackendKernelSnapshot>(IPC_CHANNELS.BACKEND_KERNEL_RELOAD, {
+        pluginId,
+      }),
   });
 }
 

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { IconPlayerPlay, IconPlayerStop, IconVolume } from '@tabler/icons-react';
 import { useTranslator, type MessageKey } from '@zavorth/ui';
 import {
   ambientRadioStore,
+  getAmbientRadioFrequencyLevels,
   setAmbientRadioVolume,
   startAmbientRadio,
   stopAmbientRadio,
@@ -23,9 +24,36 @@ const STATIONS: readonly {
 export const AmbientRadioModalBody: React.FC = () => {
   const t = useTranslator();
   const radio = useStore(ambientRadioStore);
+  const [levels, setLevels] = useState<readonly number[]>(() => getAmbientRadioFrequencyLevels(12));
+
+  useEffect(() => {
+    if (!radio.playing) {
+      setLevels(getAmbientRadioFrequencyLevels(12));
+      return;
+    }
+    const interval = window.setInterval(() => {
+      setLevels(getAmbientRadioFrequencyLevels(12));
+    }, 90);
+    return () => window.clearInterval(interval);
+  }, [radio.playing]);
 
   return (
     <div className="space-y-4" data-testid="ambient-radio-body">
+      <div
+        data-testid="radio-fft-equalizer"
+        className="flex items-end justify-center gap-1 h-8 rounded-xl border border-zv-line/45 bg-zv-canvas px-3 py-1.5"
+        aria-hidden="true"
+      >
+        {levels.map((level, idx) => (
+          <span
+            key={idx}
+            className={`w-1.5 rounded-full transition-all duration-100 ${
+              radio.playing ? 'bg-zv-accent-solid' : 'bg-zv-line-strong'
+            }`}
+            style={{ height: `${Math.round((radio.playing ? level : 0.16) * 100)}%` }}
+          />
+        ))}
+      </div>
       <div className="grid grid-cols-1 gap-2">
         {STATIONS.map((st) => {
           const active = radio.station === st.id;

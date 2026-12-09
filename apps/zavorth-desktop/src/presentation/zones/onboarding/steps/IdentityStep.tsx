@@ -7,8 +7,14 @@
  */
 
 import React, { useMemo, useState } from 'react';
+import { useStore } from '@nanostores/react';
 import { IconArrowRight, IconUserCircle } from '@tabler/icons-react';
 import { AssistantAvatar } from '@zavorth/ui';
+import {
+  applyAudienceProfile,
+  desktopPreferencesStore,
+  WORKSPACE_AUDIENCE_PROFILES,
+} from '@/core/settings/DesktopPreferencesBus';
 
 import { findOnboardingCredentialField } from '@/core/onboarding/onboardingClient';
 import type { OnboardingCopy } from '@/core/onboarding/onboardingI18n';
@@ -32,6 +38,7 @@ export const IdentityStep: React.FC<IdentityStepProps> = ({
 }) => {
   const stepCopy = copy.steps.personalization;
   const savedAnswers = snapshot?.drafts.personalization?.answers ?? {};
+  const desktopPrefs = useStore(desktopPreferencesStore);
 
   const [agentName, setAgentName] = useState<string>(savedAnswers.agentName ?? 'Zavorth');
   const [preferredAddress, setPreferredAddress] = useState<string>(
@@ -170,6 +177,36 @@ export const IdentityStep: React.FC<IdentityStepProps> = ({
           placeholder={stepCopy.fields.preferredTone.placeholder}
           className="w-full rounded-xl zv-onboarding-surface-subtle px-3 py-2 text-[13px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
         />
+      </div>
+
+      <div className="space-y-2" data-testid="onboarding-audience-selector">
+        <span className="block text-[12px] font-medium text-zv-primary">
+          Primary focus
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {WORKSPACE_AUDIENCE_PROFILES.map((profile) => {
+            const selected = desktopPrefs.audienceProfile === profile.id;
+            return (
+              <button
+                key={profile.id}
+                type="button"
+                aria-pressed={selected}
+                disabled={mutating}
+                data-testid={`onboarding-audience-${profile.id}`}
+                onClick={() => void applyAudienceProfile(profile.id, true)}
+                title={profile.summary}
+                className={[
+                  'rounded-full px-3 py-1.5 text-[12px] zv-onboarding-transition cursor-pointer',
+                  selected
+                    ? 'zv-onboarding-card-option text-zv-primary font-medium'
+                    : 'zv-onboarding-surface-subtle text-zv-secondary hover:text-zv-primary',
+                ].join(' ')}
+              >
+                {profile.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {credentialError && (

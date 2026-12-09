@@ -28,6 +28,10 @@ import {
   terminalFontFamilyStore,
 } from '@/core/settings/DomainRuntimeConsumers';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import {
+  resolveGatewayAuthToken,
+  resolveGatewayHttpOrigin,
+} from '@/core/gateway/gatewayHttpClient';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 import {
   appendTerminalScrollback,
@@ -71,33 +75,6 @@ function buildTerminalTheme() {
     selectionBackground: resolveTokenColor('--zv-alias-selection-background', 'backgroundColor'),
     ...TERMINAL_ANSI,
   };
-}
-
-function resolveGatewayHttpBase(): string {
-  const envUrl =
-    (typeof import.meta !== 'undefined' &&
-      (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ZAVORTH_GATEWAY_URL) ||
-    '';
-  if (envUrl) {
-    try {
-      return new URL(envUrl.replace(/^ws/i, 'http')).origin;
-    } catch {
-      // ignore invalid URL
-    }
-  }
-  return 'http://127.0.0.1:20128';
-}
-
-function resolveGatewayToken(): string {
-  if (typeof window !== 'undefined') {
-    const w = window as unknown as { __ZAVORTH_SESSION_TOKEN__?: string };
-    if (w.__ZAVORTH_SESSION_TOKEN__) return w.__ZAVORTH_SESSION_TOKEN__.trim();
-  }
-  const envToken =
-    (typeof import.meta !== 'undefined' &&
-      (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ZAVORTH_GATEWAY_TOKEN) ||
-    '';
-  return envToken.trim();
 }
 
 interface TerminalTabDescriptor {
@@ -166,8 +143,8 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
 
     const startRemoteGatewaySession = useCallback(
       (term: Terminal, targetSessionId: string) => {
-        const base = resolveGatewayHttpBase();
-        const token = resolveGatewayToken();
+        const base = resolveGatewayHttpOrigin();
+        const token = resolveGatewayAuthToken();
         const params = new URLSearchParams({
           sessionId: targetSessionId,
           cols: String(term.cols || 80),
@@ -232,8 +209,8 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
 
     const postRemoteInput = useCallback(
       async (body: Record<string, unknown>) => {
-        const base = resolveGatewayHttpBase();
-        const token = resolveGatewayToken();
+        const base = resolveGatewayHttpOrigin();
+        const token = resolveGatewayAuthToken();
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (token) {
           headers['Authorization'] = `Bearer ${token}`;

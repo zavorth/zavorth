@@ -30,6 +30,12 @@ import {
 } from '@/core/shell/LayoutBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import { openSettings, systemInfoStore } from '@/core/settings/SettingsBus';
+import {
+  applyAudienceProfile,
+  desktopPreferencesStore,
+  updateDesktopPreferences,
+  WORKSPACE_AUDIENCE_PROFILES,
+} from '@/core/settings/DesktopPreferencesBus';
 import { startGuidedTour } from '@/core/shell/guidedTourStore';
 
 export interface OperatorAccountPopoverProps {
@@ -56,6 +62,7 @@ export const OperatorAccountPopover: React.FC<OperatorAccountPopoverProps> = ({
   const t = useTranslator();
   const profiles = useStore(profilesRegistryStore);
   const sysInfo = useStore(systemInfoStore);
+  const desktopPrefs = useStore(desktopPreferencesStore);
   const [activeProfileId, setActiveProfileId] = useState<string>(
     () => profiles.find((p) => p.isDefault)?.id ?? profiles[0]?.id ?? 'default',
   );
@@ -315,6 +322,61 @@ export const OperatorAccountPopover: React.FC<OperatorAccountPopoverProps> = ({
       </button>
 
       <div className="my-1 border-t border-zv-line/65" role="separator" />
+
+      {/* Workspace Role & Interface Density */}
+      <div className="px-3 py-1 flex items-center justify-between gap-2">
+        <span className="text-[10.5px] font-medium text-zv-muted">
+          {t('settings.general.interfaceMode')}
+        </span>
+        <div className="inline-flex items-center rounded-md border border-zv-line bg-zv-surface p-0.5 text-[10.5px]">
+          <button
+            type="button"
+            data-testid="operator-mode-simple"
+            onClick={() => updateDesktopPreferences({ interfaceMode: 'simple' })}
+            className={`px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+              desktopPrefs.interfaceMode === 'simple'
+                ? 'bg-zv-canvas text-zv-primary font-medium'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            {t('settings.general.interfaceMode.simple')}
+          </button>
+          <button
+            type="button"
+            data-testid="operator-mode-advanced"
+            onClick={() => updateDesktopPreferences({ interfaceMode: 'advanced' })}
+            className={`px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+              desktopPrefs.interfaceMode === 'advanced'
+                ? 'bg-zv-canvas text-zv-primary font-medium'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            {t('settings.general.interfaceMode.advanced')}
+          </button>
+        </div>
+      </div>
+
+      <div className="px-2.5 pb-1.5 flex flex-wrap gap-1">
+        {WORKSPACE_AUDIENCE_PROFILES.map((audience) => {
+          const active = desktopPrefs.audienceProfile === audience.id;
+          return (
+            <button
+              key={audience.id}
+              type="button"
+              data-testid={`operator-audience-${audience.id}`}
+              onClick={() => void applyAudienceProfile(audience.id, true)}
+              title={audience.summary}
+              className={`px-2 py-0.5 rounded-full text-[10px] border transition-colors cursor-pointer ${
+                active
+                  ? 'border-zv-accent bg-zv-accent/15 text-zv-primary font-medium'
+                  : 'border-zv-line/70 text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              {audience.label}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Companion & Tour */}
       <button

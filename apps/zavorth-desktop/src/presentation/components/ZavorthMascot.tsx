@@ -7,6 +7,33 @@ export interface ZavorthMascotProps {
   readonly title?: string;
 }
 
+function playMascotChirp(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx =
+      window.AudioContext ??
+      (window as unknown as { readonly webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    const now = ctx.currentTime;
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.08);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+    window.setTimeout(() => void ctx.close().catch(() => undefined), 220);
+  } catch {
+    // Web Audio unavailable in sandboxed or headless contexts.
+  }
+}
+
 export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({
   size = 68,
   className = '',
@@ -15,6 +42,7 @@ export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({
 }) => {
   const gradId = useId().replace(/:/g, '');
   const [hopping, setHopping] = useState(false);
+  const [petCount, setPetCount] = useState(0);
 
   const triggerHop = (): void => {
     if (!interactive) return;
@@ -22,12 +50,20 @@ export const ZavorthMascot: React.FC<ZavorthMascotProps> = ({
     window.setTimeout(() => setHopping(false), 460);
   };
 
+  const handlePet = (): void => {
+    if (!interactive) return;
+    setPetCount((n) => n + 1);
+    playMascotChirp();
+    triggerHop();
+  };
+
   return (
     <div
       data-testid="zavorth-mascot"
+      data-pet-count={petCount}
       title={title}
       onMouseEnter={triggerHop}
-      onClick={triggerHop}
+      onClick={handlePet}
       className={`relative inline-flex items-center justify-center select-none ${
         interactive ? 'cursor-pointer' : ''
       } ${className}`}

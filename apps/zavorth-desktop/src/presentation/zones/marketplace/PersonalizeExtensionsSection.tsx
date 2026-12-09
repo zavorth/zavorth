@@ -32,6 +32,15 @@ import { AmbientRadioModalBody } from './AmbientRadioModalBody';
 import { UnifiedEcosystemStudio } from './UnifiedEcosystemStudioModal';
 import { CoupledExternalAgentsPanel, ToolsetsPanel } from './ToolsetsAndExternalAgentsPanel';
 import { ambientRadioStore } from '@/core/audio/AmbientRadioEngine';
+import { desktopPreferencesStore } from '@/core/settings/DesktopPreferencesBus';
+
+const DEVELOPER_OPERATION_IDS = new Set<string>([
+  'mcp-studio',
+  'plugin-kernel',
+  'worktrees',
+  'mcp-apps',
+  'external-agents',
+]);
 
 export interface PersonalizeExtensionsSectionProps {
   readonly searchQuery?: string;
@@ -334,8 +343,10 @@ export const PersonalizeExtensionsSection: React.FC<PersonalizeExtensionsSection
   const channels = useStore(messagingChannelsStore);
   const webhooks = useStore(webhookEndpointsStore);
   const radioState = useStore(ambientRadioStore);
+  const desktopPrefs = useStore(desktopPreferencesStore);
   const [activeModal, setActiveModal] = useState<ExtensionModalId | null>(null);
   const [channelFilter, setChannelFilter] = useState<ChannelCategoryFilter>('popular');
+  const [showDeveloperOps, setShowDeveloperOps] = useState(false);
 
   useEffect(() => {
     void syncChannelsStatusFromGateway();
@@ -479,7 +490,12 @@ export const PersonalizeExtensionsSection: React.FC<PersonalizeExtensionsSection
       return !POPULAR_CHANNEL_IDS.has(id) && !CORPORATE_CHANNEL_IDS.has(id);
     });
   }, [channelCards, channelFilter, query]);
-  const operationCards = visibleCards.filter((c) => c.group === 'operations');
+  const allOperationCards = visibleCards.filter((c) => c.group === 'operations');
+  const isSimpleMode = desktopPrefs.interfaceMode === 'simple' && !showDeveloperOps && !query;
+  const operationCards = isSimpleMode
+    ? allOperationCards.filter((card) => !DEVELOPER_OPERATION_IDS.has(card.id))
+    : allOperationCards;
+  const hiddenDeveloperCount = allOperationCards.length - operationCards.length;
 
   if (query && visibleCards.length === 0) {
     return null;
@@ -576,10 +592,10 @@ export const PersonalizeExtensionsSection: React.FC<PersonalizeExtensionsSection
               >
                 {(
                   [
-                    { id: 'popular', label: 'Populares' },
-                    { id: 'corporate', label: 'Corporativo' },
-                    { id: 'protocol', label: 'Self-hosted & Outros' },
-                    { id: 'all', label: `Todos (${channelCards.length})` },
+                    { id: 'popular', label: 'Popular' },
+                    { id: 'corporate', label: 'Enterprise' },
+                    { id: 'protocol', label: 'Self-hosted & Other' },
+                    { id: 'all', label: `All (${channelCards.length})` },
                   ] as const
                 ).map((cat) => (
                   <button
@@ -608,7 +624,7 @@ export const PersonalizeExtensionsSection: React.FC<PersonalizeExtensionsSection
                 onClick={() => setChannelFilter('all')}
                 className="rounded-full border border-zv-line/60 bg-zv-surface hover:bg-zv-hover px-4 py-1.5 text-[12px] font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
               >
-                Ver todos os {channelCards.length} canais de mensageria
+                {t('marketplace.showAll')} ({channelCards.length})
               </button>
             </div>
           )}
@@ -617,11 +633,25 @@ export const PersonalizeExtensionsSection: React.FC<PersonalizeExtensionsSection
 
       {operationCards.length > 0 && (
         <section className="flex flex-col gap-3">
-          <div className="flex items-baseline gap-2">
-            <h2 className="m-0 text-lg font-bold tracking-tight text-zv-primary">
-              {t('extensions.section.operationsDiagnostics')}
-            </h2>
-            <span className="text-sm text-zv-muted font-normal">({operationCards.length})</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-baseline gap-2">
+              <h2 className="m-0 text-lg font-bold tracking-tight text-zv-primary">
+                {t('extensions.section.operationsDiagnostics')}
+              </h2>
+              <span className="text-sm text-zv-muted font-normal">({operationCards.length})</span>
+            </div>
+            {(hiddenDeveloperCount > 0 || showDeveloperOps) && desktopPrefs.interfaceMode === 'simple' && !query && (
+              <button
+                type="button"
+                data-testid="personalize-toggle-developer-ops"
+                onClick={() => setShowDeveloperOps((prev) => !prev)}
+                className="rounded-full border border-zv-line/60 px-3 py-1 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              >
+                {showDeveloperOps
+                  ? 'Hide developer tools'
+                  : `Show developer tools (+${hiddenDeveloperCount})`}
+              </button>
+            )}
           </div>
           {renderGrid(operationCards)}
         </section>

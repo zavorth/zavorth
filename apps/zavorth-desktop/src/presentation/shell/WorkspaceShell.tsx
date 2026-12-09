@@ -106,6 +106,7 @@ import {
   editingBotStore,
   initRuntimeSync,
   isStreamingStore,
+  promptOpenProjectFolder,
   saveBot,
   sessionsStore,
   setActiveSession,
@@ -403,8 +404,28 @@ export const WorkspaceShell: React.FC = () => {
     return () => window.removeEventListener('keydown', handleGlobalKeys);
   }, []);
 
-  const actionHandlers = useMemo(
-    () => ({
+  const actionHandlers = useMemo(() => {
+    const slotHandlers = Object.fromEntries(
+      Array.from({ length: 9 }, (_, idx) => [
+        `session.slot.${idx + 1}`,
+        () => {
+          const target = sessionsStore.get()[idx];
+          if (target) {
+            openSurface('workspace');
+            setActiveSession(target.id);
+          }
+        },
+      ]),
+    );
+
+    return {
+      ...slotHandlers,
+      'composer.focus': () => {
+        openSurface('workspace');
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('zavorth:focus-composer'));
+        }
+      },
       'view.toggleSidebar': () => toggleSidebar(),
       'view.toggleRightSidebar': () => toggleRightRail(),
       'view.toggleStatusbar': () => toggleStatusbar(),
@@ -424,9 +445,25 @@ export const WorkspaceShell: React.FC = () => {
         }
       },
       'view.reopenTab': () => setRightRailOpen(true),
+      'workspace.openFolder': () => {
+        void promptOpenProjectFolder();
+      },
       'nav.commandPalette': () => {
         commandPaletteOpenStore.set(!commandPaletteOpenStore.get());
       },
+      'nav.commandCenter': () => openSurface('capabilities'),
+      'nav.profiles': () => openSurface('profile'),
+      'nav.skills': () => openSurface('marketplace'),
+      'nav.workbench': () => {
+        openSurface('workspace');
+        setWorkspaceSurfaceMode(
+          $workspaceSurfaceMode.get() === 'ide' ? 'chat' : 'ide',
+        );
+      },
+      'nav.messaging': () => openSurface('marketplace'),
+      'nav.artifacts': () => openSurface('artifacts'),
+      'nav.cron': () => openSurface('scheduled'),
+      'nav.agents': () => openSurface('bots'),
       'nav.settings': () => openSettings(),
       'nav.onboarding': () => {
         setSidebarOpen(false);
@@ -460,9 +497,8 @@ export const WorkspaceShell: React.FC = () => {
           current === 'light' ? 'dark' : 'light',
         );
       },
-    }),
-    [],
-  );
+    };
+  }, []);
 
   useKeybinding(actionHandlers);
 

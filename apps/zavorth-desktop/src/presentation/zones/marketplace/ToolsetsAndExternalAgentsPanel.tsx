@@ -3,17 +3,26 @@ import {
   IconBrain,
   IconBrowser,
   IconCalendarTime,
+  IconCheck,
   IconCode,
   IconDeviceDesktop,
   IconEye,
   IconMicrophone,
   IconNetwork,
+  IconPlugConnected,
+  IconPlus,
   IconTerminal2,
   IconUsersGroup,
   IconWorld,
 } from '@tabler/icons-react';
-import { BrandIcon } from '@zavorth/ui';
+import { BrandIcon, useTranslator } from '@zavorth/ui';
+import { useStore } from '@nanostores/react';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import {
+  applyAudienceProfile,
+  desktopPreferencesStore,
+  WORKSPACE_AUDIENCE_PROFILES,
+} from '@/core/settings/DesktopPreferencesBus';
 
 export interface ToolsetItem {
   readonly id: string;
@@ -31,6 +40,27 @@ export interface CoupledExternalAgentItem {
   readonly isolation: string;
   readonly capabilities: readonly string[];
   readonly enabled: boolean;
+  readonly registered?: boolean;
+  readonly source?: string;
+}
+
+interface ExternalAgentProbeState {
+  readonly ok: boolean;
+  readonly status: 'consent-required' | 'registered' | 'preview' | 'failed';
+  readonly summary: string;
+  readonly resolvedPath: string | null;
+  readonly acceptedKinds: readonly string[];
+  readonly latencyMs: number | null;
+}
+
+interface ExternalAgentActionResponse {
+  readonly ok?: boolean;
+  readonly status?: 'consent-required' | 'registered' | 'preview' | 'failed';
+  readonly summary?: string;
+  readonly resolvedPath?: string | null;
+  readonly latencyMs?: number | null;
+  readonly accepted?: ReadonlyArray<{ readonly kind?: string }>;
+  readonly error?: string | null;
 }
 
 const DEFAULT_TOOLSETS: readonly ToolsetItem[] = [
@@ -106,6 +136,7 @@ function describeAdapterHuman(adapter: string): string {
 }
 
 export const ToolsetsPanel: React.FC = () => {
+  const desktopPrefs = useStore(desktopPreferencesStore);
   const [toolsets, setToolsets] = useState<readonly ToolsetItem[]>(DEFAULT_TOOLSETS);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -158,6 +189,38 @@ export const ToolsetsPanel: React.FC = () => {
         </span>
       </div>
 
+      <div className="flex flex-wrap items-center gap-1.5" data-testid="toolsets-audience-presets">
+        {WORKSPACE_AUDIENCE_PROFILES.map((profile) => {
+          const active = desktopPrefs.audienceProfile === profile.id;
+          return (
+            <button
+              key={profile.id}
+              type="button"
+              data-testid={`toolset-preset-${profile.id}`}
+              onClick={() => {
+                setToolsets((prev) =>
+                  prev.map((ts) => ({
+                    ...ts,
+                    enabled: profile.enabledToolsets.includes(
+                      ts.id as (typeof profile.enabledToolsets)[number],
+                    ),
+                  })),
+                );
+                void applyAudienceProfile(profile.id, true);
+              }}
+              title={profile.summary}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                active
+                  ? 'border-zv-accent bg-zv-accent/12 text-zv-primary'
+                  : 'border-zv-line/60 text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              {profile.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="divide-y divide-zv-line/35 border-t border-zv-line/40">
         {toolsets.map((ts) => (
           <div
@@ -207,62 +270,271 @@ export const ToolsetsPanel: React.FC = () => {
 };
 
 export const CoupledExternalAgentsPanel: React.FC = () => {
+  const t = useTranslator();
   const [agents, setAgents] = useState<readonly CoupledExternalAgentItem[]>(DEFAULT_EXTERNAL_AGENTS);
-  const [probingId, setProbingId] = useState<string | null>(null);
-  const [probeMessages, setProbeMessages] = useState<Readonly<Record<string, string>>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [probeStates, setProbeStates] = useState<Readonly<Record<string, ExternalAgentProbeState>>>({});
+  const [showCustomForm, setShowCustomForm] = useState(false);
+  const [customLabel, setCustomLabel] = useState('');
+  const [customTarget, setCustomTarget] = useState('');
+  const [customIsolation, setCustomIsolation] = useState<'local-supervised' | 'wsl' | 'docker'>('local-supervised');
+  const [customBusy, setCustomBusy] = useState(false);
+  const [customFeedback, setCustomFeedback] = useState<ExternalAgentProbeState | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    void fetchGatewayHttpJson<{ ok?: boolean; agents?: readonly CoupledExternalAgentItem[] }>(
+  const loadCatalog = async (): Promise<void> => {
+    const res = await fetchGatewayHttpJson<{ ok?: boolean; agents?: readonly CoupledExternalAgentItem[] }>(
       '/api/external-agents/catalog',
       { method: 'GET' },
-    ).then((res) => {
-      if (!cancelled && res.ok && Array.isArray(res.data?.agents) && res.data.agents.length > 0) {
-        setAgents(res.data.agents);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+    );
+    if (res.ok && Array.isArray(res.data?.agents) && res.data.agents.length > 0) {
+      setAgents(res.data.agents);
+    }
+  };
+
+  useEffect(() => {
+    void loadCatalog();
   }, []);
 
+  const parseProbeResponse = (
+    res: { ok: boolean; data: ExternalAgentActionResponse | null },
+    fallbackOffline: string,
+  ): ExternalAgentProbeState => {
+    const data = res.data;
+    const acceptedKinds = Array.isArray(data?.accepted)
+      ? data.accepted
+          .map((item) => (typeof item?.kind === 'string' ? item.kind.toUpperCase() : ''))
+          .filter(Boolean)
+      : [];
+    const status = data?.status ?? (res.ok && data?.ok ? 'preview' : 'failed');
+    return {
+      ok: Boolean(res.ok && data?.ok),
+      status,
+      summary: data?.summary || data?.error || fallbackOffline,
+      resolvedPath: typeof data?.resolvedPath === 'string' ? data.resolvedPath : null,
+      acceptedKinds,
+      latencyMs: typeof data?.latencyMs === 'number' ? data.latencyMs : null,
+    };
+  };
+
   const handleProbe = async (agent: CoupledExternalAgentItem): Promise<void> => {
-    setProbingId(agent.id);
+    setBusyId(agent.id);
     try {
-      const res = await fetchGatewayHttpJson<{ ok?: boolean; summary?: string }>(
+      const res = await fetchGatewayHttpJson<ExternalAgentActionResponse>(
         '/api/external-agents/probe',
         {
           method: 'POST',
           body: JSON.stringify({
             agentId: agent.id,
+            label: agent.label,
             adapter: agent.adapter,
+            command: agent.command,
             endpoint: agent.endpoint,
+            isolation: agent.isolation,
+            consent: true,
           }),
         },
       );
-      const summary =
-        res.data?.summary ||
-        (res.ok ? 'Connection validated on local Gateway.' : 'Local Gateway offline for probing.');
-      setProbeMessages((prev) => ({ ...prev, [agent.id]: summary }));
+      setProbeStates((prev) => ({
+        ...prev,
+        [agent.id]: parseProbeResponse(res, 'Local Gateway offline for live transport probing.'),
+      }));
     } finally {
-      setProbingId(null);
+      setBusyId(null);
+    }
+  };
+
+  const handleConnect = async (agent: CoupledExternalAgentItem): Promise<void> => {
+    setBusyId(agent.id);
+    try {
+      const res = await fetchGatewayHttpJson<ExternalAgentActionResponse>(
+        '/api/external-agents/connect',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            agentId: agent.id,
+            label: agent.label,
+            adapter: agent.adapter,
+            command: agent.command,
+            endpoint: agent.endpoint,
+            isolation: agent.isolation,
+            consent: true,
+            approvalGranted: true,
+            enableLive: true,
+          }),
+        },
+      );
+      const nextState = parseProbeResponse(res, 'Local Gateway offline for governed coupling.');
+      setProbeStates((prev) => ({ ...prev, [agent.id]: nextState }));
+      if (nextState.status === 'registered') {
+        await loadCatalog();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const runCustomAction = async (mode: 'probe' | 'connect'): Promise<void> => {
+    const trimmedTarget = customTarget.trim();
+    const trimmedLabel = customLabel.trim() || trimmedTarget;
+    if (!trimmedTarget) return;
+    const isUrl = /^https?:\/\//i.test(trimmedTarget);
+    const tokens = isUrl ? [] : trimmedTarget.split(/\s+/).filter(Boolean);
+    const command = isUrl ? null : tokens[0] ?? null;
+    const args = isUrl ? null : tokens.slice(1);
+    const endpoint = isUrl ? trimmedTarget : null;
+    const slug = trimmedLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'custom-agent';
+
+    setCustomBusy(true);
+    try {
+      const res = await fetchGatewayHttpJson<ExternalAgentActionResponse>(
+        mode === 'connect' ? '/api/external-agents/connect' : '/api/external-agents/probe',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            agentId: slug,
+            label: trimmedLabel,
+            adapter: isUrl ? 'http' : 'cli',
+            command,
+            args: args && args.length > 0 ? args : undefined,
+            endpoint,
+            isolation: customIsolation,
+            consent: true,
+            approvalGranted: mode === 'connect',
+            enableLive: mode === 'connect',
+          }),
+        },
+      );
+      const state = parseProbeResponse(res, 'Local Gateway offline.');
+      setCustomFeedback(state);
+      if (state.status === 'registered') {
+        setCustomLabel('');
+        setCustomTarget('');
+        await loadCatalog();
+      }
+    } finally {
+      setCustomBusy(false);
     }
   };
 
   return (
     <div className="space-y-4" data-testid="coupled-external-agents-panel">
-      <div>
-        <h4 className="m-0 text-[14px] font-semibold text-zv-primary">
-          Connect other agents to Zavorth
-        </h4>
-        <p className="m-0 text-[12px] text-zv-muted mt-0.5">
-          Zavorth translates and governs external agents via CLI, cloud, ACP, or window capture.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h4 className="m-0 text-[14px] font-semibold text-zv-primary">
+            Universal External Agent Coupling
+          </h4>
+          <p className="m-0 text-[12px] text-zv-muted mt-0.5">
+            Automatically negotiates ACP, MCP, HTTPS, CLI, or supervised desktop capture for any agent.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="external-agent-add-custom-toggle"
+          onClick={() => setShowCustomForm((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-zv-line/60 bg-zv-canvas hover:bg-zv-hover px-3 py-1.5 text-[12px] font-medium text-zv-primary transition-colors cursor-pointer"
+        >
+          <IconPlus size={14} stroke={1.8} />
+          <span>{showCustomForm ? 'Close form' : 'Connect any agent'}</span>
+        </button>
       </div>
+
+      {showCustomForm && (
+        <div
+          data-testid="external-agent-custom-form"
+          className="space-y-3 border-t border-b border-zv-line/40 py-4"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-medium text-zv-secondary mb-1">
+                {t('profile.displayName')}
+              </label>
+              <input
+                type="text"
+                value={customLabel}
+                onChange={(e) => setCustomLabel(e.target.value)}
+                placeholder="Any CLI, local daemon, or HTTPS agent"
+                data-testid="external-agent-custom-label"
+                className="w-full rounded-lg border border-zv-line/60 bg-zv-sunken/50 px-3 py-2 text-[12px] text-zv-primary placeholder:text-zv-muted focus:outline-none focus:border-zv-accent"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-zv-secondary mb-1">
+                Command or URL (auto-negotiated)
+              </label>
+              <input
+                type="text"
+                value={customTarget}
+                onChange={(e) => setCustomTarget(e.target.value)}
+                placeholder="e.g. my-agent-cli or https://agent.local/mcp"
+                data-testid="external-agent-custom-target"
+                className="w-full rounded-lg border border-zv-line/60 bg-zv-sunken/50 px-3 py-2 text-[12px] text-zv-primary placeholder:text-zv-muted focus:outline-none focus:border-zv-accent"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5">
+              {(['local-supervised', 'wsl', 'docker'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setCustomIsolation(mode)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    customIsolation === mode
+                      ? 'border-zv-accent bg-zv-accent/12 text-zv-primary'
+                      : 'border-zv-line/50 text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  {mode === 'local-supervised' ? 'Local supervised' : mode.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={customBusy || !customTarget.trim()}
+                data-testid="external-agent-custom-probe"
+                onClick={() => void runCustomAction('probe')}
+                className="rounded-lg border border-zv-line/60 bg-zv-canvas hover:bg-zv-hover px-3 py-1.5 text-[12px] font-medium text-zv-primary disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {customBusy ? 'Negotiating…' : 'Probe transport'}
+              </button>
+              <button
+                type="button"
+                disabled={customBusy || !customTarget.trim()}
+                data-testid="external-agent-custom-connect"
+                onClick={() => void runCustomAction('connect')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-zv-primary text-zv-canvas hover:opacity-90 px-3.5 py-1.5 text-[12px] font-medium disabled:opacity-50 transition-opacity cursor-pointer"
+              >
+                <IconPlugConnected size={14} stroke={1.8} />
+                <span>Approve & Couple</span>
+              </button>
+            </div>
+          </div>
+
+          {customFeedback && (
+            <p
+              data-testid="external-agent-custom-feedback"
+              className={`m-0 text-[12px] ${
+                customFeedback.ok ? 'text-zv-success' : 'text-zv-muted'
+              }`}
+            >
+              {customFeedback.summary}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="divide-y divide-zv-line/35 border-t border-zv-line/40">
         {agents.map((agent) => {
           const brand = resolveExternalAgentBrand(agent.id);
+          const probe = probeStates[agent.id];
+          const isRegistered = Boolean(agent.registered) || probe?.status === 'registered';
+          const canApprove = probe?.status === 'preview' && !isRegistered;
+          const isBusy = busyId === agent.id;
           return (
             <div
               key={agent.id}
@@ -288,24 +560,47 @@ export const CoupledExternalAgentsPanel: React.FC = () => {
                     </span>
                     <span
                       className={`size-1.5 rounded-full shrink-0 ${
-                        agent.enabled ? 'bg-zv-success-solid' : 'bg-zv-muted'
+                        isRegistered || probe?.ok
+                          ? 'bg-zv-success-solid'
+                          : probe && !probe.ok
+                            ? 'bg-zv-danger'
+                            : 'bg-zv-muted'
                       }`}
                     />
+                    {isRegistered && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zv-success">
+                        <IconCheck size={12} stroke={2.2} />
+                        <span>Coupled</span>
+                      </span>
+                    )}
                   </div>
                   <p className="m-0 mt-0.5 text-[12px] text-zv-muted truncate">
-                    {probeMessages[agent.id] || describeAdapterHuman(agent.adapter)}
+                    {probe?.summary || describeAdapterHuman(agent.adapter)}
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                disabled={probingId === agent.id}
-                data-testid={`external-agent-probe-${agent.id}`}
-                onClick={() => void handleProbe(agent)}
-                className="rounded-lg border border-zv-line/55 bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas hover:border-transparent px-3 py-1.5 text-[12px] font-medium text-zv-primary disabled:opacity-50 transition-colors cursor-pointer"
-              >
-                {probingId === agent.id ? 'Testing…' : 'Test'}
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  data-testid={`external-agent-probe-${agent.id}`}
+                  onClick={() => void handleProbe(agent)}
+                  className="rounded-lg border border-zv-line/55 bg-zv-canvas hover:bg-zv-hover px-3 py-1.5 text-[12px] font-medium text-zv-primary disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {isBusy ? 'Probing…' : 'Probe'}
+                </button>
+                {canApprove && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    data-testid={`external-agent-connect-${agent.id}`}
+                    onClick={() => void handleConnect(agent)}
+                    className="rounded-lg bg-zv-primary text-zv-canvas hover:opacity-90 px-3 py-1.5 text-[12px] font-medium disabled:opacity-50 transition-opacity cursor-pointer"
+                  >
+                    Couple
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}

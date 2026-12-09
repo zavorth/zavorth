@@ -6,6 +6,10 @@ import type {
 } from '@zavorth/ui';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import {
+  resolveGatewayAuthToken,
+  resolveGatewayHttpOrigin,
+} from '../gateway/gatewayHttpClient';
+import {
   $channelsStore,
   getChannelPlugins,
   toggleChannelInstall,
@@ -53,37 +57,15 @@ function writeLocalState(next: LocalMarketplaceState): void {
   }
 }
 
-function resolveGatewayHttpBase(): string {
-  try {
-    const w = window as unknown as { __ZAVORTH_GATEWAY_URL__?: string };
-    const explicit = String(w.__ZAVORTH_GATEWAY_URL__ || '').trim();
-    if (explicit) {
-      return new URL(explicit.replace(/^ws/, 'http')).origin;
-    }
-  } catch {
-    // Ignore invalid URL
-  }
-  return 'http://127.0.0.1:20128';
-}
-
-function resolveGatewayToken(): string {
-  try {
-    const w = window as unknown as { __ZAVORTH_SESSION_TOKEN__?: string };
-    return String(w.__ZAVORTH_SESSION_TOKEN__ || '').trim();
-  } catch {
-    return '';
-  }
-}
-
 async function fetchGatewayJson<T>(endpointPath: string, init?: RequestInit): Promise<T | null> {
   if (typeof fetch === 'undefined') return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 750);
   try {
-    const token = resolveGatewayToken();
+    const token = resolveGatewayAuthToken();
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    const res = await fetch(`${resolveGatewayHttpBase()}${endpointPath}`, {
+    const res = await fetch(`${resolveGatewayHttpOrigin()}${endpointPath}`, {
       ...init,
       signal: controller.signal,
       headers: {

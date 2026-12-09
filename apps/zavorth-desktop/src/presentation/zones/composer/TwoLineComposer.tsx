@@ -970,8 +970,17 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         });
       }
     };
+    const onFocusComposer = (): void => {
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+      });
+    };
     window.addEventListener('zavorth:prefill-composer', onPrefill);
-    return () => window.removeEventListener('zavorth:prefill-composer', onPrefill);
+    window.addEventListener('zavorth:focus-composer', onFocusComposer);
+    return () => {
+      window.removeEventListener('zavorth:prefill-composer', onPrefill);
+      window.removeEventListener('zavorth:focus-composer', onFocusComposer);
+    };
   }, []);
 
   const closeAllPopovers = () => {
@@ -1336,6 +1345,28 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     const pasted = e.clipboardData.getData('text/plain');
+    const trimmedUrl = pasted.trim();
+    const textarea = textareaRef.current;
+    if (
+      textarea &&
+      textarea.selectionStart !== textarea.selectionEnd &&
+      /^https?:\/\/\S+$/i.test(trimmedUrl)
+    ) {
+      e.preventDefault();
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const selectedLabel = prompt.slice(start, end);
+      const wrapped = `[${selectedLabel}](${trimmedUrl})`;
+      const nextValue = `${prompt.slice(0, start)}${wrapped}${prompt.slice(end)}`;
+      setPrompt(nextValue);
+      const caret = start + wrapped.length;
+      requestAnimationFrame(() => {
+        textarea.focus();
+        textarea.setSelectionRange(caret, caret);
+      });
+      return;
+    }
+
     if (pasted && shouldConvertPasteToAttachment(pasted)) {
       e.preventDefault();
       void buildSmartPasteAttachment({

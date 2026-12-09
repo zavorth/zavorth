@@ -20,13 +20,21 @@ export function resolveGatewayHttpOrigin(): string {
     }
   }
 
+  const metaEnv =
+    typeof import.meta !== 'undefined'
+      ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+      : undefined;
+
   if (typeof window !== 'undefined') {
     const win = window as unknown as {
       __ZAVORTH_GATEWAY_URL__?: string;
       __ZAVORTH_ENV__?: Record<string, string | undefined>;
     };
     const explicit = String(
-      win.__ZAVORTH_GATEWAY_URL__ ?? win.__ZAVORTH_ENV__?.VITE_ZAVORTH_GATEWAY_URL ?? '',
+      win.__ZAVORTH_GATEWAY_URL__ ??
+        win.__ZAVORTH_ENV__?.VITE_ZAVORTH_GATEWAY_URL ??
+        metaEnv?.VITE_ZAVORTH_GATEWAY_URL ??
+        '',
     ).trim();
     if (explicit) {
       try {
@@ -35,19 +43,33 @@ export function resolveGatewayHttpOrigin(): string {
         // Ignore malformed override.
       }
     }
+  } else if (metaEnv?.VITE_ZAVORTH_GATEWAY_URL) {
+    try {
+      return new URL(metaEnv.VITE_ZAVORTH_GATEWAY_URL.replace(/^ws/i, 'http')).origin;
+    } catch {
+      // Ignore malformed env override.
+    }
   }
 
   return DEFAULT_GATEWAY_ORIGIN;
 }
 
 export function resolveGatewayAuthToken(): string {
-  if (typeof window === 'undefined') return '';
+  const metaToken =
+    typeof import.meta !== 'undefined'
+      ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+          ?.VITE_ZAVORTH_GATEWAY_TOKEN
+      : undefined;
+  if (typeof window === 'undefined') return String(metaToken ?? '').trim();
   const win = window as unknown as {
     __ZAVORTH_SESSION_TOKEN__?: string;
     __ZAVORTH_ENV__?: Record<string, string | undefined>;
   };
   return String(
-    win.__ZAVORTH_SESSION_TOKEN__ ?? win.__ZAVORTH_ENV__?.VITE_ZAVORTH_GATEWAY_TOKEN ?? '',
+    win.__ZAVORTH_SESSION_TOKEN__ ??
+      win.__ZAVORTH_ENV__?.VITE_ZAVORTH_GATEWAY_TOKEN ??
+      metaToken ??
+      '',
   ).trim();
 }
 

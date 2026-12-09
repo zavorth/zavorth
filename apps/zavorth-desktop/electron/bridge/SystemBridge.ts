@@ -3443,8 +3443,40 @@ export function registerSystemBridge(
       return writeDesktopPluginProfile(pluginId, enabled);
     },
   );
+  const unwrapBackendKernelSnapshot = (
+    payload: unknown,
+  ): ReturnType<typeof buildLocalBackendKernelSnapshot> | null => {
+    if (!payload || typeof payload !== 'object') return null;
+    const rec = payload as Record<string, unknown>;
+    const candidate =
+      rec.snapshot && typeof rec.snapshot === 'object'
+        ? (rec.snapshot as Record<string, unknown>)
+        : rec;
+    if (!Array.isArray(candidate.plugins)) return null;
+    return candidate as unknown as ReturnType<typeof buildLocalBackendKernelSnapshot>;
+  };
+
+  const fetchBackendKernelOrFallback = async (
+    endpointPath: string,
+    init?: RequestInit,
+  ): Promise<ReturnType<typeof buildLocalBackendKernelSnapshot>> => {
+    try {
+      const data = await gatewayFetch<unknown>(endpointPath, init);
+      const unwrapped = unwrapBackendKernelSnapshot(data);
+      if (unwrapped) {
+        return unwrapped;
+      }
+    } catch (err: unknown) {
+      console.warn(
+        `[SystemBridge] Backend kernel HTTP ${endpointPath} unavailable; falling back to local profile snapshot:`,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+    return buildLocalBackendKernelSnapshot(pluginWatchRoots);
+  };
+
   registerHandler(IPC_CHANNELS.BACKEND_KERNEL_SNAPSHOT, () =>
-    buildLocalBackendKernelSnapshot(pluginWatchRoots),
+    fetchBackendKernelOrFallback('/api/plugins/kernel', { method: 'GET' }),
   );
   registerHandler(
     IPC_CHANNELS.BACKEND_KERNEL_TOGGLE,
@@ -3454,7 +3486,23 @@ export function registerSystemBridge(
       if (pluginId) {
         writeBackendPluginProfile(pluginId, enabled);
       }
-      return buildLocalBackendKernelSnapshot(pluginWatchRoots);
+      return fetchBackendKernelOrFallback('/api/plugins/kernel/toggle', {
+        method: 'POST',
+        body: JSON.stringify({ pluginId, enabled }),
+      });
+    },
+  );
+  registerHandler(
+    IPC_CHANNELS.BACKEND_KERNEL_RELOAD,
+    (_event, payload: { readonly pluginId?: string }) => {
+      const pluginId = typeof payload?.pluginId === 'string' ? payload.pluginId.trim() : '';
+      if (!pluginId) {
+        return fetchBackendKernelOrFallback('/api/plugins/kernel', { method: 'GET' });
+      }
+      return fetchBackendKernelOrFallback('/api/plugins/kernel/reload', {
+        method: 'POST',
+        body: JSON.stringify({ pluginId }),
+      });
     },
   );
   registerHandler(IPC_CHANNELS.WORKSPACE_GET_DIFF, handleWorkspaceGetDiff);

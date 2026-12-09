@@ -41,8 +41,10 @@ import { UsageAndCostsView } from '../usage/UsageAndCostsView';
 import { ArtifactsLibraryView } from '../artifacts/ArtifactsLibraryView';
 import '@/core/settings/TypographySettingsBus';
 import {
+  applyAudienceProfile,
   desktopPreferencesStore,
   updateDesktopPreferences,
+  WORKSPACE_AUDIENCE_PROFILES,
 } from '@/core/settings/DesktopPreferencesBus';
 import {
   ADVANCED_PANEL_IDS,
@@ -111,6 +113,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     () => settingsGroupForTab(activeTab) ?? activeTab,
     [activeTab],
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleTypeToSearch = (event: KeyboardEvent): void => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key.length !== 1) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+      event.preventDefault();
+      setSettingsSearchQuery(`${settingsSearchQueryStore.get()}${event.key}`);
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', handleTypeToSearch);
+    return () => window.removeEventListener('keydown', handleTypeToSearch);
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -461,6 +481,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             appearanceExtra={<AppearancePanel />}
             generalExtra={
               <div className="flex flex-col gap-4">
+                <div className="zv-settings__row flex-col items-stretch gap-2.5">
+                  <div className="zv-settings__row-info">
+                    <div className="zv-settings__row-title">Workspace role</div>
+                    <div className="zv-settings__row-desc">
+                      Adapts UI complexity and starter toolsets on the same core runtime.
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {WORKSPACE_AUDIENCE_PROFILES.map((profile) => {
+                      const active = desktopPrefs.audienceProfile === profile.id;
+                      return (
+                        <button
+                          key={profile.id}
+                          type="button"
+                          data-testid={`settings-audience-profile-${profile.id}`}
+                          onClick={() => void applyAudienceProfile(profile.id, true)}
+                          title={profile.summary}
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                            active
+                              ? 'border-zv-accent bg-zv-accent/12 text-zv-primary'
+                              : 'border-zv-line bg-zv-surface text-zv-muted hover:text-zv-primary'
+                          }`}
+                        >
+                          {profile.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="zv-settings__row">
                   <div className="zv-settings__row-info">
                     <div className="zv-settings__row-title">{t('settings.general.interfaceMode')}</div>

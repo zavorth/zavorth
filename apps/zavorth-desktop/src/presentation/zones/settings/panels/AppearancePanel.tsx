@@ -11,6 +11,8 @@ import {
 import {
   AssistantAvatarPicker,
   SettingsSection,
+  clearAllEmbedConsents,
+  getEmbedConsentHosts,
   useTranslator,
 } from '@zavorth/ui';
 import { useAssistantAvatar } from '@/core/personalization/useAssistantAvatar';
@@ -141,6 +143,9 @@ export const AppearancePanel: React.FC = () => {
   const typography = useStore(typographySettingsStore);
   const desktopPrefs = useStore(desktopPreferencesStore);
   const assistantAvatar = useAssistantAvatar();
+  const [trustedEmbedHosts, setTrustedEmbedHosts] = useState<readonly string[]>(() =>
+    getEmbedConsentHosts(),
+  );
 
   const materialOptions: readonly { readonly value: WindowMaterialOption; readonly label: string }[] = [
     { value: 'none', label: t('settings.appearance.windowMaterialOff') },
@@ -360,6 +365,32 @@ export const AppearancePanel: React.FC = () => {
               ariaLabel={t('settings.appearance.confirmCloseLabel')}
               testId="appearance-confirm-close-toggle"
             />
+          </div>
+
+          {/* Trusted Rich Embed Hosts */}
+          <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="min-w-0 space-y-1.5">
+              <div className="text-[13px] font-medium text-zv-primary">
+                Trusted media embed hosts
+              </div>
+              <div className="text-[11.5px] text-zv-muted leading-relaxed">
+                {trustedEmbedHosts.length > 0
+                  ? `${trustedEmbedHosts.length} host(s) allowed for auto-loading (${trustedEmbedHosts.join(', ')})`
+                  : 'No auto-load embed hosts saved yet.'}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={trustedEmbedHosts.length === 0}
+              onClick={() => {
+                clearAllEmbedConsents();
+                setTrustedEmbedHosts([]);
+              }}
+              data-testid="appearance-clear-embed-consent-btn"
+              className="rounded-lg border border-zv-line bg-transparent px-3 py-1.5 text-[11.5px] font-medium text-zv-muted hover:bg-zv-hover hover:text-zv-primary disabled:opacity-45 transition-colors cursor-pointer shrink-0"
+            >
+              {t('action.reset')}
+            </button>
           </div>
         </div>
       </SettingsSection>

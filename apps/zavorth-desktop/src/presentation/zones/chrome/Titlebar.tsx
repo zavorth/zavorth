@@ -11,6 +11,7 @@ import { Icon, useTranslator } from '@zavorth/ui';
 import { activeSurfaceStore, openSurface } from '@/core/shell/SurfaceBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { desktopPreferencesStore } from '@/core/settings/DesktopPreferencesBus';
 import {
   hudModeStore,
   rightRailOpenStore,
@@ -33,7 +34,9 @@ export const Titlebar: React.FC = () => {
   const isHudMode = useStore(hudModeStore);
   const activeSurface = useStore(activeSurfaceStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
+  const desktopPrefs = useStore(desktopPreferencesStore);
   const surfaceMode = useStore($workspaceSurfaceMode);
+  const showIdeToggle = desktopPrefs.interfaceMode === 'advanced' || surfaceMode === 'ide';
 
   const platform = desktopBridge.platform;
   const isMac = platform === 'darwin';
@@ -79,41 +82,45 @@ export const Titlebar: React.FC = () => {
 
       {/* Right: Chat | IDE Switcher leading the utility controls (no duplicate Settings icon) */}
       <div className="flex items-center gap-1.5" style={NO_DRAG_STYLE}>
-        <div
-          data-testid="workspace-ide-mode-toggle"
-          className="inline-flex items-center gap-0.5 rounded-full border border-zv-line/60 bg-zv-sunken/80 p-0.5 text-[11.5px]"
-        >
-          <button
-            type="button"
-            data-testid="mode-switch-chat"
-            onClick={() => setWorkspaceSurfaceMode('chat')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium transition-all cursor-pointer ${
-              surfaceMode === 'chat'
-                ? 'bg-zv-raised text-zv-primary shadow-zv-sm'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-            title="Chat Mode"
-          >
-            <IconMessageCircle size={12} />
-            <span>{t('common.chat')}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="mode-switch-ide"
-            onClick={() => setWorkspaceSurfaceMode('ide')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium transition-all cursor-pointer ${
-              surfaceMode === 'ide'
-                ? 'bg-zv-raised text-zv-primary shadow-zv-sm'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-            title="IDE Mode (Explorer + CodeMirror 6+ + Terminal + Agent Chat)"
-          >
-            <IconCode size={12} />
-            <span>IDE</span>
-          </button>
-        </div>
+        {showIdeToggle && (
+          <>
+            <div
+              data-testid="workspace-ide-mode-toggle"
+              className="inline-flex items-center gap-0.5 rounded-full border border-zv-line/60 bg-zv-sunken/80 p-0.5 text-[11.5px]"
+            >
+              <button
+                type="button"
+                data-testid="mode-switch-chat"
+                onClick={() => setWorkspaceSurfaceMode('chat')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium transition-all cursor-pointer ${
+                  surfaceMode === 'chat'
+                    ? 'bg-zv-raised text-zv-primary shadow-zv-sm'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+                title="Chat Mode"
+              >
+                <IconMessageCircle size={12} />
+                <span>{t('common.chat')}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="mode-switch-ide"
+                onClick={() => setWorkspaceSurfaceMode('ide')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium transition-all cursor-pointer ${
+                  surfaceMode === 'ide'
+                    ? 'bg-zv-raised text-zv-primary shadow-zv-sm'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+                title="IDE Mode (Explorer + CodeMirror 6+ + Terminal + Agent Chat)"
+              >
+                <IconCode size={12} />
+                <span>IDE</span>
+              </button>
+            </div>
 
-        <span className="w-px h-3.5 bg-zv-line/60 mx-0.5" aria-hidden="true" />
+            <span className="w-px h-3.5 bg-zv-line/60 mx-0.5" aria-hidden="true" />
+          </>
+        )}
 
         <PluginSlot name="titlebar-right" />
 

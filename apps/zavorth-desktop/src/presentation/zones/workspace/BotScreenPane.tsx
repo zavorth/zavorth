@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconDeviceDesktop,
   IconHandStop,
+  IconPictureInPicture,
   IconPlayerPlay,
   IconRefresh,
   IconShieldLock,
@@ -41,6 +42,7 @@ export const BotScreenPane: React.FC<BotScreenPaneProps> = ({
   const connectionRef = useRef<BotScreenConnection | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const [pipDocked, setPipDocked] = useState(false);
 
   const startConnection = useCallback(() => {
     connectionRef.current?.close();
@@ -155,7 +157,12 @@ export const BotScreenPane: React.FC<BotScreenPaneProps> = ({
   return (
     <div
       data-testid="bot-screen-pane"
-      className="zv-screen-shell flex h-full min-h-0 flex-col text-zv-primary overflow-hidden"
+      data-pip-active={pipDocked}
+      className={
+        pipDocked
+          ? 'zv-screen-shell fixed bottom-14 right-5 z-[45] w-[320px] h-[220px] rounded-xl border border-zv-line shadow-2xl bg-zv-canvas flex flex-col text-zv-primary overflow-hidden'
+          : 'zv-screen-shell flex h-full min-h-0 flex-col text-zv-primary overflow-hidden'
+      }
     >
       {/* OpenBot-style Quiet 38px Bar */}
       <header className="zv-screen-header">
@@ -189,6 +196,22 @@ export const BotScreenPane: React.FC<BotScreenPaneProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            data-testid="bot-screen-pip-toggle"
+            aria-pressed={pipDocked}
+            onClick={() => setPipDocked((prev) => !prev)}
+            title={pipDocked ? 'Dock pane' : 'Floating PiP'}
+            aria-label={pipDocked ? 'Dock pane' : 'Floating PiP'}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer ${
+              pipDocked
+                ? 'bg-zv-accent-soft text-zv-primary'
+                : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+          >
+            <IconPictureInPicture size={14} stroke={1.6} />
+          </button>
+
           <button
             type="button"
             data-testid="bot-screen-reconnect"

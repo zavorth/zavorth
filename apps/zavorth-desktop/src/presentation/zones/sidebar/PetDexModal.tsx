@@ -60,6 +60,7 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
   const surfaceState = useStore(companionSurfaceStateStore);
 
   const [genMode, setGenMode] = useState(false);
+  const [dreamSceneOpen, setDreamSceneOpen] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [style, setStyle] = useState<string>('digital-art');
   const [generating, setGenerating] = useState(false);
@@ -388,6 +389,46 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
                   </p>
                 </div>
               </div>
+
+                <div className="flex items-center justify-end gap-2 mt-3">
+                  <button
+                    type="button"
+                    data-testid="pet-dex-dream-toggle"
+                    aria-pressed={dreamSceneOpen}
+                    onClick={() => setDreamSceneOpen((prev) => !prev)}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                      dreamSceneOpen
+                        ? 'border-zv-accent bg-zv-accent-soft/30 text-zv-primary'
+                        : 'border-zv-line bg-zv-canvas text-zv-muted hover:text-zv-primary'
+                    }`}
+                  >
+                    {dreamSceneOpen ? 'Hide Dream' : 'Dream Scene'}
+                  </button>
+                </div>
+
+                {dreamSceneOpen && (
+                  <div
+                    data-testid="pet-dex-dream-scene"
+                    className="relative mt-3 overflow-hidden rounded-2xl border border-zv-line bg-zv-sunken px-4 py-5 flex items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="text-[11.5px] font-semibold text-zv-primary">
+                        Memory Consolidation Dreaming
+                      </div>
+                      <p className="m-0 text-[11px] text-zv-muted leading-relaxed">
+                        Offline pattern synthesis & episode distilled quietly in background memory.
+                      </p>
+                    </div>
+                    <div className="relative shrink-0 p-2 rounded-full border border-zv-line-subtle bg-zv-canvas/80">
+                      <ProceduralAvatar
+                        name={activeCustom ? activeCustom.name : currentEntry.name}
+                        shape={currentEntry.shape}
+                        size={42}
+                        motion="idle"
+                      />
+                    </div>
+                  </div>
+                )}
 
               {/* Custom + 4-Card Companion Roster */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
