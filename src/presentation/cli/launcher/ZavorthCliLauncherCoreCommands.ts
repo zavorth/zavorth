@@ -420,6 +420,66 @@ export async function runZavorthCliLauncherCoreCommands(
     return runInstanceCommand(restArgs);
   }
 
+  if (command === 'search') {
+    const query = restArgs.filter((arg) => !arg.startsWith('-')).join(' ').trim();
+    if (!query || restArgs.includes('--help') || restArgs.includes('-h')) {
+      return printCliPanel('Zavorth search', [
+        'Usage: zavorth search <query>',
+        '',
+        'Search persisted sessions using FTS5 session recall.',
+      ], 'info');
+    }
+    const { ZavorthSessionRecallService } = await import('../../../domain/sessions/application/ZavorthSessionRecallService.js');
+    const recallService = new ZavorthSessionRecallService({
+      storePath: path.join(projectRoot, 'data', 'session-recall.json'),
+      stateDbPath: path.join(projectRoot, 'data', 'zavorth-operational-state.sqlite'),
+    });
+    const result = recallService.recall({ query, limit: 10 });
+    const lines = result.sessions.length === 0
+      ? [`No sessions matched "${query}".`]
+      : result.sessions.map((s) => `${s.id}  |  ${s.title}  (${s.updatedAt})`);
+    return printCliPanel(`Session search: ${query}`, lines, 'info');
+  }
+
+  if (command === 'worktree' || command === 'wt') {
+    const action = String(restArgs[0] || 'list').trim().toLowerCase();
+    const targetId = String(restArgs[1] || '').trim();
+    const { GitWorktreeManager } = await import('../../../domain/execution/agents/worktree/GitWorktreeManager.js');
+    const manager = new GitWorktreeManager({ repoRoot: projectRoot });
+
+    if (action === 'list') {
+      const active = manager.listActiveWorktrees();
+      const lines = active.length === 0
+        ? ['No active Zavorth worktrees.']
+        : active.map((wt) => `${wt.id}  [${wt.branchName}]  ->  ${wt.worktreePath}`);
+      return printCliPanel('Zavorth worktrees', lines, 'info');
+    }
+    if (action === 'create') {
+      const id = targetId || `wt-${Date.now().toString(36)}`;
+      const info = await manager.createWorktree(id);
+      return printCliPanel('Worktree created', [
+        `id: ${info.id}`,
+        `branch: ${info.branchName}`,
+        `path: ${info.worktreePath}`,
+      ], 'success');
+    }
+    if (action === 'diff' && targetId) {
+      const diff = await manager.getWorktreeDiff(targetId);
+      return printCliPanel(`Worktree diff (${targetId})`, diff ? diff.split('\n').slice(0, 80) : ['No changes.'], 'info');
+    }
+    if ((action === 'remove' || action === 'rm' || action === 'delete') && targetId) {
+      const removed = await manager.cleanupWorktree(targetId);
+      return printCliPanel(
+        removed ? 'Worktree removed' : 'Worktree not found',
+        [`id: ${targetId}`],
+        removed ? 'success' : 'warning',
+      );
+    }
+    return printCliPanel('Zavorth worktree', [
+      'Usage: zavorth worktree <list|create|diff|remove> [id]',
+    ], 'info');
+  }
+
   return null;
 }
 

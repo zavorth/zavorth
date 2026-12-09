@@ -1,3 +1,4 @@
+import { envBoolean } from '@zavorth/config/runtimeEnv';
 import { logger } from '../logger.js';
 import { loadChannelGatewayModules } from '../domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
@@ -20,7 +21,11 @@ export async function startZavorthControlSurface(
   foundation: BootstrapFoundation,
   supervisor: BootstrapSupervisor,
 ): Promise<IBotGateway> {
-  await loadChannelGatewayModules();
+  if (envBoolean('ZAVORTH_FAST_BOOT')) {
+    await loadChannelGatewayModules({ onlyIds: [CHANNEL_IDS.telegram] });
+  } else {
+    await loadChannelGatewayModules();
+  }
   const telegramRegistration = getChannelPluginRegistry().resolveChannelPlugin(CHANNEL_IDS.telegram);
   if (!telegramRegistration?.module.createSurfaceGateway) {
     throw new Error(

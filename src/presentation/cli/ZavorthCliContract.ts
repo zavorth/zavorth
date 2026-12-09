@@ -80,6 +80,9 @@ export type ZavorthCliFlags = {
   commandText: string | null;
   headless: boolean;
   approvalMode: ZavorthHeadlessApprovalMode | null;
+  resumeSessionId?: string | 'latest' | null;
+  forkFromSessionId?: string | null;
+  compactOnStart?: boolean;
   /**
    * Session-scoped provider overrides parsed from `--provider-<operation>`.
    * They are never persisted: the next process starts from zavorth.yml again.

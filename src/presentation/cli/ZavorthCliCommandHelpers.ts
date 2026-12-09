@@ -629,6 +629,33 @@ export function parseZavorthCliFlags(argv: string[]): ZavorthCliFlags {
       continue;
     }
 
+    if (token === '--resume') {
+      const candidate = String(effectiveArgv[index + 1] || '').trim();
+      if (candidate && !candidate.startsWith('-')) {
+        flags.sessionId = candidate;
+        flags.resumeSessionId = candidate;
+        index += 1;
+      } else {
+        flags.resumeSessionId = 'latest';
+      }
+      continue;
+    }
+
+    if (token === '--fork' && effectiveArgv[index + 1]) {
+      const sourceId = String(effectiveArgv[index + 1]).trim();
+      if (sourceId && !sourceId.startsWith('-')) {
+        flags.forkFromSessionId = sourceId;
+        flags.sessionId = `${sourceId}-fork-${Date.now().toString(36)}`;
+        index += 1;
+      }
+      continue;
+    }
+
+    if (token === '--compact') {
+      flags.compactOnStart = true;
+      continue;
+    }
+
     if (token === '--workspace' && effectiveArgv[index + 1]) {
       flags.workspaceHint = String(effectiveArgv[index + 1]).trim() || null;
       index += 1;

@@ -1,3 +1,4 @@
+import { envBoolean } from '@zavorth/config/runtimeEnv';
 import { logger } from '../logger.js';
 import { loadChannelGatewayModules } from '../domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
@@ -37,9 +38,16 @@ export async function startZavorthControlSurface(
   const primaryIds = parsedCatalog.plugins
     .filter((entry) => entry.enabled && entry.primary)
     .map((entry) => entry.id);
+  const enabledIds = parsedCatalog.plugins
+    .filter((entry) => entry.enabled)
+    .map((entry) => entry.id);
+  const fastBoot = envBoolean('ZAVORTH_FAST_BOOT');
 
-  if (activeProfile === 'core' && primaryIds.length > 0) {
+  if ((fastBoot || activeProfile === 'core') && primaryIds.length > 0) {
     await loadChannelGatewayModules({ onlyIds: primaryIds });
+    logger.info(`[BOOT] fast channel lazy-load active (${primaryIds.join(', ')}).`);
+  } else if (enabledIds.length > 0) {
+    await loadChannelGatewayModules({ onlyIds: enabledIds });
   } else {
     await loadChannelGatewayModules();
   }

@@ -103,6 +103,30 @@ export class ZavorthCli {
       this.writer.error('Headless mode requires a prompt. Usage: zavorth -p "explain this repo"');
       return 1;
     }
+
+    if (flags.resumeSessionId === 'latest' || flags.forkFromSessionId) {
+      const runtime = await this.getRuntime();
+      if (runtime.sessionPlaneService) {
+        const snapshot = await runtime.sessionPlaneService.buildSnapshot({
+          userId: flags.userId,
+          platform: flags.platform,
+          chatId: flags.chatId,
+          sessionId: flags.forkFromSessionId || null,
+        });
+        const latestSession = snapshot.sessions?.[0];
+        if (flags.resumeSessionId === 'latest' && latestSession?.id) {
+          flags.sessionId = latestSession.id;
+        }
+      }
+    }
+
+    if (flags.compactOnStart) {
+      await this.runOnce('/compact', flags);
+      if (!flags.commandText && !flags.repl && !process.stdin.isTTY) {
+        return 0;
+      }
+    }
+
     if (flags.commandText) {
       const result = await this.runOnce(flags.commandText, flags);
       return result.ok ? 0 : 1;
