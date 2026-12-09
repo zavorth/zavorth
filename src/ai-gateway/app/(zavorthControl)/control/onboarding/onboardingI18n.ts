@@ -782,6 +782,13 @@ export function buildOnboardingCopyBundle(
         missingBadge: t('onboarding.shell.requiredBadge'),
         saveAndContinueButton: t('onboarding.shell.saveAndContinueButton'),
         fields: {
+        avatar: {
+          label: 'Avatar',
+          prompt: 'Choose an avatar style for your assistant.',
+          placeholder: 'orb',
+          help: 'Visual identity used across desktop and chat.',
+          suggestions: ['orb', 'cat', 'sparkles'],
+        },
         agentName: {
           label: t('onboarding.steps.personalization.fields.agentName.label'),
           prompt: t('onboarding.steps.personalization.fields.agentName.prompt'),

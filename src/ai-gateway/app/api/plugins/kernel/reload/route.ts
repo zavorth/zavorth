@@ -4,7 +4,7 @@ import { handleBackendKernelHttpRequest } from '../../../../../../domain/ecosyst
 
 export const runtime = 'nodejs';
 
-export async function POST(request: Request): Promise<NextResponse> {
+export async function POST(request: Request): Promise<Response> {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 

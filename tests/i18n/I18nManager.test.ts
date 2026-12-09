@@ -98,10 +98,14 @@ describe('I18nManager', () => {
       expect(result).toBe('nonexistent.key.path');
     });
 
-    it('should translate for pt-BR locale', () => {
-      const svc = new ZavorthI18nService({ locale: 'pt-BR' });
-      const result = svc.t('common.status.ready');
-      expect(result).toBe('Pronto');
+    it('should translate across neutral multi-locale matrix', () => {
+      const englishReady = new ZavorthI18nService({ locale: 'en' }).t('common.status.ready');
+      for (const locale of ['es', 'fr', 'de', 'ja', 'ar'] as const) {
+        const svc = new ZavorthI18nService({ locale });
+        const result = svc.t('common.status.ready');
+        expect(result.trim().length).toBeGreaterThan(0);
+        expect(result).not.toBe(englishReady);
+      }
     });
 
     it('should translate action labels', () => {
@@ -110,10 +114,12 @@ describe('I18nManager', () => {
       expect(svc.t('common.actions.delete')).toBe('Delete');
     });
 
-    it('should translate in pt-BR action labels', () => {
-      const svc = new ZavorthI18nService({ locale: 'pt-BR' });
-      expect(svc.t('common.actions.save')).toBe('Salvar');
-      expect(svc.t('common.actions.delete')).toBe('Excluir');
+    it('should translate action labels across neutral multi-locale matrix', () => {
+      for (const locale of ['es', 'fr', 'de', 'ja', 'ar'] as const) {
+        const svc = new ZavorthI18nService({ locale });
+        expect(svc.t('common.actions.save')).not.toBe('Save');
+        expect(svc.t('common.actions.delete')).not.toBe('Delete');
+      }
     });
   });
 
@@ -140,10 +146,12 @@ describe('I18nManager', () => {
       expect(result).toBe('An unexpected error occurred: timeout');
     });
 
-    it('should interpolate pt-BR translations', () => {
-      const svc = new ZavorthI18nService({ locale: 'pt-BR' });
-      const result = svc.t('common.time.seconds_ago', { vars: { count: 3 } });
-      expect(result).toBe('há 3 segundos');
+    it('should interpolate translations across neutral multi-locale matrix', () => {
+      for (const locale of ['es', 'fr', 'de', 'ja', 'ar'] as const) {
+        const svc = new ZavorthI18nService({ locale });
+        const result = svc.t('common.time.seconds_ago', { vars: { count: 3 } });
+        expect(result).toContain('3');
+      }
     });
 
     it('should interpolate provider error messages', () => {

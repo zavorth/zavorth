@@ -16,8 +16,8 @@ saveBudget,
   loadCostEntries,
   deleteAllCostData,
 } from "../lib/db/domainState";
-import type { CanonicalEventAggregation, CanonicalEventQuery } from '../../../../contracts/runtime/model/index.js';
-import { TelemetryLedgerService } from '../../../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
+import type { CanonicalEventAggregation, CanonicalEventQuery } from '../../contracts/runtime/model/index.js';
+import { TelemetryLedgerService } from '../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 
 interface BudgetConfig {
   dailyLimitUsd: number;

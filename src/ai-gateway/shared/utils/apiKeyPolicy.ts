@@ -281,7 +281,7 @@ export async function enforceApiKeyPolicy(
   // ── Check 4: Budget limit ──
   if (apiKeyInfo.id) {
     try {
-      const budgetOk = checkBudget(apiKeyInfo.id);
+      const budgetOk = await checkBudget(apiKeyInfo.id);
       if (!budgetOk.allowed) {
         return {
           apiKey,

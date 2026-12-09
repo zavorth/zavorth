@@ -221,7 +221,9 @@ export class SystemBackupTool extends BaseTool {
         sourcePath: input.sourcePath,
         backupType: input.backupType,
       });
-      return result.ok ? formatToolSuccess({ backups: result.data }) : formatToolError(result.error);
+      return result.ok
+        ? formatToolSuccess({ backups: result.data })
+        : formatToolError('error' in result ? result.error : 'Backup creation failed.');
     }
 
     if (input.action === 'restore' || input.action === 'delete') {
@@ -253,14 +255,18 @@ export class SystemBackupTool extends BaseTool {
         backupId: input.backupId,
         targetPath: input.targetPath,
       });
-      return result.ok ? formatToolSuccess(result.data) : formatToolError(result.error);
+      return result.ok
+        ? formatToolSuccess(result.data)
+        : formatToolError('error' in result ? result.error : 'Backup operation failed.');
     }
 
     const result = await this.backupPort.deleteBackup({
       scope: input.scope,
       backupId: input.backupId,
     });
-    return result.ok ? formatToolSuccess(result.data) : formatToolError(result.error);
+    return result.ok
+      ? formatToolSuccess(result.data)
+      : formatToolError('error' in result ? result.error : 'Backup deletion failed.');
   }
 }
 

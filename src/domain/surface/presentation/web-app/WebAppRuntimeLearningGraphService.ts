@@ -644,7 +644,7 @@ export class WebAppRuntimeLearningGraphService {
           ...(typeof rec.lastUsedAt === 'number' && Number.isFinite(rec.lastUsedAt)
             ? { lastUsedAt: Math.floor(rec.lastUsedAt) }
             : {}),
-          ...(typeof rec.createdBy === 'string' || rec.createdBy === null
+          ...(typeof rec.createdBy === 'string'
             ? { createdBy: rec.createdBy }
             : {}),
           ...(typeof rec.state === 'string' ? { state: rec.state } : {}),

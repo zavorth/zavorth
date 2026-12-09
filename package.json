@@ -281,7 +281,7 @@
         "release-certify": "npx tsx scripts/release-certify.ts",
         "release-certify:json": "npx tsx scripts/release-certify.ts --json",
         "release:check": "node scripts/zavorth-release-check.mjs",
-        "runtime:build": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc",
+        "runtime:build": "node --max-old-space-size=8192 node_modules/typescript/bin/tsc",
         "runtime:check": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit",
         "security:audit": "node scripts/security-ci-check.mjs",
         "security:ci": "node scripts/security-ci-check.mjs",

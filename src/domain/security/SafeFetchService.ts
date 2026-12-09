@@ -31,7 +31,7 @@ function toUndiciRequestInit(init: RequestInit | undefined, dispatcher: Agent): 
 }
 
 function toWebResponse(res: Awaited<ReturnType<typeof undiciFetch>>): Response {
-  return res as Response;
+  return res as unknown as Response;
 }
 
 function isReadableStreamLike(body: unknown): body is ReadableStreamLike {

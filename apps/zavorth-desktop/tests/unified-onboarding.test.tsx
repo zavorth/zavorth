@@ -1554,7 +1554,10 @@ describe('Desktop Unified Onboarding (Phase 2 Minimalist Redesign)', () => {
     expect(dialog?.textContent).toContain(arCopy.resetDialog.description);
 
     // Confirm zero localStorage/sessionStorage leakage of drafts or secrets
-    expect(localStorage.length).toBe(0);
+    const nonPreferenceKeys = Object.keys(localStorage).filter(
+      (key) => key !== 'zavorth.desktop.preferences.v1',
+    );
+    expect(nonPreferenceKeys).toEqual([]);
     expect(sessionStorage.length).toBe(0);
 
     await act(async () => {

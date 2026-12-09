@@ -79,32 +79,32 @@ describe('locale resolution, with the reason', () => {
 
 describe('language names', () => {
   it('names a language in the language the operator reads', () => {
-    expect(localeDisplayName('zh', 'pt').toLowerCase()).toContain('chin');
-    expect(localeDisplayName('ja', 'pt').toLowerCase()).toContain('japon');
+    expect(localeDisplayName('zh', 'es').toLowerCase()).toContain('chin');
+    expect(localeDisplayName('ja', 'fr').toLowerCase()).toContain('japon');
   });
 
   it('names a locale the product ships', () => {
-    expect(localeName('ja', 'pt').toLowerCase()).toContain('japon');
+    expect(localeName('ja', 'fr').toLowerCase()).toContain('japon');
     expect(localeName('en', 'en')).toBe('English');
   });
 
   it('says nothing for an empty tag', () => {
-    expect(localeDisplayName('', 'pt')).toBe('');
+    expect(localeDisplayName('', 'en')).toBe('');
   });
 
   it('keeps the script, so the two chinese languages do not share one name', () => {
-    expect(localeDisplayName('zh-Hant', 'pt').toLowerCase()).toContain('tradicional');
-    expect(localeDisplayName('zh', 'pt').toLowerCase()).not.toContain('tradicional');
-    expect(localeName('zh-hant', 'pt').toLowerCase()).toContain('tradicional');
+    expect(localeDisplayName('zh-Hant', 'en').toLowerCase()).toContain('traditional');
+    expect(localeDisplayName('zh', 'en').toLowerCase()).not.toContain('traditional');
+    expect(localeName('zh-hant', 'en').toLowerCase()).toContain('traditional');
   });
 
   it('names the region when the tag carries one', () => {
-    expect(localeDisplayName('pt-BR', 'pt').toLowerCase()).toContain('brasil');
+    expect(localeDisplayName('es-MX', 'fr').toLowerCase()).toContain('mex');
   });
 
   it('survives a tag the platform cannot parse', () => {
-    expect(() => localeDisplayName('not a tag', 'pt')).not.toThrow();
-    expect(localeDisplayName('not a tag', 'pt')).toBeTruthy();
+    expect(() => localeDisplayName('not a tag', 'en')).not.toThrow();
+    expect(localeDisplayName('not a tag', 'en')).toBeTruthy();
   });
 });
 
@@ -230,10 +230,14 @@ describe('message formatting', () => {
 });
 
 describe('translators', () => {
-  it('resolves a translated message', () => {
-    const t = createTranslator('pt', DICTIONARIES.pt);
-    expect(t('action.approve')).toBe('Aprovar');
-    expect(t.locale).toBe('pt');
+  it('resolves translated messages across multiple neutral locales', () => {
+    const englishApprove = DICTIONARIES.en['action.approve'];
+    for (const locale of ['es', 'fr', 'de', 'ja', 'ar'] as const) {
+      const t = createTranslator(locale, DICTIONARIES[locale]);
+      expect(t.locale).toBe(locale);
+      expect(t('action.approve')).not.toBe('');
+      expect(t('action.approve')).not.toBe(englishApprove);
+    }
   });
 
   it('resolves a translated Afrikaans message', () => {

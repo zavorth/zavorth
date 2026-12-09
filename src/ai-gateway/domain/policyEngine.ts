@@ -44,7 +44,7 @@ interface Policy {
   };
 }
 
-export function evaluateRequest(request: PolicyRequest): PolicyVerdict {
+export async function evaluateRequest(request: PolicyRequest): Promise<PolicyVerdict> {
   const { model, apiKeyId, clientIp } = request;
 
   // ── 1. Lockout Policy ──────────────────────────────
@@ -62,7 +62,7 @@ export function evaluateRequest(request: PolicyRequest): PolicyVerdict {
 
   // ── 2. Budget Policy ───────────────────────────────
   if (apiKeyId) {
-    const budget = checkBudget(apiKeyId);
+    const budget = await checkBudget(apiKeyId);
     if (budget && !budget.allowed) {
       return {
         allowed: false,
@@ -87,16 +87,16 @@ export function evaluateRequest(request: PolicyRequest): PolicyVerdict {
   };
 }
 
-export function evaluateFirstAllowed(models: string[], baseRequest: Omit<PolicyRequest, "model">) {
+export async function evaluateFirstAllowed(models: string[], baseRequest: Omit<PolicyRequest, "model">) {
   for (const model of models) {
-    const verdict = evaluateRequest({ ...baseRequest, model });
+    const verdict = await evaluateRequest({ ...baseRequest, model });
     if (verdict.allowed) {
       return { model, verdict };
     }
   }
 
   // All models denied — return last denial
-  const lastVerdict = evaluateRequest({ ...baseRequest, model: models[models.length - 1] });
+  const lastVerdict = await evaluateRequest({ ...baseRequest, model: models[models.length - 1] });
   return { model: null, verdict: lastVerdict };
 }
 

@@ -103,8 +103,8 @@ export class NodeMeshTransportRouteService {
     });
     if (!verified.ok) {
       return {
-        statusCode: verified.statusCode,
-        body: { ok: false, error: verified.error },
+        statusCode: 'statusCode' in verified ? verified.statusCode : 401,
+        body: { ok: false, error: 'error' in verified ? verified.error : 'Verification failed.' },
       };
     }
     const persisted = await deps.onFederatedMessage(verified.envelope);

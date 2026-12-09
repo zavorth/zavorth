@@ -210,7 +210,9 @@ export class AgentRunSwarmFlows implements IAgentRunSwarmFlows {
           .filter(Boolean)
           .join('\n\n'),
       }) || {
+        ok: true,
         text: '',
+        replies: [],
         run,
       };
 
