@@ -8,15 +8,19 @@ import { detectCliLanguage, initCliLocale } from '../../src/i18n/cli.js';
  * only affects catalog lookups for CLI UI copy.
  */
 describe('CLI locale initialization', () => {
-  it('resolves the locale from the env ladder', () => {
-    expect(detectCliLanguage({ ZAVORTH_LANG: 'pt' })).toBe('pt');
-    expect(detectCliLanguage({ LANG: 'pt' })).toBe('pt');
+  const sampleLocales = ['en', 'es', 'fr', 'de', 'ja', 'ar', 'zh'] as const;
+
+  it('resolves neutral multi-locale matrix from the env ladder', () => {
+    for (const locale of sampleLocales) {
+      expect(detectCliLanguage({ ZAVORTH_LANG: locale })).toBe(locale);
+      expect(detectCliLanguage({ LANG: locale })).toBe(locale);
+    }
   });
 
-  it('sets the shared service locale for catalog lookups', () => {
-    initCliLocale({ ZAVORTH_LANG: 'pt' });
-    expect(getI18nService().getLocale()).toBe('pt');
-    initCliLocale({ ZAVORTH_LANG: 'en' });
-    expect(getI18nService().getLocale()).toBe('en');
+  it('sets the shared service locale across neutral multi-locale matrix', () => {
+    for (const locale of sampleLocales) {
+      initCliLocale({ ZAVORTH_LANG: locale });
+      expect(getI18nService().getLocale()).toBe(locale);
+    }
   });
 });

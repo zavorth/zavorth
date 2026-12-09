@@ -42,5 +42,11 @@ export default defineConfig({
     globals: true,
     include: ['tests/**/*.test.ts', 'devtools/tests/**/*.test.ts'],
     exclude: [...configDefaults.exclude, '.zavorth/**'],
+    maxWorkers: process.env.ZAVORTH_LOW_MEM === '1'
+      ? 1
+      : process.env.ZAVORTH_TEST_WORKERS
+        ? Number(process.env.ZAVORTH_TEST_WORKERS)
+        : undefined,
+    fileParallelism: process.env.ZAVORTH_LOW_MEM !== '1',
   },
 });

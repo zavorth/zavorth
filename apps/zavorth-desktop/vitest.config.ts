@@ -24,7 +24,12 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx}'],
     exclude: ['e2e/**', 'node_modules/**', 'dist/**', 'dist-electron/**', 'electron/**'],
     pool: 'threads',
-    maxWorkers: 4,
+    maxWorkers: process.env.ZAVORTH_LOW_MEM === '1'
+      ? 1
+      : process.env.ZAVORTH_TEST_WORKERS
+        ? Number(process.env.ZAVORTH_TEST_WORKERS)
+        : 4,
+    fileParallelism: process.env.ZAVORTH_LOW_MEM !== '1',
     // Suites that restart the sqlite conversation store take 8-24s per
     // scenario on a loaded machine; vitest's 5s default fails them with
     // plain timeouts. The same load makes afterEach cleanup (close the

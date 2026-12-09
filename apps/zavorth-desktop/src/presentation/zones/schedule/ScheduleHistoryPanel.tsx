@@ -38,9 +38,6 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
 }) => {
   const t = useTranslator();
   const locale = useLocale();
-  const isPt =
-    locale.toLowerCase().startsWith('pt') ||
-    (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
 
   const [runs, setRuns] = useState<readonly HydratedRunRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -186,7 +183,7 @@ export const ScheduleHistoryPanel: React.FC<ScheduleHistoryPanelProps> = ({
               run.status.toLowerCase().includes('err');
             const isExpanded = expandedId === run.id;
             const timeStr = run.startedAt
-              ? new Date(run.startedAt).toLocaleString(isPt ? 'pt-BR' : 'en-US', {
+              ? new Date(run.startedAt).toLocaleString(locale || undefined, {
                   day: '2-digit',
                   month: 'short',
                   hour: '2-digit',

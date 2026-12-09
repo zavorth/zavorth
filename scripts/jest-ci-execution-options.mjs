@@ -6,7 +6,7 @@ const RUNNER_VALUE_OPTIONS = new Set([
   '--shard',
   '--cache-directory',
 ]);
-const RUNNER_BOOLEAN_OPTIONS = new Set(['--list', '--ci', '--fast']);
+const RUNNER_BOOLEAN_OPTIONS = new Set(['--list', '--ci', '--fast', '--lite']);
 
 export function collectJestPassThroughArgs(argv) {
   const passThroughArgs = [];

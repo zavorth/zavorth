@@ -165,13 +165,16 @@ function runGroup(group, timeoutMs, passThroughArgs, executionOptions, reporting
       .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
       .map((entry) => entry.replace(/\\/g, '/')),
   ].flatMap((entry) => ['--testPathIgnorePatterns', entry]);
+  const isLiteMode = hasArg('lite') || process.env.ZAVORTH_LOW_MEM === '1';
   const memoryRecycledGroupIds = new Set(['platform', 'domain-services']);
   const isHeavy = HEAVY_GROUP_IDS.has(group.id);
-  const concurrencyArgs = isHeavy
-    ? memoryRecycledGroupIds.has(group.id)
-      ? ['--maxWorkers=1', '--workerIdleMemoryLimit=2048MB']
-      : ['--runInBand']
-    : ['--maxWorkers=50%'];
+  const concurrencyArgs = isLiteMode
+    ? ['--runInBand', '--workerIdleMemoryLimit=512MB']
+    : isHeavy
+      ? memoryRecycledGroupIds.has(group.id)
+        ? ['--maxWorkers=1', '--workerIdleMemoryLimit=2048MB']
+        : ['--runInBand']
+      : ['--maxWorkers=50%'];
   const metricsPath = reporting
     ? path.join(reporting.metricsDirectory, `${group.id}.json`)
     : null;
@@ -191,7 +194,7 @@ function runGroup(group, timeoutMs, passThroughArgs, executionOptions, reporting
     ...passThroughArgs,
   ];
   const existingNodeOptions = String(process.env.NODE_OPTIONS || '').trim();
-  const heapFloor = '--max-old-space-size=8192';
+  const heapFloor = isLiteMode ? '--max-old-space-size=2048' : '--max-old-space-size=8192';
   const nodeOptions = existingNodeOptions.includes('max-old-space-size')
     ? existingNodeOptions
     : [existingNodeOptions, heapFloor].filter(Boolean).join(' ');

@@ -65,7 +65,7 @@ export function speakAssistantNarration(
 
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(clean.slice(0, 1200));
-  utterance.lang = lang || (typeof navigator !== 'undefined' ? navigator.language : 'en-US');
+  utterance.lang = lang || (typeof navigator !== 'undefined' ? navigator.language : '');
   utterance.rate = Math.max(0.5, Math.min(2.0, rate));
   utterance.onstart = () => $isSpeakingNarration.set(true);
   utterance.onend = () => $isSpeakingNarration.set(false);
