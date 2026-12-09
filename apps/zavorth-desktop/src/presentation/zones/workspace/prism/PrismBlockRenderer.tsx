@@ -13,6 +13,8 @@ import {
   parsePrismBlockTree,
   type PrismBlockNode,
 } from '@/core/prism/prismBlockSchema';
+import { translateA2uiToPrismTree } from '@/core/prism/a2uiAdapter';
+import { allocateWholePercentages } from '@/core/prism/streamingStabilizer';
 import {
   getSiteOrigin,
   openFileExternally,
@@ -173,7 +175,13 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
   onOpenLightbox,
 }) => {
   const t = useTranslator();
-  const doc = useMemo(() => parsePrismBlockTree(widget.report), [widget.report]);
+  const doc = useMemo(() => {
+    const native = parsePrismBlockTree(widget.report);
+    if (native.blocks.length > 0) return native;
+    return translateA2uiToPrismTree(widget.report) ?? native;
+  }, [widget.report]);
+  const [activeTabs, setActiveTabs] = useState<Record<number, string>>({});
+  const [openModals, setOpenModals] = useState<Record<number, boolean>>({});
   const [state, setState] = useState<Record<string, string | number>>(() => ({
     ...doc.initialState,
     ...readPersistedBlockState(widget.state),
@@ -506,6 +514,184 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
                   {node.subtitle}
                 </div>
               )}
+            </div>
+          </div>
+        );
+      }
+
+      case 'tabs': {
+        const selectedTabId = activeTabs[idx] ?? node.defaultTabId ?? node.tabs[0]?.id;
+        const activeTab = node.tabs.find((tab) => tab.id === selectedTabId) ?? node.tabs[0];
+        return (
+          <div key={idx} className="flex flex-col gap-2.5" data-testid="prism-block-tabs">
+            <div className="flex flex-wrap items-center gap-1 border-b border-zv-line-subtle pb-1.5" role="tablist">
+              {node.tabs.map((tab) => {
+                const isSelected = tab.id === activeTab?.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveTabs((prev) => ({ ...prev, [idx]: tab.id }))}
+                    className={`rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-zv-raised text-zv-primary border border-zv-line-subtle'
+                        : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-col gap-2.5" role="tabpanel">
+              {activeTab?.children.map((child, cIdx) => renderNode(child, cIdx))}
+            </div>
+          </div>
+        );
+      }
+
+      case 'modal': {
+        const isOpen = openModals[idx] === true;
+        return (
+          <div key={idx} className="flex flex-col gap-2" data-testid="prism-block-modal">
+            <button
+              type="button"
+              onClick={() => setOpenModals((prev) => ({ ...prev, [idx]: !isOpen }))}
+              className="self-start rounded-lg border border-zv-line bg-zv-raised px-3 py-1.5 text-[12px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            >
+              {node.triggerLabel}
+            </button>
+            {isOpen && (
+              <div
+                role="dialog"
+                aria-label={node.title}
+                className="rounded-xl border border-zv-line bg-zv-overlay p-3.5 shadow-zv-lg flex flex-col gap-2.5"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-zv-line-subtle pb-2">
+                  <span className="text-[13px] font-semibold text-zv-primary">{node.title}</span>
+                  <button
+                    type="button"
+                    onClick={() => setOpenModals((prev) => ({ ...prev, [idx]: false }))}
+                    className="rounded-md px-2 py-0.5 text-[11px] text-zv-muted hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  >
+                    {t('common.close')}
+                  </button>
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  {node.children.map((child, cIdx) => renderNode(child, cIdx))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      case 'date-input': {
+        const value = String(state[node.stateKey] ?? node.defaultValue ?? '');
+        return (
+          <label key={idx} className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-medium text-zv-secondary">{node.label}</span>
+            <input
+              type="date"
+              value={value}
+              min={node.min}
+              max={node.max}
+              onChange={(event) => updateField(node.stateKey, event.target.value)}
+              className="rounded-lg border border-zv-line bg-zv-sunken px-2.5 py-1.5 text-[12.5px] text-zv-primary focus:outline-none focus:border-zv-line-strong"
+            />
+          </label>
+        );
+      }
+
+      case 'checkbox': {
+        const checked = Boolean(Number(state[node.stateKey] ?? (node.defaultChecked ? 1 : 0)));
+        return (
+          <label key={idx} className="inline-flex items-center gap-2 text-[12.5px] text-zv-secondary cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={checked}
+              onChange={(event) => updateField(node.stateKey, event.target.checked ? 1 : 0)}
+              className="size-4 rounded border border-zv-line-strong accent-zv-accent cursor-pointer"
+            />
+            <span className={checked ? 'text-zv-primary font-medium' : ''}>{node.label}</span>
+          </label>
+        );
+      }
+
+      case 'breakdown': {
+        const partValues = node.parts.map((part) => {
+          const raw = state[`${node.stateKey}.${part.key}`];
+          const num = Number(raw);
+          return Number.isFinite(num) ? num : part.value;
+        });
+        const total = partValues.reduce((acc, v) => acc + v, 0);
+        const percents = allocateWholePercentages(partValues);
+        const updatePart = (partKey: string, nextValue: number): void => {
+          const safeVal = Number.isFinite(nextValue) ? nextValue : 0;
+          setState((prev) => {
+            const next = { ...prev, [`${node.stateKey}.${partKey}`]: safeVal };
+            const nextTotal = node.parts.reduce((acc, p) => {
+              const v = p.key === partKey ? safeVal : Number(next[`${node.stateKey}.${p.key}`] ?? p.value);
+              return acc + (Number.isFinite(v) ? v : 0);
+            }, 0);
+            next[node.stateKey] = nextTotal;
+            setDesktopWidgetState(widget.id, next);
+            return next;
+          });
+        };
+        return (
+          <div
+            key={idx}
+            data-testid="prism-block-breakdown"
+            className="rounded-xl border border-zv-line-subtle bg-zv-sunken/50 p-3 flex flex-col gap-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12.5px] font-semibold text-zv-primary">
+                {node.title ?? node.stateKey}
+              </span>
+              <span className="font-mono text-[12.5px] font-semibold text-zv-primary tabular-nums">
+                {node.unit ? `${total} ${node.unit}` : total}
+              </span>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              {node.parts.map((part, pIdx) => {
+                const val = partValues[pIdx];
+                const pct = percents[pIdx];
+                return (
+                  <div key={part.key} className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                      <span className="text-zv-secondary font-medium truncate">{part.label}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="rounded-full border border-zv-line-subtle bg-zv-raised px-1.5 py-0.5 font-mono text-[10px] text-zv-muted tabular-nums">
+                          {`${pct}%`}
+                        </span>
+                        <input
+                          type="number"
+                          aria-label={part.label}
+                          value={val}
+                          min={part.min ?? 0}
+                          max={part.max}
+                          step={part.step ?? 1}
+                          onChange={(e) => updatePart(part.key, Number(e.target.value))}
+                          className="w-20 rounded-md border border-zv-line bg-zv-canvas px-2 py-0.5 text-right font-mono text-[11.5px] text-zv-primary tabular-nums"
+                        />
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label={`${part.label} slider`}
+                      value={val}
+                      min={part.min ?? 0}
+                      max={part.max ?? Math.max(100, val * 2)}
+                      step={part.step ?? 1}
+                      onChange={(e) => updatePart(part.key, Number(e.target.value))}
+                      className="w-full accent-zv-accent cursor-pointer"
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
         );

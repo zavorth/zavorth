@@ -4218,6 +4218,18 @@ export const EN_MESSAGES = {
   'settings.doctor.unhealthy': 'Unhealthy',
   'hud.clickThrough': 'Click-through overlay',
   'hud.clickThroughActive': 'Click-through active',
+  'petDex.gen.hatchingTitle': 'Hatching companion…',
+  'petDex.gen.hatchingHint': 'Synthesizing form, expression, and ceramic finish.',
+  'onboarding.chat.modeChat': 'Guided Chat',
+  'onboarding.chat.modeSteps': 'Classic Steps',
+  'onboarding.chat.greeting': 'Hi! I am Aegis. Let us set up Zavorth in three quick clicks.',
+  'onboarding.chat.askProvider': '1. Which AI provider would you like to start with?',
+  'onboarding.chat.askProfile': '2. How do you plan to use Zavorth most?',
+  'onboarding.chat.profileDev': 'Developer & Architecture',
+  'onboarding.chat.profileAssistant': 'Personal Assistant',
+  'onboarding.chat.profileCreator': 'Creator Studio & Media',
+  'onboarding.chat.readyBanner': 'All set! Your workspace preferences are ready.',
+  'onboarding.chat.finishBtn': 'Enter Zavorth',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;

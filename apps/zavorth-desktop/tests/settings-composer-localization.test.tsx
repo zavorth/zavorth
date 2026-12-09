@@ -168,15 +168,13 @@ describe('typed settings and composer localization', () => {
     );
     const dialog = popover.querySelector('[role="dialog"]')!;
     expect(dialog.getAttribute('aria-label')).toBe('[fr] Reasoning effort');
-    expect(popover.textContent).toContain('[fr] Effort');
-    expect(popover.textContent).toContain('[fr] Budget');
+    expect(popover.textContent).toContain('[fr] Low');
     expect(popover.textContent).toContain('[fr] High');
-    expect(popover.textContent).toContain('[fr] High effort description');
-    expect(popover.textContent).toContain('~16k tok');
 
     const highButton = Array.from(popover.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('[fr] High'),
     )!;
+    expect(highButton.getAttribute('title')).toBe('[fr] High effort description');
     act(() => highButton.click());
     expect(onSelectEffort).toHaveBeenCalledWith('High');
     expect(onClose).toHaveBeenCalledTimes(1);

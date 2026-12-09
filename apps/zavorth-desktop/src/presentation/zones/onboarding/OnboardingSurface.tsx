@@ -44,6 +44,8 @@ import { ProviderStep } from './steps/ProviderStep';
 import { QuickConnectStep } from './steps/QuickConnectStep';
 import { QuickMissionStep } from './steps/QuickMissionStep';
 import { SecurityStep } from './steps/SecurityStep';
+import { ConversationalOnboardingView } from './ConversationalOnboardingView';
+import { useLocaleTranslator } from '@/core/i18n/useLocaleTranslator';
 import './onboarding.css';
 
 export interface OnboardingSurfaceProps {
@@ -64,6 +66,9 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
   baseUrl,
   variant = 'quick',
 }) => {
+  const t = useLocaleTranslator();
+  const [onboardingUiStyle, setOnboardingUiStyle] = useState<'steps' | 'chat'>('steps');
+
   const {
     snapshot,
     catalog,
@@ -548,53 +553,100 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
           </div>
         ) : variant === 'quick' ? (
           <>
-            {quickStep === 'connect' ? (
-              <OnboardingHero locale={resolveLocale(effectiveLocale)} />
-            ) : null}
-
-            <QuickStepRail
-              activeStep={quickStep}
-              labels={quickStepLabels}
-              ariaLabel={copy.shell.stepRailAriaLabel}
-              onSelectStep={setQuickStep}
-            />
-
-            <div key={quickStep} className="zv-onboarding-stage-enter pt-1">
-              {quickStep === 'connect' && (
-                <QuickConnectStep
-                  providers={catalog.providers}
-                  snapshot={snapshot}
-                  copy={copy}
-                  mutating={mutating}
-                  onStart={handleQuickStart}
-                  onConnect={handleQuickConnect}
-                  onDefer={handleQuickDeferProvider}
-                />
-              )}
-
-              {quickStep === 'identity' && (
-                <IdentityStep
-                  snapshot={snapshot}
-                  selectedProfileId={selectedProfileId}
-                  onSelectProfile={handleSelectUnifiedProfile}
-                  copy={copy}
-                  mutating={mutating}
-                  onSaveAndContinue={handleQuickIdentity}
-                />
-              )}
-
-              {quickStep === 'mission' && (
-                <QuickMissionStep
-                  templates={catalog.missionTemplates}
-                  selectedProfile={selectedProfile}
-                  snapshot={snapshot}
-                  copy={copy}
-                  mutating={mutating}
-                  onStartMission={handleQuickMission}
-                  onSayHi={handleQuickSayHi}
-                />
-              )}
+            <div className="flex justify-center pb-2">
+              <div className="inline-flex items-center rounded-full border border-zv-line bg-zv-surface/80 p-0.5 text-[11.5px]">
+                <button
+                  type="button"
+                  data-testid="onboarding-mode-steps"
+                  onClick={() => setOnboardingUiStyle('steps')}
+                  className={`px-3 py-1 rounded-full font-medium transition-colors cursor-pointer ${
+                    onboardingUiStyle === 'steps'
+                      ? 'bg-zv-primary text-zv-canvas'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  {t('onboarding.chat.modeSteps')}
+                </button>
+                <button
+                  type="button"
+                  data-testid="onboarding-mode-chat"
+                  onClick={() => setOnboardingUiStyle('chat')}
+                  className={`px-3 py-1 rounded-full font-medium transition-colors cursor-pointer ${
+                    onboardingUiStyle === 'chat'
+                      ? 'bg-zv-primary text-zv-canvas'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  {t('onboarding.chat.modeChat')}
+                </button>
+              </div>
             </div>
+
+            {onboardingUiStyle === 'chat' ? (
+              <ConversationalOnboardingView
+                providers={catalog.providers}
+                selectedProfileId={selectedProfileId}
+                onSelectProvider={(pid) => {
+                  saveProviderDraft({ selectedProviderId: pid });
+                }}
+                onSelectProfile={(profId) => {
+                  handleSelectUnifiedProfile(profId);
+                }}
+                onFinish={() => {
+                  onNavigateBack?.();
+                }}
+              />
+            ) : (
+              <>
+                {quickStep === 'connect' ? (
+                  <OnboardingHero locale={resolveLocale(effectiveLocale)} />
+                ) : null}
+
+                <QuickStepRail
+                  activeStep={quickStep}
+                  labels={quickStepLabels}
+                  ariaLabel={copy.shell.stepRailAriaLabel}
+                  onSelectStep={setQuickStep}
+                />
+
+                <div key={quickStep} className="zv-onboarding-stage-enter pt-1">
+                  {quickStep === 'connect' && (
+                    <QuickConnectStep
+                      providers={catalog.providers}
+                      snapshot={snapshot}
+                      copy={copy}
+                      mutating={mutating}
+                      onStart={handleQuickStart}
+                      onConnect={handleQuickConnect}
+                      onDefer={handleQuickDeferProvider}
+                    />
+                  )}
+
+                  {quickStep === 'identity' && (
+                    <IdentityStep
+                      snapshot={snapshot}
+                      selectedProfileId={selectedProfileId}
+                      onSelectProfile={handleSelectUnifiedProfile}
+                      copy={copy}
+                      mutating={mutating}
+                      onSaveAndContinue={handleQuickIdentity}
+                    />
+                  )}
+
+                  {quickStep === 'mission' && (
+                    <QuickMissionStep
+                      templates={catalog.missionTemplates}
+                      selectedProfile={selectedProfile}
+                      snapshot={snapshot}
+                      copy={copy}
+                      mutating={mutating}
+                      onStartMission={handleQuickMission}
+                      onSayHi={handleQuickSayHi}
+                    />
+                  )}
+                </div>
+              </>
+            )}
           </>
         ) : (
           <>

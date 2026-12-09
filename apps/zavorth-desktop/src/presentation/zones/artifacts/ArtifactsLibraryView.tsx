@@ -53,6 +53,21 @@ function renderCategoryIcon(category: ArtifactCategory): React.ReactNode {
   return <IconFile size={15} />;
 }
 
+function formatMiddleTruncate(value: string, maxLength = 34): string {
+  if (value.length <= maxLength) return value;
+  const keepEnd = Math.min(12, Math.floor(maxLength / 3));
+  const keepStart = maxLength - keepEnd - 1;
+  return `${value.slice(0, keepStart)}…${value.slice(value.length - keepEnd)}`;
+}
+
+interface StoredSlideDeckItem {
+  readonly id: string;
+  readonly title: string;
+  readonly source?: 'agent' | 'imported';
+  readonly updatedAt?: number;
+  readonly slides: readonly SlideViewerPage[];
+}
+
 export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
   onNavigateBack,
   embedded = false,
@@ -65,9 +80,50 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
   const setFilter = (next: ArtifactsLibraryFilter) => artifactsFilterStore.set(next);
   const [query, setQuery] = useState('');
   const [newWidgetOpen, setNewWidgetOpen] = useState(false);
-  const [slideDecks, setSlideDecks] = useState<
-    readonly { readonly id: string; readonly title: string; readonly slides: readonly SlideViewerPage[] }[]
-  >([]);
+  const [slideDecks, setSlideDecks] = useState<readonly StoredSlideDeckItem[]>([]);
+  const [activeSlideDeckId, setActiveSlideDeckId] = useState<string | null>(null);
+  const [importingSlides, setImportingSlides] = useState(false);
+
+  const filteredSlideDecks = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return slideDecks.filter((deck) => {
+      if (!q) return true;
+      return deck.title.toLowerCase().includes(q) || deck.id.toLowerCase().includes(q);
+    });
+  }, [slideDecks, query]);
+
+  const activeSlideDeck = useMemo(
+    () => slideDecks.find((d) => d.id === activeSlideDeckId) ?? null,
+    [slideDecks, activeSlideDeckId],
+  );
+
+  const handleImportSlideFile = async (file: File): Promise<void> => {
+    setImportingSlides(true);
+    try {
+      const content = await file.text();
+      const title = file.name.replace(/\.(md|markdown|html|htm)$/i, '') || 'Imported Deck';
+      const isHtml = /\.(html|htm)$/i.test(file.name);
+      const res = await fetchGatewayHttpJson<{ readonly ok?: boolean; readonly deck?: StoredSlideDeckItem }>(
+        '/api/slides/decks',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title,
+            source: 'imported',
+            ...(isHtml ? { html: content } : { markdown: content }),
+          }),
+        },
+      );
+      if (res.ok && res.data?.deck) {
+        const created = res.data.deck;
+        setSlideDecks((prev) => [created, ...prev.filter((d) => d.id !== created.id)]);
+        setActiveSlideDeckId(created.id);
+      }
+    } finally {
+      setImportingSlides(false);
+    }
+  };
 
   const dashboardWidgets = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -262,25 +318,109 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
           data-testid="artifacts-slides-gallery"
           className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}
         >
-          {slideDecks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center text-zv-muted gap-2">
-              <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
-                <IconLayoutDashboard size={18} />
+          {activeSlideDeck ? (
+            <div className="flex flex-col gap-3 max-w-5xl">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  data-testid="slides-back-to-grid"
+                  onClick={() => setActiveSlideDeckId(null)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-zv-line bg-zv-raised px-3 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  <IconArrowLeft size={13} />
+                  <span>Slides</span>
+                </button>
+                <span className="text-[11px] text-zv-muted">
+                  {activeSlideDeck.source === 'imported' ? 'Imported' : 'Agent'} · {activeSlideDeck.slides.length} slides
+                </span>
               </div>
-              <p className="text-[12px] text-zv-secondary max-w-sm leading-relaxed mt-1">
-                {t('blocoC.artifacts.dashboardsEmpty')}
-              </p>
+              <SlideDeckViewer
+                key={activeSlideDeck.id}
+                title={activeSlideDeck.title}
+                slides={activeSlideDeck.slides}
+              />
             </div>
           ) : (
-            <div className="flex flex-col gap-5 max-w-4xl">
-              {slideDecks.map((deck) => (
-                <SlideDeckViewer
-                  key={deck.id}
-                  title={deck.title}
-                  slides={deck.slides}
-                />
-              ))}
-            </div>
+            <>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="text-[11.5px] text-zv-muted">
+                  {filteredSlideDecks.length} {filteredSlideDecks.length === 1 ? 'deck' : 'decks'}
+                </span>
+                <label
+                  data-testid="slides-import-btn"
+                  style={{
+                    background: 'var(--zv-alias-surface-inverse)',
+                    color: 'var(--zv-alias-text-inverse)',
+                  }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[11.5px] font-medium hover:opacity-90 transition-opacity cursor-pointer"
+                >
+                  <IconPlus size={13} />
+                  <span>{importingSlides ? '...' : 'Import (.md / .html)'}</span>
+                  <input
+                    type="file"
+                    accept=".md,.markdown,.html,.htm"
+                    className="hidden"
+                    disabled={importingSlides}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleImportSlideFile(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+              {filteredSlideDecks.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center text-zv-muted gap-2">
+                  <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
+                    <IconLayoutDashboard size={18} />
+                  </div>
+                  <p className="text-[12px] text-zv-secondary max-w-sm leading-relaxed mt-1">
+                    {t('blocoC.artifacts.emptyBody')}
+                  </p>
+                </div>
+              ) : (
+                <div
+                  data-testid="slides-deck-grid"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
+                >
+                  {filteredSlideDecks.map((deck) => {
+                    const coverSlide = deck.slides[0];
+                    const previewLine =
+                      coverSlide?.elements?.[0]?.text || coverSlide?.title || deck.title;
+                    return (
+                      <button
+                        key={deck.id}
+                        type="button"
+                        data-testid={`slide-deck-card-${deck.id}`}
+                        onClick={() => setActiveSlideDeckId(deck.id)}
+                        className="group text-left rounded-2xl border border-zv-line/60 bg-zv-raised/70 overflow-hidden flex flex-col hover:border-zv-line-strong hover:shadow-zv-sm transition-all cursor-pointer"
+                      >
+                        <div className="aspect-video w-full bg-zv-canvas border-b border-zv-line/50 p-4 flex flex-col justify-between">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="rounded-full bg-zv-sunken px-2 py-0.5 text-[10px] font-medium text-zv-muted">
+                              {deck.source === 'imported' ? 'Imported' : 'Agent'}
+                            </span>
+                            <span className="text-[10px] tabular-nums text-zv-muted">
+                              {deck.slides.length} slides
+                            </span>
+                          </div>
+                          <div className="text-[13px] font-semibold text-zv-primary line-clamp-2 leading-snug">
+                            {previewLine}
+                          </div>
+                          <div className="h-1 w-10 rounded-full bg-zv-line-strong/40 group-hover:bg-zv-primary/60 transition-colors" />
+                        </div>
+                        <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                          <span className="text-[12.5px] font-medium text-zv-primary truncate">
+                            {deck.title}
+                          </span>
+                          <IconExternalLink size={12} className="text-zv-muted shrink-0" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </div>
       ) : filter === 'dashboards' ? (
@@ -454,11 +594,11 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
                     <p className="text-[12px] text-zv-secondary line-clamp-2">{item.summary}</p>
                   ) : null}
 
-                  {item.contentUri ? (
-                    <div className="text-[11px] font-mono text-zv-muted truncate">
-                      {item.contentUri}
-                    </div>
-                  ) : null}
+                    {item.contentUri ? (
+                      <div className="text-[11px] font-mono text-zv-muted truncate" title={item.contentUri}>
+                        {formatMiddleTruncate(item.contentUri, 38)}
+                      </div>
+                    ) : null}
                 </div>
               </div>
             ))}

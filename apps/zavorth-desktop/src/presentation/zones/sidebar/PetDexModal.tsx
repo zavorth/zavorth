@@ -281,6 +281,28 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
                 </div>
               </div>
 
+              {generating && (
+                <div
+                  data-testid="pet-dex-hatching-stage"
+                  className="rounded-2xl border border-zv-accent/40 bg-zv-surface/75 p-5 flex flex-col items-center justify-center text-center gap-3 animate-in fade-in duration-200"
+                >
+                  <div className="relative flex h-20 w-20 items-center justify-center">
+                    <span className="absolute inset-0 rounded-full bg-zv-accent/20 animate-ping" />
+                    <span className="relative flex h-16 w-16 items-center justify-center rounded-full border border-zv-accent/50 bg-zv-overlay shadow-lg animate-bounce">
+                      <IconSparkles size={24} className="text-zv-accent" />
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-[13px] font-semibold text-zv-primary">
+                      {t('petDex.gen.hatchingTitle')}
+                    </div>
+                    <div className="mt-0.5 text-[11.5px] text-zv-muted">
+                      {t('petDex.gen.hatchingHint')}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {genError && (
                 <div
                   data-testid="pet-dex-gen-error"

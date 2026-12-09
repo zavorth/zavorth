@@ -1829,37 +1829,66 @@ export async function updateSelectedModel(model: ActiveModelConfig): Promise<voi
 export async function updateEffortLevel(effort: string): Promise<boolean> {
   const previous = effortLevelStore.get();
   effortLevelStore.set(effort);
-  try {
-    const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
-      level: effort,
-      sessionKey: activeSessionIdStore.get(),
-    });
-    if (applied === true) return true;
-    effortLevelStore.set(previous);
-    return false;
-  } catch (err) {
-    effortLevelStore.set(previous);
-    console.error('[SessionBus] Failed to sync effort with backend:', err);
-    return false;
+  if (desktopBridge.isElectron) {
+    try {
+      const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
+        level: effort,
+        sessionKey: activeSessionIdStore.get(),
+      });
+      if (applied === true) return true;
+      effortLevelStore.set(previous);
+      return false;
+    } catch (err) {
+      effortLevelStore.set(previous);
+      console.error('[SessionBus] Failed to sync effort with backend:', err);
+      return false;
+    }
   }
+  try {
+    await fetchGatewayHttpJson('/api/runtime/state', {
+      method: 'POST',
+      body: JSON.stringify({
+        type: 'set-effort',
+        effort,
+        sessionId: activeSessionIdStore.get(),
+      }),
+    });
+  } catch (err) {
+    console.warn('[SessionBus] Effort persisted locally; Gateway sync deferred:', err);
+  }
+  return true;
 }
 
 export async function updatePermissionMode(mode: string): Promise<boolean> {
   const previous = permissionModeStore.get();
   permissionModeStore.set(mode);
-  try {
-    const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
-      mode,
-      sessionKey: activeSessionIdStore.get(),
-    });
-    if (applied === true) return true;
-    permissionModeStore.set(previous);
-    return false;
-  } catch (err) {
-    permissionModeStore.set(previous);
-    console.error('[SessionBus] Failed to sync permission with backend:', err);
-    return false;
+  if (desktopBridge.isElectron) {
+    try {
+      const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
+        mode,
+        sessionKey: activeSessionIdStore.get(),
+      });
+      if (applied === true) return true;
+      permissionModeStore.set(previous);
+      return false;
+    } catch (err) {
+      permissionModeStore.set(previous);
+      console.error('[SessionBus] Failed to sync permission with backend:', err);
+      return false;
+    }
   }
+  try {
+    await fetchGatewayHttpJson('/api/runtime/mode', {
+      method: 'POST',
+      body: JSON.stringify({
+        mode,
+        sessionId: activeSessionIdStore.get(),
+      }),
+    });
+  } catch (err) {
+    console.warn('[SessionBus] Permission mode persisted locally; Gateway sync deferred:', err);
+  }
+  return true;
 }
 
 export async function updateActiveWorkspace(project: WorkspaceProject): Promise<void> {

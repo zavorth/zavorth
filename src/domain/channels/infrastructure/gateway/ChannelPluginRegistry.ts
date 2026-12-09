@@ -170,8 +170,15 @@ export class ChannelPluginRegistry {
    * Load + validate the declarative catalog. Replaces any previous catalog
    * state (idempotent reload). Throws on any policy violation.
    */
-  public loadChannelPluginCatalog(rawCatalog: unknown): ChannelPluginCatalog {
+  public loadChannelPluginCatalog(
+    rawCatalog: unknown,
+    options?: { readonly loadedOnlyIds?: readonly string[] },
+  ): ChannelPluginCatalog {
     const catalog = parseChannelPluginCatalog(rawCatalog);
+    const loadedFilter =
+      options?.loadedOnlyIds && options.loadedOnlyIds.length > 0
+        ? new Set(options.loadedOnlyIds)
+        : null;
 
     const seen = new Set<string>();
     for (const entry of catalog.plugins) {
@@ -179,7 +186,9 @@ export class ChannelPluginRegistry {
         throw new Error(`Invalid channel plugin catalog: duplicate entry for plugin "${entry.id}".`);
       }
       seen.add(entry.id);
-      if (!this.records.has(entry.id)) {
+      const mustBeRegistered =
+        !loadedFilter || loadedFilter.has(entry.id) || (entry.primary && entry.enabled);
+      if (mustBeRegistered && !this.records.has(entry.id)) {
         throw new Error(
           `Invalid channel plugin catalog: entry "${entry.id}" has no registered plugin (catalog drift — remove the entry or restore the plugin).`,
         );

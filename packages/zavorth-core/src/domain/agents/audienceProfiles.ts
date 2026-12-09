@@ -44,7 +44,7 @@ export interface WorkspaceAudienceProfile {
 export const WORKSPACE_AUDIENCE_PROFILES: readonly WorkspaceAudienceProfile[] = [
   {
     id: 'personal',
-    label: 'Personal Assistant',
+    label: 'Personal Workspace',
     summary: 'Clean everyday assistant for writing, files, reminders, voice, and daily routines.',
     defaultInterfaceMode: 'simple',
     toolExposurePreset: 'daily-ops',

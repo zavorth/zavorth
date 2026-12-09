@@ -211,3 +211,109 @@ export function exportSlidePageToPptxXml(slide: SlidePage): string {
   <p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${shapes}</p:spTree></p:cSld>
 </p:sld>`;
 }
+
+export interface SlideLayoutIssue {
+  readonly slideId: string;
+  readonly elementId: string;
+  readonly kind: 'canvas-overflow' | 'overlap' | 'dense-text';
+  readonly message: string;
+}
+
+export interface SlideLayoutSelfCheckReport {
+  readonly ok: boolean;
+  readonly issueCount: number;
+  readonly issues: readonly SlideLayoutIssue[];
+}
+
+/**
+ * Compiles Markdown slides separated by `---` into a native editable `SlideDeck`.
+ * Supports both agent-authored decks and user-imported `.md` presentations.
+ */
+export function compileMarkdownToSlideDeck(
+  rawMarkdown: string,
+  deckTitle = 'Imported Presentation',
+  deckId = `deck_${Date.now()}`,
+): SlideDeck {
+  const blocks = rawMarkdown
+    .split(/\r?\n---+\r?\n/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  const safeBlocks = blocks.length > 0 ? blocks : [rawMarkdown.trim() || '# Slide 1'];
+
+  const htmlSections = safeBlocks
+    .map((block) => {
+      const lines = block.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      const htmlParts: string[] = [];
+      const bullets: string[] = [];
+      for (const line of lines) {
+        if (line.startsWith('# ')) {
+          htmlParts.push(`<h1>${escapeXml(line.slice(2).trim())}</h1>`);
+        } else if (line.startsWith('## ')) {
+          htmlParts.push(`<h2>${escapeXml(line.slice(3).trim())}</h2>`);
+        } else if (line.startsWith('- ') || line.startsWith('* ')) {
+          bullets.push(`<li>${escapeXml(line.slice(2).trim())}</li>`);
+        } else {
+          htmlParts.push(`<p>${escapeXml(line)}</p>`);
+        }
+      }
+      if (bullets.length > 0) {
+        htmlParts.push(`<ul>${bullets.join('')}</ul>`);
+      }
+      return `<section>${htmlParts.join('\n')}</section>`;
+    })
+    .join('\n');
+
+  return compileHtmlToSlideDeck(htmlSections, deckTitle, deckId);
+}
+
+/**
+ * Automated visual layout self-check before persisting or exporting a slide deck.
+ * Flags out-of-bounds elements, overlapping text boxes, and overly dense text blocks.
+ */
+export function evaluateSlideLayoutSelfCheck(deck: SlideDeck): SlideLayoutSelfCheckReport {
+  const issues: SlideLayoutIssue[] = [];
+
+  for (const slide of deck.slides) {
+    for (const el of slide.elements) {
+      if (el.x + el.width > SLIDE_CANVAS_WIDTH || el.y + el.height > SLIDE_CANVAS_HEIGHT) {
+        issues.push({
+          slideId: slide.id,
+          elementId: el.id,
+          kind: 'canvas-overflow',
+          message: `Element ${el.id} exceeds 1920x1080 canvas bounds.`,
+        });
+      }
+      if (el.text.length > 480) {
+        issues.push({
+          slideId: slide.id,
+          elementId: el.id,
+          kind: 'dense-text',
+          message: `Element ${el.id} exceeds recommended readability density (${el.text.length} chars).`,
+        });
+      }
+    }
+
+    for (let i = 0; i < slide.elements.length; i += 1) {
+      const a = slide.elements[i]!;
+      for (let j = i + 1; j < slide.elements.length; j += 1) {
+        const b = slide.elements[j]!;
+        const overlapsX = a.x < b.x + b.width && a.x + a.width > b.x;
+        const overlapsY = a.y < b.y + b.height && a.y + a.height > b.y;
+        if (overlapsX && overlapsY) {
+          issues.push({
+            slideId: slide.id,
+            elementId: `${a.id}:${b.id}`,
+            kind: 'overlap',
+            message: `Elements ${a.id} and ${b.id} overlap on slide ${slide.id}.`,
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    ok: issues.length === 0,
+    issueCount: issues.length,
+    issues,
+  };
+}

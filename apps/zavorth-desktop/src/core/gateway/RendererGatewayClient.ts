@@ -438,17 +438,31 @@ function readViteEnv(name: string): string {
       window?: { __ZAVORTH_ENV__?: Record<string, string | undefined> };
     }
   );
+  const metaEnv =
+    typeof import.meta !== 'undefined'
+      ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+      : undefined;
   const fromWindow = typeof window !== 'undefined' ? globalEnv.window?.__ZAVORTH_ENV__?.[name] : undefined;
   const fromGlobal = globalEnv.__ZAVORTH_ENV__?.[name];
+  const fromMeta = metaEnv?.[name];
   const fromProcess = typeof process !== 'undefined' ? process.env?.[name] : undefined;
-  return String(fromWindow ?? fromGlobal ?? fromProcess ?? '').trim();
+  return String(fromWindow ?? fromGlobal ?? fromMeta ?? fromProcess ?? '').trim();
 }
 
 function resolveBrowserGatewayUrl(): string {
-  return (
-    readViteEnv('VITE_ZAVORTH_GATEWAY_URL') ||
-    'ws://127.0.0.1:20128/api/domain/surface/web/gateway/ws'
-  );
+  const explicit = readViteEnv('VITE_ZAVORTH_GATEWAY_URL');
+  if (explicit) {
+    return explicit;
+  }
+  if (
+    typeof window !== 'undefined' &&
+    /^https?:$/.test(window.location.protocol) &&
+    window.location.port
+  ) {
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${wsProtocol}//${window.location.host}/api/domain/surface/web/gateway/ws`;
+  }
+  return 'ws://127.0.0.1:20128/api/domain/surface/web/gateway/ws';
 }
 
 function resolveBrowserGatewayToken(): string {

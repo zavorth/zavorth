@@ -51,6 +51,14 @@ export function resolveGatewayHttpOrigin(): string {
     }
   }
 
+  if (
+    typeof window !== 'undefined' &&
+    /^https?:$/.test(window.location.protocol) &&
+    window.location.port
+  ) {
+    return window.location.origin;
+  }
+
   return DEFAULT_GATEWAY_ORIGIN;
 }
 

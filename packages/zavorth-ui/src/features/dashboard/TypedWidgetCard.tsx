@@ -197,6 +197,49 @@ export const TypedWidgetCard: React.FC<TypedWidgetCardProps> = ({
         )}
       </div>
 
+      {spec.provenance && (
+        <div
+          data-testid={`typed-widget-provenance-${spec.id}`}
+          data-provenance-basis={spec.provenance.basis}
+          className={`flex flex-wrap items-center justify-between gap-2 border-t border-zv-line-subtle pt-2 text-[10.5px] leading-snug ${
+            spec.provenance.basis === 'own-knowledge' ? 'text-zv-warning' : 'text-zv-muted'
+          }`}
+        >
+          <span className="font-medium">
+            {spec.provenance.basis === 'own-knowledge'
+              ? 'Unverified estimate'
+              : spec.provenance.basis === 'read'
+                ? 'Verified source'
+                : 'Provided data'}
+            {spec.provenance.asOf ? ` · ${spec.provenance.asOf}` : ''}
+          </span>
+          {spec.provenance.sources && spec.provenance.sources.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1">
+              {spec.provenance.sources.map((src) =>
+                src.url ? (
+                  <a
+                    key={`${src.label}-${src.url}`}
+                    href={src.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-full border border-zv-line-subtle bg-zv-sunken px-2 py-0.5 text-[10px] text-zv-secondary hover:text-zv-primary transition-colors"
+                  >
+                    {src.label}
+                  </a>
+                ) : (
+                  <span
+                    key={src.label}
+                    className="rounded-full border border-zv-line-subtle bg-zv-sunken px-2 py-0.5 text-[10px] text-zv-secondary"
+                  >
+                    {src.label}
+                  </span>
+                ),
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {spec.note && (
         <footer className="border-t border-zv-line-subtle pt-2 text-[11.5px] text-zv-muted leading-snug">
           {spec.note}

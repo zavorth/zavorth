@@ -140,6 +140,7 @@ import { CommandMenuPopover } from './CommandMenuPopover';
 import { ComposerSelectionToolbar } from './ComposerSelectionToolbar';
 import { ModelSelectorPopover } from './ModelSelectorPopover';
 import { EffortPopover, formatEffortLabel } from './EffortPopover';
+import { resolveModelEffortProfile } from '@/core/composer/modelEffortCapabilities';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { VibeHeartField } from '../workspace/VibeHeartField';
@@ -947,6 +948,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       if (commandRef.current && !commandRef.current.contains(target)) setIsCommandMenuOpen(false);
       if (modelRef.current && !modelRef.current.contains(target)) setIsModelOpen(false);
       if (permissionRef.current && !permissionRef.current.contains(target)) setIsPermissionOpen(false);
+      if (effortPanelRef.current && !effortPanelRef.current.contains(target)) setIsEffortPanelOpen(false);
       if (connectorsRef.current && !connectorsRef.current.contains(target)) setIsConnectorsOpen(false);
       if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(target)) setIsWorkspaceMenuOpen(false);
       if (effortPanelRef.current && !effortPanelRef.current.contains(target)) setIsEffortPanelOpen(false);
@@ -988,6 +990,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsCommandMenuOpen(false);
     setIsModelOpen(false);
     setIsPermissionOpen(false);
+    setIsEffortPanelOpen(false);
     setIsConnectorsOpen(false);
     setIsWorkspaceMenuOpen(false);
     setIsEffortPanelOpen(false);
@@ -1253,7 +1256,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           }
         : undefined,
       currentAttachments.length > 0 ? currentAttachments : undefined,
-    );
+    ).catch((err: unknown) => {
+      setPrompt((current) => (current.trim().length > 0 ? current : trimmed));
+      chatStreamingStore.set(false);
+      toast.error(t('composer.room.sendFailed'));
+      console.error('[TwoLineComposer] Failed to dispatch prompt:', err);
+    });
 
     if (plan.deliverMentionsLocally) {
       deliverToMentionedAgents(trimmed, currentAttachments);
@@ -2893,7 +2901,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
             <div className={compact ? 'px-1 pt-1 flex items-center justify-between gap-1.5 flex-nowrap min-w-0 text-[11px] text-zv-muted select-none' : 'px-1.5 pt-1.5 flex items-center justify-between gap-2 flex-nowrap min-w-0 text-[11.5px] text-zv-muted select-none'}>
               {/* Left Controls: Workspace (hidden in compact IDE mode since Explorer owns it) + Permission Mode */}
-              <div className="flex items-center gap-1 min-w-0 overflow-hidden">
+              <div className="flex items-center gap-1 min-w-0">
                 {!conversationMode && (compact || activeExecutionHarness !== 'native') && (
                   <button
                     type="button"
@@ -2999,15 +3007,13 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   </button>
 
                   {isPermissionOpen && (
-                    <div className="absolute bottom-full left-0 mb-2 z-50">
-                      <PermissionPopover
-                        currentMode={mode}
-                        onSelectMode={(m) => {
-                          void updatePermissionMode(m);
-                        }}
-                        onClose={() => setIsPermissionOpen(false)}
-                      />
-                    </div>
+                    <PermissionPopover
+                      currentMode={mode}
+                      onSelectMode={(m) => {
+                        void updatePermissionMode(m);
+                      }}
+                      onClose={() => setIsPermissionOpen(false)}
+                    />
                   )}
                 </div>
 
@@ -3072,44 +3078,45 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   )}
                 </div>
 
-                <div className="relative shrink-0" ref={effortPanelRef}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextState = !isEffortPanelOpen;
-                        closeAllPopovers();
-                        setIsEffortPanelOpen(nextState);
-                      }}
-                      className={`inline-flex items-center gap-1 h-[26px] text-[12px] font-normal px-2 rounded-md transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer shrink-0 ${
-                        isEffortPanelOpen
-                          ? 'bg-zv-overlay text-zv-primary'
-                          : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
-                      }`}
-                      title={t('effort.selector.hint')}
-                    >
-                      <span>{formatEffortLabel(effort, t)}</span>
-                      <IconChevronDown
-                        size={11}
-                        stroke={1.8}
-                        className={`text-zv-muted transition-transform duration-150 ${
-                          isEffortPanelOpen ? 'rotate-180' : ''
+                {resolveModelEffortProfile(selectedModel).supported && (
+                  <div className="relative shrink-0" ref={effortPanelRef}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextState = !isEffortPanelOpen;
+                          closeAllPopovers();
+                          setIsEffortPanelOpen(nextState);
+                        }}
+                        className={`inline-flex items-center gap-1 h-[26px] text-[12px] font-normal px-2 rounded-md transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer shrink-0 ${
+                          isEffortPanelOpen
+                            ? 'bg-zv-overlay text-zv-primary'
+                            : 'text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary'
                         }`}
-                      />
-                    </button>
+                        title={t('effort.selector.hint')}
+                      >
+                        <span>{formatEffortLabel(effort, t)}</span>
+                        <IconChevronDown
+                          size={11}
+                          stroke={1.8}
+                          className={`text-zv-muted transition-transform duration-150 ${
+                            isEffortPanelOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
 
-                  {isEffortPanelOpen && (
-                    <div className="absolute bottom-full right-0 mb-2 z-50">
+                    {isEffortPanelOpen && (
                       <EffortPopover
                         currentEffort={effort}
+                        selectedModel={selectedModel}
                         onSelectEffort={(lvl) => {
-                          updateEffortLevel(lvl);
+                          void updateEffortLevel(lvl);
                           setIsEffortPanelOpen(false);
                         }}
                         onClose={() => setIsEffortPanelOpen(false)}
                       />
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Interactive Context Ring (click for live tokens & compact action) */}
                 <div className="relative flex items-center justify-center pl-1 pr-0.5" ref={contextPopoverRef}>

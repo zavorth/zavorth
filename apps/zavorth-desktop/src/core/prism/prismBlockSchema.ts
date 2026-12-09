@@ -16,6 +16,21 @@ export interface PrismMediaImageItem {
   readonly sourceTitle?: string;
 }
 
+export interface PrismTabItem {
+  readonly id: string;
+  readonly label: string;
+  readonly children: readonly PrismBlockNode[];
+}
+
+export interface PrismBreakdownPart {
+  readonly key: string;
+  readonly label: string;
+  readonly value: number;
+  readonly min?: number;
+  readonly max?: number;
+  readonly step?: number;
+}
+
 export type PrismBlockNode =
   | { readonly type: 'heading'; readonly text: string; readonly subtitle?: string }
   | { readonly type: 'text'; readonly content: string; readonly tone?: 'primary' | 'muted' }
@@ -104,6 +119,38 @@ export type PrismBlockNode =
   | {
       readonly type: 'media-gallery';
       readonly items: readonly PrismMediaImageItem[];
+    }
+  | {
+      readonly type: 'tabs';
+      readonly defaultTabId?: string;
+      readonly tabs: readonly PrismTabItem[];
+    }
+  | {
+      readonly type: 'modal';
+      readonly triggerLabel: string;
+      readonly title: string;
+      readonly children: readonly PrismBlockNode[];
+    }
+  | {
+      readonly type: 'date-input';
+      readonly stateKey: string;
+      readonly label: string;
+      readonly defaultValue?: string;
+      readonly min?: string;
+      readonly max?: string;
+    }
+  | {
+      readonly type: 'checkbox';
+      readonly stateKey: string;
+      readonly label: string;
+      readonly defaultChecked?: boolean;
+    }
+  | {
+      readonly type: 'breakdown';
+      readonly stateKey: string;
+      readonly title?: string;
+      readonly unit?: string;
+      readonly parts: readonly PrismBreakdownPart[];
     };
 
 export interface PrismBlockTreeDocument {
@@ -398,6 +445,95 @@ function parseBlockNode(
       if (items.length === 0) return null;
       return { type: 'media-gallery', items };
     }
+    case 'tabs': {
+      const rawTabs = Array.isArray(raw.tabs) ? raw.tabs : [];
+      const tabs: PrismTabItem[] = [];
+      for (const entry of rawTabs) {
+        if (!isRecord(entry)) continue;
+        const id = asTrimmedString(entry.id) ?? asTrimmedString(entry.label);
+        const label = asTrimmedString(entry.label) ?? id;
+        if (!id || !label) continue;
+        const rawChildren = Array.isArray(entry.children) ? entry.children : [];
+        const children: PrismBlockNode[] = [];
+        for (const child of rawChildren) {
+          const parsedChild = parseBlockNode(child, depth + 1, counter);
+          if (parsedChild) children.push(parsedChild);
+        }
+        tabs.push({ id, label, children });
+        if (tabs.length >= 8) break;
+      }
+      if (tabs.length === 0) return null;
+      return {
+        type: 'tabs',
+        defaultTabId: asTrimmedString(raw.defaultTabId) ?? tabs[0].id,
+        tabs,
+      };
+    }
+    case 'modal': {
+      const triggerLabel = asTrimmedString(raw.triggerLabel) ?? asTrimmedString(raw.label);
+      const title = asTrimmedString(raw.title) ?? triggerLabel;
+      if (!triggerLabel || !title) return null;
+      const rawChildren = Array.isArray(raw.children) ? raw.children : [];
+      const children: PrismBlockNode[] = [];
+      for (const child of rawChildren) {
+        const parsedChild = parseBlockNode(child, depth + 1, counter);
+        if (parsedChild) children.push(parsedChild);
+      }
+      return { type: 'modal', triggerLabel, title, children };
+    }
+    case 'date-input': {
+      const stateKey = asTrimmedString(raw.stateKey);
+      const label = asTrimmedString(raw.label);
+      if (!stateKey || !label) return null;
+      return {
+        type: 'date-input',
+        stateKey,
+        label,
+        defaultValue: asTrimmedString(raw.defaultValue),
+        min: asTrimmedString(raw.min),
+        max: asTrimmedString(raw.max),
+      };
+    }
+    case 'checkbox': {
+      const stateKey = asTrimmedString(raw.stateKey);
+      const label = asTrimmedString(raw.label);
+      if (!stateKey || !label) return null;
+      return {
+        type: 'checkbox',
+        stateKey,
+        label,
+        defaultChecked: raw.defaultChecked === true,
+      };
+    }
+    case 'breakdown': {
+      const stateKey = asTrimmedString(raw.stateKey) ?? 'breakdown_total';
+      const rawParts = Array.isArray(raw.parts) ? raw.parts : [];
+      const parts: PrismBreakdownPart[] = [];
+      for (const entry of rawParts) {
+        if (!isRecord(entry)) continue;
+        const key = asTrimmedString(entry.key) ?? asTrimmedString(entry.id) ?? asTrimmedString(entry.label);
+        const label = asTrimmedString(entry.label) ?? key;
+        const value = asFiniteNumber(entry.value) ?? 0;
+        if (!key || !label) continue;
+        parts.push({
+          key,
+          label,
+          value,
+          min: asFiniteNumber(entry.min) ?? 0,
+          max: asFiniteNumber(entry.max) ?? Math.max(100, value * 2),
+          step: asFiniteNumber(entry.step) ?? 1,
+        });
+        if (parts.length >= 12) break;
+      }
+      if (parts.length === 0) return null;
+      return {
+        type: 'breakdown',
+        stateKey,
+        title: asTrimmedString(raw.title),
+        unit: asTrimmedString(raw.unit),
+        parts,
+      };
+    }
     default:
       return null;
   }
@@ -412,6 +548,26 @@ function collectDefaultState(
       acc[node.stateKey] = node.defaultValue;
     } else if (node.type === 'slider' && node.defaultValue !== undefined && acc[node.stateKey] === undefined) {
       acc[node.stateKey] = node.defaultValue;
+    } else if (node.type === 'date-input' && node.defaultValue !== undefined && acc[node.stateKey] === undefined) {
+      acc[node.stateKey] = node.defaultValue;
+    } else if (node.type === 'checkbox' && acc[node.stateKey] === undefined) {
+      acc[node.stateKey] = node.defaultChecked ? 1 : 0;
+    } else if (node.type === 'breakdown') {
+      let total = 0;
+      for (const part of node.parts) {
+        const partStateKey = `${node.stateKey}.${part.key}`;
+        if (acc[partStateKey] === undefined) {
+          acc[partStateKey] = part.value;
+        }
+        total += Number(acc[partStateKey]) || 0;
+      }
+      acc[node.stateKey] = total;
+    } else if (node.type === 'tabs') {
+      for (const tab of node.tabs) {
+        collectDefaultState(tab.children, acc);
+      }
+    } else if (node.type === 'modal') {
+      collectDefaultState(node.children, acc);
     } else if (node.type === 'stack' || node.type === 'grid') {
       collectDefaultState(node.children, acc);
     }

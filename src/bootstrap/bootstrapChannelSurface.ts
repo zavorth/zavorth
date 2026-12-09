@@ -43,10 +43,13 @@ export async function startZavorthControlSurface(
     .map((entry) => entry.id);
   const fastBoot = envBoolean('ZAVORTH_FAST_BOOT');
 
+  let loadedOnlyIds: readonly string[] | undefined;
   if ((fastBoot || activeProfile === 'core') && primaryIds.length > 0) {
+    loadedOnlyIds = primaryIds;
     await loadChannelGatewayModules({ onlyIds: primaryIds });
     logger.info(`[BOOT] fast channel lazy-load active (${primaryIds.join(', ')}).`);
   } else if (enabledIds.length > 0) {
+    loadedOnlyIds = enabledIds;
     await loadChannelGatewayModules({ onlyIds: enabledIds });
   } else {
     await loadChannelGatewayModules();
@@ -59,7 +62,7 @@ export async function startZavorthControlSurface(
       `[BOOT] channel plugin catalog does not declare: ${undeclared.join(', ')} — these plugins stay disabled until declared.`,
     );
   }
-  registry.loadChannelPluginCatalog(rawCatalog);
+  registry.loadChannelPluginCatalog(rawCatalog, loadedOnlyIds ? { loadedOnlyIds } : undefined);
 
   const primary = registry.resolvePrimarySurfacePlugin();
   if (!primary) {

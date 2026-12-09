@@ -27,6 +27,68 @@ interface WidgetTestApiResponse {
 }
 
 type WidgetFamilyId = 'metric' | 'chart' | 'goal' | 'list';
+type WidgetDataSourceId =
+  | 'workspace-plugins'
+  | 'model-usage'
+  | 'artifacts-summary'
+  | 'sessions-activity'
+  | 'custom-readonly';
+
+const WIDGET_DATA_SOURCES: readonly {
+  readonly id: WidgetDataSourceId;
+  readonly labelKey?: 'settings.panel.plugins.title' | 'blocoC.artifacts.title';
+  readonly fallbackLabel: string;
+  readonly defaultTitle: string;
+  readonly hint: string;
+}[] = [
+  {
+    id: 'workspace-plugins',
+    labelKey: 'settings.panel.plugins.title',
+    fallbackLabel: 'Workspace Plugins & Extensions',
+    defaultTitle: 'Workspace Plugins',
+    hint: 'Counts enabled vs disabled plugins in your local workspace.',
+  },
+  {
+    id: 'model-usage',
+    fallbackLabel: 'Model Usage (Local Telemetry)',
+    defaultTitle: 'Model Usage',
+    hint: 'Aggregates real recorded API calls by model from local telemetry.',
+  },
+  {
+    id: 'artifacts-summary',
+    labelKey: 'blocoC.artifacts.title',
+    fallbackLabel: 'Workspace Artifacts',
+    defaultTitle: 'Workspace Artifacts',
+    hint: 'Counts documents, images, and files indexed in your workspace.',
+  },
+  {
+    id: 'sessions-activity',
+    fallbackLabel: 'Sessions Activity',
+    defaultTitle: 'Active Sessions',
+    hint: 'Groups indexed conversations by live status (ready, working, failed).',
+  },
+  {
+    id: 'custom-readonly',
+    fallbackLabel: 'Custom Read-Only Prompt',
+    defaultTitle: 'Custom Monitor',
+    hint: 'Runs a strictly read-only summary from your instruction below.',
+  },
+];
+
+const WIDGET_KIND_HINTS: Record<WidgetSpecKind, string> = {
+  kpi: 'Single headline number with optional delta badge.',
+  stats: 'Compact multi-stat breakdown row.',
+  status: 'Checklist of items with live status indicators.',
+  bars: 'Horizontal bars comparing values side by side.',
+  line: 'Trend sparkline tracking changes over time.',
+  days: '7-day activity intensity strip.',
+  funnel: 'Step-by-step drop-off stages.',
+  share: 'Proportional share split across categories.',
+  goal: 'Progress bar measuring current value against a target.',
+  list: 'Clean ranked key-value rows.',
+  rank: 'Ordered leaderboard from highest to lowest.',
+  text: 'Concise read-only text summary note.',
+};
 
 const WIDGET_FAMILIES: readonly {
   readonly id: WidgetFamilyId;
@@ -44,7 +106,9 @@ export const NewDashboardWidgetModal: React.FC<NewDashboardWidgetModalProps> = (
   onClose,
 }) => {
   const t = useTranslator();
-  const [title, setTitle] = useState('Uso por Modelo');
+  const [source, setSource] = useState<WidgetDataSourceId>('workspace-plugins');
+  const [title, setTitle] = useState('Workspace Plugins');
+  const [titleTouched, setTitleTouched] = useState(false);
   const [family, setFamily] = useState<WidgetFamilyId>('chart');
   const [kind, setKind] = useState<WidgetSpecKind>('bars');
   const [prompt, setPrompt] = useState('');
@@ -54,15 +118,16 @@ export const NewDashboardWidgetModal: React.FC<NewDashboardWidgetModalProps> = (
   if (!open) return null;
 
   const activeFamily = WIDGET_FAMILIES.find((f) => f.id === family) ?? WIDGET_FAMILIES[0]!;
+  const activeSource = WIDGET_DATA_SOURCES.find((s) => s.id === source) ?? WIDGET_DATA_SOURCES[0]!;
 
   const previewSpec: WidgetSpec = testedSpec ?? {
     id: 'draft-preview',
     kind,
-    title: title.trim() || 'Dashboard',
+    title: title.trim() || activeSource.defaultTitle,
     value: kind === 'kpi' ? '—' : kind === 'goal' ? '0%' : undefined,
     current: kind === 'goal' ? 0 : undefined,
     target: kind === 'goal' ? 100 : undefined,
-    note: prompt.trim() ? prompt.trim().slice(0, 90) : undefined,
+    note: prompt.trim() ? prompt.trim().slice(0, 90) : activeSource.hint,
   };
 
   const handleTest = async () => {
@@ -73,7 +138,8 @@ export const NewDashboardWidgetModal: React.FC<NewDashboardWidgetModalProps> = (
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           kind,
-          title: title.trim() || 'Dashboard',
+          source,
+          title: title.trim() || activeSource.defaultTitle,
           prompt: prompt.trim(),
         }),
       });
@@ -158,11 +224,42 @@ export const NewDashboardWidgetModal: React.FC<NewDashboardWidgetModalProps> = (
                 maxLength={36}
                 onChange={(e) => {
                   setTitle(e.target.value);
+                  setTitleTouched(true);
                   setTestedSpec(null);
                 }}
                 placeholder={t('schedule.modal.name')}
                 className="rounded-xl border border-zv-line bg-zv-sunken/70 px-3 py-2 text-[12.5px] text-zv-primary outline-none focus:border-zv-line-strong transition-colors"
               />
+            </div>
+
+            {/* Real Local Data Source Selector */}
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-medium text-zv-secondary">
+                Data Source
+              </label>
+              <select
+                data-testid="new-widget-source-select"
+                value={source}
+                onChange={(e) => {
+                  const nextId = e.target.value as WidgetDataSourceId;
+                  setSource(nextId);
+                  setTestedSpec(null);
+                  const found = WIDGET_DATA_SOURCES.find((s) => s.id === nextId);
+                  if (found && !titleTouched) {
+                    setTitle(found.defaultTitle);
+                  }
+                }}
+                className="rounded-xl border border-zv-line bg-zv-sunken/70 px-3 py-2 text-[12px] text-zv-primary outline-none focus:border-zv-line-strong transition-colors"
+              >
+                {WIDGET_DATA_SOURCES.map((src) => (
+                  <option key={src.id} value={src.id}>
+                    {src.labelKey ? t(src.labelKey) : src.fallbackLabel}
+                  </option>
+                ))}
+              </select>
+              <span className="text-[10.5px] text-zv-muted leading-snug">
+                {activeSource.hint}
+              </span>
             </div>
 
             {/* 4 Clean Visual Families */}
@@ -215,6 +312,9 @@ export const NewDashboardWidgetModal: React.FC<NewDashboardWidgetModalProps> = (
                 ))}
               </div>
             )}
+            <p className="text-[10.5px] text-zv-muted leading-snug -mt-1.5" data-testid="new-widget-kind-hint">
+              {WIDGET_KIND_HINTS[kind]}
+            </p>
 
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-medium text-zv-secondary">

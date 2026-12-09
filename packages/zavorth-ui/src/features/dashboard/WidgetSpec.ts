@@ -29,6 +29,17 @@ export const WidgetDatumSchema = z.object({
   status: z.enum(['ok', 'warn', 'error', 'neutral']).optional(),
 });
 
+export const WidgetProvenanceSourceSchema = z.object({
+  label: z.string().min(1).max(64),
+  url: z.string().url().optional(),
+});
+
+export const WidgetProvenanceSchema = z.object({
+  basis: z.enum(['read', 'given', 'own-knowledge']),
+  sources: z.array(WidgetProvenanceSourceSchema).max(8).optional(),
+  asOf: z.string().max(48).optional(),
+});
+
 export const WidgetSpecSchema = z.object({
   id: z.string().min(1),
   kind: z.enum(WIDGET_SPEC_KINDS),
@@ -40,11 +51,13 @@ export const WidgetSpecSchema = z.object({
   note: z.string().max(MAX_WIDGET_NOTE_CHARS).optional(),
   body: z.string().max(320).optional(),
   data: z.array(WidgetDatumSchema).max(MAX_WIDGET_POINTS).optional(),
+  provenance: WidgetProvenanceSchema.optional(),
   refreshCron: z.string().max(64).optional(),
   updatedAt: z.number().optional(),
 });
 
 export type WidgetDatum = z.infer<typeof WidgetDatumSchema>;
+export type WidgetProvenance = z.infer<typeof WidgetProvenanceSchema>;
 export type WidgetSpec = z.infer<typeof WidgetSpecSchema>;
 
 export function validateWidgetSpec(raw: unknown):

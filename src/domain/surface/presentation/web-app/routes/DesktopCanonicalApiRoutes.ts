@@ -5,10 +5,13 @@ import { randomUUID } from 'node:crypto';
 import { estimateScheduleCost } from '../../../execution/application/services/scheduler/ScheduleCostEstimator.js';
 import {
   compileHtmlToSlideDeck,
+  compileMarkdownToSlideDeck,
+  evaluateSlideLayoutSelfCheck,
   exportSlideDeckToPrintHtml,
   exportSlidePageToPptxXml,
   type SlideDeck,
 } from '../../../studio/application/SlideDeckCompilerService.js';
+import { evaluateRealDashboardWidget } from '../../../execution/application/services/scheduler/DashboardTelemetryEvaluator.js';
 import { OutOfBandLinkService } from '../../../security/OutOfBandLinkService.js';
 import { z } from 'zod';
 
@@ -457,23 +460,34 @@ export async function handleDesktopCanonicalApiRoutes(
     }
     const SlideCompileBodySchema = z.object({
       title: z.string().min(1).max(120),
-      html: z.string().min(1),
+      html: z.string().min(1).optional(),
+      markdown: z.string().min(1).optional(),
+      source: z.enum(['agent', 'imported']).optional(),
       id: z.string().min(1).optional(),
     });
     const parsed = SlideCompileBodySchema.safeParse(await ctx.readJsonBody(req));
-    if (!parsed.success) {
-      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+    if (!parsed.success || (!parsed.data.html && !parsed.data.markdown)) {
+      ctx.writeJson(
+        res,
+        { ok: false, error: parsed.success ? 'Provide html or markdown content.' : parsed.error.message },
+        400,
+      );
       return true;
     }
-    const deck = compileHtmlToSlideDeck(parsed.data.html, parsed.data.title, parsed.data.id);
-    const current = readJsonFile<SlideDeck[]>(decksFile, []);
+    const baseDeck = parsed.data.markdown
+      ? compileMarkdownToSlideDeck(parsed.data.markdown, parsed.data.title, parsed.data.id)
+      : compileHtmlToSlideDeck(parsed.data.html ?? '', parsed.data.title, parsed.data.id);
+    const deck = { ...baseDeck, source: parsed.data.source ?? 'agent' };
+    const layoutCheck = evaluateSlideLayoutSelfCheck(baseDeck);
+    const current = readJsonFile<Array<SlideDeck & { readonly source?: string }>>(decksFile, []);
     const next = [deck, ...current.filter((d) => d.id !== deck.id)];
     writeJsonFileAtomic(decksFile, next);
     ctx.writeJson(res, {
       ok: true,
       deck,
-      printHtml: exportSlideDeckToPrintHtml(deck),
-      firstSlidePptxXml: deck.slides[0] ? exportSlidePageToPptxXml(deck.slides[0]) : null,
+      layoutCheck,
+      printHtml: exportSlideDeckToPrintHtml(baseDeck),
+      firstSlidePptxXml: baseDeck.slides[0] ? exportSlidePageToPptxXml(baseDeck.slides[0]) : null,
     }, 200);
     return true;
   }
@@ -513,6 +527,13 @@ export async function handleDesktopCanonicalApiRoutes(
         'text',
       ]),
       title: z.string().min(1).max(36),
+      source: z.enum([
+        'model-usage',
+        'workspace-plugins',
+        'artifacts-summary',
+        'sessions-activity',
+        'custom-readonly',
+      ]).optional(),
       prompt: z.string().max(500).optional(),
     });
     const parsed = WidgetTestSchema.safeParse(await ctx.readJsonBody(req));
@@ -520,41 +541,12 @@ export async function handleDesktopCanonicalApiRoutes(
       ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
       return true;
     }
-    const { kind, title, prompt } = parsed.data;
-    const id = parsed.data.id ?? `widget_${Date.now()}`;
-    const testedSpec = {
-      id,
-      kind,
-      title,
-      value: kind === 'kpi' ? '142' : kind === 'goal' ? '78%' : undefined,
-      delta: kind === 'kpi' ? '+12%' : undefined,
-      current: kind === 'goal' ? 78 : undefined,
-      target: kind === 'goal' ? 100 : undefined,
-      body: kind === 'text' ? (prompt?.trim() || 'Read-only live summary ready.') : undefined,
-      note: prompt?.trim()
-        ? `Read-only preview verified: ${prompt.trim().slice(0, 68)}`
-        : 'Read-only preview verified.',
-      data:
-        kind === 'bars' || kind === 'rank' || kind === 'stats' || kind === 'list' || kind === 'status' || kind === 'funnel' || kind === 'share'
-          ? [
-              { label: 'Active', value: 42, formatted: '42' },
-              { label: 'Pending', value: 18, formatted: '18' },
-              { label: 'Done', value: 64, formatted: '64' },
-            ]
-          : kind === 'line' || kind === 'days'
-            ? [
-                { label: 'D1', value: 12 },
-                { label: 'D2', value: 19 },
-                { label: 'D3', value: 15 },
-                { label: 'D4', value: 28 },
-                { label: 'D5', value: 24 },
-                { label: 'D6', value: 33 },
-                { label: 'D7', value: 30 },
-              ]
-            : undefined,
-      updatedAt: Date.now(),
-    };
-    ctx.writeJson(res, { ok: true, mode: 'read-only-draft', spec: testedSpec }, 200);
+    const testedSpec = evaluateRealDashboardWidget({
+      ...parsed.data,
+      workspaceRoot: ctx.workspaceRoot,
+      dataDir: ctx.dataDir,
+    });
+    ctx.writeJson(res, { ok: true, mode: 'read-only-live', spec: testedSpec }, 200);
     return true;
   }
 
