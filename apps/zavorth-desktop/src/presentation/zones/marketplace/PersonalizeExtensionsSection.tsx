@@ -12,6 +12,7 @@ import {
   IconPlugConnected,
   IconPlus,
   IconAdjustmentsHorizontal,
+  IconSparkles,
   IconStethoscope,
   IconWebhook,
   IconX,
@@ -31,6 +32,7 @@ import { ActivityPulseModalBody } from './ActivityPulseModalBody';
 import { AmbientRadioModalBody } from './AmbientRadioModalBody';
 import { UnifiedEcosystemStudio } from './UnifiedEcosystemStudioModal';
 import { CoupledExternalAgentsPanel, ToolsetsPanel } from './ToolsetsAndExternalAgentsPanel';
+import { CanonicalCapabilitiesModalBody } from './CanonicalCapabilitiesModalBody';
 import { ambientRadioStore } from '@/core/audio/AmbientRadioEngine';
 import { desktopPreferencesStore } from '@/core/settings/DesktopPreferencesBus';
 
@@ -56,6 +58,7 @@ type OperationModalId =
   | 'worktrees'
   | 'custodian'
   | 'activity-pulse'
+  | 'canonical-lab'
   | 'ambient-radio';
 
 type ExtensionModalId = MessagingPlatformId | OperationModalId;
@@ -456,6 +459,15 @@ export const PersonalizeExtensionsSection: React.FC<PersonalizeExtensionsSection
         icon: <IconActivity size={22} stroke={1.7} />,
       },
       {
+        id: 'canonical-lab',
+        group: 'operations',
+        title: t('mediaStudio.cardTitle'),
+        description: t('mediaStudio.cardDesc'),
+        connected: true,
+        badgeText: t('mediaStudio.cardBadge'),
+        icon: <IconSparkles size={22} stroke={1.7} />,
+      },
+      {
         id: 'ambient-radio',
         group: 'operations',
         title: t('extensions.op.ambientRadio.title'),
@@ -733,6 +745,7 @@ export const PersonalizeExtensionsSection: React.FC<PersonalizeExtensionsSection
               {activeCard.id === 'worktrees' && <GitWorktreesPanel />}
               {activeCard.id === 'custodian' && <GovernanceOpsPanel />}
               {activeCard.id === 'activity-pulse' && <ActivityPulseModalBody />}
+              {activeCard.id === 'canonical-lab' && <CanonicalCapabilitiesModalBody />}
               {activeCard.id === 'ambient-radio' && <AmbientRadioModalBody />}
             </div>
           </div>

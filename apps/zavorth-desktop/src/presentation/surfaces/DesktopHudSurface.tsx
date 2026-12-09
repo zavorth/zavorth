@@ -55,9 +55,11 @@ export const DesktopHudSurface: React.FC<DesktopHudSurfaceProps> = ({
                 style={{
                   fontSize: '12.5px',
                   lineHeight: 1.48,
-                  padding: '5px 8px',
+                  padding: '6px 10px',
                   borderRadius: '8px',
-                  background: 'var(--zv-specific-capsule-hover)',
+                  background: 'var(--zv-alias-surface-sunken)',
+                  border: '1px solid var(--zv-alias-border-subtle)',
+                  color: 'var(--zv-alias-text-primary)',
                 }}
               >
                 {item.text}

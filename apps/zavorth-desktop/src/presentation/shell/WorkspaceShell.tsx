@@ -116,7 +116,8 @@ import {
   splitSessionIdStore,
 } from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import { chatStreamingStore } from '@/core/gateway/GatewayStores';
+import { chatStreamingStore, approvalsStore } from '@/core/gateway/GatewayStores';
+import { useDynamicFavicon } from '@/core/shell/dynamicFavicon';
 import {
   activeSurfaceStore,
   closeSurface,
@@ -192,6 +193,14 @@ export const WorkspaceShell: React.FC = () => {
   const isPaletteOpen = useStore(commandPaletteOpenStore);
   const localStreaming = useStore(isStreamingStore);
   const gatewayStreaming = useStore(chatStreamingStore);
+  const pendingApprovals = useStore(approvalsStore);
+  useDynamicFavicon(
+    pendingApprovals.length > 0
+      ? 'approval'
+      : localStreaming || gatewayStreaming
+        ? 'thinking'
+        : 'idle',
+  );
   const workspaceSurfaceMode = useStore($workspaceSurfaceMode);
   const chromeWidgets = useStore($registeredDesktopChromeWidgets);
   const hasChrome = (id: 'sidebar' | 'statusbar' | 'command-palette' | 'overlays'): boolean =>

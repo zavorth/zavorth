@@ -18,7 +18,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run canary-execution-approval-ledger` | `npx tsx scripts/canary-execution-approval-ledger.ts` |
 | `npm run canary-execution-approval-ledger:json` | `npx tsx scripts/canary-execution-approval-ledger.ts --json` |
 
-## Testing & Quality Assurance (51)
+## Testing & Quality Assurance (55)
 
 | Script Name | Command |
 | --- | --- |
@@ -28,7 +28,10 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run test:approval` | `node --experimental-vm-modules node_modules/jest/bin/jest.js tests/domain/governance/infrastructure/approvals/` |
 | `npm run test:apps` | `node scripts/run-app-tests.mjs` |
 | `npm run test:apps:list` | `node scripts/run-app-tests.mjs --list` |
+| `npm run test:area` | `node scripts/run-area-tests.mjs` |
+| `npm run test:area:list` | `node scripts/run-area-tests.mjs --list` |
 | `npm run test:changed` | `node --experimental-vm-modules node_modules/jest/bin/jest.js --onlyChanged --maxWorkers=50% --passWithNoTests --bail=1` |
+| `npm run test:changed:lite` | `node --max-old-space-size=2048 --experimental-vm-modules node_modules/jest/bin/jest.js --onlyChanged --runInBand --passWithNoTests --bail=1` |
 | `npm run test:ci` | `node scripts/run-jest-ci-groups.mjs` |
 | `npm run test:ci:ai-gateway` | `node scripts/run-jest-ci-groups.mjs --group=zavorth-control` |
 | `npm run test:ci:api` | `node scripts/run-jest-ci-groups.mjs --group=api` |
@@ -60,6 +63,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run test:group` | `node scripts/run-jest-ci-groups.mjs --group` |
 | `npm run test:groups` | `node scripts/run-jest-ci-groups.mjs --list` |
 | `npm run test:integration` | `node --experimental-vm-modules node_modules/jest/bin/jest.js --testPathPattern=tests/integration` |
+| `npm run test:lite` | `node scripts/run-jest-ci-groups.mjs --fast --lite` |
 | `npm run test:parity` | `node --experimental-vm-modules node_modules/jest/bin/jest.js tests/domain/governance/infrastructure/approvals/CrossSurfaceApprovalParity.test.ts` |
 | `npm run test:quick` | `node --experimental-vm-modules node_modules/jest/bin/jest.js --maxWorkers=50% --passWithNoTests --bail=1` |
 | `npm run test:safe` | `node --max-old-space-size=4096 --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --no-coverage` |
@@ -91,7 +95,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run build:installer` | `pwsh scripts/build-installer.ps1` |
 | `npm run build:standalone` | `node scripts/build-standalone.mjs` |
 
-## Miscellaneous & Utility (132)
+## Miscellaneous & Utility (128)
 
 | Script Name | Command |
 | --- | --- |
@@ -105,11 +109,6 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run cli` | `npm run build --silent && node bin/zavorth.js` |
 | `npm run cli-commands:check` | `npx tsx scripts/generate-cli-command-table.ts --check` |
 | `npm run cli-commands:generate` | `npx tsx scripts/generate-cli-command-table.ts` |
-| `npm run cockpit:build` | `vite build --config apps/zavorth-cockpit/ui/vite.config.ts apps/zavorth-cockpit/ui` |
-| `npm run cockpit:dev` | `vite --config apps/zavorth-cockpit/ui/vite.config.ts apps/zavorth-cockpit/ui` |
-| `npm run cockpit:preview` | `vite preview --config apps/zavorth-cockpit/ui/vite.config.ts apps/zavorth-cockpit/ui` |
-| `npm run cockpit:test` | `npm --prefix apps/zavorth-cockpit/ui run test` |
-| `npm run cockpit:typecheck` | `tsc -p apps/zavorth-cockpit/ui/tsconfig.json --noEmit` |
 | `npm run code:capabilities:smoke` | `node scripts/smoke-cli-capabilities.mjs` |
 | `npm run code:cutover:smoke` | `node scripts/smoke-code-cutover.mjs` |
 | `npm run code:entry:smoke` | `node scripts/smoke-entry-tui.mjs` |
@@ -134,6 +133,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run final-absorption-certify:json` | `npx tsx scripts/final-absorption-certify.ts --json` |
 | `npm run gate` | `npm run verify:product-fast && npm run verify:arch` |
 | `npm run gate:full` | `npm run verify:product-fast && npm run verify:arch && npm run verify:full` |
+| `npm run guard:hygiene` | `node scripts/guard-code-hygiene.mjs` |
 | `npm run guard:ui-design-system` | `node scripts/guard-ui-design-system.mjs` |
 | `npm run i18n:all` | `npm run i18n:dup-keys && npm run i18n:icu && npm run i18n:placeholders && npm run i18n:safety && npm run i18n:ratchet && npm run i18n:glossary && npm run i18n:tm && npm run i18n:check && npm run i18n:coverage && npm run i18n:bin-table` |
 | `npm run i18n:bin-table` | `npx tsx scripts/generate-bin-i18n-table.ts --check` |

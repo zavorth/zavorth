@@ -576,6 +576,9 @@ importers:
       '@vscode/codicons':
         specifier: ^0.0.46-24
         version: 0.0.46-24
+      mermaid:
+        specifier: ^11.17.2
+        version: 11.17.2
       simple-icons:
         specifier: ^16.40.0
         version: 16.40.0

@@ -21,17 +21,12 @@ const CANONICAL_REGISTRY_PATHS = [
   'packages/gateway-client-core/src/protocol.ts',
   'packages/gateway-client-core/src/client.ts',
   'src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.ts',
-  'apps/zavorth-cockpit/src/gateway/methods/core-descriptors.ts',
 ];
 
 /**
  * The hosts this gate inspects.
  *
- * The desktop is the host the unification phase rewired, and it speaks the
- * gateway wire directly. The cockpit's control UI is left out on purpose: it
- * calls plugin-provided methods that the core registry does not own, and it
- * hosts sandbox surfaces that speak a different protocol on purpose. A static
- * check cannot tell those apart, so it would report them as noise.
+ * The canonical Desktop host speaks the unified gateway wire directly.
  */
 const HOSTS = [
   { name: 'desktop', root: path.join(repoRoot, 'apps/zavorth-desktop/electron') },

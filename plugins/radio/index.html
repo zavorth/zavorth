@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zavorth Focus Radio</title>
+    <style>
+      :root { color-scheme: dark light; font-family: system-ui, -apple-system, sans-serif; }
+      body { margin: 0; padding: 16px; background: transparent; color: inherit; }
+      .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+      .title { font-size: 14px; font-weight: 600; margin: 0; }
+      .list { display: flex; flex-direction: column; gap: 6px; }
+      .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(128,128,128,.22); cursor: pointer; background: transparent; color: inherit; text-align: left; }
+      .row[data-active="true"] { border-color: currentColor; font-weight: 600; }
+      .meta { font-size: 11px; opacity: .7; }
+      audio { width: 100%; margin-top: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1 class="title">Focus Radio</h1>
+      <span class="meta" id="status">Idle</span>
+    </div>
+    <div class="list" id="stations"></div>
+    <audio id="player" controls preload="none"></audio>
+    <script>
+      const STATIONS = [
+        { id: 'chillsynth', name: 'Chillsynth', provider: 'Nightride FM', url: 'https://stream.nightride.fm/chillsynth.mp3' },
+        { id: 'nightride', name: 'Nightride', provider: 'Nightride FM', url: 'https://stream.nightride.fm/nightride.mp3' },
+        { id: 'paradise-main', name: 'Main Mix', provider: 'Radio Paradise', url: 'https://stream.radioparadise.com/aac-128' },
+        { id: 'paradise-mellow', name: 'Mellow Mix', provider: 'Radio Paradise', url: 'https://stream.radioparadise.com/mellow-flac' }
+      ];
+      const list = document.getElementById('stations');
+      const player = document.getElementById('player');
+      const status = document.getElementById('status');
+      let activeId = null;
+
+      function render() {
+        list.innerHTML = '';
+        for (const s of STATIONS) {
+          const btn = document.createElement('button');
+          btn.className = 'row';
+          btn.dataset.active = String(s.id === activeId);
+          btn.innerHTML = `<span>${s.name}</span><span class="meta">${s.provider}</span>`;
+          btn.onclick = () => {
+            activeId = s.id;
+            player.src = s.url;
+            player.play().catch(() => {});
+            status.textContent = s.name;
+            render();
+          };
+          list.appendChild(btn);
+        }
+      }
+      render();
+    </script>
+  </body>
+</html>

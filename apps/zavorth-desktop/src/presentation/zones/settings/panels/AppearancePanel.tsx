@@ -42,6 +42,7 @@ import {
   triggerThemeReaction,
 } from '@/core/theme/CustomThemeBus';
 import { CURATED_THEME_MOD_EXAMPLES } from '@/core/theme/ThemeModContract';
+import { TipBubble } from '@/presentation/components/TipBubble';
 
 const SANS_OPTIONS: readonly { readonly value: SansFontOption; readonly label: string }[] = [
   { value: 'system', label: 'System UI' },
@@ -155,6 +156,10 @@ export const AppearancePanel: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6" data-testid="desktop-appearance-typography-panel">
+      <TipBubble
+        id="appearance-material-peek"
+        message={t('settings.appearance.windowMaterialDescription')}
+      />
       <SettingsSection
         title={t('avatar.picker.title')}
         description={t('avatar.picker.description')}
@@ -298,6 +303,16 @@ export const AppearancePanel: React.FC = () => {
               role="radiogroup"
               aria-label={t('settings.appearance.windowMaterialLabel')}
               data-testid="appearance-window-material-group"
+              onMouseEnter={() => {
+                if (typeof document !== 'undefined') {
+                  document.documentElement.dataset.translucencyPeek = 'true';
+                }
+              }}
+              onMouseLeave={() => {
+                if (typeof document !== 'undefined') {
+                  delete document.documentElement.dataset.translucencyPeek;
+                }
+              }}
               className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-zv-sunken p-0.5 border border-zv-line-subtle"
             >
               {materialOptions.map((opt) => {

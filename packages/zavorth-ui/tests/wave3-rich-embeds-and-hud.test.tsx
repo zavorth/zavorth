@@ -102,13 +102,6 @@ describe('Wave 3 - 8-provider rich embeds, per-host consent, diagram zoom & HUD 
 
     const hudEl = container.querySelector('[data-testid="floating-surface-hud"]') as HTMLElement;
     expect(hudEl.getAttribute('data-click-through')).toBe('true');
-    expect(hudEl.getAttribute('data-redacted')).toBe('false');
-
-    const redactBtn = container.querySelector('[data-testid="hud-redact-button"]') as HTMLButtonElement;
-    act(() => {
-      redactBtn.click();
-    });
-    expect(hudEl.getAttribute('data-redacted')).toBe('true');
 
     act(() => {
       root.unmount();

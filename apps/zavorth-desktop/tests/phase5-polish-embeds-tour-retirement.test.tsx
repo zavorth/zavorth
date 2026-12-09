@@ -59,7 +59,7 @@ describe('Phase 5 — Modern Operator Menu, Waveform, Rich Embeds, Working Indic
     }
   });
 
-  it('renders Cockpit-style OperatorAccountPopover with aligned menu rows, theme switch and Guided Tour trigger', () => {
+  it('renders clean OperatorAccountPopover with aligned menu rows, theme switch and no fixed Guided Tour trigger', () => {
     const onClose = vi.fn();
     const onOpenPetDex = vi.fn();
     const { container, unmount } = mount(
@@ -80,15 +80,15 @@ describe('Phase 5 — Modern Operator Menu, Waveform, Rich Embeds, Working Indic
     expect(container.querySelector('[data-testid="operator-menu-usage"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="operator-menu-artifacts"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="operator-build-chip"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="operator-menu-tour"]')).toBeNull();
 
     const themeBtn = container.querySelector('[data-testid="operator-theme-toggle"]') as HTMLButtonElement;
     expect(themeBtn).not.toBeNull();
     act(() => themeBtn.click());
 
-    const tourBtn = container.querySelector('[data-testid="operator-menu-tour"]') as HTMLButtonElement;
-    act(() => tourBtn.click());
+    const profileBtn = container.querySelector('[data-testid="operator-menu-profile"]') as HTMLButtonElement;
+    act(() => profileBtn.click());
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect($guidedTourActive.get()).toBe(true);
   });
 
   it('renders live VoiceWaveformBar with rolling samples, cancel and confirm buttons', () => {

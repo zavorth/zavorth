@@ -32,6 +32,7 @@ import {
 } from '@/core/profile/UserProfileStore';
 import { botsStore } from '@/core/session/SessionBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
+import { LearningAndTipsSection } from './LearningAndTipsSection';
 
 export interface ProfileViewProps {
   readonly onNavigateBack?: () => void;
@@ -447,6 +448,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </section>
           ) : null}
+
+          <LearningAndTipsSection />
         </div>
       </div>
 

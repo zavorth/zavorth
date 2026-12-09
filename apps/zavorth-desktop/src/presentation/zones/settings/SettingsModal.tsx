@@ -480,48 +480,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             extraTabs={extraTabs}
             appearanceExtra={<AppearancePanel />}
             generalExtra={
-              <div className="flex flex-col gap-4">
-                <div className="zv-settings__row flex-col items-stretch gap-2.5">
-                  <div className="zv-settings__row-info">
-                    <div className="zv-settings__row-title">Workspace role</div>
-                    <div className="zv-settings__row-desc">
-                      Adapts UI complexity and starter toolsets on the same core runtime.
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {WORKSPACE_AUDIENCE_PROFILES.map((profile) => {
-                      const active = desktopPrefs.audienceProfile === profile.id;
-                      return (
-                        <button
-                          key={profile.id}
-                          type="button"
-                          data-testid={`settings-audience-profile-${profile.id}`}
-                          onClick={() => void applyAudienceProfile(profile.id, true)}
-                          title={profile.summary}
-                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
-                            active
-                              ? 'border-zv-accent bg-zv-accent/12 text-zv-primary'
-                              : 'border-zv-line bg-zv-surface text-zv-muted hover:text-zv-primary'
-                          }`}
-                        >
-                          {profile.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
+              <div className="flex flex-col gap-5 pt-2">
                 <div className="zv-settings__row">
                   <div className="zv-settings__row-info">
-                    <div className="zv-settings__row-title">{t('settings.general.interfaceMode')}</div>
-                    <div className="zv-settings__row-desc">{t('settings.general.interfaceModeDesc')}</div>
+                    <div className="zv-settings__row-title">
+                      {t('settings.general.interfaceMode')}
+                    </div>
+                    <div className="zv-settings__row-desc">
+                      {t('settings.general.interfaceModeDesc')}
+                    </div>
                   </div>
-                  <div className="inline-flex items-center rounded-lg border border-zv-line bg-zv-surface p-0.5 gap-0.5 shrink-0">
+                  <div className="inline-flex items-center rounded-xl border border-zv-line bg-zv-surface p-1 gap-1 shrink-0">
                     <button
                       type="button"
                       data-testid="settings-interface-mode-simple"
                       onClick={() => updateDesktopPreferences({ interfaceMode: 'simple' })}
-                      className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-lg text-[12px] font-medium transition-colors cursor-pointer ${
                         interfaceMode === 'simple'
                           ? 'bg-zv-canvas text-zv-primary shadow-xs'
                           : 'text-zv-muted hover:text-zv-primary'
@@ -533,7 +507,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       data-testid="settings-interface-mode-advanced"
                       onClick={() => updateDesktopPreferences({ interfaceMode: 'advanced' })}
-                      className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-lg text-[12px] font-medium transition-colors cursor-pointer ${
                         interfaceMode === 'advanced'
                           ? 'bg-zv-canvas text-zv-primary shadow-xs'
                           : 'text-zv-muted hover:text-zv-primary'
@@ -541,6 +515,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     >
                       {t('settings.general.interfaceMode.advanced')}
                     </button>
+                  </div>
+                </div>
+
+                <div className="space-y-3 border-t border-zv-line/60 pt-4">
+                  <div>
+                    <div className="text-[13px] font-medium text-zv-primary">
+                      {t('settings.appearance.experienceProfile')}
+                    </div>
+                    <div className="text-[11.5px] text-zv-muted mt-0.5 leading-relaxed">
+                      {t('settings.appearance.experienceProfileDesc')}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {WORKSPACE_AUDIENCE_PROFILES.map((profile) => {
+                      const active = desktopPrefs.audienceProfile === profile.id;
+                      return (
+                        <button
+                          key={profile.id}
+                          type="button"
+                          data-testid={`settings-audience-profile-${profile.id}`}
+                          onClick={() => void applyAudienceProfile(profile.id, true)}
+                          className={`text-left rounded-xl border px-3.5 py-2.5 transition-colors cursor-pointer ${
+                            active
+                              ? 'border-zv-accent bg-zv-accent/10 text-zv-primary'
+                              : 'border-zv-line/70 bg-zv-surface/40 text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary'
+                          }`}
+                        >
+                          <div className="text-[12.5px] font-semibold text-zv-primary">
+                            {profile.label}
+                          </div>
+                          <div className="text-[11.5px] text-zv-muted mt-0.5 leading-snug">
+                            {profile.summary}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

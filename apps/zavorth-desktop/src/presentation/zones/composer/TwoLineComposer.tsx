@@ -93,6 +93,7 @@ import {
   chatStreamingStore,
   resolveGatewayApproval,
 } from '../../../core/gateway/GatewayStores';
+import { extractClipboardFiles } from './composerPasteUtils';
 import {
   isSelectedConversationTarget,
   sendConversationMessage,
@@ -1320,20 +1321,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const clipboardFiles: File[] = [];
-    if (e.clipboardData.files && e.clipboardData.files.length > 0) {
-      clipboardFiles.push(...Array.from(e.clipboardData.files));
-    } else if (e.clipboardData.items && e.clipboardData.items.length > 0) {
-      for (let i = 0; i < e.clipboardData.items.length; i += 1) {
-        const item = e.clipboardData.items[i];
-        if (item && item.kind === 'file') {
-          const file = item.getAsFile();
-          if (file) {
-            clipboardFiles.push(file);
-          }
-        }
-      }
-    }
+    const clipboardFiles = extractClipboardFiles(e.clipboardData);
 
     if (clipboardFiles.length > 0) {
       e.preventDefault();
@@ -2684,7 +2672,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       onSelectCommand={(cmd) => {
                         setIsCommandMenuOpen(false);
                         if (cmd === 'file') fileInputRef.current?.click();
-                        else if (cmd === 'camera') setCameraOpen(true);
+                        else if (cmd === '@') {
+                          setPrompt((prev) => (prev.endsWith('@') ? prev : `${prev}@`));
+                          textareaRef.current?.focus();
+                        }
+                        else if (cmd === '/') {
+                          setPrompt('/');
+                          textareaRef.current?.focus();
+                        }
                         else if (cmd === '/permission') setIsPermissionOpen(true);
                         else if (cmd === '/model') setIsModelOpen(true);
                         else if (cmd === '/export') handleExportSession();

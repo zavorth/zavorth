@@ -21,6 +21,7 @@ import {
   IconFolder,
   IconWorld,
   IconGitBranch,
+  IconGitFork,
   IconHistory,
   IconRefresh,
   IconTable,
@@ -42,6 +43,7 @@ import {
   activeSessionIdStore,
   setSplitSession,
   createNewSession,
+  branchSession,
   renameSession,
   isStreamingStore,
   approvePendingRequest,
@@ -1729,6 +1731,18 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       <div className="border-t border-zv-line/80 my-1" />
                     </>
                   )}
+                  <button
+                    type="button"
+                    data-testid="chat-branch-session"
+                    onClick={() => {
+                      setIsExportMenuOpen(false);
+                      void branchSession(activeSession?.id);
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconGitFork size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
+                    <span>{t('composer.branchConversation')}</span>
+                  </button>
                   <button
                     type="button"
                     data-testid="chat-export-md"

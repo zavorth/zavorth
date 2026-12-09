@@ -274,26 +274,26 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
       data-testid="bot-creator-view"
     >
       {/* Top Navigation Header */}
-      <header className="h-10 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
-        <div className="flex items-center gap-2 min-w-0">
+      <header className="h-12 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
+        <div className="flex items-center gap-2.5 min-w-0">
           {onNavigateBack && (
             <button
               type="button"
               onClick={onNavigateBack}
-              className="p-1 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer mr-1"
+              className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
               title={t('action.back')}
             >
-              <IconArrowLeft size={14} />
+              <IconArrowLeft size={15} />
             </button>
           )}
           <ProceduralAvatar
-            size={18}
+            size={26}
             name={displayName}
             color={color}
             shape={shape}
             motion="idle"
           />
-          <h1 className="text-[13px] font-medium text-zv-primary truncate">
+          <h1 className="text-[13.5px] font-semibold text-zv-primary truncate">
             {isEditing ? t('bots.creator.editTitle', { name: displayName }) : displayName}
           </h1>
         </div>

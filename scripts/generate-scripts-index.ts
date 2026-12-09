@@ -10,7 +10,7 @@ interface PackageJson {
   scripts?: Record<string, string>;
 }
 
-// Pre-existing missing iOS release-lane scripts on root (copies only in apps/zavorth-cockpit/scripts/; see ADR-005).
+// Pre-existing optional iOS release-lane scripts deferred from root (see ADR-005).
 const PRE_EXISTING_IOS_ALLOWLIST = new Set<string>([
   'scripts/ios-version.ts', // ADR-005: pre-existing missing on root
   'scripts/ios-sync-versioning.ts', // ADR-005: pre-existing missing on root

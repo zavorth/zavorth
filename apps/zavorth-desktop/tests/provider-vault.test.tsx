@@ -325,7 +325,7 @@ describe('Provider credential vault behavior', () => {
     expect(container.textContent).toContain(localProvider!.name);
     expect(container.textContent).not.toContain(cloudProvider!.name);
     expect(container.textContent).not.toContain('Deep Link Custom');
-    expect(container.querySelector('[data-testid="providers-pview-radar"]')).toBeNull();
+    expect(container.querySelector('[data-testid="providers-pview-radar"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="providers-pview-folders"]')).toBeNull();
     expect(container.querySelector('[data-testid="providers-pview-overview"]')).toBeNull();
 

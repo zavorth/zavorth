@@ -28,27 +28,6 @@ const APP_TEST_TARGETS = [
     runner: 'npm',
   },
   {
-    id: 'desktop-legacy',
-    label: 'Desktop legacy (archived; Vitest ui + electron projects)',
-    cwd: 'apps/zavorth-desktop-legacy',
-    configFile: 'vitest.config.ts',
-    testScript: 'test',
-    runner: 'npm',
-    // The codebase is preserved for reference only; its suites still target
-    // paths removed by the desktop migration, so it is opt-in via --app.
-    archived: true,
-  },
-  {
-    id: 'cockpit',
-    label: 'Cockpit (archived; Vitest project matrix)',
-    cwd: 'apps/zavorth-cockpit',
-    configFile: 'vitest.config.ts',
-    testScript: 'test',
-    runner: 'npm',
-    requiredPaths: ['test/vitest'],
-    archived: true,
-  },
-  {
     id: 'code-cli',
     label: 'packages/code/cli (Bun test)',
     cwd: 'packages/code/cli',

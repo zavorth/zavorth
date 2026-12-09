@@ -2130,7 +2130,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
       if (
         /^https?:\/\/\S+$/i.test(standaloneUrlLine) &&
         isSafeLinkUrl(standaloneUrlLine) &&
-        (extractYouTubeVideoId(standaloneUrlLine) || extractMapCoordinates(standaloneUrlLine))
+        resolveRichEmbedTarget(standaloneUrlLine) !== null
       ) {
         blocks.push(
           <RichUrlEmbedCard

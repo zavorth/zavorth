@@ -1,11 +1,10 @@
 import React from 'react';
 import { useTranslator } from '@zavorth/ui';
 import {
-  IconCamera,
+  IconAt,
   IconPaperclip,
-  IconDownload,
-  IconCrosshair,
   IconPlug,
+  IconSlash,
   IconWorld,
 } from '@tabler/icons-react';
 
@@ -26,104 +25,100 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
   return (
     <div
       data-testid="composer-attach-menu"
-      className="zv-popover-enter absolute bottom-full left-0 mb-2 w-[236px] bg-zv-surface/95 backdrop-blur-xl border border-zv-line/80 rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] text-zv-primary select-none"
+      className="zv-popover-enter absolute bottom-full left-0 mb-2 w-[224px] bg-zv-surface/95 backdrop-blur-xl border border-zv-line/80 rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12.5px] text-zv-primary select-none"
     >
+      <div className="px-2.5 pt-1 pb-1.5 text-[11px] font-medium text-zv-muted">
+        {t('composer.addContext')}
+      </div>
+
       <button
         type="button"
+        data-testid="composer-menu-files"
         onClick={() => {
           onSelectCommand('file');
           onClose();
         }}
         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
       >
-        <IconPaperclip size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <IconPaperclip size={14} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
         <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.file')}</span>
       </button>
 
       <button
         type="button"
-        data-testid="composer-camera-option"
+        data-testid="composer-menu-mentions"
         onClick={() => {
-          onSelectCommand('camera');
+          onSelectCommand('@');
           onClose();
         }}
         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
       >
-        <IconCamera size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
-        <span className="font-medium text-zv-primary truncate">Camera snapshot</span>
+        <IconAt size={14} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.mentions')}</span>
       </button>
 
       <button
         type="button"
+        data-testid="composer-menu-actions"
         onClick={() => {
-          onSelectCommand('/preview-select');
+          onSelectCommand('/');
           onClose();
         }}
         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
       >
-        <IconCrosshair size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
-        <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.attachElement')}</span>
+        <IconSlash size={14} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.actions')}</span>
       </button>
 
       <button
         type="button"
+        data-testid="composer-menu-connectors"
         onClick={() => {
           onSelectCommand('/connectors');
           onClose();
         }}
         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
       >
-        <IconPlug size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
+        <IconPlug size={14} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
         <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.connectors')}</span>
       </button>
 
       {onToggleWebSearch && (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={webSearchEnabled}
-          data-testid="composer-web-search-toggle"
-          onClick={() => {
-            onToggleWebSearch();
-          }}
-          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
-        >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <IconWorld
-              size={13}
-              className={webSearchEnabled ? 'text-zv-accent shrink-0' : 'text-zv-muted group-hover:text-zv-primary shrink-0'}
-            />
-            <span className="font-medium text-zv-primary truncate">
-              {t('composer.webSearch.title')}
-            </span>
-          </span>
-          <span
-            className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold shrink-0 ${
-              webSearchEnabled
-                ? 'bg-zv-accent-soft text-zv-accent'
-                : 'bg-zv-sunken text-zv-muted'
-            }`}
+        <>
+          <div className="my-1 border-t border-zv-line/50" />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={webSearchEnabled}
+            data-testid="composer-web-search-toggle"
+            onClick={() => {
+              onToggleWebSearch();
+            }}
+            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
           >
-            {webSearchEnabled
-              ? t('settings.haptics.state.enabled')
-              : t('settings.haptics.state.disabled')}
-          </span>
-        </button>
+            <span className="flex items-center gap-2.5 min-w-0">
+              <IconWorld
+                size={14}
+                className={webSearchEnabled ? 'text-zv-accent shrink-0' : 'text-zv-muted group-hover:text-zv-primary shrink-0'}
+              />
+              <span className="font-medium text-zv-primary truncate">
+                {t('composer.webSearch.title')}
+              </span>
+            </span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold shrink-0 ${
+                webSearchEnabled
+                  ? 'bg-zv-accent-soft text-zv-accent'
+                  : 'bg-zv-sunken text-zv-muted'
+              }`}
+            >
+              {webSearchEnabled
+                ? t('settings.haptics.state.enabled')
+                : t('settings.haptics.state.disabled')}
+            </span>
+          </button>
+        </>
       )}
-
-      <div className="my-0.5 border-t border-zv-line/50" />
-
-      <button
-        type="button"
-        onClick={() => {
-          onSelectCommand('/export');
-          onClose();
-        }}
-        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group cursor-pointer"
-      >
-        <IconDownload size={13} className="text-zv-muted group-hover:text-zv-primary shrink-0" />
-        <span className="font-medium text-zv-primary truncate">{t('composer.commandMenu.export')}</span>
-      </button>
     </div>
   );
 };

@@ -1234,3 +1234,23 @@
     animation: none !important;
   }
 }
+
+/* Modern frosted-glass translucency live peek (keeps text & controls 100% crisp) */
+:root[data-translucency-peek='true'] .zv-dialog-scrim,
+:root[data-translucency-peek='true'] [data-testid='settings-modal-backdrop'] {
+  background-color: rgb(15 23 42 / 0.14) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: background-color 220ms ease, backdrop-filter 220ms ease;
+}
+
+:root[data-translucency-peek='true'] .zv-dialog,
+:root[data-translucency-peek='true'] [role='dialog'] {
+  background: color-mix(in srgb, var(--zv-alias-surface-overlay) 78%, transparent) !important;
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    var(--zv-alias-shadow-xl),
+    inset 0 1px 0 rgb(255 255 255 / 0.55);
+  transition: background 220ms ease, backdrop-filter 220ms ease, box-shadow 220ms ease;
+}

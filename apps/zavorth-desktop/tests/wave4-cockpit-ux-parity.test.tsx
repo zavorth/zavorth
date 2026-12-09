@@ -72,7 +72,7 @@ describe('Wave 4 - Cockpit canvas, working surprises, PetDex dream scene & PiP s
     });
 
     const mascot = container.querySelector('[data-testid="zavorth-mascot"]') as HTMLElement;
-    expect(container.querySelector('[data-testid="zavorth-mascot-canvas"]')).not.toBeNull();
+    expect(mascot.querySelector('svg')).not.toBeNull();
     expect(mascot.getAttribute('data-pet-count')).toBe('0');
     act(() => {
       mascot.click();

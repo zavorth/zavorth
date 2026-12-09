@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "zavorth.plugin/1",
+  "id": "zavorth.plugin.platform-x",
+  "name": "X (Twitter) Channel Adapter",
+  "version": "1.0.0",
+  "description": "Governed X (Twitter) messaging and mention adapter migrated to the canonical Zavorth Plugin Kernel.",
+  "kind": "backend",
+  "capabilities": ["channel_adapter", "tools"],
+  "permissions": ["network.http"],
+  "createdBy": "zavorth-official"
+}

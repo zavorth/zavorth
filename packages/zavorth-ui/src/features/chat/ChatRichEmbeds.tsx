@@ -627,19 +627,106 @@ export const RichUrlEmbedCard: React.FC<RichUrlEmbedCardProps> = ({ url, onOpenE
       ? t('chat.embed.mapTitle')
       : resolved.title;
 
+  const openExternalLink = () => {
+    if (onOpenExternal) {
+      onOpenExternal(url);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const toggleTrustHost = () => {
+    const next = !alwaysAllowed;
+    setEmbedHostConsent(resolved.host, next);
+    setAlwaysAllowed(next);
+    if (next) setLoaded(true);
+  };
+
+  const providerIcon =
+    isYoutube || resolved.provider === 'vimeo' || resolved.provider === 'tiktok'
+      ? 'chrome.player-play'
+      : 'chrome.world';
+
+  if (!loaded) {
+    return (
+      <article
+        data-testid={`rich-embed-${resolved.provider}`}
+        aria-label={t('approval.title')}
+        className="my-2.5 rounded-xl border border-zv-line bg-zv-raised shadow-zv-sm overflow-hidden"
+      >
+        <div className="flex items-start gap-3 px-3.5 py-3">
+          <span
+            aria-hidden="true"
+            className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zv-line-subtle bg-zv-sunken text-zv-primary"
+          >
+            <Icon name={providerIcon} size={15} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-[13px] font-medium text-zv-primary truncate">{cardTitle}</h3>
+              <span className="rounded-md border border-zv-line-subtle bg-zv-sunken px-1.5 py-0.5 text-[10.5px] font-medium text-zv-muted">
+                {resolved.host}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11.5px] text-zv-muted truncate font-mono">
+              {url}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-t border-zv-line-subtle bg-zv-canvas/60 px-3.5 py-2">
+          <span className="text-[11px] text-zv-muted truncate">
+            {t('approval.title')}
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={openExternalLink}
+              className="rounded-lg px-2.5 py-1 text-[11.5px] font-medium text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+            >
+              {t('chat.embed.openExternal')}
+            </button>
+            <button
+              type="button"
+              data-testid="rich-embed-trust-host-btn"
+              aria-pressed={alwaysAllowed}
+              onClick={toggleTrustHost}
+              className="rounded-lg border border-zv-line bg-zv-raised px-2.5 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            >
+              {`${t('action.approve')}: ${resolved.host}`}
+            </button>
+            <button
+              type="button"
+              data-testid="rich-embed-load-btn"
+              onClick={() => setLoaded(true)}
+              style={{
+                background: 'var(--zv-alias-surface-inverse)',
+                color: 'var(--zv-alias-text-inverse)',
+              }}
+              className="rounded-lg px-3 py-1 text-[11.5px] font-medium hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              {t('chat.embed.loadEmbed')}
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <div
       data-testid={`rich-embed-${resolved.provider}`}
-      className="my-2.5 rounded-xl border border-zv-line bg-zv-surface/50 overflow-hidden"
+      className="my-2.5 rounded-xl border border-zv-line bg-zv-raised overflow-hidden shadow-zv-sm"
     >
-      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-zv-line/70 bg-zv-raised/70 text-[11.5px]">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-zv-line-subtle bg-zv-canvas/60 text-[12px]">
         <div className="flex items-center gap-2 min-w-0">
-          <Icon
-            name={isYoutube || resolved.provider === 'vimeo' || resolved.provider === 'tiktok' ? 'chrome.player-play' : 'chrome.world'}
-            size={13}
-            className="text-zv-accent shrink-0"
-          />
+          <Icon name={providerIcon} size={14} className="text-zv-primary shrink-0" />
           <span className="font-medium text-zv-primary truncate">{cardTitle}</span>
+          <span className="rounded-md border border-zv-line-subtle bg-zv-sunken px-1.5 py-0.5 text-[10.5px] text-zv-muted shrink-0">
+            {resolved.host}
+          </span>
           {resolved.coords && (
             <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
               {resolved.coords.lat.toFixed(4)}, {resolved.coords.lng.toFixed(4)}
@@ -648,52 +735,26 @@ export const RichUrlEmbedCard: React.FC<RichUrlEmbedCardProps> = ({ url, onOpenE
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {!loaded && (
-            <button
-              type="button"
-              data-testid="rich-embed-load-btn"
-              onClick={() => setLoaded(true)}
-              className="rounded-md bg-zv-primary px-2.5 py-0.5 text-[11px] font-medium text-zv-canvas hover:opacity-90 transition-opacity cursor-pointer"
-            >
-              {t('chat.embed.loadEmbed')}
-            </button>
-          )}
           <button
             type="button"
             data-testid="rich-embed-trust-host-btn"
             aria-pressed={alwaysAllowed}
-            onClick={() => {
-              const next = !alwaysAllowed;
-              setEmbedHostConsent(resolved.host, next);
-              setAlwaysAllowed(next);
-              if (next) setLoaded(true);
-            }}
-            className={`rounded-md border px-2 py-0.5 text-[10.5px] transition-colors cursor-pointer ${
-              alwaysAllowed
-                ? 'border-zv-accent bg-zv-accent/15 text-zv-primary font-medium'
-                : 'border-zv-line bg-zv-canvas text-zv-muted hover:text-zv-primary'
-            }`}
+            onClick={toggleTrustHost}
+            className="rounded-lg px-2 py-1 text-[11px] font-medium text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
           >
-            {alwaysAllowed ? `Allowed: ${resolved.host}` : `Always allow ${resolved.host}`}
+            {alwaysAllowed ? `${t('conversations.approved')}: ${resolved.host}` : `${t('action.approve')}: ${resolved.host}`}
           </button>
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => {
-              if (onOpenExternal) {
-                e.preventDefault();
-                onOpenExternal(url);
-              }
-            }}
-            className="rounded-md border border-zv-line bg-zv-canvas px-2 py-0.5 text-[11px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors"
+          <button
+            type="button"
+            onClick={openExternalLink}
+            className="rounded-lg px-2 py-1 text-[11px] font-medium text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
           >
             {t('chat.embed.openExternal')}
-          </a>
+          </button>
         </div>
       </div>
 
-      {loaded && resolved.embedSrc && (
+      {resolved.embedSrc && (
         <div className={`${resolved.provider === 'spotify' ? 'h-[152px]' : 'aspect-video'} w-full bg-zv-canvas`}>
           <iframe
             src={resolved.embedSrc}

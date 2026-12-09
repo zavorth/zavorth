@@ -32,6 +32,12 @@ import { ZavorthCapabilityImportService } from '../../../../ecosystem/applicatio
 import { McpTransportProbe } from '../../../../../shared/infrastructure/external-agents/McpTransportProbe.js';
 import { DEFAULT_EXTERNAL_AGENT_PROFILES } from '../../../../../application/external-agents/DefaultExternalAgentProfiles.js';
 import { ExternalAgentConnectService } from '../../../../../application/external-agents/ExternalAgentConnectService.js';
+import { MultimodalMediaGenerationService } from '../../../../studio/application/MultimodalMediaGenerationService.js';
+import { createConfiguredMultimodalMediaService } from '../../../../studio/infrastructure/PluggableMediaAdapters.js';
+import { LinkUnderstandingService } from '../../../../retrieval/application/LinkUnderstandingService.js';
+import { ExecutionTrajectoryService } from '../../../../observability/application/ExecutionTrajectoryService.js';
+import { UnifiedRealtimeTranscriptionService } from '../../../../meeting/application/UnifiedRealtimeTranscriptionService.js';
+import { handleDesktopCanonicalApiRoutes } from './DesktopCanonicalApiRoutes.js';
 import type { WebAppRuntimeStateRouteService, WebAppRuntimeStateRouteHelpers } from '../WebAppRuntimeStateRouteService.js';
 import {
   asRecord,
@@ -280,6 +286,12 @@ export async function handleRuntimeRoutes(
         const isolationRaw = typeof body?.isolation === 'string' ? body.isolation.trim().toLowerCase() : 'local-supervised';
         const isolation: 'local-supervised' | 'wsl' | 'docker' =
           isolationRaw === 'wsl' || isolationRaw === 'docker' ? isolationRaw : 'local-supervised';
+        const wslDistro = typeof body?.wslDistro === 'string' && body.wslDistro.trim() ? body.wslDistro.trim() : null;
+        const dockerImage = typeof body?.dockerImage === 'string' && body.dockerImage.trim() ? body.dockerImage.trim() : null;
+        const root = typeof body?.root === 'string' && body.root.trim() ? body.root.trim() : null;
+        const promptModeRaw = typeof body?.promptMode === 'string' ? body.promptMode.trim().toLowerCase() : 'stdin';
+        const promptMode: 'stdin' | 'arg' | 'json' =
+          promptModeRaw === 'arg' || promptModeRaw === 'json' ? promptModeRaw : 'stdin';
         const consent = body?.consent !== false;
         const approvalGranted = isConnectAction ? body?.approvalGranted === true : false;
         const enableLive = isConnectAction ? body?.enableLive !== false : false;
@@ -321,7 +333,11 @@ export async function handleRuntimeRoutes(
           command,
           args: rawArgs,
           endpoint,
+          root,
+          promptMode,
           isolation,
+          wslDistro,
+          dockerImage,
           timeoutMs: 6000,
           consent,
           approvalGranted,
@@ -1437,6 +1453,169 @@ export async function handleRuntimeRoutes(
           },
           200,
         );
+        return true;
+      }
+
+      const handledCanonical = await handleDesktopCanonicalApiRoutes(req, res, url, {
+        dataDir: path.resolve(process.cwd(), 'data'),
+        workspaceRoot: process.cwd(),
+        readJsonBody: deps.readJsonBody,
+        writeJson: deps.writeJson,
+      });
+      if (handledCanonical) {
+        return true;
+      }
+
+      if (pathname === '/api/studio/media/adapters' && req.method === 'GET') {
+        const g = globalThis as unknown as { __zavorthMediaService?: MultimodalMediaGenerationService };
+        if (!g.__zavorthMediaService) g.__zavorthMediaService = createConfiguredMultimodalMediaService();
+        const adapters = g.__zavorthMediaService.listAdapters().map((a) => ({
+          id: a.id,
+          label: a.label,
+          supportedModalities: a.supportedModalities,
+          isLocal: a.isLocal,
+        }));
+        deps.writeJson(res, { ok: true, adapters }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/studio/media/generate' && req.method === 'POST') {
+        const g = globalThis as unknown as { __zavorthMediaService?: MultimodalMediaGenerationService };
+        if (!g.__zavorthMediaService) g.__zavorthMediaService = createConfiguredMultimodalMediaService();
+        const body = asRecord(await deps.readJsonBody(req));
+        try {
+          const artifact = await g.__zavorthMediaService.generate(body ?? {});
+          deps.writeJson(res, { ok: artifact.status !== 'degraded', artifact }, 200);
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : String(error);
+          deps.writeJson(res, { ok: false, error: message }, 400);
+        }
+        return true;
+      }
+
+      if (pathname === '/api/retrieval/link-preview' && req.method === 'POST') {
+        const g = globalThis as unknown as { __zavorthLinkService?: LinkUnderstandingService };
+        if (!g.__zavorthLinkService) g.__zavorthLinkService = new LinkUnderstandingService();
+        const body = asRecord(await deps.readJsonBody(req));
+        try {
+          const preview = await g.__zavorthLinkService.inspect(body ?? {});
+          deps.writeJson(res, preview, 200);
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : String(error);
+          deps.writeJson(res, { ok: false, error: message }, 400);
+        }
+        return true;
+      }
+
+      if (pathname === '/api/retrieval/captures' && req.method === 'GET') {
+        const g = globalThis as unknown as { __zavorthLinkService?: LinkUnderstandingService };
+        if (!g.__zavorthLinkService) g.__zavorthLinkService = new LinkUnderstandingService();
+        deps.writeJson(res, { ok: true, captures: g.__zavorthLinkService.listRecentCaptures() }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/observability/trajectory' && (req.method === 'GET' || req.method === 'POST')) {
+        const g = globalThis as unknown as { __zavorthTrajectoryService?: ExecutionTrajectoryService };
+        if (!g.__zavorthTrajectoryService) g.__zavorthTrajectoryService = new ExecutionTrajectoryService();
+        if (req.method === 'POST') {
+          const body = asRecord(await deps.readJsonBody(req));
+          const sessionId = typeof body?.sessionId === 'string' && body.sessionId.trim() ? body.sessionId.trim() : 'default';
+          const label = typeof body?.label === 'string' && body.label.trim() ? body.label.trim() : 'Step';
+          const kindRaw = typeof body?.kind === 'string' ? body.kind.trim() : 'tool';
+          const kind = (['plan', 'tool', 'agent', 'approval', 'artifact'].includes(kindRaw)
+            ? kindRaw
+            : 'tool') as 'plan' | 'tool' | 'agent' | 'approval' | 'artifact';
+          const node = g.__zavorthTrajectoryService.recordStep({ sessionId, kind, label });
+          deps.writeJson(res, { ok: true, node }, 200);
+          return true;
+        }
+        const sessionId = url.searchParams.get('sessionId') || undefined;
+        deps.writeJson(
+          res,
+          {
+            ok: true,
+            nodes: g.__zavorthTrajectoryService.getTrajectory(sessionId),
+            sessionCards: g.__zavorthTrajectoryService.listSessionCards(),
+          },
+          200,
+        );
+        return true;
+      }
+
+      if (pathname === '/api/transcription/sessions' && (req.method === 'GET' || req.method === 'POST')) {
+        const g = globalThis as unknown as { __zavorthTranscriptionService?: UnifiedRealtimeTranscriptionService };
+        if (!g.__zavorthTranscriptionService) {
+          g.__zavorthTranscriptionService = new UnifiedRealtimeTranscriptionService();
+        }
+        if (req.method === 'POST') {
+          const body = asRecord(await deps.readJsonBody(req));
+          if (body?.action === 'stop' && typeof body?.sessionId === 'string') {
+            const stopped = g.__zavorthTranscriptionService.stopSession(body.sessionId);
+            deps.writeJson(res, { ok: Boolean(stopped), session: stopped }, 200);
+            return true;
+          }
+          const session = g.__zavorthTranscriptionService.startSession(body ?? {});
+          deps.writeJson(res, { ok: true, session }, 200);
+          return true;
+        }
+        deps.writeJson(res, { ok: true, sessions: g.__zavorthTranscriptionService.listSessions() }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/runtime/bot-screen' && (req.method === 'GET' || req.method === 'POST')) {
+        const globalStore = globalThis as unknown as {
+          __zavorthBotScreenLease?: {
+            holder: 'nobody' | 'agent' | 'human';
+            activeUrl: string | null;
+            updatedAt: string;
+          };
+        };
+        if (!globalStore.__zavorthBotScreenLease) {
+          globalStore.__zavorthBotScreenLease = {
+            holder: 'nobody',
+            activeUrl: null,
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        if (req.method === 'POST') {
+          const body = asRecord(await deps.readJsonBody(req));
+          const action = typeof body?.action === 'string' ? body.action.trim().toLowerCase() : '';
+          if (action === 'takeover') {
+            globalStore.__zavorthBotScreenLease = {
+              holder: 'human',
+              activeUrl: globalStore.__zavorthBotScreenLease.activeUrl,
+              updatedAt: new Date().toISOString(),
+            };
+            deps.writeJson(
+              res,
+              {
+                ok: true,
+                ...globalStore.__zavorthBotScreenLease,
+                summary: 'Operator took control of the live bot screen.',
+              },
+              200,
+            );
+            return true;
+          }
+          if (action === 'handback') {
+            globalStore.__zavorthBotScreenLease = {
+              holder: 'agent',
+              activeUrl: globalStore.__zavorthBotScreenLease.activeUrl,
+              updatedAt: new Date().toISOString(),
+            };
+            deps.writeJson(
+              res,
+              {
+                ok: true,
+                ...globalStore.__zavorthBotScreenLease,
+                summary: 'Control handed back to the autonomous agent.',
+              },
+              200,
+            );
+            return true;
+          }
+        }
+        deps.writeJson(res, { ok: true, ...globalStore.__zavorthBotScreenLease }, 200);
         return true;
       }
 

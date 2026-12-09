@@ -1282,6 +1282,48 @@ export async function createNewSessionInWorkspace(
   return key;
 }
 
+/**
+ * Forks an existing conversation into a new independent branch session,
+ * cloning all messages up to the current point without mutating the source.
+ */
+export async function branchSession(
+  sourceSessionId?: string,
+  createSessionId: (title: string) => Promise<string> = createSessionViaGatewayOrBridge,
+): Promise<string | null> {
+  const targetId = sourceSessionId ?? activeSessionIdStore.get();
+  if (!targetId) return null;
+  const source = sessionsStore.get().find((s) => s.id === targetId);
+  if (!source) return null;
+
+  const branchTitle = source.title.includes('(Branch)')
+    ? source.title
+    : `${source.title} (Branch)`;
+  const key = await createSessionId(branchTitle);
+  const now = Date.now();
+  const clonedMessages = source.messages.map((msg) => ({ ...msg }));
+
+  const branched: WorkspaceSession = {
+    id: key,
+    title: branchTitle,
+    isPinned: false,
+    workspaceId: source.workspaceId,
+    workspaceName: source.workspaceName,
+    cwd: source.cwd,
+    statusIndicator: 'blue',
+    createdAt: now,
+    updatedAt: now,
+    messages: clonedMessages,
+    subagents: [],
+    activeTasks: [],
+  };
+
+  sessionsStore.set([branched, ...sessionsStore.get()]);
+  activeSessionIdStore.set(key);
+  $activeSliceSessionId.set(key);
+  syncSessionToSlice(branched);
+  return key;
+}
+
 export async function addWorkspaceProject(
   name: string,
   projectPath: string,

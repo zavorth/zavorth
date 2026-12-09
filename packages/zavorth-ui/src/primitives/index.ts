@@ -97,6 +97,8 @@ export { Loader, LOADER_TYPES } from './Loader';
 export type { LoaderProps, LoaderSize, LoaderType } from './Loader';
 export { Skeleton } from './Skeleton';
 export type { SkeletonProps, SkeletonVariant } from './Skeleton';
+export { PanelLoadingSkeleton } from './PanelLoadingSkeleton';
+export type { PanelLoadingSkeletonProps, PanelSkeletonDomain } from './PanelLoadingSkeleton';
 export { EmptyState } from './EmptyState';
 export type { EmptyStateProps } from './EmptyState';
 export { ErrorState } from './ErrorState';

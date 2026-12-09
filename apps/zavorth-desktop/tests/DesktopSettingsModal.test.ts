@@ -396,8 +396,12 @@ describe('SettingsBus', () => {
     it('uses accounts for a missing or invalid provider subview', () => {
       window.history.replaceState(null, '', '?tab=providers&pview=radar');
       openSettingsFromLink();
+      expect(providerSubViewStore.get()).toBe('radar');
+
+      window.history.replaceState(null, '', '?tab=providers&pview=invalid-subview');
+      openSettingsFromLink();
       expect(providerSubViewStore.get()).toBe('accounts');
-      expect(window.location.search).toContain('pview=radar');
+      expect(window.location.search).toContain('pview=invalid-subview');
 
       setProviderSubView('local');
       setSettingsTab('chat');

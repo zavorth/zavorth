@@ -58,7 +58,7 @@ describe('Phase 3 — Operator Popover, Pet Dex, Standing Grants, Vault Hosts, B
     vi.restoreAllMocks();
   });
 
-  it('adds a new account profile and launches Pet Dex from OperatorAccountPopover', async () => {
+  it('renders clean OperatorAccountPopover without redundant account clutter and launches Pet Dex', async () => {
     const onOpenPetDex = vi.fn();
     const onClose = vi.fn();
 
@@ -76,27 +76,14 @@ describe('Phase 3 — Operator Popover, Pet Dex, Standing Grants, Vault Hosts, B
       );
     });
 
-    await act(async () => {
-      (container.querySelector('[data-testid="operator-add-account-btn"]') as HTMLButtonElement).click();
-    });
-
-    const nameInput = container.querySelector('[data-testid="operator-add-account-name"]') as HTMLInputElement;
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-      setter?.call(nameInput, 'Prod VPS');
-      nameInput.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-
-    await act(async () => {
-      (container.querySelector('[data-testid="operator-add-account-save"]') as HTMLButtonElement).click();
-    });
-
-    expect(profilesRegistryStore.get().some((p) => p.label === 'Prod VPS')).toBe(true);
+    expect(container.querySelector('[data-testid="operator-add-account-btn"]')).toBeNull();
+    expect(container.querySelector('[data-testid="operator-menu-profile"]')).not.toBeNull();
 
     await act(async () => {
       (container.querySelector('[data-testid="operator-menu-pet-dex"]') as HTMLButtonElement).click();
     });
     expect(onOpenPetDex).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('updates active companion preset and roaming flag in PetDexModal', async () => {

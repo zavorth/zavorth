@@ -164,25 +164,56 @@
   color: var(--zv-specific-capsule-foreground);
 }
 
-/* Spotlight HUD (Composer on top, Transcript hanging below) */
+/* Spotlight HUD (Theme-matched surface with hanging transcript band) */
 .zv-hud-spotlight-bar {
-  background: var(--zv-specific-glass-bg);
-  border: 1px solid var(--zv-specific-glass-border);
+  background: var(--zv-alias-surface-overlay);
+  border: 1px solid var(--zv-alias-border-default);
   border-radius: 14px;
-  box-shadow: var(--zv-specific-glass-shadow);
-  backdrop-filter: blur(36px) saturate(180%);
-  -webkit-backdrop-filter: blur(36px) saturate(180%);
-  color: var(--zv-specific-capsule-foreground);
+  box-shadow: var(--zv-alias-shadow-xl);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  color: var(--zv-alias-text-primary);
 }
 
 .zv-hud-transcript-band {
-  background: var(--zv-specific-capsule-surface);
-  border: 1px solid var(--zv-specific-capsule-border);
+  background: var(--zv-alias-surface-raised);
+  border: 1px solid var(--zv-alias-border-default);
   border-top: 0;
-  border-radius: 0 0 14px 14px;
-  color: var(--zv-specific-capsule-foreground);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
+  border-radius: 0 0 12px 12px;
+  box-shadow: var(--zv-alias-shadow-md);
+  color: var(--zv-alias-text-primary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.zv-hud-input::placeholder {
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-hud-action-btn {
+  color: var(--zv-alias-text-muted);
+  background: transparent;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.zv-hud-action-btn:hover {
+  background: var(--zv-alias-surface-hover);
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-hud-action-btn[aria-pressed="true"] {
+  background: var(--zv-alias-surface-selected);
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-hud-send-btn {
+  background: var(--zv-alias-surface-inverse);
+  color: var(--zv-alias-text-inverse);
+  transition: opacity 140ms ease, background-color 140ms ease;
+}
+
+.zv-hud-send-btn:hover:not(:disabled) {
+  background: var(--zv-alias-surface-inverse-hover);
 }
 
 .zv-hud-input:focus,

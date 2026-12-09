@@ -1,0 +1,372 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as http from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { defaultChannelGatewayRegistry } from '../../../../channels/infrastructure/gateway/ChannelGatewayRegistry.js';
+
+export interface DesktopCanonicalRouteContext {
+  readonly dataDir: string;
+  readonly workspaceRoot: string;
+  readonly readJsonBody: (req: http.IncomingMessage) => Promise<unknown>;
+  readonly writeJson: (res: http.ServerResponse, payload: unknown, statusCode?: number) => void;
+}
+
+const TogglePayloadSchema = z.object({
+  id: z.string().min(1),
+  enabled: z.boolean(),
+});
+
+const KanbanTaskCreateSchema = z.object({
+  title: z.string().min(1).max(300),
+  description: z.string().max(4000).optional().default(''),
+  status: z.enum(['backlog', 'todo', 'in_progress', 'review', 'done']).optional().default('todo'),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional().default('medium'),
+  assignee: z.string().max(120).optional().nullable(),
+});
+
+const VaultHostsSchema = z.object({
+  hosts: z.array(z.string().min(1).max(255)).max(200),
+});
+
+const VaultPoliciesSchema = z.object({
+  policies: z.record(z.string().min(1), z.unknown()),
+});
+
+const SideQuestionSchema = z.object({
+  question: z.string().min(1).max(4000),
+  channelName: z.string().max(160).optional(),
+  agentId: z.string().max(160).optional(),
+  contextSummary: z.string().max(8000).optional(),
+});
+
+interface PersistedKanbanTask {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly status: 'backlog' | 'todo' | 'in_progress' | 'review' | 'done';
+  readonly priority: 'low' | 'medium' | 'high' | 'urgent';
+  readonly assignee: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+function readJsonFile<T>(filePath: string, fallback: T): T {
+  if (!fs.existsSync(filePath)) return fallback;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJsonFileAtomic(filePath: string, payload: unknown): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf8');
+  fs.renameSync(tmpPath, filePath);
+}
+
+function listWorkspacePlugins(workspaceRoot: string, toggles: Readonly<Record<string, boolean>>) {
+  const pluginsDir = path.join(workspaceRoot, 'plugins');
+  if (!fs.existsSync(pluginsDir)) return [];
+  const entries = fs.readdirSync(pluginsDir, { withFileTypes: true });
+  const results: Array<{
+    readonly id: string;
+    readonly name: string;
+    readonly description: string;
+    readonly enabled: boolean;
+    readonly kind: string;
+  }> = [];
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const id = entry.name;
+    const manifestPath = path.join(pluginsDir, id, 'zavorth.plugin.json');
+    let name = id;
+    let description = `Plugin ${id}`;
+    let kind = 'plugin';
+    if (fs.existsSync(manifestPath)) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+        if (typeof raw.name === 'string' && raw.name.trim()) name = raw.name.trim();
+        if (typeof raw.description === 'string') description = raw.description;
+        if (typeof raw.kind === 'string') kind = raw.kind;
+      } catch {
+        // Keep directory-derived metadata when manifest JSON is malformed.
+      }
+    }
+    results.push({
+      id,
+      name,
+      description,
+      enabled: toggles[id] ?? true,
+      kind,
+    });
+  }
+  return results;
+}
+
+function listWorkspaceArtifacts(workspaceRoot: string, dataDir: string) {
+  const candidateDirs = [
+    path.join(dataDir, 'artifacts'),
+    path.join(workspaceRoot, 'data', 'artifacts'),
+  ];
+  const seen = new Set<string>();
+  const items: Array<{
+    readonly id: string;
+    readonly title: string;
+    readonly kind: string;
+    readonly uri: string;
+    readonly updatedAt: string;
+  }> = [];
+
+  for (const dir of candidateDirs) {
+    if (!fs.existsSync(dir)) continue;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const fullPath = path.join(dir, entry.name);
+      if (seen.has(fullPath)) continue;
+      seen.add(fullPath);
+      const stat = fs.statSync(fullPath);
+      const ext = path.extname(entry.name).toLowerCase();
+      items.push({
+        id: `artifact:${entry.name}`,
+        title: entry.name,
+        kind: ext === '.md' ? 'document' : ext === '.png' || ext === '.jpg' ? 'image' : 'file',
+        uri: fullPath,
+        updatedAt: stat.mtime.toISOString(),
+      });
+    }
+  }
+  return items;
+}
+
+/**
+ * Handles all canonical Desktop HTTP API endpoints with strict Zod boundary
+ * validation and atomic local-first JSON persistence under `data/desktop-state/`.
+ */
+export async function handleDesktopCanonicalApiRoutes(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  url: URL,
+  ctx: DesktopCanonicalRouteContext,
+): Promise<boolean> {
+  const pathname = url.pathname;
+  const method = (req.method || 'GET').toUpperCase();
+  const stateDir = path.join(ctx.dataDir, 'desktop-state');
+
+  if (pathname === '/api/artifacts/library' && method === 'GET') {
+    const data = listWorkspaceArtifacts(ctx.workspaceRoot, ctx.dataDir);
+    ctx.writeJson(res, { ok: true, data }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/marketplace/plugins' && method === 'GET') {
+    const togglesFile = path.join(stateDir, 'plugin-toggles.json');
+    const toggles = readJsonFile<Record<string, boolean>>(togglesFile, {});
+    const plugins = listWorkspacePlugins(ctx.workspaceRoot, toggles);
+    ctx.writeJson(res, { ok: true, plugins, total: plugins.length }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/marketplace/plugins/toggle' && method === 'POST') {
+    const parsed = TogglePayloadSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const togglesFile = path.join(stateDir, 'plugin-toggles.json');
+    const toggles = readJsonFile<Record<string, boolean>>(togglesFile, {});
+    toggles[parsed.data.id] = parsed.data.enabled;
+    writeJsonFileAtomic(togglesFile, toggles);
+    ctx.writeJson(res, { ok: true, id: parsed.data.id, enabled: parsed.data.enabled }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/marketplace/skills/toggle' && method === 'POST') {
+    const parsed = TogglePayloadSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const togglesFile = path.join(stateDir, 'skill-toggles.json');
+    const toggles = readJsonFile<Record<string, boolean>>(togglesFile, {});
+    toggles[parsed.data.id] = parsed.data.enabled;
+    writeJsonFileAtomic(togglesFile, toggles);
+    ctx.writeJson(res, { ok: true, id: parsed.data.id, enabled: parsed.data.enabled }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/mcp/servers' && method === 'GET') {
+    const mcpFile = path.join(ctx.workspaceRoot, 'data', 'mcp-servers.json');
+    const stored = readJsonFile<{ servers?: unknown[] }>(mcpFile, { servers: [] });
+    ctx.writeJson(res, { ok: true, servers: Array.isArray(stored.servers) ? stored.servers : [] }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/tools/toolsets' && method === 'GET') {
+    const toolsetsFile = path.join(ctx.workspaceRoot, 'data', 'toolsets.json');
+    const stored = readJsonFile<Record<string, boolean>>(toolsetsFile, {});
+    ctx.writeJson(res, { ok: true, toolsets: stored }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/channels/overview' && method === 'GET') {
+    const activeIds = new Set(
+      defaultChannelGatewayRegistry
+        .listConnections()
+        .filter((conn) => conn.status === 'connected')
+        .map((conn) => conn.platform.toLowerCase()),
+    );
+    const channels = defaultChannelGatewayRegistry.listPlatformDescriptors().map((descriptor) => ({
+      id: descriptor.id,
+      name: descriptor.label,
+      connected: activeIds.has(descriptor.id.toLowerCase()),
+    }));
+    ctx.writeJson(res, { ok: true, channels }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/kanban/tasks' && (method === 'GET' || method === 'POST')) {
+    const kanbanFile = path.join(stateDir, 'kanban-tasks.json');
+    const tasks = readJsonFile<PersistedKanbanTask[]>(kanbanFile, []);
+    if (method === 'GET') {
+      ctx.writeJson(res, { ok: true, tasks }, 200);
+      return true;
+    }
+    const parsed = KanbanTaskCreateSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const now = new Date().toISOString();
+    const task: PersistedKanbanTask = {
+      id: `task_${randomUUID().slice(0, 10)}`,
+      title: parsed.data.title,
+      description: parsed.data.description,
+      status: parsed.data.status,
+      priority: parsed.data.priority,
+      assignee: parsed.data.assignee ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    tasks.push(task);
+    writeJsonFileAtomic(kanbanFile, tasks);
+    ctx.writeJson(res, { ok: true, task, id: task.id }, 201);
+    return true;
+  }
+
+  if (pathname === '/api/v1/analytics/usage-activity' && method === 'GET') {
+    const usageFile = path.join(stateDir, 'usage-activity.json');
+    const stored = readJsonFile<{
+      totalTokens: number;
+      totalRequests: number;
+      heatmap: Array<{ date: string; count: number; level: number }>;
+    }>(usageFile, { totalTokens: 0, totalRequests: 0, heatmap: [] });
+    ctx.writeJson(res, { ok: true, ...stored }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/v1/analytics/spend-by-actor' && method === 'GET') {
+    const spendFile = path.join(stateDir, 'spend-by-actor.json');
+    const actors = readJsonFile<Array<{ actorId: string; usd: number; tokens: number }>>(spendFile, []);
+    ctx.writeJson(res, { ok: true, actors }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/billing' && method === 'GET') {
+    const billingFile = path.join(stateDir, 'billing-summary.json');
+    const summary = readJsonFile<{
+      currency: string;
+      monthToDateUsd: number;
+      monthlyBudgetUsd: number | null;
+      mode: 'local-first';
+    }>(billingFile, {
+      currency: 'USD',
+      monthToDateUsd: 0,
+      monthlyBudgetUsd: null,
+      mode: 'local-first',
+    });
+    ctx.writeJson(res, { ok: true, billing: summary }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/chat/side-question' && method === 'POST') {
+    const parsed = SideQuestionSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const scope = parsed.data.channelName ? ` [${parsed.data.channelName}]` : '';
+    ctx.writeJson(
+      res,
+      {
+        ok: true,
+        answer: `Side-question received${scope}: "${parsed.data.question}". Connect an active LLM provider to stream synthesized replies here without interrupting the main thread.`,
+        contextAttached: Boolean(parsed.data.contextSummary),
+      },
+      200,
+    );
+    return true;
+  }
+
+  if (pathname === '/api/schedule/suggestions' && method === 'GET') {
+    const suggestionsFile = path.join(stateDir, 'schedule-suggestions.json');
+    const stored = readJsonFile<Array<{ id: string; title: string; cron: string; prompt: string }>>(
+      suggestionsFile,
+      [
+        {
+          id: 'daily-briefing',
+          title: 'Daily Morning Briefing',
+          cron: '0 8 * * 1-5',
+          prompt: 'Summarize pending tasks, open PRs, and today priorities.',
+        },
+        {
+          id: 'weekly-health-audit',
+          title: 'Weekly Workspace Health Check',
+          cron: '0 10 * * 1',
+          prompt: 'Verify active connectors, expired tokens, and pending updates.',
+        },
+      ],
+    );
+    ctx.writeJson(res, { ok: true, cronSuggestions: stored }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/vault/agent-policies' && (method === 'GET' || method === 'POST')) {
+    const file = path.join(stateDir, 'vault-agent-policies.json');
+    if (method === 'GET') {
+      const policies = readJsonFile<Record<string, unknown>>(file, {});
+      ctx.writeJson(res, { ok: true, policies }, 200);
+      return true;
+    }
+    const parsed = VaultPoliciesSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    writeJsonFileAtomic(file, parsed.data.policies);
+    ctx.writeJson(res, { ok: true, policies: parsed.data.policies }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/vault/allowed-hosts' && (method === 'GET' || method === 'POST')) {
+    const file = path.join(stateDir, 'vault-allowed-hosts.json');
+    if (method === 'GET') {
+      const hosts = readJsonFile<string[]>(file, []);
+      ctx.writeJson(res, { ok: true, hosts }, 200);
+      return true;
+    }
+    const parsed = VaultHostsSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    writeJsonFileAtomic(file, parsed.data.hosts);
+    ctx.writeJson(res, { ok: true, hosts: parsed.data.hosts }, 200);
+    return true;
+  }
+
+  return false;
+}

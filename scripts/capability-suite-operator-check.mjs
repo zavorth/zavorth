@@ -141,8 +141,9 @@ function parseJsonFromOutput(output) {
 
 function validateGateJson(gate, label, parsed) {
   if (gate === 'cockpit') {
-    if (parsed.surface !== 'zavorth-cockpit') {
-      throw new Error('payload does not appear to be o cockpit');
+    const allowedSurfaces = new Set(['zavorth-cockpit', 'zavorth-gateway', 'zavorth-desktop']);
+    if (!allowedSurfaces.has(parsed.surface)) {
+      throw new Error(`unexpected operator overview surface: ${String(parsed.surface)}`);
     }
     return;
   }

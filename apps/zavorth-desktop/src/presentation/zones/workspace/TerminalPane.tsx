@@ -39,6 +39,8 @@ import {
   flushTerminalScrollback,
   readTerminalScrollback,
 } from '@/core/workspace/terminalScrollbackStore';
+import { TerminalFailureBanner } from './TerminalFailureBanner';
+import { reportTerminalFailure } from '@/core/workspace/terminalFailureStore';
 
 /**
  * The terminal's ANSI palette.
@@ -272,6 +274,13 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
           });
           const unsubExit = desktopBridge.onTerminalExit(result.sessionId, (code) => {
             term.writeln(`\r\n\x1b[90m[Process exited with code ${code}]\x1b[0m\r\n`);
+            if (code !== 0) {
+              reportTerminalFailure({
+                exitCode: code,
+                excerpt: readTerminalScrollback(tabId).slice(-1500),
+                cwd: result.cwd,
+              });
+            }
             onMetaChange(tabId, { isReady: false });
           });
 
@@ -755,6 +764,8 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true, hi
         </div>
       </div>
       )}
+
+      <TerminalFailureBanner />
 
       {/* Real XTerm Instances Container (keeps all tab buffers alive) */}
       {desktopBridge.isElectron ? (

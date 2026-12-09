@@ -2,6 +2,7 @@ import type {
   ButtonHTMLAttributes,
   HTMLAttributes,
   MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
   ReactElement,
   ReactNode,
   RefObject,
@@ -117,6 +118,7 @@ export function Sheet({
 }: SheetProps): ReactElement | null {
   const [isRendered, setIsRendered] = useState<boolean>(open);
   const [isExiting, setIsExiting] = useState<boolean>(false);
+  const swipeStartRef = useRef<{ readonly x: number; readonly y: number; readonly t: number } | null>(null);
   const [hasTitle, setHasTitle] = useState<boolean>(Boolean(title));
   const [hasDescription, setHasDescription] = useState<boolean>(Boolean(description));
 
@@ -219,6 +221,38 @@ export function Sheet({
     onClose,
   };
 
+  const handleSheetPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    handleContentPointerDown(e);
+    if (persistent) return;
+    swipeStartRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+  };
+
+  const handleSheetPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || persistent) return;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    const dt = Math.max(1, Date.now() - start.t);
+
+    const primaryDelta =
+      side === 'bottom'
+        ? dy
+        : side === 'top'
+          ? -dy
+          : side === 'right'
+            ? dx
+            : -dx;
+    const crossDelta = side === 'bottom' || side === 'top' ? Math.abs(dx) : Math.abs(dy);
+    if (primaryDelta <= 0 || crossDelta > primaryDelta) return;
+
+    const velocityPxPerMs = primaryDelta / dt;
+    if (primaryDelta >= 88 || (primaryDelta >= 32 && velocityPxPerMs >= 0.45)) {
+      onClose();
+    }
+  };
+
   const content = (
     <SheetContext.Provider value={contextValue}>
       <div
@@ -251,7 +285,8 @@ export function Sheet({
             className
           )}
           onKeyDown={handleKeyDown}
-          onPointerDown={handleContentPointerDown}
+          onPointerDown={handleSheetPointerDown}
+          onPointerUp={handleSheetPointerUp}
         >
           {(title || description) && (
             <SheetHeader>

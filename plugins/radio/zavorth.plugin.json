@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "zavorth.plugin/1",
+  "id": "zavorth.plugin.radio",
+  "name": "Zavorth Focus Radio",
+  "version": "1.0.0",
+  "description": "Curated ambient and synthwave focus streams running as a sandboxed Zavorth Desktop plugin.",
+  "kind": "desktop-ui",
+  "capabilities": ["desktop.statusbar", "audio.stream"],
+  "permissions": ["network.http", "audio.playback"],
+  "desktop": {
+    "htmlEntry": "index.html",
+    "isolation": "iframe",
+    "slots": [
+      {
+        "id": "zavorth.plugin.radio:statusbar",
+        "slot": "ide-statusbar",
+        "label": "Focus Radio",
+        "order": 90,
+        "htmlEntry": "index.html"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "zavorth.plugin.radio:tab",
+        "title": "Focus Radio",
+        "order": 90,
+        "htmlEntry": "index.html",
+        "isolation": "iframe"
+      }
+    ]
+  },
+  "createdBy": "zavorth-official"
+}

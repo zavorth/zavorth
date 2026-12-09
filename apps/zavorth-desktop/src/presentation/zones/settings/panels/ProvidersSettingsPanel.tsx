@@ -35,6 +35,7 @@ import type {
   ProviderRecord,
   CreateCustomProviderPayload,
 } from '@/core/providers/ProviderContracts';
+import { ProviderLatencyRadarSection } from './ProviderLatencyRadarSection';
 
 type ProviderFilterCategory = 'all' | 'connected' | 'multimodal' | 'search' | 'local' | 'custom';
 
@@ -230,6 +231,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
     { id: 'keys', label: t('providers.modal.apiKey') },
     { id: 'custom-endpoints', label: t('providers.filter.custom') },
     { id: 'local', label: t('providers.filter.local') },
+    { id: 'radar', label: t('providers.radar.tab') },
   ];
 
   const filterOptions: ReadonlyArray<{ id: ProviderFilterCategory; label: string }> = [
@@ -286,6 +288,13 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         ))}
       </div>
 
+      {subView === 'radar' ? (
+        <ProviderLatencyRadarSection
+          providers={providers}
+          onProbeProvider={probeProviderLatency}
+        />
+      ) : (
+      <>
       {/* Unified Search & Single Filter Pill Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 pb-3">
         {externalSearchQuery === undefined ? (
@@ -356,6 +365,8 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
           </div>
         )}
       </div>
+      </>
+      )}
 
       {/* 4. Minimalist Configure Provider Modal (No cards, no preferred model selector) */}
       {configuringProvider && (
