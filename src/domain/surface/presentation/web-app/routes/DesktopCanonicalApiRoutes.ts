@@ -30,9 +30,42 @@ import {
 import { LocalProxyCaptureService } from '../../../../observability/application/LocalProxyCaptureService.js';
 import { MemoryDreamService } from '../../../../memory/application/dreaming/MemoryDreamService.js';
 import type { ZavorthLearningMemoryEntry } from '../../../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+import {
+  GatewayRoomFederationService,
+  type FederatedPeerGrant,
+} from '../../../../gateway/application/GatewayRoomFederationService.js';
+import { RoomCollaborationService } from '../../../../gateway/application/RoomCollaborationService.js';
 
 const sharedIdProtocolByDataDir = new Map<string, ZavorthIdProtocolService>();
 const sharedProxyCaptureByDataDir = new Map<string, LocalProxyCaptureService>();
+const sharedRoomFederationByDataDir = new Map<string, GatewayRoomFederationService>();
+
+function getRoomFederationService(dataDir: string): GatewayRoomFederationService {
+  let svc = sharedRoomFederationByDataDir.get(dataDir);
+  if (!svc) {
+    svc = new GatewayRoomFederationService();
+    const stateFile = path.join(dataDir, 'desktop-state', 'room-federation.json');
+    const persisted = readJsonFile<{
+      readonly peers?: readonly FederatedPeerGrant[];
+    }>(stateFile, {});
+    for (const grant of persisted.peers ?? []) {
+      if (grant && typeof grant.roomId === 'string' && typeof grant.memberId === 'string') {
+        svc.registerPeerGrant({
+          grantId: grant.grantId,
+          roomId: grant.roomId,
+          memberId: grant.memberId,
+          installationId: grant.installationId,
+          targetUrl: grant.targetUrl,
+          capabilityDigest: grant.capabilityDigest,
+          authorityGatewayId: grant.authorityGatewayId,
+          ttlMs: Math.max(60_000, grant.expiresAt - Date.now()),
+        });
+      }
+    }
+    sharedRoomFederationByDataDir.set(dataDir, svc);
+  }
+  return svc;
+}
 
 function getIdProtocolService(dataDir: string): ZavorthIdProtocolService {
   let svc = sharedIdProtocolByDataDir.get(dataDir);
@@ -771,6 +804,211 @@ export async function handleDesktopCanonicalApiRoutes(
     writeJsonFileAtomic(file, next);
     ctx.writeJson(res, { ok: true, rule: parsed.data, rules: Object.values(next) }, 200);
     return true;
+  }
+
+  // --- Onda U1: Multi-Machine Room Federation (P2 wired to HTTP & UI) ---
+  if (pathname === '/api/rooms/federation' && method === 'GET') {
+    const roomId = url.searchParams.get('roomId')?.trim() || 'default-room';
+    const fed = getRoomFederationService(ctx.dataDir);
+    ctx.writeJson(res, {
+      ok: true,
+      roomId,
+      authorityEpoch: fed.getAuthorityEpoch(roomId),
+      peers: fed.listActivePeers(roomId),
+    }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/rooms/federation/peers' && method === 'POST') {
+    const PeerRegisterSchema = z.object({
+      roomId: z.string().min(1),
+      memberId: z.string().min(1),
+      installationId: z.string().min(1),
+      targetUrl: z.string().min(1),
+      capabilityDigest: z.string().optional(),
+      authorityGatewayId: z.string().optional(),
+      ttlMs: z.number().int().positive().optional(),
+    });
+    const parsed = PeerRegisterSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const fed = getRoomFederationService(ctx.dataDir);
+    const grant = fed.registerPeerGrant({
+      grantId: `grant_${randomUUID().slice(0, 8)}`,
+      roomId: parsed.data.roomId,
+      memberId: parsed.data.memberId,
+      installationId: parsed.data.installationId,
+      targetUrl: parsed.data.targetUrl,
+      capabilityDigest: parsed.data.capabilityDigest ?? 'sha256:room-peer',
+      authorityGatewayId: parsed.data.authorityGatewayId ?? 'local-gateway',
+      ttlMs: parsed.data.ttlMs,
+    });
+    const peers = fed.listActivePeers(parsed.data.roomId);
+    const fedFile = path.join(stateDir, 'room-federation.json');
+    const existing = readJsonFile<{ peers?: FederatedPeerGrant[] }>(fedFile, {});
+    const mergedPeers = [
+      grant,
+      ...(existing.peers ?? []).filter((p) => !(p.roomId === grant.roomId && p.memberId === grant.memberId)),
+    ];
+    writeJsonFileAtomic(fedFile, { peers: mergedPeers });
+    ctx.writeJson(res, {
+      ok: true,
+      grant,
+      peers,
+      authorityEpoch: fed.getAuthorityEpoch(parsed.data.roomId),
+    }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/rooms/federation/promote' && method === 'POST') {
+    const parsed = z.object({ roomId: z.string().min(1) }).safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const fed = getRoomFederationService(ctx.dataDir);
+    const authorityEpoch = fed.promoteRoomAuthority(parsed.data.roomId);
+    ctx.writeJson(res, { ok: true, roomId: parsed.data.roomId, authorityEpoch }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/rooms/federation/dispatch' && method === 'POST') {
+    const DispatchSchema = z.object({
+      roomId: z.string().min(1),
+      memberId: z.string().min(1),
+      taskId: z.string().min(1),
+      generation: z.number().int().nonnegative(),
+      authorityEpoch: z.number().int().positive().optional(),
+    });
+    const parsed = DispatchSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const fed = getRoomFederationService(ctx.dataDir);
+    const authorityEpoch = parsed.data.authorityEpoch ?? fed.getAuthorityEpoch(parsed.data.roomId);
+    const claim = fed.claimPeerTurn({
+      roomId: parsed.data.roomId,
+      memberId: parsed.data.memberId,
+      taskId: parsed.data.taskId,
+      generation: parsed.data.generation,
+      authorityEpoch,
+    });
+    if (claim.admitted) {
+      fed.closePeerTurn(
+        parsed.data.roomId,
+        parsed.data.memberId,
+        parsed.data.taskId,
+        parsed.data.generation,
+        'completed',
+      );
+    }
+    ctx.writeJson(res, { ok: true, claim }, 200);
+    return true;
+  }
+
+  // --- Onda U1: Thread Lifecycle & Extract-from-Range ---
+  if (pathname === '/api/rooms/threads/meta' && method === 'GET') {
+    const roomId = url.searchParams.get('roomId')?.trim() || undefined;
+    const collab = new RoomCollaborationService(ctx.dataDir);
+    ctx.writeJson(res, { ok: true, threads: collab.listThreadMetadata(roomId) }, 200);
+    return true;
+  }
+
+  if ((pathname === '/api/rooms/threads/state' || pathname === '/api/rooms/threads/from-range') && method === 'POST') {
+    const ThreadStateSchema = z.object({
+      roomId: z.string().min(1),
+      threadId: z.string().min(1),
+      state: z.enum(['open', 'closed', 'archived']).default('open'),
+      title: z.string().max(120).optional(),
+      extractedMessageIds: z.array(z.string().min(1)).optional(),
+      movedOutOfChannel: z.boolean().optional(),
+    });
+    const parsed = ThreadStateSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const collab = new RoomCollaborationService(ctx.dataDir);
+    const record = collab.setThreadState(parsed.data);
+    ctx.writeJson(res, { ok: true, thread: record }, 200);
+    return true;
+  }
+
+  // --- Onda U1: Agent Feedback & Private Correction Loop ---
+  if (pathname === '/api/rooms/feedback' && (method === 'GET' || method === 'POST')) {
+    const collab = new RoomCollaborationService(ctx.dataDir);
+    if (method === 'GET') {
+      const roomId = url.searchParams.get('roomId')?.trim() || undefined;
+      ctx.writeJson(res, { ok: true, feedback: collab.listFeedback(roomId) }, 200);
+      return true;
+    }
+    const FeedbackSchema = z.object({
+      roomId: z.string().min(1),
+      messageId: z.string().min(1),
+      agentId: z.string().optional(),
+      kind: z.enum(['up', 'down']),
+      correction: z.string().max(500).optional(),
+    });
+    const parsed = FeedbackSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const record = collab.recordFeedback(parsed.data);
+    ctx.writeJson(res, { ok: true, record }, 200);
+    return true;
+  }
+
+  // --- Onda U1: Ephemeral LAN Capability-URL Room Sharing ---
+  if (pathname === '/api/rooms/lan-share') {
+    const collab = new RoomCollaborationService(ctx.dataDir);
+    if (method === 'GET') {
+      const token = url.searchParams.get('token')?.trim() || '';
+      const share = token ? collab.getLanShare(token) : null;
+      if (!share) {
+        ctx.writeJson(res, { ok: false, error: 'Share link expired or not found.' }, 404);
+        return true;
+      }
+      ctx.writeJson(res, { ok: true, share }, 200);
+      return true;
+    }
+    if (method === 'DELETE') {
+      const token = url.searchParams.get('token')?.trim() || '';
+      const revoked = token ? collab.revokeLanShare(token) : false;
+      ctx.writeJson(res, { ok: revoked }, revoked ? 200 : 404);
+      return true;
+    }
+    if (method === 'POST') {
+      const LanShareSchema = z.object({
+        roomId: z.string().min(1),
+        roomTitle: z.string().min(1).max(120),
+        messages: z.array(
+          z.object({
+            id: z.string().min(1),
+            author: z.string().min(1),
+            role: z.enum(['user', 'assistant', 'system']),
+            body: z.string(),
+            timestamp: z.number(),
+          }),
+        ),
+        ttlMs: z.number().int().positive().optional(),
+      });
+      const parsed = LanShareSchema.safeParse(await ctx.readJsonBody(req));
+      if (!parsed.success) {
+        ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+        return true;
+      }
+      const originBaseUrl = `http://${req.headers.host || '127.0.0.1:20128'}`;
+      const share = collab.createLanShare({
+        ...parsed.data,
+        originBaseUrl,
+      });
+      ctx.writeJson(res, { ok: true, share }, 200);
+      return true;
+    }
   }
 
   return false;

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { Icon } from '@zavorth/ui';
 import type { Message, MessageId } from '@zavorth/gateway-client-core';
+import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import { botsStore } from '@/core/session/SessionBus';
 import {
   openFileExternally,
@@ -45,6 +46,32 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
   const bots = useStore(botsStore);
   const [draft, setDraft] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [threadState, setThreadState] = useState<'open' | 'closed' | 'archived'>('open');
+
+  useEffect(() => {
+    void fetchGatewayHttpJson<{
+      readonly ok?: boolean;
+      readonly threads?: readonly { readonly threadId: string; readonly state: 'open' | 'closed' | 'archived' }[];
+    }>(`/api/rooms/threads/meta?roomId=${encodeURIComponent(rootMessage.conversationId)}`)
+      .then((res) => {
+        const match = res.data?.threads?.find((item) => item.threadId === rootMessage.id);
+        if (match) setThreadState(match.state);
+      })
+      .catch(() => undefined);
+  }, [rootMessage.conversationId, rootMessage.id]);
+
+  const handleChangeThreadState = async (nextState: 'open' | 'closed' | 'archived'): Promise<void> => {
+    setThreadState(nextState);
+    await fetchGatewayHttpJson('/api/rooms/threads/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        roomId: rootMessage.conversationId,
+        threadId: rootMessage.id,
+        state: nextState,
+      }),
+    }).catch(() => undefined);
+  };
 
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
@@ -75,6 +102,16 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
           <UnreadCounter count={unreadCount} />
         </div>
         <div className="flex items-center gap-1.5">
+          <select
+            data-testid="thread-lifecycle-select"
+            value={threadState}
+            onChange={(e) => void handleChangeThreadState(e.target.value as 'open' | 'closed' | 'archived')}
+            className="h-7 rounded-lg border border-zv-line bg-zv-surface px-1.5 text-[11px] font-medium text-zv-secondary outline-none cursor-pointer"
+          >
+            <option value="open">{t('action.open')}</option>
+            <option value="closed">Closed</option>
+            <option value="archived">{t('starmap.lifecycleArchived')}</option>
+          </select>
           <button
             type="button"
             onClick={() => onToggleFollow(rootMessage.id, !followed)}

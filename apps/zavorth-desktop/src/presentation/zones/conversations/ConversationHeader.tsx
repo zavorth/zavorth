@@ -24,6 +24,11 @@ import { renderCustomGlyph } from './CategorySettingsDialog';
 import { ConversationAvatar, resolveAuthorPresentation } from './ConversationAvatar';
 import { useConversationText } from './conversationsI18n';
 import { HumanWaitIndicator } from './HumanWaitIndicator';
+import {
+  AgoraPopoverButton,
+  FederationPeersButton,
+  LanShareButton,
+} from './SalasExtrasPopovers';
 
 export type ChatLookMode = 'comfortable' | 'compact' | 'bubbles';
 export type ActiveRoomViewMode = ChannelViewMode | 'tables' | 'files';
@@ -216,6 +221,14 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
                 </button>
               );
             })}
+          </div>
+        ) : null}
+
+        {channel.kind === 'channel' ? (
+          <div className="hidden items-center gap-1 md:inline-flex">
+            <AgoraPopoverButton />
+            <FederationPeersButton roomId={channel.id} />
+            <LanShareButton roomId={channel.id} roomTitle={channel.name} />
           </div>
         ) : null}
 
