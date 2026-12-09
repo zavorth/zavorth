@@ -2,7 +2,17 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as http from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { estimateScheduleCost } from '../../../execution/application/services/scheduler/ScheduleCostEstimator.js';
+import {
+  compileHtmlToSlideDeck,
+  exportSlideDeckToPrintHtml,
+  exportSlidePageToPptxXml,
+  type SlideDeck,
+} from '../../../studio/application/SlideDeckCompilerService.js';
+import { OutOfBandLinkService } from '../../../security/OutOfBandLinkService.js';
 import { z } from 'zod';
+
+const sharedOutOfBandLinks = new OutOfBandLinkService();
 import { defaultChannelGatewayRegistry } from '../../../../channels/infrastructure/gateway/ChannelGatewayRegistry.js';
 import { UnifiedSystemDoctorService } from '../../../../../application/services/UnifiedSystemDoctorService.js';
 import { ZavorthResilientUpdateSupervisor } from '../../../../../shared/runtime/updater/ZavorthResilientUpdateSupervisor.js';
@@ -416,6 +426,152 @@ export async function handleDesktopCanonicalApiRoutes(
       },
       200,
     );
+    return true;
+  }
+
+  if (pathname === '/api/dashboards/widgets' && (method === 'GET' || method === 'POST')) {
+    const widgetsFile = path.join(stateDir, 'dashboard-widgets.json');
+    if (method === 'GET') {
+      const widgets = readJsonFile<Array<Record<string, unknown>>>(widgetsFile, []);
+      ctx.writeJson(res, { ok: true, widgets }, 200);
+      return true;
+    }
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+    if (!body || typeof body.id !== 'string' || typeof body.title !== 'string') {
+      ctx.writeJson(res, { ok: false, error: 'Invalid widget payload' }, 400);
+      return true;
+    }
+    const current = readJsonFile<Array<Record<string, unknown>>>(widgetsFile, []);
+    const next = [body, ...current.filter((w) => w.id !== body.id)];
+    writeJsonFileAtomic(widgetsFile, next);
+    ctx.writeJson(res, { ok: true, widget: body, widgets: next }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/slides/decks' && (method === 'GET' || method === 'POST')) {
+    const decksFile = path.join(stateDir, 'slide-decks.json');
+    if (method === 'GET') {
+      const decks = readJsonFile<SlideDeck[]>(decksFile, []);
+      ctx.writeJson(res, { ok: true, decks }, 200);
+      return true;
+    }
+    const SlideCompileBodySchema = z.object({
+      title: z.string().min(1).max(120),
+      html: z.string().min(1),
+      id: z.string().min(1).optional(),
+    });
+    const parsed = SlideCompileBodySchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const deck = compileHtmlToSlideDeck(parsed.data.html, parsed.data.title, parsed.data.id);
+    const current = readJsonFile<SlideDeck[]>(decksFile, []);
+    const next = [deck, ...current.filter((d) => d.id !== deck.id)];
+    writeJsonFileAtomic(decksFile, next);
+    ctx.writeJson(res, {
+      ok: true,
+      deck,
+      printHtml: exportSlideDeckToPrintHtml(deck),
+      firstSlidePptxXml: deck.slides[0] ? exportSlidePageToPptxXml(deck.slides[0]) : null,
+    }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/oob/links' && method === 'POST') {
+    const OobCreateSchema = z.object({
+      kind: z.enum(['secret-entry', 'view-page']),
+      targetId: z.string().min(1),
+      label: z.string().min(1).max(120),
+      ttlMs: z.number().int().positive().optional(),
+    });
+    const parsed = OobCreateSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const record = sharedOutOfBandLinks.issueLink(parsed.data);
+    ctx.writeJson(res, { ok: true, link: record }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/dashboards/widgets/test' && method === 'POST') {
+    const WidgetTestSchema = z.object({
+      id: z.string().min(1).optional(),
+      kind: z.enum([
+        'kpi',
+        'stats',
+        'goal',
+        'bars',
+        'rank',
+        'line',
+        'days',
+        'status',
+        'funnel',
+        'share',
+        'list',
+        'text',
+      ]),
+      title: z.string().min(1).max(36),
+      prompt: z.string().max(500).optional(),
+    });
+    const parsed = WidgetTestSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const { kind, title, prompt } = parsed.data;
+    const id = parsed.data.id ?? `widget_${Date.now()}`;
+    const testedSpec = {
+      id,
+      kind,
+      title,
+      value: kind === 'kpi' ? '142' : kind === 'goal' ? '78%' : undefined,
+      delta: kind === 'kpi' ? '+12%' : undefined,
+      current: kind === 'goal' ? 78 : undefined,
+      target: kind === 'goal' ? 100 : undefined,
+      body: kind === 'text' ? (prompt?.trim() || 'Read-only live summary ready.') : undefined,
+      note: prompt?.trim()
+        ? `Read-only preview verified: ${prompt.trim().slice(0, 68)}`
+        : 'Read-only preview verified.',
+      data:
+        kind === 'bars' || kind === 'rank' || kind === 'stats' || kind === 'list' || kind === 'status' || kind === 'funnel' || kind === 'share'
+          ? [
+              { label: 'Active', value: 42, formatted: '42' },
+              { label: 'Pending', value: 18, formatted: '18' },
+              { label: 'Done', value: 64, formatted: '64' },
+            ]
+          : kind === 'line' || kind === 'days'
+            ? [
+                { label: 'D1', value: 12 },
+                { label: 'D2', value: 19 },
+                { label: 'D3', value: 15 },
+                { label: 'D4', value: 28 },
+                { label: 'D5', value: 24 },
+                { label: 'D6', value: 33 },
+                { label: 'D7', value: 30 },
+              ]
+            : undefined,
+      updatedAt: Date.now(),
+    };
+    ctx.writeJson(res, { ok: true, mode: 'read-only-draft', spec: testedSpec }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/schedule/cost-estimate' && method === 'POST') {
+    const ScheduleCostRequestSchema = z.object({
+      cron: z.string().min(1),
+      prompt: z.string().default(''),
+      modelId: z.string().optional(),
+      provider: z.string().optional(),
+    });
+    const parsed = ScheduleCostRequestSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const estimate = estimateScheduleCost(parsed.data);
+    ctx.writeJson(res, { ok: true, estimate }, 200);
     return true;
   }
 

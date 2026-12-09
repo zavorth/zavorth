@@ -215,6 +215,11 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   const locale = useLocale();
   const isPending = status === 'pending';
   const isUncertain = status === 'uncertain';
+  const isDecided =
+    status === 'approved' ||
+    status === 'rejected' ||
+    status === 'cancelled' ||
+    status === 'completed';
   const cardRef = useRef<HTMLElement>(null);
   const statusRef = useRef<HTMLSpanElement>(null);
   const previousStatusRef = useRef(status);
@@ -227,7 +232,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   const [writeInByQuestion, setWriteInByQuestion] = useState<Record<string, string>>({});
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [stepDirection, setStepDirection] = useState<'forward' | 'back'>('forward');
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => isDecided);
   const [waitStartedAt] = useState<number>(() => createdAt ?? Date.now());
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(() =>
     Math.max(0, Math.floor((Date.now() - (createdAt ?? Date.now())) / 1000)),
@@ -258,16 +263,24 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   useEffect(() => {
     setActiveStepIndex(0);
     setStepDirection('forward');
-    setIsCollapsed(false);
-  }, [id]);
+    setIsCollapsed(isDecided);
+  }, [id, isDecided]);
 
   useEffect(() => {
-    if (previousStatusRef.current !== status && restoreDecisionFocusRef.current) {
+    if (isDecided) {
+      setIsCollapsed(true);
+    }
+  }, [isDecided]);
+
+  useEffect(() => {
+    if (previousStatusRef.current !== status) {
+      previousStatusRef.current = status;
+    }
+    if (restoreDecisionFocusRef.current && !(isDecided && !isCollapsed)) {
       statusRef.current?.focus();
       restoreDecisionFocusRef.current = false;
     }
-    previousStatusRef.current = status;
-  }, [status]);
+  }, [status, isDecided, isCollapsed]);
 
   const hasCustomQuestions = useMemo(() => hasCustomDecisionQuestions(questions), [questions]);
   const totalQuestions = questions?.length ?? 0;
@@ -491,6 +504,77 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
           {statusLabel}
         </span>
       </section>
+    );
+  }
+
+  if (isDecided && isCollapsed) {
+    const isApprovedTone = status === 'approved' || status === 'completed';
+    const isRejectedTone = status === 'rejected' || status === 'failed';
+    const iconBadgeClass = isApprovedTone
+      ? 'bg-zv-success-soft text-zv-success border-zv-line-subtle'
+      : isRejectedTone
+        ? 'bg-zv-danger-soft text-zv-danger border-zv-line-subtle'
+        : 'bg-zv-sunken text-zv-muted border-zv-line-subtle';
+
+    return (
+      <div className={`w-full max-w-[540px] ${className}`}>
+        <section
+          ref={cardRef}
+          dir={localeDirection(locale)}
+          aria-label={ariaLabel ?? title}
+          data-testid={testIds?.card ?? `decision-card-${id}`}
+          data-folded="true"
+          className="group flex items-center justify-between gap-3 rounded-xl border border-zv-line/80 bg-zv-raised px-3 py-2 shadow-zv-sm transition-all duration-150 hover:border-zv-line-strong hover:bg-zv-surface"
+        >
+          <button
+            type="button"
+            data-testid={`decision-unfold-${id}`}
+            onClick={() => setIsCollapsed(false)}
+            aria-expanded="false"
+            aria-label={`${statusLabel}: ${title}`}
+            className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${iconBadgeClass}`}
+            >
+              {isApprovedTone ? (
+                <IconCheck size={11} stroke={2.4} />
+              ) : isRejectedTone ? (
+                <IconX size={11} stroke={2.4} />
+              ) : (
+                <IconClock size={11} stroke={2.1} />
+              )}
+            </span>
+            <span className="truncate text-[12.5px] font-medium text-zv-primary">
+              {title}
+            </span>
+          </button>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <span
+              ref={statusRef}
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              tabIndex={-1}
+              data-testid={testIds?.status ?? `decision-status-${id}`}
+              className={`rounded-full border border-zv-line-subtle bg-zv-sunken px-2 py-0.5 text-[10.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--zv-alias-focus-ring)] ${getStatusTextClass(status)}`}
+            >
+              {statusLabel}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsCollapsed(false)}
+              aria-hidden="true"
+              tabIndex={-1}
+              className="text-zv-muted transition-transform duration-150 group-hover:text-zv-primary cursor-pointer"
+            >
+              <IconChevronDown size={14} stroke={1.8} />
+            </button>
+          </div>
+        </section>
+      </div>
     );
   }
 

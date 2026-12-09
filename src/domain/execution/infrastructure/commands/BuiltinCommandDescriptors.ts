@@ -101,7 +101,7 @@ export function bindWaveCommandMemoryConsolidator(port: WaveCommandMemoryConsoli
   boundMemoryConsolidator = port;
 }
 
-function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescriptor[] {
+function buildBuiltinCommandDescriptors(): readonly UniversalCommandDescriptor[] {
   const checkpointStore = new ShadowCheckpointStoreService();
   const anchorPatcher = new HashlineAnchorPatcherService();
   const loopBreaker = new StagnationAndLoopBreakerService();
@@ -881,9 +881,11 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
   ];
 }
 
-export function getBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescriptor[] {
+export function getBuiltinCommandDescriptors(): readonly UniversalCommandDescriptor[] {
   if (!cachedDescriptors) {
-    cachedDescriptors = buildBuiltinWaveCommandDescriptors();
+    cachedDescriptors = buildBuiltinCommandDescriptors();
   }
   return cachedDescriptors;
 }
+
+export const getBuiltinWaveCommandDescriptors = getBuiltinCommandDescriptors;

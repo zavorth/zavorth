@@ -8,7 +8,9 @@ import {
   IconX,
   IconStar,
   IconPlugConnected,
+  IconFolder,
 } from '@tabler/icons-react';
+import { $modelFoldersStore } from '../settings/panels/ModelFoldersSection';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import {
@@ -73,6 +75,7 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
   const recentModelIds = useStore($recentModelsStore);
   const visibilityMap = useStore($modelVisibilityStore);
   const favoriteMap = useStore($favoriteModelsStore);
+  const modelFolders = useStore($modelFoldersStore);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeModal, setActiveModal] = useState<'none' | 'integrations' | 'manage'>('none');
@@ -127,6 +130,18 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
     }
     return list.slice(0, 4);
   }, [isSearching, recentModelIds, visibleModelPool, favoriteModels]);
+
+  const folderGroups = useMemo(() => {
+    if (isSearching || modelFolders.length === 0) return [];
+    return modelFolders
+      .map((folder) => {
+        const models = folder.modelIds
+          .map((id) => visibleModelPool.find((m) => m.id === id))
+          .filter((m): m is ModelOption => Boolean(m));
+        return { folder, models };
+      })
+      .filter((entry) => entry.models.length > 0);
+  }, [isSearching, modelFolders, visibleModelPool]);
 
   const groupedByProvider = useMemo(() => {
     const map = new Map<string, ModelOption[]>();
@@ -415,6 +430,20 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
                     {favoriteModels.map((m) => renderModelRow(m, 'fav', true))}
                   </div>
                 )}
+
+                {folderGroups.map(({ folder, models }) => (
+                  <div
+                    key={folder.id}
+                    data-testid={`model-selector-folder-${folder.id}`}
+                    className="flex flex-col gap-0.5 pb-1"
+                  >
+                    <div className="flex items-center gap-1.5 px-2.5 pt-1 pb-0.5 text-[11px] font-medium text-zv-accent select-none">
+                      <IconFolder size={12} />
+                      <span>{folder.name}</span>
+                    </div>
+                    {models.map((m) => renderModelRow(m, `fld-${folder.id}`, true))}
+                  </div>
+                ))}
 
                 {recentModels.length > 0 && (
                   <div className="flex flex-col gap-0.5 pb-1">

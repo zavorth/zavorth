@@ -39,6 +39,17 @@ interface CronSuggestionItem {
   readonly prompt: string;
 }
 
+interface ScheduleCostEstimatePayload {
+  readonly ok: boolean;
+  readonly estimate?: {
+    readonly modelId: string;
+    readonly runsPerMonth: number;
+    readonly estimatedCostPerRunUsd: number;
+    readonly estimatedMonthlyCostUsd: number;
+    readonly pricingSource: 'catalog' | 'default';
+  };
+}
+
 export interface ScheduleViewProps {
   readonly onNavigateBack?: () => void;
   readonly className?: string;
@@ -192,6 +203,59 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  const [costEstimate, setCostEstimate] = useState<ScheduleCostEstimatePayload['estimate'] | null>(null);
+  const [costEstimateLoading, setCostEstimateLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isCreateOpen) return;
+    const [hhRaw, mmRaw] = cadenceTime.split(':');
+    const hh = Number(hhRaw) || 9;
+    const mm = Number(mmRaw) || 0;
+    const activeCron =
+      cadenceMode === 'custom'
+        ? customCron.trim() || '0 9 * * *'
+        : cadenceMode === 'hourly'
+          ? '0 * * * *'
+          : cadenceMode === 'daily'
+            ? `${mm} ${hh} * * *`
+            : cadenceMode === 'weekdays'
+              ? `${mm} ${hh} * * 1-5`
+              : `${mm} ${hh} * * 1`;
+
+    let cancelled = false;
+    setCostEstimateLoading(true);
+    const timer = window.setTimeout(() => {
+      void fetchGatewayHttpJson<ScheduleCostEstimatePayload>('/api/schedule/cost-estimate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cron: activeCron,
+          prompt: newPrompt,
+        }),
+      })
+        .then((res) => {
+          if (!cancelled) {
+            setCostEstimate(res?.ok && res.estimate ? res.estimate : null);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setCostEstimate(null);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setCostEstimateLoading(false);
+          }
+        });
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isCreateOpen, cadenceMode, cadenceTime, customCron, newPrompt]);
 
   useEffect(() => {
     if (!isCreateOpen) return;
@@ -918,31 +982,19 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   </div>
                 ) : null}
 
-                {(() => {
-                  const runsPerMonth =
-                    cadenceMode === 'hourly'
-                      ? 720
-                      : cadenceMode === 'daily'
-                        ? 30
-                        : cadenceMode === 'weekdays'
-                          ? 22
-                          : cadenceMode === 'weekly'
-                            ? 4
-                            : 30;
-                  const estPerRunUsd = 0.015;
-                  const estMonthlyUsd = runsPerMonth * estPerRunUsd;
-                  return (
-                    <div
-                      data-testid="schedule-estimated-cost"
-                      className="mt-1 flex items-center justify-between rounded-lg border border-zv-line-subtle bg-zv-sunken/70 px-3 py-1.5 text-[11px] text-zv-muted"
-                    >
-                      <span>{`${t('usage.estimatedCost')}`}</span>
-                      <span className="font-mono text-zv-primary tabular-nums">
-                        {`~$${estPerRunUsd.toFixed(3)}/run · ~$${estMonthlyUsd.toFixed(2)}/30d`}
-                      </span>
-                    </div>
-                  );
-                })()}
+                <div
+                  data-testid="schedule-estimated-cost"
+                  className="mt-1 flex items-center justify-between rounded-lg border border-zv-line-subtle bg-zv-sunken/70 px-3 py-1.5 text-[11px] text-zv-muted"
+                >
+                  <span>{t('blocoC.usage.costEstimated')}</span>
+                  <span className="font-mono text-zv-primary tabular-nums">
+                    {costEstimateLoading
+                      ? '...'
+                      : costEstimate
+                        ? `~$${costEstimate.estimatedCostPerRunUsd.toFixed(4)}/run · ~$${costEstimate.estimatedMonthlyCostUsd.toFixed(2)}/30d (${costEstimate.runsPerMonth}x)`
+                        : '—'}
+                  </span>
+                </div>
               </div>
 
               <div className="flex flex-col gap-1.5">

@@ -14,11 +14,21 @@ import {
   type UpdateCheckCache,
   type UpdateCheckResult,
 } from './update-check.js';
+import {
+  canAutoRestartForUpdate,
+  planDifferentialUpdate,
+  type BackgroundUpdateStage,
+  type UpdateReleaseChannel,
+} from './differential-update-planner.js';
+
+export { canAutoRestartForUpdate, planDifferentialUpdate };
+export type { BackgroundUpdateStage, UpdateReleaseChannel };
 
 export interface UpdateIpcOptions {
   readonly ipcMain: IpcMain;
   readonly app: App;
   readonly repo?: string;
+  readonly channel?: UpdateReleaseChannel;
 }
 
 const UPDATE_REPO = 'zavorth/zavorth';

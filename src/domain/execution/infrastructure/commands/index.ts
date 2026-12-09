@@ -1,14 +1,14 @@
 export * from '../../../../contracts/commands/UniversalCommandContract.js';
 export * from './UniversalCommandRegistry.js';
 export * from './CommandToToolAdapter.js';
-export * from './BuiltinWaveCommandDescriptors.js';
+export * from './BuiltinCommandDescriptors.js';
 export * from './CliCommandBridge.js';
 export * from './builtin/RedeemCommandDescriptor.js';
 export * from './builtin/ResourceBudgetCommandDescriptor.js';
 export * from './builtin/AutomationSchedulerCommandDescriptor.js';
 
 import { globalCommandRegistry } from './UniversalCommandRegistry.js';
-import { getBuiltinWaveCommandDescriptors } from './BuiltinWaveCommandDescriptors.js';
+import { getBuiltinCommandDescriptors } from './BuiltinCommandDescriptors.js';
 import { registerCliCommandsInUniversalRegistry } from './CliCommandBridge.js';
 import { registerBuiltinSlashCommandPluginsOnKernel } from '../../../ecosystem/plugins/SlashCommandKernelPlugins.js';
 import { registerCoreCliDomainCommandPlugins } from '../../../ecosystem/plugins/CliDomainCommandPlugins.js';
@@ -25,7 +25,7 @@ export async function initializeBuiltinCommands(): Promise<void> {
   registerBuiltinSlashCommandPluginsOnKernel(
     kernel,
     globalCommandRegistry,
-    getBuiltinWaveCommandDescriptors(),
+    getBuiltinCommandDescriptors(),
   );
   registerCoreCliDomainCommandPlugins(kernel, globalCommandRegistry);
   await registerCliCommandsInUniversalRegistry();

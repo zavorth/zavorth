@@ -416,7 +416,27 @@ export type {
 } from './features/marketplace';
 
 export {
+  TypedWidgetCard,
+  WIDGET_SPEC_KINDS,
+  WidgetSpecSchema,
+  validateWidgetSpec,
+} from './features/dashboard';
+export type {
+  TypedWidgetCardProps,
+  WidgetDatum,
+  WidgetSpec,
+  WidgetSpecKind,
+} from './features/dashboard';
+export { SlideDeckViewer } from './features/slides';
+export type {
+  SlideDeckViewerProps,
+  SlideViewerElement,
+  SlideViewerPage,
+} from './features/slides';
+
+export {
   ActionApprovalCard,
+  ActionUndoReceipt,
   ChatApprovalCard,
   EffortPanel,
   TurnTokenomicsBadge,

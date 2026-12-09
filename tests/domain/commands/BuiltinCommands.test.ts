@@ -1,6 +1,6 @@
 import { globalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
 import { initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
-import { getBuiltinWaveCommandDescriptors } from '../../../src/domain/execution/infrastructure/commands/BuiltinWaveCommandDescriptors.js';
+import { getBuiltinCommandDescriptors } from '../../../src/domain/execution/infrastructure/commands/BuiltinCommandDescriptors.js';
 import { resolveToolGroupCatalogEntry } from '../../../src/shared/runtime/agent/tools/ToolGroupCatalog.js';
 
 describe('Builtin Wave Commands & Capabilities', () => {
@@ -14,7 +14,7 @@ describe('Builtin Wave Commands & Capabilities', () => {
     // registry also hosts CLI-bridged commands (via
     // registerCliCommandsInUniversalRegistry), so its total is
     // environment-dependent and must not be pinned here.
-    const waveDescriptors = getBuiltinWaveCommandDescriptors();
+    const waveDescriptors = getBuiltinCommandDescriptors();
     expect(waveDescriptors.length).toBe(24);
 
     const waveIds = waveDescriptors.map((d) => d.id);

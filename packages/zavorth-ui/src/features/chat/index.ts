@@ -1,5 +1,6 @@
 export * from './types';
 export * from './ActionApprovalCard';
+export * from './ActionUndoReceipt';
 export { ActionApprovalCard as ChatApprovalCard } from './ActionApprovalCard';
 export * from './EffortPanel';
 export * from './TurnTokenomicsBadge';

@@ -303,7 +303,7 @@ export function searchDesktopSettingsPanels(
 /** The settings tab on screen. */
 export const settingsTabStore = atom<DesktopSettingsTabId>(DEFAULT_SETTINGS_TAB);
 
-export type ProviderSubView = 'accounts' | 'keys' | 'custom-endpoints' | 'local' | 'radar';
+export type ProviderSubView = 'accounts' | 'keys' | 'custom-endpoints' | 'local' | 'radar' | 'folders';
 export type CredentialSubView = 'tools' | 'settings';
 
 export const providerSubViewStore = atom<ProviderSubView>('accounts');
@@ -339,6 +339,7 @@ const VALID_PROVIDER_SUBVIEWS: ReadonlySet<ProviderSubView> = new Set([
   'custom-endpoints',
   'local',
   'radar',
+  'folders',
 ]);
 
 const VALID_CREDENTIAL_SUBVIEWS: ReadonlySet<CredentialSubView> = new Set(['tools', 'settings']);

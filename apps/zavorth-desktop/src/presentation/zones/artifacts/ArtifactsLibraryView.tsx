@@ -8,10 +8,19 @@ import {
   IconLayoutDashboard,
   IconLink,
   IconPhoto,
+  IconPlus,
   IconRefresh,
   IconSearch,
 } from '@tabler/icons-react';
-import { useTranslator } from '@zavorth/ui';
+import {
+  SlideDeckViewer,
+  TypedWidgetCard,
+  useTranslator,
+  validateWidgetSpec,
+  type SlideViewerPage,
+} from '@zavorth/ui';
+import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { NewDashboardWidgetModal } from './NewDashboardWidgetModal';
 import {
   $artifactsLibrary,
   artifactsFilterStore,
@@ -26,7 +35,7 @@ import {
   openUrlInEmbeddedBrowser,
 } from '@/core/workspace/surfaceNavigationStore';
 import { openSurface } from '@/core/shell/SurfaceBus';
-import { $activeRailWidgetId, $desktopWidgets } from '@/core/prism/widgetsStore';
+import { $activeRailWidgetId, $desktopWidgets, upsertDesktopWidget } from '@/core/prism/widgetsStore';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 import { StarmapView } from '@/app/starmap';
 
@@ -55,6 +64,10 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
   const filter = useStore(artifactsFilterStore);
   const setFilter = (next: ArtifactsLibraryFilter) => artifactsFilterStore.set(next);
   const [query, setQuery] = useState('');
+  const [newWidgetOpen, setNewWidgetOpen] = useState(false);
+  const [slideDecks, setSlideDecks] = useState<
+    readonly { readonly id: string; readonly title: string; readonly slides: readonly SlideViewerPage[] }[]
+  >([]);
 
   const dashboardWidgets = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -72,6 +85,37 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
 
   useEffect(() => {
     void loadArtifactsLibrary();
+    void fetchGatewayHttpJson<{ readonly ok?: boolean; readonly widgets?: readonly Record<string, unknown>[] }>(
+      '/api/dashboards/widgets',
+    )
+      .then((res) => {
+        const widgets = res.data?.widgets;
+        if (!res.ok || !Array.isArray(widgets)) return;
+        for (const item of widgets) {
+          if (typeof item.id === 'string' && typeof item.title === 'string') {
+            upsertDesktopWidget({
+              id: item.id,
+              title: item.title,
+              template: typeof item.template === 'string' ? item.template : undefined,
+              state: item.state && typeof item.state === 'object' ? (item.state as Record<string, unknown>) : undefined,
+              updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : Date.now(),
+            });
+          }
+        }
+      })
+      .catch(() => undefined);
+
+    void fetchGatewayHttpJson<{
+      readonly ok?: boolean;
+      readonly decks?: readonly { readonly id: string; readonly title: string; readonly slides: readonly SlideViewerPage[] }[];
+    }>('/api/slides/decks')
+      .then((res) => {
+        const decks = res.data?.decks;
+        if (res.ok && Array.isArray(decks)) {
+          setSlideDecks(decks);
+        }
+      })
+      .catch(() => undefined);
   }, []);
 
   const filtered = useMemo(() => {
@@ -113,6 +157,7 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
     { id: 'file', label: t('blocoC.artifacts.filterFiles') },
     { id: 'link', label: t('blocoC.artifacts.filterLinks') },
     { id: 'dashboards', label: t('blocoC.artifacts.filterDashboards') },
+    { id: 'slides', label: 'Slides' },
     { id: 'graph', label: t('starmap.openNav') },
   ];
 
@@ -212,11 +257,52 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
         <div className="flex-1 min-h-0 flex flex-col">
           <StarmapView className="flex-1 min-h-0" />
         </div>
+      ) : filter === 'slides' ? (
+        <div
+          data-testid="artifacts-slides-gallery"
+          className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}
+        >
+          {slideDecks.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center text-zv-muted gap-2">
+              <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
+                <IconLayoutDashboard size={18} />
+              </div>
+              <p className="text-[12px] text-zv-secondary max-w-sm leading-relaxed mt-1">
+                {t('blocoC.artifacts.dashboardsEmpty')}
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-5 max-w-4xl">
+              {slideDecks.map((deck) => (
+                <SlideDeckViewer
+                  key={deck.id}
+                  title={deck.title}
+                  slides={deck.slides}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       ) : filter === 'dashboards' ? (
         <div
           data-testid="artifacts-dashboards-gallery"
           className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}
         >
+          <div className="mb-3 flex items-center justify-end">
+            <button
+              type="button"
+              data-testid="artifacts-new-widget-btn"
+              onClick={() => setNewWidgetOpen(true)}
+              style={{
+                background: 'var(--zv-alias-surface-inverse)',
+                color: 'var(--zv-alias-text-inverse)',
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[11.5px] font-medium hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <IconPlus size={13} />
+              <span>{t('action.add')}</span>
+            </button>
+          </div>
           {dashboardWidgets.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center text-zv-muted gap-2">
               <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
@@ -228,7 +314,13 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {dashboardWidgets.map((widget) => (
+              {dashboardWidgets.map((widget) => {
+                const rawSpec = (widget.state as { readonly widgetSpec?: unknown } | undefined)?.widgetSpec;
+                const validated = rawSpec ? validateWidgetSpec(rawSpec) : null;
+                if (validated?.ok) {
+                  return <TypedWidgetCard key={widget.id} spec={validated.spec} />;
+                }
+                return (
                 <div
                   key={widget.id}
                   data-testid={`dashboard-card-${widget.id}`}
@@ -264,9 +356,14 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
+          <NewDashboardWidgetModal
+            open={newWidgetOpen}
+            onClose={() => setNewWidgetOpen(false)}
+          />
         </div>
       ) : (
         <div className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}>

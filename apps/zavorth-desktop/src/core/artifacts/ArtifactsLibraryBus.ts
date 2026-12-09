@@ -3,7 +3,7 @@ import { fetchGatewayHttpJson, resolveGatewayHttpOrigin } from '@/core/gateway/g
 import { sessionsStore } from '@/core/session/SessionBus';
 
 export type ArtifactCategory = 'image' | 'file' | 'link';
-export type ArtifactsLibraryFilter = 'all' | ArtifactCategory | 'dashboards' | 'graph';
+export type ArtifactsLibraryFilter = 'all' | ArtifactCategory | 'dashboards' | 'slides' | 'graph';
 
 export const artifactsFilterStore = atom<ArtifactsLibraryFilter>('all');
 

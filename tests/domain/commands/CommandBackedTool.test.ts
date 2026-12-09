@@ -1,5 +1,5 @@
 import { CommandBackedTool, buildCommandSecurityDefinition } from '../../../src/domain/execution/infrastructure/commands/CommandBackedTool.js';
-import { getBuiltinWaveCommandDescriptors } from '../../../src/domain/execution/infrastructure/commands/BuiltinWaveCommandDescriptors.js';
+import { getBuiltinCommandDescriptors } from '../../../src/domain/execution/infrastructure/commands/BuiltinCommandDescriptors.js';
 import { initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
 import { type UniversalCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/application/contracts/UniversalCommandContract.js';
 
@@ -8,7 +8,7 @@ describe('CommandBackedTool', () => {
     initializeBuiltinCommands();
   });
 
-  const descriptors = getBuiltinWaveCommandDescriptors();
+  const descriptors = getBuiltinCommandDescriptors();
   const scanDescriptor: UniversalCommandDescriptor = descriptors.find(
     (d) => d.id === 'security.scan',
   ) as UniversalCommandDescriptor;

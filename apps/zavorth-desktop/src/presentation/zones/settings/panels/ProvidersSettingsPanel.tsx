@@ -36,6 +36,7 @@ import type {
   CreateCustomProviderPayload,
 } from '@/core/providers/ProviderContracts';
 import { ProviderLatencyRadarSection } from './ProviderLatencyRadarSection';
+import { ModelFoldersSection } from './ModelFoldersSection';
 
 type ProviderFilterCategory = 'all' | 'connected' | 'multimodal' | 'search' | 'local' | 'custom';
 
@@ -232,6 +233,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
     { id: 'custom-endpoints', label: t('providers.filter.custom') },
     { id: 'local', label: t('providers.filter.local') },
     { id: 'radar', label: t('providers.radar.tab') },
+    { id: 'folders', label: t('providers.folders.tab') },
   ];
 
   const filterOptions: ReadonlyArray<{ id: ProviderFilterCategory; label: string }> = [
@@ -293,6 +295,8 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
           providers={providers}
           onProbeProvider={probeProviderLatency}
         />
+      ) : subView === 'folders' ? (
+        <ModelFoldersSection />
       ) : (
       <>
       {/* Unified Search & Single Filter Pill Bar */}

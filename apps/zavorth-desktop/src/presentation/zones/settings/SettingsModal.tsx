@@ -37,6 +37,7 @@ import { StandingGrantsPanel } from './panels/StandingGrantsPanel';
 import { RemoteMachinesPanel } from './panels/RemoteMachinesPanel';
 import { InstructionsPanel } from './panels/InstructionsPanel';
 import { AppearancePanel } from './panels/AppearancePanel';
+import { SystemDoctorSection } from './panels/SystemDoctorSection';
 import { UsageAndCostsView } from '../usage/UsageAndCostsView';
 import { ArtifactsLibraryView } from '../artifacts/ArtifactsLibraryView';
 import '@/core/settings/TypographySettingsBus';
@@ -615,6 +616,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   </>
                 )}
+                {displayTab === 'advanced' && <SystemDoctorSection />}
               </div>
             }
             onCheckUpdates={checkForUpdates}

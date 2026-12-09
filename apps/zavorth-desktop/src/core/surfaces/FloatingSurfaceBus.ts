@@ -31,6 +31,13 @@ import { reducedMotionStore } from './ReducedMotionDetector';
 
 export const islandSurfaceStateStore = atom<FloatingSurfaceState>('hidden');
 export const hudSurfaceStateStore = atom<FloatingSurfaceState>('hidden');
+export const hudClickThroughStore = atom<boolean>(false);
+
+export function toggleHudClickThrough(): boolean {
+  const next = !hudClickThroughStore.get();
+  hudClickThroughStore.set(next);
+  return next;
+}
 export const companionSurfaceStateStore = atom<FloatingSurfaceState>('hidden');
 export const quickEntrySurfaceStateStore = atom<FloatingSurfaceState>('hidden');
 export const wakeIndicatorSurfaceStateStore = atom<FloatingSurfaceState>('hidden');
