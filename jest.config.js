@@ -57,8 +57,8 @@ module.exports = {
     '^@zavorth/ui$': '<rootDir>/packages/zavorth-ui/src/index.ts',
     '^@zavorth/ui/(.*)$': '<rootDir>/packages/zavorth-ui/src/$1',
     '^@zavorth/normalization-core/(.*)$':
-      '<rootDir>/apps/zavorth-cockpit/packages/normalization-core/src/$1.ts',
-    '^@zavorth/retry$': '<rootDir>/apps/zavorth-cockpit/packages/retry/src/index.ts',
+      '<rootDir>/packages/normalization-core/src/$1.ts',
+    '^@zavorth/retry$': '<rootDir>/packages/retry/src/index.ts',
     '^@/core/(.*)$': '<rootDir>/apps/zavorth-desktop/src/core/$1',
     '^@/presentation/(.*)$': '<rootDir>/apps/zavorth-desktop/src/presentation/$1',
     '^@/shared/(.*)$': '<rootDir>/src/ai-gateway/shared/$1',
@@ -75,9 +75,9 @@ module.exports = {
     '^@zavorth/shared/config/(.*)$': '<rootDir>/src/shared/config/$1',
     '^@zavorth/shared/config$': '<rootDir>/src/shared/config/index',
     '^@zavorth/session-url-contract$':
-      '<rootDir>/apps/zavorth-cockpit/packages/session-url-contract/src/index.ts',
+      '<rootDir>/packages/session-url-contract/src/index.ts',
     '^@zavorth/session-url-contract/(.*)$':
-      '<rootDir>/apps/zavorth-cockpit/packages/session-url-contract/src/$1.ts',
+      '<rootDir>/packages/session-url-contract/src/$1.ts',
     '^@zavorth/shared/(.*)\\.js$': '<rootDir>/apps/shared/src/$1',
     '^@zavorth/shared/(.*)$': '<rootDir>/apps/shared/src/$1',
     '^@zavorth/shared$': '<rootDir>/apps/shared/src/index',

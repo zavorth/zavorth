@@ -545,6 +545,14 @@ importers:
         specifier: 1.4.3
         version: 1.4.3
 
+  packages/retry: {}
+
+  packages/session-url-contract:
+    dependencies:
+      '@zavorth/normalization-core':
+        specifier: workspace:*
+        version: link:../normalization-core
+
   packages/zavorth-core:
     devDependencies:
       '@types/node':

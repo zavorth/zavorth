@@ -3,7 +3,7 @@ import { Type } from "typebox";
 import {
   MAX_PLUGIN_RECOMMENDED_PROMPTS,
   MAX_PLUGIN_RECOMMENDED_PROMPT_LENGTH,
-} from "../../../../apps/zavorth-cockpit/packages/plugin-package-contract/src/recommended-prompts.ts";
+} from "./recommended-prompts.js";
 import { PLUGIN_UI_CAPABILITIES } from "../plugin-ui-capabilities.js";
 import {
   ZavorthHubDownloadabilitySchema,

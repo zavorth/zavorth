@@ -18,10 +18,20 @@ import { McpManifestWriterService } from '../../../../ecosystem/mcp/McpManifestW
 import { McpSecurityGuard } from '../../../../ecosystem/mcp/McpSecurityGuard.js';
 import { McpToolPolicyFileService } from '../../../../workspace/application/McpToolPolicyFileService.js';
 import { SkillWebScraper } from '../../../../ecosystem/skills/marketplace/SkillWebScraper.js';
+import {
+  findUnsafeSkillTextIssue,
+  SkillContentScannerService,
+} from '../../../../ecosystem/skills/SkillContentScannerService.js';
+import { SkillRiskScoringService } from '../../../../ecosystem/skills/SkillRiskScoringService.js';
+import { LicensePolicyService } from '../../../../ecosystem/skills/LicensePolicyService.js';
+import { SkillRollback } from '../../../../ecosystem/skills/marketplace/SkillRollback.js';
+import { handleBackendKernelHttpRequest } from '../../../../ecosystem/plugins/BackendKernelHttpHandler.js';
+import { validatePluginBundleDirectory } from '../../../../ecosystem/plugins/PluginBundleValidator.js';
+import { assertPublicHttpTargetAllowed } from '../../../../security/EgressGuard.js';
 import { ZavorthCapabilityImportService } from '../../../../ecosystem/application/ZavorthCapabilityImportService.js';
 import { McpTransportProbe } from '../../../../../shared/infrastructure/external-agents/McpTransportProbe.js';
 import { DEFAULT_EXTERNAL_AGENT_PROFILES } from '../../../../../application/external-agents/DefaultExternalAgentProfiles.js';
-import { HttpTransportProbe } from '../../../../../shared/infrastructure/external-agents/HttpTransportProbe.js';
+import { ExternalAgentConnectService } from '../../../../../application/external-agents/ExternalAgentConnectService.js';
 import type { WebAppRuntimeStateRouteService, WebAppRuntimeStateRouteHelpers } from '../WebAppRuntimeStateRouteService.js';
 import {
   asRecord,
@@ -42,6 +52,19 @@ export async function handleRuntimeRoutes(
   deps: WebAppRuntimeRouteDeps,
   _helpers: WebAppRuntimeStateRouteHelpers,
 ): Promise<boolean> {
+      if (
+        pathname === '/api/plugins/kernel' ||
+        pathname === '/api/plugins/kernel/health' ||
+        pathname === '/api/plugins/kernel/toggle' ||
+        pathname === '/api/plugins/kernel/reload'
+      ) {
+        const body =
+          req.method === 'POST' ? await deps.readJsonBody(req).catch(() => ({})) : undefined;
+        const result = handleBackendKernelHttpRequest(req.method || 'GET', pathname, body);
+        deps.writeJson(res, result.body, result.status);
+        return true;
+      }
+
       if (pathname === '/api/marketplace/skills/locks' && req.method === 'GET') {
         const locksFile = path.resolve(process.cwd(), 'data', 'runtime', 'skill-locks.json');
         let locks: Record<string, boolean> = {};
@@ -178,16 +201,38 @@ export async function handleRuntimeRoutes(
       }
 
       if (pathname === '/api/external-agents/catalog' && req.method === 'GET') {
-        const defaults = DEFAULT_EXTERNAL_AGENT_PROFILES.map((p) => ({
-          id: p.id,
-          label: p.label,
-          adapter: p.adapter ?? 'cli',
-          command: p.command ?? null,
-          endpoint: p.endpoint ?? null,
-          isolation: p.isolation ?? 'local-supervised',
-          capabilities: p.allowedCapabilities ?? [],
-          enabled: Boolean(p.enableLive),
-        }));
+        const gateway = getSharedExternalAgentGateway();
+        const registeredProfiles = gateway.listProfiles();
+        const registeredById = new Map(registeredProfiles.map((p) => [p.id, p]));
+        const defaults = DEFAULT_EXTERNAL_AGENT_PROFILES.map((p) => {
+          const live = registeredById.get(p.id);
+          return {
+            id: p.id,
+            label: live?.label ?? p.label,
+            adapter: live?.adapter ?? p.adapter ?? 'cli',
+            command: live?.command ?? p.command ?? null,
+            endpoint: live?.endpoint ?? p.endpoint ?? null,
+            isolation: live?.isolation ?? p.isolation ?? 'local-supervised',
+            capabilities: p.allowedCapabilities ?? [],
+            enabled: Boolean(live?.enableLive ?? p.enableLive),
+            registered: Boolean(live),
+            source: live ? 'registered' : 'catalog',
+          };
+        });
+        const customRegistered = registeredProfiles
+          .filter((p) => !DEFAULT_EXTERNAL_AGENT_PROFILES.some((d) => d.id === p.id))
+          .map((p) => ({
+            id: p.id,
+            label: p.label,
+            adapter: p.adapter ?? 'cli',
+            command: p.command ?? null,
+            endpoint: p.endpoint ?? null,
+            isolation: p.isolation ?? 'local-supervised',
+            capabilities: ['task-delegation', 'tool-introspection', 'approvals'],
+            enabled: Boolean(p.enableLive),
+            registered: true,
+            source: 'registered',
+          }));
         const extra = [
           {
             id: 'acp-bridge',
@@ -198,6 +243,8 @@ export async function handleRuntimeRoutes(
             isolation: 'local-supervised',
             capabilities: ['tool-introspection', 'task-delegation', 'approvals'],
             enabled: true,
+            registered: false,
+            source: 'protocol',
           },
           {
             id: 'ui-bridge-desktop',
@@ -208,47 +255,102 @@ export async function handleRuntimeRoutes(
             isolation: 'local-supervised',
             capabilities: ['screen-read', 'permission-detect', 'response-capture'],
             enabled: true,
+            registered: false,
+            source: 'protocol',
           },
         ];
-        deps.writeJson(res, { ok: true, agents: [...defaults, ...extra] }, 200);
+        deps.writeJson(res, { ok: true, agents: [...customRegistered, ...defaults, ...extra] }, 200);
         return true;
       }
 
-      if (pathname === '/api/external-agents/probe' && req.method === 'POST') {
+      if (
+        (pathname === '/api/external-agents/probe' || pathname === '/api/external-agents/connect') &&
+        req.method === 'POST'
+      ) {
         const body = asRecord(await deps.readJsonBody(req));
+        const isConnectAction = pathname === '/api/external-agents/connect';
         const agentId = typeof body?.agentId === 'string' ? body.agentId.trim() : '';
-        const endpoint = typeof body?.endpoint === 'string' ? body.endpoint.trim() : '';
+        const label = typeof body?.label === 'string' ? body.label.trim() : agentId;
+        const command = typeof body?.command === 'string' && body.command.trim() ? body.command.trim() : null;
+        const rawArgs = Array.isArray(body?.args)
+          ? body.args.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+          : null;
+        const endpoint = typeof body?.endpoint === 'string' && body.endpoint.trim() ? body.endpoint.trim() : null;
         const adapter = typeof body?.adapter === 'string' ? body.adapter.trim().toLowerCase() : 'cli';
+        const isolationRaw = typeof body?.isolation === 'string' ? body.isolation.trim().toLowerCase() : 'local-supervised';
+        const isolation: 'local-supervised' | 'wsl' | 'docker' =
+          isolationRaw === 'wsl' || isolationRaw === 'docker' ? isolationRaw : 'local-supervised';
+        const consent = body?.consent !== false;
+        const approvalGranted = isConnectAction ? body?.approvalGranted === true : false;
+        const enableLive = isConnectAction ? body?.enableLive !== false : false;
         const startedAt = Date.now();
+
         if (!agentId) {
           deps.writeJson(res, { ok: false, error: 'agentId is required.' }, 400);
           return true;
         }
-        if (adapter === 'http' && endpoint) {
-          const probe = new HttpTransportProbe();
-          const detail = await probe.probe({ endpoint }, 4500);
+
+        if (!command && !endpoint && (adapter === 'ui-bridge' || adapter === 'acp')) {
           deps.writeJson(
             res,
             {
-              ok: detail.status === 'available',
+              ok: true,
+              status: 'preview',
               agentId,
               latencyMs: Date.now() - startedAt,
+              accepted: [],
+              rejected: [],
+              chain: null,
+              receipt: null,
               summary:
-                detail.status === 'available'
-                  ? `Endpoint respondeu (${Date.now() - startedAt}ms).`
-                  : detail.reason || 'Endpoint inacessível no momento.',
+                adapter === 'ui-bridge'
+                  ? 'UI Bridge local pronto para acoplar aplicativos desktop por captura supervisionada de janela.'
+                  : 'Informe um comando CLI ou endpoint HTTP/ACP/MCP para negociar o transporte ao vivo.',
             },
             200,
           );
           return true;
         }
+
+        const connectService = new ExternalAgentConnectService({
+          gateway: getSharedExternalAgentGateway(),
+        });
+        const result = await connectService.connect({
+          id: agentId,
+          label,
+          command,
+          args: rawArgs,
+          endpoint,
+          isolation,
+          timeoutMs: 6000,
+          consent,
+          approvalGranted,
+          enableLive,
+        });
+        const latencyMs = Date.now() - startedAt;
+        const primary = result.accepted[0] ?? null;
+        const resolvedPath = primary?.metadata?.path ?? endpoint ?? null;
+        const summary =
+          result.status === 'registered'
+            ? `Acoplado via ${primary?.kind?.toUpperCase() ?? adapter.toUpperCase()}${resolvedPath ? ` (${resolvedPath})` : ''} em ${latencyMs}ms.`
+            : result.status === 'preview'
+              ? `Transporte ${primary?.kind?.toUpperCase() ?? adapter.toUpperCase()} verificado${resolvedPath ? ` em ${resolvedPath}` : ''} (${latencyMs}ms). Pronto para aprovar e acoplar.`
+              : result.error ?? 'Nenhum transporte alcançável para este agente.';
+
         deps.writeJson(
           res,
           {
-            ok: true,
+            ok: result.status === 'registered' || result.status === 'preview',
+            status: result.status,
             agentId,
-            latencyMs: Date.now() - startedAt,
-            summary: `Perfil "${agentId}" (${adapter.toUpperCase()}) pronto no Gateway local.`,
+            latencyMs,
+            resolvedPath,
+            accepted: result.accepted,
+            rejected: result.rejected,
+            chain: result.chain,
+            receipt: result.receipt,
+            summary,
+            error: result.error,
           },
           200,
         );
@@ -390,17 +492,46 @@ export async function handleRuntimeRoutes(
           }
 
           const guard = new McpSecurityGuard();
-          const risk =
-            transport === 'stdio'
-              ? guard.assess({
-                  id: slug,
-                  command: resolvedCommand,
-                  args: resolvedArgs,
-                  env,
-                  source: 'user',
-                })
+          let risk: {
+            riskLevel: 'low' | 'medium' | 'high' | 'critical';
+            riskScore: number;
+            reasons: string[];
+            recommendations: string[];
+            requiresApproval: boolean;
+            blocked: boolean;
+            summary: string;
+          };
+          if (transport === 'stdio') {
+            risk = guard.assess({
+              id: slug,
+              command: resolvedCommand,
+              args: resolvedArgs,
+              env,
+              source: 'user',
+            });
+          } else {
+            const targetUrl = urlValue || commandOrSource;
+            let ssrfError: string | null = null;
+            try {
+              await assertPublicHttpTargetAllowed(targetUrl, {
+                allowHttp: true,
+                serviceName: 'McpInstall',
+              });
+            } catch (err: unknown) {
+              ssrfError = err instanceof Error ? err.message : String(err);
+            }
+            risk = ssrfError
+              ? {
+                  riskLevel: 'critical',
+                  riskScore: 100,
+                  reasons: [ssrfError],
+                  recommendations: ['Use a public HTTPS endpoint or approve local target explicitly.'],
+                  requiresApproval: true,
+                  blocked: true,
+                  summary: ssrfError,
+                }
               : {
-                  riskLevel: 'low' as const,
+                  riskLevel: 'low',
                   riskScore: 10,
                   reasons: [],
                   recommendations: [],
@@ -408,6 +539,7 @@ export async function handleRuntimeRoutes(
                   blocked: false,
                   summary: 'Remote HTTP MCP server assessed.',
                 };
+          }
 
           if (risk.blocked && body?.confirmRisk !== true) {
             deps.writeJson(res, { ok: false, blocked: true, risk, error: risk.summary }, 403);
@@ -441,23 +573,55 @@ export async function handleRuntimeRoutes(
         }
 
         if (kind === 'skill') {
-          const skillDir = path.resolve(process.cwd(), 'data', 'skills', slug);
-          fs.mkdirSync(skillDir, { recursive: true });
-          const skillFile = path.join(skillDir, 'SKILL.md');
           const markdown = [
             '---',
             `name: ${name}`,
-            `description: ${description || `Skill customizada ${name}`}`,
+            `description: ${description || `Custom skill ${name}`}`,
             '---',
             '',
             `# ${name}`,
             '',
-            description || 'Instruções operacionais da habilidade.',
+            description || 'Operational instructions for this skill.',
             '',
-            commandOrSource ? `## Referência\n\n${commandOrSource}\n` : '',
+            commandOrSource ? `## Reference\n\n${commandOrSource}\n` : '',
           ].join('\n');
+          const unsafeIssue = findUnsafeSkillTextIssue(markdown);
+          if (unsafeIssue && body?.confirmRisk !== true) {
+            deps.writeJson(
+              res,
+              { ok: false, blocked: true, error: unsafeIssue.message, code: unsafeIssue.code },
+              403,
+            );
+            return true;
+          }
+
+          const skillDir = path.resolve(process.cwd(), 'data', 'skills', slug);
+          let rollbackBackupPath: string | null = null;
+          if (fs.existsSync(skillDir)) {
+            rollbackBackupPath = new SkillRollback().createBackup(
+              skillDir,
+              slug,
+              `pre-overwrite-${Date.now()}`,
+            );
+          }
+          fs.mkdirSync(skillDir, { recursive: true });
+          const skillFile = path.join(skillDir, 'SKILL.md');
           fs.writeFileSync(skillFile, markdown, 'utf8');
-          deps.writeJson(res, { ok: true, id: `skill:${slug}`, path: skillFile }, 200);
+          deps.writeJson(
+            res,
+            { ok: true, id: `skill:${slug}`, path: skillFile, rollbackBackupPath },
+            200,
+          );
+          return true;
+        }
+
+        const pluginHazard = findUnsafeSkillTextIssue(`${name}\n${description}\n${commandOrSource}`);
+        if (pluginHazard && body?.confirmRisk !== true) {
+          deps.writeJson(
+            res,
+            { ok: false, blocked: true, error: pluginHazard.message, code: pluginHazard.code },
+            403,
+          );
           return true;
         }
 
@@ -569,7 +733,7 @@ export async function handleRuntimeRoutes(
 
         if (transport === 'stdio') {
           if (!command) {
-            deps.writeJson(res, { ok: false, error: 'Informe o comando do servidor MCP (ex.: npx).' }, 400);
+            deps.writeJson(res, { ok: false, error: 'Enter the MCP server command (e.g. npx).' }, 400);
             return true;
           }
           const guard = new McpSecurityGuard();
@@ -583,7 +747,7 @@ export async function handleRuntimeRoutes(
               risk,
               summary: risk.blocked
                 ? risk.summary
-                : `Comando stdio validado (${risk.riskLevel}, score ${risk.riskScore}/100).`,
+                : `stdio command validated (${risk.riskLevel}, score ${risk.riskScore}/100).`,
             },
             200,
           );
@@ -591,7 +755,7 @@ export async function handleRuntimeRoutes(
         }
 
         if (!urlValue) {
-          deps.writeJson(res, { ok: false, error: 'Informe a URL HTTP/SSE do servidor MCP.' }, 400);
+          deps.writeJson(res, { ok: false, error: 'Enter the HTTP/SSE URL of the MCP server.' }, 400);
           return true;
         }
         const probe = new McpTransportProbe();
@@ -605,8 +769,8 @@ export async function handleRuntimeRoutes(
             detail,
             summary:
               detail.status === 'available'
-                ? `Servidor MCP respondeu com sucesso (${Date.now() - startedAt}ms).`
-                : detail.reason || 'Servidor MCP inacessível no endereço informado.',
+                ? `MCP server responded successfully (${Date.now() - startedAt}ms).`
+                : detail.reason || 'MCP server unreachable at the specified endpoint.',
           },
           200,
         );
@@ -621,21 +785,83 @@ export async function handleRuntimeRoutes(
             : 'url';
         const value = typeof body?.value === 'string' ? body.value.trim() : '';
         if (!value) {
-          deps.writeJson(res, { ok: false, error: 'Informe uma URL, JSON ou pasta local para analisar.' }, 400);
+          deps.writeJson(res, { ok: false, error: 'Provide a URL, JSON payload, or local folder path to analyze.' }, 400);
           return true;
         }
 
         if (mode === 'url') {
+          try {
+            await assertPublicHttpTargetAllowed(value, {
+              allowHttp: true,
+              serviceName: 'MarketplaceIngest',
+            });
+          } catch (err: unknown) {
+            deps.writeJson(
+              res,
+              {
+                ok: false,
+                blocked: true,
+                error: err instanceof Error ? err.message : 'Blocked target URL.',
+              },
+              403,
+            );
+            return true;
+          }
+
           const scraper = new SkillWebScraper({ requestTimeoutMs: 12_000 });
           const scraped = await scraper.scrape(value);
           if (!scraped.success || !scraped.skill) {
             deps.writeJson(
               res,
-              { ok: false, error: scraped.error || 'Não foi possível extrair dados desta URL.' },
+              { ok: false, error: scraped.error || 'Could not extract skill metadata from this URL.' },
               400,
             );
             return true;
           }
+
+          const combinedText = `${scraped.skill.name}\n${scraped.skill.description}\n${scraped.rawContent || ''}`;
+          const textHazard = findUnsafeSkillTextIssue(combinedText);
+          let blockedInstallTarget = false;
+          const unsafeInstallReasons: string[] = [];
+          for (const candidateUrl of scraped.skill.installUrls) {
+            if (!candidateUrl.url.startsWith('http://') && !candidateUrl.url.startsWith('https://')) {
+              continue;
+            }
+            try {
+              await assertPublicHttpTargetAllowed(candidateUrl.url, {
+                allowHttp: false,
+                serviceName: 'MarketplaceIngest installUrl',
+              });
+            } catch (err: unknown) {
+              blockedInstallTarget = true;
+              unsafeInstallReasons.push(err instanceof Error ? err.message : String(err));
+            }
+          }
+
+          const scoring = new SkillRiskScoringService().assessImport({
+            sourceTrust: 'review',
+            sourceAllowed: true,
+            scanIssues: textHazard
+              ? [
+                  {
+                    severity: 'error',
+                    code: textHazard.code,
+                    filePath: value,
+                    relativePath: 'remote-page',
+                    message: textHazard.message,
+                  },
+                ]
+              : [],
+            license: null,
+            licenseConfidence: 'low',
+            licensePolicy: new LicensePolicyService().evaluateClassification({
+              license: null,
+              confidence: 'low',
+            }),
+            importableFileCount: 1,
+            skippedFileCount: 0,
+          });
+          const blocked = Boolean(textHazard) || blockedInstallTarget || scoring.level === 'blocked';
           deps.writeJson(
             res,
             {
@@ -649,8 +875,10 @@ export async function handleRuntimeRoutes(
                   author: scraped.skill.author,
                   sourceUrl: scraped.skill.sourceUrl,
                   installUrls: scraped.skill.installUrls,
-                  riskLevel: 'low',
-                  riskScore: 12,
+                  riskLevel: blocked ? 'critical' : scoring.level,
+                  riskScore: blocked ? 100 : scoring.score,
+                  blocked,
+                  reasons: [...scoring.reasons, ...unsafeInstallReasons],
                 },
               ],
             },
@@ -664,37 +892,70 @@ export async function handleRuntimeRoutes(
           try {
             parsed = JSON.parse(value);
           } catch {
-            deps.writeJson(res, { ok: false, error: 'JSON inválido. Verifique a sintaxe e tente novamente.' }, 400);
+            deps.writeJson(res, { ok: false, error: 'Invalid JSON syntax. Verify braces and commas and retry.' }, 400);
             return true;
           }
           const rec = asRecord(parsed);
           const mcpServers = asRecord(rec?.mcpServers);
           if (mcpServers) {
             const guard = new McpSecurityGuard();
-            const items = Object.entries(mcpServers).map(([serverId, rawCfg]) => {
-              const cfg = asRecord(rawCfg) || {};
-              const command = typeof cfg.command === 'string' ? cfg.command : '';
-              const url = typeof cfg.url === 'string' ? cfg.url : '';
-              const args = Array.isArray(cfg.args)
-                ? cfg.args.filter((a): a is string => typeof a === 'string')
-                : [];
-              const transport = url ? 'streamable-http' : 'stdio';
-              const risk = command
-                ? guard.assess({ id: serverId, command, args, source: 'manifest_import' })
-                : { riskLevel: 'low' as const, riskScore: 10, blocked: false, summary: 'HTTP MCP server' };
-              return {
-                kind: 'mcp',
-                name: serverId,
-                description: url ? `MCP remoto (${url})` : `MCP local (${command} ${args.join(' ')})`,
-                transport,
-                command,
-                args,
-                url,
-                riskLevel: risk.riskLevel,
-                riskScore: risk.riskScore,
-                blocked: risk.blocked,
-              };
-            });
+            const items = await Promise.all(
+              Object.entries(mcpServers).map(async ([serverId, rawCfg]) => {
+                const cfg = asRecord(rawCfg) || {};
+                const command = typeof cfg.command === 'string' ? cfg.command : '';
+                const targetUrl = typeof cfg.url === 'string' ? cfg.url : '';
+                const args = Array.isArray(cfg.args)
+                  ? cfg.args.filter((a): a is string => typeof a === 'string')
+                  : [];
+                const transport = targetUrl ? 'streamable-http' : 'stdio';
+                let risk: {
+                  riskLevel: 'low' | 'medium' | 'high' | 'critical';
+                  riskScore: number;
+                  blocked: boolean;
+                  reasons?: string[];
+                };
+                if (command) {
+                  const assessed = guard.assess({ id: serverId, command, args, source: 'manifest_import' });
+                  risk = {
+                    riskLevel: assessed.riskLevel,
+                    riskScore: assessed.riskScore,
+                    blocked: assessed.blocked,
+                    reasons: assessed.reasons,
+                  };
+                } else if (targetUrl) {
+                  try {
+                    await assertPublicHttpTargetAllowed(targetUrl, {
+                      allowHttp: true,
+                      serviceName: 'McpManifestIngest',
+                    });
+                    risk = { riskLevel: 'low', riskScore: 10, blocked: false };
+                  } catch (err: unknown) {
+                    risk = {
+                      riskLevel: 'critical',
+                      riskScore: 100,
+                      blocked: true,
+                      reasons: [err instanceof Error ? err.message : String(err)],
+                    };
+                  }
+                } else {
+                  risk = { riskLevel: 'high', riskScore: 75, blocked: true, reasons: ['Missing command or url.'] };
+                }
+                return {
+                  kind: 'mcp',
+                  name: serverId,
+                  description: targetUrl
+                    ? `Remote MCP (${targetUrl})`
+                    : `Local MCP (${command} ${args.join(' ')})`,
+                  transport,
+                  command,
+                  args,
+                  url: targetUrl,
+                  riskLevel: risk.riskLevel,
+                  riskScore: risk.riskScore,
+                  blocked: risk.blocked,
+                };
+              }),
+            );
             deps.writeJson(res, { ok: true, mode: 'json', format: 'mcpServers', items }, 200);
             return true;
           }
@@ -724,44 +985,119 @@ export async function handleRuntimeRoutes(
         // folder mode
         const resolvedDir = path.resolve(value);
         if (!fs.existsSync(resolvedDir) || !fs.statSync(resolvedDir).isDirectory()) {
-          deps.writeJson(res, { ok: false, error: 'Pasta local não encontrada ou inacessível.' }, 400);
+          deps.writeJson(res, { ok: false, error: 'Local folder not found or inaccessible.' }, 400);
           return true;
         }
         const discovered: Array<Record<string, unknown>> = [];
         const skillMd = path.join(resolvedDir, 'SKILL.md');
         if (fs.existsSync(skillMd)) {
+          const scan = new SkillContentScannerService().scanSkillDirectory(resolvedDir);
+          const assessment = new SkillRiskScoringService().assessImport({
+            sourceTrust: 'review',
+            sourceAllowed: true,
+            scanIssues: scan.issues,
+            license: null,
+            licenseConfidence: 'low',
+            licensePolicy: new LicensePolicyService().evaluateClassification({
+              license: null,
+              confidence: 'low',
+            }),
+            importableFileCount: scan.importableFiles.length,
+            skippedFileCount: scan.skippedFiles.length,
+          });
+          const blocked = !scan.safeToImport || assessment.level === 'blocked';
           discovered.push({
             kind: 'skill',
             name: path.basename(resolvedDir),
-            description: `Skill local detectada em ${skillMd}`,
+            description: `Local skill detected at ${skillMd}`,
             sourcePath: skillMd,
-            riskLevel: 'low',
-            riskScore: 5,
+            riskLevel: blocked ? 'critical' : assessment.level,
+            riskScore: assessment.score,
+            blocked,
+            reasons: assessment.reasons,
           });
         }
+        const mcpGuard = new McpSecurityGuard();
         for (const mcpFile of ['.mcp.json', 'mcp.json']) {
           const full = path.join(resolvedDir, mcpFile);
           if (fs.existsSync(full)) {
+            let maxScore = 15;
+            let worstLevel: 'low' | 'medium' | 'high' | 'critical' = 'low';
+            let anyBlocked = false;
+            try {
+              const rawMcp = asRecord(JSON.parse(fs.readFileSync(full, 'utf8')));
+              const servers = asRecord(rawMcp?.mcpServers);
+              if (servers) {
+                for (const [srvId, srvRaw] of Object.entries(servers)) {
+                  const cfg = asRecord(srvRaw);
+                  const cmd = typeof cfg?.command === 'string' ? cfg.command : '';
+                  const srvArgs = Array.isArray(cfg?.args)
+                    ? cfg.args.filter((a): a is string => typeof a === 'string')
+                    : [];
+                  if (cmd) {
+                    const risk = mcpGuard.assess({ id: srvId, command: cmd, args: srvArgs, source: 'manifest_import' });
+                    if (risk.riskScore > maxScore) maxScore = risk.riskScore;
+                    if (risk.blocked) {
+                      anyBlocked = true;
+                      worstLevel = 'critical';
+                    } else if (risk.riskLevel === 'high') {
+                      worstLevel = 'high';
+                    } else if (risk.riskLevel === 'medium' && worstLevel === 'low') {
+                      worstLevel = 'medium';
+                    }
+                  }
+                }
+              }
+            } catch {
+              anyBlocked = true;
+              maxScore = 100;
+              worstLevel = 'critical';
+            }
             discovered.push({
               kind: 'mcp',
               name: `${path.basename(resolvedDir)} (${mcpFile})`,
-              description: `Manifesto MCP detectado em ${full}`,
+              description: `MCP manifest detected at ${full}`,
               sourcePath: full,
-              riskLevel: 'low',
-              riskScore: 10,
+              riskLevel: worstLevel,
+              riskScore: maxScore,
+              blocked: anyBlocked,
             });
           }
         }
         const pkgJson = path.join(resolvedDir, 'package.json');
-        if (fs.existsSync(pkgJson)) {
-          discovered.push({
-            kind: 'plugin',
-            name: path.basename(resolvedDir),
-            description: `Pacote/Plugin detectado em ${pkgJson}`,
-            sourcePath: pkgJson,
-            riskLevel: 'low',
-            riskScore: 15,
-          });
+        const hasPluginManifest = ['zavorth.plugin.json', 'plugin.json', 'manifest.json'].some((f) =>
+          fs.existsSync(path.join(resolvedDir, f)),
+        );
+        if (hasPluginManifest || fs.existsSync(pkgJson)) {
+          if (hasPluginManifest) {
+            const bundleValidation = validatePluginBundleDirectory(resolvedDir);
+            const blocked = !bundleValidation.valid;
+            discovered.push({
+              kind: 'plugin',
+              name: bundleValidation.manifest?.name || path.basename(resolvedDir),
+              description: `Plugin bundle validated (${bundleValidation.issues.length} issue(s)) at ${bundleValidation.manifestPath || resolvedDir}`,
+              sourcePath: bundleValidation.manifestPath || pkgJson,
+              riskLevel: blocked ? 'critical' : 'low',
+              riskScore: blocked ? 100 : 15,
+              blocked,
+              reasons: bundleValidation.issues.map((issue) => `${issue.code}: ${issue.message}`),
+            });
+          } else {
+            const pkgRaw = fs.readFileSync(pkgJson, 'utf8');
+            const pkgHazard = findUnsafeSkillTextIssue(pkgRaw);
+            discovered.push({
+              kind: 'plugin',
+              name: path.basename(resolvedDir),
+              description: `Package/Plugin manifest missing zavorth.plugin.json (${pkgJson})`,
+              sourcePath: pkgJson,
+              riskLevel: pkgHazard ? 'critical' : 'medium',
+              riskScore: pkgHazard ? 100 : 40,
+              blocked: Boolean(pkgHazard),
+              reasons: pkgHazard
+                ? [pkgHazard.message]
+                : ['Missing zavorth.plugin.json manifest; manual review recommended.'],
+            });
+          }
         }
         deps.writeJson(res, { ok: true, mode: 'folder', items: discovered }, 200);
         return true;

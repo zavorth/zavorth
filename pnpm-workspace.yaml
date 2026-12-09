@@ -4,6 +4,8 @@ packages:
   - packages/gateway-client-core
   - packages/gateway-protocol
   - packages/normalization-core
+  - packages/retry
+  - packages/session-url-contract
   - apps/zavorth-desktop
 overrides:
   cross-spawn: ^7.0.7

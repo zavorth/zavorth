@@ -20,6 +20,8 @@ export type PluginSpec =
 
 export type PluginInstallOptions = {
   consent?: boolean;
+  /** Explicit operator approval required before executing package.json build scripts (fail-closed). */
+  allowBuildScripts?: boolean;
 };
 
 export type PluginInstallResult = {
@@ -117,18 +119,26 @@ export class PluginInstallService {
     );
   }
 
-  private runHooks(pluginDir: string): string[] {
+  private runHooks(pluginDir: string, allowBuildScripts: boolean): { notes: string[]; warnings: string[] } {
     const notes: string[] = [];
+    const warnings: string[] = [];
     const pkgPath = path.join(pluginDir, 'package.json');
-    if (!fs.existsSync(pkgPath)) return notes;
+    if (!fs.existsSync(pkgPath)) return { notes, warnings };
 
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as PackageJson;
-    if (!pkg.scripts || typeof pkg.scripts.build !== 'string') return notes;
+    if (!pkg.scripts || typeof pkg.scripts.build !== 'string') return { notes, warnings };
+
+    if (!allowBuildScripts) {
+      warnings.push(
+        'build script skipped: explicit operator approval (allowBuildScripts=true) is required to run package build hooks.',
+      );
+      return { notes, warnings };
+    }
 
     const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
     const result = spawnSync(npmCmd, ['run', 'build'], { cwd: pluginDir, encoding: 'utf8' });
     notes.push(result.status === 0 ? 'build succeeded' : `build failed: ${String(result.stderr)}`);
-    return notes;
+    return { notes, warnings };
   }
 
   private sandboxNote(manifest: PluginManifest | undefined): string {
@@ -192,22 +202,54 @@ export class PluginInstallService {
 
     const name =
       spec.kind === 'github' ? spec.repo.split('/').slice(-1)[0] : path.basename(spec.path);
-    const pluginDir =
+    const stagingName = `.staging-${name}-${Date.now()}`;
+    const stagingDir =
       spec.kind === 'github'
         ? this.downloadGit(spec.repo, spec.ref)
-        : this.copyLocal(spec.path, name);
+        : this.copyLocal(spec.path, stagingName);
 
-    const manifest = this.readManifest(pluginDir);
-    const notes = [this.sandboxNote(manifest), ...this.runHooks(pluginDir)];
+    const finalDir = spec.kind === 'github' ? stagingDir : this.safeDir(name);
+    const backupDir = `${finalDir}.rollback-${Date.now()}`;
+    let promoted = false;
 
-    return {
-      ok: true,
-      name,
-      installedPath: pluginDir,
-      manifest,
-      warnings: [],
-      notes,
-    };
+    try {
+      const manifest = this.readManifest(stagingDir);
+      const hookResult = this.runHooks(stagingDir, options.allowBuildScripts === true);
+
+      if (spec.kind === 'local') {
+        if (fs.existsSync(finalDir)) {
+          fs.renameSync(finalDir, backupDir);
+        }
+        fs.renameSync(stagingDir, finalDir);
+        promoted = true;
+        if (fs.existsSync(backupDir)) {
+          fs.rmSync(backupDir, { recursive: true, force: true });
+        }
+      }
+
+      const notes = [this.sandboxNote(manifest), ...hookResult.notes];
+      return {
+        ok: true,
+        name,
+        installedPath: finalDir,
+        manifest,
+        warnings: hookResult.warnings,
+        notes,
+      };
+    } catch (error: unknown) {
+      if (spec.kind === 'local') {
+        if (promoted && fs.existsSync(finalDir)) {
+          fs.rmSync(finalDir, { recursive: true, force: true });
+        }
+        if (fs.existsSync(backupDir) && !fs.existsSync(finalDir)) {
+          fs.renameSync(backupDir, finalDir);
+        }
+        if (fs.existsSync(stagingDir)) {
+          fs.rmSync(stagingDir, { recursive: true, force: true });
+        }
+      }
+      throw error;
+    }
   }
 
   public preview(spec: PluginSpec): PluginInstallResult {

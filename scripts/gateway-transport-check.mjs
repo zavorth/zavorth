@@ -156,11 +156,11 @@ if (fs.existsSync(marketplacePath)) {
 // 5. The vocabularies a host sends must belong to the gateway.
 const thinkingLevelsPath = path.join(
   repoRoot,
-  'apps/zavorth-cockpit/packages/gateway-protocol/src/thinking-levels.ts',
+  'packages/gateway-protocol/src/thinking-levels.ts',
 );
 const permissionModesPath = path.join(
   repoRoot,
-  'apps/zavorth-cockpit/packages/gateway-protocol/src/schema/sessions-row.ts',
+  'packages/gateway-protocol/src/schema/sessions-row.ts',
 );
 
 if (fs.existsSync(thinkingLevelsPath)) {

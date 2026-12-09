@@ -13,13 +13,52 @@
 
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { basename, dirname, extname } from 'node:path';
 import { isWindows } from './TransportRuntime.js';
-import { spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
+import { spawnCommand, spawnNativeCommand } from '../../../shared/runtime/core/CommandSpawn.js';
 import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
-const HELP_FLAGS: readonly string[] = ['--help', '-h'];
+const HELP_FLAGS: readonly string[] = ['--help', '-h', '--version'];
 const PROBE_TIMEOUT_MS = 8_000;
 const MAX_CAPTURE_BYTES = 64 * 1024;
+const WINDOWS_EXEC_EXT_PRIORITY: Readonly<Record<string, number>> = {
+  '.exe': 0,
+  '.com': 1,
+  '.cmd': 2,
+  '.bat': 3,
+  '.ps1': 4,
+};
+
+/**
+ * Ranks Windows PATH binary candidates so native executables and batch wrappers
+ * (.exe > .com > .cmd > .bat > .ps1) are tried before extensionless POSIX shims,
+ * and filters out extensionless shims that share a directory and stem with a
+ * native Windows wrapper.
+ */
+export function rankWindowsBinaryCandidates(candidates: readonly string[]): string[] {
+  const unique = Array.from(new Set(candidates.map((c) => c.trim()).filter(Boolean)));
+  const nativeStems = new Set<string>();
+  for (const candidate of unique) {
+    const ext = extname(candidate).toLowerCase();
+    if (ext in WINDOWS_EXEC_EXT_PRIORITY) {
+      const stem = `${dirname(candidate).toLowerCase()}::${basename(candidate, ext).toLowerCase()}`;
+      nativeStems.add(stem);
+    }
+  }
+  const filtered = unique.filter((candidate) => {
+    const ext = extname(candidate).toLowerCase();
+    if (ext !== '') return true;
+    const stem = `${dirname(candidate).toLowerCase()}::${basename(candidate).toLowerCase()}`;
+    return !nativeStems.has(stem);
+  });
+  return filtered.sort((a, b) => {
+    const extA = extname(a).toLowerCase();
+    const extB = extname(b).toLowerCase();
+    const rankA = extA in WINDOWS_EXEC_EXT_PRIORITY ? WINDOWS_EXEC_EXT_PRIORITY[extA] : extA === '' ? 6 : 5;
+    const rankB = extB in WINDOWS_EXEC_EXT_PRIORITY ? WINDOWS_EXEC_EXT_PRIORITY[extB] : extB === '' ? 6 : 5;
+    return rankA - rankB;
+  });
+}
 
 export type CliProcessRun = {
   exitCode: number | null;
@@ -60,7 +99,7 @@ function defaultLocateBinaries(command: string): Promise<string[]> {
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter(Boolean);
-      resolve(candidates);
+      resolve(isWindows() ? rankWindowsBinaryCandidates(candidates) : candidates);
     });
   });
 }
@@ -69,7 +108,24 @@ function defaultRunProcess(command: string, args: readonly string[], timeoutMs: 
   return new Promise((resolve) => {
     let output = '';
     let settled = false;
-    const child = spawnCommand(command, [...args], { shell: false, windowsHide: true, cwd: cwd ?? undefined });
+    const spawnOptions = {
+      shell: false,
+      windowsHide: true,
+      cwd: cwd ?? undefined,
+      stdio: ['ignore', 'pipe', 'pipe'] as ['ignore', 'pipe', 'pipe'],
+    };
+    const ext = isWindows() ? extname(command).toLowerCase() : '';
+    const child = !isWindows()
+      ? spawnCommand(command, [...args], spawnOptions)
+      : ext === '.exe' || ext === '.com'
+        ? spawnNativeCommand(command, [...args], spawnOptions)
+        : ext === '.ps1'
+          ? spawnNativeCommand(
+              'powershell.exe',
+              ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', command, ...args],
+              spawnOptions,
+            )
+          : spawnCommand(command, [...args], spawnOptions);
 
     const finish = (exitCode: number | null) => {
       if (settled) return;

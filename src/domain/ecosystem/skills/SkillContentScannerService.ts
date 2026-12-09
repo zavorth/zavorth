@@ -46,7 +46,7 @@ const IMPORTABLE_TEXT_EXTENSIONS = new Set(['.md', '.txt', '.json', '.yaml', '.y
 const BLOCKING_PATTERNS: Array<{ code: SkillContentScanIssue['code']; regex: RegExp; message: string }> = [
   {
     code: 'unsafe-pattern',
-    regex: /\brm\s+-rf\s+\/(?:\s|$)/i,
+    regex: /\brm\s+-rf\s+\/(?:[\s`"'();]|$)/i,
     message: 'Destructive full-removal command detected.',
   },
   {
@@ -70,6 +70,13 @@ const BLOCKING_PATTERNS: Array<{ code: SkillContentScanIssue['code']; regex: Reg
     message: 'Instruction to disable security controls detected.',
   },
 ];
+
+export function findUnsafeSkillTextIssue(
+  content: string,
+): { readonly code: SkillContentScanIssue['code']; readonly message: string } | null {
+  const match = BLOCKING_PATTERNS.find((pattern) => pattern.regex.test(content));
+  return match ? { code: match.code, message: match.message } : null;
+}
 
 export class SkillContentScannerService {
   private readonly existsSyncImpl: typeof fs.existsSync;
@@ -141,7 +148,7 @@ export class SkillContentScannerService {
       }
 
       const content = this.readFileSyncImpl(filePath, 'utf8');
-      const match = BLOCKING_PATTERNS.find((pattern) => pattern.regex.test(content));
+      const match = findUnsafeSkillTextIssue(content);
       if (match) {
         issues.push({
           severity: 'error',

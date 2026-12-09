@@ -1,5 +1,6 @@
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import { assertPublicHttpTargetAllowed } from '../../../security/EgressGuard.js';
 /**
  * SkillWebScraper - Scrapes skill listings from any website.
  *
@@ -184,6 +185,12 @@ export class SkillWebScraper {
         };
       }
 
+      // Resolve DNS and enforce public-network egress before opening a socket (blocks DNS rebinding).
+      await assertPublicHttpTargetAllowed(url, {
+        allowHttp: false,
+        serviceName: 'SkillWebScraper',
+      });
+
       logger.info(`[SkillWebScraper] Scraping: ${url}`);
 
       // Fetch the page content
@@ -198,6 +205,13 @@ export class SkillWebScraper {
         signal: controller.signal,
       });
       clearTimeout(timeout);
+
+      if (response.redirected && response.url) {
+        await assertPublicHttpTargetAllowed(response.url, {
+          allowHttp: false,
+          serviceName: 'SkillWebScraper redirect',
+        });
+      }
 
       if (!response.ok) {
         return {
