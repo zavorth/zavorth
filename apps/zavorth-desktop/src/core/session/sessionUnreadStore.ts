@@ -1,9 +1,10 @@
 import { atom } from 'nanostores';
 import { serverRequestsStore } from '../gateway/serverRequestsStore.js';
 import { approvalsStore } from '../gateway/GatewayStores.js';
+import { $sessionSlices } from './sessionSliceStore.js';
 import { streamingSessionIdsStore } from './SessionBus.js';
 
-export type SessionTriageStatus = 'needs-attention' | 'working' | 'unread' | 'ready';
+export type SessionTriageStatus = 'needs-attention' | 'failed' | 'working' | 'unread' | 'ready';
 
 export type SessionTriageFilter = 'all' | 'needs-attention' | 'working' | 'unread';
 
@@ -71,8 +72,29 @@ function persistWatermarks(watermarks: Readonly<Record<string, SessionWatermarkE
 }
 
 export const unreadSessionIdsStore = atom<readonly string[]>(readStoredUnreadIds());
+export const failedSessionIdsStore = atom<readonly string[]>([]);
 export const sessionWatermarksStore = atom<Readonly<Record<string, SessionWatermarkEntry>>>(readStoredWatermarks());
 export const triageFilterStore = atom<SessionTriageFilter>('all');
+
+export function isSessionFailed(sessionId: string): boolean {
+  return failedSessionIdsStore.get().includes(sessionId);
+}
+
+export function markSessionFailed(sessionId: string): void {
+  if (!sessionId) return;
+  const current = failedSessionIdsStore.get();
+  if (!current.includes(sessionId)) {
+    failedSessionIdsStore.set([...current, sessionId]);
+  }
+}
+
+export function clearSessionFailed(sessionId: string): void {
+  if (!sessionId) return;
+  const current = failedSessionIdsStore.get();
+  if (current.includes(sessionId)) {
+    failedSessionIdsStore.set(current.filter((id) => id !== sessionId));
+  }
+}
 
 export function setTriageFilter(filter: SessionTriageFilter): void {
   triageFilterStore.set(filter);
@@ -107,6 +129,7 @@ export function markSessionUnreadFinished(sessionId: string, timestamp = Date.no
 
 export function ackSessionViewed(sessionId: string, timestamp = Date.now()): void {
   if (!sessionId) return;
+  clearSessionFailed(sessionId);
   const currentUnread = unreadSessionIdsStore.get();
   if (currentUnread.includes(sessionId)) {
     const filteredUnread = currentUnread.filter((id) => id !== sessionId);
@@ -149,17 +172,23 @@ function hasSessionPendingAttention(sessionId: string): boolean {
 }
 
 function isSessionWorking(sessionId: string): boolean {
-  return streamingSessionIdsStore.get().includes(sessionId);
+  if (streamingSessionIdsStore.get().includes(sessionId)) return true;
+  const slice = $sessionSlices.get()[sessionId];
+  return Boolean(slice?.busy || slice?.awaitingResponse);
 }
 
 /**
- * Computes triage priority: needs-attention > working > unread > ready.
+ * Computes triage priority: needs-attention > failed > working > unread > ready.
  */
 export function computeSessionTriageStatus(sessionId: string): SessionTriageStatus {
   if (!sessionId) return 'ready';
 
   if (hasSessionPendingAttention(sessionId)) {
     return 'needs-attention';
+  }
+
+  if (isSessionFailed(sessionId)) {
+    return 'failed';
   }
 
   if (isSessionWorking(sessionId)) {
@@ -178,7 +207,13 @@ export function filterSessionsByTriage<T extends { readonly id: string }>(
   filter: SessionTriageFilter,
 ): readonly T[] {
   if (filter === 'all') return sessions;
-  return sessions.filter((session) => computeSessionTriageStatus(session.id) === filter);
+  return sessions.filter((session) => {
+    const status = computeSessionTriageStatus(session.id);
+    if (filter === 'needs-attention') {
+      return status === 'needs-attention' || status === 'failed';
+    }
+    return status === filter;
+  });
 }
 
 export function getTriagePillCounts(sessionIds: readonly string[]): TriagePillCounts {
@@ -188,7 +223,7 @@ export function getTriagePillCounts(sessionIds: readonly string[]): TriagePillCo
 
   for (const id of sessionIds) {
     const status = computeSessionTriageStatus(id);
-    if (status === 'needs-attention') needsAttention += 1;
+    if (status === 'needs-attention' || status === 'failed') needsAttention += 1;
     else if (status === 'working') working += 1;
     else if (status === 'unread') unread += 1;
   }
@@ -203,6 +238,7 @@ export function getTriagePillCounts(sessionIds: readonly string[]): TriagePillCo
 
 export function resetSessionUnreadForTests(): void {
   unreadSessionIdsStore.set([]);
+  failedSessionIdsStore.set([]);
   sessionWatermarksStore.set({});
   triageFilterStore.set('all');
   if (typeof window !== 'undefined' && window.localStorage) {

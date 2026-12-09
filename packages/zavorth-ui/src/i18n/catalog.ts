@@ -4185,6 +4185,19 @@ export const EN_MESSAGES = {
   'providers.radar.tierFast': 'Fast',
   'providers.radar.tierModerate': 'Moderate',
   'providers.radar.tierSlow': 'Slow',
+  'chat.context.title': 'Context health',
+  'chat.context.used': 'Used',
+  'chat.context.remaining': 'Remaining',
+  'chat.context.messagesCount': 'Messages',
+  'chat.context.driftDetected': 'Context drift',
+  'chat.context.driftModelChanged': 'Active model changed mid-session; branching keeps reasoning consistent.',
+  'chat.context.driftHighUsage': 'Context window is filling up; branch or compact to preserve accuracy.',
+  'chat.context.healthy': 'Context healthy',
+  'chat.context.branchClean': 'Branch clean session',
+  'chat.context.openPopout': 'Open in popout window',
+  'chat.askDirective.badge': 'Quick decision',
+  'chat.askDirective.selected': 'Selected',
+  'chat.askDirective.chooseOne': 'Choose an option to continue',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;

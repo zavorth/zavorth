@@ -1,3 +1,5 @@
+import { exec } from 'node:child_process';
+import { promisify } from 'node:util';
 import type { ScheduledTask } from '../../../../../shared/infrastructure/storage/SchedulerRepository.js';
 import type { ZavorthAutomationDeliveryService } from '../../../infrastructure/scheduler/ZavorthAutomationDeliveryService.js';
 import type {
@@ -182,6 +184,34 @@ function buildSuccessRunRecord(input: {
  * outcome: delivery, last-run bookkeeping, and the failure breaker that
  * auto-pauses a task after consecutive failures.
  */
+const execAsync = promisify(exec);
+
+/**
+ * Runs an optional lightweight pre-check command before invoking the LLM.
+ * Returns `false` (skip LLM turn) if the command exits non-zero or produces empty stdout.
+ */
+export async function evaluateSchedulePreCheck(
+  preCheckCommand: string | null | undefined,
+  timeoutMs = 15_000,
+): Promise<{ readonly shouldRun: boolean; readonly reason: string }> {
+  const trimmed = typeof preCheckCommand === 'string' ? preCheckCommand.trim() : '';
+  if (!trimmed) {
+    return { shouldRun: true, reason: 'no_precheck' };
+  }
+  try {
+    const { stdout } = await execAsync(trimmed, {
+      timeout: Math.max(1_000, Math.min(60_000, timeoutMs)),
+      windowsHide: true,
+    });
+    if (!stdout.trim()) {
+      return { shouldRun: false, reason: 'precheck_empty_output' };
+    }
+    return { shouldRun: true, reason: 'precheck_passed' };
+  } catch {
+    return { shouldRun: false, reason: 'precheck_nonzero_exit' };
+  }
+}
+
 export async function executeScheduledTickRun(
   ports: SchedulerRunExecutorPorts,
   slots: SchedulerRunSlots,
@@ -189,6 +219,10 @@ export async function executeScheduledTickRun(
   facts: SchedulerRunFacts,
 ): Promise<void> {
   const runtime = ports.describeTaskRuntime(task);
+  const preCheck = await evaluateSchedulePreCheck(runtime.guardrails.preCheckCommand);
+  if (!preCheck.shouldRun) {
+    return;
+  }
   const dispatcher = ports.resolveDispatcher(task)!;
   const runId = ports.runRecorder?.recordRunStart({
     taskId: task.id,

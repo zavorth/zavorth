@@ -69,6 +69,8 @@ export interface UnifiedSidebarProps {
   readonly customProjectOrder?: readonly string[] | undefined;
   readonly onMoveSession?: ((id: string, direction: 'up' | 'down', visibleIds: readonly string[]) => void) | undefined;
   readonly onMoveProject?: ((id: string, direction: 'up' | 'down', visibleIds: readonly string[]) => void) | undefined;
+  readonly onReorderSession?: ((draggedId: string, targetId: string, visibleIds: readonly string[]) => void) | undefined;
+  readonly onReorderProject?: ((draggedId: string, targetId: string, visibleIds: readonly string[]) => void) | undefined;
   readonly archivedOnly?: boolean | undefined;
   readonly displayFlags?: SidebarDisplayFlags | undefined;
   readonly activeFilterChips?: readonly SidebarActiveFilterChip[] | undefined;
@@ -83,6 +85,8 @@ export interface UnifiedSidebarProps {
   readonly selectedBotId?: string | undefined;
   readonly selectedGroupId?: string | undefined;
   readonly pinnedBotIds?: readonly string[] | undefined;
+  readonly workingBotIds?: readonly string[] | undefined;
+  readonly waitingBotIds?: readonly string[] | undefined;
   readonly onSelectBot?: ((id: string) => void) | undefined;
   readonly onSelectGroup?: ((groupId: string) => void) | undefined;
   readonly onSpawnBotSession: (id: string) => void;
@@ -163,6 +167,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   customProjectOrder,
   onMoveSession,
   onMoveProject,
+  onReorderSession,
+  onReorderProject,
   archivedOnly,
   displayFlags,
   activeFilterChips,
@@ -176,6 +182,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   selectedBotId,
   selectedGroupId,
   pinnedBotIds = [],
+  workingBotIds = [],
+  waitingBotIds = [],
   onSelectBot,
   onSelectGroup,
   onSpawnBotSession,
@@ -530,6 +538,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             selectedBotId={selectedBotId}
             selectedGroupId={selectedGroupId}
             pinnedIds={pinnedBotIds}
+            workingBotIds={workingBotIds}
+            waitingBotIds={waitingBotIds}
             onSelectBot={onSelectBot}
             onSelectGroup={onSelectGroup}
             onSpawnBotSession={onSpawnBotSession}
@@ -570,6 +580,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             customProjectOrder={customProjectOrder}
             onMoveSession={onMoveSession}
             onMoveProject={onMoveProject}
+            onReorderSession={onReorderSession}
+            onReorderProject={onReorderProject}
             archivedOnly={archivedOnly}
             displayFlags={displayFlags}
             activeFilterChips={activeFilterChips}

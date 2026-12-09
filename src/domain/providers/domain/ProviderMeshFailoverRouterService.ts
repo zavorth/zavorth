@@ -1,8 +1,13 @@
 import type { HostErrorCatalog } from '../infrastructure/protocols/HostErrorCatalog.js';
+import type {
+  ProviderCredentialPoolService,
+  ProviderCredentialProfile,
+} from './ProviderCredentialPoolService.js';
 
 export type ProviderErrorKind =
   | 'rate_limit_429'
   | 'credit_exhausted_402'
+  | 'auth_failed_401'
   | 'timeout_504'
   | 'context_overflow'
   | 'server_error_5xx'
@@ -25,6 +30,7 @@ export interface ProviderRouteCandidate {
 export interface ProviderAttemptRecord {
   readonly providerId: string;
   readonly model: string;
+  readonly credentialProfileId?: string;
   readonly durationMs: number;
   readonly success: boolean;
   readonly error?: string;
@@ -36,6 +42,7 @@ export interface FailoverExecutionResult<T> {
   readonly result?: T;
   readonly activeProviderId: string;
   readonly activeModel: string;
+  readonly activeCredentialProfileId?: string;
   readonly totalAttempts: number;
   readonly attemptHistory: readonly ProviderAttemptRecord[];
   readonly finalError?: string;
@@ -44,13 +51,17 @@ export interface FailoverExecutionResult<T> {
 export interface ProviderMeshFailoverRouterOptions {
   /** Boundary-scoped host rules; a matched rule outranks the generic status table. */
   readonly hostErrorCatalog?: HostErrorCatalog | null;
+  /** Optional provider-agnostic credential rotation pool for multi-profile failover. */
+  readonly credentialPool?: ProviderCredentialPoolService | null;
 }
 
 export class ProviderMeshFailoverRouterService {
   private readonly hostErrorCatalog: HostErrorCatalog | null;
+  private readonly credentialPool: ProviderCredentialPoolService | null;
 
   constructor(options: ProviderMeshFailoverRouterOptions = {}) {
     this.hostErrorCatalog = options.hostErrorCatalog || null;
+    this.credentialPool = options.credentialPool || null;
   }
 
   public classifyError(error: unknown, context?: { providerId?: string }): ProviderErrorClassification {
@@ -94,6 +105,15 @@ export class ProviderMeshFailoverRouterService {
       };
     }
 
+    if (status === 401 || status === 403 || lower.includes('unauthorized') || lower.includes('invalid api key')) {
+      return {
+        kind: 'auth_failed_401',
+        isRetryableOnAlternateProvider: true,
+        message: rawMessage,
+        statusCode: status ?? 401,
+      };
+    }
+
     if (status === 504 || lower.includes('timeout') || lower.includes('etimedout') || lower.includes('timed out')) {
       return {
         kind: 'timeout_504',
@@ -130,7 +150,10 @@ export class ProviderMeshFailoverRouterService {
 
   public async executeWithFailover<T>(
     candidates: readonly ProviderRouteCandidate[],
-    requestExecutor: (candidate: ProviderRouteCandidate) => Promise<T>
+    requestExecutor: (
+      candidate: ProviderRouteCandidate,
+      credentialProfile?: ProviderCredentialProfile,
+    ) => Promise<T>
   ): Promise<FailoverExecutionResult<T>> {
     if (candidates.length === 0) {
       return {
@@ -147,49 +170,84 @@ export class ProviderMeshFailoverRouterService {
     const history: ProviderAttemptRecord[] = [];
 
     for (const candidate of sortedCandidates) {
-      const start = Date.now();
-      try {
-        const result = await requestExecutor(candidate);
-        const durationMs = Date.now() - start;
+      const registeredProfiles = this.credentialPool?.listProfiles(candidate.providerId) ?? [];
+      const triedProfileIds = new Set<string>();
+      const useCredentialRotation = this.credentialPool !== null && registeredProfiles.length > 0;
 
-        history.push({
-          providerId: candidate.providerId,
-          model: candidate.model,
-          durationMs,
-          success: true,
-        });
+      while (true) {
+        const activeProfile = useCredentialRotation
+          ? this.credentialPool!.selectProfile(candidate.providerId, triedProfileIds)
+          : null;
 
-        return {
-          success: true,
-          result,
-          activeProviderId: candidate.providerId,
-          activeModel: candidate.model,
-          totalAttempts: history.length,
-          attemptHistory: history,
-        };
-      } catch (err: unknown) {
-        const durationMs = Date.now() - start;
-        const classification = this.classifyError(err, { providerId: candidate.providerId });
+        if (useCredentialRotation && !activeProfile) {
+          break;
+        }
+        if (activeProfile) {
+          triedProfileIds.add(activeProfile.profileId);
+        }
 
-        history.push({
-          providerId: candidate.providerId,
-          model: candidate.model,
-          durationMs,
-          success: false,
-          error: classification.message,
-          errorKind: classification.kind,
-        });
+        const start = Date.now();
+        try {
+          const result = await requestExecutor(candidate, activeProfile ?? undefined);
+          const durationMs = Date.now() - start;
 
-        // If error is not retryable (e.g. client error or permanent context overflow without larger model), halt
-        if (!classification.isRetryableOnAlternateProvider) {
+          if (activeProfile && this.credentialPool) {
+            this.credentialPool.recordSuccess(candidate.providerId, activeProfile.profileId);
+          }
+
+          history.push({
+            providerId: candidate.providerId,
+            model: candidate.model,
+            credentialProfileId: activeProfile?.profileId,
+            durationMs,
+            success: true,
+          });
+
           return {
-            success: false,
+            success: true,
+            result,
             activeProviderId: candidate.providerId,
             activeModel: candidate.model,
+            activeCredentialProfileId: activeProfile?.profileId,
             totalAttempts: history.length,
             attemptHistory: history,
-            finalError: `Non-retryable provider error on ${candidate.providerId}: ${classification.message}`,
           };
+        } catch (err: unknown) {
+          const durationMs = Date.now() - start;
+          const classification = this.classifyError(err, { providerId: candidate.providerId });
+
+          if (activeProfile && this.credentialPool) {
+            this.credentialPool.recordFailure(candidate.providerId, activeProfile.profileId, {
+              reason: classification.message,
+              permanent: classification.kind === 'auth_failed_401',
+            });
+          }
+
+          history.push({
+            providerId: candidate.providerId,
+            model: candidate.model,
+            credentialProfileId: activeProfile?.profileId,
+            durationMs,
+            success: false,
+            error: classification.message,
+            errorKind: classification.kind,
+          });
+
+          if (!classification.isRetryableOnAlternateProvider) {
+            return {
+              success: false,
+              activeProviderId: candidate.providerId,
+              activeModel: candidate.model,
+              activeCredentialProfileId: activeProfile?.profileId,
+              totalAttempts: history.length,
+              attemptHistory: history,
+              finalError: `Non-retryable provider error on ${candidate.providerId}: ${classification.message}`,
+            };
+          }
+
+          if (!useCredentialRotation) {
+            break;
+          }
         }
       }
     }

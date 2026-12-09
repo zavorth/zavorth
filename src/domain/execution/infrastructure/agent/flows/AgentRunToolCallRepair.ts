@@ -53,6 +53,202 @@ export type ToolCallRepair = {
   reason?: string;
 };
 
+export interface StructuralArgumentRepairResult {
+  readonly args: Record<string, unknown>;
+  readonly repaired: boolean;
+  readonly repairs: readonly string[];
+}
+
+/**
+ * Finite-state structural scanner that recovers truncated or lightly malformed
+ * JSON object payloads emitted by streaming models (unclosed strings, missing
+ * closing braces/brackets, trailing commas, or markdown code-fence wrappers).
+ */
+function attemptStructuralJsonObjectRecovery(raw: string): Record<string, unknown> | null {
+  let candidate = raw.trim();
+  if (!candidate) return null;
+
+  // Strip surrounding markdown code fence if present without brittle regex backtracking.
+  if (candidate.startsWith('```')) {
+    const firstNewline = candidate.indexOf('\n');
+    if (firstNewline !== -1) {
+      candidate = candidate.slice(firstNewline + 1);
+    }
+    if (candidate.endsWith('```')) {
+      candidate = candidate.slice(0, -3);
+    }
+    candidate = candidate.trim();
+  }
+
+  const firstBrace = candidate.indexOf('{');
+  if (firstBrace === -1) return null;
+  candidate = candidate.slice(firstBrace);
+
+  // Fast path: already valid JSON object.
+  try {
+    const direct: unknown = JSON.parse(candidate);
+    if (direct && typeof direct === 'object' && !Array.isArray(direct)) {
+      return direct as Record<string, unknown>;
+    }
+  } catch {
+    // Proceed to structural finite-state repair.
+  }
+
+  const stack: string[] = [];
+  let inString = false;
+  let escaped = false;
+  let sanitized = '';
+
+  for (let i = 0; i < candidate.length; i += 1) {
+    const ch = candidate[i]!;
+    if (inString) {
+      sanitized += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      sanitized += ch;
+      continue;
+    }
+
+    if (ch === '{') {
+      stack.push('}');
+      sanitized += ch;
+      continue;
+    }
+
+    if (ch === '[') {
+      stack.push(']');
+      sanitized += ch;
+      continue;
+    }
+
+    if (ch === '}' || ch === ']') {
+      // Drop trailing comma directly before a closing delimiter.
+      const trimmedEnd = sanitized.trimEnd();
+      if (trimmedEnd.endsWith(',')) {
+        sanitized = trimmedEnd.slice(0, -1);
+      }
+      if (stack.length > 0 && stack[stack.length - 1] === ch) {
+        stack.pop();
+      }
+      sanitized += ch;
+      continue;
+    }
+
+    sanitized += ch;
+  }
+
+  if (inString) {
+    if (escaped) sanitized = sanitized.slice(0, -1);
+    sanitized += '"';
+  }
+
+  // Strip dangling trailing comma or dangling key colon before closing.
+  sanitized = sanitized.trimEnd();
+  if (sanitized.endsWith(',')) {
+    sanitized = sanitized.slice(0, -1).trimEnd();
+  }
+  if (sanitized.endsWith(':')) {
+    sanitized += 'null';
+  }
+
+  while (stack.length > 0) {
+    sanitized += stack.pop();
+  }
+
+  try {
+    const recovered: unknown = JSON.parse(sanitized);
+    if (recovered && typeof recovered === 'object' && !Array.isArray(recovered)) {
+      return recovered as Record<string, unknown>;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Recovers malformed/truncated tool arguments and optionally coerces primitive
+ * field types declared by a JSON Schema (`number`, `integer`, `boolean`).
+ */
+export function repairMalformedToolArguments(
+  rawArguments: unknown,
+  parameterSchema?: Record<string, unknown>,
+): StructuralArgumentRepairResult {
+  const repairs: string[] = [];
+  let working: Record<string, unknown>;
+
+  if (typeof rawArguments === 'string') {
+    const recovered = attemptStructuralJsonObjectRecovery(rawArguments);
+    if (recovered) {
+      working = recovered;
+      try {
+        JSON.parse(rawArguments);
+      } catch {
+        repairs.push('structural-json-recovered');
+      }
+    } else {
+      working = normalizeToolArguments(rawArguments);
+      repairs.push('fallback-wrapped-arguments');
+    }
+  } else {
+    working = normalizeToolArguments(rawArguments);
+    if (working !== rawArguments) {
+      repairs.push('arguments-normalized');
+    }
+  }
+
+  const properties =
+    parameterSchema && typeof parameterSchema.properties === 'object' && parameterSchema.properties !== null
+      ? (parameterSchema.properties as Record<string, Record<string, unknown>>)
+      : null;
+
+  if (properties) {
+    let coerced = false;
+    const nextWorking: Record<string, unknown> = { ...working };
+    for (const [key, fieldSchema] of Object.entries(properties)) {
+      if (!Object.prototype.hasOwnProperty.call(nextWorking, key)) continue;
+      const value = nextWorking[key];
+      const expectedType = typeof fieldSchema?.type === 'string' ? fieldSchema.type : undefined;
+      if ((expectedType === 'number' || expectedType === 'integer') && typeof value === 'string') {
+        const trimmed = value.trim();
+        if (trimmed.length > 0) {
+          const parsed = Number(trimmed);
+          if (Number.isFinite(parsed)) {
+            nextWorking[key] = expectedType === 'integer' ? Math.trunc(parsed) : parsed;
+            coerced = true;
+          }
+        }
+      } else if (expectedType === 'boolean' && typeof value === 'string') {
+        const lowered = value.trim().toLowerCase();
+        if (lowered === 'true' || lowered === 'false') {
+          nextWorking[key] = lowered === 'true';
+          coerced = true;
+        }
+      }
+    }
+    if (coerced) {
+      working = nextWorking;
+      repairs.push('schema-type-coerced');
+    }
+  }
+
+  return {
+    args: working,
+    repaired: repairs.length > 0,
+    repairs,
+  };
+}
+
 export type ToolCatalogState = {
   allTools: ToolDefinition[];
   exposedToolNames: Set<string>;
@@ -96,14 +292,19 @@ export class AgentRunToolCallRepair {
     this.capabilityDiscovery = options?.capabilityDiscovery || new NaturalCapabilityDiscoveryService();
   }
 
-  public repairToolCall(toolCall: ToolCall, knownToolNames: Set<string>): ToolCallRepair {
-    const args = normalizeToolArguments(toolCall.arguments);
-    const argsRepaired = args !== toolCall.arguments;
+  public repairToolCall(
+    toolCall: ToolCall,
+    knownToolNames: Set<string>,
+    toolParameterSchema?: Record<string, unknown>,
+  ): ToolCallRepair {
+    const argRepair = repairMalformedToolArguments(toolCall.arguments, toolParameterSchema);
+    const args = argRepair.args;
+    const argsRepaired = argRepair.repaired;
     if (knownToolNames.has(toolCall.name)) {
       return {
         toolCall: { ...toolCall, arguments: args },
         repaired: argsRepaired,
-        reason: argsRepaired ? 'arguments-normalized' : undefined,
+        reason: argsRepaired ? argRepair.repairs.join(', ') : undefined,
       };
     }
 

@@ -100,7 +100,66 @@ interface CSSEscapeUtil {
     escape(value: string): string;
 }
 
+export interface BrowserSnapshotDiffResult {
+    readonly isDelta: boolean;
+    readonly content: string;
+    readonly unchangedLines: number;
+    readonly changedLines: number;
+}
+
+/**
+ * Computes a compact line-level delta between consecutive browser accessibility
+ * snapshots for the same URL to cut redundant DOM tokens across browser turns.
+ */
+export function computeBrowserSnapshotDiff(
+    previousSnapshot: string | undefined,
+    nextSnapshot: string,
+): BrowserSnapshotDiffResult {
+    if (!previousSnapshot) {
+        const total = nextSnapshot ? nextSnapshot.split('\n').length : 0;
+        return { isDelta: false, content: nextSnapshot, unchangedLines: 0, changedLines: total };
+    }
+    const prevLines = previousSnapshot.split('\n');
+    const nextLines = nextSnapshot.split('\n');
+    const prevSet = new Set(prevLines);
+    const nextSet = new Set(nextLines);
+
+    const deltaLines: string[] = [];
+    let unchangedLines = 0;
+
+    for (const line of nextLines) {
+        if (prevSet.has(line)) {
+            unchangedLines += 1;
+        } else {
+            deltaLines.push(`+ ${line}`);
+        }
+    }
+    for (const line of prevLines) {
+        if (!nextSet.has(line)) {
+            deltaLines.push(`- ${line}`);
+        }
+    }
+
+    if (deltaLines.length === 0) {
+        return {
+            isDelta: true,
+            content: '(no DOM changes since previous snapshot)',
+            unchangedLines,
+            changedLines: 0,
+        };
+    }
+
+    return {
+        isDelta: true,
+        content: deltaLines.join('\n'),
+        unchangedLines,
+        changedLines: deltaLines.length,
+    };
+}
+
 export class PlaywrightActionTool implements IZavorthTool {
+    private readonly lastSnapshotByUrl = new Map<string, string>();
+
     public readonly name = 'playwright_browser';
     public readonly description = 'Runs autonomous interactions in a headless web browser: navigate, click, type, extract, screenshot, tabs, new_tab, switch_tab, close_tab, and close. Returns an action summary and a base64 screenshot of the current page state. Also manages the human-takeover control lease via the acquire_control and release_control parameters; while a human holds the lease, every browser action fails closed.';
     public readonly category: ToolCategory = 'WEB';
@@ -113,6 +172,7 @@ export class PlaywrightActionTool implements IZavorthTool {
             'click',
             'type',
             'extract',
+            'snapshot',
             'screenshot',
             'close',
             'tabs',
@@ -431,6 +491,23 @@ export class PlaywrightActionTool implements IZavorthTool {
                 case 'screenshot':
                     actionMessage = 'Passive page screenshot captured.';
                     break;
+                case 'snapshot': {
+                    const currentUrl = page.url();
+                    const rawSnapshot = await page.locator('body').ariaSnapshot();
+                    const prevSnapshot = this.lastSnapshotByUrl.get(currentUrl);
+                    const diff = computeBrowserSnapshotDiff(prevSnapshot, rawSnapshot);
+                    this.lastSnapshotByUrl.set(currentUrl, rawSnapshot);
+                    actionMessage = diff.isDelta
+                        ? `Captured ARIA snapshot delta (${diff.changedLines} changed, ${diff.unchangedLines} unchanged).`
+                        : `Captured full ARIA snapshot (${diff.changedLines} lines).`;
+                    extraData = {
+                        snapshot: diff.content,
+                        isDelta: diff.isDelta,
+                        changedLines: diff.changedLines,
+                        unchangedLines: diff.unchangedLines,
+                    };
+                    break;
+                }
                 default:
                     return { success: false, error: `Unknown Playwright action: ${action}` };
             }

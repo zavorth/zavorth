@@ -28,14 +28,17 @@ import {
   type RichEmbedProviderKind,
 } from './ChatRichEmbeds';
 import {
+  AskDirectiveCard,
   AudioWaveformEmbed,
   ChatFirstActionCard,
   InteractiveTableEmbed,
   JsonHttpInspectorEmbed,
+  parseAskDirectivePayload,
   parseAudioEmbedPayload,
   parseChatFirstActionPayload,
   parseHttpInspectorPayload,
   parseTableEmbedPayload,
+  type AskDirectiveSpec,
   type ChatFirstActionSpec,
 } from './embeds';
 
@@ -112,6 +115,7 @@ export interface RichMessageBodyProps {
     key: string,
   ) => React.ReactNode) | undefined;
   readonly onChatFirstAction?: ((spec: ChatFirstActionSpec) => void | Promise<void>) | undefined;
+  readonly onSelectAskOption?: ((answer: string, spec: AskDirectiveSpec) => void | Promise<void>) | undefined;
 }
 
 export function isSafeLinkUrl(url: string): boolean {
@@ -1894,6 +1898,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   renderCodeContent,
   renderWidget,
   onChatFirstAction,
+  onSelectAskOption,
 }) => {
   const t = useTranslator();
   const uniquePrefix = useId();
@@ -2062,6 +2067,20 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                 key={`${uniquePrefix}-action-embed-${blockKey++}`}
                 spec={actionSpec}
                 onConfirm={onChatFirstAction}
+              />,
+            );
+            continue;
+          }
+        }
+
+        if (normalizedFenceLang === 'zv-ask') {
+          const askSpec = parseAskDirectivePayload(rawCode);
+          if (askSpec) {
+            blocks.push(
+              <AskDirectiveCard
+                key={`${uniquePrefix}-ask-embed-${blockKey++}`}
+                spec={askSpec}
+                onSelectOption={onSelectAskOption}
               />,
             );
             continue;

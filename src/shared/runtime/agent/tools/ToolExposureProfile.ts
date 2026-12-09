@@ -493,3 +493,56 @@ export function rankingBoostForProfile(
   }
   return boost;
 }
+
+export const DEFAULT_TOOL_SCHEMA_BUDGET_BYTES = 8192;
+
+export interface ToolSchemaBudgetResult<T> {
+  readonly exposed: readonly T[];
+  readonly deferred: readonly T[];
+  readonly usedBytes: number;
+  readonly maxBytes: number;
+}
+
+/**
+ * Enforces a byte budget over exposed tool schemas while prioritizing pinned
+ * tools; overflow tools defer cleanly to progressive `tool_search`/`tool_describe`.
+ */
+export function enforceToolSchemaBudget<T extends { readonly name: string }>(
+  tools: readonly T[],
+  options?: {
+    readonly maxBytes?: number;
+    readonly pinnedNames?: readonly string[];
+    readonly measureBytes?: (tool: T) => number;
+  },
+): ToolSchemaBudgetResult<T> {
+  const maxBytes = Math.max(512, options?.maxBytes ?? DEFAULT_TOOL_SCHEMA_BUDGET_BYTES);
+  const pinnedSet = new Set((options?.pinnedNames ?? []).map((n) => normalizeToolName(n)));
+  const measure = options?.measureBytes ?? ((tool: T) => Buffer.byteLength(JSON.stringify(tool), 'utf8'));
+
+  const pinned: T[] = [];
+  const rest: T[] = [];
+  for (const tool of tools) {
+    if (pinnedSet.has(normalizeToolName(tool.name))) {
+      pinned.push(tool);
+    } else {
+      rest.push(tool);
+    }
+  }
+
+  const exposed: T[] = [];
+  const deferred: T[] = [];
+  let usedBytes = 0;
+
+  for (const tool of [...pinned, ...rest]) {
+    const size = Math.max(1, measure(tool));
+    const isPinned = pinnedSet.has(normalizeToolName(tool.name));
+    if (usedBytes + size <= maxBytes || (isPinned && exposed.length === 0)) {
+      exposed.push(tool);
+      usedBytes += size;
+    } else {
+      deferred.push(tool);
+    }
+  }
+
+  return { exposed, deferred, usedBytes, maxBytes };
+}

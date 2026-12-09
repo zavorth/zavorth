@@ -9,6 +9,7 @@ import { EphemeralBreakpointStrategy } from '../../infrastructure/adapters/cache
 import { FrozenPrefixStrategy } from '../../infrastructure/adapters/cache/FrozenPrefixStrategy.js';
 import { PassThroughStrategy } from '../../infrastructure/adapters/cache/PassThroughStrategy.js';
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
+import { createHash } from 'node:crypto';
 import { logger } from '../../../../logger.js';
 
 export interface PromptCacheCostSavings {
@@ -177,4 +178,90 @@ export class UniversalPromptCacheOptimizerService {
       return null;
     }
   }
+}
+
+export type PromptCacheSourceKind =
+  | 'chat'
+  | 'desktop'
+  | 'cli'
+  | 'messaging'
+  | 'subagent'
+  | 'cron'
+  | 'webhook'
+  | 'batch'
+  | 'oneshot';
+
+export type PromptCacheTtlWindow = '5m' | '1h';
+
+const MACHINE_PACED_SOURCES: ReadonlySet<PromptCacheSourceKind> = new Set([
+  'subagent',
+  'cron',
+  'webhook',
+  'batch',
+  'oneshot',
+]);
+
+/**
+ * Resolves automatic prompt-cache TTL by execution cadence:
+ * 5m for automated/machine-paced runs (avoiding write-cost waste),
+ * 1h for interactive human-paced conversations.
+ */
+export function resolveAutoPromptCacheTtl(source: PromptCacheSourceKind): PromptCacheTtlWindow {
+  return MACHINE_PACED_SOURCES.has(source) ? '5m' : '1h';
+}
+
+/**
+ * Skips prompt-cache write markers on single-turn tool-less requests (titles,
+ * summaries) that have zero chance of a subsequent cache readback.
+ */
+export function isOneShotPromptRequest(input: {
+  readonly messageCount: number;
+  readonly hasTools: boolean;
+}): boolean {
+  return input.messageCount <= 1 && !input.hasTools;
+}
+
+export interface PromptPrefixSegments {
+  readonly model: string;
+  readonly tools: string;
+  readonly system: string;
+  readonly messages: readonly string[];
+}
+
+export interface PromptPrefixDivergenceResult {
+  readonly diverged: boolean;
+  readonly divergedAt: 'model' | 'tools' | 'system' | `message:${number}` | null;
+  readonly matchedMessageCount: number;
+}
+
+function digestSegment(value: string): string {
+  return createHash('sha256').update(value).digest('hex').slice(0, 16);
+}
+
+/**
+ * Compares logical prompt-prefix blocks between consecutive requests to pinpoint
+ * the exact boundary where a cold cache read diverged.
+ */
+export function detectPromptPrefixDivergence(
+  previous: PromptPrefixSegments,
+  next: PromptPrefixSegments,
+): PromptPrefixDivergenceResult {
+  if (digestSegment(previous.model) !== digestSegment(next.model)) {
+    return { diverged: true, divergedAt: 'model', matchedMessageCount: 0 };
+  }
+  if (digestSegment(previous.tools) !== digestSegment(next.tools)) {
+    return { diverged: true, divergedAt: 'tools', matchedMessageCount: 0 };
+  }
+  if (digestSegment(previous.system) !== digestSegment(next.system)) {
+    return { diverged: true, divergedAt: 'system', matchedMessageCount: 0 };
+  }
+
+  const sharedLength = Math.min(previous.messages.length, next.messages.length);
+  for (let i = 0; i < sharedLength; i += 1) {
+    if (digestSegment(previous.messages[i] ?? '') !== digestSegment(next.messages[i] ?? '')) {
+      return { diverged: true, divergedAt: `message:${i}`, matchedMessageCount: i };
+    }
+  }
+
+  return { diverged: false, divergedAt: null, matchedMessageCount: sharedLength };
 }

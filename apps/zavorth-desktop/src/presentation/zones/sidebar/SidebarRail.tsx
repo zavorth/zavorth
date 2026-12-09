@@ -48,6 +48,8 @@ import {
   customProjectOrderStore,
   moveSessionInCustomOrder,
   moveProjectInCustomOrder,
+  reorderSessionInCustomOrder,
+  reorderProjectInCustomOrder,
   sidebarFiltersStore,
   setSidebarFilters,
   setEnvironmentFilter,
@@ -372,7 +374,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
 
       const triage = computeSessionTriageStatus(s.id);
       const statusIndicator: SessionStatusIndicator =
-        triage === 'needs-attention'
+        triage === 'needs-attention' || triage === 'failed'
           ? 'amber'
           : triage === 'working'
           ? 'blue'
@@ -806,6 +808,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               customProjectOrder={customProjectOrder}
               onMoveSession={moveSessionInCustomOrder}
               onMoveProject={moveProjectInCustomOrder}
+              onReorderSession={reorderSessionInCustomOrder}
+              onReorderProject={reorderProjectInCustomOrder}
               archivedOnly={archivedOnly}
               displayFlags={displayFlags}
               activeFilterChips={activeFilterChips}
@@ -816,11 +820,27 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
                   console.error('[SidebarRail] Failed to create new session:', err);
                 });
               }}
-              bots={bots ?? []}
+              bots={(bots ?? []).map((bot) => {
+                const botSessionId = `bot-session-${bot.id}`;
+                const botTriage = computeSessionTriageStatus(botSessionId);
+                return {
+                  ...bot,
+                  hasUnread: botTriage === 'unread' || botTriage === 'needs-attention' || botTriage === 'failed',
+                };
+              })}
               groups={botGroups}
               selectedBotId={selectedBotId ?? undefined}
               selectedGroupId={selectedGroupId ?? undefined}
               pinnedBotIds={pinnedBotIds}
+              workingBotIds={(bots ?? [])
+                .filter((bot) => computeSessionTriageStatus(`bot-session-${bot.id}`) === 'working')
+                .map((bot) => bot.id)}
+              waitingBotIds={(bots ?? [])
+                .filter((bot) => {
+                  const status = computeSessionTriageStatus(`bot-session-${bot.id}`);
+                  return status === 'needs-attention' || status === 'failed';
+                })
+                .map((bot) => bot.id)}
               onSelectBot={(id) => {
                 setSelectedBotId(id);
                 selectedGroupIdStore.set(null);

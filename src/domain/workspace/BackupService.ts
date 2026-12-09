@@ -1,8 +1,25 @@
 
 import fs from 'fs';
 import path from 'path';
+import { createHash } from 'node:crypto';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+
+export interface SnapshotIntegrityReport {
+  readonly backupId: string;
+  readonly valid: boolean;
+  readonly checkedFiles: number;
+  readonly corruptedFiles: readonly string[];
+  readonly missingFiles: readonly string[];
+}
+
+interface SnapshotManifest {
+  readonly backupId: string;
+  readonly createdAt: string;
+  readonly checksums: Record<string, string>;
+}
+
+const SNAPSHOT_MANIFEST_FILENAME = '.zavorth-snapshot-manifest.json';
 
 export interface BackupEntry {
   id: string;
@@ -148,6 +165,115 @@ export class BackupService {
 
   public getEntries(): readonly BackupEntry[] {
     return [...this.backups];
+  }
+
+  /**
+   * Creates a SHA-256 checksum-verified snapshot and optionally prunes oldest
+   * completed snapshots beyond `maxSnapshots`.
+   */
+  public createVerifiedSnapshot(
+    name: string,
+    sourcePath: string,
+    options?: {
+      readonly type?: BackupEntry['type'];
+      readonly maxSnapshots?: number;
+    },
+  ): { readonly entry: BackupEntry; readonly checksumCount: number; readonly prunedIds: readonly string[] } {
+    this.createBackup(name, sourcePath, options?.type ?? 'full');
+    const entry = this.backups[this.backups.length - 1]!;
+    const checksums: Record<string, string> = {};
+
+    if (entry.status === 'completed' && fs.existsSync(entry.path)) {
+      const files = this.listFiles(entry.path).filter(
+        (file) => path.basename(file) !== SNAPSHOT_MANIFEST_FILENAME,
+      );
+      for (const file of files) {
+        const rel = path.relative(entry.path, file).replace(/\\/g, '/');
+        const digest = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+        checksums[rel] = digest;
+      }
+      const manifest: SnapshotManifest = {
+        backupId: entry.id,
+        createdAt: entry.created_at,
+        checksums,
+      };
+      fs.writeFileSync(
+        path.join(entry.path, SNAPSHOT_MANIFEST_FILENAME),
+        JSON.stringify(manifest, null, 2),
+        'utf-8',
+      );
+    }
+
+    const prunedIds: string[] = [];
+    if (typeof options?.maxSnapshots === 'number' && options.maxSnapshots > 0) {
+      const completed = this.backups.filter((b) => b.status === 'completed');
+      const excess = completed.length - options.maxSnapshots;
+      if (excess > 0) {
+        for (const stale of completed.slice(0, excess)) {
+          this.deleteBackup(stale.id);
+          prunedIds.push(stale.id);
+        }
+      }
+    }
+
+    return {
+      entry,
+      checksumCount: Object.keys(checksums).length,
+      prunedIds,
+    };
+  }
+
+  /**
+   * Verifies every file inside a snapshot against its recorded SHA-256 manifest.
+   */
+  public verifySnapshotIntegrity(backupId: string): SnapshotIntegrityReport {
+    const backup = this.backups.find((b) => b.id === backupId);
+    if (!backup || !fs.existsSync(backup.path)) {
+      return {
+        backupId,
+        valid: false,
+        checkedFiles: 0,
+        corruptedFiles: [],
+        missingFiles: [SNAPSHOT_MANIFEST_FILENAME],
+      };
+    }
+
+    const manifestPath = path.join(backup.path, SNAPSHOT_MANIFEST_FILENAME);
+    if (!fs.existsSync(manifestPath)) {
+      return {
+        backupId,
+        valid: false,
+        checkedFiles: 0,
+        corruptedFiles: [],
+        missingFiles: [SNAPSHOT_MANIFEST_FILENAME],
+      };
+    }
+
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as SnapshotManifest;
+    const corruptedFiles: string[] = [];
+    const missingFiles: string[] = [];
+    let checkedFiles = 0;
+
+    for (const [rel, expectedDigest] of Object.entries(manifest.checksums ?? {})) {
+      const fullPath = path.join(backup.path, rel);
+      if (!fs.existsSync(fullPath)) {
+        missingFiles.push(rel);
+        continue;
+      }
+      checkedFiles += 1;
+      const actualDigest = createHash('sha256').update(fs.readFileSync(fullPath)).digest('hex');
+      if (actualDigest !== expectedDigest) {
+        corruptedFiles.push(rel);
+      }
+    }
+
+    return {
+      backupId,
+      valid: corruptedFiles.length === 0 && missingFiles.length === 0,
+      checkedFiles,
+      corruptedFiles,
+      missingFiles,
+    };
   }
 
   public getStats(): string {

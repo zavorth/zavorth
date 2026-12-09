@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { IconCheck, IconKey, IconLock, IconX } from '@tabler/icons-react';
+import { IconCheck, IconEye, IconEyeOff, IconKey, IconLock, IconX } from '@tabler/icons-react';
 import type { ApprovalScope } from '@zavorth/gateway-client-core';
 import {
   DecisionCard,
@@ -149,6 +149,7 @@ export const ValueRequestDock: React.FC<ValueRequestDockProps> = ({
 }) => {
   const t = useTranslator();
   const [value, setValue] = useState('');
+  const [revealed, setRevealed] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,21 +178,32 @@ export const ValueRequestDock: React.FC<ValueRequestDockProps> = ({
       </div>
 
       <div className="flex items-center gap-2">
-        <input
-          type="password"
-          data-testid={`${kind}-input`}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              onCancel();
-            }
-          }}
-          placeholder={placeholder}
-          autoFocus
-          className="flex-1 bg-zv-sunken/85 border border-zv-line-subtle focus:border-zv-line-strong rounded-xl px-3 py-1.5 text-[12.5px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
-        />
+        <div className="relative flex-1 flex items-center">
+          <input
+            type={revealed ? 'text' : 'password'}
+            data-testid={`${kind}-input`}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                onCancel();
+              }
+            }}
+            placeholder={placeholder}
+            autoFocus
+            className="w-full bg-zv-sunken/85 border border-zv-line-subtle focus:border-zv-line-strong rounded-xl pl-3 pr-9 py-1.5 text-[12.5px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
+          />
+          <button
+            type="button"
+            data-testid={`${kind}-toggle-visibility`}
+            onClick={() => setRevealed((prev) => !prev)}
+            aria-label={revealed ? t('action.hide') : t('action.show')}
+            className="absolute right-2 p-1 text-zv-muted hover:text-zv-primary rounded-md transition-colors cursor-pointer"
+          >
+            {revealed ? <IconEyeOff size={13} /> : <IconEye size={13} />}
+          </button>
+        </div>
 
         <button
           type="submit"

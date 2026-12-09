@@ -33,6 +33,7 @@ import {
   IconThumbUp,
   IconThumbDown,
   IconPlayerStop,
+  IconExternalLink,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import {
@@ -1353,51 +1354,55 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-testid="session-title-fork"
-                  onClick={() => {
-                    setIsTitleMenuOpen(false);
-                    void handleForkSession(rawMessages.length - 1);
-                  }}
-                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                >
-                  <IconGitBranch size={13} stroke={1.4} className="text-zv-muted shrink-0" />
-                  <span>{t('chat.action.branchTitle')}</span>
-                </button>
+                {rawMessages.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="session-title-fork"
+                      onClick={() => {
+                        setIsTitleMenuOpen(false);
+                        void handleForkSession(rawMessages.length - 1);
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconGitBranch size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('chat.action.branchTitle')}</span>
+                    </button>
 
-                <div className="border-t border-zv-line my-0.5" />
+                    <div className="border-t border-zv-line my-0.5" />
 
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-testid="session-title-export-md"
-                  onClick={() => {
-                    setIsTitleMenuOpen(false);
-                    handleExportMarkdown();
-                  }}
-                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                >
-                  <IconFileText size={13} stroke={1.4} className="text-zv-muted shrink-0" />
-                  <span>{t('chat.export.markdown')}</span>
-                  <span className="ml-auto text-[10px] font-mono text-zv-muted/70">.md</span>
-                </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="session-title-export-md"
+                      onClick={() => {
+                        setIsTitleMenuOpen(false);
+                        handleExportMarkdown();
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconFileText size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('chat.export.markdown')}</span>
+                      <span className="ml-auto text-[10px] font-mono text-zv-muted/70">.md</span>
+                    </button>
 
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-testid="session-title-export-json"
-                  onClick={() => {
-                    setIsTitleMenuOpen(false);
-                    handleExportJson();
-                  }}
-                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                >
-                  <IconCode size={13} stroke={1.4} className="text-zv-muted shrink-0" />
-                  <span>{t('chat.export.json')}</span>
-                  <span className="ml-auto text-[10px] font-mono text-zv-muted/70">.json</span>
-                </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="session-title-export-json"
+                      onClick={() => {
+                        setIsTitleMenuOpen(false);
+                        handleExportJson();
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconCode size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('chat.export.json')}</span>
+                      <span className="ml-auto text-[10px] font-mono text-zv-muted/70">.json</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -1731,47 +1736,69 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       <div className="border-t border-zv-line/80 my-1" />
                     </>
                   )}
-                  <button
-                    type="button"
-                    data-testid="chat-branch-session"
-                    onClick={() => {
-                      setIsExportMenuOpen(false);
-                      void branchSession(activeSession?.id);
-                    }}
-                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                  >
-                    <IconGitFork size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
-                    <span>{t('composer.branchConversation')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="chat-export-md"
-                    onClick={handleExportMarkdown}
-                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                  >
-                    <IconFileText size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
-                    <span>{t('chat.export.markdown')}</span>
-                    <span className="ml-auto pl-3 text-[10px] font-mono text-zv-muted/70">.md</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="chat-export-json"
-                    onClick={handleExportJson}
-                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                  >
-                    <IconCode size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
-                    <span>{t('chat.export.json')}</span>
-                    <span className="ml-auto pl-3 text-[10px] font-mono text-zv-muted/70">.json</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="chat-export-copy"
-                    onClick={handleCopyMarkdown}
-                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                  >
-                    <IconCopy size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
-                    <span>{t('chat.export.copyMarkdown')}</span>
-                  </button>
+                  {rawMessages.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        data-testid="chat-branch-session"
+                        onClick={() => {
+                          setIsExportMenuOpen(false);
+                          void branchSession(activeSession?.id);
+                        }}
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      >
+                        <IconGitFork size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
+                        <span>{t('composer.branchConversation')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="chat-open-popout"
+                        onClick={() => {
+                          setIsExportMenuOpen(false);
+                          if (typeof window !== 'undefined') {
+                            const params = new URLSearchParams();
+                            params.set('popout', '1');
+                            if (activeSession?.id) params.set('session', activeSession.id);
+                            const targetUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+                            window.open(targetUrl, `zavorth-popout-${activeSession?.id || 'chat'}`, 'width=540,height=780,noopener');
+                          }
+                        }}
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      >
+                        <IconExternalLink size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
+                        <span>{t('chat.context.openPopout')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="chat-export-md"
+                        onClick={handleExportMarkdown}
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      >
+                        <IconFileText size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
+                        <span>{t('chat.export.markdown')}</span>
+                        <span className="ml-auto pl-3 text-[10px] font-mono text-zv-muted/70">.md</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="chat-export-json"
+                        onClick={handleExportJson}
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      >
+                        <IconCode size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
+                        <span>{t('chat.export.json')}</span>
+                        <span className="ml-auto pl-3 text-[10px] font-mono text-zv-muted/70">.json</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="chat-export-copy"
+                        onClick={handleCopyMarkdown}
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      >
+                        <IconCopy size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
+                        <span>{t('chat.export.copyMarkdown')}</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>

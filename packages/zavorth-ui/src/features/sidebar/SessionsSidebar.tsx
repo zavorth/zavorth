@@ -66,6 +66,8 @@ export interface SessionsSidebarProps {
   readonly customProjectOrder?: readonly string[] | undefined;
   readonly onMoveSession?: ((id: string, direction: 'up' | 'down', visibleIds: readonly string[]) => void) | undefined;
   readonly onMoveProject?: ((id: string, direction: 'up' | 'down', visibleIds: readonly string[]) => void) | undefined;
+  readonly onReorderSession?: ((draggedId: string, targetId: string, visibleIds: readonly string[]) => void) | undefined;
+  readonly onReorderProject?: ((draggedId: string, targetId: string, visibleIds: readonly string[]) => void) | undefined;
   readonly archivedOnly?: boolean | undefined;
   readonly displayFlags?: SidebarDisplayFlags | undefined;
   readonly activeFilterChips?: readonly SidebarActiveFilterChip[] | undefined;
@@ -152,6 +154,8 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   customProjectOrder,
   onMoveSession,
   onMoveProject,
+  onReorderSession,
+  onReorderProject,
   archivedOnly = false,
   displayFlags,
   activeFilterChips,
@@ -191,13 +195,23 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   });
 
   const [openWorkspaces, setOpenWorkspaces] = useState<Record<string, boolean>>({});
+  const [expandedWorkspaceCaps, setExpandedWorkspaceCaps] = useState<Record<string, boolean>>({});
   const [openDynamicGroups, setOpenDynamicGroups] = useState<Record<string, boolean>>({});
+  const DEFAULT_PROJECT_SESSION_CAP = 5;
 
   const toggleWorkspace = (id: string) => {
     setOpenWorkspaces((prev) => ({
       ...prev,
       [id]: prev[id] === undefined ? false : !prev[id],
     }));
+  };
+
+  const setAllWorkspacesExpanded = (expanded: boolean) => {
+    const next: Record<string, boolean> = {};
+    for (const group of projectGroups.grouped) {
+      next[group.id] = expanded;
+    }
+    setOpenWorkspaces(next);
   };
 
   const toggleDynamicGroup = (key: string) => {
@@ -541,6 +555,10 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     activeGroupingMode === 'project' && projectSortOrder === 'custom' && Boolean(onMoveProject);
 
   const [collapsedBranchParents, setCollapsedBranchParents] = useState<Record<string, boolean>>({});
+  const [draggedSessionId, setDraggedSessionId] = useState<string | null>(null);
+  const [dragOverSessionId, setDragOverSessionId] = useState<string | null>(null);
+  const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null);
+  const [dragOverProjectId, setDragOverProjectId] = useState<string | null>(null);
 
   const { visibleSessionIds, childrenByParentId } = useMemo(() => {
     const idSet = new Set(filteredAndSortedSessions.map((s) => s.id));
@@ -612,14 +630,47 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       );
     }
 
+    const isSessionDropTarget = dragOverSessionId === session.id && draggedSessionId !== null && draggedSessionId !== session.id;
     const rowNode = (
       <div
         key={session.id}
+        draggable={Boolean(onReorderSession)}
+        onDragStart={(e) => {
+          if (!onReorderSession) return;
+          setDraggedSessionId(session.id);
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('application/x-zavorth-session-id', session.id);
+        }}
+        onDragOver={(e) => {
+          if (!onReorderSession || !draggedSessionId || draggedSessionId === session.id) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (dragOverSessionId !== session.id) setDragOverSessionId(session.id);
+        }}
+        onDragLeave={() => {
+          if (dragOverSessionId === session.id) setDragOverSessionId(null);
+        }}
+        onDrop={(e) => {
+          if (!onReorderSession) return;
+          const dragged = draggedSessionId || e.dataTransfer.getData('application/x-zavorth-session-id');
+          setDraggedSessionId(null);
+          setDragOverSessionId(null);
+          if (!dragged || dragged === session.id) return;
+          e.preventDefault();
+          e.stopPropagation();
+          onReorderSession(dragged, session.id, siblingIds);
+        }}
+        onDragEnd={() => {
+          setDraggedSessionId(null);
+          setDragOverSessionId(null);
+        }}
         onClick={(e) => onSelectSession(session.id, e.altKey)}
         className={`h-7 px-2 rounded-md flex items-center justify-between text-[12.5px] cursor-pointer group transition-colors ${
           isActive
             ? 'bg-zv-overlay text-zv-primary font-medium'
             : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+        } ${isSessionDropTarget ? 'ring-1 ring-zv-accent-solid/80 bg-zv-accent-soft/30' : ''} ${
+          draggedSessionId === session.id ? 'opacity-50' : ''
         }`}
         data-testid={`session-item-${session.id}`}
       >
@@ -1050,6 +1101,47 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       )}
 
       <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-none">
+        {triagePills &&
+          onSelectTriageFilter &&
+          (activeTriageFilter !== 'all' ||
+            triagePills.some((pill) => pill.id !== 'all' && pill.count > 0)) && (
+            <div
+              data-testid="sidebar-triage-pills"
+              role="tablist"
+              aria-label={triageFilterLabel}
+              className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none"
+            >
+              {triagePills.map((pill) => {
+                const isSelected = activeTriageFilter === pill.id;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    data-testid={`sidebar-triage-pill-${pill.id}`}
+                    onClick={() => onSelectTriageFilter(pill.id)}
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-zv-primary text-zv-canvas'
+                        : 'bg-zv-sunken text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                    }`}
+                  >
+                    <span>{pill.label}</span>
+                    {pill.count > 0 && (
+                      <span
+                        className={`tabular-nums text-[10px] ${
+                          isSelected ? 'opacity-80' : 'text-zv-muted'
+                        }`}
+                      >
+                        {pill.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         {(() => {
           const needsAttentionList = sessions.filter(
             (s) => !s.isArchived && resolveSessionTriage(s) === 'needs-attention',
@@ -1281,6 +1373,22 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 )}
               </button>
 
+              {activeGroupingMode === 'project' && projectGroups.grouped.length > 1 && (() => {
+                const anyOpen = projectGroups.grouped.some((g) => openWorkspaces[g.id] ?? true);
+                return (
+                  <button
+                    type="button"
+                    data-testid="sidebar-projects-collapse-all"
+                    onClick={() => setAllWorkspacesExpanded(!anyOpen)}
+                    className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer"
+                    title={anyOpen ? t('action.collapse') : t('action.expand')}
+                    aria-label={anyOpen ? t('action.collapse') : t('action.expand')}
+                  >
+                    {anyOpen ? <IconChevronDown size={13} /> : <IconChevronRight size={13} />}
+                  </button>
+                );
+              })()}
+
               {onOpenFolderDialog && (
                 <button
                   type="button"
@@ -1311,9 +1419,40 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                     )
                   : null;
 
+                const isProjectDropTarget = dragOverProjectId === group.id && draggedProjectId !== null && draggedProjectId !== group.id;
                 return (
                   <div key={group.id} className="flex flex-col gap-0.5">
                     <div
+                      draggable={Boolean(onReorderProject)}
+                      onDragStart={(e) => {
+                        if (!onReorderProject) return;
+                        setDraggedProjectId(group.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('application/x-zavorth-project-id', group.id);
+                      }}
+                      onDragOver={(e) => {
+                        if (!onReorderProject || !draggedProjectId || draggedProjectId === group.id) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dragOverProjectId !== group.id) setDragOverProjectId(group.id);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverProjectId === group.id) setDragOverProjectId(null);
+                      }}
+                      onDrop={(e) => {
+                        if (!onReorderProject) return;
+                        const dragged = draggedProjectId || e.dataTransfer.getData('application/x-zavorth-project-id');
+                        setDraggedProjectId(null);
+                        setDragOverProjectId(null);
+                        if (!dragged || dragged === group.id) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onReorderProject(dragged, group.id, projectGroupIds);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedProjectId(null);
+                        setDragOverProjectId(null);
+                      }}
                       onClick={() => {
                         onSelectProject?.(group.id);
                         toggleWorkspace(group.id);
@@ -1322,6 +1461,8 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                         isCurrentActive
                           ? 'text-zv-primary font-semibold'
                           : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+                      } ${isProjectDropTarget ? 'ring-1 ring-zv-accent-solid/80 bg-zv-accent-soft/30' : ''} ${
+                        draggedProjectId === group.id ? 'opacity-50' : ''
                       }`}
                       data-testid={`project-group-${group.id}`}
                     >
@@ -1440,9 +1581,35 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                           <div className="px-2 py-1 text-[11px] text-zv-disabled italic">
                             {t('sidebar.noConversations')}
                           </div>
-                        ) : (
-                          group.items.map((session, idx) => renderSessionItem(session, idx, itemIds))
-                        )}
+                        ) : (() => {
+                          const isUncapped = Boolean(expandedWorkspaceCaps[group.id]);
+                          const prioritized = isUncapped
+                            ? group.items
+                            : group.items.filter((item, idx) => {
+                                if (idx < DEFAULT_PROJECT_SESSION_CAP) return true;
+                                if (item.id === activeSessionId) return true;
+                                const triage = resolveSessionTriage(item);
+                                return triage === 'needs-attention' || triage === 'working' || triage === 'unread';
+                              });
+                          const hiddenCount = group.items.length - prioritized.length;
+                          return (
+                            <>
+                              {prioritized.map((session, idx) => renderSessionItem(session, idx, itemIds))}
+                              {hiddenCount > 0 && (
+                                <button
+                                  type="button"
+                                  data-testid={`sidebar-project-expand-${group.id}`}
+                                  onClick={() =>
+                                    setExpandedWorkspaceCaps((prev) => ({ ...prev, [group.id]: true }))
+                                  }
+                                  className="px-2 py-1 text-left text-[11px] font-medium text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                                >
+                                  {`+${hiddenCount}`}
+                                </button>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
                     )}
                   </div>

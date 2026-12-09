@@ -158,6 +158,56 @@ export class EgressNetPolicyGuard {
     return { allowed: true, normalizedUrl: parsed };
   }
 
+  private static readonly SENSITIVE_QUERY_TOKENS = [
+    'token',
+    'key',
+    'secret',
+    'auth',
+    'sig',
+    'signature',
+    'password',
+    'passwd',
+    'credential',
+    'jwt',
+    'session',
+    'cookie',
+    'bearer',
+  ] as const;
+
+  /**
+   * Produces a log-safe URL by stripping embedded credentials (`user:pass@`),
+   * redacting sensitive query parameter values, and scrubbing parameterized
+   * hash fragments without mutating the caller's URL instance.
+   */
+  static redactSensitiveUrl(rawUrl: string | URL): string {
+    let parsed: URL;
+    try {
+      parsed = rawUrl instanceof URL ? new URL(rawUrl.toString()) : new URL(String(rawUrl));
+    } catch {
+      return '[redacted-invalid-url]';
+    }
+
+    if (parsed.username || parsed.password) {
+      parsed.username = '';
+      parsed.password = '';
+    }
+
+    const keys = [...new Set([...parsed.searchParams.keys()])];
+    for (const key of keys) {
+      const lowered = key.toLowerCase();
+      const isSensitive = this.SENSITIVE_QUERY_TOKENS.some((token) => lowered.includes(token));
+      if (isSensitive) {
+        parsed.searchParams.set(key, '[REDACTED]');
+      }
+    }
+
+    if (parsed.hash && parsed.hash.includes('=')) {
+      parsed.hash = '#[REDACTED]';
+    }
+
+    return parsed.toString();
+  }
+
   /**
    * Asserts that a URL is allowed, throwing an error if blocked.
    */

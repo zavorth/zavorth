@@ -917,6 +917,32 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     />
                   </div>
                 ) : null}
+
+                {(() => {
+                  const runsPerMonth =
+                    cadenceMode === 'hourly'
+                      ? 720
+                      : cadenceMode === 'daily'
+                        ? 30
+                        : cadenceMode === 'weekdays'
+                          ? 22
+                          : cadenceMode === 'weekly'
+                            ? 4
+                            : 30;
+                  const estPerRunUsd = 0.015;
+                  const estMonthlyUsd = runsPerMonth * estPerRunUsd;
+                  return (
+                    <div
+                      data-testid="schedule-estimated-cost"
+                      className="mt-1 flex items-center justify-between rounded-lg border border-zv-line-subtle bg-zv-sunken/70 px-3 py-1.5 text-[11px] text-zv-muted"
+                    >
+                      <span>{`${t('usage.estimatedCost')}`}</span>
+                      <span className="font-mono text-zv-primary tabular-nums">
+                        {`~$${estPerRunUsd.toFixed(3)}/run · ~$${estMonthlyUsd.toFixed(2)}/30d`}
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="flex flex-col gap-1.5">

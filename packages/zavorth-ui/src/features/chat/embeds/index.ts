@@ -4,3 +4,4 @@ export * from './InteractiveTableEmbed';
 export * from './DiffHunkEmbed';
 export * from './JsonHttpInspectorEmbed';
 export * from './ChatFirstActionCard';
+export * from './AskDirectiveCard';

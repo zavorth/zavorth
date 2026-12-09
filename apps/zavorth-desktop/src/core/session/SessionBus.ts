@@ -19,7 +19,13 @@ import type {
   WorkspaceProject,
   WorkspaceSession,
 } from './types.js';
-import { ackSessionViewed, setTriageFilter, unreadSessionIdsStore } from './sessionUnreadStore.js';
+import {
+  ackSessionViewed,
+  markSessionFailed,
+  markSessionUnreadFinished,
+  setTriageFilter,
+  unreadSessionIdsStore,
+} from './sessionUnreadStore.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import { openRightPaneTab } from '../workspace/workspaceLayoutStorage.js';
 import { fetchGatewayHttpJson } from '../gateway/gatewayHttpClient.js';
@@ -1512,6 +1518,42 @@ function reorderCustomIds(
   return next;
 }
 
+export function reorderIdsByDrag(
+  currentOrder: readonly string[],
+  visibleIds: readonly string[],
+  draggedId: string,
+  targetId: string,
+): string[] {
+  if (!draggedId || !targetId || draggedId === targetId) {
+    return [...currentOrder];
+  }
+  const merged: string[] = [];
+  const seen = new Set<string>();
+  for (const id of currentOrder) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      merged.push(id);
+    }
+  }
+  for (const id of visibleIds) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      merged.push(id);
+    }
+  }
+  const fromIdx = merged.indexOf(draggedId);
+  const toIdx = merged.indexOf(targetId);
+  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return merged;
+
+  const next = [...merged];
+  const [moved] = next.splice(fromIdx, 1);
+  if (!moved) return merged;
+  const insertAt = next.indexOf(targetId);
+  if (insertAt < 0) return merged;
+  next.splice(fromIdx < toIdx ? insertAt + 1 : insertAt, 0, moved);
+  return next;
+}
+
 export function moveSessionInCustomOrder(
   sessionId: string,
   direction: 'up' | 'down',
@@ -1522,6 +1564,19 @@ export function moveSessionInCustomOrder(
   writeStorageJson(STORAGE_KEY_CUSTOM_SESSION_ORDER, next);
 }
 
+export function reorderSessionInCustomOrder(
+  draggedId: string,
+  targetId: string,
+  visibleIds: readonly string[],
+): void {
+  const next = reorderIdsByDrag(customSessionOrderStore.get(), visibleIds, draggedId, targetId);
+  customSessionOrderStore.set(next);
+  writeStorageJson(STORAGE_KEY_CUSTOM_SESSION_ORDER, next);
+  if (sortOrderStore.get() !== 'custom') {
+    setSortOrder('custom');
+  }
+}
+
 export function moveProjectInCustomOrder(
   projectId: string,
   direction: 'up' | 'down',
@@ -1530,6 +1585,19 @@ export function moveProjectInCustomOrder(
   const next = reorderCustomIds(customProjectOrderStore.get(), visibleIds, projectId, direction);
   customProjectOrderStore.set(next);
   writeStorageJson(STORAGE_KEY_CUSTOM_PROJECT_ORDER, next);
+}
+
+export function reorderProjectInCustomOrder(
+  draggedId: string,
+  targetId: string,
+  visibleIds: readonly string[],
+): void {
+  const next = reorderIdsByDrag(customProjectOrderStore.get(), visibleIds, draggedId, targetId);
+  customProjectOrderStore.set(next);
+  writeStorageJson(STORAGE_KEY_CUSTOM_PROJECT_ORDER, next);
+  if (projectSortOrderStore.get() !== 'custom') {
+    setProjectSortOrder('custom');
+  }
 }
 
 export function setSidebarFilters(patch: Partial<SidebarFilterState>): void {
@@ -2046,6 +2114,8 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
         activeStreamingToolCallsStore.set([]);
         activeThinkingStore.set('');
         finishReasoningTurn();
+      } else {
+        markSessionUnreadFinished(sessionId);
       }
       break;
     }
@@ -2064,6 +2134,8 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
         activeStreamingToolCallsStore.set([]);
         activeThinkingStore.set('');
         finishReasoningTurn();
+      } else {
+        markSessionFailed(sessionId);
       }
       break;
     }

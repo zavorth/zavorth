@@ -72,6 +72,85 @@ export class CompactionCooldownTracker {
   }
 }
 
+export interface CompactionWatchdogResult<T> {
+  readonly value: T;
+  readonly timedOut: boolean;
+  readonly usedFallback: boolean;
+  readonly elapsedMs: number;
+  readonly reason?: string;
+}
+
+export interface CompactionWatchdogOptions {
+  readonly timeoutMs?: number;
+  readonly cooldownTracker?: CompactionCooldownTracker;
+  readonly nowMs?: () => number;
+}
+
+/**
+ * Guards an asynchronous LLM compaction task with an AbortController deadline
+ * and automatic deterministic fallback so a stalled provider never freezes a session.
+ */
+export async function runWithCompactionWatchdog<T>(
+  sessionId: string,
+  primaryTask: (signal: AbortSignal) => Promise<T>,
+  deterministicFallback: () => T | Promise<T>,
+  options: CompactionWatchdogOptions = {},
+): Promise<CompactionWatchdogResult<T>> {
+  const timeoutMs = Math.max(50, options.timeoutMs ?? 25_000);
+  const nowFn = options.nowMs ?? (() => Date.now());
+  const startedAt = nowFn();
+
+  const cooldownState = options.cooldownTracker?.check(sessionId, startedAt);
+  if (cooldownState && (!cooldownState.allowed || cooldownState.useDeterministicFallback)) {
+    const fallbackValue = await deterministicFallback();
+    return {
+      value: fallbackValue,
+      timedOut: false,
+      usedFallback: true,
+      elapsedMs: Math.max(0, nowFn() - startedAt),
+      reason: 'cooldown-active',
+    };
+  }
+
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let didTimeout = false;
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      didTimeout = true;
+      controller.abort();
+      reject(new Error(`Compaction watchdog timeout after ${timeoutMs}ms`));
+    }, timeoutMs);
+    if (timer && typeof timer === 'object' && 'unref' in timer) {
+      (timer as NodeJS.Timeout).unref();
+    }
+  });
+
+  try {
+    const result = await Promise.race([primaryTask(controller.signal), timeoutPromise]);
+    if (timer) clearTimeout(timer);
+    options.cooldownTracker?.recordSuccess(sessionId);
+    return {
+      value: result,
+      timedOut: false,
+      usedFallback: false,
+      elapsedMs: Math.max(0, nowFn() - startedAt),
+    };
+  } catch (error: unknown) {
+    if (timer) clearTimeout(timer);
+    options.cooldownTracker?.recordFailure(sessionId, nowFn());
+    const fallbackValue = await deterministicFallback();
+    return {
+      value: fallbackValue,
+      timedOut: didTimeout,
+      usedFallback: true,
+      elapsedMs: Math.max(0, nowFn() - startedAt),
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
 export interface RollingMicroCompactResult {
   readonly messages: ContextCompactionMessage[];
   readonly absorbedCount: number;

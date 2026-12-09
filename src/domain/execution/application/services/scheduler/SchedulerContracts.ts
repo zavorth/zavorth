@@ -161,6 +161,7 @@ export type SchedulerTaskGuardrails = {
   outboxTtlMs: number;
   outboxMaxBytes: number;
   pauseCreatesInboxNotice: boolean;
+  preCheckCommand?: string | null;
   governedScheduledTask?: SchedulerGovernedScheduledTaskMetadata | null;
 };
 

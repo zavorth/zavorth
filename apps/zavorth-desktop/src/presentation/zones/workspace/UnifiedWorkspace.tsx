@@ -574,7 +574,7 @@ export const UnifiedWorkspace: React.FC = () => {
               data-testid="composer-mascot-slot"
               data-mascot-phase={mascotPhase}
               className={`pointer-events-none mx-auto flex w-full max-w-[780px] justify-end px-6 ${
-                mascotPhase === 'exiting' ? 'relative z-0' : 'relative z-20'
+                mascotPhase === 'exiting' ? 'relative z-0' : 'relative z-10'
               }`}
             >
               <style>{`
@@ -608,7 +608,7 @@ export const UnifiedWorkspace: React.FC = () => {
           <div
             data-testid="composer-welcome-aura-host"
             data-welcome-aura={mascotPhase}
-            className={`relative z-10 zv-composer-welcome-shell ${
+            className={`relative z-20 zv-composer-welcome-shell ${
               mascotPhase === 'visible'
                 ? 'zv-composer-welcome-shell--active'
                 : mascotPhase === 'exiting'

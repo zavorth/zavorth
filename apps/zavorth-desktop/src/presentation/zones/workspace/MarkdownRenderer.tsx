@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import { useStore } from '@nanostores/react';
+import { redactSecretsText } from '@/core/settings/DomainRuntimeConsumers';
 import {
   RichMessageBody,
   useStreamingReveal,
@@ -208,9 +209,11 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     }
   }, []);
 
+  const safeContent = redactSecretsText(revealedContent);
+
   return (
     <RichMessageBody
-      content={revealedContent}
+      content={safeContent}
       attachments={attachments}
       widgetIds={widgetIds}
       isStreaming={isStreaming}

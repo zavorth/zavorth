@@ -263,17 +263,12 @@ export const WorkspaceShell: React.FC = () => {
           })
         : null;
     const openedFromLink = openOnboardingFromLink();
-    if (openedFromLink) {
+    const initialParams = typeof window !== 'undefined' ? new URLSearchParams(initialSearch) : null;
+    if (openedFromLink || initialParams?.get('popout') === '1') {
       setSidebarOpen(false);
-    } else if (
-      typeof window !== 'undefined' &&
-      new URLSearchParams(initialSearch).get('surface') === 'conversations'
-    ) {
+    } else if (initialParams?.get('surface') === 'conversations') {
       openSurface('conversations');
-    } else if (
-      typeof window !== 'undefined' &&
-      new URLSearchParams(initialSearch).get('surface') === 'artifacts'
-    ) {
+    } else if (initialParams?.get('surface') === 'artifacts') {
       openSurface('artifacts');
     }
 

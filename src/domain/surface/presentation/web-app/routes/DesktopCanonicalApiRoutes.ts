@@ -4,6 +4,20 @@ import * as http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { defaultChannelGatewayRegistry } from '../../../../channels/infrastructure/gateway/ChannelGatewayRegistry.js';
+import { UnifiedSystemDoctorService } from '../../../../../application/services/UnifiedSystemDoctorService.js';
+
+const AutoReplyRuleSchema = z.object({
+  channelId: z.string().min(1).max(120),
+  mode: z.enum(['always', 'mentions_only', 'owner_only', 'paused']),
+  allowedOwnerIds: z.array(z.string().min(1).max(160)).max(50).optional(),
+  minIntervalMs: z.number().int().min(0).max(86_400_000).optional(),
+  quietHours: z
+    .object({
+      startHour: z.number().int().min(0).max(23),
+      endHour: z.number().int().min(0).max(23),
+    })
+    .optional(),
+});
 
 export interface DesktopCanonicalRouteContext {
   readonly dataDir: string;
@@ -365,6 +379,37 @@ export async function handleDesktopCanonicalApiRoutes(
     }
     writeJsonFileAtomic(file, parsed.data.hosts);
     ctx.writeJson(res, { ok: true, hosts: parsed.data.hosts }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/system/doctor' && method === 'GET') {
+    const doctor = new UnifiedSystemDoctorService({
+      workspaceRoot: ctx.workspaceRoot,
+      dataDir: ctx.dataDir,
+    });
+    const report = await doctor.runDiagnostics();
+    ctx.writeJson(res, { ok: true, report }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/channels/auto-reply-policy' && (method === 'GET' || method === 'POST')) {
+    const file = path.join(stateDir, 'channel-auto-reply-policies.json');
+    const existing = readJsonFile<Record<string, z.infer<typeof AutoReplyRuleSchema>>>(file, {});
+    if (method === 'GET') {
+      ctx.writeJson(res, { ok: true, rules: Object.values(existing) }, 200);
+      return true;
+    }
+    const parsed = AutoReplyRuleSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const next = {
+      ...existing,
+      [parsed.data.channelId.trim().toLowerCase()]: parsed.data,
+    };
+    writeJsonFileAtomic(file, next);
+    ctx.writeJson(res, { ok: true, rule: parsed.data, rules: Object.values(next) }, 200);
     return true;
   }
 

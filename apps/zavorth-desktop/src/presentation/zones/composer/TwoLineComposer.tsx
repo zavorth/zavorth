@@ -123,8 +123,10 @@ import {
   $activeReasoningTelemetry,
   $currentContextProjections,
   $sessionCumulativeSummary,
+  $sessionTokenomicsHistory,
   resolveModelPricingRates,
 } from '../../../core/tokens/tokenomicsStore';
+import { detectSessionContextDrift } from '../../../core/tokens/contextDrift';
 import {
   useComposerQueueUndo,
   isUndoShortcut,
@@ -656,6 +658,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   };
   const contextProjections = useStore($currentContextProjections);
   const cumulativeTokenomics = useStore($sessionCumulativeSummary);
+  const tokenomicsHistory = useStore($sessionTokenomicsHistory);
 
   const [isRoomSending, setIsRoomSending] = useState(false);
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
@@ -3146,18 +3149,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       data-testid="composer-context-popover"
                       role="dialog"
                       aria-label={t('composer.context.title')}
-                      className="zv-popover-enter absolute bottom-full right-0 mb-2 w-[216px] bg-zv-surface/95 backdrop-blur-xl border border-zv-line/80 rounded-2xl shadow-zv-xl p-2.5 z-50 flex flex-col gap-2 text-left"
+                      className="zv-popover-enter absolute bottom-full right-0 mb-2.5 w-[256px] bg-zv-overlay/95 backdrop-blur-xl border border-zv-line/70 rounded-2xl shadow-zv-xl p-3.5 z-[70] flex flex-col gap-3 text-left"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[12px] font-medium text-zv-primary">
+                        <span className="text-[12.5px] font-medium text-zv-primary tracking-tight">
                           {t('composer.context.title')}
                         </span>
                         <span
-                          className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-mono font-semibold tabular-nums ${
+                          className={`px-2 py-0.5 rounded-full text-[10.5px] font-mono font-semibold tabular-nums ${
                             contextUsedPercent >= 90
                               ? 'bg-zv-danger-soft text-zv-danger'
                               : contextUsedPercent >= 75
-                                ? 'bg-amber-500/15 text-amber-400'
+                                ? 'bg-zv-warning-soft text-zv-warning'
                                 : 'bg-zv-accent-soft text-zv-accent'
                           }`}
                         >
@@ -3179,29 +3182,56 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         aria-hidden="true"
                       />
 
-                      <div className="flex items-center justify-between gap-2 text-[11px] leading-tight">
-                        <span
-                          className="font-mono text-zv-secondary tabular-nums"
+                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                        <div
+                          className="rounded-xl bg-zv-raised/65 border border-zv-line/40 px-2.5 py-2"
                           title={t('composer.context.usedOfLimit', {
                             used: contextUsedTokens.toLocaleString(),
                             limit: contextLimitTokens.toLocaleString(),
                             percent: contextUsedPercent,
                           })}
                         >
-                          {formatCompactTokens(contextUsedTokens)} / {formatCompactTokens(contextLimitTokens)}
-                        </span>
-                        <span className="text-zv-muted shrink-0">
-                          {turnsCount === 1
-                            ? t('common.turnsSingle', { count: turnsCount })
-                            : t('common.turnsCount', { count: turnsCount })}
-                        </span>
+                          <div className="text-[10px] text-zv-muted">{t('chat.context.used')}</div>
+                          <div className="mt-0.5 font-mono text-[11.5px] font-medium text-zv-primary tabular-nums">
+                            {formatCompactTokens(contextUsedTokens)} / {formatCompactTokens(contextLimitTokens)}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-zv-raised/65 border border-zv-line/40 px-2.5 py-2">
+                          <div className="text-[10px] text-zv-muted">{t('chat.context.messagesCount')}</div>
+                          <div className="mt-0.5 font-mono text-[11.5px] font-medium text-zv-primary tabular-nums">
+                            {turnsCount === 1
+                              ? t('common.turnsSingle', { count: turnsCount })
+                              : t('common.turnsCount', { count: turnsCount })}
+                          </div>
+                        </div>
                       </div>
 
                       {contextUsedTokens === 0 && (
-                        <p className="text-[10.5px] text-zv-muted leading-snug">
+                        <p className="text-[11px] text-zv-muted leading-relaxed">
                           {t('composer.context.emptyHint')}
                         </p>
                       )}
+
+                      {(() => {
+                        const priorModels = activeSessionId
+                          ? tokenomicsHistory
+                              .filter((item) => item.sessionId === activeSessionId)
+                              .map((item) => item.model)
+                          : [];
+                        const drift = detectSessionContextDrift({
+                          activeModel: selectedModel?.id || selectedModel?.name || '',
+                          priorTurnModels: priorModels,
+                        });
+                        if (!drift.hasModelDrift) return null;
+                        return (
+                          <div
+                            data-testid="composer-context-drift-notice"
+                            className="rounded-xl border border-zv-warning/30 bg-zv-warning-soft/40 px-2.5 py-2 text-[11px] text-zv-primary leading-snug"
+                          >
+                            {t('chat.context.driftModelChanged')}
+                          </div>
+                        );
+                      })()}
 
                       <button
                         type="button"
@@ -3211,7 +3241,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                           setIsContextPopoverOpen(false);
                           void dispatchThroughConversation('/compact');
                         }}
-                        className="h-7 w-full px-2.5 rounded-lg bg-zv-hover/70 hover:bg-zv-hover text-[11px] font-medium text-zv-primary flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
+                        className="h-8 w-full px-3 rounded-xl border border-zv-line/70 bg-zv-raised/80 hover:bg-zv-hover text-[11.5px] font-medium text-zv-primary flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
                       >
                         {t('composer.context.compactAction')}
                       </button>

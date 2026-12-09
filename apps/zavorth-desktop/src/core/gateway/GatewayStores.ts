@@ -1312,7 +1312,14 @@ function subscribeMessageAndReasoningEvents(
 
       void notifyTurnCompleted(event, chatSessionIdStore.get() ?? '');
 
-      if (!isRelevantSession(event.sessionId)) return;
+      if (!isRelevantSession(event.sessionId)) {
+        if (role === 'assistant') {
+          void import('../session/sessionUnreadStore').then((m) => {
+            m.markSessionUnreadFinished(event.sessionId);
+          });
+        }
+        return;
+      }
       if (role === 'assistant') {
         if (event.rowId !== deltaId) removeMessageById(deltaId);
         removeMessageById(interimId);
@@ -1850,7 +1857,6 @@ function subscribeToolAndTelemetryEvents(
 
     client.on('permission.request', (payload) => {
       const event = payload as { readonly sessionId?: string };
-      if (event.sessionId && event.sessionId !== chatSessionIdStore.get()) return;
       void loadApprovalsFromGateway(event.sessionId);
     }),
 
@@ -1869,6 +1875,11 @@ function subscribeToolAndTelemetryEvents(
           event.sessionId === chatSessionIdStore.get() ||
           Boolean(activeGroupMembersStore.get()?.includes(event.sessionId));
         markLatestUserMessageDeliveryStatus(event.sessionId, 'failed', isRelevant);
+        if (!isRelevant) {
+          void import('../session/sessionUnreadStore').then((m) => {
+            m.markSessionFailed(event.sessionId);
+          });
+        }
       }
       patchSessionSlice(event.sessionId, {
         statusMessage: event.recoverable ? event.message : null,

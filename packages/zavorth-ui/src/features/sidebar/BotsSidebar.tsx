@@ -113,9 +113,25 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
     [visibleGroups, pinnedSet],
   );
 
+  const workingSet = useMemo(
+    () =>
+      workingBotIds instanceof Set
+        ? workingBotIds
+        : new Set<string>(Array.isArray(workingBotIds) ? workingBotIds : []),
+    [workingBotIds],
+  );
+
+  const waitingSet = useMemo(
+    () =>
+      waitingBotIds instanceof Set
+        ? waitingBotIds
+        : new Set<string>(Array.isArray(waitingBotIds) ? waitingBotIds : []),
+    [waitingBotIds],
+  );
+
   const waitingBots = useMemo(
-    () => visibleBots.filter((bot) => waitingBotIds?.has(bot.id)),
-    [visibleBots, waitingBotIds],
+    () => visibleBots.filter((bot) => waitingSet.has(bot.id)),
+    [visibleBots, waitingSet],
   );
 
   const hasPinned = pinnedBots.length > 0 || pinnedGroups.length > 0;
@@ -282,7 +298,7 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
                       bot={bot}
                       isSelected={bot.id === selectedBotId}
                       isPinned={true}
-                      isWorking={workingBotIds?.has(bot.id)}
+                      isWorking={workingSet.has(bot.id)}
                       onSelect={() => handleSelectBot(bot.id)}
                       onTogglePin={() => onTogglePin?.(bot.id)}
                       onEditBot={onEditBot ? () => onEditBot(bot) : undefined}
@@ -335,7 +351,7 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
                       bot={bot}
                       isSelected={bot.id === selectedBotId}
                       isPinned={false}
-                      isWorking={workingBotIds?.has(bot.id)}
+                      isWorking={workingSet.has(bot.id)}
                       onSelect={() => handleSelectBot(bot.id)}
                       onTogglePin={() => onTogglePin?.(bot.id)}
                       onEditBot={onEditBot ? () => onEditBot(bot) : undefined}
