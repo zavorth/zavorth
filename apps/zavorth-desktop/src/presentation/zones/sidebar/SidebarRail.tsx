@@ -15,10 +15,12 @@ import {
 import { useAssistantAvatar } from '@/core/personalization/useAssistantAvatar';
 import { SidebarQuotaWidget } from './SidebarQuotaWidget';
 import { SidebarConnectionStatus } from './SidebarConnectionStatus';
+import { PluginSlot } from '@/presentation/components/PluginSlot';
 import { OperatorAccountPopover } from './OperatorAccountPopover';
 import { PetDexModal } from './PetDexModal';
 import { $userProfile, PROFILE_AVATAR_SHAPES } from '@/core/profile/UserProfileStore';
 import { $sessionDrafts, hasSessionDraft } from '@/core/composer/sessionDraftStore';
+import { $registeredDesktopSurfaces } from '@/core/plugins/DesktopSurfaceRegistry';
 import {
   sessionsStore,
   botSessionsStore,
@@ -162,6 +164,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const sessions = useStore(sessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const sessionDrafts = useStore($sessionDrafts);
+  const registeredSurfaces = useStore($registeredDesktopSurfaces);
   const projects = useStore(projectsStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
   const bots = useStore(botsStore);
@@ -690,6 +693,19 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
     },
   ];
 
+  const pluginNavItems = useMemo(
+    () =>
+      registeredSurfaces
+        .filter((surface) => surface.id.startsWith('plugin:'))
+        .map((surface) => ({
+          id: surface.id,
+          title: surface.title,
+          isActive: activeSurface === surface.id,
+          onSelect: () => openSurface(surface.id),
+        })),
+    [registeredSurfaces, activeSurface],
+  );
+
   return (
     <>
       {isDraggingWidth && (
@@ -884,6 +900,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               isScheduledActive={activeSurface === 'scheduled'}
               onOpenRooms={() => openSurface('conversations')}
               isRoomsActive={activeSurface === 'rooms' || activeSurface === 'conversations'}
+              pluginNavItems={pluginNavItems}
               onOpenSettings={() => openSettings()}
               onOpenDisplayOptions={(trigger) =>
                 setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))
@@ -893,6 +910,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               assistantName={assistantAvatar.name}
             />
           </div>
+          <PluginSlot name="sidebar-footer" />
           <SidebarConnectionStatus />
           <SidebarQuotaWidget onOpenUsage={() => openSurface('usage')} />
           <div className="relative border-t border-zv-line/60 px-2 py-1.5">

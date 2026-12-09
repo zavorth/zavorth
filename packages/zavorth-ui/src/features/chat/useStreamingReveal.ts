@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
 export const DEFAULT_CHARS_PER_SECOND = 120;
+const CATCH_UP_WINDOW_MS = 380;
 const SNAP_LOOKAHEAD_CHARS = 16;
 const STALLED_FRAME_FALLBACK_MS = 100;
 
 /**
  * Advances the revealed character count toward `targetLength` at `charsPerSecond`,
- * snapping forward to the next whitespace boundary when near a word end so
- * streamed words appear whole rather than tearing mid-character.
+ * smoothly accelerating when the streaming backlog exceeds the catch-up window so
+ * fast models stay responsive without dumping whole paragraphs at once.
  */
 export function computeNextRevealedLength(
   currentLength: number,
@@ -21,7 +22,10 @@ export function computeNextRevealedLength(
   if (elapsedMs <= 0 || charsPerSecond <= 0) {
     return currentLength;
   }
-  const step = Math.max(1, Math.floor((elapsedMs / 1000) * charsPerSecond));
+  const backlog = targetLength - currentLength;
+  const catchUpRate = (backlog / CATCH_UP_WINDOW_MS) * 1000;
+  const effectiveRate = Math.max(charsPerSecond, catchUpRate);
+  const step = Math.max(1, Math.floor((elapsedMs / 1000) * effectiveRate));
   const rawNext = Math.min(targetLength, currentLength + step);
   return rawNext;
 }

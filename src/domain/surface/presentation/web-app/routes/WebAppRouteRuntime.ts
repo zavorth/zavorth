@@ -20,6 +20,8 @@ import { McpToolPolicyFileService } from '../../../../workspace/application/McpT
 import { SkillWebScraper } from '../../../../ecosystem/skills/marketplace/SkillWebScraper.js';
 import { ZavorthCapabilityImportService } from '../../../../ecosystem/application/ZavorthCapabilityImportService.js';
 import { McpTransportProbe } from '../../../../../shared/infrastructure/external-agents/McpTransportProbe.js';
+import { DEFAULT_EXTERNAL_AGENT_PROFILES } from '../../../../../application/external-agents/DefaultExternalAgentProfiles.js';
+import { HttpTransportProbe } from '../../../../../shared/infrastructure/external-agents/HttpTransportProbe.js';
 import type { WebAppRuntimeStateRouteService, WebAppRuntimeStateRouteHelpers } from '../WebAppRuntimeStateRouteService.js';
 import {
   asRecord,
@@ -40,6 +42,219 @@ export async function handleRuntimeRoutes(
   deps: WebAppRuntimeRouteDeps,
   _helpers: WebAppRuntimeStateRouteHelpers,
 ): Promise<boolean> {
+      if (pathname === '/api/marketplace/skills/locks' && req.method === 'GET') {
+        const locksFile = path.resolve(process.cwd(), 'data', 'runtime', 'skill-locks.json');
+        let locks: Record<string, boolean> = {};
+        if (fs.existsSync(locksFile)) {
+          try {
+            const parsed = JSON.parse(fs.readFileSync(locksFile, 'utf8'));
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              locks = parsed as Record<string, boolean>;
+            }
+          } catch {
+            locks = {};
+          }
+        }
+        deps.writeJson(res, { ok: true, locks }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/marketplace/skills/lock' && req.method === 'POST') {
+        const body = asRecord(await deps.readJsonBody(req));
+        const skillId = typeof body?.skillId === 'string' ? body.skillId.trim() : '';
+        const locked = Boolean(body?.locked);
+        if (!skillId) {
+          deps.writeJson(res, { ok: false, error: 'skillId is required.' }, 400);
+          return true;
+        }
+        const locksFile = path.resolve(process.cwd(), 'data', 'runtime', 'skill-locks.json');
+        fs.mkdirSync(path.dirname(locksFile), { recursive: true });
+        let locks: Record<string, boolean> = {};
+        if (fs.existsSync(locksFile)) {
+          try {
+            const parsed = JSON.parse(fs.readFileSync(locksFile, 'utf8'));
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              locks = parsed as Record<string, boolean>;
+            }
+          } catch {
+            locks = {};
+          }
+        }
+        locks[skillId] = locked;
+        fs.writeFileSync(locksFile, JSON.stringify(locks, null, 2), 'utf8');
+        deps.writeJson(res, { ok: true, skillId, locked }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/marketplace/skills/save' && req.method === 'POST') {
+        const body = asRecord(await deps.readJsonBody(req));
+        const skillId = typeof body?.skillId === 'string' ? body.skillId.trim() : '';
+        const content = typeof body?.content === 'string' ? body.content : '';
+        if (!skillId || !content.trim()) {
+          deps.writeJson(res, { ok: false, error: 'skillId and content are required.' }, 400);
+          return true;
+        }
+        const locksFile = path.resolve(process.cwd(), 'data', 'runtime', 'skill-locks.json');
+        if (fs.existsSync(locksFile)) {
+          try {
+            const locks = JSON.parse(fs.readFileSync(locksFile, 'utf8')) as Record<string, boolean>;
+            if (locks[skillId]) {
+              deps.writeJson(res, { ok: false, error: 'Skill is locked. Unlock it before editing.' }, 423);
+              return true;
+            }
+          } catch {
+            // ignore corrupt lock file
+          }
+        }
+        const slug = skillId.replace(/^skill:/i, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
+        const candidates = [
+          path.resolve(process.cwd(), 'skills', slug, 'SKILL.md'),
+          path.resolve(process.cwd(), 'data', 'skills', slug, 'SKILL.md'),
+        ];
+        const targetPath = candidates.find((p) => fs.existsSync(p)) ?? candidates[1]!;
+        fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+        fs.writeFileSync(targetPath, content, 'utf8');
+        deps.writeJson(res, { ok: true, skillId, path: targetPath }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/marketplace/toolsets' && req.method === 'GET') {
+        const policyPath = path.resolve(process.cwd(), 'data', 'runtime', 'toolsets-policy.json');
+        const defaultToolsets = [
+          { id: 'web', label: 'Pesquisa Web & Fetch', description: 'Busca na web, leitura de páginas e extração de dados.', enabled: true },
+          { id: 'browser', label: 'Navegador & Automação', description: 'Controle de páginas, cliques, formulários e capturas.', enabled: true },
+          { id: 'terminal', label: 'Terminal & Shell', description: 'Execução de comandos locais e processos supervisionados.', enabled: true },
+          { id: 'files', label: 'Arquivos & Código', description: 'Leitura, edição, busca e refatoração no workspace.', enabled: true },
+          { id: 'vision', label: 'Visão & Tela', description: 'Análise de imagens, capturas de tela e leitura visual.', enabled: true },
+          { id: 'voice', label: 'Voz & Live Talk', description: 'Conversa por voz em tempo real (STT/TTS).', enabled: true },
+          { id: 'schedule', label: 'Agendamentos & Rotinas', description: 'Tarefas recorrentes, lembretes e automações.', enabled: true },
+          { id: 'delegation', label: 'Delegação & Subagentes', description: 'Execução paralela com subagentes especializados.', enabled: true },
+          { id: 'memory', label: 'Memória & Contexto', description: 'Memória persistente de longo prazo e grafo de conhecimento.', enabled: true },
+        ];
+        let overrides: Record<string, boolean> = {};
+        if (fs.existsSync(policyPath)) {
+          try {
+            const parsed = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              overrides = parsed as Record<string, boolean>;
+            }
+          } catch {
+            overrides = {};
+          }
+        }
+        const toolsets = defaultToolsets.map((ts) => ({
+          ...ts,
+          enabled: typeof overrides[ts.id] === 'boolean' ? overrides[ts.id]! : ts.enabled,
+        }));
+        deps.writeJson(res, { ok: true, toolsets }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/marketplace/toolsets' && req.method === 'POST') {
+        const body = asRecord(await deps.readJsonBody(req));
+        const toolsetId = typeof body?.toolsetId === 'string' ? body.toolsetId.trim() : '';
+        const enabled = Boolean(body?.enabled);
+        if (!toolsetId) {
+          deps.writeJson(res, { ok: false, error: 'toolsetId is required.' }, 400);
+          return true;
+        }
+        const policyPath = path.resolve(process.cwd(), 'data', 'runtime', 'toolsets-policy.json');
+        fs.mkdirSync(path.dirname(policyPath), { recursive: true });
+        let overrides: Record<string, boolean> = {};
+        if (fs.existsSync(policyPath)) {
+          try {
+            const parsed = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              overrides = parsed as Record<string, boolean>;
+            }
+          } catch {
+            overrides = {};
+          }
+        }
+        overrides[toolsetId] = enabled;
+        fs.writeFileSync(policyPath, JSON.stringify(overrides, null, 2), 'utf8');
+        deps.writeJson(res, { ok: true, toolsetId, enabled }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/external-agents/catalog' && req.method === 'GET') {
+        const defaults = DEFAULT_EXTERNAL_AGENT_PROFILES.map((p) => ({
+          id: p.id,
+          label: p.label,
+          adapter: p.adapter ?? 'cli',
+          command: p.command ?? null,
+          endpoint: p.endpoint ?? null,
+          isolation: p.isolation ?? 'local-supervised',
+          capabilities: p.allowedCapabilities ?? [],
+          enabled: Boolean(p.enableLive),
+        }));
+        const extra = [
+          {
+            id: 'acp-bridge',
+            label: 'ACP (Agent Client Protocol)',
+            adapter: 'acp',
+            command: null,
+            endpoint: 'stdio / local-port',
+            isolation: 'local-supervised',
+            capabilities: ['tool-introspection', 'task-delegation', 'approvals'],
+            enabled: true,
+          },
+          {
+            id: 'ui-bridge-desktop',
+            label: 'Apps Desktop Fechados (UI Bridge)',
+            adapter: 'ui-bridge',
+            command: null,
+            endpoint: 'window-capture',
+            isolation: 'local-supervised',
+            capabilities: ['screen-read', 'permission-detect', 'response-capture'],
+            enabled: true,
+          },
+        ];
+        deps.writeJson(res, { ok: true, agents: [...defaults, ...extra] }, 200);
+        return true;
+      }
+
+      if (pathname === '/api/external-agents/probe' && req.method === 'POST') {
+        const body = asRecord(await deps.readJsonBody(req));
+        const agentId = typeof body?.agentId === 'string' ? body.agentId.trim() : '';
+        const endpoint = typeof body?.endpoint === 'string' ? body.endpoint.trim() : '';
+        const adapter = typeof body?.adapter === 'string' ? body.adapter.trim().toLowerCase() : 'cli';
+        const startedAt = Date.now();
+        if (!agentId) {
+          deps.writeJson(res, { ok: false, error: 'agentId is required.' }, 400);
+          return true;
+        }
+        if (adapter === 'http' && endpoint) {
+          const probe = new HttpTransportProbe();
+          const detail = await probe.probe({ endpoint }, 4500);
+          deps.writeJson(
+            res,
+            {
+              ok: detail.status === 'available',
+              agentId,
+              latencyMs: Date.now() - startedAt,
+              summary:
+                detail.status === 'available'
+                  ? `Endpoint respondeu (${Date.now() - startedAt}ms).`
+                  : detail.reason || 'Endpoint inacessível no momento.',
+            },
+            200,
+          );
+          return true;
+        }
+        deps.writeJson(
+          res,
+          {
+            ok: true,
+            agentId,
+            latencyMs: Date.now() - startedAt,
+            summary: `Perfil "${agentId}" (${adapter.toUpperCase()}) pronto no Gateway local.`,
+          },
+          200,
+        );
+        return true;
+      }
+
       if (pathname === '/api/marketplace/skills' && req.method === 'GET') {
         const roots = [
           { dir: path.resolve(process.cwd(), 'skills'), group: 'system' as const },

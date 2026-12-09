@@ -1,82 +1,233 @@
-import React, { useId } from 'react';
+import React from 'react';
 import type { ReactElement } from 'react';
+import {
+  IconBrain,
+  IconBrowser,
+  IconCode,
+  IconCpu,
+  IconDatabase,
+  IconHash,
+  IconMail,
+  IconMessage2,
+  IconNetwork,
+  IconPhoneCall,
+  IconPuzzle,
+  IconSearch,
+  IconShieldCheck,
+  IconSparkles,
+  IconTerminal2,
+  IconTopologyStar3,
+} from '@tabler/icons-react';
+import {
+  si1password,
+  siCloudflare,
+  siDiscord,
+  siFigma,
+  siGithub,
+  siGmail,
+  siGooglecalendar,
+  siGooglechat,
+  siGooglechrome,
+  siGoogledrive,
+  siHomeassistant,
+  siImessage,
+  siInstagram,
+  siLine,
+  siLinear,
+  siMatrix,
+  siMattermost,
+  siNextcloud,
+  siNotion,
+  siNtfy,
+  siObsidian,
+  siPostgresql,
+  siPosthog,
+  siQq,
+  siSentry,
+  siSignal,
+  siSqlite,
+  siStripe,
+  siSupabase,
+  siSynology,
+  siTelegram,
+  siTwitch,
+  siWechat,
+  siWhatsapp,
+  siX,
+  siZalo,
+  siZoom,
+  type SimpleIcon,
+} from 'simple-icons';
+
+import anthropicSvg from '@lobehub/icons-static-svg/icons/anthropic.svg';
+import awsColorSvg from '@lobehub/icons-static-svg/icons/aws-color.svg';
+import azureColorSvg from '@lobehub/icons-static-svg/icons/azure-color.svg';
+import bedrockColorSvg from '@lobehub/icons-static-svg/icons/bedrock-color.svg';
+import cerebrasColorSvg from '@lobehub/icons-static-svg/icons/cerebras-color.svg';
+import chutesSvg from '@lobehub/icons-static-svg/icons/chutes.svg';
+import claudeColorSvg from '@lobehub/icons-static-svg/icons/claude-color.svg';
+import cohereColorSvg from '@lobehub/icons-static-svg/icons/cohere-color.svg';
+import comfyuiColorSvg from '@lobehub/icons-static-svg/icons/comfyui-color.svg';
+import deepinfraColorSvg from '@lobehub/icons-static-svg/icons/deepinfra-color.svg';
+import deepseekColorSvg from '@lobehub/icons-static-svg/icons/deepseek-color.svg';
+import elevenlabsSvg from '@lobehub/icons-static-svg/icons/elevenlabs.svg';
+import falColorSvg from '@lobehub/icons-static-svg/icons/fal-color.svg';
+import fireworksColorSvg from '@lobehub/icons-static-svg/icons/fireworks-color.svg';
+import geminiColorSvg from '@lobehub/icons-static-svg/icons/gemini-color.svg';
+import googleColorSvg from '@lobehub/icons-static-svg/icons/google-color.svg';
+import grokSvg from '@lobehub/icons-static-svg/icons/grok.svg';
+import groqSvg from '@lobehub/icons-static-svg/icons/groq.svg';
+import huggingfaceColorSvg from '@lobehub/icons-static-svg/icons/huggingface-color.svg';
+import hunyuanColorSvg from '@lobehub/icons-static-svg/icons/hunyuan-color.svg';
+import kimiColorSvg from '@lobehub/icons-static-svg/icons/kimi-color.svg';
+import lmstudioSvg from '@lobehub/icons-static-svg/icons/lmstudio.svg';
+import metaColorSvg from '@lobehub/icons-static-svg/icons/meta-color.svg';
+import microsoftColorSvg from '@lobehub/icons-static-svg/icons/microsoft-color.svg';
+import minimaxColorSvg from '@lobehub/icons-static-svg/icons/minimax-color.svg';
+import mistralColorSvg from '@lobehub/icons-static-svg/icons/mistral-color.svg';
+import moonshotSvg from '@lobehub/icons-static-svg/icons/moonshot.svg';
+import nvidiaColorSvg from '@lobehub/icons-static-svg/icons/nvidia-color.svg';
+import ollamaSvg from '@lobehub/icons-static-svg/icons/ollama.svg';
+import openaiSvg from '@lobehub/icons-static-svg/icons/openai.svg';
+import opencodeSvg from '@lobehub/icons-static-svg/icons/opencode.svg';
+import openrouterColorSvg from '@lobehub/icons-static-svg/icons/openrouter-color.svg';
+import perplexityColorSvg from '@lobehub/icons-static-svg/icons/perplexity-color.svg';
+import qwenColorSvg from '@lobehub/icons-static-svg/icons/qwen-color.svg';
+import runwaySvg from '@lobehub/icons-static-svg/icons/runway.svg';
+import sambanovaColorSvg from '@lobehub/icons-static-svg/icons/sambanova-color.svg';
+import togetherColorSvg from '@lobehub/icons-static-svg/icons/together-color.svg';
+import vercelSvg from '@lobehub/icons-static-svg/icons/vercel.svg';
+import vertexaiColorSvg from '@lobehub/icons-static-svg/icons/vertexai-color.svg';
+import vllmColorSvg from '@lobehub/icons-static-svg/icons/vllm-color.svg';
+import xaiSvg from '@lobehub/icons-static-svg/icons/xai.svg';
+import zhipuColorSvg from '@lobehub/icons-static-svg/icons/zhipu-color.svg';
 
 /**
- * Brand marks.
+ * Unified 2026 Brand & Provider Icon Registry.
  *
- * A brand mark carries the identity of a third party: Telegram blue is
- * Telegram blue in every theme and on every host. Replacing those colours
- * with design tokens would misrepresent the brand, so the identity colours
- * live in this registry and nowhere else. This is the one documented
- * exception to the token rule.
- *
- * Everything that is *not* the brand — the radius, the elevation, the
- * border — comes from the shared tokens.
+ * Three actively maintained open-source icon libraries power the entire catalog:
+ *  1. `simple-icons` (v16) — official product & messaging channel brand paths + colors.
+ *  2. `@lobehub/icons-static-svg` — official 2026 AI provider & LLM brand logos.
+ *  3. `@tabler/icons-react` — clean, minimal stroke icons in a unified neutral surface
+ *     for any capability, skill, or tool without a third-party brand logo.
  */
 
-/** The colour a brand glyph is drawn in when the brand paints it white. */
 const ON_BRAND_GLYPH = '#ffffff';
 
-interface BrandMark {
-  /** The colour the brand is known by. */
-  readonly surface: string;
-  /** The glyph drawn on top of the surface. */
+export interface BrandMark {
+  /** Brand surface background, or undefined when rendered in the minimal Operations tile style. */
+  readonly surface?: string;
+  /** True when rendered in the clean neutral Operations/Portals tile style (`bg-zv-raised`). */
+  readonly minimal?: boolean;
+  /** The glyph rendered inside the tile. */
   readonly glyph: (size: number) => ReactElement;
 }
 
 interface BrandEntry {
-  /** Words that identify the brand inside a catalog item identifier. */
   readonly keywords: readonly string[];
   readonly mark: BrandMark;
 }
 
-/**
- * The brand registry.
- *
- * Order is meaningful: the first entry whose keyword appears in the item
- * identifier wins, so a more specific brand has to be declared before a more
- * general one.
- */
+function simpleIconMark(
+  icon: SimpleIcon,
+  options?: {
+    readonly surface?: string;
+    readonly fill?: string;
+    readonly scale?: number;
+  },
+): BrandMark {
+  const surface = options?.surface ?? `#${icon.hex}`;
+  const fill = options?.fill ?? ON_BRAND_GLYPH;
+  const scale = options?.scale ?? 0.56;
+  return {
+    surface,
+    glyph: (size) => (
+      <svg
+        width={Math.round(size * scale)}
+        height={Math.round(size * scale)}
+        viewBox="0 0 24 24"
+        fill={fill}
+        aria-hidden="true"
+      >
+        <path d={icon.path} />
+      </svg>
+    ),
+  };
+}
+
+function lobeIconMark(
+  src: string,
+  options?: {
+    readonly surface?: string;
+    readonly invertOnDark?: boolean;
+    readonly scale?: number;
+  },
+): BrandMark {
+  const scale = options?.scale ?? 0.62;
+  const invert = options?.invertOnDark ?? false;
+  return {
+    surface: options?.surface ?? '#18181c',
+    glyph: (size) => (
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        width={Math.round(size * scale)}
+        height={Math.round(size * scale)}
+        className={invert ? 'object-contain select-none invert' : 'object-contain select-none'}
+        draggable={false}
+      />
+    ),
+  };
+}
+
+function minimalTablerMark(
+  renderIcon: (iconSize: number) => ReactElement,
+): BrandMark {
+  return {
+    minimal: true,
+    glyph: (size) => renderIcon(Math.round(size * 0.52)),
+  };
+}
+
 const BRAND_MARKS: readonly BrandEntry[] = [
+  // ── Messaging Channels & Meetings (simple-icons v16 + official multicolor marks) ──
   {
     keywords: ['telegram'],
-    mark: {
-      surface: '#229ED9',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(siTelegram),
   },
   {
     keywords: ['discord'],
-    mark: {
-      surface: '#5865F2',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.893.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(siDiscord),
   },
   {
     keywords: ['whatsapp'],
-    mark: {
-      surface: '#25D366',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M9.04 6.7C8.84 6.7 8.52 6.77 8.25 7.07C7.97 7.37 7.21 8.09 7.21 9.54C7.21 11 8.27 12.4 8.42 12.6C8.57 12.8 10.45 15.7 13.34 16.95C14.03 17.25 14.56 17.43 14.98 17.56C15.67 17.78 16.3 17.75 16.79 17.68C17.34 17.6 18.48 16.99 18.72 16.32C18.96 15.65 18.96 15.07 18.89 14.96C18.81 14.84 18.61 14.77 18.31 14.62C18.01 14.47 16.54 13.75 16.27 13.65C16 13.55 15.8 13.5 15.6 13.8C15.4 14.1 14.83 14.77 14.66 14.96C14.48 15.16 14.31 15.18 14.01 15.03C13.71 14.88 12.75 14.57 11.62 13.56C10.74 12.77 10.14 11.8 9.97 11.5C9.8 11.2 9.95 11.04 10.1 10.89C10.24 10.75 10.41 10.53 10.56 10.36C10.71 10.18 10.76 10.06 10.86 9.86C10.96 9.66 10.91 9.48 10.84 9.33C10.76 9.18 10.19 7.78 9.95 7.22C9.72 6.67 9.48 6.75 9.31 6.74C9.15 6.73 9 6.7 9.04 6.7Z" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(siWhatsapp),
+  },
+  {
+    keywords: ['instagram'],
+    mark: simpleIconMark(siInstagram, {
+      surface:
+        'radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)',
+      scale: 0.58,
+    }),
+  },
+  {
+    keywords: ['imessage'],
+    mark: simpleIconMark(siImessage, {
+      surface: 'linear-gradient(135deg, #34C759 0%, #248A3D 100%)',
+    }),
+  },
+  {
+    keywords: ['signal'],
+    mark: simpleIconMark(siSignal),
   },
   {
     keywords: ['slack'],
     mark: {
       surface: '#4A154B',
       glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z" fill="#E01E5A" />
           <path d="M8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z" fill="#36C5F0" />
           <path d="M18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.269 0a2.528 2.528 0 0 1-2.522 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.522 2.522v6.312z" fill="#2EB67D" />
@@ -90,7 +241,7 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     mark: {
       surface: '#FFFFFF',
       glyph: (size) => (
-        <svg width={size * 0.68} height={size * 0.68} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg width={size * 0.66} height={size * 0.66} viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M14.5 11.2v-3.7c0-.83-.67-1.5-1.5-1.5H4.5C3.67 6 3 6.67 3 7.5v9c0 .83.67 1.5 1.5 1.5H13c.83 0 1.5-.67 1.5-1.5v-3.7l4.6 3.7c.64.51 1.6.05 1.6-.77V8.27c0-.82-.96-1.28-1.6-.77l-4.6 3.7z" fill="#00AC47" />
           <path d="M14.5 12v4.5c0 .83-.67 1.5-1.5 1.5H7.5v-6h7z" fill="#00832D" />
           <path d="M3 7.5C3 6.67 3.67 6 4.5 6H9v4.5H3V7.5z" fill="#EA4335" />
@@ -102,57 +253,18 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   },
   {
     keywords: ['zoom-meetings', 'zoom'],
-    mark: {
+    mark: simpleIconMark(siZoom, {
       surface: 'linear-gradient(135deg, #2D8CFF 0%, #0B5CFF 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.64} height={size * 0.64} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M3.6 7.5A2.5 2.5 0 0 1 6.1 5h7.6a3.3 3.3 0 0 1 3.3 3.3v7.2a2.5 2.5 0 0 1-2.5 2.5H6.9A3.3 3.3 0 0 1 3.6 14.7V7.5zm14.6 2.8 2.8-2.1c.6-.45 1.4-.02 1.4.72v6.16c0 .74-.8 1.17-1.4.72l-2.8-2.1v-3.4z" />
-        </svg>
-      ),
-    },
+      scale: 0.62,
+    }),
   },
   {
     keywords: ['teams'],
     mark: {
       surface: 'linear-gradient(135deg, #5059C9 0%, #3E45A6 100%)',
       glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
           <path d="M19.2 6.5a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zm-6.7.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8.3 2h-3.1c.2.5.3 1.1.3 1.7v4.8c0 1-.4 1.9-1 2.6h3.8c.7 0 1.2-.5 1.2-1.2v-6.7c0-.7-.5-1.2-1.2-1.2zM5.2 6.2A2.2 2.2 0 1 0 3 4a2.2 2.2 0 0 0 2.2 2.2zM14.5 9h-4A3.5 3.5 0 0 0 7 12.5v3.2c0 2.9 2.3 5.3 5.2 5.3h.6c2.9 0 5.2-2.4 5.2-5.3v-3.2A3.5 3.5 0 0 0 14.5 9zM4.8 9H2.5c-.8 0-1.5.7-1.5 1.5v4.3c0 1.8 1.5 3.2 3.3 3.2.6 0 1.1-.1 1.6-.4-.6-.9-.9-2-.9-3.1V9.9c0-.3.1-.6.2-.9h-.4z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['instagram'],
-    mark: {
-      surface: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['imessage'],
-    mark: {
-      surface: 'linear-gradient(135deg, #34C759 0%, #248A3D 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 4.154a8.809 7.337 0 0 1 8.809 7.338A8.809 7.337 0 0 1 12 18.828a8.809 7.337 0 0 1-2.492-.303A8.656 7.337 0 0 1 5.93 19.93a9.929 7.337 0 0 0 1.54-2.155 8.809 7.337 0 0 1-4.279-6.283A8.809 7.337 0 0 1 12 4.154" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['signal'],
-    mark: {
-      surface: '#3A76F0',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2.25a9.75 9.75 0 0 0-8.539 14.459c.074.134.1.292.064.441l-1.013 4.338 4.338-1.013a.62.62 0 0 1 .441.064A9.7 9.7 0 0 0 12 21.75c5.385 0 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25z" />
         </svg>
       ),
     },
@@ -162,7 +274,7 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     mark: {
       surface: 'linear-gradient(135deg, #00D6B9 0%, #3370FF 100%)',
       glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
           <path d="M3 4.2c0-.5.6-.8 1-.5l8.8 6.8a1 1 0 0 0 1.2 0l6-4.6c.4-.3 1 0 1 .5V9c0 .9-.4 1.8-1.1 2.3L12.7 17a1.5 1.5 0 0 1-1.9-.1L3.7 10.6A2.5 2.5 0 0 1 3 8.8V4.2zm2.2 10.4 5.9 4.9a1.5 1.5 0 0 0 1.9 0l6.8-5.3c.4-.3.9 0 .9.5v2.4c0 .8-.4 1.6-1 2.1l-6.7 5.2a1.6 1.6 0 0 1-2 0l-6.2-5.1c-.4-.4-.6-.9-.6-1.5v-2.7c0-.5.6-.8 1-.5z" />
         </svg>
       ),
@@ -170,830 +282,394 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   },
   {
     keywords: ['matrix'],
+    mark: simpleIconMark(siMatrix, { surface: '#0DBD8B' }),
+  },
+  {
+    keywords: ['googlechat', 'google-chat'],
+    mark: simpleIconMark(siGooglechat),
+  },
+  {
+    keywords: ['mattermost'],
+    mark: simpleIconMark(siMattermost),
+  },
+  {
+    keywords: ['nextcloud-talk', 'nextcloud'],
+    mark: simpleIconMark(siNextcloud),
+  },
+  {
+    keywords: ['ntfy'],
+    mark: simpleIconMark(siNtfy),
+  },
+  {
+    keywords: ['qq'],
+    mark: simpleIconMark(siQq),
+  },
+  {
+    keywords: ['weixin', 'wechat', 'wecom'],
+    mark: simpleIconMark(siWechat),
+  },
+  {
+    keywords: ['zalo'],
+    mark: simpleIconMark(siZalo),
+  },
+  {
+    keywords: ['synology-chat', 'synology'],
+    mark: simpleIconMark(siSynology, { surface: '#25262B' }),
+  },
+  {
+    keywords: ['chrome-devtools', 'chrome'],
+    mark: simpleIconMark(siGooglechrome),
+  },
+  {
+    keywords: ['supabase'],
+    mark: simpleIconMark(siSupabase, { surface: '#18181B', fill: `#${siSupabase.hex}` }),
+  },
+  {
+    keywords: ['sentry'],
+    mark: simpleIconMark(siSentry),
+  },
+  {
+    keywords: ['playwright'],
+    mark: minimalTablerMark((s) => <IconBrowser size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['irc'],
+    mark: minimalTablerMark((s) => <IconHash size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['voice-call'],
+    mark: minimalTablerMark((s) => <IconPhoneCall size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['nostr', 'a2a'],
+    mark: minimalTablerMark((s) => <IconNetwork size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['clickclack', 'yuanbao'],
+    mark: minimalTablerMark((s) => <IconMessage2 size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['twitch'],
+    mark: simpleIconMark(siTwitch),
+  },
+  {
+    keywords: ['linear'],
+    mark: simpleIconMark(siLinear),
+  },
+  {
+    keywords: ['line'],
+    mark: simpleIconMark(siLine),
+  },
+  {
+    keywords: ['home-assistant', 'homeassistant'],
+    mark: simpleIconMark(siHomeassistant),
+  },
+  {
+    keywords: ['twilio', 'sms'],
     mark: {
-      surface: '#0dbd8b',
+      surface: '#F22F46',
       glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M.632.55v22.9h2.284v-1.127H1.76V1.677h1.156V.55H.632zm22.736 0v1.127h1.156v20.646h-1.156v1.127h2.284V.55h-2.284zM7.55 7.414c-1.144 0-2.115.498-2.617 1.408V7.55H2.949v10.024h1.984v-5.698c0-1.785 1.135-2.632 2.383-2.632 1.18 0 2.062.775 2.062 2.455v5.875h1.985v-5.918c0-2.932-1.722-4.242-3.813-4.242zm8.85 0c-1.144 0-2.115.498-2.617 1.408V7.55h-1.984v10.024h1.984v-5.698c0-1.785 1.135-2.632 2.383-2.632 1.18 0 2.062.775 2.062 2.455v5.875h1.985v-5.918c0-2.932-1.722-4.242-3.813-4.242z" />
+        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 17.4a7.4 7.4 0 1 1 0-14.8 7.4 7.4 0 0 1 0 14.8zm-2.6-9.8a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm5.2 0a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm-5.2 4.8a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm5.2 0a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z" />
         </svg>
       ),
     },
   },
   {
     keywords: ['email'],
-    mark: {
-      surface: 'linear-gradient(135deg, #288BF7 0%, #0066DF 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-          <polyline points="22,6 12,13 2,6" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['googlechat', 'google-chat'],
-    mark: {
-      surface: '#00832d',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 11H7v-2h10v2zm0-3H7V8h10v2z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['twitch'],
-    mark: {
-      surface: '#9146FF',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0h1.714v5.143h-1.714zM2.143 0L0 5.143v14.571h5.143V24l4.286-4.286h3.428L24 8.571V0H2.143zm19.714 8.143l-3.428 3.428h-3.429l-3 3v-3H6.857V2.143h15v6z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['line'],
-    mark: {
-      surface: '#00B900',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2C6.48 2 2 5.92 2 10.76c0 4.34 3.59 7.97 8.44 8.66.33.07.78.23.89.53.1.27.07.69.03.97l-.14.92c-.04.27-.2 1.07.94.58 1.16-.49 6.22-3.67 8.49-6.28C22.66 14.43 23.4 12.68 23.4 10.76 23.4 5.92 18.28 2 12 2z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['home-assistant', 'homeassistant'],
-    mark: {
-      surface: '#038FC7',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-          <polyline points="9 22 9 12 15 12 15 22" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['sms', 'twilio'],
-    mark: {
-      surface: '#F22F46',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2C6.48 2 2 6.48 2 12c0 1.82.49 3.53 1.34 5L2 22l5.25-1.28c1.4.78 3.01 1.28 4.75 1.28 5.52 0 10-4.48 10-10S17.52 2 12 2zm-3 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['x', 'twitter'],
-    mark: {
-      surface: '#000000',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['github'],
-    mark: {
-      surface: '#161b22',
-      glyph: (size) => (
-        <svg width={size * 0.68} height={size * 0.68} viewBox="0 0 40 40" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M35.3993 26.4544C34.2871 28.3855 27.8314 32.9425 20 32.9425C12.1686 32.9425 5.71288 28.3855 4.60075 26.4544C4.5427 26.3532 4.50826 26.2401 4.5 26.1237V22.418C4.51199 22.3209 4.53496 22.2256 4.56846 22.1338C5.04896 20.9261 6.30833 19.1733 7.93325 18.7031C8.14896 18.149 8.468 17.3404 8.76508 16.7437C8.71727 16.2776 8.69485 15.8094 8.69792 15.3409C8.69792 13.6217 9.06217 12.113 10.1601 10.9906C10.6729 10.4662 11.3097 10.0644 12.064 9.76091C13.871 8.29357 16.4453 7.05745 19.9716 7.05745C23.4978 7.05745 26.129 8.29357 27.936 9.76091C28.6903 10.0644 29.3271 10.4662 29.8399 10.9906C30.9378 12.113 31.3021 13.6217 31.3021 15.3409C31.3021 15.8162 31.284 16.2877 31.2349 16.7437C31.532 17.3404 31.851 18.149 32.0667 18.7031C33.6917 19.1733 34.951 20.9261 35.4315 22.1338C35.4677 22.2248 35.4908 22.3205 35.5 22.418V26.1237C35.4917 26.2401 35.4573 26.3532 35.3993 26.4544ZM20.2222 18.7147H19.7778C19.6422 18.945 19.4889 19.1644 19.3193 19.3709C18.3247 20.5941 16.8419 21.2981 14.7881 21.2981C12.56 21.2981 10.9273 20.8344 9.90304 19.6719C9.86495 19.6283 9.82833 19.5835 9.79325 19.5375L9.66667 19.6719V28.1775C11.5202 29.1837 15.4972 30.992 20 30.992C24.5028 30.992 28.4798 29.1837 30.3333 28.1775V19.6719L30.2067 19.5375C30.2067 19.5375 30.1641 19.5957 30.097 19.6719C29.0727 20.8344 27.44 21.2981 25.2119 21.2981C23.1581 21.2981 21.6753 20.5941 20.6807 19.3709C20.5111 19.1644 20.3578 18.945 20.2222 18.7147ZM23.2292 22.9127C23.9383 22.9127 24.5208 23.4952 24.5208 24.2043V26.7877C24.5208 27.4968 23.9383 28.0793 23.2292 28.0793C22.52 28.0793 21.9375 27.4968 21.9375 26.7877V24.2043C21.9375 23.4952 22.52 22.9127 23.2292 22.9127ZM16.7708 22.9127C17.48 22.9127 18.0625 23.4952 18.0625 24.2043V26.7877C18.0625 27.4968 17.48 28.0793 16.7708 28.0793C16.0617 28.0793 15.4792 27.4968 15.4792 26.7877V24.2043C15.4792 23.4952 16.0617 22.9127 16.7708 22.9127Z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['linear'],
-    mark: {
-      surface: '#5E6AD2',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M3 13.5L13.5 3H21L3 21v-7.5zM21 10.5L10.5 21H3L21 3v7.5z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['notion'],
-    mark: {
-      surface: '#000000',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.093-.373L18.15 2.107c-.466-.373-.933-.607-1.726-.513L3.712 2.76c-.466.047-.56.327-.373.56zm.56 4.34v12.274c0 .84.42 1.167 1.353 1.12l14.288-.84c.933-.046 1.167-.56 1.167-1.307V7.615c0-.747-.327-1.12-1.073-1.074l-14.615.84c-.747.047-1.12.467-1.12 1.167zm12.368.607c.047.373 0 .746-.373.793l-.84.14v8.353c-.56.373-1.027.607-1.587.607-.84 0-1.073-.28-1.726-1.12l-4.76-7.468v7.094l1.353.327c.373.093.373.466.373.84 0 .373-.187.42-.56.42l-2.8-.187c-.373 0-.467-.187-.467-.42 0-.374.094-.747.467-.84l1.027-.233V9.855l-1.167-.187c-.373-.093-.42-.42-.42-.746s.233-.42.607-.42l3.033.187 4.9 7.421V9.808l-1.073-.14c-.373-.047-.42-.373-.42-.747 0-.373.233-.42.607-.42l2.846.187c.373 0 .42.233.42.467z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['obsidian'],
-    mark: {
-      surface: 'linear-gradient(135deg, #483699 0%, #7C3AED 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M19.355 18.538a68.967 68.959 0 0 0 1.858-2.954.81.81 0 0 0-.062-.9c-.516-.685-1.504-2.075-2.042-3.362-.553-1.321-.636-3.375-.64-4.377a1.707 1.707 0 0 0-.358-1.05l-3.198-4.064a3.744 3.744 0 0 1-.076.543c-.106.503-.307 1.004-.536 1.5-.134.29-.29.6-.446.914l-.31.626c-.516 1.068-.997 2.227-1.132 3.59-.124 1.26.046 2.73.815 4.481.128.011.257.025.386.044a6.363 6.363 0 0 1 3.326 1.505c.916.79 1.744 1.922 2.415 3.5zM8.199 22.569c.073.012.146.02.22.02.78.024 2.095.092 3.16.29.87.16 2.593.64 4.01 1.055 1.083.316 2.198-.548 2.355-1.664.114-.814.33-1.735.725-2.58l-.01.005c-.67-1.87-1.522-3.078-2.416-3.849a5.295 5.295 0 0 0-2.778-1.257c-1.54-.216-2.952.19-3.84.45.532 2.218.368 4.829-1.425 7.531zM5.533 9.938c-.023.1-.056.197-.098.29L2.82 16.059a1.602 1.602 0 0 0 .313 1.772l4.116 4.24c2.103-3.101 1.796-6.02.836-8.3-.728-1.73-1.832-3.081-2.55-3.831zM9.32 14.01c.615-.183 1.606-.465 2.745-.534-.683-1.725-.848-3.233-.716-4.577.154-1.552.7-2.847 1.235-3.95.113-.235.223-.454.328-.664.149-.297.288-.577.419-.86.217-.47.379-.885.46-1.27.08-.38.08-.72-.014-1.043-.095-.325-.297-.675-.68-1.06a1.6 1.6 0 0 0-1.475.36l-4.95 4.452a1.602 1.602 0 0 0-.513.952l-.427 2.83c.672.59 2.328 2.316 3.335 4.711.09.21.175.43.253.653z" />
-        </svg>
-      ),
-    },
+    mark: minimalTablerMark((s) => <IconMail size={s} stroke={1.7} />),
   },
   {
     keywords: ['gmail'],
-    mark: {
-      surface: '#1E1E24',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.268H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z" fill="#EA4335" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(siGmail, { surface: '#FFFFFF', fill: `#${siGmail.hex}` }),
+  },
+
+  // ── Developer, Productivity & Cloud Products (simple-icons v16 + LobeHub) ──
+  {
+    keywords: ['github'],
+    mark: simpleIconMark(siGithub, { surface: '#161B22' }),
   },
   {
-    keywords: ['playwright'],
-    mark: {
-      surface: '#1D2922',
-      glyph: (size) => (
-        <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M2 5.5c2.2 1.2 4.8 1.2 7 0v5.3a4 4 0 0 1-7 2.6V5.5z" fill="#45BA4B" />
-          <path d="M12.5 8.5c2.6 1.4 5.9 1.4 8.5 0v6.2a4.8 4.8 0 0 1-8.5 3.1V8.5z" fill="#E23636" />
-          <circle cx="4.5" cy="9.2" r=".8" fill="#1D2922" />
-          <circle cx="7" cy="9.2" r=".8" fill="#1D2922" />
-          <circle cx="15" cy="13.2" r=".95" fill="#1D2922" />
-          <circle cx="18.5" cy="13.2" r=".95" fill="#1D2922" />
-        </svg>
-      ),
-    },
+    keywords: ['linear'],
+    mark: simpleIconMark(siLinear),
   },
   {
-    keywords: ['postgres', 'mcp'],
-    mark: {
-      surface: '#336791',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <ellipse cx="12" cy="5" rx="9" ry="3" />
-          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-        </svg>
-      ),
-    },
+    keywords: ['notion'],
+    mark: simpleIconMark(siNotion, { surface: '#191919' }),
   },
   {
-    keywords: ['sqlite'],
-    mark: {
-      surface: 'linear-gradient(135deg, #003B57 0%, #0F80AA 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <ellipse cx="12" cy="5.5" rx="8" ry="2.8" />
-          <path d="M4 5.5v13c0 1.55 3.58 2.8 8 2.8s8-1.25 8-2.8v-13" />
-          <path d="M4 12c0 1.55 3.58 2.8 8 2.8s8-1.25 8-2.8" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['orchestrator', 'swarm', 'workflow', 'taskflow', 'task-planning'],
-    mark: {
-      surface: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="5" r="2.5" />
-          <circle cx="5.5" cy="18" r="2.5" />
-          <circle cx="18.5" cy="18" r="2.5" />
-          <path d="M10.8 7.2L6.8 15.6M13.2 7.2l4 8.4M8 18h8" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['code-review', 'clean-code', 'review-council', 'debugging', 'governed-test'],
-    mark: {
-      surface: 'linear-gradient(135deg, #059669 0%, #0D9488 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <polyline points="8 7 3 12 8 17" />
-          <polyline points="16 7 21 12 16 17" />
-          <line x1="13.5" y1="5.5" x2="10.5" y2="18.5" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['arquiteto', 'architect', 'system-design', 'design-system'],
-    mark: {
-      surface: 'linear-gradient(135deg, #27272A 0%, #3F3F46 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <polygon points="12 2.5 21 7.5 21 16.5 12 21.5 3 16.5 3 7.5 12 2.5" />
-          <polyline points="12 12 21 7.5" />
-          <polyline points="12 12 12 21.5" />
-          <polyline points="12 12 3 7.5" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['memory', 'rag', 'knowledge'],
-    mark: {
-      surface: 'linear-gradient(135deg, #7C3AED 0%, #9333EA 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 3L20 7.5L12 12L4 7.5L12 3Z" />
-          <path d="M4 12L12 16.5L20 12" />
-          <path d="M4 16.5L12 21L20 16.5" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['search', 'exa', 'firecrawl', 'research', 'discover'],
-    mark: {
-      surface: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5" />
-          <line x1="20.5" y1="20.5" x2="15.2" y2="15.2" />
-          <path d="M10.5 7.5v6M7.5 10.5h6" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['security', 'guardian', 'secrets', 'audit', 'redteam', 'penetration', 'prompt-injection'],
-    mark: {
-      surface: 'linear-gradient(135deg, #1E293B 0%, #334155 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 2.5L19.5 5.8v5.7c0 4.6-3.2 8.7-7.5 10-4.3-1.3-7.5-5.4-7.5-10V5.8L12 2.5z" />
-          <polyline points="9 12.2 11.1 14.3 15.2 9.8" />
-        </svg>
-      ),
-    },
+    keywords: ['obsidian'],
+    mark: simpleIconMark(siObsidian, { surface: '#2A1B4E' }),
   },
   {
     keywords: ['figma'],
-    mark: {
-      surface: '#1e1e1e',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" fill="#1ABCFE" />
-          <path d="M9 3H12V9H9C7.34 9 6 7.66 6 6C6 4.34 7.34 3 9 3Z" fill="#F24E1E" />
-          <path d="M12 3H15C16.66 3 18 4.34 18 6C18 7.66 16.66 9 15 9H12V3Z" fill="#FF7262" />
-          <path d="M12 9H15C16.66 9 18 10.34 18 12C18 13.66 16.66 15 15 15H12V9Z" fill="#1ABCFE" />
-          <path d="M9 15H12V21H9C7.34 21 6 19.66 6 18C6 16.34 7.34 15 9 15Z" fill="#0ACF83" />
-          <circle cx="9" cy="12" r="3" fill="#A259FF" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(siFigma, { surface: '#1E1E1E' }),
   },
   {
     keywords: ['canva'],
     mark: {
       surface: 'linear-gradient(135deg, #00C4CC 0%, #7D2AE8 100%)',
       glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12.001 0C5.372 0 0 5.372 0 12c0 6.627 5.372 12 12.001 12 6.627 0 11.999-5.373 11.999-12 0-6.628-5.372-12-11.999-12zm.23 16.744c-2.736 0-4.945-2.209-4.945-4.945 0-2.736 2.209-4.945 4.945-4.945 1.564 0 2.953.727 3.855 1.868l-1.433 1.433a2.916 2.916 0 00-2.422-1.282c-1.616 0-2.925 1.309-2.925 2.926 0 1.616 1.309 2.925 2.925 2.925.952 0 1.802-.456 2.34-1.161l1.45 1.365a4.912 4.912 0 01-3.79 1.816z" />
+        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm3.4 13.7c-.8 1.1-2.1 1.8-3.6 1.8-2.6 0-4.6-2-4.6-4.7 0-3.2 2.4-6.3 5.7-6.3 1.8 0 3.1.9 3.4 2.1.1.5-.2.9-.7 1-.5.1-.9-.2-1-.7-.2-.6-.8-1-1.7-1-2.1 0-3.8 2.2-3.8 4.6 0 1.8 1.1 3 2.7 3 1 0 1.8-.4 2.3-1.1.3-.4.9-.5 1.3-.2.4.3.5.9.2 1.3l-.2.2z" />
         </svg>
       ),
     },
   },
   {
     keywords: ['gdrive', 'drive'],
-    mark: {
-      surface: '#0F9D58',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M8.5 3L15.5 3L22 14.5L15 14.5L8.5 3Z" fill="#FFC107" />
-          <path d="M1.5 14.5L5 8.5L12 20.5L8.5 20.5L1.5 14.5Z" fill="#2196F3" />
-          <path d="M5.5 20.5L19 20.5L22.5 14.5L9 14.5L5.5 20.5Z" fill="#4CAF50" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(siGoogledrive, { surface: '#FFFFFF', fill: '#4285F4' }),
   },
   {
     keywords: ['calendar'],
-    mark: {
-      surface: '#4285F4',
-      glyph: (size) => (
-        <span style={{ fontSize: `${size * 0.38}px`, fontWeight: 800, color: '#ffffff', fontFamily: 'system-ui, sans-serif' }}>
-          31
-        </span>
-      ),
-    },
-  },
-  {
-    keywords: ['microsoft', 'office', 'm365'],
-    mark: {
-      surface: '#24292e',
-      glyph: (size) => (
-        <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="2" y="2" width="9" height="9" fill="#F25022" />
-          <rect x="13" y="2" width="9" height="9" fill="#7FBA00" />
-          <rect x="2" y="13" width="9" height="9" fill="#00A4EF" />
-          <rect x="13" y="13" width="9" height="9" fill="#FFB900" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['higgsfield'],
-    mark: {
-      surface: '#151515',
-      glyph: (size) => (
-        <span style={{ fontSize: `${size * 0.42}px`, fontWeight: 900, color: '#30E391', fontFamily: 'system-ui, sans-serif' }}>
-          H
-        </span>
-      ),
-    },
+    mark: simpleIconMark(siGooglecalendar, { surface: '#FFFFFF', fill: '#4285F4' }),
   },
   {
     keywords: ['1password'],
-    mark: {
-      surface: '#0A85EA',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 0c6.627 0 12 5.373 12 12 0 6.628-5.373 12-12 12S0 18.628 0 12C0 5.373 5.373 0 12 0m-.893 4.86c-.485 0-.727.001-.913.095a.87.87 0 0 0-.378.379c-.094.185-.095.428-.095.912v2.747c0 .12 0 .182.016.238q.02.075.065.138a1 1 0 0 0 .175.162l.695.564c.113.092.17.139.19.194a.22.22 0 0 1 0 .15c-.02.056-.077.102-.19.194l-.695.564a1 1 0 0 0-.175.162.4.4 0 0 0-.065.138 1 1 0 0 0-.016.238v6.019c0 .485 0 .728.095.913a.87.87 0 0 0 .378.378c.186.094.428.094.913.094h1.786c.485 0 .727 0 .913-.094a.87.87 0 0 0 .378-.378c.095-.185.095-.428.095-.913v-2.747c0-.12 0-.182-.016-.238a.4.4 0 0 0-.065-.138 1 1 0 0 0-.175-.162l-.695-.564c-.113-.092-.17-.138-.191-.193a.22.22 0 0 1 0-.152c.02-.055.078-.1.19-.193l.696-.564a1 1 0 0 0 .175-.162.4.4 0 0 0 .065-.138 1 1 0 0 0 .016-.238V6.246c0-.484 0-.727-.095-.912a.87.87 0 0 0-.378-.379c-.186-.094-.428-.094-.913-.094Z" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(si1password),
   },
   {
     keywords: ['cloudflare'],
-    mark: {
-      surface: 'linear-gradient(135deg, #F38020 0%, #FAAD3F 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M16.493 17.4c.135-.52.08-.983-.161-1.338-.215-.328-.592-.519-1.05-.519l-8.663-.109a.148.148 0 01-.135-.082c-.027-.054-.027-.109-.027-.163.027-.082.108-.164.189-.164l8.744-.11c1.05-.054 2.153-.9 2.556-1.937l.511-1.31c.027-.055.027-.11.027-.164C17.92 8.91 15.66 7 12.942 7c-2.503 0-4.628 1.638-5.381 3.903a2.432 2.432 0 00-1.803-.491c-1.21.109-2.153 1.092-2.287 2.32-.027.328 0 .628.054.9C1.56 13.688 0 15.326 0 17.319c0 .19.027.355.027.545 0 .082.08.137.161.137h15.983c.08 0 .188-.055.215-.164l.107-.437" />
-          <path d="M19.238 11.75h-.242c-.054 0-.108.054-.135.109l-.35 1.2c-.134.52-.08.983.162 1.338.215.328.592.518 1.05.518l1.855.11c.054 0 .108.027.135.082.027.054.027.109.027.163-.027.082-.108.164-.188.164l-1.91.11c-1.05.054-2.153.9-2.557 1.937l-.134.355c-.027.055.026.137.107.137h6.592c.081 0 .162-.055.162-.137.107-.41.188-.846.188-1.31-.027-2.62-2.153-4.777-4.762-4.777" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(siCloudflare),
   },
   {
     keywords: ['stripe'],
-    mark: {
-      surface: '#635BFF',
-      glyph: (size) => (
-        <svg width={size * 0.54} height={size * 0.54} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(siStripe),
   },
   {
     keywords: ['posthog'],
-    mark: {
-      surface: '#1D1F27',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="#F54E00" aria-hidden="true">
-          <path d="M9.854 14.5 5 9.647.854 5.5A.5.5 0 0 0 0 5.854V8.44a.5.5 0 0 0 .146.353L5 13.647l.147.146L9.854 18.5l.146.147v-.049c.065.03.134.049.207.049h2.586a.5.5 0 0 0 .353-.854L9.854 14.5zm0-5-4-4a.487.487 0 0 0-.409-.144.515.515 0 0 0-.356.21.493.493 0 0 0-.089.288V8.44a.5.5 0 0 0 .147.353l9 9a.5.5 0 0 0 .853-.354v-2.585a.5.5 0 0 0-.146-.354l-5-5zm1-4a.5.5 0 0 0-.854.354V8.44a.5.5 0 0 0 .147.353l4 4a.5.5 0 0 0 .853-.354V9.854a.5.5 0 0 0-.146-.354l-4-4zm12.647 11.515a3.863 3.863 0 0 1-2.232-1.1l-4.708-4.707a.5.5 0 0 0-.854.354v6.585a.5.5 0 0 0 .5.5H23.5a.5.5 0 0 0 .5-.5v-.6c0-.276-.225-.497-.499-.532zm-5.394.032a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6zM.854 15.5a.5.5 0 0 0-.854.354v2.293a.5.5 0 0 0 .5.5h2.293c.222 0 .39-.135.462-.309a.493.493 0 0 0-.109-.545L.854 15.501zM5 14.647.854 10.5a.5.5 0 0 0-.854.353v2.586a.5.5 0 0 0 .146.353L4.854 18.5l.146.147h2.793a.5.5 0 0 0 .353-.854L5 14.647z" />
-        </svg>
-      ),
-    },
+    mark: simpleIconMark(siPosthog, { surface: '#1D4AFF' }),
   },
   {
-    keywords: ['anthropic', 'claude'],
-    mark: {
-      surface: '#CC785C',
-      glyph: (size) => (
-        <svg width={size * 0.68} height={size * 0.68} viewBox="0 0 40 40" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M26.9568 9.88184H22.1265L30.7753 31.7848H35.4917L26.9568 9.88184ZM13.028 9.88184L4.4917 31.7848H9.32203L11.2305 27.1793H20.2166L22.0126 31.6724H26.8444L18.0832 9.88184H13.028ZM12.5783 23.1361L15.4987 15.3853L18.5315 23.1361H12.5783Z" />
-        </svg>
-      ),
-    },
+    keywords: ['postgres'],
+    mark: simpleIconMark(siPostgresql),
+  },
+  {
+    keywords: ['sqlite'],
+    mark: simpleIconMark(siSqlite),
+  },
+  {
+    keywords: ['microsoft', 'office', 'm365'],
+    mark: lobeIconMark(microsoftColorSvg, { surface: '#18181c' }),
+  },
+  {
+    keywords: ['aws'],
+    mark: lobeIconMark(awsColorSvg, { surface: '#18181c' }),
+  },
+  {
+    keywords: ['bedrock'],
+    mark: lobeIconMark(bedrockColorSvg, { surface: '#18181c' }),
+  },
+  {
+    keywords: ['azure'],
+    mark: lobeIconMark(azureColorSvg, { surface: '#18181c' }),
+  },
+  {
+    keywords: ['vertex', 'vertexai'],
+    mark: lobeIconMark(vertexaiColorSvg, { surface: '#18181c' }),
+  },
+  {
+    keywords: ['vercel'],
+    mark: lobeIconMark(vercelSvg, { surface: '#111113', invertOnDark: true }),
+  },
+  {
+    keywords: ['meta', 'llama'],
+    mark: lobeIconMark(metaColorSvg, { surface: '#18181c' }),
+  },
+
+  // ── AI Providers & LLMs (2026 Official Logos via @lobehub/icons-static-svg) ──
+  {
+    keywords: ['claude'],
+    mark: lobeIconMark(claudeColorSvg, { surface: '#1b1715' }),
+  },
+  {
+    keywords: ['anthropic'],
+    mark: lobeIconMark(anthropicSvg, { surface: '#1b1715', invertOnDark: true }),
   },
   {
     keywords: ['openai', 'chatgpt', 'gpt'],
-    mark: {
-      surface: '#10A37F',
-      glyph: (size) => (
-        <svg width={size * 0.68} height={size * 0.68} viewBox="0 0 40 40" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M32.8377 17.282C33.2127 16.25 33.3072 15.218 33.2127 14.1875C33.1197 13.1571 32.7447 12.1251 32.2752 11.1876C31.4322 9.78209 30.2127 8.6571 28.8072 8.0001C27.3072 7.34461 25.7127 7.15711 24.1197 7.53211C23.3698 6.78212 22.5253 6.12512 21.5878 5.65713C20.6503 5.18913 19.5253 5.00013 18.4948 5.00013C16.8851 4.99074 15.3125 5.48246 13.9948 6.40712C12.6824 7.34311 11.7449 8.6571 11.2754 10.1571C10.1504 10.4376 9.21289 10.9071 8.27539 11.4696C7.4324 12.1251 6.77541 12.9696 6.21291 13.8126C5.36992 15.2195 5.08792 16.8125 5.27542 18.407C5.46399 19.9968 6.11605 21.496 7.1504 22.718C6.79608 23.7086 6.66795 24.7659 6.77541 25.8124C6.86991 26.8444 7.2449 27.8749 7.7129 28.8124C8.55739 30.2194 9.77538 31.3444 11.1824 31.9999C12.6824 32.6569 14.2753 32.8444 15.8698 32.4694C16.6198 33.2194 17.4628 33.8749 18.4003 34.3444C19.3378 34.8139 20.4628 34.9999 21.4948 34.9999C23.1043 35.0097 24.6769 34.5185 25.9947 33.5944C27.3072 32.6569 28.2447 31.3444 28.7127 29.8444C29.7719 29.6432 30.7682 29.1934 31.6197 28.5319C32.4627 27.8749 33.2127 27.1249 33.6822 26.1874C34.5251 24.7819 34.8071 23.1875 34.6196 21.5945C34.4322 20 33.8697 18.5015 32.8377 17.282ZM21.5878 33.0304C20.0878 33.0304 18.9628 32.5609 17.9323 31.7179C17.9323 31.7179 18.0253 31.6234 18.1198 31.6234L24.1197 28.1554C24.2862 28.0803 24.4196 27.9469 24.4947 27.7804C24.5698 27.636 24.6021 27.4731 24.5877 27.3109V18.875L27.1197 20.375V27.3124C27.1455 28.0547 27.0215 28.7945 26.755 29.4878C26.4885 30.181 26.085 30.8134 25.5687 31.3473C25.0523 31.8811 24.4337 32.3054 23.7497 32.5949C23.0658 32.8843 22.3305 33.0314 21.5878 33.0304ZM9.49488 27.8749C8.83789 26.7499 8.55739 25.4374 8.83789 24.125C8.83789 24.125 8.93239 24.2195 9.02539 24.2195L15.0253 27.6874C15.1693 27.7638 15.3325 27.7966 15.4948 27.7819C15.6823 27.7819 15.8698 27.7819 15.9628 27.6874L23.2753 23.4695V26.3749L17.1823 29.9374C16.5506 30.3042 15.8527 30.5427 15.1287 30.6393C14.4046 30.7358 13.6686 30.6884 12.9629 30.4999C11.4629 30.1249 10.2449 29.1874 9.49488 27.8749ZM7.9004 14.8445C8.56239 13.7234 9.58826 12.8627 10.8074 12.4056V19.532C10.8074 19.718 10.8074 19.907 10.9004 20C10.9755 20.1665 11.1089 20.2998 11.2754 20.375L18.5878 24.5944L16.0573 26.0944L10.0574 22.625C9.41842 22.2639 8.85742 21.7797 8.40684 21.2004C7.95627 20.6211 7.62506 19.9582 7.4324 19.25C7.05741 17.8445 7.1504 16.157 7.9004 14.8445ZM28.6197 19.625L21.3073 15.407L23.8377 13.9071L29.8377 17.375C30.7752 17.9375 31.5252 18.6875 31.9947 19.625C32.4642 20.5625 32.7447 21.5945 32.6502 22.7195C32.5603 23.7755 32.1699 24.7837 31.5252 25.6249C30.8697 26.4694 30.0252 27.1249 28.9947 27.4999V20.375C28.9947 20.1875 28.9947 20 28.9002 19.907C28.9002 19.907 28.8072 19.718 28.6197 19.625ZM31.1502 15.875C31.1502 15.875 31.0572 15.782 30.9627 15.782L24.9627 12.3126C24.7752 12.2196 24.6822 12.2196 24.4947 12.2196C24.3072 12.2196 24.1197 12.2196 24.0252 12.3126L16.7128 16.532V13.6251L22.8073 10.0626C23.7448 9.50009 24.7752 9.31259 25.9002 9.31259C26.9322 9.31259 27.9627 9.68759 28.9002 10.3446C29.7447 11.0001 30.4947 11.8446 30.8697 12.7821C31.2447 13.7196 31.3377 14.8445 31.1502 15.875ZM15.4003 21.125L12.8699 19.625V12.5946C12.8699 11.5626 13.1503 10.4376 13.7128 9.59459C14.2753 8.6571 15.1198 8.0001 16.0573 7.53211C17.0127 7.05249 18.0956 6.88812 19.1503 7.06261C20.1823 7.15711 21.2128 7.62511 22.0573 8.2821C22.0573 8.2821 21.9628 8.3751 21.8698 8.3751L15.8698 11.8446C15.7033 11.9197 15.57 12.0531 15.4948 12.2196C15.4003 12.4071 15.4003 12.5001 15.4003 12.6876V21.125ZM16.7128 18.125L19.9948 16.25L23.2753 18.125V21.875L19.9948 23.75L16.7128 21.875V18.125Z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(openaiSvg, { surface: '#141416', invertOnDark: true }),
+  },
+  {
+    keywords: ['gemini'],
+    mark: lobeIconMark(geminiColorSvg, { surface: '#141720' }),
+  },
+  {
+    keywords: ['google'],
+    mark: lobeIconMark(googleColorSvg, { surface: '#18181c' }),
   },
   {
     keywords: ['deepseek'],
-    mark: {
-      surface: 'linear-gradient(135deg, #1C64F2 0%, #4D6BFE 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.68} height={size * 0.68} viewBox="0 0 40 40" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M35.6638 9.91965C35.3251 9.75432 35.1785 10.0703 34.9811 10.2316C34.9131 10.2836 34.8558 10.3516 34.7985 10.413C34.3025 10.9423 33.7238 11.289 32.9678 11.2476C31.8625 11.1863 30.9186 11.533 30.0839 12.3783C29.9066 11.3356 29.3173 10.7143 28.4213 10.3143C27.9519 10.1063 27.4773 9.89965 27.148 9.44766C26.9186 9.12633 26.856 8.76767 26.7413 8.41568C26.668 8.20235 26.5946 7.98502 26.3506 7.94902C26.084 7.90769 25.98 8.13035 25.876 8.31702C25.4587 9.07967 25.2973 9.91965 25.3133 10.7703C25.3493 12.6849 26.1573 14.2102 27.764 15.2942C27.9466 15.4182 27.9933 15.5435 27.9359 15.7249C27.8266 16.0982 27.696 16.4609 27.5813 16.8355C27.508 17.0742 27.3986 17.1248 27.1426 17.0222C26.2777 16.6504 25.4919 16.1164 24.828 15.4489C23.6854 14.3449 22.6534 13.1263 21.3654 12.1716C21.067 11.9511 20.7606 11.7416 20.4468 11.5436C19.1335 10.2676 20.6201 9.21967 20.9641 9.09567C21.3241 8.965 21.0881 8.51968 19.9254 8.52501C18.7628 8.53035 17.6988 8.91834 16.3428 9.43699C16.1413 9.51421 15.934 9.57529 15.7229 9.61966C14.4557 9.38091 13.1598 9.33506 11.8789 9.48366C9.36565 9.76365 7.35902 10.953 5.88305 12.9809C4.10975 15.4182 3.69243 18.1888 4.20308 21.0768C4.74041 24.122 6.29504 26.6433 8.683 28.6139C11.1603 30.6579 14.0122 31.6592 17.2668 31.4672C19.2428 31.3539 21.4441 31.0886 23.9254 28.9873C24.552 29.2993 25.208 29.4233 26.2986 29.5166C27.1386 29.5953 27.9466 29.4766 28.5719 29.3459C29.5519 29.1379 29.4839 28.23 29.1306 28.0646C26.2573 26.726 26.888 27.2713 26.3133 26.83C27.7746 25.102 29.9746 23.3074 30.8359 17.4928C30.9026 17.0302 30.8452 16.7395 30.8359 16.3662C30.8306 16.1395 30.8826 16.0502 31.1426 16.0249C31.8639 15.95 32.5637 15.7349 33.2025 15.3915C35.0638 14.3742 35.8158 12.7049 35.9931 10.7023C36.0198 10.3956 35.9878 10.081 35.6638 9.91965ZM19.4414 27.9433C16.6562 25.754 15.3055 25.0327 14.7482 25.0634C14.2256 25.0954 14.3202 25.6913 14.4349 26.0807C14.5549 26.4647 14.7109 26.7286 14.9295 27.066C15.0815 27.2886 15.1855 27.6206 14.7789 27.87C13.8816 28.4246 12.3229 27.6833 12.2496 27.6473C10.435 26.578 8.91632 25.1673 7.84834 23.2381C6.81637 21.3808 6.21638 19.3888 6.11771 17.2622C6.09105 16.7475 6.24171 16.5662 6.7537 16.4729C7.42583 16.3442 8.11451 16.3267 8.79233 16.4209C11.6349 16.8368 14.0536 18.1075 16.0828 20.1194C17.2402 21.2661 18.1161 22.6354 19.0188 23.974C19.9788 25.3953 21.0108 26.75 22.3254 27.8593C22.7894 28.2486 23.1587 28.5446 23.5134 28.7619C22.4441 28.8819 20.6601 28.9086 19.4414 27.9433ZM20.7748 19.3568C20.7745 19.2906 20.7904 19.2253 20.8211 19.1666C20.8517 19.1078 20.8962 19.0575 20.9507 19.0198C21.0052 18.9821 21.068 18.9583 21.1337 18.9503C21.1995 18.9424 21.2662 18.9505 21.3281 18.9741C21.407 19.0024 21.475 19.0546 21.5228 19.1235C21.5706 19.1923 21.5958 19.2743 21.5947 19.3581C21.5949 19.4123 21.5843 19.4659 21.5636 19.5159C21.5428 19.5659 21.5123 19.6113 21.4738 19.6494C21.4354 19.6875 21.3897 19.7176 21.3395 19.7378C21.2893 19.7581 21.2356 19.7682 21.1814 19.7675C21.1277 19.7676 21.0745 19.7571 21.0248 19.7365C20.9752 19.7158 20.9302 19.6855 20.8925 19.6473C20.8548 19.609 20.825 19.5636 20.805 19.5138C20.785 19.4639 20.7739 19.4105 20.7748 19.3568ZM24.9213 21.4848C24.6547 21.5928 24.3893 21.6861 24.1347 21.6981C23.7516 21.7114 23.3756 21.5918 23.0707 21.3594C22.7054 21.0528 22.4441 20.8821 22.3347 20.3488C22.297 20.0881 22.3042 19.823 22.3561 19.5648C22.4494 19.1288 22.3454 18.8488 22.0374 18.5955C21.7881 18.3875 21.4694 18.3302 21.1201 18.3302C21.0005 18.3232 20.8843 18.2875 20.7814 18.2262C20.6348 18.1542 20.5148 17.9728 20.6294 17.7488C20.6668 17.6768 20.8428 17.5008 20.8854 17.4688C21.3601 17.1995 21.9081 17.2875 22.4134 17.4902C22.8827 17.6822 23.2374 18.0342 23.748 18.5328C24.2694 19.1341 24.364 19.3008 24.6613 19.7515C24.896 20.1048 25.1093 20.4674 25.2547 20.8821C25.344 21.1421 25.2293 21.3541 24.9213 21.4848Z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(deepseekColorSvg, { surface: '#131724' }),
   },
   {
     keywords: ['groq'],
-    mark: {
-      surface: '#F55036',
-      glyph: (size) => (
-        <svg width={size * 0.66} height={size * 0.66} viewBox="0 0 40 40" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M20.056 4.50022C14.0839 4.44597 9.20616 9.15015 9.15036 15.0106C9.09611 20.8726 13.8855 25.6621 19.8576 25.7163H23.6085V21.7391H20.056C16.3252 21.7825 13.2671 18.8468 13.2237 15.1827C13.1787 11.5216 16.1702 8.52086 19.901 8.47746H20.056C23.7868 8.47746 26.8108 11.4457 26.8216 15.1083V24.8809C26.8216 28.5109 23.8085 31.4683 20.1211 31.5132C18.3617 31.5007 16.6759 30.8049 15.42 29.5726L12.551 32.3905C14.5529 34.3571 17.239 35.4715 20.0451 35.4998H20.1877C26.0823 35.413 30.8175 30.7212 30.85 24.9351V14.8603C30.7059 9.0928 25.9165 4.50022 20.056 4.50022Z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(groqSvg, { surface: '#1c1514', invertOnDark: true }),
   },
   {
     keywords: ['mistral'],
-    mark: {
-      surface: '#FA520F',
-      glyph: (size) => (
-        <svg width={size * 0.66} height={size * 0.66} viewBox="0 0 40 40" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M8.92783 8.88101H13.357V13.3088H17.7861V17.738H17.7835H22.2152V13.3088H26.6418V8.88101H31.0722V26.5949H35.5V31.0241H22.2139V26.5962H17.7861V22.1671H13.3557V26.5949L17.7861 26.5962V31.0241H4.5V26.5949H8.92783V8.88101ZM22.2139 26.5962H26.6418V22.1671H22.2152V26.5962H22.2139Z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(mistralColorSvg, { surface: '#1c1714' }),
   },
   {
     keywords: ['ollama'],
-    mark: {
-      surface: '#18181B',
-      glyph: (size) => (
-        <svg width={size * 0.68} height={size * 0.68} viewBox="0 0 40 40" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M12.1766 4.57738C12.7424 4.45248 13.3253 4.4821 13.8719 4.64802C14.3313 4.78771 14.7467 5.0176 15.1232 5.32158C15.7506 5.82452 16.2805 6.54484 16.6847 7.39778C17.0911 8.25589 17.3555 9.20672 17.4555 10.1602C18.7946 9.57485 20.2806 9.21797 21.8134 9.11449L21.9219 9.10819C23.7727 8.99312 25.6026 9.25154 27.1981 9.88772C27.4129 9.97483 27.6238 10.0679 27.8301 10.1665C27.9364 9.23136 28.196 8.30283 28.5958 7.46464C28.9999 6.60982 29.5307 5.89059 30.1561 5.38591C30.5055 5.09396 30.9329 4.86411 31.4086 4.71235C31.9551 4.54805 32.5357 4.5182 33.1014 4.64297C33.9545 4.83037 34.6868 5.24855 35.2633 5.85515C35.3459 5.94188 35.4243 6.03325 35.5005 6.12759V15.9511C35.3966 15.8807 35.2901 15.8126 35.18 15.748C33.9142 15.0017 32.2379 14.6416 30.117 14.7452C29.8396 14.7591 29.5632 14.7076 29.3236 14.5989C29.084 14.4902 28.8918 14.3286 28.7724 14.1347C28.1043 13.0417 27.1301 12.2596 25.9154 11.7747C24.7492 11.325 23.443 11.1355 22.1451 11.2285C19.4969 11.3914 17.161 12.5451 16.4653 13.9998C16.3668 14.2045 16.1901 14.3819 15.9582 14.5068C15.7263 14.6316 15.4499 14.6982 15.1673 14.6986C12.8978 14.7019 11.1405 15.1127 9.85572 15.854C8.74521 16.4951 7.98775 17.3916 7.58779 18.4649C7.22593 19.4754 7.17595 20.5375 7.44274 21.5654C7.68101 22.4825 8.14742 23.2424 8.68139 23.6517L8.69905 23.6631C9.14965 24.0034 9.24462 24.5344 8.92988 24.9534C8.16414 25.9759 7.59183 27.5 7.49823 28.9645C7.39192 30.6379 7.89443 32.0911 9.02827 33.1334L9.06232 33.1649C9.23327 33.3188 9.34304 33.5076 9.37893 33.7085C9.41476 33.9096 9.37497 34.1146 9.26414 34.2988C9.01373 34.7141 8.79967 35.1146 8.61959 35.4996H5.70206V4.57738Z"
-          />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['gemini', 'google'],
-    mark: {
-      surface: 'linear-gradient(135deg, #1A73E8 0%, #8AB4F8 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.66} height={size * 0.66} viewBox="0 0 40 40" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M37 20.034C27.8809 20.5837 20.5808 27.8809 20.0326 37H19.966C19.4163 27.8809 12.1177 20.5837 3 20.034V19.9674C12.1191 19.4163 19.4163 12.1191 19.966 3H20.0326C20.5822 12.1191 27.8809 19.4163 37 19.9674V20.034Z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(ollamaSvg, { surface: '#141416', invertOnDark: true }),
   },
   {
     keywords: ['cohere'],
-    mark: {
-      surface: '#39594C',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path clipRule="evenodd" fillRule="evenodd" d="M8.128 14.099c.592 0 1.77-.033 3.398-.703 1.897-.781 5.672-2.2 8.395-3.656 1.905-1.018 2.74-2.366 2.74-4.18A4.56 4.56 0 0018.1 1H7.549A6.55 6.55 0 001 7.55c0 3.617 2.745 6.549 7.128 6.549z" />
-          <path clipRule="evenodd" fillRule="evenodd" d="M9.912 18.61a4.387 4.387 0 012.705-4.052l3.323-1.38c3.361-1.394 7.06 1.076 7.06 4.715a5.104 5.104 0 01-5.105 5.104l-3.597-.001a4.386 4.386 0 01-4.386-4.387z" />
-          <path d="M4.776 14.962A3.775 3.775 0 001 18.738v.489a3.776 3.776 0 007.551 0v-.49a3.775 3.775 0 00-3.775-3.775z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(cohereColorSvg, { surface: '#161b19' }),
   },
   {
     keywords: ['openrouter'],
-    mark: {
-      surface: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path
-            d="M728.039 234C819.325 234 893.323 308.62 893.323 400.668C893.323 492.716 819.325 567.336 728.039 567.336L891.984 732.656C912.81 753.655 898.061 789.56 868.613 789.56H397.472C245.333 789.56 122 665.193 122 511.78C122 358.367 245.333 234 397.472 234H728.039ZM397.472 345.112C306.189 345.112 232.189 419.732 232.189 511.78C232.189 603.828 306.189 678.448 397.472 678.448C488.756 678.448 562.756 603.828 562.756 511.78C562.756 419.732 488.756 345.112 397.472 345.112Z"
-            transform="scale(0.0234375)"
-          />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(openrouterColorSvg, { surface: '#16161d' }),
   },
   {
     keywords: ['together'],
-    mark: {
-      surface: 'linear-gradient(135deg, #0F6CBD 0%, #004B87 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M23.197 4.503A6 6 0 0015 2.307a5.973 5.973 0 00-2.995 4.933l5.996.008v.515h-5.996c.039.937.298 1.87.8 2.74a6 6 0 1010.39-6z" />
-          <path d="M.805 4.5A6 6 0 003 12.697a5.972 5.972 0 005.77.127L5.779 7.627l.446-.257 2.997 5.192A6 6 0 10.804 4.5z" />
-          <path d="M12 23.894a6 6 0 005.999-6c0-2.13-1.1-3.996-2.775-5.06l-3.005 5.189-.444-.258 2.997-5.192A6 6 0 1012 23.894z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(togetherColorSvg, { surface: '#131824' }),
   },
   {
     keywords: ['cerebras'],
-    mark: {
-      surface: 'linear-gradient(135deg, #DE381E 0%, #B32009 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path fillRule="evenodd" clipRule="evenodd" d="M14.121 2.701a9.299 9.299 0 000 18.598V22.7c-5.91 0-10.7-4.791-10.7-10.701S8.21 1.299 14.12 1.299V2.7zm4.752 3.677A7.353 7.353 0 109.42 17.643l-.901 1.074a8.754 8.754 0 01-1.08-12.334 8.755 8.755 0 0112.335-1.08l-.901 1.075zm-2.255.844a5.407 5.407 0 00-5.048 9.563l-.656 1.24a6.81 6.81 0 016.358-12.043l-.654 1.24zM14.12 8.539a3.46 3.46 0 100 6.922v1.402a4.863 4.863 0 010-9.726v1.402z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(cerebrasColorSvg, { surface: '#1a1520' }),
   },
   {
     keywords: ['sambanova'],
-    mark: {
-      surface: '#FF6B00',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M23 23h-1.223V8.028c0-3.118-2.568-5.806-5.744-5.806H8.027c-3.176 0-5.744 2.565-5.744 5.686 0 3.119 2.568 5.684 5.744 5.684h.794c1.346 0 2.445 1.1 2.445 2.444 0 1.346-1.1 2.446-2.445 2.446H1v-1.223h7.761c.671 0 1.223-.551 1.223-1.16 0-.67-.552-1.16-1.223-1.16h-.794C4.177 14.872 1 11.756 1 7.909 1 4.058 4.176 1 8.027 1h8.066C19.88 1 23 4.239 23 8.028V23z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(sambanovaColorSvg, { surface: '#1b1520' }),
   },
   {
     keywords: ['nvidia'],
-    mark: {
-      surface: '#76B900',
-      glyph: (size) => (
-        <svg width={size * 0.66} height={size * 0.66} viewBox="0 0 40 40" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M16.1801 15.8791V14.0283C16.3472 14.0155 16.5271 14.0026 16.7199 14.0026C21.7966 13.8356 25.1254 18.3596 25.1254 18.3596C25.1254 18.3596 21.5267 23.3463 17.671 23.3463C17.1569 23.3463 16.6557 23.2692 16.1801 23.1021V17.4728C18.1465 17.7298 18.545 18.591 19.7274 20.5702L22.375 18.3468C22.375 18.3468 20.4343 15.8277 17.1955 15.8277C16.8356 15.8277 16.5014 15.8405 16.1801 15.8791ZM16.1801 9.75492V12.5246C16.3472 12.5118 16.5271 12.4989 16.7199 12.4861C23.763 12.2547 28.377 18.2696 28.377 18.2696C28.377 18.2696 23.0819 24.683 17.5939 24.683C17.0798 24.683 16.6171 24.6444 16.1801 24.5545V26.2767C16.5528 26.3152 16.9384 26.341 17.3625 26.341C22.4649 26.341 26.1664 23.7448 29.7523 20.6473C30.3435 21.1229 32.7597 22.2796 33.261 22.7937C29.8679 25.6341 21.9251 27.9346 17.4396 27.9346C17.0155 27.9346 16.5914 27.9089 16.1801 27.8704V30.2866H35.6001V9.75492H16.1801Z" />
-        </svg>
-      ),
-    },
-  },
-  {
-    keywords: ['opencode'],
-    mark: {
-      surface: '#18181B',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M8.40005 17.4H19.2001V21H4.80005V13.8H8.40005V17.4ZM15.6001 10.2V13.8H8.40005V10.2H15.6001ZM19.2001 10.2H15.6001V6.6H4.80005V3H19.2001V10.2Z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(nvidiaColorSvg, { surface: '#151c14' }),
   },
   {
     keywords: ['huggingface'],
-    mark: {
-      surface: '#FFD21E',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="#18181B" aria-hidden="true">
-          <path d="M16.781 3.277c2.997 1.704 4.844 4.851 4.844 8.258 0 .995-.155 1.955-.443 2.857a1.332 1.332 0 011.125.4 1.41 1.41 0 01.2 1.723c.204.165.352.385.428.632l.017.062c.06.222.12.69-.2 1.166.244.37.279.836.093 1.236-.255.57-.893 1.018-2.128 1.5l-.202.078-.131.048c-.478.173-.89.295-1.061.345l-.086.024c-.89.243-1.808.375-2.732.394-1.32 0-2.3-.36-2.923-1.067a9.852 9.852 0 01-3.18.018C9.778 21.647 8.802 22 7.494 22a11.249 11.249 0 01-2.541-.343l-.221-.06-.273-.08a16.574 16.574 0 01-1.175-.405c-1.237-.483-1.875-.93-2.13-1.501-.186-.4-.151-.867.093-1.236a1.42 1.42 0 01-.2-1.166c.069-.273.226-.516.447-.694a1.41 1.41 0 01.2-1.722c.233-.248.557-.391.917-.407l.078-.001a9.385 9.385 0 01-.44-2.85c0-3.407 1.847-6.554 4.844-8.258a9.822 9.822 0 019.687 0zM11.938 2.984c-4.798 0-8.688 3.829-8.688 8.55 0 .692.083 1.364.24 2.008l.008-.009c.252-.298.612-.46 1.017-.46.355.008.699.117.993.312.22.14.465.384.715.694.261-.372.69-.598 1.15-.605.852 0 1.367.728 1.562 1.383l.047.105.06.127c.192.396.595 1.139 1.143 1.68 1.06 1.04 1.324 2.115.8 3.266a8.865 8.865 0 002.024-.014c-.505-1.12-.26-2.17.74-3.186l.066-.066c.695-.684 1.157-1.69 1.252-1.912.195-.655.708-1.383 1.56-1.383.46.007.889.233 1.15.605.25-.31.495-.553.718-.694a1.87 1.87 0 01.99-.312c.357 0 .682.126.925.36.14-.61.215-1.245.215-1.898 0-4.722-3.89-8.55-8.687-8.55zm1.857 8.926l.439-.212c.553-.264.89-.383.89.152 0 1.093-.771 3.208-3.155 3.262h-.184c-2.325-.052-3.116-2.06-3.156-3.175l-.001-.087c0-1.107 1.452.586 3.25.586.716 0 1.379-.272 1.917-.526zm4.017-3.143c.45 0 .813.358.813.8 0 .441-.364.8-.813.8a.806.806 0 01-.812-.8c0-.442.364-.8.812-.8zm-11.624 0c.448 0 .812.358.812.8 0 .441-.364.8-.812.8a.806.806 0 01-.813-.8c0-.442.364-.8.813-.8z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(huggingfaceColorSvg, { surface: '#1c1a14' }),
   },
   {
     keywords: ['elevenlabs'],
-    mark: {
-      surface: '#0A0A0C',
-      glyph: (size) => (
-        <svg width={size * 0.54} height={size * 0.54} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M5 0h5v24H5V0zM14 0h5v24h-5V0z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(elevenlabsSvg, { surface: '#141416', invertOnDark: true }),
   },
   {
     keywords: ['minimax', 'hailuo'],
-    mark: {
-      surface: 'linear-gradient(135deg, #F43F5E 0%, #FB7185 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M16.278 2c1.156 0 2.093.927 2.093 2.07v12.501a.74.74 0 00.744.709.74.74 0 00.743-.709V9.099a2.06 2.06 0 012.071-2.049A2.06 2.06 0 0124 9.1v6.561a.649.649 0 01-.652.645.649.649 0 01-.653-.645V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v7.472a2.037 2.037 0 01-2.048 2.026 2.037 2.037 0 01-2.048-2.026v-12.5a.785.785 0 00-.788-.753.785.785 0 00-.789.752l-.001 15.904A2.037 2.037 0 0113.441 22a2.037 2.037 0 01-2.048-2.026V18.04c0-.356.292-.645.652-.645.36 0 .652.289.652.645v1.934c0 .263.142.506.372.638.23.131.514.131.744 0a.734.734 0 00.372-.638V4.07c0-1.143.937-2.07 2.093-2.07zm-5.674 0c1.156 0 2.093.927 2.093 2.07v11.523a.648.648 0 01-.652.645.648.648 0 01-.652-.645V4.07a.785.785 0 00-.789-.78.785.785 0 00-.789.78v14.013a2.06 2.06 0 01-2.07 2.048 2.06 2.06 0 01-2.071-2.048V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v3.8a2.06 2.06 0 01-2.071 2.049A2.06 2.06 0 010 12.9v-1.378c0-.357.292-.646.652-.646.36 0 .653.29.653.646V12.9c0 .418.343.757.766.757s.766-.339.766-.757V9.099a2.06 2.06 0 012.07-2.048 2.06 2.06 0 012.071 2.048v8.984c0 .419.343.758.767.758.423 0 .766-.339.766-.758V4.07c0-1.143.937-2.07 2.093-2.07z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(minimaxColorSvg, { surface: '#1d1519' }),
   },
   {
     keywords: ['vllm'],
-    mark: {
-      surface: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M0 4.973h9.324V23L0 4.973z" fill="#38BDF8" />
-          <path d="M13.986 4.351L22.378 0l-6.216 23H9.324l4.662-18.649z" fill={ON_BRAND_GLYPH} />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(vllmColorSvg, { surface: '#141820' }),
   },
   {
     keywords: ['lmstudio', 'lm-studio', 'lm studio', 'lm_studio'],
-    mark: {
-      surface: 'linear-gradient(135deg, #3B0764 0%, #5B21B6 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M2.84 2a1.273 1.273 0 100 2.547h14.107a1.273 1.273 0 100-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H22.04a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h14.106a1.274 1.274 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H15.38a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h14.106a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h9.698a1.273 1.273 0 100-2.547h-9.698z" fillOpacity="0.35" />
-          <path d="M2.84 2a1.273 1.273 0 100 2.547h10.287a1.274 1.274 0 000-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H18.22a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H11.56a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h5.78a1.273 1.273 0 100-2.547h-5.78z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(lmstudioSvg, { surface: '#181622', invertOnDark: true }),
   },
   {
-    keywords: ['xai', 'grok'],
-    mark: {
-      surface: '#000000',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M6.469 8.776L16.512 23h-4.464L2.005 8.776H6.47zm-.004 7.9l2.233 3.164L6.467 23H2l4.465-6.324zM22 2.582V23h-3.659V7.764L22 2.582zM22 1l-9.952 14.095-2.233-3.163L17.533 1H22z" />
-        </svg>
-      ),
-    },
+    keywords: ['grok'],
+    mark: lobeIconMark(grokSvg, { surface: '#111113', invertOnDark: true }),
+  },
+  {
+    keywords: ['xai'],
+    mark: lobeIconMark(xaiSvg, { surface: '#111113', invertOnDark: true }),
   },
   {
     keywords: ['perplexity'],
-    mark: {
-      surface: '#13262A',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M19.785 0v7.272H22.5V17.62h-2.935V24l-7.037-6.194v6.145h-1.091v-6.152L4.392 24v-6.465H1.5V7.188h2.884V0l7.053 6.494V.19h1.09v6.49L19.786 0zm-7.257 9.044v7.319l5.946 5.234V14.44l-5.946-5.397zm-1.099-.08l-5.946 5.398v7.235l5.946-5.234V8.965zm8.136 7.58h1.844V8.349H13.46l6.105 5.54v2.655zm-8.982-8.28H2.59v8.195h1.8v-2.576l6.192-5.62zM5.475 2.476v4.71h5.115l-5.115-4.71zm13.219 0l-5.115 4.71h5.115v-4.71z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(perplexityColorSvg, { surface: '#131b1c' }),
   },
   {
     keywords: ['runway'],
-    mark: {
-      surface: '#09090B',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M17.86 22.992c-2.669.245-4.887-2.876-6.597-4.454C10.398 24.759 1 24.177 1 17.86V6.15c0-.921.244-1.861.733-2.65C2.635 1.977 4.383.98 6.15 1h11.71c6.316 0 6.918 9.398.677 10.243l2.97 2.951c3.252 3.064.808 8.929-3.646 8.797zm-1.428-3.721c1.842 1.898 4.774-1.034 2.876-2.876l-5.132-5.132H11.3v2.876l4.436 4.436.696.696zM4.12 17.842c-.037 2.632 4.117 2.632 4.06 0V6.132c.038-1.316-1.353-2.35-2.612-1.955-.057.019-.113.037-.15.056-.79.301-1.335 1.09-1.317 1.936v11.673h.02zm13.74-9.68c2.632.037 2.632-4.098 0-4.06h-6.973c.526 1.109.395 2.857.413 4.06h6.56z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(runwaySvg, { surface: '#141416', invertOnDark: true }),
   },
   {
     keywords: ['qwen', 'alibaba', 'dashscope'],
-    mark: {
-      surface: 'linear-gradient(135deg, #6366F1 0%, #4338CA 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} fillRule="evenodd" aria-hidden="true">
-          <path d="M19.713 2.825h-5.907c0-.251-.066-.503-.196-.728L12.819.728A1.46 1.46 0 0 0 11.559 0h-1.58c-.52 0-1 .275-1.26.728l-2.42 4.19a1.45 1.45 0 0 0 0 1.453l.791 1.37c.26.448.74.727 1.26.727h11.36c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-.79-1.37a1.46 1.46 0 0 0-1.26-.728zM.195 9.905l2.951 5.115a1.46 1.46 0 0 0-.531.531l-.791 1.37a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h4.84c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451L5.086 7.083a1.46 1.46 0 0 0-1.26-.728h-1.58c-.52 0-1 .276-1.26.728l-.79 1.37a1.45 1.45 0 0 0 0 1.452m15.888 13.367 2.951-5.115c.217.125.469.196.728.196h1.582c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-2.42-4.191a1.46 1.46 0 0 0-1.259-.728h-1.582c-.52 0-1 .276-1.259.728l-5.678 9.838a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h1.582c.52 0 1-.275 1.26-.728z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(qwenColorSvg, { surface: '#171524' }),
   },
   {
-    keywords: ['moonshot', 'kimi'],
-    mark: {
-      surface: '#0B0F19',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} fillRule="evenodd" aria-hidden="true">
-          <path d="M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z" />
-          <path d="M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z" />
-        </svg>
-      ),
-    },
+    keywords: ['kimi'],
+    mark: lobeIconMark(kimiColorSvg, { surface: '#14161e' }),
+  },
+  {
+    keywords: ['moonshot'],
+    mark: lobeIconMark(moonshotSvg, { surface: '#141416', invertOnDark: true }),
   },
   {
     keywords: ['zai', 'zhipu', 'glm'],
-    mark: {
-      surface: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} fillRule="evenodd" aria-hidden="true">
-          <path d="M9.671 5.365a1.697 1.697 0 011.099 2.132l-.071.172-.016.04-.018.054c-.07.16-.104.32-.104.498-.035.71.47 1.279 1.186 1.314h.366c1.309.053 2.338 1.173 2.286 2.523-.052 1.332-1.152 2.38-2.478 2.327h-.174c-.715.018-1.274.64-1.239 1.368 0 .124.018.23.053.337.209.373.54.658.96.8.75.23 1.517-.125 1.9-.782l.018-.035c.402-.64 1.17-.96 1.92-.711.854.284 1.378 1.226 1.099 2.167a1.661 1.661 0 01-2.077 1.102 1.711 1.711 0 01-.907-.711l-.017-.035c-.2-.323-.463-.58-.851-.711l-.056-.018a1.646 1.646 0 00-1.954.746 1.66 1.66 0 01-1.065.764 1.677 1.677 0 01-1.989-1.279c-.209-.906.332-1.83 1.257-2.043a1.51 1.51 0 01.296-.035h.018c.68-.071 1.151-.622 1.116-1.333a1.307 1.307 0 00-.227-.693 2.515 2.515 0 01-.366-1.403 2.39 2.39 0 01.366-1.208c.14-.195.21-.444.227-.693.018-.71-.506-1.261-1.186-1.332l-.07-.018a1.43 1.43 0 01-.299-.07l-.05-.019a1.7 1.7 0 01-1.047-2.114 1.68 1.68 0 012.094-1.101zm-5.575 10.11c.26-.264.639-.367.994-.27.355.096.633.379.728.74.095.362-.007.748-.267 1.013-.402.41-1.053.41-1.455 0a1.062 1.062 0 010-1.482zm14.845-.294c.359-.09.738.024.992.297.254.274.344.665.237 1.025-.107.36-.396.634-.756.718-.551.128-1.1-.22-1.23-.781a1.05 1.05 0 01.757-1.26zm-.064-4.39c.314.32.49.753.49 1.206 0 .452-.176.886-.49 1.206-.315.32-.74.5-1.185.5-.444 0-.87-.18-1.184-.5a1.727 1.727 0 010-2.412 1.654 1.654 0 012.369 0zm-11.243.163c.364.484.447 1.128.218 1.691a1.665 1.665 0 01-2.188.923c-.855-.36-1.26-1.358-.907-2.228a1.68 1.68 0 011.33-1.038c.593-.08 1.183.169 1.547.652zm11.545-4.221c.368 0 .708.2.892.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.892.524c-.568 0-1.03-.47-1.03-1.048 0-.579.462-1.048 1.03-1.048zm-14.358 0c.368 0 .707.2.891.524.184.324.184.724 0 1.048a1.026 1.026 0 01-.891.524c-.569 0-1.03-.47-1.03-1.048 0-.579.461-1.048 1.03-1.048zm10.031-1.475c.925 0 1.675.764 1.675 1.706s-.75 1.705-1.675 1.705-1.674-.763-1.674-1.705c0-.942.75-1.706 1.674-1.706z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(zhipuColorSvg, { surface: '#141824' }),
   },
   {
     keywords: ['fireworks'],
-    mark: {
-      surface: 'linear-gradient(135deg, #5B21B6 0%, #3B0764 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} fillRule="evenodd" aria-hidden="true">
-          <path clipRule="evenodd" d="M14.8 5l-2.801 6.795L9.195 5H7.397l3.072 7.428a1.64 1.64 0 003.038.002L16.598 5H14.8zm1.196 10.352l5.124-5.244-.699-1.669-5.596 5.739a1.664 1.664 0 00-.343 1.807 1.642 1.642 0 001.516 1.012L16 17l8-.02-.699-1.669-7.303.041h-.002zM2.88 10.104l.699-1.669 5.596 5.739c.468.479.603 1.189.343 1.807a1.643 1.643 0 01-1.516 1.012l-8-.018-.002.002.699-1.669 7.303.042-5.122-5.246z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(fireworksColorSvg, { surface: '#1b1522' }),
   },
   {
     keywords: ['deepinfra'],
-    mark: {
-      surface: 'linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M3.294 7.821A2.297 2.297 0 011 5.527a2.297 2.297 0 012.294-2.295A2.297 2.297 0 015.59 5.527 2.297 2.297 0 013.294 7.82zm0 6.472A2.297 2.297 0 011 11.998a2.297 2.297 0 012.294-2.294 2.297 2.297 0 012.295 2.294 2.297 2.297 0 01-2.295 2.295zm0 6.468A2.297 2.297 0 011 18.467a2.297 2.297 0 012.294-2.295 2.297 2.297 0 012.295 2.295 2.297 2.297 0 01-2.295 2.294zm17.444-12.94a2.297 2.297 0 01-2.295-2.294 2.297 2.297 0 012.294-2.295 2.297 2.297 0 012.295 2.295 2.297 2.297 0 01-2.294 2.294zm0 6.472a2.297 2.297 0 01-2.295-2.295 2.297 2.297 0 012.294-2.294 2.297 2.297 0 012.295 2.294 2.297 2.297 0 01-2.294 2.295zm0 6.468a2.297 2.297 0 01-2.295-2.294 2.297 2.297 0 012.294-2.295 2.297 2.297 0 012.295 2.295 2.297 2.297 0 01-2.294 2.294zM12.016 11.057a2.297 2.297 0 01-2.294-2.294 2.297 2.297 0 012.294-2.295 2.297 2.297 0 012.295 2.295 2.297 2.297 0 01-2.295 2.294zm.001-6.468a2.297 2.297 0 01-2.295-2.295A2.297 2.297 0 0112.017 0a2.297 2.297 0 012.294 2.294 2.297 2.297 0 01-2.294 2.295zm0 12.94a2.297 2.297 0 01-2.295-2.295 2.297 2.297 0 012.295-2.294 2.297 2.297 0 012.294 2.294 2.297 2.297 0 01-2.294 2.295zm-.001 6.471a2.297 2.297 0 01-2.294-2.295 2.297 2.297 0 012.294-2.294 2.297 2.297 0 012.295 2.294A2.297 2.297 0 0112.016 24z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(deepinfraColorSvg, { surface: '#141720' }),
   },
   {
     keywords: ['fal'],
-    mark: {
-      surface: 'linear-gradient(135deg, #4C1D95 0%, #6D28D9 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} fillRule="evenodd" aria-hidden="true">
-          <path clipRule="evenodd" d="M15.477 0c.415 0 .749.338.788.752a7.775 7.775 0 006.985 6.984c.413.04.752.373.752.788v6.952c0 .415-.338.748-.752.788a7.775 7.775 0 00-6.985 6.984c-.04.414-.373.752-.788.752H8.525c-.416 0-.749-.338-.789-.752a7.775 7.775 0 00-6.984-6.984c-.414-.04-.752-.373-.752-.788V8.524c0-.415.338-.748.752-.788A7.775 7.775 0 007.736.752C7.776.338 8.11 0 8.526 0h6.95zM4.819 11.98a7.226 7.226 0 007.223 7.23 7.226 7.226 0 007.223-7.23c0-3.994-3.234-7.23-7.223-7.23a7.227 7.227 0 00-7.223 7.23z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(falColorSvg, { surface: '#16141e' }),
   },
   {
     keywords: ['hunyuan', 'tencent'],
-    mark: {
-      surface: 'linear-gradient(135deg, #0052D9 0%, #00A4FF 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(hunyuanColorSvg, { surface: '#131924' }),
+  },
+  {
+    keywords: ['opencode'],
+    mark: lobeIconMark(opencodeSvg, { surface: '#141416', invertOnDark: true }),
   },
   {
     keywords: ['chutes'],
-    mark: {
-      surface: 'linear-gradient(135deg, #065F46 0%, #10B981 100%)',
-      glyph: (size) => (
-        <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 3a8 8 0 0 0-8 8c0 .5.4 1 1 1h14c.6 0 1-.5 1-1a8 8 0 0 0-8-8z" />
-          <path d="M5 12l7 9 7-9" />
-          <path d="M12 3v18" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(chutesSvg, { surface: '#141c18', invertOnDark: true }),
   },
   {
     keywords: ['comfy', 'comfyui'],
-    mark: {
-      surface: '#2563EB',
-      glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="3" y="3" width="6" height="6" rx="1" />
-          <rect x="15" y="15" width="6" height="6" rx="1" />
-          <path d="M9 6h6a3 3 0 0 1 3 3v6" />
-        </svg>
-      ),
-    },
+    mark: lobeIconMark(comfyuiColorSvg, { surface: '#141822' }),
+  },
+  {
+    keywords: ['x', 'twitter'],
+    mark: simpleIconMark(siX, { surface: '#111113' }),
+  },
+
+  // ── Generic / Non-brand Capabilities (Unified minimal Operations tile style via @tabler/icons-react) ──
+  {
+    keywords: ['orchestrator', 'swarm', 'workflow', 'taskflow', 'task-planning'],
+    mark: minimalTablerMark((s) => <IconTopologyStar3 size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['code-review', 'clean-code', 'review-council', 'debugging', 'governed-test'],
+    mark: minimalTablerMark((s) => <IconCode size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['arquiteto', 'architect', 'system-design', 'design-system'],
+    mark: minimalTablerMark((s) => <IconCpu size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['memory', 'rag', 'knowledge'],
+    mark: minimalTablerMark((s) => <IconBrain size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['search', 'exa', 'firecrawl', 'research', 'discover'],
+    mark: minimalTablerMark((s) => <IconSearch size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['security', 'guardian', 'secrets', 'audit', 'redteam', 'penetration', 'prompt-injection'],
+    mark: minimalTablerMark((s) => <IconShieldCheck size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['mcp', 'database', 'sql'],
+    mark: minimalTablerMark((s) => <IconDatabase size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['skill', 'plugin', 'extension'],
+    mark: minimalTablerMark((s) => <IconPuzzle size={s} stroke={1.7} />),
+  },
+  {
+    keywords: ['ai', 'agent', 'assistant'],
+    mark: minimalTablerMark((s) => <IconSparkles size={s} stroke={1.7} />),
   },
 ];
 
-/**
- * The isometric skill cube.
- *
- * The gradients need element ids, and an id has to be unique inside the
- * document: two skill cards on the same screen would otherwise share the
- * same gradient and the second one would win.
- */
-function SkillCubeGlyph({ size }: { readonly size: number }): ReactElement {
-  const gradientId = useId().replace(/:/g, '');
-  const topId = `zv-cube-top-${gradientId}`;
-  const leftId = `zv-cube-left-${gradientId}`;
-  const rightId = `zv-cube-right-${gradientId}`;
-
-  return (
-    <svg width={size * 0.65} height={size * 0.65} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M14 3L24 8.5L14 14L4 8.5L14 3Z" fill={`url(#${topId})`} />
-      <path d="M4 8.5L14 14V25L4 19.5V8.5Z" fill={`url(#${leftId})`} />
-      <path d="M14 14L24 8.5V19.5L14 25V14Z" fill={`url(#${rightId})`} />
-      <defs>
-        <linearGradient id={topId} x1="4" y1="3" x2="24" y2="14" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#E2E8F0" />
-          <stop offset="1" stopColor="#A5B4FC" />
-        </linearGradient>
-        <linearGradient id={leftId} x1="4" y1="8.5" x2="14" y2="25" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#818CF8" />
-          <stop offset="1" stopColor="#6366F1" />
-        </linearGradient>
-        <linearGradient id={rightId} x1="14" y1="14" x2="24" y2="25" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#4F46E5" />
-          <stop offset="1" stopColor="#312E81" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-const SKILL_CUBE_MARK: BrandMark = {
-  surface: '#16181e',
-  glyph: (size) => <SkillCubeGlyph size={size} />,
-};
-
-/**
- * Developer Custom Endpoint / Model Gateway Mark.
- *
- * Provides a distinctive, sophisticated developer neural/endpoint icon:
- * A modern microchip frame with terminal command prompt and active beacon,
- * giving custom and local endpoints a distinct, elite developer identity.
- */
-function DevEndpointGlyph({ size }: { readonly size: number }): ReactElement {
-  return (
-    <svg
-      width={size * 0.52}
-      height={size * 0.52}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#ffffff"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <polyline points="4 17 10 11 4 5" />
-      <line x1="12" y1="19" x2="20" y2="19" />
-    </svg>
-  );
-}
-
-const DEV_ENDPOINT_MARK: BrandMark = {
-  surface: '#18181B',
-  glyph: (size) => <DevEndpointGlyph size={size} />,
-};
-
-const SKILL_CUBE_KEYWORDS = ['skill', 'arquiteto', 'clean-code'];
+const DEFAULT_MINIMAL_MARK: BrandMark = minimalTablerMark((s) => (
+  <IconTerminal2 size={s} stroke={1.7} />
+));
 
 /**
  * Finds the brand mark for a catalog item.
- *
- * Custom and unmapped providers receive the elite Developer Gateway mark.
+ * Official brands receive their 2026 vector logo (`simple-icons` / `@lobehub/icons-static-svg`);
+ * generic capabilities & unmapped items receive the clean minimal Operations tile (`@tabler/icons-react`).
  */
 export function resolveBrandMark(identifier: string): BrandMark {
   const normalized = identifier.toLowerCase();
@@ -1009,11 +685,7 @@ export function resolveBrandMark(identifier: string): BrandMark {
     }
   }
 
-  if (SKILL_CUBE_KEYWORDS.some((keyword) => normalized.includes(keyword))) {
-    return SKILL_CUBE_MARK;
-  }
-
-  return DEV_ENDPOINT_MARK;
+  return DEFAULT_MINIMAL_MARK;
 }
 
 export interface BrandIconProps {
@@ -1022,14 +694,56 @@ export interface BrandIconProps {
   readonly className?: string;
 }
 
+export interface ProviderGlyphProps {
+  readonly name: string;
+  readonly size?: number;
+  readonly className?: string;
+}
+
 /**
- * Renders the brand mark of a catalog item.
+ * Renders the bare 2026 brand/provider glyph without the outer tile,
+ * ideal for inline controls (Composer model pills, Model Selector, dropdowns).
+ */
+export const ProviderGlyph: React.FC<ProviderGlyphProps> = ({
+  name,
+  size = 16,
+  className = '',
+}) => {
+  const mark = resolveBrandMark(name);
+  const scaledTile = Math.round(size / 0.62);
+  return (
+    <span
+      className={`inline-flex items-center justify-center shrink-0 ${className}`}
+      style={{ width: `${size}px`, height: `${size}px` }}
+    >
+      {mark.glyph(scaledTile)}
+    </span>
+  );
+};
+
+/**
+ * Renders the unified brand or capability icon of a catalog item.
  *
- * The surface is the brand colour; the radius, the border and the elevation
- * come from the shared design tokens.
+ * - Official product & AI provider marks render on their authentic brand surface.
+ * - Non-brand items render in the unified minimal surface (`bg-zv-raised border-zv-line/50`)
+ *   matching Operações, Portais & Diagnóstico.
  */
 export const BrandIcon: React.FC<BrandIconProps> = ({ name, size = 36, className }) => {
   const mark = resolveBrandMark(name);
+
+  if (mark.minimal) {
+    return (
+      <div
+        className={`flex items-center justify-center rounded-xl shrink-0 bg-zv-raised border border-zv-line/50 text-zv-primary transition-transform ${className ?? ''}`}
+        style={{
+          width: `${size}px`,
+          height: `${size}px`,
+        }}
+      >
+        {mark.glyph(size)}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -1039,7 +753,7 @@ export const BrandIcon: React.FC<BrandIconProps> = ({ name, size = 36, className
         height: `${size}px`,
         background: mark.surface,
         boxShadow: '0 2px 8px -1px rgba(0, 0, 0, 0.16), 0 1px 3px -1px rgba(0, 0, 0, 0.1)',
-        border: '1px solid rgba(255, 255, 255, 0.15)',
+        border: '1px solid rgba(255, 255, 255, 0.14)',
       }}
     >
       {mark.glyph(size)}

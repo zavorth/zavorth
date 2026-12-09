@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon, describeFileExtension } from '@zavorth/ui';
+import { Icon, describeFileExtension, describeFileType } from '@zavorth/ui';
 import type { FileTypeTone } from '@zavorth/ui';
 
 export interface FileTypeIconProps {
@@ -44,13 +44,9 @@ export const FileTypeIcon: React.FC<FileTypeIconProps> = ({
     );
   }
 
-  // Resolve extension from fileName if extension is not passed
-  const resolvedExt =
-    extension ||
-    (fileName && fileName.includes('.') ? fileName.split('.').pop() : '') ||
-    '';
-
-  const descriptor = describeFileExtension(resolvedExt);
+  const descriptor = fileName
+    ? describeFileType(fileName)
+    : describeFileExtension(extension ?? '');
 
   return (
     <Icon

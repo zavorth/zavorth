@@ -202,21 +202,27 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
       ) : null}
 
       <form onSubmit={(e) => void handleSubmit(e)} className="shrink-0 px-3 pb-3 pt-1">
-        <div className="flex items-center gap-1.5 rounded-[20px] border border-zv-line bg-zv-surface px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.04)] transition-colors focus-within:border-zv-line-strong">
-          <input
-            type="text"
+        <div className="flex items-end gap-1.5 rounded-[20px] border border-zv-line bg-zv-surface px-3 py-1.5 shadow-zv-sm transition-colors focus-within:border-zv-line-strong">
+          <textarea
+            rows={1}
             value={draft}
             disabled={sending}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void handleSubmit(e as unknown as React.FormEvent);
+              }
+            }}
             placeholder={t('conversations.replyInThread')}
             aria-label={t('conversations.replyInThread')}
-            className="min-w-0 flex-1 bg-transparent py-0.5 text-[13px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
+            className="min-w-0 max-h-28 flex-1 resize-none bg-transparent py-1 text-[13px] leading-snug text-zv-primary placeholder:text-zv-muted focus:outline-none"
           />
           <button
             type="submit"
             disabled={sending || !draft.trim()}
             aria-label={t('conversations.send')}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zv-primary text-zv-canvas transition-opacity hover:opacity-90 disabled:opacity-35"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zv-primary text-zv-canvas transition-all hover:opacity-90 active:scale-95 disabled:opacity-35 cursor-pointer"
           >
             <Icon name="chrome.arrow-up" size={13} />
             <span className="sr-only">{t('conversations.send')}</span>

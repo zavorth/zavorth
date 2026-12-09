@@ -211,6 +211,7 @@ export const AgentInspectorDrawer: React.FC = () => {
     event.preventDefault();
     const startX = event.clientX;
     const startWidth = width;
+    let latestWidth = width;
     const maxViewportWidth =
       typeof window !== 'undefined' ? Math.max(MIN_WIDTH, window.innerWidth - 320) : MAX_WIDTH;
     const maxAllowed = Math.min(MAX_WIDTH, maxViewportWidth);
@@ -218,6 +219,7 @@ export const AgentInspectorDrawer: React.FC = () => {
     const onMouseMove = (moveEvent: MouseEvent): void => {
       const delta = startX - moveEvent.clientX;
       const next = Math.min(Math.max(startWidth + delta, MIN_WIDTH), maxAllowed);
+      latestWidth = next;
       setWidth(next);
     };
 
@@ -225,7 +227,7 @@ export const AgentInspectorDrawer: React.FC = () => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
       try {
-        window.localStorage.setItem(WIDTH_STORAGE_KEY, String(width));
+        window.localStorage.setItem(WIDTH_STORAGE_KEY, String(latestWidth));
       } catch {
         // Ignore storage errors.
       }

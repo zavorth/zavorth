@@ -5,6 +5,7 @@ import {
   IconArrowUp,
   IconChevronDown,
   IconMicrophone,
+  IconWaveSine,
   IconCrosshair,
   IconMessageCircle,
   IconPencil,
@@ -145,7 +146,9 @@ import {
 } from '../../../core/motion/CompletionSoundBus';
 import { triggerHaptic } from '@zavorth/ui';
 import { MentionPopover } from './MentionPopover';
+import { ForgeProposalCardDock } from './ForgeProposalCardDock';
 import { SessionBranchTreePopover } from '../workspace/SessionBranchTreePopover';
+import { openSurface } from '@/core/shell/SurfaceBus';
 import {
   buildSkillSlashCandidates,
   formatSkillSlashInvocation,
@@ -169,6 +172,7 @@ import {
   setSessionDraft,
 } from '@/core/composer/sessionDraftStore';
 import { IPC_CHANNELS } from '../../../../electron/bridge/IpcContracts.js';
+import { LiveTalkDockedCard, type LiveTalkTurnPhase } from './LiveTalkDockedCard';
 import { ProviderIcon } from './ProviderIcons';
 import { ComposerQueueTray } from './ComposerQueueTray';
 import { ComposerStatusStack } from './ComposerStatusStack';
@@ -397,6 +401,9 @@ async function readFileAsChatAttachment(
   file: File,
   origin: 'upload' | 'paste',
 ): Promise<ChatAttachment> {
+  const [liveTalkOpen, setLiveTalkOpen] = useState(false);
+  const [liveTalkPhase, setLiveTalkPhase] = useState<LiveTalkTurnPhase>('listening');
+
   const { kind, mimeType } = detectFileKindAndMime(file);
   const ext = getFileExtension(file.name);
   const id = `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -506,6 +513,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     },
     [],
   );
+
+  const [liveTalkOpen, setLiveTalkOpen] = useState(false);
+  const [liveTalkPhase, setLiveTalkPhase] = useState<LiveTalkTurnPhase>('listening');
 
   const {
     draft: prompt,
@@ -721,7 +731,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   useEffect(() => {
     if (!injectedAttachment || injectedAttachment.nonce <= lastAttachmentNonceRef.current) return;
     lastAttachmentNonceRef.current = injectedAttachment.nonce;
-    const { attachment, rawText, lineCount } = injectedAttachment;
+    const [liveTalkOpen, setLiveTalkOpen] = useState(false);
+  const [liveTalkPhase, setLiveTalkPhase] = useState<LiveTalkTurnPhase>('listening');
+
+  const { attachment, rawText, lineCount } = injectedAttachment;
     rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
     setAttachments((prev) => {
       if (attachment.url) {
@@ -1359,6 +1372,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       { id: '/export', argsHint: '[json|md]', description: t('composer.commandMenu.exportZip') },
       { id: '/rewind', argsHint: '[turn]', description: t('rewind.openButton') },
       { id: '/tree', description: t('workspace.tree.title') },
+      { id: '/plugins', description: t('marketplace.tab.plugins') },
       ...installedSkillSlashCandidates,
     ],
     [t, installedSkillSlashCandidates],
@@ -1483,6 +1497,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         handleExportSession(args);
       } else if (cmdId === '/tree') {
         setIsBranchTreeOpen(true);
+      } else if (cmdId === '/plugins') {
+        openSurface('plugin-kernel');
       } else if (cmdId === '/rewind') {
         if (typeof window !== 'undefined') {
           const parsedTurn = args ? Number.parseInt(args, 10) : Number.NaN;
@@ -2151,6 +2167,31 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           />
         ) : (
           <>
+            {!conversationMode && <ForgeProposalCardDock />}
+            <div
+              className={`zv-live-talk-shell ${
+                liveTalkOpen
+                  ? liveTalkPhase === 'speaking'
+                    ? 'zv-live-talk-shell--active zv-live-talk-shell--speaking'
+                    : 'zv-live-talk-shell--active zv-live-talk-shell--listening'
+                  : ''
+              }`}
+            >
+            {liveTalkOpen && (
+              <>
+                <div aria-hidden="true" className="zv-live-talk-aura zv-live-talk-aura--blue" />
+                <div aria-hidden="true" className="zv-live-talk-aura zv-live-talk-aura--emerald" />
+              </>
+            )}
+            <LiveTalkDockedCard
+              active={liveTalkOpen}
+              isAgentBusy={isBusy}
+              onPhaseChange={setLiveTalkPhase}
+              onSubmitTranscript={(transcript) => {
+                void dispatchThroughConversation(transcript);
+              }}
+              onEnd={() => setLiveTalkOpen(false)}
+            />
             {/* Unified Composer Card: Integrated Attachments & Fluid Annotation Pill */}
             <div
               data-testid="composer-card"
@@ -2574,7 +2615,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 data-testid="composer-input"
               />
 
-              {/* Right: Voice Mic & Send / Stop Buttons */}
+              {/* Right: Voice Mic & Dynamic Live Talk / Send / Stop Button */}
               <div className={compact ? 'flex items-center gap-1 shrink-0' : 'flex items-center gap-1.5 shrink-0 mb-0.5'}>
                 <button
                   type="button"
@@ -2598,6 +2639,26 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     aria-label={t('composer.stopStreaming')}
                   >
                     <span className="block w-2.5 h-2.5 rounded-[3px] bg-current" aria-hidden="true" />
+                  </button>
+                ) : !prompt.trim() &&
+                  !pickedElement &&
+                  attachments.length === 0 &&
+                  quotes.length === 0 &&
+                  !conversationMode?.hasExternalAttachments ? (
+                  <button
+                    type="button"
+                    onClick={() => setLiveTalkOpen((prev) => !prev)}
+                    data-testid="composer-live-talk-btn"
+                    aria-pressed={liveTalkOpen}
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer shrink-0 ${
+                      liveTalkOpen
+                        ? 'bg-zv-accent-solid text-zv-canvas shadow-xs'
+                        : 'bg-zv-primary text-zv-canvas hover:opacity-90 shadow-xs'
+                    }`}
+                    title="Conversa por voz"
+                    aria-label="Conversa por voz"
+                  >
+                    <IconWaveSine size={14} stroke={2} />
                   </button>
                 ) : (
                   <button
@@ -3046,6 +3107,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   )}
                 </div>
               </div>
+            </div>
             </div>
           </>
         )}

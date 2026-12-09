@@ -206,6 +206,7 @@ export {
   ApprovalCard,
   Badge,
   Button,
+  HoldButton,
   Card,
   CardBody,
   CardFooter,
@@ -278,6 +279,7 @@ export type {
   ButtonProps,
   ButtonSize,
   ButtonVariant,
+  HoldButtonProps,
   CardBodyProps,
   CardFooterProps,
   CardHeaderProps,
@@ -388,6 +390,7 @@ export type {
 
 export {
   BrandIcon,
+  ProviderGlyph,
   MarketplaceView,
   CustomizeView,
   READY_AGENT_TEMPLATES,
@@ -395,6 +398,7 @@ export {
 } from './features/marketplace';
 export type {
   BrandIconProps,
+  ProviderGlyphProps,
   MarketplaceViewProps,
   CustomizeViewProps,
   ReadyAgentCategory,
@@ -500,6 +504,7 @@ export type {
 export {
   AvatarForge,
   ProceduralAvatar,
+  resolveAvatarMoodForTool,
   SidebarWorkingBallsBadge,
   renderAvatarSvg,
   AVATAR_PALETTE,
@@ -530,6 +535,7 @@ export type {
   AvatarEyeProjection,
   AvatarMood,
   ProceduralAvatarProps,
+  ToolMoodContext,
   ChannelMemberAvatar,
   ChannelClusterAvatarProps,
 } from './features/bots';

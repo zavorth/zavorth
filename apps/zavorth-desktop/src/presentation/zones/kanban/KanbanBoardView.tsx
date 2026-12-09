@@ -400,7 +400,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
                 e.preventDefault();
                 handleDropOnColumn(col.id);
               }}
-              className={`flex flex-col px-6 py-5 gap-4 min-h-[280px] transition-colors ${
+              className={`flex flex-col min-w-0 px-6 py-5 gap-4 min-h-[280px] md:overflow-y-auto transition-colors ${
                 isDropTarget ? 'bg-zv-accent-soft/10' : 'bg-transparent'
               }`}
             >
@@ -448,8 +448,16 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({ onNavigateBack
 
               <div className="flex flex-col gap-3 flex-1">
                 {colCards.length === 0 && !isDropTarget ? (
-                  <div className="py-10 text-center">
-                    <p className="text-[13px] text-zv-muted">{t('kanban.emptyColumn')}</p>
+                  <div className="py-10 px-4 rounded-xl border border-dashed border-zv-line/60 flex flex-col items-center justify-center gap-2.5 text-center">
+                    <p className="text-[12.5px] text-zv-muted">{t('kanban.emptyColumn')}</p>
+                    <button
+                      type="button"
+                      onClick={() => openCreateDialog(col.id, 'manual')}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-raised/70 hover:bg-zv-hover px-3 py-1 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                    >
+                      <IconPlus size={12} />
+                      <span>{t('kanban.quickAdd')}</span>
+                    </button>
                   </div>
                 ) : (
                   colCards.map((card) => {

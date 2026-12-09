@@ -64,7 +64,15 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
       ref={menuRef}
       role="menu"
       aria-label={`Options for ${project.name}`}
-      style={{ top: `${top}px`, left: '254px' }}
+      style={{
+        top: `${Math.min(top, typeof window !== 'undefined' ? window.innerHeight - 240 : top)}px`,
+        left: `${Math.min(
+          typeof document !== 'undefined'
+            ? (document.querySelector('aside')?.getBoundingClientRect().right ?? 254) + 6
+            : 254,
+          typeof window !== 'undefined' ? window.innerWidth - 220 : 254,
+        )}px`,
+      }}
       className="fixed w-[205px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* 1. Copy Project Name */}

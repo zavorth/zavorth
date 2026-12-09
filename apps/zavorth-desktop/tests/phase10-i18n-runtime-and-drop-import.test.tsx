@@ -3,7 +3,7 @@ import { act } from 'react';
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { I18nProvider, pt } from '@zavorth/ui';
+import { I18nProvider, pt, RAW_DICTIONARIES } from '@zavorth/ui';
 import {
   localeOverridesStore,
   localeStore,
@@ -55,35 +55,51 @@ describe('Phase 10 localization completeness, AI translation gap detection & sid
     vi.restoreAllMocks();
   });
 
-  it('detects real missing dictionary keys via RAW_DICTIONARIES and sends them to AI translation IPC', async () => {
+  it('detects missing dictionary keys via RAW_DICTIONARIES and sends them to AI translation IPC', async () => {
     expect(missingEntries('en')).toEqual({});
     expect(missingEntries('pt')).toEqual({});
+    expect(missingEntries('es')).toEqual({});
 
-    const missingSpanish = missingEntries('es');
-    const missingCount = Object.keys(missingSpanish).length;
-    expect(missingCount).toBeGreaterThan(400);
-    expect(missingSpanish['chat.empty.fullProfile']).toBe('Full profile');
-
-    localeStore.set('es');
-    const spy = vi
-      .spyOn(desktopBridge, 'sendIpc')
-      .mockResolvedValue({
-        locale: 'es',
-        translations: {
-          'chat.empty.fullProfile': 'Perfil completo',
-        },
-      });
-
-    const applied = await requestMissingTranslations();
-    expect(applied).toBe(1);
-    expect(spy).toHaveBeenCalledWith(IPC_CHANNELS.LOCALE_TRANSLATE, {
-      locale: 'es',
-      entries: expect.objectContaining({ 'chat.empty.fullProfile': 'Full profile' }),
+    const originalEs = RAW_DICTIONARIES.es;
+    const { 'chat.empty.fullProfile': _removed, ...partialEs } = originalEs;
+    Object.defineProperty(RAW_DICTIONARIES, 'es', {
+      value: partialEs,
+      configurable: true,
+      writable: true,
     });
 
-    const remainingAfter = missingEntries('es');
-    expect(remainingAfter['chat.empty.fullProfile']).toBeUndefined();
-    expect(Object.keys(remainingAfter).length).toBe(missingCount - 1);
+    try {
+      const missingSpanish = missingEntries('es');
+      expect(Object.keys(missingSpanish).length).toBe(1);
+      expect(missingSpanish['chat.empty.fullProfile']).toBe('Full profile');
+
+      localeStore.set('es');
+      const spy = vi
+        .spyOn(desktopBridge, 'sendIpc')
+        .mockResolvedValue({
+          locale: 'es',
+          translations: {
+            'chat.empty.fullProfile': 'Perfil completo',
+          },
+        });
+
+      const applied = await requestMissingTranslations();
+      expect(applied).toBe(1);
+      expect(spy).toHaveBeenCalledWith(IPC_CHANNELS.LOCALE_TRANSLATE, {
+        locale: 'es',
+        entries: expect.objectContaining({ 'chat.empty.fullProfile': 'Full profile' }),
+      });
+
+      const remainingAfter = missingEntries('es');
+      expect(remainingAfter['chat.empty.fullProfile']).toBeUndefined();
+      expect(Object.keys(remainingAfter).length).toBe(0);
+    } finally {
+      Object.defineProperty(RAW_DICTIONARIES, 'es', {
+        value: originalEs,
+        configurable: true,
+        writable: true,
+      });
+    }
   });
 
   it('renders EmptySessionView and ProfileView completely in Portuguese without hardcoded English leaks', () => {

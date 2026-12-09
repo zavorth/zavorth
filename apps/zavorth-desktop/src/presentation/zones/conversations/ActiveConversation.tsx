@@ -705,7 +705,9 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
               const isPinned = pinnedMessageIds.has(msg.id);
               const hasThreadLine =
                 Boolean(onOpenThread) &&
-                (followedThreadIds.has(msg.id) || activeThreadRootId === msg.id);
+                ((threadReplyCounts.get(msg.id) ?? 0) > 0 ||
+                  followedThreadIds.has(msg.id) ||
+                  activeThreadRootId === msg.id);
               const timeLabel = Number.isFinite(msg.createdAt)
                 ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                 : '';

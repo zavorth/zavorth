@@ -10,13 +10,7 @@ import { defaultActionRegistry } from '@zavorth/core';
 import { Icon, useTranslator } from '@zavorth/ui';
 import { activeSurfaceStore, openSurface } from '@/core/shell/SurfaceBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import {
-  activeSessionIdStore,
-  activeWorkspaceStore,
-  botSessionsStore,
-  selectedModelStore,
-  sessionsStore,
-} from '@/core/session/SessionBus';
+import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import {
   hudModeStore,
   rightRailOpenStore,
@@ -38,14 +32,9 @@ export const Titlebar: React.FC = () => {
   const isRightRailOpen = useStore(rightRailOpenStore);
   const isHudMode = useStore(hudModeStore);
   const activeSurface = useStore(activeSurfaceStore);
-  const activeSessionId = useStore(activeSessionIdStore);
-  const sessions = useStore(sessionsStore);
-  const botSessions = useStore(botSessionsStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
-  const selectedModel = useStore(selectedModelStore);
   const surfaceMode = useStore($workspaceSurfaceMode);
 
-  const activeSession = [...sessions, ...botSessions].find((s) => s.id === activeSessionId);
   const platform = desktopBridge.platform;
   const isMac = platform === 'darwin';
   const showOverlayPadding = desktopBridge.isElectron && (platform === 'win32' || platform === 'linux');
@@ -57,20 +46,22 @@ export const Titlebar: React.FC = () => {
   return (
     <header
       data-testid="desktop-titlebar"
-      className="h-9 shrink-0 flex items-center justify-between px-3 border-b border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] select-none"
+      className="h-10 shrink-0 flex items-center justify-between px-3 border-b border-zv-line/45 bg-zv-canvas text-zv-primary select-none"
       style={{
         ...DRAG_STYLE,
         paddingLeft: isMac ? '76px' : undefined,
         paddingRight: showOverlayPadding ? '140px' : undefined,
       }}
     >
-      {/* Left: Sidebar Toggle & Active Context */}
+      {/* Left: Minimal Sidebar Toggle (only visible when sidebar is collapsed) */}
       <div className="flex items-center gap-2 min-w-0" style={NO_DRAG_STYLE}>
         <button
           type="button"
           data-testid="titlebar-toggle-sidebar"
           onClick={() => handleAction('view.toggleSidebar')}
-          className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors"
+          className={`inline-flex items-center justify-center w-7 h-7 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-all cursor-pointer ${
+            isSidebarOpen ? 'opacity-0 pointer-events-none w-0 overflow-hidden' : 'opacity-100'
+          }`}
           title={t('titlebar.toggleSidebar')}
           aria-pressed={isSidebarOpen}
         >
@@ -79,45 +70,27 @@ export const Titlebar: React.FC = () => {
             size={15}
           />
         </button>
-
-        <div className="flex items-center gap-1.5 text-xs truncate">
-          {activeWorkspace?.name ? (
-            <span className="font-medium text-[var(--zv-alias-text-primary)] truncate max-w-[160px]">
-              {activeWorkspace.name}
-            </span>
-          ) : null}
-          {activeSession && (
-            <>
-              {activeWorkspace?.name ? (
-                <span className="text-[var(--zv-alias-text-muted)]">/</span>
-              ) : null}
-              <span className="text-[var(--zv-alias-text-muted)] truncate max-w-[220px]">
-                {activeSession.title}
-              </span>
-              {selectedModel?.name && (
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border border-[var(--zv-alias-border-subtle)]">
-                  {selectedModel.name}
-                </span>
-              )}
-            </>
-          )}
-        </div>
+        {activeWorkspace?.name && surfaceMode === 'ide' ? (
+          <span className="text-[12px] font-medium text-zv-secondary truncate max-w-[180px]">
+            {activeWorkspace.name}
+          </span>
+        ) : null}
       </div>
 
-      {/* Right: Mode Toggle (Chat | IDE), Find, Right Rail, HUD, Settings, Window Controls */}
+      {/* Right: Chat | IDE Switcher leading the utility controls (no duplicate Settings icon) */}
       <div className="flex items-center gap-1.5" style={NO_DRAG_STYLE}>
         <div
           data-testid="workspace-ide-mode-toggle"
-          className="inline-flex items-center gap-0.5 rounded-md border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] p-0.5 text-[11px]"
+          className="inline-flex items-center gap-0.5 rounded-full border border-zv-line/60 bg-zv-sunken/80 p-0.5 text-[11.5px]"
         >
           <button
             type="button"
             data-testid="mode-switch-chat"
             onClick={() => setWorkspaceSurfaceMode('chat')}
-            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium transition-all cursor-pointer ${
               surfaceMode === 'chat'
-                ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] shadow-xs'
-                : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
+                ? 'bg-zv-raised text-zv-primary shadow-zv-sm'
+                : 'text-zv-muted hover:text-zv-primary'
             }`}
             title="Chat Mode"
           >
@@ -128,10 +101,10 @@ export const Titlebar: React.FC = () => {
             type="button"
             data-testid="mode-switch-ide"
             onClick={() => setWorkspaceSurfaceMode('ide')}
-            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium transition-all cursor-pointer ${
               surfaceMode === 'ide'
-                ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] shadow-xs'
-                : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
+                ? 'bg-zv-raised text-zv-primary shadow-zv-sm'
+                : 'text-zv-muted hover:text-zv-primary'
             }`}
             title="IDE Mode (Explorer + CodeMirror 6+ + Terminal + Agent Chat)"
           >
@@ -140,13 +113,15 @@ export const Titlebar: React.FC = () => {
           </button>
         </div>
 
+        <span className="w-px h-3.5 bg-zv-line/60 mx-0.5" aria-hidden="true" />
+
         <PluginSlot name="titlebar-right" />
 
         <button
           type="button"
           data-testid="titlebar-find-in-page"
           onClick={() => handleAction('view.findInPage')}
-          className="p-1.5 rounded text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors"
+          className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
           title={t('titlebar.findInPage')}
         >
           <Icon name="chrome.search" size={14} />
@@ -156,7 +131,7 @@ export const Titlebar: React.FC = () => {
           type="button"
           data-testid="titlebar-kanban-trigger"
           onClick={() => openSurface(activeSurface === 'kanban' ? 'workspace' : 'kanban')}
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
+          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
             activeSurface === 'kanban'
               ? 'text-zv-accent bg-zv-accent-soft'
               : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
@@ -165,24 +140,24 @@ export const Titlebar: React.FC = () => {
           aria-label={t('kanban.title')}
           aria-pressed={activeSurface === 'kanban'}
         >
-          <IconLayoutKanban size={15} stroke={1.5} />
+          <IconLayoutKanban size={14} stroke={1.5} />
         </button>
 
         <button
           type="button"
           data-testid="titlebar-toggle-right-rail"
           onClick={() => toggleRightRail()}
-          className={`p-1.5 rounded transition-colors ${
+          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
             isRightRailOpen
-              ? 'text-[var(--zv-alias-text-primary)] bg-[var(--zv-alias-surface-selected)]'
-              : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)]'
+              ? 'text-zv-primary bg-zv-hover'
+              : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
           }`}
           title={t('titlebar.toggleRightRail')}
           aria-pressed={isRightRailOpen}
         >
           <Icon
             name={isRightRailOpen ? 'chrome.layout-sidebar-right-collapse' : 'chrome.layout-sidebar-right'}
-            size={15}
+            size={14}
           />
         </button>
 
@@ -190,25 +165,15 @@ export const Titlebar: React.FC = () => {
           type="button"
           data-testid="titlebar-toggle-hud"
           onClick={() => handleAction('view.toggleHud')}
-          className={`p-1.5 rounded transition-colors ${
+          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
             isHudMode
-              ? 'text-[var(--zv-alias-accent-solid)] bg-[var(--zv-alias-accent-soft)]'
-              : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)]'
+              ? 'text-zv-accent bg-zv-accent-soft'
+              : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
           }`}
           title={t('titlebar.toggleHud')}
           aria-pressed={isHudMode}
         >
           <Icon name="chrome.layout-dashboard" size={14} />
-        </button>
-
-        <button
-          type="button"
-          data-testid="titlebar-settings"
-          onClick={() => handleAction('nav.settings')}
-          className="p-1.5 rounded text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors"
-          title={t('settings.title')}
-        >
-          <Icon name="chrome.settings" size={14} />
         </button>
       </div>
     </header>

@@ -312,97 +312,100 @@ export const DomainInteractiveWidgets: React.FC<DomainWidgetProps> = ({
 
     return (
       <div data-testid="widget-connections-registry" className="space-y-3 pt-3 border-t border-[var(--zv-alias-border-subtle)] text-xs">
-        <div className="font-medium text-[var(--zv-alias-text-primary)]">{t('settings.connections.addTitle')}</div>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <input
-            type="text"
-            data-testid="connections-input-id"
-            value={connId}
-            onChange={(e) => setConnId(e.target.value)}
-            placeholder="work-node"
-            className="px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
-          />
-          <input
-            type="text"
-            data-testid="connections-input-label"
-            value={connLabel}
-            onChange={(e) => setConnLabel(e.target.value)}
-            placeholder={t('providers.customNamePlaceholder')}
-            className="px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
-          />
-          <input
-            type="text"
-            data-testid="connections-input-url"
-            value={connUrl}
-            onChange={(e) => setConnUrl(e.target.value)}
-            className="px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] font-mono"
-          />
-          <div className="flex items-center gap-1">
-            <select
-              data-testid="connections-input-kind"
-              value={connKind}
-              onChange={(e) => setConnKind(e.target.value as typeof connKind)}
-              className="px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
-            >
-              <option value="local">local</option>
-              <option value="remote">remote</option>
-              <option value="cloud">cloud</option>
-              <option value="ssh">ssh</option>
-            </select>
-            <button
-              type="button"
-              data-testid="connections-save-btn"
-              onClick={() => void handleSaveProfile()}
-              className="px-2.5 py-1 rounded bg-[var(--zv-alias-accent-solid)] text-[var(--zv-alias-accent-contrast)] cursor-pointer"
-            >
-              {t('action.save')}
-            </button>
-          </div>
-        </div>
-        {connStatusMsg && (
-          <div data-testid="connections-probe-status" className="text-[11px] text-[var(--zv-alias-text-muted)]">
-            {connStatusMsg}
-          </div>
-        )}
-        <div className="space-y-1.5">
-          {profiles.map((profile) => {
-            const matchedEndpoint = endpoints.find((e) => e.id === `profile-${profile.id}`);
-            const url = profile.url ?? matchedEndpoint?.url ?? gatewayStatus.url;
-            return (
-              <div
-                key={profile.id}
-                data-testid={`connections-row-${profile.id}`}
-                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
+        <div className="rounded-2xl border border-zv-line/60 bg-zv-raised/35 p-4 space-y-3">
+          <h4 className="text-[13px] font-medium text-zv-primary">{t('settings.connections.addTitle')}</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input
+              type="text"
+              data-testid="connections-input-id"
+              value={connId}
+              onChange={(e) => setConnId(e.target.value)}
+              placeholder="work-node"
+              className="px-3 py-1.5 rounded-xl border border-zv-line/70 bg-zv-sunken/70 text-[12.5px] text-zv-primary placeholder:text-zv-muted focus:border-zv-line-strong outline-none transition-colors"
+            />
+            <input
+              type="text"
+              data-testid="connections-input-label"
+              value={connLabel}
+              onChange={(e) => setConnLabel(e.target.value)}
+              placeholder={t('providers.customNamePlaceholder')}
+              className="px-3 py-1.5 rounded-xl border border-zv-line/70 bg-zv-sunken/70 text-[12.5px] text-zv-primary placeholder:text-zv-muted focus:border-zv-line-strong outline-none transition-colors"
+            />
+            <input
+              type="text"
+              data-testid="connections-input-url"
+              value={connUrl}
+              onChange={(e) => setConnUrl(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border border-zv-line/70 bg-zv-sunken/70 text-[12.5px] text-zv-primary font-mono focus:border-zv-line-strong outline-none transition-colors"
+            />
+            <div className="flex items-center gap-2">
+              <select
+                data-testid="connections-input-kind"
+                value={connKind}
+                onChange={(e) => setConnKind(e.target.value as typeof connKind)}
+                className="flex-1 px-3 py-1.5 rounded-xl border border-zv-line/70 bg-zv-sunken/70 text-[12.5px] text-zv-primary outline-none cursor-pointer"
               >
-                <div className="min-w-0 truncate">
-                  <span className="font-medium">{profile.label}</span>
-                  {url && <span className="ml-2 font-mono text-[10px] opacity-75">{url}</span>}
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {url && (
+                <option value="local">local</option>
+                <option value="remote">remote</option>
+                <option value="cloud">cloud</option>
+                <option value="ssh">ssh</option>
+              </select>
+              <button
+                type="button"
+                data-testid="connections-save-btn"
+                onClick={() => void handleSaveProfile()}
+                className="rounded-full px-4 py-1.5 text-[12px] font-medium bg-zv-primary text-zv-canvas hover:opacity-90 active:scale-95 transition-all cursor-pointer shrink-0"
+              >
+                {t('action.save')}
+              </button>
+            </div>
+          </div>
+          {connStatusMsg && (
+            <div data-testid="connections-probe-status" className="text-[12px] text-zv-muted">
+              {connStatusMsg}
+            </div>
+          )}
+          <div className="space-y-1.5 pt-1">
+            {profiles.map((profile) => {
+              const matchedEndpoint = endpoints.find((e) => e.id === `profile-${profile.id}`);
+              const url = profile.url ?? matchedEndpoint?.url ?? gatewayStatus.url;
+              return (
+                <div
+                  key={profile.id}
+                  data-testid={`connections-row-${profile.id}`}
+                  className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-zv-line/50 bg-zv-sunken/60"
+                >
+                  <div className="min-w-0 truncate flex items-center gap-2">
+                    <span className="text-[12.5px] font-medium text-zv-primary">{profile.label}</span>
+                    {url && <span className="font-mono text-[11px] text-zv-muted truncate">{url}</span>}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {url && (
+                      <button
+                        type="button"
+                        data-testid={`connections-probe-${profile.id}`}
+                        onClick={() => void handleProbe(url)}
+                        className="rounded-full border border-zv-line/70 bg-zv-surface/80 hover:bg-zv-hover px-2.5 py-0.5 text-[11px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                      >
+                        {t('settings.connections.probe')}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      data-testid={`connections-probe-${profile.id}`}
-                      onClick={() => void handleProbe(url)}
-                      className="px-2 py-0.5 rounded border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] cursor-pointer"
+                      data-testid={`connections-switch-${profile.id}`}
+                      onClick={() => void switchActiveProfile(profile.id)}
+                      className="rounded-full border border-zv-line/70 bg-zv-surface/80 hover:bg-zv-hover px-2.5 py-0.5 text-[11px] font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
                     >
-                      {t('settings.connections.probe')}
+                      {t('settings.connections.connect')}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    data-testid={`connections-switch-${profile.id}`}
-                    onClick={() => void switchActiveProfile(profile.id)}
-                    className="px-2 py-0.5 rounded border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] cursor-pointer"
-                  >
-                    {t('settings.connections.connect')}
-                  </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-        <CockpitOpsSection domainId={domainId} />
+        {/* Gateway ops are rendered once by the gateway domain to avoid duplicating Paired Devices / Updates */}
+        {domainId !== 'connections' && <CockpitOpsSection domainId={domainId} />}
       </div>
     );
   }

@@ -148,8 +148,10 @@ export const ScheduleCalendarView: React.FC<ScheduleCalendarViewProps> = ({
     const month = anchorDate.getMonth();
     const first = new Date(year, month, 1);
     const startOffset = first.getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const totalCells = startOffset + daysInMonth > 35 ? 42 : 35;
     const cells: Date[] = [];
-    for (let i = 0; i < 35; i++) {
+    for (let i = 0; i < totalCells; i++) {
       const d = new Date(year, month, 1 - startOffset + i);
       cells.push(d);
     }

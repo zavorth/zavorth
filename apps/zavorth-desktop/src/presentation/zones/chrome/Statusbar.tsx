@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { defaultActionRegistry } from '@zavorth/core';
+import { PluginSlot } from '@/presentation/components/PluginSlot';
 import {
   ContextMenu,
   Icon,
@@ -627,6 +628,7 @@ export const Statusbar: React.FC = () => {
             </button>
           )}
 
+          <PluginSlot name="ide-statusbar" />
           {gatewayStatus.serverVersion && (
             <button
               type="button"

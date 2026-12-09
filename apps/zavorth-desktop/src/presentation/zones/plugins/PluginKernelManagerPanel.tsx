@@ -156,6 +156,9 @@ export const PluginKernelManagerPanel: React.FC<PluginKernelManagerPanelProps> =
                   <span className="text-[11px] font-mono text-zv-muted/80 truncate hidden sm:inline">
                     {plugin.id}
                   </span>
+                  <span className="text-[11px] font-mono text-zv-muted/80 shrink-0">
+                    {plugin.state}
+                  </span>
                 </div>
                 {plugin.description && (
                   <p className="m-0 mt-0.5 pl-4 text-[11.5px] text-zv-muted truncate">
@@ -236,6 +239,9 @@ export const PluginKernelManagerPanel: React.FC<PluginKernelManagerPanelProps> =
                         </span>
                         <span className="text-[11px] font-mono text-zv-muted/80 truncate hidden sm:inline">
                           {plugin.id}
+                        </span>
+                        <span className="text-[11px] font-mono text-zv-muted/80 shrink-0">
+                          {plugin.state}
                         </span>
                       </div>
                       {plugin.providedServices.length > 0 && (

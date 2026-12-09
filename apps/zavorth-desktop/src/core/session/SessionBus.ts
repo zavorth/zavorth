@@ -663,14 +663,7 @@ export function ensureBotSession(botId: string): string {
     statusIndicator: 'blue',
     createdAt: now,
     updatedAt: now,
-    messages: [
-      {
-        id: `bot-intro-${now}`,
-        role: 'assistant',
-        content: botIdentityMessage(bot),
-        timestamp: now,
-      },
-    ],
+    messages: [],
     subagents: [],
     activeTasks: [],
   };
@@ -873,6 +866,40 @@ export function addBotToSwarm(botId: string): void {
   }));
 }
 
+const BOT_PROFILES_STORAGE_KEY = 'zavorth.bot.profiles.v1';
+
+type StoredBotProfileMap = Record<string, BotSummary>;
+
+function readStoredBotProfiles(): StoredBotProfileMap {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(BOT_PROFILES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as StoredBotProfileMap)
+      : {};
+  } catch (error: unknown) {
+    console.warn('[SessionBus] Failed to read stored bot profiles:', error);
+    return {};
+  }
+}
+
+function writeStoredBotProfiles(profiles: StoredBotProfileMap): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(BOT_PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+  } catch (error: unknown) {
+    console.warn('[SessionBus] Failed to persist bot profiles:', error);
+  }
+}
+
+export function hydrateStoredBotProfile(bot: BotSummary): BotSummary {
+  const stored = readStoredBotProfiles()[bot.id];
+  if (!stored) return bot;
+  return { ...stored, ...bot, shape: stored.shape ?? bot.shape, color: stored.color ?? bot.color, mandate: stored.mandate ?? bot.mandate, agentsMd: stored.agentsMd ?? bot.agentsMd };
+}
+
 export function saveBot(bot: BotSummary): void {
   const upsert = (list: readonly BotSummary[]): readonly BotSummary[] => {
     const exists = list.some((b) => b.id === bot.id);
@@ -883,6 +910,10 @@ export function saveBot(bot: BotSummary): void {
   const existedInGateway = gatewayBotsStore.get().some((b) => b.id === bot.id);
   legacyBotsStore.set(upsert(legacyBotsStore.get()));
   gatewayBotsStore.set(upsert(gatewayBotsStore.get()));
+
+  const profiles = readStoredBotProfiles();
+  profiles[bot.id] = bot;
+  writeStoredBotProfiles(profiles);
 
   if (existedInLegacy || existedInGateway) {
     botSessionsStore.set(
@@ -899,8 +930,24 @@ export function saveBot(bot: BotSummary): void {
     );
   }
 
-  const gwClient = getRendererGatewayClient();
+  const gwClient = getRendererGatewayClient() as
+    | (ReturnType<typeof getRendererGatewayClient> & {
+        readonly call?: (method: string, params: Record<string, unknown>) => Promise<unknown>;
+      })
+    | null;
   if (gwClient && gwClient.state === 'connected') {
+    const extendedPayload: Record<string, unknown> = {
+      agentId: bot.id,
+      name: bot.name,
+      role: bot.role,
+      modelProfile: bot.modelPreference ?? null,
+      isolationMode: bot.isolationMode,
+      mandate: bot.mandate ?? null,
+      agentsMd: bot.agentsMd ?? null,
+      shape: bot.shape ?? null,
+      color: bot.color ?? null,
+      allowedTools: bot.allowedTools ?? null,
+    };
     const syncPromise = existedInGateway
       ? gwClient.updateAgent?.({
           agentId: bot.id as AgentId,
@@ -918,12 +965,41 @@ export function saveBot(bot: BotSummary): void {
         console.warn('[SessionBus] Failed to sync bot with gateway:', error);
       });
     }
+    if (typeof gwClient.call === 'function') {
+      void gwClient.call('agents.profile.upsert', extendedPayload).catch(() => {
+        // Older gateways without agents.profile.upsert rely on local persisted profile map
+      });
+    }
   }
 }
 
 export function deleteBot(botId: string): void {
   legacyBotsStore.set(legacyBotsStore.get().filter((b) => b.id !== botId));
   gatewayBotsStore.set(gatewayBotsStore.get().filter((b) => b.id !== botId));
+  botSessionsStore.set(botSessionsStore.get().filter((s) => s.botId !== botId));
+
+  const profiles = readStoredBotProfiles();
+  if (botId in profiles) {
+    delete profiles[botId];
+    writeStoredBotProfiles(profiles);
+  }
+
+  const gwClient = getRendererGatewayClient() as
+    | (ReturnType<typeof getRendererGatewayClient> & {
+        readonly deleteAgent?: (params: { readonly agentId: AgentId }) => Promise<unknown>;
+        readonly call?: (method: string, params: Record<string, unknown>) => Promise<unknown>;
+      })
+    | null;
+  if (gwClient && gwClient.state === 'connected') {
+    const deletePromise =
+      gwClient.deleteAgent?.({ agentId: botId as AgentId }) ??
+      gwClient.call?.('agents.delete', { agentId: botId });
+    if (deletePromise) {
+      void deletePromise.catch((error: unknown) => {
+        console.warn('[SessionBus] Failed to delete bot on gateway:', error);
+      });
+    }
+  }
 }
 
 export const pendingTerminalCwdStore = atom<string | null>(null);
@@ -1728,14 +1804,21 @@ function setSessionStreaming(sessionId: string, streaming: boolean): void {
 }
 
 if (typeof window !== 'undefined') {
-  chatStreamingStore.listen((streaming) => {
-    if (!streaming) {
-      const sid = chatSessionIdStore.get();
-      if (sid) {
-        setSessionStreaming(sid, false);
+  const bindStreamingSync = () => {
+    chatStreamingStore?.listen((streaming) => {
+      if (!streaming) {
+        const sid = chatSessionIdStore.get();
+        if (sid) {
+          setSessionStreaming(sid, false);
+        }
       }
-    }
-  });
+    });
+  };
+  if (typeof chatStreamingStore?.listen === 'function') {
+    bindStreamingSync();
+  } else {
+    queueMicrotask(bindStreamingSync);
+  }
 }
 
 function patchSession(

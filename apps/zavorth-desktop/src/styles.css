@@ -844,3 +844,302 @@
     animation: none;
   }
 }
+
+/* Native Zavorth micro-interaction animations */
+@keyframes zvSettingFieldFlash {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--zv-alias-accent-solid) 45%, transparent);
+    background-color: color-mix(in srgb, var(--zv-alias-accent-solid) 12%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+    background-color: transparent;
+  }
+}
+
+.zv-anim-setting-flash {
+  animation: zvSettingFieldFlash 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes zvReactionPop {
+  0% {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.zv-anim-reaction-pop {
+  animation: zvReactionPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes zvThreadJumpHighlight {
+  0% {
+    background-color: color-mix(in srgb, var(--zv-alias-accent-solid) 18%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.zv-anim-thread-jump {
+  animation: zvThreadJumpHighlight 1100ms ease-out both;
+}
+
+@keyframes zvHoverMarquee {
+  0%, 15% {
+    transform: translateX(0);
+  }
+  85%, 100% {
+    transform: translateX(var(--zv-marquee-offset, -24%));
+  }
+}
+
+.zv-anim-hover-marquee {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.zv-anim-hover-marquee:hover {
+  animation: zvHoverMarquee 4s linear infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-anim-setting-flash,
+  .zv-anim-reaction-pop,
+  .zv-anim-thread-jump,
+  .zv-anim-hover-marquee:hover {
+    animation: none;
+  }
+}
+
+/* Zavorth Live Talk — ambient frosted glass aura & volumetric turn-shift glow */
+.zv-live-talk-shell {
+  position: relative;
+}
+
+/* Dual independent ambient glow layers so blue fades out while emerald rises smoothly */
+.zv-live-talk-aura {
+  position: absolute;
+  inset: -16px -20px -14px -20px;
+  border-radius: 28px;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(24px);
+  opacity: 0;
+  transform: scale(0.94);
+  will-change: opacity, transform;
+}
+
+.zv-live-talk-aura--blue {
+  background: radial-gradient(
+    75% 85% at 50% 82%,
+    rgba(37, 99, 235, 0.46) 0%,
+    rgba(59, 130, 246, 0.22) 48%,
+    transparent 82%
+  );
+  transition: opacity 550ms ease-out, transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zv-live-talk-aura--emerald {
+  background: radial-gradient(
+    75% 85% at 50% 82%,
+    rgba(16, 185, 129, 0.50) 0%,
+    rgba(52, 211, 153, 0.24) 48%,
+    transparent 82%
+  );
+  transition: opacity 550ms ease-out, transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zv-live-talk-shell--listening .zv-live-talk-aura--blue {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1) 140ms, transform 720ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
+  animation: zvLiveTalkBreath 4.2s ease-in-out infinite;
+}
+
+.zv-live-talk-shell--speaking .zv-live-talk-aura--emerald {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 760ms cubic-bezier(0.22, 1, 0.36, 1) 180ms, transform 760ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
+  animation: zvLiveTalkBreath 4.2s ease-in-out infinite;
+}
+
+/* Hide welcome rainbow beam while Live Talk aura is active so colors never clash */
+.zv-live-talk-shell--listening [data-testid='composer-card']::after,
+.zv-live-talk-shell--speaking [data-testid='composer-card']::after {
+  opacity: 0 !important;
+}
+
+.zv-live-talk-shell--listening [data-testid='composer-card'],
+.zv-live-talk-shell--speaking [data-testid='composer-card'] {
+  position: relative;
+  z-index: 10;
+  transition: box-shadow 520ms cubic-bezier(0.22, 1, 0.36, 1), border-color 520ms ease;
+}
+
+.zv-live-talk-shell--listening [data-testid='composer-card'] {
+  border-color: rgba(96, 165, 250, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(59, 130, 246, 0.28),
+    inset 0 1px 0 0 rgba(147, 197, 253, 0.35),
+    0 8px 30px -6px rgba(37, 99, 235, 0.32);
+}
+
+.zv-live-talk-shell--speaking [data-testid='composer-card'] {
+  border-color: rgba(52, 211, 153, 0.60);
+  box-shadow:
+    0 0 0 1px rgba(16, 185, 129, 0.32),
+    inset 0 1px 0 0 rgba(110, 231, 183, 0.38),
+    0 8px 30px -6px rgba(5, 150, 105, 0.36);
+}
+
+.zv-live-talk-card {
+  z-index: 5;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--zv-alias-surface-raised) 92%, transparent) 0%,
+    color-mix(in srgb, var(--zv-alias-surface-canvas) 88%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 -14px 34px -10px rgba(0, 0, 0, 0.55),
+    0 -2px 12px -2px rgba(0, 0, 0, 0.25);
+  transform-origin: bottom center;
+  animation: zvLiveTalkSlideIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.zv-live-talk-card--closing {
+  animation: zvLiveTalkSlideOut 230ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes zvLiveTalkSlideOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+.zv-live-talk-card--listening {
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.zv-live-talk-card--speaking {
+  border-color: rgba(52, 211, 153, 0.40);
+}
+
+.zv-live-talk-chamber-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  will-change: opacity, transform;
+}
+
+.zv-live-talk-chamber-glow--blue {
+  background: radial-gradient(
+    90% 100% at 50% 100%,
+    rgba(37, 99, 235, 0.32) 0%,
+    rgba(59, 130, 246, 0.12) 52%,
+    transparent 85%
+  );
+}
+
+.zv-live-talk-chamber-glow--emerald {
+  background: radial-gradient(
+    90% 100% at 50% 100%,
+    rgba(16, 185, 129, 0.36) 0%,
+    rgba(52, 211, 153, 0.14) 52%,
+    transparent 85%
+  );
+}
+
+.zv-live-talk-chamber-glow--off {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 480ms ease-out, transform 520ms ease-out;
+}
+
+.zv-live-talk-chamber-glow--on {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 740ms cubic-bezier(0.22, 1, 0.36, 1) 180ms, transform 740ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
+}
+
+.zv-live-talk-eq-bar:nth-child(1) {
+  height: 55%;
+  animation: zvEqBounce 1.1s ease-in-out infinite;
+}
+
+.zv-live-talk-eq-bar:nth-child(2) {
+  height: 100%;
+  animation: zvEqBounce 1.1s ease-in-out 0.18s infinite;
+}
+
+.zv-live-talk-eq-bar:nth-child(3) {
+  height: 68%;
+  animation: zvEqBounce 1.1s ease-in-out 0.36s infinite;
+}
+
+@keyframes zvLiveTalkBreath {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+}
+
+@keyframes zvLiveTalkTurnShift {
+  0% {
+    opacity: 0.35;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes zvEqBounce {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes zvLiveTalkSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-live-talk-card,
+  .zv-live-talk-shell--listening::before,
+  .zv-live-talk-shell--speaking::before,
+  .zv-live-talk-chamber-glow,
+  .zv-live-talk-eq-bar {
+    animation: none;
+  }
+}

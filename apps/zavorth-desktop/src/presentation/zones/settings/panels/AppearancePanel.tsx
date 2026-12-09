@@ -1,6 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconCheck, IconChevronDown, IconPalette, IconSparkles } from '@tabler/icons-react';
+import {
+  IconCheck,
+  IconChevronDown,
+  IconPalette,
+  IconSparkles,
+  IconTrash,
+  IconUpload,
+} from '@tabler/icons-react';
 import {
   AssistantAvatarPicker,
   SettingsSection,
@@ -25,7 +32,9 @@ import {
   applyThemeMod,
   clearThemeMod,
   customThemeStore,
+  importedThemesStore,
   importThemeFromInput,
+  removeImportedTheme,
   setCustomPreset,
   THEME_PRESETS,
   triggerThemeReaction,
@@ -374,10 +383,13 @@ const LiveThemeModsSection: React.FC = () => {
   const t = useTranslator();
   const activeMod = useStore(activeThemeModStore);
   const customTheme = useStore(customThemeStore);
+  const importedThemes = useStore(importedThemesStore);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [showAllSkins, setShowAllSkins] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importDraft, setImportDraft] = useState('');
   const [importStatus, setImportStatus] = useState<'idle' | 'applied' | 'invalid'>('idle');
+  const [flashNonce, setFlashNonce] = useState(0);
 
   const { flagshipPresets, extraPresets } = useMemo(() => {
     const flagshipSet = new Set(FLAGSHIP_PRESET_IDS);
@@ -422,14 +434,28 @@ const LiveThemeModsSection: React.FC = () => {
     }
   };
 
-  const handleApplyImportedTheme = (): void => {
+  const handleApplyImportedTheme = (rawPayload?: string): void => {
     clearThemeMod();
-    const imported = importThemeFromInput(importDraft);
+    const imported = importThemeFromInput(rawPayload ?? importDraft);
     if (!imported) {
       setImportStatus('invalid');
       return;
     }
     setImportStatus('applied');
+    setFlashNonce((n) => n + 1);
+  };
+
+  const handleImportFileSelected = (event: React.ChangeEvent<HTMLInputElement>): void => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      setImportDraft(content);
+      handleApplyImportedTheme(content);
+    };
+    reader.readAsText(file);
   };
 
   return (
@@ -498,6 +524,66 @@ const LiveThemeModsSection: React.FC = () => {
                 className={`transition-transform duration-150 ${showAllSkins ? 'rotate-180' : ''}`}
               />
             </button>
+          )}
+
+          {importedThemes.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-zv-line-subtle" data-testid="appearance-imported-themes-list">
+              <div className="text-[11px] font-medium text-zv-muted">
+                {t('settings.appearance.importThemeTitle')} ({importedThemes.length})
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {importedThemes.map((preset) => {
+                  const isSelected = !activeMod && customTheme.preset === preset.id;
+                  return (
+                    <div
+                      key={preset.id}
+                      className={`group flex items-center gap-1.5 rounded-xl border p-1.5 transition-all ${
+                        isSelected
+                          ? 'border-zv-line-accent bg-zv-accent-soft/50 text-zv-primary ring-1 ring-zv-accent/30'
+                          : 'border-zv-line/70 bg-zv-surface/55 text-zv-secondary hover:border-zv-line hover:bg-zv-hover/70 hover:text-zv-primary'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearThemeMod();
+                          setCustomPreset(preset.id);
+                        }}
+                        data-testid={`appearance-imported-skin-${preset.id}`}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                      >
+                        <span
+                          className="flex h-6 w-8 shrink-0 flex-col justify-between rounded-md border border-black/15 p-1"
+                          style={{ backgroundColor: preset.background }}
+                          aria-hidden="true"
+                        >
+                          <span
+                            className="h-0.5 w-3.5 rounded-full opacity-80"
+                            style={{ backgroundColor: preset.foreground }}
+                          />
+                          <span
+                            className="h-1.5 w-1.5 self-end rounded-full"
+                            style={{ backgroundColor: preset.accent }}
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium">
+                          {preset.name}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeImportedTheme(preset.id)}
+                        aria-label={t('marketplace.action.delete')}
+                        data-testid={`appearance-imported-skin-remove-${preset.id}`}
+                        className="rounded-md p-1 text-zv-muted hover:bg-zv-hover hover:text-zv-danger transition-colors cursor-pointer shrink-0"
+                      >
+                        <IconTrash size={12} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
         </div>
 
@@ -602,9 +688,20 @@ const LiveThemeModsSection: React.FC = () => {
 
           {importOpen && (
             <div
+              key={flashNonce}
               data-testid="appearance-import-theme-panel"
-              className="border-t border-zv-line/60 bg-zv-sunken/40 p-3 space-y-2.5"
+              className={`border-t border-zv-line/60 bg-zv-sunken/40 p-3 space-y-2.5 ${
+                flashNonce > 0 ? 'zv-anim-setting-flash' : ''
+              }`}
             >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,.jsonc,.css"
+                onChange={handleImportFileSelected}
+                className="hidden"
+                data-testid="appearance-import-theme-file-input"
+              />
               <textarea
                 rows={3}
                 data-testid="appearance-import-theme-input"
@@ -616,7 +713,7 @@ const LiveThemeModsSection: React.FC = () => {
                 placeholder={t('settings.appearance.importThemePlaceholder')}
                 className="w-full rounded-xl border border-zv-line/70 bg-zv-canvas px-3 py-2 font-mono text-[11px] text-zv-primary placeholder:text-zv-muted/75 outline-none focus:border-zv-accent resize-y"
               />
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span
                   className={`text-[11px] ${
                     importStatus === 'applied'
@@ -635,6 +732,15 @@ const LiveThemeModsSection: React.FC = () => {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
+                    data-testid="appearance-import-theme-upload"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-raised px-2.5 py-1 text-[11px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors"
+                  >
+                    <IconUpload size={12} />
+                    <span>.json / .css</span>
+                  </button>
+                  <button
+                    type="button"
                     data-testid="appearance-import-theme-reset"
                     onClick={() => {
                       clearThemeMod();
@@ -650,7 +756,7 @@ const LiveThemeModsSection: React.FC = () => {
                     type="button"
                     data-testid="appearance-import-theme-apply"
                     disabled={!importDraft.trim()}
-                    onClick={handleApplyImportedTheme}
+                    onClick={() => handleApplyImportedTheme()}
                     className="rounded-lg bg-zv-accent-solid px-3 py-1 text-[11.5px] font-medium text-zv-accent-contrast hover:opacity-90 disabled:opacity-40 cursor-pointer transition-opacity"
                   >
                     {t('settings.appearance.importThemeApply')}

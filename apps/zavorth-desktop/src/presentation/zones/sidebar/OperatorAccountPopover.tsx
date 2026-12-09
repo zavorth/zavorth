@@ -131,7 +131,7 @@ export const OperatorAccountPopover: React.FC<OperatorAccountPopoverProps> = ({
       data-testid="operator-account-popover"
       role="menu"
       aria-label={`${displayName} (${handle})`}
-      className="absolute bottom-[58px] left-2 right-2 z-50 rounded-xl border border-zv-line bg-zv-canvas shadow-zv-xl py-1.5 text-[12.5px] select-none zv-animate-menu"
+      className="absolute bottom-[58px] left-2 right-2 z-50 max-h-[calc(100vh-88px)] overflow-y-auto rounded-xl border border-zv-line bg-zv-canvas shadow-zv-xl py-1.5 text-[12.5px] select-none zv-animate-menu"
     >
       {/* Cockpit-style Clickable Identity Header -> Opens Profile */}
       <button

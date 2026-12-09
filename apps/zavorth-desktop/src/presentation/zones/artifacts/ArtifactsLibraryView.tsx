@@ -158,7 +158,7 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
       )}
 
       <div className={`${embedded ? 'pb-4' : 'px-6 py-3.5'} flex flex-wrap items-center justify-between gap-3 shrink-0`}>
-        <div className="inline-flex items-center gap-0.5 rounded-full bg-zv-sunken/70 p-0.5 border border-zv-line/50">
+        <div className="flex flex-wrap items-center gap-0.5 rounded-2xl bg-zv-sunken/70 p-0.5 border border-zv-line/50">
           {tabs.map((tab) => {
             const active = filter === tab.id;
             return (

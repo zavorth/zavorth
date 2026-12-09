@@ -384,8 +384,13 @@ export const desktopMarketplaceOperations: MarketplaceOperations = {
         body: JSON.stringify({
           name: payload.name,
           description: payload.description,
-          kind: payload.type === 'skill' ? 'skill' : 'plugin',
+          kind: payload.type,
           commandOrSource: payload.command,
+          transport: payload.transport,
+          url: payload.url,
+          args: payload.args,
+          env: payload.env,
+          confirmRisk: payload.confirmRisk,
         }),
       });
       return true;
@@ -471,6 +476,69 @@ export const desktopMarketplaceOperations: MarketplaceOperations = {
       return true;
     } catch {
       return false;
+    }
+  },
+
+  testSkill: async (skill: MarketplaceItem): Promise<{ ok: boolean; message?: string }> => {
+    try {
+      window.dispatchEvent(
+        new CustomEvent('zavorth:prefill-composer', {
+          detail: {
+            text: `Run a quick test of the "${skill.name}" (${skill.id}) skill and show a verification summary.`,
+            switchToChat: true,
+          },
+        }),
+      );
+      return {
+        ok: true,
+        message: `Skill "${skill.name}" test prepared in chat.`,
+      };
+    } catch {
+      return { ok: false, message: 'Could not prepare the skill test.' };
+    }
+  },
+
+  listSkillLocks: async (): Promise<Readonly<Record<string, boolean>>> => {
+    try {
+      const res = await fetchGatewayJson<{ ok?: boolean; locks?: Record<string, boolean> }>(
+        '/api/marketplace/skills/locks',
+      );
+      return res?.locks ?? {};
+    } catch {
+      return {};
+    }
+  },
+
+  toggleSkillLock: async (skillId: string, locked: boolean): Promise<boolean> => {
+    try {
+      await fetchGatewayJson('/api/marketplace/skills/lock', {
+        method: 'POST',
+        body: JSON.stringify({ skillId, locked }),
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  saveSkillContent: async (
+    skillId: string,
+    content: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetchGatewayJson<{ ok?: boolean; error?: string }>(
+        '/api/marketplace/skills/save',
+        {
+          method: 'POST',
+          body: JSON.stringify({ skillId, content }),
+        },
+      );
+      if (res && res.ok === false) {
+        return { ok: false, error: res.error || 'Could not save SKILL.md.' };
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Local Gateway unavailable to save SKILL.md.' };
     }
   },
 };

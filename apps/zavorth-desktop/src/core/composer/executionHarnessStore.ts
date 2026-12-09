@@ -1,6 +1,9 @@
 import { atom } from 'nanostores';
+import { createDefaultTranslator } from '@zavorth/ui';
 
 export const NATIVE_HARNESS_ID = 'native';
+
+const tHarness = createDefaultTranslator();
 
 export type ExecutionHarnessId = string;
 
@@ -12,7 +15,7 @@ export interface ExecutionHarnessOption {
 }
 
 const DEFAULT_EXECUTION_HARNESSES: readonly ExecutionHarnessOption[] = [
-  { id: NATIVE_HARNESS_ID, label: 'Zavorth Native', shortLabel: 'Native', source: 'builtin' },
+  { id: NATIVE_HARNESS_ID, label: tHarness('extensions.nativeBadge'), shortLabel: 'Native', source: 'builtin' },
   { id: 'claude-code', label: 'Claude Code', shortLabel: 'Claude', source: 'builtin' },
   { id: 'codex', label: 'Codex CLI', shortLabel: 'Codex', source: 'builtin' },
   { id: 'gemini-cli', label: 'Gemini CLI', shortLabel: 'Gemini', source: 'builtin' },

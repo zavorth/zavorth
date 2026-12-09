@@ -14,6 +14,7 @@ import {
   IconArrowLeft,
   IconClock,
   IconUsersGroup,
+  IconPuzzle,
 } from '@tabler/icons-react';
 import {
   DISPLAY_OPTIONS_POPOVER_ID,
@@ -37,6 +38,13 @@ import { ProjectsSidebar } from './ProjectsSidebar';
 import { AssistantAvatar } from '../avatar/AssistantAvatar';
 
 export { DISPLAY_OPTIONS_POPOVER_ID };
+
+export interface SidebarPluginNavItem {
+  readonly id: string;
+  readonly title: string;
+  readonly isActive: boolean;
+  readonly onSelect: () => void;
+}
 
 export interface UnifiedSidebarProps {
   readonly activeTab?: SidebarTab | undefined;
@@ -108,6 +116,7 @@ export interface UnifiedSidebarProps {
   readonly isRoomsActive?: boolean | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
   readonly onOpenSettings?: (() => void) | undefined;
+  readonly pluginNavItems?: readonly SidebarPluginNavItem[] | undefined;
   /**
    * Opens the options of the conversation list.
    *
@@ -198,6 +207,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   isRoomsActive = false,
   onOpenSearch,
   onOpenSettings,
+  pluginNavItems,
   onOpenDisplayOptions,
   displayOptionsOpen = false,
   userName,
@@ -481,6 +491,32 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 </div>
               </button>
             )}
+
+            {/* Dynamic Plugin Surface Entries */}
+            {pluginNavItems &&
+              pluginNavItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={item.onSelect}
+                  className={`h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer ${
+                    item.isActive
+                      ? 'bg-zv-overlay text-zv-primary font-medium'
+                      : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
+                  }`}
+                  title={item.title}
+                  data-testid={`nav-plugin-surface-${item.id}`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <IconPuzzle
+                      size={14}
+                      className={item.isActive ? 'text-zv-primary shrink-0' : 'text-zv-muted shrink-0'}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.title}</span>
+                  </div>
+                </button>
+              ))}
           </div>
         )}
       </div>

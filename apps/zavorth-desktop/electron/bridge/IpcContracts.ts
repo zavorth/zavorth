@@ -523,6 +523,52 @@ export interface MarketplaceToolPermissionPayload {
   readonly state: 'allow' | 'approval' | 'deny';
 }
 
+export type DesktopPluginSlotNameContract =
+  | 'titlebar-right'
+  | 'studio-toolbar'
+  | 'browser-toolbar'
+  | 'ide-statusbar'
+  | 'sidebar-footer'
+  | 'sidebar-nav';
+
+export interface DiscoveredDesktopPluginSlot {
+  readonly id: string;
+  readonly slot: DesktopPluginSlotNameContract;
+  readonly label: string;
+  readonly order?: number;
+  readonly htmlContent?: string;
+}
+
+export interface DiscoveredDesktopPluginTab {
+  readonly id: string;
+  readonly title: string;
+  readonly order?: number;
+  readonly htmlContent?: string;
+}
+
+export interface DiscoveredDesktopPlugin {
+  readonly id: string;
+  readonly name: string;
+  readonly version: string;
+  readonly description: string;
+  readonly permissions?: readonly string[];
+  readonly pluginDir: string;
+  readonly manifestPath: string;
+  readonly slots: readonly DiscoveredDesktopPluginSlot[];
+  readonly tabs: readonly DiscoveredDesktopPluginTab[];
+}
+
+export interface DesktopPluginProfilePayload {
+  readonly schemaVersion: 'zavorth.desktop-profile/1';
+  readonly disabledPluginIds: readonly string[];
+  readonly updatedAt: string;
+}
+
+export interface DesktopPluginProfileSetPayload {
+  readonly pluginId: string;
+  readonly enabled: boolean;
+}
+
 export type MarketplaceToolPermissionsMap = Readonly<
   Record<string, Readonly<Record<string, 'allow' | 'approval' | 'deny'>>>
 >;
@@ -612,6 +658,14 @@ export const IPC_CHANNELS = {
   MARKETPLACE_ADD_CUSTOM: 'zavorth:marketplace:add-custom',
   MARKETPLACE_SET_TOOL_PERMISSION: 'zavorth:marketplace:set-tool-permission',
   MARKETPLACE_LIST_TOOL_PERMISSIONS: 'zavorth:marketplace:list-tool-permissions',
+  THEME_MOD_GET_ACTIVE: 'zavorth:theme-mod:get-active',
+  THEME_MOD_CHANGED: 'zavorth:theme-mod:changed',
+  DESKTOP_PLUGINS_LIST: 'zavorth:desktop-plugins:list',
+  DESKTOP_PLUGINS_CHANGED: 'zavorth:desktop-plugins:changed',
+  DESKTOP_PLUGIN_PROFILE_GET: 'zavorth:desktop-plugin-profile:get',
+  DESKTOP_PLUGIN_PROFILE_SET: 'zavorth:desktop-plugin-profile:set',
+  BACKEND_KERNEL_SNAPSHOT: 'zavorth:backend-kernel:snapshot',
+  BACKEND_KERNEL_TOGGLE: 'zavorth:backend-kernel:toggle',
   PROVIDERS_SYNC: 'zavorth:providers:sync',
   PROVIDERS_SAVE: 'zavorth:providers:save',
   PROVIDERS_DELETE: 'zavorth:providers:delete',

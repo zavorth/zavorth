@@ -10,6 +10,26 @@ import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspac
 import { AgentInspectorDrawer } from '@/presentation/zones/bots/AgentInspectorDrawer';
 import { ZavorthLoadingScreen } from '@/presentation/components/ZavorthLoadingScreen';
 import { BackdropSceneCanvas } from '@/presentation/components/BackdropSceneCanvas';
+import { PluginSlotErrorBoundary, PluginTabHost } from '@/presentation/components/PluginSlot';
+import {
+  applyThemeMod,
+  clearThemeMod,
+  syncThemeModFromBackend,
+} from '@/core/theme/CustomThemeBus';
+import { parseThemeModSpec } from '@/core/theme/ThemeModContract';
+import {
+  loadDesktopRuntimePlugins,
+  mountDiscoveredDesktopPlugins,
+  unloadDesktopRuntimePlugins,
+} from '@/core/plugins/DesktopPluginRuntimeLoader';
+import {
+  IPC_CHANNELS,
+  type DiscoveredDesktopPlugin,
+} from '../../../electron/bridge/IpcContracts';
+import { $registeredDesktopSurfaces } from '@/core/plugins/DesktopSurfaceRegistry';
+import { registerBuiltinDesktopSurfacePlugins } from '@/core/plugins/BuiltinDesktopSurfacePlugins';
+import { $registeredDesktopChromeWidgets } from '@/core/plugins/DesktopChromeRegistry';
+import { syncDesktopPluginProfile } from '@/core/plugins/DesktopPluginProfileStore';
 import { CommandPaletteModal } from './CommandPaletteModal';
 import { SessionSwitcherModal } from './SessionSwitcherModal';
 import { Titlebar } from '@/presentation/zones/chrome/Titlebar';
@@ -71,6 +91,11 @@ const ProvidersSettingsPanel = lazy(() =>
 const MeetingConnectorsSection = lazy(() =>
   import('@/presentation/zones/marketplace/MeetingConnectorsSection').then((m) => ({
     default: m.MeetingConnectorsSection,
+  })),
+);
+const PersonalizeExtensionsSection = lazy(() =>
+  import('@/presentation/zones/marketplace/PersonalizeExtensionsSection').then((m) => ({
+    default: m.PersonalizeExtensionsSection,
   })),
 );
 import { $providersList, isProviderConfigured } from '@/core/providers/ProvidersBus';
@@ -167,6 +192,9 @@ export const WorkspaceShell: React.FC = () => {
   const localStreaming = useStore(isStreamingStore);
   const gatewayStreaming = useStore(chatStreamingStore);
   const workspaceSurfaceMode = useStore($workspaceSurfaceMode);
+  const chromeWidgets = useStore($registeredDesktopChromeWidgets);
+  const hasChrome = (id: 'sidebar' | 'statusbar' | 'command-palette' | 'overlays'): boolean =>
+    chromeWidgets.length === 0 || chromeWidgets.some((w) => w.id === id);
   const [isHoverPeeking, setIsHoverPeeking] = useState(false);
 
   useEffect(() => {
@@ -190,6 +218,7 @@ export const WorkspaceShell: React.FC = () => {
   }, [bootSplashVisible]);
 
   const activeSurface = useStore(activeSurfaceStore);
+  const registeredSurfaces = useStore($registeredDesktopSurfaces);
   const editingBot = useStore(editingBotStore);
   const providersList = useStore($providersList);
   const workspaceLayout = useStore($workspaceLayout);
@@ -251,7 +280,40 @@ export const WorkspaceShell: React.FC = () => {
       stopOnboardingAutoOpen = startDesktopOnboardingAutoOpen();
     }
 
+    void syncThemeModFromBackend();
+    void syncDesktopPluginProfile().finally(() => {
+      registerBuiltinDesktopSurfacePlugins();
+      void loadDesktopRuntimePlugins();
+    });
+
+    const stopDesktopPluginsLive =
+      typeof window !== 'undefined' && typeof window.zavorthDesktop?.ipcOn === 'function'
+        ? window.zavorthDesktop.ipcOn(IPC_CHANNELS.DESKTOP_PLUGINS_CHANGED, (payload: unknown) => {
+            const rec = payload as { readonly plugins?: readonly DiscoveredDesktopPlugin[] } | null;
+            if (rec && Array.isArray(rec.plugins)) {
+              mountDiscoveredDesktopPlugins(rec.plugins);
+            }
+          })
+        : null;
+    const stopThemeModLive =
+      typeof window !== 'undefined' && typeof window.zavorthDesktop?.ipcOn === 'function'
+        ? window.zavorthDesktop.ipcOn(IPC_CHANNELS.THEME_MOD_CHANGED, (payload: unknown) => {
+            const rec = payload as { readonly activeMod?: Record<string, unknown> | null } | null;
+            if (!rec?.activeMod) {
+              clearThemeMod();
+              return;
+            }
+            const parsed = parseThemeModSpec(rec.activeMod);
+            if (parsed) {
+              applyThemeMod(parsed);
+            }
+          })
+        : null;
+
     return () => {
+      stopDesktopPluginsLive?.();
+      stopThemeModLive?.();
+      unloadDesktopRuntimePlugins();
       stopOnboardingAutoOpen?.();
       stopRuntimeSync();
       stopReasoningPreferenceSync();
@@ -426,10 +488,11 @@ export const WorkspaceShell: React.FC = () => {
   return (
     <div className="relative flex flex-col h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
       <BackdropSceneCanvas />
+      <PluginTabHost />
       {activeSurface !== 'onboarding' && <Titlebar />}
 
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
-        {!isSidebarOpen && activeSurface !== 'onboarding' && (
+        {hasChrome('sidebar') && !isSidebarOpen && activeSurface !== 'onboarding' && (
           <div
             className="fixed left-0 top-0 bottom-0 w-[14px] z-30 pointer-events-auto cursor-e-resize"
             onMouseEnter={() => setIsHoverPeeking(true)}
@@ -437,7 +500,7 @@ export const WorkspaceShell: React.FC = () => {
           />
         )}
 
-        {!isSidebarOpen && isHoverPeeking && activeSurface !== 'onboarding' && (
+        {hasChrome('sidebar') && !isSidebarOpen && isHoverPeeking && activeSurface !== 'onboarding' && (
           <div
             className="fixed left-0 top-0 bottom-0 z-40 shadow-2xl transition-transform duration-200 ease-out bg-zv-canvas"
             onMouseLeave={() => setIsHoverPeeking(false)}
@@ -453,7 +516,7 @@ export const WorkspaceShell: React.FC = () => {
           </div>
         )}
 
-        {isSidebarOpen && activeSurface !== 'onboarding' && workspaceSurfaceMode !== 'ide' && (
+        {hasChrome('sidebar') && isSidebarOpen && activeSurface !== 'onboarding' && workspaceSurfaceMode !== 'ide' && (
           <SidebarRail
             onToggleCollapse={() => setSidebarOpen(false)}
             onOpenCommandPalette={() => commandPaletteOpenStore.set(true)}
@@ -462,7 +525,26 @@ export const WorkspaceShell: React.FC = () => {
 
         <main id="workspace-main-content" className="flex-1 flex overflow-hidden min-w-0">
           <Suspense fallback={<div className="flex-1 bg-zv-canvas" />}>
-          {activeSurface === 'onboarding' ? (
+          {(() => {
+            const resolvedSurfaceId =
+              activeSurface === 'workspace'
+                ? workspaceSurfaceMode === 'ide'
+                  ? 'ide'
+                  : 'workspace'
+                : activeSurface;
+            const dynamicSurface =
+              activeSurface !== 'settings'
+                ? registeredSurfaces.find((surface) => surface.id === resolvedSurfaceId)
+                : null;
+            if (dynamicSurface) {
+              return (
+                <PluginSlotErrorBoundary pluginId={dynamicSurface.pluginId}>
+                  {dynamicSurface.render({ onNavigateBack: closeSurface, className: 'flex-1' })}
+                </PluginSlotErrorBoundary>
+              );
+            }
+            return null;
+          })() ?? (activeSurface === 'onboarding' ? (
             <OnboardingSurface onNavigateBack={closeSurface} className="flex-1" />
           ) : activeSurface === 'marketplace' || activeSurface === 'capabilities' ? (
             <MarketplaceView
@@ -472,7 +554,10 @@ export const WorkspaceShell: React.FC = () => {
                 <ProvidersSettingsPanel externalSearchQuery={query ?? ''} />
               )}
               renderConnectorsExtra={(query) => (
-                <MeetingConnectorsSection searchQuery={query ?? ''} />
+                <div className="flex flex-col gap-6">
+                  <MeetingConnectorsSection searchQuery={query ?? ''} />
+                  <PersonalizeExtensionsSection searchQuery={query ?? ''} />
+                </div>
               )}
               activeProvidersCount={activeProvidersCount}
               onInstallAgentTemplate={(bot) => {
@@ -524,29 +609,45 @@ export const WorkspaceShell: React.FC = () => {
             />
           ) : (
             <UnifiedWorkspace />
-          )}
+          ))}
           </Suspense>
         </main>
 
-        <AgentInspectorDrawer />
+        {hasChrome('overlays') && <AgentInspectorDrawer />}
 
-        <FindBar />
+        {hasChrome('overlays') && <FindBar />}
       </div>
 
-      {activeSurface !== 'onboarding' && <Statusbar />}
+      {hasChrome('statusbar') && activeSurface !== 'onboarding' && workspaceSurfaceMode === 'ide' && <Statusbar />}
 
-      <CommandPaletteModal
-        isOpen={isPaletteOpen}
-        onClose={() => commandPaletteOpenStore.set(false)}
-        onToggleSidebar={() => setSidebarOpen(!sidebarOpenStore.get())}
-      />
-      <SessionSwitcherModal />
+      {hasChrome('command-palette') && (
+        <CommandPaletteModal
+          isOpen={isPaletteOpen}
+          onClose={() => commandPaletteOpenStore.set(false)}
+          onToggleSidebar={() => setSidebarOpen(!sidebarOpenStore.get())}
+        />
+      )}
+      {hasChrome('overlays') && <SessionSwitcherModal />}
 
-      <Suspense fallback={null}>
-        <SettingsModal isOpen={activeSurface === 'settings'} onClose={closeSettings} />
-      </Suspense>
-      <FloatingSurfacesHost />
-      <GuidedTourOverlay />
+      {activeSurface === 'settings' && (() => {
+        const settingsSurface = registeredSurfaces.find((surface) => surface.id === 'settings');
+        if (!settingsSurface) {
+          return (
+            <Suspense fallback={null}>
+              <SettingsModal isOpen onClose={closeSettings} />
+            </Suspense>
+          );
+        }
+        return (
+          <Suspense fallback={null}>
+            <PluginSlotErrorBoundary pluginId={settingsSurface.pluginId}>
+              {settingsSurface.render({ onNavigateBack: closeSettings })}
+            </PluginSlotErrorBoundary>
+          </Suspense>
+        );
+      })()}
+      {hasChrome('overlays') && <FloatingSurfacesHost />}
+      {hasChrome('overlays') && <GuidedTourOverlay />}
       <ZavorthLoadingScreen visible={bootSplashVisible} />
     </div>
   );

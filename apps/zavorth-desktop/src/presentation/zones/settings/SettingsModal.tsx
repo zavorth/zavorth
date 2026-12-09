@@ -513,13 +513,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             setLoginItemEnabled(res.openAtLogin);
                           });
                         }}
-                        className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
-                          loginItemEnabled
-                            ? 'bg-zv-accent-soft text-zv-accent border-zv-accent-solid'
-                            : 'bg-zv-surface text-zv-muted border-zv-line'
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                          loginItemEnabled ? 'bg-zv-accent-solid' : 'bg-zv-sunken border border-zv-line'
                         }`}
                       >
-                        {loginItemEnabled ? t('settings.haptics.state.enabled') : t('settings.haptics.state.disabled')}
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-zv-canvas shadow-xs transition-transform ${
+                            loginItemEnabled ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                          }`}
+                        />
                       </button>
                     </div>
 
@@ -540,13 +542,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             setKeepAwakeEnabled(res.active);
                           });
                         }}
-                        className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
-                          keepAwakeEnabled
-                            ? 'bg-zv-accent-soft text-zv-accent border-zv-accent-solid'
-                            : 'bg-zv-surface text-zv-muted border-zv-line'
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                          keepAwakeEnabled ? 'bg-zv-accent-solid' : 'bg-zv-sunken border border-zv-line'
                         }`}
                       >
-                        {keepAwakeEnabled ? t('settings.haptics.state.enabled') : t('settings.haptics.state.disabled')}
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-zv-canvas shadow-xs transition-transform ${
+                            keepAwakeEnabled ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                          }`}
+                        />
                       </button>
                     </div>
                   </>

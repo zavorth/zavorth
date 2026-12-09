@@ -87,6 +87,70 @@ const FILE_TYPES: Readonly<Record<string, FileTypeDescriptor>> = {
   ppt: { icon: 'editor.file-slides', tone: 'warning', kind: 'Presentation' },
   pptx: { icon: 'editor.file-slides', tone: 'warning', kind: 'Presentation' },
   odp: { icon: 'editor.file-slides', tone: 'warning', kind: 'OpenDocument presentation' },
+  jsonc: { icon: 'editor.json', tone: 'warning', kind: 'JSON with Comments' },
+  json5: { icon: 'editor.json', tone: 'warning', kind: 'JSON5 document' },
+  astro: { icon: 'editor.lang-html', tone: 'warning', kind: 'Astro component' },
+  prisma: { icon: 'editor.model-catalog', tone: 'accent', kind: 'Prisma schema' },
+  graphql: { icon: 'editor.file-code', tone: 'danger', kind: 'GraphQL schema' },
+  gql: { icon: 'editor.file-code', tone: 'danger', kind: 'GraphQL query' },
+  proto: { icon: 'editor.file-code', tone: 'accent', kind: 'Protocol Buffers' },
+  tf: { icon: 'editor.file-code', tone: 'accent', kind: 'Terraform config' },
+  tfvars: { icon: 'editor.file-code', tone: 'accent', kind: 'Terraform variables' },
+  hcl: { icon: 'editor.file-code', tone: 'accent', kind: 'HCL config' },
+  nix: { icon: 'editor.file-code', tone: 'accent', kind: 'Nix expression' },
+  zig: { icon: 'editor.file-code', tone: 'warning', kind: 'Zig source' },
+  ex: { icon: 'editor.file-code', tone: 'accent', kind: 'Elixir source' },
+  exs: { icon: 'editor.file-code', tone: 'accent', kind: 'Elixir script' },
+  dart: { icon: 'editor.file-code', tone: 'accent', kind: 'Dart source' },
+  lua: { icon: 'editor.file-code', tone: 'accent', kind: 'Lua script' },
+  scala: { icon: 'editor.file-code', tone: 'danger', kind: 'Scala source' },
+  clj: { icon: 'editor.file-code', tone: 'success', kind: 'Clojure source' },
+  sol: { icon: 'editor.file-code', tone: 'accent', kind: 'Solidity contract' },
+  dockerfile: { icon: 'editor.package', tone: 'accent', kind: 'Dockerfile' },
+  env: { icon: 'chrome.file-text', tone: 'warning', kind: 'Environment config' },
+  ini: { icon: 'chrome.file-text', tone: 'neutral', kind: 'INI config' },
+  conf: { icon: 'chrome.file-text', tone: 'neutral', kind: 'Config file' },
+  xml: { icon: 'editor.lang-html', tone: 'warning', kind: 'XML document' },
+  plist: { icon: 'editor.lang-html', tone: 'neutral', kind: 'Property list' },
+  pem: { icon: 'chrome.file-text', tone: 'danger', kind: 'Certificate key' },
+  key: { icon: 'chrome.file-text', tone: 'danger', kind: 'Private key' },
+  crt: { icon: 'chrome.file-text', tone: 'success', kind: 'Certificate' },
+  db: { icon: 'editor.model-catalog', tone: 'accent', kind: 'Database file' },
+  sqlite: { icon: 'editor.model-catalog', tone: 'accent', kind: 'SQLite database' },
+  sqlite3: { icon: 'editor.model-catalog', tone: 'accent', kind: 'SQLite database' },
+  parquet: { icon: 'editor.file-sheet', tone: 'accent', kind: 'Parquet dataset' },
+  bat: { icon: 'editor.terminal-bash', tone: 'success', kind: 'Batch script' },
+  cmd: { icon: 'editor.terminal-bash', tone: 'success', kind: 'Command script' },
+  fish: { icon: 'editor.terminal-bash', tone: 'success', kind: 'Fish shell script' },
+};
+
+const SPECIAL_FILE_NAMES: Readonly<Record<string, FileTypeDescriptor>> = {
+  dockerfile: { icon: 'editor.package', tone: 'accent', kind: 'Dockerfile' },
+  'docker-compose.yml': { icon: 'editor.package', tone: 'accent', kind: 'Docker Compose' },
+  'docker-compose.yaml': { icon: 'editor.package', tone: 'accent', kind: 'Docker Compose' },
+  makefile: { icon: 'editor.terminal-bash', tone: 'warning', kind: 'Makefile' },
+  'cmakelists.txt': { icon: 'editor.file-code', tone: 'accent', kind: 'CMake configuration' },
+  'package.json': { icon: 'editor.package', tone: 'success', kind: 'Package manifest' },
+  'package-lock.json': { icon: 'editor.package', tone: 'warning', kind: 'Package lock' },
+  'pnpm-lock.yaml': { icon: 'editor.package', tone: 'warning', kind: 'PNPM lock' },
+  'yarn.lock': { icon: 'editor.package', tone: 'warning', kind: 'Yarn lock' },
+  'tsconfig.json': { icon: 'editor.lang-ts', tone: 'accent', kind: 'TypeScript config' },
+  'cargo.toml': { icon: 'editor.lang-rust', tone: 'danger', kind: 'Cargo manifest' },
+  'cargo.lock': { icon: 'editor.package', tone: 'warning', kind: 'Cargo lock' },
+  'go.mod': { icon: 'editor.lang-go', tone: 'accent', kind: 'Go module' },
+  'go.sum': { icon: 'editor.package', tone: 'warning', kind: 'Go checksums' },
+  '.gitignore': { icon: 'chrome.file-text', tone: 'neutral', kind: 'Git ignore rules' },
+  '.gitattributes': { icon: 'chrome.file-text', tone: 'neutral', kind: 'Git attributes' },
+  '.dockerignore': { icon: 'chrome.file-text', tone: 'neutral', kind: 'Docker ignore rules' },
+  '.env': { icon: 'chrome.file-text', tone: 'warning', kind: 'Environment variables' },
+  '.env.local': { icon: 'chrome.file-text', tone: 'warning', kind: 'Local environment' },
+  '.env.example': { icon: 'chrome.file-text', tone: 'neutral', kind: 'Environment template' },
+  'readme.md': { icon: 'editor.markdown', tone: 'accent', kind: 'README documentation' },
+  'changelog.md': { icon: 'editor.markdown', tone: 'success', kind: 'Changelog' },
+  'soul.md': { icon: 'editor.markdown', tone: 'accent', kind: 'Agent soul profile' },
+  'identity.md': { icon: 'editor.markdown', tone: 'accent', kind: 'Agent identity profile' },
+  'agents.md': { icon: 'editor.markdown', tone: 'accent', kind: 'Agent guidelines' },
+  license: { icon: 'chrome.file-text', tone: 'neutral', kind: 'License' },
 };
 
 const UNKNOWN_FILE: FileTypeDescriptor = {
@@ -102,11 +166,24 @@ const UNKNOWN_FILE: FileTypeDescriptor = {
  * directory never changes the answer.
  */
 export function describeFileType(fileName: string): FileTypeDescriptor {
-  const separator = fileName.lastIndexOf('.');
-  if (separator < 0 || separator === fileName.length - 1) {
+  const baseName = fileName.split(/[\\/]/).pop()?.trim().toLowerCase() ?? '';
+  if (!baseName) return UNKNOWN_FILE;
+
+  const exactMatch = SPECIAL_FILE_NAMES[baseName];
+  if (exactMatch) return exactMatch;
+
+  if (baseName.startsWith('.env.')) {
+    return SPECIAL_FILE_NAMES['.env']!;
+  }
+  if (baseName.startsWith('dockerfile.')) {
+    return SPECIAL_FILE_NAMES.dockerfile!;
+  }
+
+  const separator = baseName.lastIndexOf('.');
+  if (separator < 0 || separator === baseName.length - 1) {
     return UNKNOWN_FILE;
   }
-  return describeFileExtension(fileName.slice(separator + 1));
+  return describeFileExtension(baseName.slice(separator + 1));
 }
 
 /**

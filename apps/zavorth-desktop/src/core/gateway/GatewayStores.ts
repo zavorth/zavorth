@@ -29,6 +29,7 @@ import {
 import type { DesktopWidgetSpec } from '../prism/contracts';
 import { normalizeSessionLiveSteps } from '../session/liveStepsNormalizer';
 import { notifyTurnCompleted } from '../notifications/NativeNotificationsBus';
+import { ingestForgeToolResult } from '../plugins/ForgeChatProposalParser';
 
 export type MessageCompletePayload = GatewayEventMap['message.complete'];
 export type MessageInterimPayload = GatewayEventMap['message.interim'];
@@ -1458,6 +1459,13 @@ function subscribeToolAndTelemetryEvents(
             },
           ];
       const resultRecord = tryParseJsonRecord(event.result) ?? {};
+      if (event.name === 'zavorth_forge') {
+        ingestForgeToolResult({
+          toolName: event.name,
+          result: event.result,
+          output: event.summary,
+        });
+      }
       const nextLiveSteps =
         event.name === 'update_steps'
           ? normalizeSessionLiveSteps(

@@ -3,6 +3,8 @@ export type { AvatarForgeProps } from './AvatarForge';
 
 export { ProceduralAvatar, SidebarWorkingBallsBadge, renderAvatarSvg } from './ProceduralAvatar';
 export type { AvatarMood, ProceduralAvatarProps } from './ProceduralAvatar';
+export { resolveAvatarMoodForTool } from './resolveAvatarMoodForTool';
+export type { ToolMoodContext } from './resolveAvatarMoodForTool';
 
 export {
   AVATAR_PALETTE,

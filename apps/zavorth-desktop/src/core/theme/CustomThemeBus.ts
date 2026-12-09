@@ -6,6 +6,8 @@ import {
   type ThemeModReactionKind,
   type ZavorthThemeModSpec,
 } from './ThemeModContract';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts';
 
 export interface CustomThemeConfig {
   readonly preset: string;
@@ -92,6 +94,86 @@ const EXTRA_CURATED_PRESETS: readonly ThemePresetDefinition[] = [
     foreground: '#0a0a0c',
     accent: '#2f75c3',
   },
+  {
+    id: 'phosphor-terminal',
+    name: 'Phosphor Terminal',
+    mode: 'dark',
+    background: '#08110c',
+    foreground: '#d5f7e3',
+    accent: '#34d399',
+  },
+  {
+    id: 'amber-crt',
+    name: 'Amber CRT',
+    mode: 'dark',
+    background: '#130e08',
+    foreground: '#f7e5c6',
+    accent: '#f59e0b',
+  },
+  {
+    id: 'parchment-ink',
+    name: 'Parchment Ink',
+    mode: 'light',
+    background: '#f7f3ea',
+    foreground: '#25211b',
+    accent: '#9a4f2d',
+  },
+  {
+    id: 'coastal-tide',
+    name: 'Coastal Tide',
+    mode: 'dark',
+    background: '#0b1821',
+    foreground: '#ddeef5',
+    accent: '#38bdf8',
+  },
+  {
+    id: 'velvet-rose',
+    name: 'Velvet Rose',
+    mode: 'dark',
+    background: '#181016',
+    foreground: '#f4e3ec',
+    accent: '#f472b6',
+  },
+  {
+    id: 'blueprint-cobalt',
+    name: 'Blueprint Cobalt',
+    mode: 'dark',
+    background: '#0d1526',
+    foreground: '#e2ecff',
+    accent: '#60a5fa',
+  },
+  {
+    id: 'slate-editorial',
+    name: 'Slate Editorial',
+    mode: 'light',
+    background: '#f4f6f9',
+    foreground: '#17202e',
+    accent: '#3b66f5',
+  },
+  {
+    id: 'matcha-studio',
+    name: 'Matcha Studio',
+    mode: 'light',
+    background: '#f2f5ef',
+    foreground: '#1e281d',
+    accent: '#3f7d58',
+  },
+  {
+    id: 'carbon-mono',
+    name: 'Carbon Mono',
+    mode: 'dark',
+    background: '#111112',
+    foreground: '#ececee',
+    accent: '#a1a1aa',
+  },
+  {
+    id: 'sunset-synth',
+    name: 'Sunset Synth',
+    mode: 'dark',
+    background: '#191122',
+    foreground: '#f2e8fa',
+    accent: '#fb7185',
+  },
 ];
 
 const seenPresetIds = new Set<string>(SKIN_DERIVED_PRESETS.map((p) => p.id));
@@ -103,6 +185,58 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
 
 const STORAGE_KEY = 'zavorth.theme.custom';
 const THEME_MOD_STORAGE_KEY = 'zavorth.theme.mod';
+const IMPORTED_THEMES_STORAGE_KEY = 'zavorth.theme.imported.v1';
+
+function readStoredImportedThemes(): readonly ThemePresetDefinition[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(IMPORTED_THEMES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is ThemePresetDefinition =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as ThemePresetDefinition).id === 'string' &&
+        typeof (item as ThemePresetDefinition).name === 'string' &&
+        typeof (item as ThemePresetDefinition).background === 'string' &&
+        typeof (item as ThemePresetDefinition).foreground === 'string' &&
+        typeof (item as ThemePresetDefinition).accent === 'string' &&
+        ((item as ThemePresetDefinition).mode === 'dark' ||
+          (item as ThemePresetDefinition).mode === 'light'),
+    );
+  } catch (err) {
+    console.warn('[CustomThemeBus] Failed to read imported themes:', err);
+    return [];
+  }
+}
+
+export const importedThemesStore = atom<readonly ThemePresetDefinition[]>(readStoredImportedThemes());
+
+function persistImportedThemes(themes: readonly ThemePresetDefinition[]): void {
+  importedThemesStore.set(themes);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(IMPORTED_THEMES_STORAGE_KEY, JSON.stringify(themes));
+    }
+  } catch (err) {
+    console.warn('[CustomThemeBus] Failed to persist imported themes:', err);
+  }
+}
+
+export function saveImportedTheme(preset: ThemePresetDefinition): void {
+  const existing = importedThemesStore.get().filter((item) => item.id !== preset.id);
+  persistImportedThemes([preset, ...existing].slice(0, 24));
+}
+
+export function removeImportedTheme(presetId: string): void {
+  const remaining = importedThemesStore.get().filter((item) => item.id !== presetId);
+  persistImportedThemes(remaining);
+  if (customThemeStore.get().preset === presetId) {
+    setCustomPreset('default-dark');
+  }
+}
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
@@ -305,7 +439,9 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
 }
 
 export function setCustomPreset(presetId: string): void {
-  const found = THEME_PRESETS.find((p) => p.id === presetId);
+  const found =
+    THEME_PRESETS.find((p) => p.id === presetId) ??
+    importedThemesStore.get().find((p) => p.id === presetId);
   if (!found) return;
   const current = customThemeStore.get();
   applyCustomTheme({
@@ -402,12 +538,123 @@ export function syncThemeWithUi(state: ThemePaintState): void {
 }
 
 /**
- * Parses a VS Code color theme JSON string into a Zavorth ThemePresetDefinition.
+ * Strips single-line (`//`), block (`/* ... *\/`) comments and trailing commas
+ * from JSONC payloads while preserving string literals verbatim.
+ */
+function sanitizeJsoncPayload(raw: string): string {
+  let result = '';
+  let inString = false;
+  let escaped = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i]!;
+    const next = raw[i + 1];
+
+    if (inLineComment) {
+      if (ch === '\n' || ch === '\r') {
+        inLineComment = false;
+        result += ch;
+      }
+      continue;
+    }
+
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') {
+        inBlockComment = false;
+        i += 1;
+      }
+      continue;
+    }
+
+    if (inString) {
+      result += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      result += ch;
+      continue;
+    }
+
+    if (ch === '/' && next === '/') {
+      inLineComment = true;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '/' && next === '*') {
+      inBlockComment = true;
+      i += 1;
+      continue;
+    }
+
+    result += ch;
+  }
+
+  let cleaned = '';
+  inString = false;
+  escaped = false;
+  for (let i = 0; i < result.length; i += 1) {
+    const ch = result[i]!;
+    if (inString) {
+      cleaned += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      cleaned += ch;
+      continue;
+    }
+    if (ch === ',') {
+      let lookahead = i + 1;
+      while (lookahead < result.length && /\s/.test(result[lookahead]!)) {
+        lookahead += 1;
+      }
+      const nextToken = result[lookahead];
+      if (nextToken === '}' || nextToken === ']') {
+        continue;
+      }
+    }
+    cleaned += ch;
+  }
+  return cleaned;
+}
+
+function normalizeThemeHex(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed;
+  if (/^#[0-9a-fA-F]{8}$/.test(trimmed)) return trimmed.slice(0, 7);
+  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+    return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`;
+  }
+  return null;
+}
+
+/**
+ * Parses a VS Code color theme JSON / JSONC string into a Zavorth ThemePresetDefinition.
  */
 export function parseVsCodeThemeJson(rawJson: string): ThemePresetDefinition | null {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(rawJson);
+    parsed = JSON.parse(sanitizeJsoncPayload(rawJson));
   } catch (err) {
     console.warn('[CustomThemeBus] Invalid VS Code theme JSON:', err);
     return null;
@@ -419,41 +666,48 @@ export function parseVsCodeThemeJson(rawJson: string): ThemePresetDefinition | n
     record.colors && typeof record.colors === 'object'
       ? (record.colors as Record<string, unknown>)
       : {};
-  const rawType = typeof record.type === 'string' ? record.type.toLowerCase() : 'dark';
-  const mode: 'dark' | 'light' = rawType === 'light' ? 'light' : 'dark';
   const bg =
-    typeof colors['editor.background'] === 'string'
-      ? colors['editor.background']
-      : mode === 'dark'
-        ? '#191918'
-        : '#ffffff';
+    normalizeThemeHex(colors['editor.background']) ??
+    normalizeThemeHex(colors['sideBar.background']) ??
+    normalizeThemeHex(colors['panel.background']);
   const fg =
-    typeof colors['editor.foreground'] === 'string'
-      ? colors['editor.foreground']
-      : mode === 'dark'
-        ? '#ecebe8'
-        : '#0a0a0c';
+    normalizeThemeHex(colors['editor.foreground']) ??
+    normalizeThemeHex(colors['foreground']) ??
+    normalizeThemeHex(colors['sideBar.foreground']);
   const accent =
-    (typeof colors['button.background'] === 'string' && colors['button.background']) ||
-    (typeof colors['textLink.foreground'] === 'string' && colors['textLink.foreground']) ||
-    (typeof colors['focusBorder'] === 'string' && colors['focusBorder']) ||
+    normalizeThemeHex(colors['button.background']) ??
+    normalizeThemeHex(colors['textLink.foreground']) ??
+    normalizeThemeHex(colors['focusBorder']) ??
+    normalizeThemeHex(colors['activityBarBadge.background']) ??
     '#3b82f6';
+
+  const rawType = typeof record.type === 'string' ? record.type.toLowerCase() : '';
+  let mode: 'dark' | 'light' = rawType === 'light' || rawType === 'hc-light' ? 'light' : 'dark';
+  if (!rawType && bg) {
+    const [r, g, b] = hexToRgb(bg);
+    const luminance = (r * 299 + g * 587 + b * 114) / 1000;
+    mode = luminance > 140 ? 'light' : 'dark';
+  }
+
+  const resolvedBg = bg ?? (mode === 'dark' ? '#191918' : '#ffffff');
+  const resolvedFg = fg ?? (mode === 'dark' ? '#ecebe8' : '#0a0a0c');
   const name = typeof record.name === 'string' && record.name.trim() ? record.name.trim() : 'VS Code Import';
 
   return {
     id: `vscode-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom'}`,
     name,
     mode,
-    background: bg,
-    foreground: fg,
+    background: resolvedBg,
+    foreground: resolvedFg,
     accent,
   };
 }
 
-/** Imports and immediately applies a VS Code theme JSON payload. */
+/** Imports, persists in the user library, and immediately applies a VS Code theme JSON/JSONC payload. */
 export function importVsCodeThemeJson(rawJson: string): ThemePresetDefinition | null {
   const preset = parseVsCodeThemeJson(rawJson);
   if (!preset) return null;
+  saveImportedTheme(preset);
   const current = customThemeStore.get();
   const updated: CustomThemeConfig = {
     ...current,
@@ -562,6 +816,7 @@ export function importThemeFromInput(rawInput: string): ThemePresetDefinition | 
   }
   const preset = parseCssVariablesTheme(trimmed);
   if (!preset) return null;
+  saveImportedTheme(preset);
   const current = customThemeStore.get();
   const updated: CustomThemeConfig = {
     ...current,
@@ -681,4 +936,27 @@ export function triggerThemeReaction(event: ThemeReactionEvent): boolean {
     nonce: prevNonce + 1,
   });
   return true;
+}
+
+/**
+ * Hydrates the active Theme Mod persisted on disk by the backend `ThemeModSubsystem`
+ * (`~/.zavorth/dev-mods/active.json`) so agent-authored Theme Mods apply live in Desktop.
+ */
+export async function syncThemeModFromBackend(): Promise<ZavorthThemeModSpec | null> {
+  if (!desktopBridge.isElectron) {
+    return null;
+  }
+  try {
+    const raw = await desktopBridge.sendIpc<Record<string, unknown> | null>(
+      IPC_CHANNELS.THEME_MOD_GET_ACTIVE,
+    );
+    if (!raw) return null;
+    const parsed = parseThemeModSpec(raw);
+    if (!parsed) return null;
+    applyThemeMod(parsed);
+    return parsed;
+  } catch (err) {
+    console.warn('[CustomThemeBus] Failed to sync active backend Theme Mod:', err);
+    return null;
+  }
 }

@@ -40,6 +40,11 @@ export interface CustomItemPayload {
   readonly name: string;
   readonly description: string;
   readonly command?: string;
+  readonly transport?: 'stdio' | 'streamable-http' | 'sse';
+  readonly url?: string;
+  readonly args?: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+  readonly confirmRisk?: boolean;
 }
 
 export interface MarketplaceOperations {
@@ -53,4 +58,7 @@ export interface MarketplaceOperations {
   readonly getConnectorConfig?: (item: MarketplaceItem) => Promise<Readonly<Record<string, string>>>;
   readonly saveConnectorConfig?: (item: MarketplaceItem, config: Readonly<Record<string, string>>) => Promise<boolean>;
   readonly testSkill?: (skill: MarketplaceItem) => Promise<{ ok: boolean; message?: string }>;
+  readonly listSkillLocks?: () => Promise<Readonly<Record<string, boolean>>>;
+  readonly toggleSkillLock?: (skillId: string, locked: boolean) => Promise<boolean>;
+  readonly saveSkillContent?: (skillId: string, content: string) => Promise<{ ok: boolean; error?: string }>;
 }

@@ -65,6 +65,38 @@ export function normalizeAllowedHost(input: string): string | null {
   return clean;
 }
 
+export interface ParsedEnvPair {
+  readonly key: string;
+  readonly value: string;
+}
+
+/** Parses multi-line `.env` content into normalized key/value pairs. */
+export function parseBulkEnvBlock(rawText: string): readonly ParsedEnvPair[] {
+  const pairs: ParsedEnvPair[] = [];
+  const lines = rawText.split(/\r?\n/);
+  for (const rawLine of lines) {
+    let line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (line.startsWith('export ')) {
+      line = line.slice(7).trim();
+    }
+    const eqIndex = line.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"') && value.length >= 2) ||
+      (value.startsWith("'") && value.endsWith("'") && value.length >= 2)
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (key && value) {
+      pairs.push({ key: key.startsWith('env:') ? key : `env:${key}`, value });
+    }
+  }
+  return pairs;
+}
+
 function loadAgentVaultPolicies(): Readonly<Record<string, VaultAgentPolicy>> {
   try {
     const raw = localStorage.getItem(VAULT_AGENT_POLICY_KEY);
@@ -99,6 +131,9 @@ export const VaultSettingsPanel: React.FC = () => {
   const [secretValue, setSecretValue] = useState('');
   const [allowedHosts, setAllowedHosts] = useState<readonly string[]>(loadAllowedHosts);
   const [hostDraft, setHostDraft] = useState('');
+  const [bulkEnvDraft, setBulkEnvDraft] = useState('');
+  const [bulkImportCount, setBulkImportCount] = useState<number | null>(null);
+  const [bulkImporting, setBulkImporting] = useState(false);
   const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
   const [statusKey, setStatusKey] = useState<MessageKey | null>(null);
 
@@ -142,6 +177,27 @@ export const VaultSettingsPanel: React.FC = () => {
 
   const handleRemoveAllowedHost = (host: string) => {
     persistAllowedHosts(allowedHosts.filter((item) => item !== host));
+  };
+
+  const handleBulkEnvImport = async (): Promise<void> => {
+    const pairs = parseBulkEnvBlock(bulkEnvDraft);
+    if (pairs.length === 0 || bulkImporting) return;
+    setBulkImporting(true);
+    setBulkImportCount(null);
+    let saved = 0;
+    try {
+      for (const pair of pairs) {
+        const res = await setVaultSecret(pair.key, pair.value);
+        if (res.ok) saved += 1;
+      }
+      setBulkImportCount(saved);
+      if (saved > 0) {
+        setBulkEnvDraft('');
+        await refresh();
+      }
+    } finally {
+      setBulkImporting(false);
+    }
   };
 
   const visibleKeys = useMemo(() => {
@@ -554,6 +610,46 @@ export const VaultSettingsPanel: React.FC = () => {
               </div>
             ))
           )}
+        </div>
+      </div>
+
+      {/* Bulk .env Importer */}
+      <div
+        className="rounded-2xl border border-zv-line/65 bg-zv-surface/35 p-4 space-y-2.5"
+        data-testid="vault-bulk-env-section"
+      >
+        <div>
+          <h4 className="m-0 text-[13px] font-semibold text-zv-primary">
+            Bulk .env Import
+          </h4>
+          <p className="m-0 text-xs text-zv-muted mt-0.5">
+            Paste multiple KEY=VALUE lines to store them as encrypted env: secrets in one step.
+          </p>
+        </div>
+        <textarea
+          rows={3}
+          value={bulkEnvDraft}
+          onChange={(e) => setBulkEnvDraft(e.target.value)}
+          placeholder={'OPENAI_API_KEY=sk-...\nANTHROPIC_API_KEY=sk-ant-...'}
+          data-testid="vault-bulk-env-textarea"
+          className="w-full rounded-xl border border-zv-line bg-zv-canvas px-3 py-2 font-mono text-xs text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-accent resize-y"
+        />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-zv-muted">
+            {bulkImportCount !== null
+              ? `Imported ${bulkImportCount} secret(s) into vault.`
+              : `${parseBulkEnvBlock(bulkEnvDraft).length} pair(s) detected`}
+          </span>
+          <button
+            type="button"
+            disabled={bulkImporting || parseBulkEnvBlock(bulkEnvDraft).length === 0}
+            onClick={() => void handleBulkEnvImport()}
+            data-testid="vault-bulk-env-submit"
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-zv-primary px-3.5 text-xs font-semibold text-zv-canvas hover:opacity-90 disabled:opacity-45 cursor-pointer"
+          >
+            <IconPlus size={13} />
+            <span>{bulkImporting ? 'Importing…' : 'Import .env'}</span>
+          </button>
         </div>
       </div>
     </div>

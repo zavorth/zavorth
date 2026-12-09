@@ -42,6 +42,7 @@ import { BrowserReaderView } from './BrowserReaderView';
 import { BrowserWatchSurface } from './BrowserWatchSurface';
 import { BotScreenPane } from './BotScreenPane';
 import { PreviewAnnotationOverlay } from './PreviewAnnotationOverlay';
+import { PluginSlot } from '@/presentation/components/PluginSlot';
 import {
   $annotationMode,
   toggleAnnotationMode,
@@ -1183,6 +1184,8 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
               {isRecordingFlow ? <IconPlayerStop size={13} /> : <IconPlayerRecord size={13} />}
             </button>
           )}
+
+          <PluginSlot name="browser-toolbar" />
 
         {activeUrl && (isLocal || isConsoleOpen || issueCount > 0) && (
           <button

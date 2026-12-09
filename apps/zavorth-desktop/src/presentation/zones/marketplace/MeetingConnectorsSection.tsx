@@ -10,9 +10,14 @@ import { BrandIcon, useTranslator, type MessageKey } from '@zavorth/ui';
 import type {
   MeetingProviderId,
   MeetingProviderSetupResult,
+  MeetingSessionSummary,
   MeetingSetupCheck,
 } from '@zavorth/gateway-client-core';
-import { setupMeetingProvider } from '@/core/settings/DomainRuntimeConsumers';
+import {
+  fetchMeetingTranscript,
+  listMeetingBotSessions,
+  setupMeetingProvider,
+} from '@/core/settings/DomainRuntimeConsumers';
 
 export interface MeetingConnectorsSectionProps {
   readonly searchQuery?: string;
@@ -86,6 +91,8 @@ export const MeetingConnectorsSection: React.FC<MeetingConnectorsSectionProps> =
   const [errors, setErrors] = useState<Partial<Record<MeetingProviderId, boolean>>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<MeetingProviderCatalogItem | null>(null);
+  const [archivedSessions, setArchivedSessions] = useState<readonly MeetingSessionSummary[]>([]);
+  const [selectedTranscript, setSelectedTranscript] = useState<string | null>(null);
 
   const runSetup = useCallback(async (
     providerId: MeetingProviderId,
@@ -114,6 +121,10 @@ export const MeetingConnectorsSection: React.FC<MeetingConnectorsSectionProps> =
 
   useEffect(() => {
     if (!selectedProvider) return;
+    setSelectedTranscript(null);
+    void listMeetingBotSessions()
+      .then((items) => setArchivedSessions(items))
+      .catch(() => setArchivedSessions([]));
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setSelectedProvider(null);
     };
@@ -311,6 +322,46 @@ export const MeetingConnectorsSection: React.FC<MeetingConnectorsSectionProps> =
               <div className="rounded-xl bg-zv-sunken/70 border border-zv-line/60 px-3.5 py-2.5 text-[11.5px] text-zv-muted leading-relaxed">
                 {t('marketplace.meetings.chatHint')}
               </div>
+
+              {archivedSessions.length > 0 && (
+                <div
+                  className="rounded-xl border border-zv-line/60 bg-zv-sunken/50 p-3 space-y-2"
+                  data-testid="meeting-archive-list"
+                >
+                  <div className="text-[11.5px] font-medium text-zv-primary">
+                    {t('marketplace.meetings.archiveTitle', { count: archivedSessions.length })}
+                  </div>
+                  <div className="max-h-32 overflow-y-auto space-y-1.5">
+                    {archivedSessions.slice(0, 6).map((sess) => (
+                      <button
+                        key={sess.sessionId}
+                        type="button"
+                        onClick={() => {
+                          void fetchMeetingTranscript(sess.sessionId).then((res) => {
+                            const text = Array.isArray(res?.lines)
+                              ? res.lines.map((line) => (line.speaker ? `${line.speaker}: ${line.text}` : line.text)).join('\n')
+                              : t('marketplace.meetings.noTranscript');
+                            setSelectedTranscript(text);
+                          });
+                        }}
+                        className="w-full flex items-center justify-between gap-2 rounded-lg border border-zv-line/50 bg-zv-surface/70 hover:bg-zv-hover px-2.5 py-1.5 text-left text-[11.5px] cursor-pointer"
+                      >
+                        <span className="font-medium text-zv-primary truncate">
+                          {sess.title || sess.sessionId}
+                        </span>
+                        <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
+                          {sess.status}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {selectedTranscript && (
+                    <pre className="m-0 max-h-28 overflow-y-auto rounded-lg bg-zv-canvas p-2 text-[11px] font-mono text-zv-secondary whitespace-pre-wrap">
+                      {selectedTranscript}
+                    </pre>
+                  )}
+                </div>
+              )}
 
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button

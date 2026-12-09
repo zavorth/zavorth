@@ -399,6 +399,7 @@ interface BotRowProps {
   readonly isSelected: boolean;
   readonly isPinned: boolean;
   readonly isWorking?: boolean | undefined;
+  readonly hasUnread?: boolean | undefined;
   readonly onSelect: () => void;
   readonly onTogglePin?: (() => void) | undefined;
   readonly onEditBot?: (() => void) | undefined;
@@ -411,6 +412,7 @@ const BotRow: React.FC<BotRowProps> = ({
   isSelected,
   isPinned,
   isWorking = false,
+  hasUnread = false,
   onSelect,
   onTogglePin,
   onEditBot,
@@ -419,7 +421,7 @@ const BotRow: React.FC<BotRowProps> = ({
 }) => (
   <div
     data-testid={`bot-row-${bot.id}`}
-    className={`group flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg transition-all ${
+    className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all ${
       isSelected
         ? 'bg-zv-overlay border border-zv-line-accent shadow-zv-sm'
         : 'hover:bg-zv-hover border border-transparent'
@@ -442,22 +444,27 @@ const BotRow: React.FC<BotRowProps> = ({
           showWorkingBadge={isWorking}
         />
       </div>
-      <div className="flex flex-col min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-1">
-          <span className="text-[12px] font-semibold text-zv-primary truncate">
+      <div className="flex flex-col min-w-0 flex-1 pr-1">
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="text-[12.5px] font-semibold text-zv-primary truncate">
             {bot.name}
           </span>
-          <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-zv-success-solid" />
+          {hasUnread && (
+            <span
+              className="w-2 h-2 rounded-full shrink-0 bg-zv-accent"
+              aria-hidden="true"
+            />
+          )}
         </div>
-        <span className="text-[10.5px] text-zv-muted truncate">
+        <span className="text-[11px] text-zv-muted truncate">
           {bot.role || `@${bot.id}`}
           <span className="sr-only">@{bot.id}</span>
         </span>
       </div>
     </button>
 
-    {/* Hover Actions: Pin + Edit */}
-    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+    {/* Hover Actions: Overlay on right so name & description use full width at rest */}
+    <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 rounded-lg bg-zv-raised/95 px-1 py-0.5 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-opacity">
       {onTogglePin && (
         <button
           type="button"

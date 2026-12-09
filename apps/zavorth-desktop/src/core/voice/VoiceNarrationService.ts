@@ -52,7 +52,11 @@ export function stopVoiceNarration(): void {
 }
 
 /** Speaks assistant output aloud using the OS/browser speech synthesis engine matching active locale. */
-export function speakAssistantNarration(rawText: string, lang?: string): boolean {
+export function speakAssistantNarration(
+  rawText: string,
+  lang?: string,
+  rate = 1.0,
+): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return false;
   }
@@ -62,6 +66,7 @@ export function speakAssistantNarration(rawText: string, lang?: string): boolean
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(clean.slice(0, 1200));
   utterance.lang = lang || (typeof navigator !== 'undefined' ? navigator.language : 'en-US');
+  utterance.rate = Math.max(0.5, Math.min(2.0, rate));
   utterance.onstart = () => $isSpeakingNarration.set(true);
   utterance.onend = () => $isSpeakingNarration.set(false);
   utterance.onerror = () => $isSpeakingNarration.set(false);

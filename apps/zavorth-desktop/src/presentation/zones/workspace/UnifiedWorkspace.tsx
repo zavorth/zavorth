@@ -605,7 +605,17 @@ export const UnifiedWorkspace: React.FC = () => {
               </div>
             </div>
           )}
-          <div className="relative z-10">
+          <div
+            data-testid="composer-welcome-aura-host"
+            data-welcome-aura={mascotPhase}
+            className={`relative z-10 zv-composer-welcome-shell ${
+              mascotPhase === 'visible'
+                ? 'zv-composer-welcome-shell--active'
+                : mascotPhase === 'exiting'
+                  ? 'zv-composer-welcome-shell--exiting'
+                  : ''
+            }`}
+          >
             <TwoLineComposer
               initialPrompt={composerPrompt}
               onTriggerPick={handleTriggerPick}

@@ -6,6 +6,8 @@ export { TruthValue } from './TruthValue';
 export type { TruthValueLabels, TruthValueProps } from './TruthValue';
 export { Button } from './Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button';
+export { HoldButton } from './HoldButton';
+export type { HoldButtonProps } from './HoldButton';
 export { Card, CardBody, CardFooter, CardHeader, CardTitle } from './Card';
 export type { CardBodyProps, CardFooterProps, CardHeaderProps, CardProps, CardTitleProps, CardVariant } from './Card';
 export {

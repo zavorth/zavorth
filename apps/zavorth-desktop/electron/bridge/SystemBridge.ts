@@ -18,6 +18,15 @@ import path from 'path';
 import { linkWorktreeSharedPaths } from '../services/GitWorktreeService';
 import { defaultGitForgeRegistry } from '../services/GitForgeAdapter';
 import {
+  buildLocalBackendKernelSnapshot,
+  discoverDesktopPluginsFromDisk,
+  readActiveBackendThemeMod,
+  readDesktopPluginProfile,
+  watchDirectoriesDebounced,
+  writeBackendPluginProfile,
+  writeDesktopPluginProfile,
+} from '../services/DesktopPluginHostService';
+import {
   IPC_CHANNELS,
   CRON_IPC_CHANNELS,
   type SystemArchitecture,
@@ -3382,8 +3391,72 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.WORKSPACE_READ_TREE, handleWorkspaceReadTree);
   registerHandler(IPC_CHANNELS.WORKSPACE_READ_FILE, handleWorkspaceReadFile);
   registerHandler(IPC_CHANNELS.WORKSPACE_WRITE_FILE, handleWorkspaceWriteFile);
+  const handleThemeModGetActive = (): Record<string, unknown> | null => {
+    return readActiveBackendThemeMod();
+  };
+
+  const handleDesktopPluginsList = () => {
+    const userHome = os.homedir();
+    return discoverDesktopPluginsFromDisk([
+      path.join(workspaceRoot, 'plugins'),
+      path.join(userHome, '.zavorth', 'desktop-plugins'),
+      path.join(userHome, '.zavorth', 'plugins'),
+    ]);
+  };
+
+  const pluginWatchRoots = [
+    path.join(workspaceRoot, 'plugins'),
+    path.join(os.homedir(), '.zavorth', 'desktop-plugins'),
+    path.join(os.homedir(), '.zavorth', 'plugins'),
+  ];
+  const themeModsWatchDir = path.join(os.homedir(), '.zavorth', 'dev-mods');
+
+  const stopPluginWatcher = watchDirectoriesDebounced(pluginWatchRoots, () => {
+    if (!mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(IPC_CHANNELS.DESKTOP_PLUGINS_CHANGED, {
+        plugins: handleDesktopPluginsList(),
+      });
+    }
+  });
+  const stopThemeModWatcher = watchDirectoriesDebounced([themeModsWatchDir], () => {
+    if (!mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(IPC_CHANNELS.THEME_MOD_CHANGED, {
+        activeMod: readActiveBackendThemeMod(themeModsWatchDir),
+      });
+    }
+  });
+  mainWindow.once('closed', () => {
+    stopPluginWatcher();
+    stopThemeModWatcher();
+  });
+
   registerHandler(IPC_CHANNELS.WORKSPACE_SEARCH_CONTENT, handleWorkspaceSearchContent);
   registerHandler(IPC_CHANNELS.WORKSPACE_SEARCH_HISTORY, handleWorkspaceSearchHistory);
+  registerHandler(IPC_CHANNELS.THEME_MOD_GET_ACTIVE, handleThemeModGetActive);
+  registerHandler(IPC_CHANNELS.DESKTOP_PLUGINS_LIST, handleDesktopPluginsList);
+  registerHandler(IPC_CHANNELS.DESKTOP_PLUGIN_PROFILE_GET, () => readDesktopPluginProfile());
+  registerHandler(
+    IPC_CHANNELS.DESKTOP_PLUGIN_PROFILE_SET,
+    (_event, payload: { readonly pluginId?: string; readonly enabled?: boolean }) => {
+      const pluginId = typeof payload?.pluginId === 'string' ? payload.pluginId.trim() : '';
+      const enabled = payload?.enabled !== false;
+      return writeDesktopPluginProfile(pluginId, enabled);
+    },
+  );
+  registerHandler(IPC_CHANNELS.BACKEND_KERNEL_SNAPSHOT, () =>
+    buildLocalBackendKernelSnapshot(pluginWatchRoots),
+  );
+  registerHandler(
+    IPC_CHANNELS.BACKEND_KERNEL_TOGGLE,
+    (_event, payload: { readonly pluginId?: string; readonly enabled?: boolean }) => {
+      const pluginId = typeof payload?.pluginId === 'string' ? payload.pluginId.trim() : '';
+      const enabled = payload?.enabled !== false;
+      if (pluginId) {
+        writeBackendPluginProfile(pluginId, enabled);
+      }
+      return buildLocalBackendKernelSnapshot(pluginWatchRoots);
+    },
+  );
   registerHandler(IPC_CHANNELS.WORKSPACE_GET_DIFF, handleWorkspaceGetDiff);
   registerHandler(IPC_CHANNELS.WORKSPACE_GIT_OP, handleWorkspaceGitOp);
   registerHandler(IPC_CHANNELS.STUDIO_ROLLBACK, handleStudioRollback);

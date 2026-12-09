@@ -5,10 +5,12 @@ import {
   IconCloud,
   IconCpu,
   IconDeviceDesktop,
+  IconLayersSubtract,
   IconPlus,
   IconRefresh,
   IconServer,
   IconTerminal2,
+  IconTrash,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import {
@@ -33,6 +35,37 @@ import type {
 } from '../../../../../electron/bridge/IpcContracts.js';
 
 type MachineKind = 'local' | 'remote' | 'ssh' | 'cloud';
+type NodeApprovalPolicy = 'strict' | 'balanced' | 'autonomous';
+
+interface WorkerSnapshotRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly baseRuntime: string;
+  readonly createdAt: string;
+}
+
+const NODE_POLICY_KEY = 'zavorth.nodes.approvalPolicy.v1';
+const WORKER_SNAPSHOTS_KEY = 'zavorth.cloud.workerSnapshots.v1';
+
+function readNodePolicies(): Readonly<Record<string, NodeApprovalPolicy>> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(NODE_POLICY_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, NodeApprovalPolicy>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function readWorkerSnapshots(): readonly WorkerSnapshotRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(WORKER_SNAPSHOTS_KEY);
+    return raw ? (JSON.parse(raw) as WorkerSnapshotRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 interface ProbeSnapshot {
   readonly ok: boolean;
@@ -87,6 +120,54 @@ export const RemoteMachinesPanel: React.FC = () => {
   const [idleMinutes, setIdleMinutes] = useState<number>(10);
   const [poolSaving, setPoolSaving] = useState(false);
   const [poolNotice, setPoolNotice] = useState<string | null>(null);
+  const [nodePolicies, setNodePolicies] = useState<Readonly<Record<string, NodeApprovalPolicy>>>(
+    () => readNodePolicies(),
+  );
+  const [snapshots, setSnapshots] = useState<readonly WorkerSnapshotRecord[]>(
+    () => readWorkerSnapshots(),
+  );
+  const [snapshotDraft, setSnapshotDraft] = useState('');
+  const [snapshotRuntime, setSnapshotRuntime] = useState('node-22-ubuntu');
+
+  const handlePolicyChange = (machineId: string, policy: NodeApprovalPolicy): void => {
+    const next = { ...nodePolicies, [machineId]: policy };
+    setNodePolicies(next);
+    try {
+      localStorage.setItem(NODE_POLICY_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleCreateSnapshot = (event: React.FormEvent): void => {
+    event.preventDefault();
+    const clean = snapshotDraft.trim();
+    if (!clean) return;
+    const entry: WorkerSnapshotRecord = {
+      id: `snap-${Date.now().toString(36)}`,
+      name: clean,
+      baseRuntime: snapshotRuntime,
+      createdAt: new Date().toISOString(),
+    };
+    const next = [entry, ...snapshots].slice(0, 16);
+    setSnapshots(next);
+    setSnapshotDraft('');
+    try {
+      localStorage.setItem(WORKER_SNAPSHOTS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleRemoveSnapshot = (id: string): void => {
+    const next = snapshots.filter((item) => item.id !== id);
+    setSnapshots(next);
+    try {
+      localStorage.setItem(WORKER_SNAPSHOTS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
 
   useEffect(() => {
     void loadProfilesRegistry();
@@ -378,6 +459,22 @@ export const RemoteMachinesPanel: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
+                  <select
+                    value={nodePolicies[machine.id] ?? 'balanced'}
+                    onChange={(e) =>
+                      handlePolicyChange(machine.id, e.target.value as NodeApprovalPolicy)
+                    }
+                    aria-label={`Approval policy for ${machine.label}`}
+                    data-testid={`machine-policy-select-${machine.id}`}
+                    className="h-7 rounded-md border border-zv-line bg-zv-canvas px-2 text-[11px] font-medium text-zv-secondary outline-none focus:border-zv-accent cursor-pointer"
+                  >
+                    <option value="strict">Strict</option>
+                    <option value="balanced">
+                      {t('onboarding.steps.personalization.fields.responseDensity.suggestions.1')}
+                    </option>
+                    <option value="autonomous">Autonomous</option>
+                  </select>
+
                   {probe && (
                     <span
                       data-testid={`machine-probe-status-${machine.id}`}
@@ -505,6 +602,80 @@ export const RemoteMachinesPanel: React.FC = () => {
             )}
           </div>
         </div>
+      </section>
+
+      {/* Cloud Worker Environment Snapshots */}
+      <section
+        className="rounded-xl border border-zv-line/80 bg-zv-raised/45 p-4 space-y-3"
+        data-testid="cloud-worker-snapshots-section"
+      >
+        <div className="flex items-center gap-2">
+          <IconLayersSubtract size={15} stroke={1.7} className="text-zv-secondary" />
+          <div>
+            <h4 className="m-0 text-[13px] font-semibold text-zv-primary">
+              Cloud Worker Snapshots
+            </h4>
+            <p className="m-0 text-[11.5px] text-zv-muted">
+              Save reusable runtime snapshots for fast sandboxed cloud worker warm starts.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleCreateSnapshot} className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={snapshotDraft}
+            onChange={(e) => setSnapshotDraft(e.target.value)}
+            placeholder="Snapshot name (e.g. monorepo-ci-base)"
+            data-testid="worker-snapshot-name-input"
+            className="flex-1 min-w-[180px] h-8 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-[12px] text-zv-primary outline-none focus:border-zv-accent"
+          />
+          <select
+            value={snapshotRuntime}
+            onChange={(e) => setSnapshotRuntime(e.target.value)}
+            aria-label="Snapshot base runtime"
+            className="h-8 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-[12px] text-zv-primary outline-none focus:border-zv-accent cursor-pointer"
+          >
+            <option value="node-22-ubuntu">Node 22 · Ubuntu</option>
+            <option value="python-312-debian">Python 3.12 · Debian</option>
+            <option value="rust-stable-alpine">Rust Stable · Alpine</option>
+          </select>
+          <button
+            type="submit"
+            data-testid="worker-snapshot-create-btn"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-zv-line bg-zv-canvas px-3 text-[12px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+          >
+            <IconPlus size={13} />
+            <span>Create Snapshot</span>
+          </button>
+        </form>
+
+        {snapshots.length > 0 && (
+          <div className="space-y-1.5">
+            {snapshots.map((snap) => (
+              <div
+                key={snap.id}
+                data-testid={`worker-snapshot-row-${snap.id}`}
+                className="flex items-center justify-between gap-2 rounded-lg border border-zv-line/60 bg-zv-sunken/50 px-3 py-2 text-[12px]"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-medium text-zv-primary truncate">{snap.name}</span>
+                  <span className="rounded-md bg-zv-canvas px-1.5 py-0.5 font-mono text-[10.5px] text-zv-muted">
+                    {snap.baseRuntime}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveSnapshot(snap.id)}
+                  aria-label={`Remove snapshot ${snap.name}`}
+                  className="rounded-md p-1 text-zv-muted hover:bg-zv-hover hover:text-zv-danger cursor-pointer"
+                >
+                  <IconTrash size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <p className="m-0 text-[11.5px] text-zv-muted">

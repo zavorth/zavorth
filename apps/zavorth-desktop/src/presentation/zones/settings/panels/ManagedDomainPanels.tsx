@@ -41,6 +41,8 @@ import {
   syncHostRuntimePreferences,
 } from '@/core/settings/DomainRuntimeConsumers';
 import { DomainInteractiveWidgets } from './DomainInteractiveWidgets';
+import { ProviderRadarAndFoldersSection } from './CockpitOpsSection';
+import { SessionImportPanel } from '../../session-import/SessionImportPanel';
 import { CompanionSettingsPanel } from './CompanionSettingsPanel';
 
 export interface DomainSettingField {
@@ -991,14 +993,25 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({
         </div>
       )}
       {definition.id === 'gateway' && (
-        <div className="text-[11.5px] text-[var(--zv-alias-text-muted)] pt-3">
-          {t('settings.gateway.liveStatus', {
-            status: gatewayStatus.connected
-              ? `${t('statusbar.state.connected')} (${gatewayStatus.url})`
-              : gatewayStatus.mode === 'disconnected'
-                ? t('statusbar.state.disconnected')
-                : t('statusbar.state.unavailable'),
-          })}
+        <div className="pt-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-zv-line/60 bg-zv-raised/50 px-3 py-1 text-[12px] text-zv-secondary">
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                gatewayStatus.connected ? 'bg-zv-success-solid' : 'bg-zv-muted/70'
+              }`}
+            />
+            <span>
+              {t('settings.gateway.liveStatus', {
+                status: gatewayStatus.connected
+                  ? gatewayStatus.url?.trim()
+                    ? `${t('statusbar.state.connected')} (${gatewayStatus.url.trim()})`
+                    : t('statusbar.state.connected')
+                  : gatewayStatus.mode === 'disconnected'
+                    ? t('statusbar.state.disconnected')
+                    : t('statusbar.state.unavailable'),
+              })}
+            </span>
+          </div>
         </div>
       )}
       {definition.id === 'chat' && (
@@ -1011,6 +1024,8 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({
         onComputerUseReadyChange={setComputerUseReady}
       />
       {definition.id === 'gateway' && <DomainInteractiveWidgets domainId="connections" />}
+      {definition.id === 'model' && <ProviderRadarAndFoldersSection />}
+      {definition.id === 'sessions' && <SessionImportPanel />}
     </div>
   );
 

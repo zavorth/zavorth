@@ -1,5 +1,5 @@
-export { BrandIcon } from './BrandIcons';
-export type { BrandIconProps } from './BrandIcons';
+export { BrandIcon, ProviderGlyph } from './BrandIcons';
+export type { BrandIconProps, ProviderGlyphProps } from './BrandIcons';
 export { MarketplaceView, MarketplaceView as CustomizeView } from './MarketplaceView';
 export type { MarketplaceViewProps, MarketplaceViewProps as CustomizeViewProps } from './MarketplaceView';
 export { READY_AGENT_TEMPLATES, instantiateReadyAgentTemplate } from './ReadyAgentsCatalog';

@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import { IconDotsVertical, IconPlus, IconRobot, IconSearch, IconArrowLeft } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
-import { ProceduralAvatar, Menu, MenuItem, MenuSeparator, useToast, useTranslator } from '@zavorth/ui';
+import { HoldButton, ProceduralAvatar, Menu, MenuItem, MenuSeparator, useToast, useTranslator } from '@zavorth/ui';
 import { botsStore, spawnBotSession, addBotToSwarm, saveBot, deleteBot } from '@/core/session/SessionBus';
 import { requestBotConversationDm } from '@/core/conversation/ConversationStore';
 import { activeSurfaceStore } from '@/core/shell/SurfaceBus';
@@ -30,6 +30,7 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [editingBot, setEditingBot] = useState<BotSummary | undefined>(undefined);
   const [isForgeOpen, setIsForgeOpen] = useState(false);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
 
   const filteredBots = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -60,9 +61,8 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
   };
 
   const handleDeleteBot = (botId: string): void => {
-    if (window.confirm(t('bots.studio.confirmDelete'))) {
-      deleteBot(botId);
-    }
+    deleteBot(botId);
+    setConfirmingDeleteId(null);
   };
 
   return (
@@ -160,17 +160,32 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                     shape={bot.shape}
                     color={bot.color}
                   />
-                  <span className="text-[13px] font-medium text-zv-primary truncate max-w-[160px]">
+                  <span className="text-[13px] font-medium text-zv-primary truncate max-w-[180px]">
                     {bot.name}
-                  </span>
-                  <span className="text-[10px] font-mono text-zv-muted truncate max-w-[110px]">
-                    @{bot.id}
                   </span>
                   <span className="text-[11.5px] text-zv-secondary truncate flex-1 min-w-0">
                     {bot.role}
                   </span>
                 </button>
 
+                {confirmingDeleteId === bot.id ? (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <HoldButton
+                      data-testid={`hold-delete-bot-${bot.id}`}
+                      onConfirm={() => handleDeleteBot(bot.id)}
+                      holdDurationMs={800}
+                    >
+                      {t('bots.card.decommission')}
+                    </HoldButton>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingDeleteId(null)}
+                      className="px-2 py-1 text-[11px] text-zv-muted hover:text-zv-primary rounded-full hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      {t('action.cancel')}
+                    </button>
+                  </div>
+                ) : (
                 <Menu
                   align="end"
                   trigger={({ ref: menuRef, ...restTriggerProps }) => (
@@ -212,11 +227,12 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
                   </MenuItem>
                   <MenuItem
                     icon="chrome.trash"
-                    onSelect={() => handleDeleteBot(bot.id)}
+                    onSelect={() => setConfirmingDeleteId(bot.id)}
                   >
                     {t('bots.card.decommission')}
                   </MenuItem>
                 </Menu>
+                )}
               </div>
             ))}
           </div>
