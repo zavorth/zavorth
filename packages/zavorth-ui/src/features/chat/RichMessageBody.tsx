@@ -12,12 +12,20 @@ import {
 import { InlineCitationPillGroup, SourcesClusterDrawer } from './SourcesClusterDrawer';
 import { SecretText } from './SecretText';
 import {
+  EMBED_CONSENT_STORAGE_KEY,
   RichDiagramEmbed,
   RichUrlEmbedCard,
+  clearAllEmbedConsents,
   extractMapCoordinates,
   extractYouTubeVideoId,
+  getEmbedConsentHosts,
+  injectThemePrelude,
   parseMermaidGraph,
+  resolveRichEmbedTarget,
   sanitizeSvgMarkup,
+  setEmbedHostConsent,
+  type ResolvedRichEmbed,
+  type RichEmbedProviderKind,
 } from './ChatRichEmbeds';
 import {
   AudioWaveformEmbed,
@@ -32,12 +40,20 @@ import {
 } from './embeds';
 
 export {
+  EMBED_CONSENT_STORAGE_KEY,
   RichDiagramEmbed,
   RichUrlEmbedCard,
+  clearAllEmbedConsents,
   extractMapCoordinates,
   extractYouTubeVideoId,
+  getEmbedConsentHosts,
+  injectThemePrelude,
   parseMermaidGraph,
+  resolveRichEmbedTarget,
   sanitizeSvgMarkup,
+  setEmbedHostConsent,
+  type ResolvedRichEmbed,
+  type RichEmbedProviderKind,
 };
 import {
   collectMarkdownLinkDefinitions,

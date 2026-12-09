@@ -423,8 +423,14 @@ export {
   RichMessageBody,
   RichDiagramEmbed,
   RichUrlEmbedCard,
+  EMBED_CONSENT_STORAGE_KEY,
+  clearAllEmbedConsents,
+  getEmbedConsentHosts,
+  setEmbedHostConsent,
+  resolveRichEmbedTarget,
   extractMapCoordinates,
   extractYouTubeVideoId,
+  injectThemePrelude,
   parseMermaidGraph,
   sanitizeSvgMarkup,
   tryParsePrismFence,
@@ -432,6 +438,10 @@ export {
   ChatThread,
   CANONICAL_EFFORT_CONFIGS,
   normalizeEffortAlias,
+} from './features/chat';
+export type {
+  ResolvedRichEmbed,
+  RichEmbedProviderKind,
 } from './features/chat';
 export type {
   ActionApprovalCardProps,
@@ -614,6 +624,7 @@ export type {
 export * from './surfaces';
 
 export { DecisionCard } from './features/decision';
+export { SHEET_SPRING } from './motion';
 export { buildIframeSwarmSnippet, buildIframeLiveStreamHostHtml } from './motion/swarm';
 export type {
   DecisionCardAnswerInput,

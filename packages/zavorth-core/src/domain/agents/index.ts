@@ -67,3 +67,19 @@ export {
   allocateSubagentIdentity,
 } from './subagentIdentity';
 export type { AllocatedSubagentIdentity } from './subagentIdentity';
+
+export {
+  WORKSPACE_AUDIENCE_PROFILE_IDS,
+  WORKSPACE_AUDIENCE_PROFILES,
+  parseWorkspaceAudienceProfileId,
+  resolveWorkspaceAudienceProfile,
+  isToolsetRecommendedForAudience,
+} from './audienceProfiles';
+export type {
+  AudienceCopyTone,
+  AudienceInterfaceMode,
+  AudienceToolExposurePreset,
+  WorkspaceAudienceProfile,
+  WorkspaceAudienceProfileId,
+  WorkspaceToolsetKey,
+} from './audienceProfiles';

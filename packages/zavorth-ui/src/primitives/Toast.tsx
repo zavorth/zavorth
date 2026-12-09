@@ -107,10 +107,20 @@ function toSonnerOptions(
  *   toast.promise(saveBot(bot), { loading: 'Saving...', success: 'Saved!' });
  */
 export function ToastProvider({
-  position = 'bottom-right',
+  position = 'top-right',
+  expand = true,
+  visibleToasts = 4,
   ...props
 }: Omit<ToasterProps, 'children'>): ReactElement {
-  return <Toaster position={position} toastOptions={{ classNames: { toast: 'zv-toaster' } }} {...props} />;
+  return (
+    <Toaster
+      position={position}
+      expand={expand}
+      visibleToasts={visibleToasts}
+      toastOptions={{ classNames: { toast: 'zv-toaster' } }}
+      {...props}
+    />
+  );
 }
 
 /** Hook to access the toast API from any component inside an I18nProvider. */

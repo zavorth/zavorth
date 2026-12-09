@@ -13,6 +13,12 @@ export interface SpringParameters {
   readonly dampingRatio: number;
 }
 
+/** Smooth spring parameters for drawer and modal sheet presentations. */
+export const SHEET_SPRING: SpringParameters = {
+  responseSeconds: 0.36,
+  dampingRatio: 0.78,
+};
+
 /**
  * Deterministic harmonic oscillator simulation using Runge-Kutta 4th Order (RK4) integration.
  * Evaluates the differential equation: x'' = omega^2 * (x_target - x) - 2 * zeta * omega * x'.

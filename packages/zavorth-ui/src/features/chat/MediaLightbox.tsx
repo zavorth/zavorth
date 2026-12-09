@@ -46,12 +46,18 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
 }) => {
   const t = useTranslator();
   const [zoom, setZoom] = useState<number>(1);
+  const [pan, setPan] = useState<{ readonly x: number; readonly y: number }>({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState<boolean>(false);
+  const [dragOrigin, setDragOrigin] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
 
   const gallery = item?.galleryItems && item.galleryItems.length > 1 ? item.galleryItems : null;
 
   useEffect(() => {
     setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setDragging(false);
+    setDragOrigin(null);
     if (!item) {
       setActiveIndex(0);
       return;
@@ -86,6 +92,7 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
 
   const handleResetZoom = useCallback(() => {
     setZoom(1);
+    setPan({ x: 0, y: 0 });
   }, []);
 
   useEffect(() => {
@@ -286,16 +293,51 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
         </div>
       </div>
 
-      {/* Main Zoomable Image Surface */}
+      {/* Main Zoomable & Pannable Image Surface */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-[85vh] max-w-[90vw] items-center justify-center overflow-auto rounded-2xl p-2"
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          if (zoom > 1) {
+            handleResetZoom();
+          } else {
+            setZoom(2);
+          }
+        }}
+        onPointerDown={(e) => {
+          if (zoom <= 1) return;
+          e.preventDefault();
+          setDragging(true);
+          setDragOrigin({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+        }}
+        onPointerMove={(e) => {
+          if (!dragging || !dragOrigin || zoom <= 1) return;
+          setPan({ x: e.clientX - dragOrigin.x, y: e.clientY - dragOrigin.y });
+        }}
+        onPointerUp={() => {
+          setDragging(false);
+          setDragOrigin(null);
+        }}
+        onPointerLeave={() => {
+          setDragging(false);
+          setDragOrigin(null);
+        }}
+        data-testid="media-lightbox-stage"
+        className={`relative flex max-h-[85vh] max-w-[90vw] items-center justify-center overflow-hidden rounded-2xl p-2 ${
+          zoom > 1 ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'
+        }`}
       >
         <img
           src={activeItem.src}
           alt={caption}
-          style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
-          className="max-h-[82vh] max-w-[88vw] rounded-xl border border-zv-line-subtle/60 object-contain shadow-zv-xl transition-transform duration-150"
+          draggable={false}
+          style={{
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            transformOrigin: 'center center',
+          }}
+          className={`max-h-[82vh] max-w-[88vw] rounded-xl border border-zv-line-subtle/60 object-contain shadow-zv-xl ${
+            dragging ? '' : 'transition-transform duration-150'
+          }`}
         />
       </div>
     </div>

@@ -8,12 +8,15 @@ export interface HudSurfaceProps {
   readonly state: FloatingSurfaceState;
   readonly title?: string;
   readonly isPinned?: boolean;
+  readonly redacted?: boolean;
+  readonly clickThrough?: boolean;
   readonly viewportHeight?: number;
   readonly barHeight?: number;
   readonly contentHeight?: number;
   readonly reducedMotion?: boolean;
   readonly onSubmitPrompt?: (text: string) => void;
   readonly onTogglePin?: (pinned: boolean) => void;
+  readonly onToggleRedact?: (redacted: boolean) => void;
   readonly onDismiss?: () => void;
   readonly children?: React.ReactNode;
   readonly className?: string;
@@ -23,18 +26,22 @@ export const HudSurface: React.FC<HudSurfaceProps> = ({
   state,
   title,
   isPinned = false,
+  redacted: redactedProp = false,
+  clickThrough = false,
   viewportHeight = HUD_GEOMETRY.defaultHeight,
   barHeight = 52,
   contentHeight = 140,
   reducedMotion = false,
   onSubmitPrompt,
   onTogglePin,
+  onToggleRedact,
   onDismiss,
   children,
   className = '',
 }) => {
   const t = useTranslator();
   const [pinned, setPinned] = useState(isPinned);
+  const [redacted, setRedacted] = useState(redactedProp);
   const [draft, setDraft] = useState('');
   const resolvedTitle = title ?? t('hud.title');
 
@@ -67,12 +74,15 @@ export const HudSurface: React.FC<HudSurfaceProps> = ({
       data-testid="floating-surface-hud"
       data-surface-state={state}
       data-pinned={pinned}
+      data-redacted={redacted}
+      data-click-through={clickThrough}
       aria-label={resolvedTitle}
       style={{
         width: `${HUD_GEOMETRY.width}px`,
         maxWidth: 'calc(100vw - 16px)',
         maxHeight: `${HUD_GEOMETRY.maxHeight}px`,
         display: 'flex',
+        pointerEvents: clickThrough ? 'none' : 'auto',
         flexDirection: 'column',
         transition: reducedMotion ? 'none' : 'opacity 180ms ease, transform 180ms ease',
       }}
@@ -168,6 +178,30 @@ export const HudSurface: React.FC<HudSurfaceProps> = ({
           <Icon name="chrome.pin" size={13} />
         </button>
 
+        <button
+          type="button"
+          onClick={() => {
+            const next = !redacted;
+            setRedacted(next);
+            onToggleRedact?.(next);
+          }}
+          data-testid="hud-redact-button"
+          style={{
+            color: redacted ? 'var(--zv-specific-glass-bar)' : 'var(--zv-specific-capsule-muted)',
+            background: redacted ? 'var(--zv-specific-capsule-hover)' : 'transparent',
+            border: 0,
+            borderRadius: '6px',
+            padding: '4px',
+            cursor: 'pointer',
+            flexShrink: 0,
+          }}
+          title={redacted ? 'Show HUD transcript' : 'Redact HUD transcript'}
+          aria-label={redacted ? 'Show HUD transcript' : 'Redact HUD transcript'}
+          aria-pressed={redacted}
+        >
+          <Icon name={redacted ? 'chrome.eye-off' : 'chrome.eye'} size={13} />
+        </button>
+
         {onDismiss && (
           <button
             type="button"
@@ -201,6 +235,8 @@ export const HudSurface: React.FC<HudSurfaceProps> = ({
           overflowY: 'auto',
           fontSize: '12.5px',
           lineHeight: 1.5,
+          filter: redacted ? 'blur(6px)' : 'none',
+          transition: reducedMotion ? undefined : 'filter 140ms ease',
         }}
       >
         {children ?? (

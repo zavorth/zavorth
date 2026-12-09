@@ -125,6 +125,21 @@ export type {
   SkillScopeOutcome,
   SkillToolCall,
 } from './domain/agents';
+export {
+  WORKSPACE_AUDIENCE_PROFILE_IDS,
+  WORKSPACE_AUDIENCE_PROFILES,
+  parseWorkspaceAudienceProfileId,
+  resolveWorkspaceAudienceProfile,
+  isToolsetRecommendedForAudience,
+} from './domain/agents';
+export type {
+  AudienceCopyTone,
+  AudienceInterfaceMode,
+  AudienceToolExposurePreset,
+  WorkspaceAudienceProfile,
+  WorkspaceAudienceProfileId,
+  WorkspaceToolsetKey,
+} from './domain/agents';
 
 export {
   DEFAULT_MARKETPLACE_CATEGORIES,

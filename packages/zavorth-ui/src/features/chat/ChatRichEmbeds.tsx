@@ -2,6 +2,38 @@ import React, { useMemo, useState } from 'react';
 import { Icon } from '../../icons';
 import { useTranslator } from '../../i18n';
 
+/** Injects theme CSS variables into HTML artifact documents so live previews match host surfaces. */
+export function injectThemePrelude(
+  rawHtml: string,
+  tokens?: { readonly bgEditor?: string; readonly textPrimary?: string; readonly border?: string },
+): string {
+  const bg = tokens?.bgEditor || '#0d1117';
+  const text = tokens?.textPrimary || '#c9d1d9';
+  const border = tokens?.border || '#30363d';
+
+  const styleTag = `
+<style id="zavorth-theme-prelude">
+  :root {
+    --ui-bg-editor: ${bg};
+    --ui-text-primary: ${text};
+    --ui-border: ${border};
+  }
+  html, body {
+    background-color: ${bg} !important;
+    color: ${text} !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 12px;
+  }
+</style>
+`;
+
+  if (rawHtml.includes('</head>')) {
+    return rawHtml.replace('</head>', `${styleTag}</head>`);
+  }
+  return `${styleTag}${rawHtml}`;
+}
+
 export interface ParsedMermaidNode {
   readonly id: string;
   readonly label: string;
@@ -165,6 +197,176 @@ export function parseMermaidGraph(source: string): ParsedMermaidGraph {
   };
 }
 
+export const EMBED_CONSENT_STORAGE_KEY = 'zavorth.embed.consent.v1';
+
+export type RichEmbedProviderKind =
+  | 'youtube'
+  | 'vimeo'
+  | 'spotify'
+  | 'twitter'
+  | 'instagram'
+  | 'tiktok'
+  | 'pinterest'
+  | 'map';
+
+export interface ResolvedRichEmbed {
+  readonly provider: RichEmbedProviderKind;
+  readonly host: string;
+  readonly title: string;
+  readonly embedSrc: string | null;
+  readonly coords?: ParsedMapCoordinates;
+}
+
+export function getEmbedConsentHosts(): readonly string[] {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
+    return [];
+  }
+  try {
+    const raw = window.localStorage.getItem(EMBED_CONSENT_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function setEmbedHostConsent(host: string, allowed: boolean): readonly string[] {
+  const normalized = host.trim().toLowerCase();
+  const next = new Set(getEmbedConsentHosts());
+  if (normalized) {
+    if (allowed) next.add(normalized);
+    else next.delete(normalized);
+  }
+  const list = Array.from(next).sort();
+  if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+    try {
+      window.localStorage.setItem(EMBED_CONSENT_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      // Ignore storage quota restrictions.
+    }
+  }
+  return list;
+}
+
+export function clearAllEmbedConsents(): void {
+  if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+    try {
+      window.localStorage.removeItem(EMBED_CONSENT_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+}
+
+/** Resolves 8 rich media/map URL providers into sandboxed embed targets. */
+export function resolveRichEmbedTarget(rawUrl: string): ResolvedRichEmbed | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+
+    const youtubeId = extractYouTubeVideoId(rawUrl);
+    if (youtubeId) {
+      return {
+        provider: 'youtube',
+        host,
+        title: 'YouTube',
+        embedSrc: `https://www.youtube-nocookie.com/embed/${youtubeId}`,
+      };
+    }
+
+    if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+      const match = /\/(?:video\/)?(\d{5,15})/.exec(parsed.pathname);
+      if (match?.[1]) {
+        return {
+          provider: 'vimeo',
+          host,
+          title: 'Vimeo',
+          embedSrc: `https://player.vimeo.com/video/${match[1]}`,
+        };
+      }
+    }
+
+    if (host === 'open.spotify.com') {
+      const match = /^\/(track|album|playlist|episode|show)\/([A-Za-z0-9]+)/.exec(parsed.pathname);
+      if (match?.[1] && match?.[2]) {
+        return {
+          provider: 'spotify',
+          host,
+          title: 'Spotify',
+          embedSrc: `https://open.spotify.com/embed/${match[1]}/${match[2]}?theme=0`,
+        };
+      }
+    }
+
+    if (host === 'twitter.com' || host === 'x.com' || host === 'mobile.twitter.com') {
+      const match = /^\/([A-Za-z0-9_]+)\/status\/(\d+)/.exec(parsed.pathname);
+      if (match?.[1] && match?.[2]) {
+        return {
+          provider: 'twitter',
+          host,
+          title: `X / @${match[1]}`,
+          embedSrc: `https://platform.twitter.com/embed/Tweet.html?id=${match[2]}`,
+        };
+      }
+    }
+
+    if (host === 'instagram.com') {
+      const match = /^\/(p|reel|tv)\/([A-Za-z0-9_-]+)/.exec(parsed.pathname);
+      if (match?.[1] && match?.[2]) {
+        return {
+          provider: 'instagram',
+          host,
+          title: 'Instagram',
+          embedSrc: `https://www.instagram.com/${match[1]}/${match[2]}/embed`,
+        };
+      }
+    }
+
+    if (host === 'tiktok.com' || host === 'vm.tiktok.com') {
+      const match = /\/video\/(\d+)/.exec(parsed.pathname);
+      if (match?.[1]) {
+        return {
+          provider: 'tiktok',
+          host,
+          title: 'TikTok',
+          embedSrc: `https://www.tiktok.com/embed/v2/${match[1]}`,
+        };
+      }
+    }
+
+    if (host.includes('pinterest.')) {
+      const match = /\/pin\/(\d+)/.exec(parsed.pathname);
+      if (match?.[1]) {
+        return {
+          provider: 'pinterest',
+          host,
+          title: 'Pinterest',
+          embedSrc: `https://assets.pinterest.com/ext/embed.html?id=${match[1]}`,
+        };
+      }
+    }
+
+    const mapCoords = extractMapCoordinates(rawUrl);
+    if (mapCoords) {
+      const delta = 0.02;
+      const bbox = `${mapCoords.lng - delta},${mapCoords.lat - delta},${mapCoords.lng + delta},${mapCoords.lat + delta}`;
+      return {
+        provider: 'map',
+        host,
+        title: 'Map',
+        embedSrc: `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${mapCoords.lat},${mapCoords.lng}`,
+        coords: mapCoords,
+      };
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export interface RichDiagramEmbedProps {
   readonly kind: 'mermaid' | 'svg';
   readonly code: string;
@@ -174,6 +376,7 @@ export const RichDiagramEmbed: React.FC<RichDiagramEmbedProps> = ({ kind, code }
   const t = useTranslator();
   const [mode, setMode] = useState<'visual' | 'code'>('visual');
   const [copied, setCopied] = useState(false);
+  const [zoomPct, setZoomPct] = useState<number>(100);
 
   const mermaidGraph = useMemo(
     () => (kind === 'mermaid' ? parseMermaidGraph(code) : null),
@@ -257,6 +460,40 @@ export const RichDiagramEmbed: React.FC<RichDiagramEmbedProps> = ({ kind, code }
         </span>
 
         <div className="flex items-center gap-1.5">
+          {canShowVisual && mode === 'visual' && (
+            <div
+              data-testid={`rich-embed-${kind}-zoom`}
+              className="inline-flex items-center rounded-md border border-zv-line bg-zv-canvas px-1 text-[10px]"
+            >
+              <button
+                type="button"
+                data-testid="rich-diagram-zoom-out"
+                aria-label={t('starmap.zoomOut')}
+                onClick={() => setZoomPct((z) => Math.max(50, z - 25))}
+                className="px-1 py-0.5 hover:text-zv-primary cursor-pointer"
+              >
+                -
+              </button>
+              <button
+                type="button"
+                aria-label="Reset zoom"
+                onClick={() => setZoomPct(100)}
+                className="px-1 py-0.5 font-mono text-zv-secondary cursor-pointer"
+              >
+                {zoomPct}%
+              </button>
+              <button
+                type="button"
+                data-testid="rich-diagram-zoom-in"
+                aria-label={t('starmap.zoomIn')}
+                onClick={() => setZoomPct((z) => Math.min(200, z + 25))}
+                className="px-1 py-0.5 hover:text-zv-primary cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          )}
+
           {canShowVisual && (
             <div className="inline-flex rounded-md border border-zv-line bg-zv-canvas p-0.5 text-[10.5px]">
               <button
@@ -295,15 +532,20 @@ export const RichDiagramEmbed: React.FC<RichDiagramEmbedProps> = ({ kind, code }
 
       {canShowVisual && mode === 'visual' ? (
         <div className="p-4 bg-zv-canvas flex items-center justify-center overflow-auto">
-          {kind === 'mermaid' ? (
-            renderMermaidDiagram()
-          ) : (
-            <div
-              data-testid="rich-embed-svg-preview"
-              className="max-w-full max-h-[340px] overflow-auto"
-              dangerouslySetInnerHTML={{ __html: safeSvg ?? '' }}
-            />
-          )}
+          <div
+            className="transition-transform origin-center"
+            style={{ transform: zoomPct === 100 ? undefined : `scale(${zoomPct / 100})` }}
+          >
+            {kind === 'mermaid' ? (
+              renderMermaidDiagram()
+            ) : (
+              <div
+                data-testid="rich-embed-svg-preview"
+                className="max-w-full max-h-[340px] overflow-auto"
+                dangerouslySetInnerHTML={{ __html: safeSvg ?? '' }}
+              />
+            )}
+          </div>
         </div>
       ) : (
         <pre className="p-3 m-0 max-h-[420px] overflow-auto bg-zv-code font-mono text-[12px] leading-[20px] text-zv-code-plain whitespace-pre-wrap break-words">
@@ -321,37 +563,40 @@ export interface RichUrlEmbedCardProps {
 
 export const RichUrlEmbedCard: React.FC<RichUrlEmbedCardProps> = ({ url, onOpenExternal }) => {
   const t = useTranslator();
-  const [loaded, setLoaded] = useState(false);
+  const resolved = useMemo(() => resolveRichEmbedTarget(url), [url]);
+  const [loaded, setLoaded] = useState<boolean>(() =>
+    resolved ? getEmbedConsentHosts().includes(resolved.host) : false,
+  );
+  const [alwaysAllowed, setAlwaysAllowed] = useState<boolean>(() =>
+    resolved ? getEmbedConsentHosts().includes(resolved.host) : false,
+  );
 
-  const youtubeId = extractYouTubeVideoId(url);
-  const mapCoords = youtubeId ? null : extractMapCoordinates(url);
+  if (!resolved) return null;
 
-  if (!youtubeId && !mapCoords) return null;
-
-  const isYoutube = youtubeId !== null;
-  const embedSrc = isYoutube
-    ? `https://www.youtube-nocookie.com/embed/${youtubeId}`
-    : (() => {
-        const delta = 0.02;
-        const { lat, lng } = mapCoords!;
-        const bbox = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
-        return `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${lat},${lng}`;
-      })();
+  const isYoutube = resolved.provider === 'youtube';
+  const isMap = resolved.provider === 'map';
+  const cardTitle = isYoutube
+    ? t('chat.embed.youtubeTitle')
+    : isMap
+      ? t('chat.embed.mapTitle')
+      : resolved.title;
 
   return (
     <div
-      data-testid={isYoutube ? 'rich-embed-youtube' : 'rich-embed-map'}
+      data-testid={`rich-embed-${resolved.provider}`}
       className="my-2.5 rounded-xl border border-zv-line bg-zv-surface/50 overflow-hidden"
     >
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-zv-line/70 bg-zv-raised/70 text-[11.5px]">
         <div className="flex items-center gap-2 min-w-0">
-          <Icon name={isYoutube ? 'chrome.player-play' : 'chrome.world'} size={13} className="text-zv-accent shrink-0" />
-          <span className="font-medium text-zv-primary truncate">
-            {isYoutube ? t('chat.embed.youtubeTitle') : t('chat.embed.mapTitle')}
-          </span>
-          {mapCoords && (
+          <Icon
+            name={isYoutube || resolved.provider === 'vimeo' || resolved.provider === 'tiktok' ? 'chrome.player-play' : 'chrome.world'}
+            size={13}
+            className="text-zv-accent shrink-0"
+          />
+          <span className="font-medium text-zv-primary truncate">{cardTitle}</span>
+          {resolved.coords && (
             <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
-              {mapCoords.lat.toFixed(4)}, {mapCoords.lng.toFixed(4)}
+              {resolved.coords.lat.toFixed(4)}, {resolved.coords.lng.toFixed(4)}
             </span>
           )}
         </div>
@@ -367,6 +612,24 @@ export const RichUrlEmbedCard: React.FC<RichUrlEmbedCardProps> = ({ url, onOpenE
               {t('chat.embed.loadEmbed')}
             </button>
           )}
+          <button
+            type="button"
+            data-testid="rich-embed-trust-host-btn"
+            aria-pressed={alwaysAllowed}
+            onClick={() => {
+              const next = !alwaysAllowed;
+              setEmbedHostConsent(resolved.host, next);
+              setAlwaysAllowed(next);
+              if (next) setLoaded(true);
+            }}
+            className={`rounded-md border px-2 py-0.5 text-[10.5px] transition-colors cursor-pointer ${
+              alwaysAllowed
+                ? 'border-zv-accent bg-zv-accent/15 text-zv-primary font-medium'
+                : 'border-zv-line bg-zv-canvas text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            {alwaysAllowed ? `Allowed: ${resolved.host}` : `Always allow ${resolved.host}`}
+          </button>
           <a
             href={url}
             target="_blank"
@@ -384,11 +647,11 @@ export const RichUrlEmbedCard: React.FC<RichUrlEmbedCardProps> = ({ url, onOpenE
         </div>
       </div>
 
-      {loaded && (
-        <div className="aspect-video w-full bg-zv-canvas">
+      {loaded && resolved.embedSrc && (
+        <div className={`${resolved.provider === 'spotify' ? 'h-[152px]' : 'aspect-video'} w-full bg-zv-canvas`}>
           <iframe
-            src={embedSrc}
-            title={isYoutube ? t('chat.embed.youtubeTitle') : t('chat.embed.mapTitle')}
+            src={resolved.embedSrc}
+            title={cardTitle}
             className="w-full h-full border-0"
             sandbox="allow-scripts allow-same-origin allow-presentation"
             referrerPolicy="no-referrer"

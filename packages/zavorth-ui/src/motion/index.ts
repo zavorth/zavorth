@@ -55,7 +55,7 @@ export {
 } from './curves';
 export type { EasingFunction } from './curves';
 
-export { SpringSimulation, TrackedScalar } from './spring';
+export { SHEET_SPRING, SpringSimulation, TrackedScalar } from './spring';
 export type { SpringParameters, TrackedScalarMode } from './spring';
 
 export {

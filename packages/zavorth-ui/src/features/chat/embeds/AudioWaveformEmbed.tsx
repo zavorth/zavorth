@@ -3,13 +3,15 @@ import { Icon } from '../../../icons';
 import { useTranslator } from '../../../i18n';
 import type { AudioEmbedSpec } from './richEmbedParsers';
 
-const TARGET_BAR_COUNT = 48;
+const TARGET_BAR_COUNT = 96;
 
 const DEFAULT_WAVEFORM_PEAKS = [
-  22, 34, 58, 42, 76, 64, 38, 84, 70, 48, 62, 30,
-  78, 56, 44, 92, 60, 36, 72, 66, 86, 52, 68, 34,
-  46, 74, 54, 82, 40, 62, 78, 48, 66, 36, 58, 72,
-  44, 80, 52, 38, 64, 50, 74, 42, 56, 34, 46, 26,
+  22, 28, 34, 46, 58, 50, 42, 60, 76, 70, 64, 50, 38, 62, 84, 78,
+  70, 58, 48, 55, 62, 46, 30, 54, 78, 68, 56, 50, 44, 68, 92, 76,
+  60, 48, 36, 54, 72, 69, 66, 76, 86, 68, 52, 60, 68, 50, 34, 40,
+  46, 60, 74, 64, 54, 68, 82, 61, 40, 51, 62, 70, 78, 62, 48, 57,
+  66, 50, 36, 47, 58, 65, 72, 58, 44, 62, 80, 66, 52, 45, 38, 51,
+  64, 57, 50, 62, 74, 58, 42, 49, 56, 45, 34, 40, 46, 36, 26, 22,
 ] as const;
 
 const PLAYBACK_RATES = [1, 1.25, 1.5, 2, 0.75] as const;
@@ -143,7 +145,7 @@ export const AudioWaveformEmbed: React.FC<AudioWaveformEmbedProps> = ({ spec }) 
 
           <div
             data-testid="audio-embed-waveform-bars"
-            className="h-6 flex items-center justify-between gap-[2px] cursor-pointer"
+            className="h-6 flex items-center justify-between gap-[1px] cursor-pointer"
             role="slider"
             tabIndex={0}
             aria-label={t('chat.embed.audioTitle')}
@@ -161,7 +163,7 @@ export const AudioWaveformEmbed: React.FC<AudioWaveformEmbedProps> = ({ spec }) 
               return (
                 <span
                   key={idx}
-                  className={`w-[2.5px] rounded-full transition-colors ${
+                  className={`w-[1.5px] rounded-full transition-colors ${
                     isPlayed ? 'bg-zv-accent' : 'bg-zv-muted/45 hover:bg-zv-muted/75'
                   }`}
                   style={{ height: `${height}%` }}
