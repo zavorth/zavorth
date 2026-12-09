@@ -656,6 +656,11 @@ export function parseZavorthCliFlags(argv: string[]): ZavorthCliFlags {
       continue;
     }
 
+    if (token === '--fast') {
+      setEnvEntry('ZAVORTH_FAST_BOOT', '1');
+      continue;
+    }
+
     if (token === '--workspace' && effectiveArgv[index + 1]) {
       flags.workspaceHint = String(effectiveArgv[index + 1]).trim() || null;
       index += 1;

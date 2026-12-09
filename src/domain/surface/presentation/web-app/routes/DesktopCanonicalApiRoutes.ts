@@ -5,6 +5,46 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { defaultChannelGatewayRegistry } from '../../../../channels/infrastructure/gateway/ChannelGatewayRegistry.js';
 import { UnifiedSystemDoctorService } from '../../../../../application/services/UnifiedSystemDoctorService.js';
+import { ZavorthResilientUpdateSupervisor } from '../../../../../shared/runtime/updater/ZavorthResilientUpdateSupervisor.js';
+import {
+  SessionQueryService,
+  type QueryableSessionRecord,
+} from '../../../../execution/application/SessionQueryService.js';
+
+const UpdateRehearsalSchema = z.object({
+  targetCoreVersion: z.string().min(1).max(60),
+  plugins: z
+    .array(
+      z.object({
+        pluginId: z.string().min(1),
+        currentVersion: z.string().min(1),
+        targetVersion: z.string().min(1),
+        minCoreVersion: z.string().optional(),
+        maxCoreVersion: z.string().optional(),
+        compatible: z.boolean().optional().default(true),
+        issues: z.array(z.string()).optional().default([]),
+      }),
+    )
+    .optional(),
+});
+
+const UpdateApplySchema = z.object({
+  targetVersion: z.string().min(1).max(60),
+  dryRun: z.boolean().optional().default(true),
+  autoRollbackOnError: z.boolean().optional().default(true),
+});
+
+const SessionQueryBodySchema = z.object({
+  text: z.string().max(400).optional(),
+  model: z.string().max(120).optional(),
+  status: z.enum(['active', 'archived', 'failed', 'completed']).optional(),
+  toolName: z.string().max(120).optional(),
+  minTokens: z.number().int().min(0).optional(),
+  sortBy: z.enum(['updatedAt', 'tokens', 'cost']).optional(),
+  sortOrder: z.enum(['asc', 'desc']).optional(),
+  offset: z.number().int().min(0).optional(),
+  limit: z.number().int().min(1).max(200).optional(),
+});
 
 const AutoReplyRuleSchema = z.object({
   channelId: z.string().min(1).max(120),
@@ -389,6 +429,54 @@ export async function handleDesktopCanonicalApiRoutes(
     });
     const report = await doctor.runDiagnostics();
     ctx.writeJson(res, { ok: true, report }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/system/update/rehearse' && method === 'POST') {
+    const parsed = UpdateRehearsalSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const supervisor = new ZavorthResilientUpdateSupervisor({
+      baseDir: ctx.workspaceRoot,
+      backupDir: path.join(ctx.dataDir, 'update-snapshots'),
+    });
+    const receipt = await supervisor.rehearseUpdate(parsed.data);
+    ctx.writeJson(res, { ok: true, receipt }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/system/update/apply' && method === 'POST') {
+    const parsed = UpdateApplySchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const supervisor = new ZavorthResilientUpdateSupervisor({
+      baseDir: ctx.workspaceRoot,
+      backupDir: path.join(ctx.dataDir, 'update-snapshots'),
+    });
+    const result = await supervisor.executeResilientUpdate({
+      targetVersion: parsed.data.targetVersion,
+      dryRun: parsed.data.dryRun,
+      autoRollbackOnError: parsed.data.autoRollbackOnError,
+    });
+    ctx.writeJson(res, { ok: result.ok, result }, result.ok ? 200 : 500);
+    return true;
+  }
+
+  if (pathname === '/api/sessions/query' && method === 'POST') {
+    const parsed = SessionQueryBodySchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const sessionsFile = path.join(stateDir, 'sessions-index.json');
+    const records = readJsonFile<QueryableSessionRecord[]>(sessionsFile, []);
+    const queryService = new SessionQueryService();
+    const result = queryService.query(records, parsed.data);
+    ctx.writeJson(res, { ok: true, ...result }, 200);
     return true;
   }
 

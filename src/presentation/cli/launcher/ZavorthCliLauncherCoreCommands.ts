@@ -420,6 +420,20 @@ export async function runZavorthCliLauncherCoreCommands(
     return runInstanceCommand(restArgs);
   }
 
+  if (command === 'v2') {
+    const sub = String(restArgs[0] || '').trim().toLowerCase();
+    if (sub === 'search' || sub === 'worktree' || sub === 'wt') {
+      return runZavorthCliLauncherCoreCommands(sub, restArgs.slice(1));
+    }
+    return printCliPanel('Zavorth CLI v2', [
+      'Usage: zavorth v2 <search|worktree> [args]',
+      '',
+      'Subcommands:',
+      '  search <query>                        Search persisted sessions (FTS5)',
+      '  worktree <list|create|diff|merge|remove> [id]  Manage isolated git worktrees',
+    ], 'info');
+  }
+
   if (command === 'search') {
     const query = restArgs.filter((arg) => !arg.startsWith('-')).join(' ').trim();
     if (!query || restArgs.includes('--help') || restArgs.includes('-h')) {
@@ -467,6 +481,27 @@ export async function runZavorthCliLauncherCoreCommands(
       const diff = await manager.getWorktreeDiff(targetId);
       return printCliPanel(`Worktree diff (${targetId})`, diff ? diff.split('\n').slice(0, 80) : ['No changes.'], 'info');
     }
+    if (action === 'merge' && targetId) {
+      const target = manager.listActiveWorktrees().find((wt) => wt.id === targetId);
+      if (!target) {
+        return printCliPanel('Worktree not found', [`id: ${targetId}`], 'warning');
+      }
+      const { execFileSync } = await import('node:child_process');
+      try {
+        const mergeOutput = execFileSync('git', ['merge', '--no-ff', target.branchName], {
+          cwd: projectRoot,
+          encoding: 'utf8',
+          windowsHide: true,
+        });
+        return printCliPanel(`Worktree merged (${targetId})`, [
+          `branch: ${target.branchName}`,
+          mergeOutput.trim() || 'Merge completed.',
+        ], 'success');
+      } catch (error: unknown) {
+        const msg = error instanceof Error ? error.message : String(error);
+        return printCliPanel(`Worktree merge failed (${targetId})`, [msg], 'error');
+      }
+    }
     if ((action === 'remove' || action === 'rm' || action === 'delete') && targetId) {
       const removed = await manager.cleanupWorktree(targetId);
       return printCliPanel(
@@ -476,7 +511,7 @@ export async function runZavorthCliLauncherCoreCommands(
       );
     }
     return printCliPanel('Zavorth worktree', [
-      'Usage: zavorth worktree <list|create|diff|remove> [id]',
+      'Usage: zavorth worktree <list|create|diff|merge|remove> [id]',
     ], 'info');
   }
 

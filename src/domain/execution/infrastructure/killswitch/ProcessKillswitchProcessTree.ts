@@ -407,3 +407,169 @@ export async function discoverUnixProcessTree(rootPid: number): Promise<number[]
   await recursePgrep(rootPid);
   return treePids;
 }
+
+export interface ProcessTreeTerminationResult {
+  readonly rootPid: number;
+  readonly discoveredDescendants: readonly number[];
+  readonly terminatedPids: readonly number[];
+  readonly skippedProtectedPids: readonly number[];
+  readonly usedForceKill: boolean;
+}
+
+export interface ProcessMemorySample {
+  readonly pid: number;
+  readonly rssKb: number;
+  readonly timestampMs: number;
+}
+
+/**
+ * Safely terminates an entire process tree (children first, then rootPid)
+ * while refusing to touch `process.pid` or any ancestor PID in our PPID chain.
+ */
+export async function terminateProcessTreeSafely(
+  rootPid: number,
+  options?: {
+    readonly graceMs?: number;
+    readonly signalPid?: (pid: number, signal: NodeJS.Signals | number) => void;
+    readonly sleepMs?: (ms: number) => Promise<void>;
+    readonly discoverDescendants?: (rootPid: number) => Promise<number[]>;
+  },
+): Promise<ProcessTreeTerminationResult> {
+  if (!isValidPid(rootPid)) {
+    return {
+      rootPid,
+      discoveredDescendants: [],
+      terminatedPids: [],
+      skippedProtectedPids: [],
+      usedForceKill: false,
+    };
+  }
+
+  const descendants = options?.discoverDescendants
+    ? await options.discoverDescendants(rootPid)
+    : process.platform === 'win32'
+      ? await discoverWindowsProcessTree(rootPid)
+      : await discoverUnixProcessTree(rootPid);
+
+  const rawTargets = [...descendants, rootPid];
+  const protectedPids: number[] = [];
+  const safeTargets: number[] = [];
+
+  for (const pid of rawTargets) {
+    if (pid === process.pid || (await isOurAncestor(pid))) {
+      protectedPids.push(pid);
+    } else if (!safeTargets.includes(pid)) {
+      safeTargets.push(pid);
+    }
+  }
+
+  const signalFn = options?.signalPid ?? ((pid, sig) => process.kill(pid, sig));
+  const sleepFn = options?.sleepMs ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
+  const graceMs = Math.max(0, options?.graceMs ?? 350);
+
+  const terminatedPids: number[] = [];
+  let usedForceKill = false;
+
+  for (const pid of safeTargets) {
+    try {
+      signalFn(pid, 'SIGTERM');
+      terminatedPids.push(pid);
+    } catch {
+      // Process may already have exited cleanly.
+    }
+  }
+
+  if (graceMs > 0 && terminatedPids.length > 0) {
+    await sleepFn(graceMs);
+  }
+
+  for (const pid of safeTargets) {
+    try {
+      // Probe liveness (signal 0 throws ESRCH when already gone).
+      signalFn(pid, 0);
+      signalFn(pid, 'SIGKILL');
+      usedForceKill = true;
+    } catch {
+      // Already terminated.
+    }
+  }
+
+  return {
+    rootPid,
+    discoveredDescendants: descendants,
+    terminatedPids,
+    skippedProtectedPids: protectedPids,
+    usedForceKill,
+  };
+}
+
+/**
+ * Queries resident memory (in KB) for a single PID cross-platform.
+ */
+export async function sampleProcessMemoryKb(pid: number): Promise<ProcessMemorySample | null> {
+  if (!isValidPid(pid)) return null;
+  if (pid === process.pid) {
+    return {
+      pid,
+      rssKb: Math.round(process.memoryUsage().rss / 1024),
+      timestampMs: Date.now(),
+    };
+  }
+  try {
+    if (process.platform === 'win32') {
+      const { stdout } = await execFileAsync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH']);
+      const line = stdout.trim().split(/\r?\n/)[0] ?? '';
+      const cols = line.split('","');
+      const memRaw = cols[4]?.replace(/[^0-9]/g, '') ?? '';
+      const kb = parseInt(memRaw, 10);
+      return Number.isFinite(kb) ? { pid, rssKb: kb, timestampMs: Date.now() } : null;
+    }
+    const { stdout } = await execFileAsync('ps', ['-o', 'rss=', '-p', String(pid)]);
+    const kb = parseInt(stdout.trim(), 10);
+    return Number.isFinite(kb) ? { pid, rssKb: kb, timestampMs: Date.now() } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Checks total RSS memory across `rootPid` and all descendants; if the ceiling
+ * is exceeded, terminates the tree safely to protect host stability.
+ */
+export async function enforceChildMemoryCeiling(
+  rootPid: number,
+  maxTotalRssKb: number,
+  options?: {
+    readonly sampler?: (pid: number) => Promise<ProcessMemorySample | null>;
+    readonly terminator?: (pid: number) => Promise<ProcessTreeTerminationResult>;
+  },
+): Promise<{
+  readonly exceeded: boolean;
+  readonly totalRssKb: number;
+  readonly termination?: ProcessTreeTerminationResult;
+}> {
+  if (!isValidPid(rootPid) || maxTotalRssKb <= 0) {
+    return { exceeded: false, totalRssKb: 0 };
+  }
+  const sampler = options?.sampler ?? sampleProcessMemoryKb;
+  const descendants =
+    process.platform === 'win32'
+      ? await discoverWindowsProcessTree(rootPid)
+      : await discoverUnixProcessTree(rootPid);
+  const pids = [...new Set([rootPid, ...descendants])];
+
+  let totalRssKb = 0;
+  for (const pid of pids) {
+    const sample = await sampler(pid);
+    if (sample) totalRssKb += sample.rssKb;
+  }
+
+  if (totalRssKb > maxTotalRssKb) {
+    const termination = options?.terminator
+      ? await options.terminator(rootPid)
+      : await terminateProcessTreeSafely(rootPid);
+    return { exceeded: true, totalRssKb, termination };
+  }
+
+  return { exceeded: false, totalRssKb };
+}

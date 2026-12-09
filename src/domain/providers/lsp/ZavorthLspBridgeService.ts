@@ -31,6 +31,21 @@ export interface LspHoverResult {
   readonly range?: LspRange;
 }
 
+export interface LspReferenceResult {
+  readonly filePath: string;
+  readonly range: LspRange;
+}
+
+export interface LspSymbolResult {
+  readonly name: string;
+  readonly kind: string;
+  readonly filePath: string;
+  readonly range: LspRange;
+  readonly containerName?: string;
+}
+
+export type LspNavigationMethod = 'definition' | 'references' | 'symbols' | 'hover';
+
 export interface LspServerDescriptor {
   readonly language: SupportedLspLanguage;
   readonly executable: string;
@@ -240,5 +255,140 @@ export class ZavorthLspBridgeService {
 
     const resolved = baseline.filter((d) => !currentSet.has(this.diagnosticFingerprint(d)));
     return { introduced, resolved, unchanged };
+  }
+
+  /**
+   * Builds a standards-compliant LSP JSON-RPC navigation request payload
+   * (`textDocument/definition`, `textDocument/references`, `textDocument/documentSymbol`,
+   * or `textDocument/hover`).
+   */
+  public buildNavigationRequest(input: {
+    readonly id: number;
+    readonly method: LspNavigationMethod;
+    readonly filePath: string;
+    readonly line?: number;
+    readonly character?: number;
+    readonly includeDeclaration?: boolean;
+  }): Record<string, unknown> {
+    const uri = input.filePath.startsWith('file://')
+      ? input.filePath
+      : `file://${input.filePath.replace(/\\/g, '/')}`;
+    const position = {
+      line: Math.max(0, input.line ?? 0),
+      character: Math.max(0, input.character ?? 0),
+    };
+
+    switch (input.method) {
+      case 'definition':
+        return {
+          jsonrpc: '2.0',
+          id: input.id,
+          method: 'textDocument/definition',
+          params: { textDocument: { uri }, position },
+        };
+      case 'references':
+        return {
+          jsonrpc: '2.0',
+          id: input.id,
+          method: 'textDocument/references',
+          params: {
+            textDocument: { uri },
+            position,
+            context: { includeDeclaration: input.includeDeclaration ?? true },
+          },
+        };
+      case 'symbols':
+        return {
+          jsonrpc: '2.0',
+          id: input.id,
+          method: 'textDocument/documentSymbol',
+          params: { textDocument: { uri } },
+        };
+      case 'hover':
+        return {
+          jsonrpc: '2.0',
+          id: input.id,
+          method: 'textDocument/hover',
+          params: { textDocument: { uri }, position },
+        };
+    }
+  }
+
+  public normalizeLocations(rawResult: unknown): readonly LspReferenceResult[] {
+    const items = Array.isArray(rawResult) ? rawResult : rawResult ? [rawResult] : [];
+    const results: LspReferenceResult[] = [];
+    for (const item of items) {
+      if (!item || typeof item !== 'object') continue;
+      const rec = item as Record<string, unknown>;
+      const rawUri = typeof rec.uri === 'string' ? rec.uri : typeof rec.targetUri === 'string' ? rec.targetUri : '';
+      const rawRange = (rec.range ?? rec.targetSelectionRange ?? rec.targetRange) as
+        | { readonly start?: { readonly line?: number; readonly character?: number }; readonly end?: { readonly line?: number; readonly character?: number } }
+        | undefined;
+      if (!rawUri) continue;
+      results.push({
+        filePath: rawUri.replace(/^file:\/\//i, ''),
+        range: {
+          start: { line: rawRange?.start?.line ?? 0, character: rawRange?.start?.character ?? 0 },
+          end: { line: rawRange?.end?.line ?? 0, character: rawRange?.end?.character ?? 0 },
+        },
+      });
+    }
+    return results;
+  }
+
+  public normalizeSymbols(fallbackFilePath: string, rawResult: unknown): readonly LspSymbolResult[] {
+    const items = Array.isArray(rawResult) ? rawResult : [];
+    const out: LspSymbolResult[] = [];
+    const visit = (node: unknown, containerName?: string) => {
+      if (!node || typeof node !== 'object') return;
+      const rec = node as Record<string, unknown>;
+      const name = typeof rec.name === 'string' ? rec.name : '';
+      const loc = rec.location as Record<string, unknown> | undefined;
+      const rawUri = typeof loc?.uri === 'string' ? loc.uri : fallbackFilePath;
+      const rawRange = (rec.selectionRange ?? rec.range ?? loc?.range) as
+        | { readonly start?: { readonly line?: number; readonly character?: number }; readonly end?: { readonly line?: number; readonly character?: number } }
+        | undefined;
+      if (name) {
+        out.push({
+          name,
+          kind: String(rec.kind ?? 'symbol'),
+          filePath: rawUri.replace(/^file:\/\//i, ''),
+          range: {
+            start: { line: rawRange?.start?.line ?? 0, character: rawRange?.start?.character ?? 0 },
+            end: { line: rawRange?.end?.line ?? 0, character: rawRange?.end?.character ?? 0 },
+          },
+          ...(containerName ? { containerName } : {}),
+        });
+      }
+      if (Array.isArray(rec.children)) {
+        for (const child of rec.children) {
+          visit(child, name || containerName);
+        }
+      }
+    };
+    for (const item of items) {
+      visit(item);
+    }
+    return out;
+  }
+
+  public normalizeHover(rawResult: unknown): LspHoverResult | null {
+    if (!rawResult || typeof rawResult !== 'object') return null;
+    const rec = rawResult as Record<string, unknown>;
+    const contents = rec.contents;
+    let markdown = '';
+    if (typeof contents === 'string') {
+      markdown = contents;
+    } else if (contents && typeof contents === 'object' && !Array.isArray(contents)) {
+      const obj = contents as Record<string, unknown>;
+      if (typeof obj.value === 'string') markdown = obj.value;
+    } else if (Array.isArray(contents)) {
+      markdown = contents
+        .map((c) => (typeof c === 'string' ? c : typeof (c as Record<string, unknown>)?.value === 'string' ? String((c as Record<string, unknown>).value) : ''))
+        .filter(Boolean)
+        .join('\n\n');
+    }
+    if (!markdown.trim()) return null;
+    return { contentsMarkdown: markdown.trim() };
   }
 }

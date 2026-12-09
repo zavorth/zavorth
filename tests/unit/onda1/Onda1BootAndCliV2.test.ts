@@ -22,9 +22,11 @@ describe('Onda 1 — Fast Boot, CLI v2 Flags & Handoff Persistence', () => {
     expect(forked.compactOnStart).toBe(true);
   });
 
-  it('resolves ZAVORTH_FAST_BOOT through the sanctioned runtimeEnv config boundary', () => {
+  it('resolves ZAVORTH_FAST_BOOT through the sanctioned runtimeEnv config boundary and --fast CLI flag', () => {
     expect(envBoolean('ZAVORTH_FAST_BOOT', '1')).toBe(true);
     expect(envBoolean('ZAVORTH_FAST_BOOT', '0')).toBe(false);
+    parseZavorthCliFlags(['--fast']);
+    expect(envBoolean('ZAVORTH_FAST_BOOT')).toBe(true);
   });
 
   it('supports selective channel loading via onlyIds without failing on unknown ids', async () => {
