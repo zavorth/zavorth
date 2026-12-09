@@ -7,7 +7,7 @@ import { parseZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliCo
 import { loadChannelGatewayModules } from '../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { ZavorthHandoffEnvelopeService } from '../../../src/application/services/ZavorthHandoffEnvelopeService.js';
 
-describe('Onda 1 — Fast Boot, CLI v2 Flags & Handoff Persistence', () => {
+describe('Fast Boot, CLI Session Flags & Handoff Persistence', () => {
   it('parses --resume <id>, --resume (latest), --fork <id>, and --compact flags cleanly', () => {
     const resumeExplicit = parseZavorthCliFlags(['--resume', 'sess-123']);
     expect(resumeExplicit.sessionId).toBe('sess-123');

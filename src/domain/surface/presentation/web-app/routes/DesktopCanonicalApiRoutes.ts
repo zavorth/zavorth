@@ -10,6 +10,34 @@ import {
   SessionQueryService,
   type QueryableSessionRecord,
 } from '../../../../execution/application/SessionQueryService.js';
+import {
+  ZavorthIdProtocolService,
+  type ZavorthSignedInvite,
+} from '../../../../security/application/ZavorthIdProtocolService.js';
+import { LocalProxyCaptureService } from '../../../../observability/application/LocalProxyCaptureService.js';
+import { MemoryDreamService } from '../../../../memory/application/dreaming/MemoryDreamService.js';
+import type { ZavorthLearningMemoryEntry } from '../../../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+
+const sharedIdProtocolByDataDir = new Map<string, ZavorthIdProtocolService>();
+const sharedProxyCaptureByDataDir = new Map<string, LocalProxyCaptureService>();
+
+function getIdProtocolService(dataDir: string): ZavorthIdProtocolService {
+  let svc = sharedIdProtocolByDataDir.get(dataDir);
+  if (!svc) {
+    svc = new ZavorthIdProtocolService();
+    sharedIdProtocolByDataDir.set(dataDir, svc);
+  }
+  return svc;
+}
+
+function getProxyCaptureService(dataDir: string): LocalProxyCaptureService {
+  let svc = sharedProxyCaptureByDataDir.get(dataDir);
+  if (!svc) {
+    svc = new LocalProxyCaptureService();
+    sharedProxyCaptureByDataDir.set(dataDir, svc);
+  }
+  return svc;
+}
 
 const UpdateRehearsalSchema = z.object({
   targetCoreVersion: z.string().min(1).max(60),
@@ -44,6 +72,32 @@ const SessionQueryBodySchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).optional(),
   offset: z.number().int().min(0).optional(),
   limit: z.number().int().min(1).max(200).optional(),
+});
+
+const CreateInviteSchema = z.object({
+  targetLabel: z.string().min(1).max(160),
+  scopes: z.array(z.string().min(1).max(80)).max(20).optional(),
+  ttlMs: z.number().int().min(10_000).max(7 * 86_400_000).optional(),
+  singleUse: z.boolean().optional(),
+});
+
+const VerifyInviteSchema = z.object({
+  invite: z.object({
+    inviteId: z.string().min(1),
+    issuerInstanceId: z.string().min(1),
+    targetLabel: z.string().min(1),
+    scopes: z.array(z.string()),
+    issuedAtMs: z.number(),
+    expiresAtMs: z.number(),
+    singleUse: z.boolean(),
+    signatureHex: z.string().min(1),
+  }),
+  peerInstance: z
+    .object({
+      instanceId: z.string().min(1),
+      displayName: z.string().min(1),
+    })
+    .optional(),
 });
 
 const AutoReplyRuleSchema = z.object({
@@ -477,6 +531,76 @@ export async function handleDesktopCanonicalApiRoutes(
     const queryService = new SessionQueryService();
     const result = queryService.query(records, parsed.data);
     ctx.writeJson(res, { ok: true, ...result }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/memory/dream' && method === 'POST') {
+    const entriesFile = path.join(stateDir, 'learning-memory-entries.json');
+    const entries = readJsonFile<ZavorthLearningMemoryEntry[]>(entriesFile, []);
+    const promoted: ZavorthLearningMemoryEntry[] = [];
+    const dreamService = new MemoryDreamService({
+      memoryLoop: {
+        listEntries: async () => entries,
+        remember: async (input) => {
+          const item: ZavorthLearningMemoryEntry = {
+            id: randomUUID(),
+            key: input.key,
+            value: input.value,
+            scopeId: input.scopeId ?? 'default',
+            userId: input.userId ?? null,
+            layer: input.layer ?? 'persistent',
+            originClass: input.originClass ?? 'agent',
+            sessionId: input.sessionId ?? 'dream-sweep',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+          promoted.push(item);
+          return {
+            accepted: true,
+            status: 'stored',
+            entry: item,
+          } as Awaited<ReturnType<import('../../../../memory/application/ZavorthMemoryLearningLoopService.js').ZavorthMemoryLearningLoopService['remember']>>;
+        },
+      },
+    });
+    const report = await dreamService.sweep();
+    if (promoted.length > 0) {
+      writeJsonFileAtomic(entriesFile, [...entries, ...promoted]);
+    }
+    ctx.writeJson(res, { ok: true, report }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/identity/invites' && method === 'POST') {
+    const parsed = CreateInviteSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const svc = getIdProtocolService(ctx.dataDir);
+    const invite = svc.createInvite(parsed.data);
+    ctx.writeJson(res, { ok: true, invite, instanceId: svc.getInstanceId() }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/identity/verify' && method === 'POST') {
+    const parsed = VerifyInviteSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const svc = getIdProtocolService(ctx.dataDir);
+    const verification = svc.verifyAndConsumeInvite(
+      parsed.data.invite as ZavorthSignedInvite,
+      parsed.data.peerInstance,
+    );
+    ctx.writeJson(res, { ok: verification.valid, verification }, verification.valid ? 200 : 403);
+    return true;
+  }
+
+  if (pathname === '/api/observability/proxy-capture' && method === 'GET') {
+    const svc = getProxyCaptureService(ctx.dataDir);
+    ctx.writeJson(res, { ok: true, exchanges: svc.query() }, 200);
     return true;
   }
 
