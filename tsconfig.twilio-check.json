@@ -1,5 +1,5 @@
 {
-  "extends": "./tsconfig.json",
+  "extends": "./tsconfig.check-core.json",
   "compilerOptions": {
     "noEmit": true,
     "declaration": false,

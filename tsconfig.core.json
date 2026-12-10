@@ -1,0 +1,34 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "./dist",
+    "rootDir": ".",
+    "rootDirs": [
+      "./src",
+      "./devtools"
+    ],
+    "tsBuildInfoFile": "./dist/tsconfig.core.tsbuildinfo"
+  },
+  "include": [
+    "src/**/*",
+    "devtools/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/ai-gateway",
+    "src/domain/surface/presentation/web-app",
+    "src/presentation/zavorth-control",
+    "src/presentation/cli/test-ink-visuals.tsx",
+    "src/runtime/supervised-launcher.ts",
+    "src/presentation/web",
+    ".slim",
+    ".slim/**/*",
+    ".zavorth",
+    ".zavorth/**/*",
+    ".agents",
+    ".agents/**/*",
+    "apps"
+  ]
+}

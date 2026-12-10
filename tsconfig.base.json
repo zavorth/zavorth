@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "baseUrl": ".",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/ai-gateway/*"],
+      "@zavorth/*": ["./src/*"],
+      "@zavorth/shared/*": ["./apps/shared/src/*", "./src/shared/*"],
+      "@zavorth/shared": ["./apps/shared/src/index"],
+      "@zavorth/contracts/*": ["./src/contracts/*"],
+      "@zavorth/config/*": ["./src/shared/config/*"],
+      "@zavorth/runtime/*": ["./src/runtime/*"],
+      "@zavorth/domain/*": ["./src/domain/*"],
+      "@zavorth/application/*": ["./src/application/*"],
+      "@zavorth/infrastructure/*": ["./src/infrastructure/*"],
+      "@zavorth/presentation/*": ["./src/presentation/*"],
+      "@zavorth/adapters/*": ["./src/adapters/*"],
+      "@zavorth/core/*": ["./src/core/*"],
+      "@zavorth/hardware/*": ["./src/hardware/*"],
+      "@zavorth/plugin-sdk": ["./packages/plugin-sdk/dist/index.js"],
+      "@zavorth/plugin-sdk/*": ["./packages/plugin-sdk/dist/*"]
+    }
+  }
+}

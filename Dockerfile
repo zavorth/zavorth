@@ -31,7 +31,7 @@ RUN npm ci --ignore-scripts
 # runtime:build (tsc over src + devtools) + surfaces:check (reads
 # src surfaces through node_modules/typescript) + product:launchers:build
 # (tsconfig.ops.json over the ops scripts).
-COPY tsconfig.json tsconfig.ops.json ./
+COPY tsconfig.json tsconfig.base.json tsconfig.core.json tsconfig.ops.json ./
 COPY src ./src
 COPY devtools ./devtools
 COPY scripts/check-surface-syntax.mjs scripts/setup-v3.ts scripts/ops-go.ts scripts/ops-doctor.ts ./scripts/
