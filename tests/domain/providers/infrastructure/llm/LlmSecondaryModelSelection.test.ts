@@ -14,7 +14,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('V9 secondary-model runtime path', () => {
   it('retries the selected provider with the saved secondary model before provider fallback', async () => {
-    const previousCwd = path.resolve(__dirname, '../../../');
+    const previousCwd = process.cwd();
     const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-secondary-'));
     writeProviderPreference({
       projectRoot,
