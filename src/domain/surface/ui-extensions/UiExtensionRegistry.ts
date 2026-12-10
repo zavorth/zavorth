@@ -10,24 +10,23 @@ import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 /**
- * Obtém built-ins do Node.js (fs, path) em ambientes onde estão disponíveis.
+ * Resolves Node.js built-ins (fs, path) in environments where they exist.
  *
- * No renderer sandboxado do Electron (`contextIsolation + sandbox +
- * nodeIntegration=false`), built-ins do Node não existem nativamente. O arquivo
- * `renderer-shims.js` (injetado via index.html ANTES do bundle do renderer)
- * define `globalThis.require` que retorna shims puros de JS para `node:fs` e
- * `node:path`.
+ * In Electron's sandboxed renderer (`contextIsolation + sandbox +
+ * nodeIntegration=false`), Node built-ins do not exist natively. The
+ * `renderer-shims.js` file (injected via index.html BEFORE the renderer
+ * bundle) defines `globalThis.require`, which returns pure-JS shims for
+ * `node:fs` and `node:path`.
  *
- * No backend Node nativo, `require` está disponível (CommonJS) ou pode ser
- * obtido via `createRequire` (ESM).
+ * In the native Node backend, `require` is available (CommonJS) or can be
+ * obtained via `createRequire` (ESM).
  *
- * Usamos resolução em tempo de execução (não `import` estático) porque o
- * Rolldown substituiria `import fs from 'node:fs'` por `{}` em tempo de build
- * no renderer, quebrando dependências que chamam `fs.existsSync` /
- * `path.join` sem guarda de ambiente.
+ * We use runtime resolution (not a static `import`) because Rolldown would
+ * replace `import fs from 'node:fs'` with `{}` at build time in the renderer,
+ * breaking dependents that call `fs.existsSync` / `path.join` unguarded.
  */
 function getNodeBuiltin<T>(name: 'fs' | 'path'): T | null {
-  // 1. Renderer com shim: globalThis.require definido por renderer-shims.js
+  // 1. Renderer with shim: globalThis.require defined by renderer-shims.js
   if (
     typeof globalThis !== 'undefined' &&
     typeof (globalThis as { require?: unknown }).require === 'function'
@@ -37,13 +36,13 @@ function getNodeBuiltin<T>(name: 'fs' | 'path'): T | null {
     ) as T;
   }
 
-  // 2. Backend Node nativo (CommonJS): require está disponível globalmente
+  // 2. Native Node backend (CommonJS): require is globally available
   if (typeof require !== 'undefined' && typeof require === 'function') {
     return require(`node:${name}`) as T;
   }
 
-  // 3. Backend Node nativo (ESM) ou outro ambiente sem require síncrono:
-  // não há built-ins disponíveis. Retorna null para chamadores defensivos.
+  // 3. Native Node backend (ESM) or another environment without sync require:
+  // no built-ins available. Returns null for defensive callers.
   return null;
 }
 

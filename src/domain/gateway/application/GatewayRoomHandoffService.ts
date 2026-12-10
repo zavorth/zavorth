@@ -94,14 +94,14 @@ export class GatewayRoomHandoffService {
     this.maxDepth = Math.max(1, Math.trunc(options.maxDepth ?? DEFAULT_MAX_DEPTH));
     this.maxFanOut = Math.max(1, Math.trunc(options.maxFanOut ?? DEFAULT_MAX_FAN_OUT));
     fs.mkdirSync(this.directory, { recursive: true });
-    // Carrega o histórico de auditoria existente do disco para sobreviver a
-    // reinícios do processo. O JSONL é append-only e imutável por linha, então
-    // a leitura é segura e idempotente.
+    // Loads the existing audit history from disk so it survives process
+    // restarts. JSONL is append-only and immutable per line, so reads are
+    // safe and idempotent.
     this.loadExistingAudit();
     this.loadExistingQueue();
   }
 
-  /** Lê todos os arquivos de auditoria existentes do disco para memória. */
+  /** Reads all existing audit files from disk into memory. */
   private loadExistingAudit(): void {
     try {
       const files = fs.readdirSync(this.directory);
@@ -116,11 +116,11 @@ export class GatewayRoomHandoffService {
         }
       }
     } catch {
-      // Se o diretório não existe ou está vazio, não há nada para carregar.
+      // If the directory does not exist or is empty, there is nothing to load.
     }
   }
 
-  /** Lê todas as filas de handoff existentes do disco para memória. */
+  /** Reads all existing handoff queues from disk into memory. */
   private loadExistingQueue(): void {
     try {
       const files = fs.readdirSync(this.directory);
@@ -135,7 +135,7 @@ export class GatewayRoomHandoffService {
         }
       }
     } catch {
-      // Se o diretório não existe ou está vazio, não há nada para carregar.
+      // If the directory does not exist or is empty, there is nothing to load.
     }
   }
 
@@ -151,7 +151,7 @@ export class GatewayRoomHandoffService {
     return match ? match[1] : null;
   }
 
-  /** Lê todas as linhas de um arquivo de auditoria JSONL. */
+  /** Reads all lines from a JSONL audit file. */
   private readAuditFile(filePath: string): GatewayRoomHandoffRecord[] {
     const records: GatewayRoomHandoffRecord[] = [];
     try {
@@ -174,12 +174,12 @@ export class GatewayRoomHandoffService {
         } catch (error) { logger.debug('Linha corrompida: pula e continua com o restante.', error); }
       }
     } catch {
-      // Arquivo não existe ou não é legível.
+      // File does not exist or is not readable.
     }
     return records;
   }
 
-  /** Lê todas as linhas de um arquivo de fila JSONL. */
+  /** Reads all lines from a JSONL queue file. */
   private readQueueFile(filePath: string): GatewayRoomHandoffQueueEntry[] {
     const entries: GatewayRoomHandoffQueueEntry[] = [];
     try {
@@ -202,7 +202,7 @@ export class GatewayRoomHandoffService {
         } catch (error) { logger.debug('Linha corrompida: pula e continua.', error); }
       }
     } catch {
-      // Arquivo não existe ou não é legível.
+      // File does not exist or is not readable.
     }
     return entries;
   }
