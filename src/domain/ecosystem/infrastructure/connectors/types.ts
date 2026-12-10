@@ -18,7 +18,22 @@ export interface ConnectorExecutionResult {
   durationMs: number;
   data?: any;
   error?: string;
+  errorCode?: string;
   metadata?: Record<string, unknown>;
+}
+
+/**
+ * A connector that lacks its explicit configuration refuses to run.
+ * Throwing this (instead of simulating success) keeps unconfigured
+ * production connectors from fabricating tokens, balances or receipts.
+ */
+export class ConnectorNotConfiguredError extends Error {
+  readonly code = 'NOT_CONFIGURED';
+
+  constructor(connectorId: string, missing: readonly string[]) {
+    super(`NOT_CONFIGURED: ${connectorId} is not configured (missing: ${missing.join(', ')})`);
+    this.name = 'ConnectorNotConfiguredError';
+  }
 }
 
 export interface ConnectorValidationResult {

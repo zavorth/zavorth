@@ -13,6 +13,7 @@ import type {
   ConnectorMetadata,
   PluginContext,
 } from '../types.js';
+import { ConnectorNotConfiguredError } from '../types.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface UPIConfig {
@@ -145,6 +146,13 @@ class UPIPaymentClient {
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
+      if (action.actionKind !== 'validate_vpa') {
+        const missing = this.missingCredentials();
+        if (missing.length > 0) {
+          throw new ConnectorNotConfiguredError(this.id, missing);
+        }
+      }
+
       let result: any;
 
       switch (action.actionKind) {
@@ -183,6 +191,7 @@ class UPIPaymentClient {
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
         error: error instanceof Error ? error.message : String(error),
+        errorCode: error instanceof ConnectorNotConfiguredError ? error.code : undefined,
         metadata: { connector: this.id },
       };
     }
@@ -238,9 +247,24 @@ class UPIPaymentClient {
         return this._health;
       }
 
-      // Test NPCI connectivity (placeholder - would call actual NPCI health endpoint)
+      if (!this.config.baseUrl) {
+        this._isHealthy = false;
+        this._health = {
+          healthy: false,
+          lastCheck: new Date().toISOString(),
+          error: new ConnectorNotConfiguredError(this.id, ['NPCI endpoint (baseUrl)']).message,
+        };
+        return this._health;
+      }
+
+      const startedAt = Date.now();
+      const response = await fetch(`${this.config.baseUrl}/health`, { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) {
+        throw new Error(`Health check failed: ${response.status}`);
+      }
+
       this._isHealthy = true;
-      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: Date.now() - startedAt };
       return this._health;
     } catch (error) {
       this._isHealthy = false;
@@ -358,6 +382,14 @@ class UPIPaymentClient {
     // VPA format: username@bank (e.g., user@bankname)
     const vpaRegex = /^[a-zA-Z0-9.\-_]{1,50}@[a-zA-Z]{2,20}$/;
     return vpaRegex.test(vpa);
+  }
+
+  private missingCredentials(): string[] {
+    const missing: string[] = [];
+    if (!this.config.merchantId) missing.push('UPI_MERCHANT_ID');
+    if (!this.config.merchantKey) missing.push('UPI_MERCHANT_KEY');
+    if (!this.config.vpa) missing.push('UPI_VPA');
+    return missing;
   }
 
   private validateRequiredFields(payload: Record<string, unknown>, requiredFields: string[]): { valid: boolean; errors: string[] } {

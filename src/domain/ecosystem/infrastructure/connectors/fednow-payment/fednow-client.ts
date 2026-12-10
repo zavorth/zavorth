@@ -15,6 +15,7 @@ import type {
   ConnectorMetadata,
   PluginContext,
 } from '../types.js';
+import { ConnectorNotConfiguredError } from '../types.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface FedNowConfig {
@@ -140,6 +141,11 @@ class FedNowPaymentClient {
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
+      const missing = this.missingCredentials();
+      if (missing.length > 0) {
+        throw new ConnectorNotConfiguredError(this.id, missing);
+      }
+
       let result: any;
 
       switch (action.actionKind) {
@@ -178,6 +184,7 @@ class FedNowPaymentClient {
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
         error: error instanceof Error ? error.message : String(error),
+        errorCode: error instanceof ConnectorNotConfiguredError ? error.code : undefined,
         metadata: { connector: this.id },
       };
     }
@@ -215,15 +222,12 @@ class FedNowPaymentClient {
         return this._health;
       }
 
-      // Test certificate validity
-      if (!this.config.certificate || !this.config.privateKey) {
-        this._isHealthy = false;
-        this._health = { healthy: false, lastCheck: new Date().toISOString(), error: 'Invalid certificate or private key' };
-        return this._health;
-      }
-
-      this._isHealthy = true;
-      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      this._isHealthy = false;
+      this._health = {
+        healthy: false,
+        lastCheck: new Date().toISOString(),
+        error: new ConnectorNotConfiguredError(this.id, ['mTLS client-certificate channel']).message,
+      };
       return this._health;
     } catch (error) {
       this._isHealthy = false;
@@ -326,14 +330,16 @@ class FedNowPaymentClient {
   }
 
   async getLiquidity(payload: any): Promise<any> {
-    // In real implementation, this would query FedNow liquidity management
-    return {
-      accountId: payload.accountId,
-      availableBalance: 1000000, // placeholder
-      pendingCredits: 0,
-      pendingDebits: 0,
-      currency: 'USD',
-    };
+    throw new ConnectorNotConfiguredError(this.id, ['FedNow liquidity inquiry endpoint']);
+  }
+
+  private missingCredentials(): string[] {
+    const missing: string[] = [];
+    if (!this.config.participantId) missing.push('FEDNOW_PARTICIPANT_ID');
+    if (!this.config.certificate) missing.push('FEDNOW_CERTIFICATE');
+    if (!this.config.privateKey) missing.push('FEDNOW_PRIVATE_KEY');
+    if (!this.config.routingNumber) missing.push('FEDNOW_ROUTING_NUMBER');
+    return missing;
   }
 
   private validateRequiredFields(payload: Record<string, unknown>, requiredFields: string[]): { valid: boolean; errors: string[] } {

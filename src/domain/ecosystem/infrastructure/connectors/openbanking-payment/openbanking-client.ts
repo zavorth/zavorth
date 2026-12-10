@@ -13,6 +13,7 @@ import type {
   ConnectorMetadata,
   PluginContext,
 } from '../types.js';
+import { ConnectorNotConfiguredError } from '../types.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface OpenBankingConfig {
@@ -124,6 +125,11 @@ class OpenBankingPaymentClient {
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
+      const missing = this.missingCredentials();
+      if (missing.length > 0) {
+        throw new ConnectorNotConfiguredError(this.id, missing);
+      }
+
       let result: any;
 
       switch (action.actionKind) {
@@ -159,6 +165,7 @@ class OpenBankingPaymentClient {
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
         error: error instanceof Error ? error.message : String(error),
+        errorCode: error instanceof ConnectorNotConfiguredError ? error.code : undefined,
         metadata: { connector: this.id },
       };
     }
@@ -185,8 +192,10 @@ class OpenBankingPaymentClient {
       }
 
       // Test API connectivity
+      const startedAt = Date.now();
       const response = await fetch(`${this.config.baseUrl}/health`, {
         headers: { 'Authorization': `Bearer ${await this.getAccessToken()}` },
+        signal: AbortSignal.timeout(5000),
       });
 
       if (!response.ok) {
@@ -194,7 +203,7 @@ class OpenBankingPaymentClient {
       }
 
       this._isHealthy = true;
-      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: Date.now() - startedAt };
       return this._health;
     } catch (error) {
       this._isHealthy = false;
@@ -219,10 +228,15 @@ class OpenBankingPaymentClient {
     };
   }
 
+  private missingCredentials(): string[] {
+    const missing: string[] = [];
+    if (!this.config.clientId) missing.push('OPEN_BANKING_CLIENT_ID');
+    if (!this.config.clientSecret) missing.push('OPEN_BANKING_CLIENT_SECRET');
+    return missing;
+  }
+
   private async getAccessToken(): Promise<string> {
-    // Implementation would use client credentials flow with mTLS
-    // This is a placeholder
-    return 'mock-access-token';
+    throw new ConnectorNotConfiguredError(this.id, ['mTLS client-credentials access-token flow']);
   }
 
   private async createConsent(payload: any): Promise<any> {
