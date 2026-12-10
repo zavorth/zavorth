@@ -1,13 +1,13 @@
 /**
- * SecurityOrchestratorEngine — executa código de forma isolada e governada.
+ * SecurityOrchestratorEngine — runs code in isolation under governance.
  *
- * Migrado para usar o Container Runtime Manager (CRM) em vez de instanciar
- * runtimes concretos (DockerSandboxRuntime, FirecrackerSandboxRuntime, etc.)
- * diretamente. O CRM resolve engines por capability, não por nomes hardcoded.
+ * Migrated to use the Container Runtime Manager (CRM) instead of instantiating
+ * concrete runtimes (DockerSandboxRuntime, FirecrackerSandboxRuntime, etc.)
+ * directly. The CRM resolves engines by capability, not by hardcoded names.
  *
- * Zavorth permanece como sistema central; Thea e sparks são meros features
- * dentro dele. Este orquestrador não tem ciência de qual engine concreta está
- * rodando — apenas consulta o CRM e delega.
+ * Zavorth remains the central system; Thea and sparks are mere features
+ * inside it. This orchestrator does not know which concrete engine is
+ * running — it only queries the CRM and delegates.
  */
 import crypto from 'crypto';
 import process from 'node:process';
@@ -155,15 +155,15 @@ export class SecurityOrchestratorEngine {
   }
 
   /**
-   * Gera um hash SHA-256 do código para prevenir ataques TOCTOU.
+   * Generates a SHA-256 hash of the code to prevent TOCTOU attacks.
    */
   public calculateCodeHash(code: string): string {
     return crypto.createHash('sha256').update(code).digest('hex');
   }
 
   /**
-   * Executa código de forma dinâmica e segura, selecionando o melhor runtime
-     * disponível via CRM com fallback em cadeia.
+   * Executes code dynamically and safely, selecting the best available
+     * runtime via the CRM with chained fallback.
    */
   public async executeSecurely(
     request: SandboxRequest,
@@ -171,17 +171,17 @@ export class SecurityOrchestratorEngine {
   ): Promise<SandboxResult> {
     const initialHash = this.calculateCodeHash(request.code);
 
-    // 1. Resolve política de segurança usando nossas regras
+    // 1. Resolve the security policy using our rules
     const policy = this.policyService.resolveCodeExecutionPolicy(request.language, request.code, preferredLevel);
     logger.info(`[SecurityOrchestrator] Resolved policy: level=${policy.securityLevel}, reason="${policy.reason}"`);
 
-    // 2. Executa TOCTOU imediatamente antes da execução
+    // 2. Run the TOCTOU check immediately before execution
     const preExecHash = this.calculateCodeHash(request.code);
     if (initialHash !== preExecHash) {
       throw new Error('TOCTOU integrity violation: Code modified between check and execution.');
     }
 
-    // 3. Tenta o nível alvo primeiro, com fallback em cadeia via CRM ou runtimes injetados
+    // 3. Try the target level first, with chained fallback via CRM or injected runtimes
     const levelsToTry = this.getFallbackCascade(policy.securityLevel);
     let lastError: Error | null = null;
 
@@ -229,7 +229,7 @@ export class SecurityOrchestratorEngine {
       throw lastError;
     }
 
-    // Fallback último recurso: tentar qualquer engine disponível
+    // Last-resort fallback: try any available engine
     const anyEngine = await this.pickAnyEngine();
     if (anyEngine) {
       logger.warn('[SecurityOrchestrator] All preferred sandboxes failed. Trying any available engine...');
@@ -246,7 +246,7 @@ export class SecurityOrchestratorEngine {
       }
     }
 
-    // Último recurso: falha fechada — não executa sem isolamento
+    // Last resort: fail closed — never execute without isolation
     throw new Error(
       '[SecurityOrchestrator] All sandbox engines failed. No container engine available via CRM. ' +
       'Execution blocked for security. Install Docker, Podman, or Firecracker to enable sandboxed execution.',
@@ -292,8 +292,8 @@ export class SecurityOrchestratorEngine {
   }
 
   /**
-   * Escolhe o melhor engine do CRM para um nível de sandbox dado.
-   * Retorna o nome do engine ou null se nenhum estiver disponível.
+   * Picks the best CRM engine for a given sandbox level.
+   * Returns the engine name or null when none is available.
    */
   private async pickEngineForLevel(level: SandboxSecurityLevel): Promise<string | null> {
     if (!this.crm) return null;
@@ -301,10 +301,10 @@ export class SecurityOrchestratorEngine {
     const engines = await this.crm.listEngines();
     const available = engines.filter((e) => e.available);
 
-    // Mapeia nível de sandbox para capability necessária
+    // Maps sandbox level to the required capability
     const requiresDesktop = level === 'microvm' || level === 'container';
 
-    // Tenta engines em ordem de preferência de capacidade
+    // Tries engines in capability preference order
     for (const engine of engines) {
       if (!engine.available) continue;
       if (requiresDesktop && !engine.capabilities.desktop) continue;
@@ -316,7 +316,7 @@ export class SecurityOrchestratorEngine {
   }
 
   /**
-   * Escolhe qualquer engine disponível como último recurso.
+   * Picks any available engine as a last resort.
    */
   private async pickAnyEngine(): Promise<string | null> {
     if (!this.crm) return null;
@@ -326,14 +326,14 @@ export class SecurityOrchestratorEngine {
   }
 
   /**
-   * Executa uma requisição de sandbox via CRM.
+   * Executes a sandbox request via the CRM.
    */
   private async execViaCRM(engineName: string, request: SandboxRequest): Promise<SandboxResult> {
     if (!this.crm) {
       throw new Error('[SecurityOrchestrator] CRM not available.');
     }
 
-    // Constrói um ContainerSpec a partir da SandboxRequest
+    // Builds a ContainerSpec from the SandboxRequest
     const spec: {
       image: string;
       command?: readonly string[];
@@ -359,7 +359,7 @@ export class SecurityOrchestratorEngine {
       command: ['sh', '-lc', request.code],
       env: request.env,
       ttlMs: request.timeoutMs,
-      network: { type: 'none' }, // Sem rede por padrão para segurança
+      network: { type: 'none' }, // No network by default, for safety
       security: {
         capabilities: ['ALL'],
         noNewPrivileges: true,

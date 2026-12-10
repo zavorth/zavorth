@@ -1,16 +1,16 @@
 /**
- * GatewayClientRegistry — Registry dinâmico de transports e clients universais.
+ * GatewayClientRegistry — Dynamic registry of transports and universal clients.
  *
- * - Superfícies registram seu transport no bootstrap
- * - Clients são criados sob demanda por transportKey + sessionId
- * - Agentic: discovery de capabilities, auto-seleção de transport
+ * - Surfaces register their transport at bootstrap
+ * - Clients are created on demand by transportKey + sessionId
+ * - Agentic: capability discovery, transport auto-selection
  * - Zero hardcoded platforms
  */
 import { UniversalGatewayClient } from './UniversalGatewayClient.js';
 import type { GatewayTransportAdapter, TransportCapabilities } from '@zavorth/domain/gateway/contracts/GatewayControlProtocol.js';
 
 export interface GatewayClientRegistryDeps {
-  // Permite injetar transports no registro (testes, composição)
+  // Allows injecting transports into the registry (tests, composition)
   initialTransports?: Map<string, GatewayTransportAdapter>;
 }
 
@@ -27,12 +27,12 @@ export class GatewayClientRegistry {
   }
 
   // ==========================================
-  // Transport Registration (bootstrap de superfícies)
+  // Transport Registration (surface bootstrap)
   // ==========================================
 
   /**
-   * Registra um transport para uma superfície/canal.
-   * Chamado UMA VEZ no bootstrap de cada superfície.
+   * Registers a transport for a surface/channel.
+   * Called ONCE during each surface's bootstrap.
    */
   registerTransport(key: string, transport: GatewayTransportAdapter): void {
     if (this.transports.has(key)) {
@@ -54,7 +54,7 @@ export class GatewayClientRegistry {
   }
 
   /**
-   * Remove um transport (shutdown de superfície).
+   * Removes a transport (surface shutdown).
    */
   unregisterTransport(key: string): void {
     const transport = this.transports.get(key);
@@ -74,11 +74,11 @@ export class GatewayClientRegistry {
   }
 
   // ==========================================
-  // Client Access (uso por superfícies/código)
+  // Client Access (used by surfaces/code)
   // ==========================================
 
   /**
-   * Obtém client universal para um transport registrado.
+   * Gets the universal client for a registered transport.
    * Cria e cacheia por (transportKey, sessionId).
    */
   getClient(transportKey: string, defaultSessionId: string): UniversalGatewayClient {
@@ -101,7 +101,7 @@ export class GatewayClientRegistry {
   }
 
   /**
-   * Tenta obter client, retorna null se transport não registrado.
+   * Tries to get a client; returns null when the transport is not registered.
    */
   tryGetClient(transportKey: string, defaultSessionId: string): UniversalGatewayClient | null {
     const transport = this.transports.get(transportKey);
@@ -115,7 +115,7 @@ export class GatewayClientRegistry {
 
   /**
    * Lista todos transports registrados com suas capabilities.
-   * Útil para LLM/agente decidir qual usar.
+   * Useful for the LLM/agent to decide which one to use.
    */
   listTransports(): Array<{
     key: string;
@@ -153,8 +153,8 @@ export class GatewayClientRegistry {
   }
 
   /**
-   * Obtém client auto-selecionado para capabilities.
-   * Lança se nenhum transport satisfaz.
+   * Gets the auto-selected client for capabilities.
+   * Throws when no transport satisfies the capabilities.
    */
   getBestClient(required: Partial<TransportCapabilities>, defaultSessionId: string): UniversalGatewayClient {
     const key = this.selectBestTransport(required);

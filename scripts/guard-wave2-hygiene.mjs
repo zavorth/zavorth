@@ -26,7 +26,7 @@ const BASELINE = {
   commentOnlyCatch: 201,
   consoleProd: 260,
   phaseWave: 0,
-  ptCommentLines: 161,
+  ptCommentLines: 127,
   mockSuccess: 0,
 };
 
