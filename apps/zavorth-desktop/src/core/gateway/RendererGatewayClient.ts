@@ -438,15 +438,10 @@ function readViteEnv(name: string): string {
       window?: { __ZAVORTH_ENV__?: Record<string, string | undefined> };
     }
   );
-  const metaEnv =
-    typeof import.meta !== 'undefined'
-      ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-      : undefined;
   const fromWindow = typeof window !== 'undefined' ? globalEnv.window?.__ZAVORTH_ENV__?.[name] : undefined;
   const fromGlobal = globalEnv.__ZAVORTH_ENV__?.[name];
-  const fromMeta = metaEnv?.[name];
   const fromProcess = typeof process !== 'undefined' ? process.env?.[name] : undefined;
-  return String(fromWindow ?? fromGlobal ?? fromMeta ?? fromProcess ?? '').trim();
+  return String(fromWindow ?? fromGlobal ?? fromProcess ?? '').trim();
 }
 
 function resolveBrowserGatewayUrl(): string {

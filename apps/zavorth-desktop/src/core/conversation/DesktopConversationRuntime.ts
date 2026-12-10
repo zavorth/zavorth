@@ -167,7 +167,8 @@ export class BrowserWebSocketRealtimeTransport implements RealtimeTransportPort 
 
 export function resolveDesktopConversationWsUrl(explicitUrl?: string): string {
   if (explicitUrl?.trim()) return explicitUrl.trim();
-  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const injectedEnv = (globalThis as unknown as { __ZAVORTH_ENV__?: Record<string, string | undefined> }).__ZAVORTH_ENV__;
+  const env = injectedEnv ?? (typeof process !== 'undefined' ? process.env : undefined);
   const gatewayUrl = String(env?.VITE_ZAVORTH_GATEWAY_URL ?? '').trim();
   if (gatewayUrl) {
     try {

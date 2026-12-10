@@ -10,6 +10,12 @@ export interface GatewayHttpResult<T> {
 const DEFAULT_GATEWAY_ORIGIN = 'http://127.0.0.1:20128';
 const DEFAULT_TIMEOUT_MS = 4000;
 
+function readEnvValue(name: string): string | undefined {
+  // Node/Jest contexts expose VITE_* values on process.env; browser builds
+  // inject them through window globals (checked by callers below).
+  return typeof process !== 'undefined' ? process.env[name] : undefined;
+}
+
 export function resolveGatewayHttpOrigin(): string {
   const statusUrl = gatewayStatusStore.get()?.url?.trim();
   if (statusUrl) {
@@ -20,11 +26,6 @@ export function resolveGatewayHttpOrigin(): string {
     }
   }
 
-  const metaEnv =
-    typeof import.meta !== 'undefined'
-      ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-      : undefined;
-
   if (typeof window !== 'undefined') {
     const win = window as unknown as {
       __ZAVORTH_GATEWAY_URL__?: string;
@@ -33,7 +34,7 @@ export function resolveGatewayHttpOrigin(): string {
     const explicit = String(
       win.__ZAVORTH_GATEWAY_URL__ ??
         win.__ZAVORTH_ENV__?.VITE_ZAVORTH_GATEWAY_URL ??
-        metaEnv?.VITE_ZAVORTH_GATEWAY_URL ??
+        readEnvValue('VITE_ZAVORTH_GATEWAY_URL') ??
         '',
     ).trim();
     if (explicit) {
@@ -43,9 +44,9 @@ export function resolveGatewayHttpOrigin(): string {
         // Ignore malformed override.
       }
     }
-  } else if (metaEnv?.VITE_ZAVORTH_GATEWAY_URL) {
+  } else if (readEnvValue('VITE_ZAVORTH_GATEWAY_URL')) {
     try {
-      return new URL(metaEnv.VITE_ZAVORTH_GATEWAY_URL.replace(/^ws/i, 'http')).origin;
+      return new URL(readEnvValue('VITE_ZAVORTH_GATEWAY_URL')!.replace(/^ws/i, 'http')).origin;
     } catch {
       // Ignore malformed env override.
     }
@@ -63,11 +64,7 @@ export function resolveGatewayHttpOrigin(): string {
 }
 
 export function resolveGatewayAuthToken(): string {
-  const metaToken =
-    typeof import.meta !== 'undefined'
-      ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-          ?.VITE_ZAVORTH_GATEWAY_TOKEN
-      : undefined;
+  const metaToken = readEnvValue('VITE_ZAVORTH_GATEWAY_TOKEN');
   if (typeof window === 'undefined') return String(metaToken ?? '').trim();
   const win = window as unknown as {
     __ZAVORTH_SESSION_TOKEN__?: string;

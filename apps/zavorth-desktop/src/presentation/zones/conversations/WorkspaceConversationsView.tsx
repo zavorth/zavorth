@@ -2963,7 +2963,7 @@ async function resolveAuthenticatedRealtimeUrl(baseUrl: string, token: string): 
 }
 
 function readViteEnv(name: string): string {
-  const env = (import.meta as unknown as { readonly env?: Record<string, string | undefined> }).env;
+  const env = typeof process !== 'undefined' ? process.env : undefined;
   return String(env?.[name] ?? '').trim();
 }
 

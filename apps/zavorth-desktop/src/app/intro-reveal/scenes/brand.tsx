@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 
-const assetPath = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
+const assetBaseUrl = typeof process !== 'undefined' ? (process.env.BASE_URL ?? './') : './';
+const assetPath = (path: string) => `${assetBaseUrl}${path.replace(/^\/+/, '')}`
 
 interface BrandCloseProps extends ComponentProps<'div'> {}
 

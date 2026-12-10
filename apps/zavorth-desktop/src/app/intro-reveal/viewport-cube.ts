@@ -161,7 +161,7 @@ function textureImage(): HTMLImageElement | null {
     texture = img
   }
 
-  img.src = `${import.meta.env.BASE_URL}zavorth-logo.png`
+  img.src = `${typeof process !== 'undefined' ? (process.env.BASE_URL ?? './') : './'}zavorth-logo.png`
 
   return null
 }
