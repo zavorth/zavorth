@@ -446,6 +446,11 @@ export class ZavorthPluginKernel {
       }
     }
 
+    for (const serviceKey of withdrawnServices) {
+      if (this.services.get(serviceKey)?.providerId === record.definition.id) {
+        this.services.delete(serviceKey);
+      }
+    }
     record.providedServices.clear();
     record.state = nextState;
 
