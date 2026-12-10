@@ -32,7 +32,12 @@ describe("Security CI gate", () => {
     expect(releaseWorkflow).toContain("node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit --pretty false");
     expect(ciWorkflow).not.toContain("npm run release:check --silent");
     expect(releaseWorkflow).toContain("npm run release:check --silent");
-    expect(ciWorkflow).not.toContain("continue-on-error: true");
+    // Exactly one advisory exception is allowed in ci.yml: the desktop Jest
+    // canary in test-surfaces, whose outcome is surfaced by the following
+    // warning step. Typecheck, lint, and release paths must never opt out.
+    const ciContinueOnError = ciWorkflow.match(/continue-on-error: true/g) ?? [];
+    expect(ciContinueOnError).toHaveLength(1);
+    expect(ciWorkflow).toMatch(/Desktop Jest canary \(advisory\)[\s\S]{0,600}continue-on-error: true/);
     expect(lintWorkflow).not.toContain("continue-on-error: true");
     expect(releaseWorkflow).not.toContain("continue-on-error: true");
     expect(ciWorkflow).not.toContain("| head");
