@@ -404,6 +404,11 @@ export class AcpLiveSessionService {
 
   private createTransport(input: AcpLiveSessionInput, transportKind: AcpLiveSessionTransportKind): AcpJsonRpcTransport {
     if (transportKind === 'local-jsonrpc' || String(transportKind) === 'mock-jsonrpc') {
+      if (this.env.ZAVORTH_ALLOW_MOCK_JSONRPC !== '1') {
+        throw new Error(
+          'NOT_CONFIGURED: mock ACP transport is disabled outside tests/rehearsal; set ZAVORTH_ALLOW_MOCK_JSONRPC=1 to allow it explicitly',
+        );
+      }
       return new MockAcpJsonRpcTransport();
     }
     const command = input.stdioCommand

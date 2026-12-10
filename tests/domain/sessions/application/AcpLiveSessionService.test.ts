@@ -28,7 +28,7 @@ describe('AcpLiveSessionService', () => {
   it('runs a governed mock ACP session and writes an auditable receipt', async () => {
     const receipt = await new AcpLiveSessionService({
       now,
-      env: {},
+      env: { ZAVORTH_ALLOW_MOCK_JSONRPC: '1' },
     }).run({
       prompt: 'ping',
       transport: 'mock-jsonrpc',

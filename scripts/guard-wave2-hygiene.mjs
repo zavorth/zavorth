@@ -27,7 +27,7 @@ const BASELINE = {
   consoleProd: 319,
   phaseWave: 44,
   ptCommentLines: 194,
-  mockSuccess: 12,
+  mockSuccess: 11,
 };
 
 const PATTERNS = {
