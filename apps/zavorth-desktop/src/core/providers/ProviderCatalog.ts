@@ -356,6 +356,41 @@ const MODEL_CATALOG: Readonly<Record<string, readonly ProviderModelItem[]>> = {
       modalities: ['text', 'image', 'video', 'tools'],
     },
   ],
+  mistral: [
+    { id: 'codestral-latest', name: 'Codestral Latest', contextLength: 256_000, reasoning: false, modalities: textTools },
+    { id: 'mistral-large-latest', name: 'Mistral Large Latest', contextLength: 128_000, reasoning: false, modalities: textTools },
+    { id: 'mistral-small-latest', name: 'Mistral Small Latest', contextLength: 128_000, reasoning: false, modalities: textTools },
+  ],
+  cohere: [
+    { id: 'command-a-03-2025', name: 'Command A (03-2025)', contextLength: 256_000, reasoning: false, modalities: textTools },
+    { id: 'command-r-plus-08-2024', name: 'Command R+ (08-2024)', contextLength: 128_000, reasoning: false, modalities: textTools },
+    { id: 'command-r-08-2024', name: 'Command R (08-2024)', contextLength: 128_000, reasoning: false, modalities: textTools },
+  ],
+  together: [
+    { id: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', name: 'Llama 3.3 70B Instruct Turbo', contextLength: 131_072, reasoning: false, modalities: textTools },
+    { id: 'deepseek-ai/DeepSeek-V3.1', name: 'DeepSeek V3.1', contextLength: 128_000, reasoning: false, modalities: textTools },
+    { id: 'moonshotai/Kimi-K2.5', name: 'Kimi K2.5', contextLength: 262_144, reasoning: true, modalities: textTools },
+  ],
+  cerebras: [
+    { id: 'llama-3.3-70b', name: 'Llama 3.3 70B', contextLength: 131_072, reasoning: false, modalities: textTools },
+    { id: 'gpt-oss-120b', name: 'GPT OSS 120B', contextLength: 131_072, reasoning: true, modalities: textTools },
+    { id: 'llama3.1-8b', name: 'Llama 3.1 8B', contextLength: 131_072, reasoning: false, modalities: textTools },
+  ],
+  sambanova: [
+    { id: 'Meta-Llama-3.3-70B-Instruct', name: 'Meta Llama 3.3 70B Instruct', contextLength: 131_072, reasoning: false, modalities: textTools },
+    { id: 'DeepSeek-V3.2', name: 'DeepSeek V3.2', contextLength: 128_000, reasoning: false, modalities: textTools },
+    { id: 'gpt-oss-120b', name: 'GPT OSS 120B', contextLength: 131_072, reasoning: true, modalities: textTools },
+  ],
+  github: [
+    { id: 'openai/gpt-4.1', name: 'GPT-4.1 (GitHub Models)', contextLength: 128_000, reasoning: false, modalities: textTools },
+    { id: 'openai/gpt-4o', name: 'GPT-4o (GitHub Models)', contextLength: 128_000, reasoning: false, modalities: textTools },
+    { id: 'meta/llama-3.3-70b-instruct', name: 'Llama 3.3 70B Instruct (GitHub Models)', contextLength: 131_072, reasoning: false, modalities: textTools },
+  ],
+  huggingface: [
+    { id: 'meta-llama/Llama-3.1-8B-Instruct', name: 'Llama 3.1 8B Instruct', contextLength: 131_072, reasoning: false, modalities: textTools },
+    { id: 'mistralai/Mistral-7B-Instruct-v0.3', name: 'Mistral 7B Instruct v0.3', contextLength: 32_768, reasoning: false, modalities: textTools },
+    { id: 'Qwen/Qwen2.5-7B-Instruct', name: 'Qwen 2.5 7B Instruct', contextLength: 131_072, reasoning: false, modalities: textTools },
+  ],
 };
 
 function apiTypeFor(type: ProviderType): ProviderApiType {
