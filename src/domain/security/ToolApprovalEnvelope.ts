@@ -32,7 +32,7 @@ export type ToolSecurityBatchApprovalEnvelope = {
 };
 
 /**
- * Approval validity, structurally compatible with the Phase 1 mandate
+ * Approval validity, structurally compatible with the mandate
  * vigency value object (WorkspaceTaskMandateService.MandateVigency):
  * - `timestamp` — valid until a fixed epoch;
  * - `duration` — valid for a fixed window after issuance;

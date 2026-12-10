@@ -1,5 +1,5 @@
 /**
- * Tiptap Artifact Transformer (PLANO-N Phase 2).
+ * Tiptap Artifact Transformer.
  * Pure bidirectional transformation between ProseMirror/Tiptap JSON and ArtifactTree AST.
  *
  * M9 Rule: Located strictly in domain surface application contracts.

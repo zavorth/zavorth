@@ -119,7 +119,7 @@ export class ZavorthTransactionJustInTimeExecutionService {
   }
 
   /**
-   * Phase 1 — the concrete action request. Connector readiness is verified
+ * the concrete action request. Connector readiness is verified
    * HERE, at the point of use, and a single unified decision card is issued.
    * No pre-activation, no separate approval card, no magic phrase.
    */
@@ -294,7 +294,7 @@ export class ZavorthTransactionJustInTimeExecutionService {
   }
 
   /**
-   * Phase 2 — the atomic settle operation. Consent (1-click choice or a
+ * the atomic settle operation. Consent (1-click choice or a
    * natural confirmation in any language), the signed security lease, lazy
    * connector promotion and settlement run as ONE operation; the durable
    * receipt lands in the existing approval ledger.

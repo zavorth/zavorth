@@ -1,5 +1,5 @@
 /**
- * Deck Artifact Renderer (PLANO-N Phase 2).
+ * Deck Artifact Renderer.
  * Pure deterministic slide deck generator with 16:9 auto-fit layout.
  *
  * Implements rigid scale floor (default 11px), data-zv-clipped="true" overflow detection,

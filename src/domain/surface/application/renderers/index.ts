@@ -1,5 +1,5 @@
 /**
- * Universal Artifact Renderers Barrel (PLANO-N Phase 2).
+ * Universal Artifact Renderers Barrel.
  * Exposes pure deterministic renderers for all ArtifactTree kinds.
  *
  * M9 Rule: Located strictly in domain surface application renderers.

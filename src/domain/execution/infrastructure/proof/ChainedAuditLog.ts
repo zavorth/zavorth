@@ -33,7 +33,7 @@ export interface ChainedAuditLogDeps {
 }
 
 /**
- * Unified cryptographically-chained audit log (Phase 5). Absorbs the
+ * Unified cryptographically-chained audit log. Absorbs the
  * receipt-integrity digest pattern and the transactional-ledger HMAC
  * pattern into one hash-chained, HMAC-signed SQLite trail — no fourth
  * logging system is created; existing readers keep working untouched.

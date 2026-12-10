@@ -25,7 +25,7 @@ export interface OperationalToolsWiringOptions {
 }
 
 /**
- * Registers Phase 1 chat-first operational tools backed by agnostic ports
+ * Registers chat-first operational tools backed by agnostic ports
  * and real infrastructure adapters (zero simulated data).
  */
 export function registerOperationalChatTools(

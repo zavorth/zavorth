@@ -1,6 +1,6 @@
 /**
  * GlobalTierState — the single mutable global tier the execution gateway
- * enforces. It replaces the legacy ModeManager (Phase 4 deletion): same
+ * enforces. It replaces the legacy ModeManager: same
  * persistence file, same fail-closed boot — an unknown or missing persisted
  * value falls back to the constructor tier, never to a higher one — and the
  * same dual-write surface (TierSink), minus the legacy enum. Persisted

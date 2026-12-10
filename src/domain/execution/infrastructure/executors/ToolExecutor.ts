@@ -446,7 +446,7 @@ export class ToolExecutor {
       throw new Error(boundsMessage);
     }
 
-    // Deterministic risk signals (Phase 3): deny-only safety net over the
+ // Deterministic risk signals: deny-only safety net over the
     // injected signal providers. Any single deny fails closed immediately;
     // abstention leaves the legacy broker flow in charge (never relaxes).
     const envelopeAttached = extractToolSecurityApprovalEnvelope(input, metadata) !== null;
@@ -922,7 +922,7 @@ export class ToolExecutor {
         });
       }
 
-      // Contained sessions (Phase 4 DLP): mask secrets before the result
+ // Contained sessions: mask secrets before the result
       // fans out to receipts, telemetry, hooks and the agent loop, so a
       // contained agent can never leak credentials through a tool return.
       finalResult = this.maskResultForContainment(finalResult, input, metadata, workspace);

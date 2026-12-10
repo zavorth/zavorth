@@ -1,7 +1,7 @@
 /**
  * Proactive Actor Alignment Clarification Service.
  * 
- * Implements Phase 4: Non-invasive Proactive Alignment Loop.
+ * Implements Non-invasive Proactive Alignment Loop.
  * When an unknown or unconfirmed actor interacts with the agent (e.g. mentions proximity,
  * kinship like "filho"/"chefe", or initiates a business negotiation), the agent buffers
  * a discreet clarification candidate instead of interrupting the conversation flow or

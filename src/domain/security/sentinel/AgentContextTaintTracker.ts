@@ -47,9 +47,9 @@ export interface TaintSessionState {
   quarantineRecords: TaintQuarantineRecord[];
   untaintLeaseId?: string | null;
   untaintApprovedBy?: string | null;
-  /** Workspace the tainted chain is bound to (Phase 4 scoped containment). */
+ /** Workspace the tainted chain is bound to. */
   workspaceId?: string | null;
-  /** Delegation lineage bound at taint time (Phase 4 scoped containment). */
+ /** Delegation lineage bound at taint time. */
   lineage?: ApprovalPostureAgentLineage | null;
 }
 

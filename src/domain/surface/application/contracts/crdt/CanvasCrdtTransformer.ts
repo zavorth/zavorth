@@ -1,5 +1,5 @@
 /**
- * Canvas CRDT Transformer (PLANO-N Phase 3 & 4 / Frente 2).
+ * Canvas CRDT Transformer.
  * Pure deterministic bidirectional mapping: ArtifactTree <-> ICrdtDoc.
  *
  * M9 Rule: Located strictly in domain surface application contracts.

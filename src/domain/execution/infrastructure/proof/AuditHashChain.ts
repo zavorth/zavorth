@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
- * Canonical hash-chained audit primitives (Phase 5). Pure functions over
+ * Canonical hash-chained audit primitives. Pure functions over
  * text: no I/O, no LLM, no word lists. Every chain entry carries a strict
  * monotonic sequence, the SHA-256 of its canonical payload, the previous
  * entry hash (genesis block uses a fixed hash) and an HMAC signature.

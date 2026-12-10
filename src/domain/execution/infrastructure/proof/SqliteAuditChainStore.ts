@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import type { ChainedAuditEntry } from './AuditHashChain.js';
 
 /**
- * SQLite persistence for the unified audit hash chain (Phase 5).
+ * SQLite persistence for the unified audit hash chain.
  * Opens with WAL journal mode and NORMAL synchronous level per the
  * architectural rule: crash-safe enough for an audit trail without
  * stalling writers on fsync. better-sqlite3 calls stay synchronous and

@@ -327,7 +327,7 @@ export async function POST(request: Request) {
       const yPercent = typeof rawPin.yPercent === "number" ? rawPin.yPercent : 50;
       // A pin's author is a display hint; the acting principal stays the
       // route-level `requestedBy`, which this surface still derives from the
-      // request body (canvas is not one of the Phase 4 boundary routes).
+ // request body (canvas is not one of the boundary routes).
       const author = typeof rawPin.author === "string" && rawPin.author ? rawPin.author : requestedBy;
 
       const selectionId = `sel_geo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;

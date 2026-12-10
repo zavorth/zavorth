@@ -384,7 +384,7 @@ function resolveBatchApproval(
 }
 
 /**
- * Explicit Phase 1 mandate vigency wins; a malformed value fails closed.
+ * Explicit mandate vigency wins; a malformed value fails closed.
  * Without an explicit vigency the clamped TTL becomes the duration.
  */
 function resolveApprovalVigency(

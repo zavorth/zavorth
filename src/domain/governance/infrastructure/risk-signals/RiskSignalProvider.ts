@@ -1,7 +1,7 @@
 import type { ApprovalPostureAgentLineage } from '../../posture/ApprovalPostureContract.js';
 
 /**
- * Canonical contract for deterministic risk-signal providers (Phase 3).
+ * Canonical contract for deterministic risk-signal providers.
  *
  * A provider inspects one axis of a tool call — declared capabilities,
  * runtime reversibility, data provenance, delegation attenuation or

@@ -1,5 +1,5 @@
 /**
- * Artifact composite node identity (PLANO-N Phase 2).
+ * Artifact composite node identity.
  *
  * Derivation module extracted from `ArtifactTreeContract` so that the contract
  * stays environment-neutral. The contract is consumed by browser surfaces —

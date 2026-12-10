@@ -1,5 +1,5 @@
 /**
- * Hocuspocus Collaboration Server (PLANO-N Phase 3 & 4 / Frente 2).
+ * Hocuspocus Collaboration Server.
  * Embedded real-time CRDT synchronization server with strict route isolation,
  * binary SQLite persistence, presence integration, and graceful room eviction.
  *

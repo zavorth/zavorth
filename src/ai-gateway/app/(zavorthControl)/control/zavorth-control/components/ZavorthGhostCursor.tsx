@@ -120,7 +120,7 @@ const SPRING_TRANSITION = {
 /**
  * ZavorthGhostCursor
  *
- * Technical Presence Indicator conforming to PLANO-N Phase 3 & 4 aesthetic guidelines:
+ * Technical Presence Indicator conforming to the aesthetic guidelines:
  * - Pure technical dark mode (zinc-950/zinc-900), ultra-thin translucent borders (border-white/10),
  *   and discrete glassmorphism (backdrop-blur-md).
  * - Zero saturated alerts and zero emojis.

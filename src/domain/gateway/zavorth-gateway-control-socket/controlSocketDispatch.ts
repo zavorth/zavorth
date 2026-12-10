@@ -148,10 +148,10 @@ const ACTIVE_STEER_STATUSES = new Set([
  * per module load; the LLM service reads the provider control plane on demand. */
 const roomContentRouter = new GatewayRoomContentRoutingService(new ZavorthLlmRuntimeService());
 
-/** Handoff service for bot-to-bot transfers (Phase 3). */
+/** Handoff service for bot-to-bot transfers. */
 const roomHandoffService = resolveGatewayRoomHandoffService();
 
-/** Room group manage service (Phase 4). */
+/** Room group manage service. */
 const roomGroupManageService = resolveGatewayRoomGroupManageService();
 
 /** Tool for agent-driven room management (group_manage tool). */

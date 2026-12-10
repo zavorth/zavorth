@@ -1,5 +1,5 @@
 /**
- * Artifact Tree Contract (PLANO-N Phase 2).
+ * Artifact Tree Contract.
  * Canonical domain schema for Universal Artifacts (Docs, Decks, Design, Code).
  *
  * M9 Rule: Located strictly in domain surface application contracts.

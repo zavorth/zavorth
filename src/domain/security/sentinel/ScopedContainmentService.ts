@@ -47,7 +47,7 @@ export interface ContainInput {
 }
 
 /**
- * Scoped containment orchestrator (Phase 4): surgical quarantine instead
+ * Scoped containment orchestrator: surgical quarantine instead
  * of nuclear revocation. Containing one chain revokes ONLY its workspace
  * mandates, marks its session tainted (bound to workspace + lineage) and
  * records the restriction — parallel clean sessions and workspaces keep

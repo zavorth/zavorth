@@ -1,5 +1,5 @@
 /**
- * Artifact Mutation Contract (PLANO-N Phase 2).
+ * Artifact Mutation Contract.
  * Canonical domain schema for surgical atomic mutations on ArtifactTrees.
  *
  * M9 Rule: Located strictly in domain surface application contracts.

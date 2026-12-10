@@ -30,7 +30,7 @@ export class HealthMonitorService {
 
       try {
         // A container in 'running' state is considered healthy by default.
-        // Concrete engines can override with real health checks in Phase 3.
+ // Concrete engines can override with real health checks.
         healthy = handle.status === 'running';
         detail = healthy
           ? `container ${handle.id} is running on engine ${handle.engine}`
@@ -57,7 +57,7 @@ export class HealthMonitorService {
     const handle = this.containers.get(containerId);
     if (!handle) return false;
 
-    // Default repair: no-op. Concrete engines implement restart logic in Phase 3.
+ // Default repair: no-op. Concrete engines implement restart logic.
     // Returning false signals "not repairable by default monitor".
     return false;
   }

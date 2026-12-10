@@ -1,5 +1,5 @@
 /**
- * ProviderSecretMigrationService — Phase 3 vault migration.
+ * ProviderSecretMigrationService — vault migration.
  *
  * Moves plaintext provider credentials out of `zavorth.yml` into the
  * AES-256-GCM `ProviderSecretStore`, replacing them with `secretRef` /

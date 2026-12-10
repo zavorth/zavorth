@@ -1,5 +1,5 @@
 /**
- * Domain — Modes (Phase 1 core).
+ * Domain — Modes.
  *
  * One declarative contract (ModeSpec), one versioned catalog (ModeRegistry),
  * one resolution path (ModeResolver), one composition formula

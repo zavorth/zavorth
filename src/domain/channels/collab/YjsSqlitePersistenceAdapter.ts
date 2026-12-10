@@ -1,5 +1,5 @@
 /**
- * Yjs SQLite Persistence Adapter (PLANO-N Phase 3 & 4 / Frente 2).
+ * Yjs SQLite Persistence Adapter.
  * Stores CRDT deltas and compacted state snapshots directly as binary BLOBs.
  *
  * Implements Safeguard 3: State Compaction & Tombstone GC via Y.encodeStateAsUpdate.

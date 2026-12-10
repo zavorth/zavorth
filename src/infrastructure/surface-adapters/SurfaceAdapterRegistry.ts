@@ -168,7 +168,7 @@ export class SurfaceAdapterRegistry {
     const sessionId = options.sessionId;
     let cursor = Math.max(0, options.fromSequenceId ?? 0);
 
-    // Phase 1: ordered historical delta (the replay loop and the live
+ // ordered historical delta (the replay loop and the live
     // subscription are wired synchronously, so no envelope can be missed
     // or duplicated in between).
     for (const envelope of bus.getEventsAfter(sessionId, cursor)) {
@@ -177,7 +177,7 @@ export class SurfaceAdapterRegistry {
       cursor = envelope.sequenceId;
     }
 
-    // Phase 2: live stream (same-session, strictly-new envelopes only).
+ // live stream (same-session, strictly-new envelopes only).
     const unsubscribe = bus.subscribe((envelope) => {
       if (envelope.sessionId !== sessionId) return;
       if (envelope.sequenceId <= cursor) return;

@@ -8,7 +8,7 @@ import { redactSecretText } from '../SecretRedactionService.js';
 export const CONTAINED_REDACTED_TOKEN = '[REDACTED]';
 
 /**
- * Contained-read filter (Phase 4 DLP): absorbs the canonical secret
+ * Contained-read filter: absorbs the canonical secret
  * redactor (private-key blocks, provider tokens, bearer, hex secrets,
  * assignments, credential URLs) and normalizes every redaction token to
  * `[REDACTED]`. Pure function over text: no LLM, no word lists, no

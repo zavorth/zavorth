@@ -1,5 +1,5 @@
 /**
- * Dynamic taint-source registry (Phase 4). Replaces the closed ingestion
+ * Dynamic taint-source registry. Replaces the closed ingestion
  * enum with runtime data: messaging channels, third-party extensions and
  * web adapters register their input source at bootstrap with an intrinsic
  * severity, and unknown sources resolve to a safe default. Built-in

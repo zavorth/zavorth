@@ -22,7 +22,7 @@ export type RiskSignalVerdict = {
 };
 
 /**
- * Deterministic risk-signal combiner (Phase 3). Consumes an injected
+ * Deterministic risk-signal combiner. Consumes an injected
  * collection of IRiskSignalProvider and nothing else: adding a future
  * signal is implementing one adapter and passing it in — the core never
  * changes (Open/Closed). Combination is pure arithmetic: any single deny

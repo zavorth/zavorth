@@ -8,7 +8,7 @@
  * Fail-closed: if no engine can satisfy the requested capabilities, throws.
  * Never falls back to less isolation silently.
  *
- * Governance integration (Phase 6):
+ * Governance integration:
  * - BudgetService: checkBudget before execution, debitBudget after
  * - ApprovalWorkflowService: requiresApproval + requestApproval before execution
  * - All governance is optional: Sparks work without Org, Org adds governance

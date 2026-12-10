@@ -1,5 +1,5 @@
 /**
- * Room Contract (PLANO-N Phase 3 & 4 / Frente 2).
+ * Room Contract.
  * Canonical domain schema for collaborative artifact rooms.
  *
  * M9 Rule: Located strictly in domain surface application contracts.

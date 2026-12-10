@@ -1,5 +1,5 @@
 /**
- * Doc Artifact Renderer (PLANO-N Phase 2).
+ * Doc Artifact Renderer.
  * Pure deterministic transformation: ArtifactTree -> { html: string, css: string }.
  *
  * Implements fluid typography clamps, DesignTokenSet CSS variables,

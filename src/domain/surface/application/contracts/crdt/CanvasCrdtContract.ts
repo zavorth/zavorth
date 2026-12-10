@@ -1,5 +1,5 @@
 /**
- * Canvas CRDT Contract (PLANO-N Phase 3 & 4 / Frente 2).
+ * Canvas CRDT Contract.
  * Canonical domain schema for CRDT state, awareness, undo isolation, and document descriptors.
  *
  * M9 Rule: Located strictly in domain surface application contracts.

@@ -91,7 +91,7 @@ export type ZavorthScheduledTaskInput = {
     approvalId?: string | null;
     approvedBy?: string | null;
     ttlMs?: number | null;
-    /** Explicit Phase 1 mandate vigency; defaults to duration(ttlMs). */
+ /** Explicit mandate vigency; defaults to duration(ttlMs). */
     vigency?: ToolApprovalVigency | null;
     envelope?: ZavorthScheduledTaskApprovalEnvelope | null;
   } | null;
