@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import type { EchoAgentSurfaceState } from './EchoClientService.js';
+import type { EchoAgentSurfaceState } from './ToolRuntimeTypes.js';
 
 /**
  * Lightweight visual feedback bridge for the local agent.

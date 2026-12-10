@@ -9,7 +9,7 @@
     "start": "npx tsx src/index.ts",
     "dev": "npx tsx watch src/index.ts",
     "typecheck": "tsc --noEmit",
-    "smoke:echo": "npx tsx src/EchoClientService.smoke.ts",
+    "smoke:echo": "npx tsx src/ToolRuntimeClientService.smoke.ts",
     "smoke:nexus": "npm run smoke:echo",
     "smoke:voice": "npx tsx src/AgentVoiceFlow.smoke.ts"
   },

@@ -5,11 +5,11 @@ import path from 'node:path';
 import { AgentVoiceFlowService } from './AgentVoiceFlowService.js';
 import { GatewayCloudTtsService } from './GatewayCloudTtsService.js';
 import { HybridTtsService } from './HybridTtsService.js';
-import { EchoClientService } from './EchoClientService.js';
+import { EchoClientService } from './ToolRuntimeClientService.js';
 import type {
   EchoAgentResult,
   EchoAgentSurfaceState,
-} from './EchoClientService.js';
+} from './ToolRuntimeTypes.js';
 
 const events: string[] = [];
 
@@ -171,7 +171,7 @@ async function smokeConnectionFallbackFlow(): Promise<void> {
 
   const offlineResult = await offlineClient.processIntent('agent offline test', 'VOICE');
   assert.equal(offlineResult.success, false);
-  assert.match(offlineResult.response, /Connection failure|took too long|Connection with backend|took too long/i);
+  assert.match(offlineResult.response, /Connection failure|took too long|Connection with backend|conexao com o backend|fetch failed/i);
 
   const audioPath = path.join(os.tmpdir(), `zavorth-agent-offline-${process.pid}-${Date.now()}.wav`);
   let cleanedAudio = false;

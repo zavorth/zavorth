@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { EchoClientService } from './EchoClientService.js';
+import { EchoClientService } from './ToolRuntimeClientService.js';
 
 type CapturedRequest = {
   method: string;

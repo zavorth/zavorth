@@ -2,13 +2,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { asErrorLike } from '../../src/utils/errorLike.js';
-function asErrorLike(error: unknown): { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown } {
-  if (error && typeof error === 'object') return error as { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown };
-  if (typeof error === 'string' && error.trim()) return { message: error };
-  if (typeof error === 'number' || typeof error === 'boolean') return { message: String(error) };
-  return { message: 'Unexpected error' };
-}
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
