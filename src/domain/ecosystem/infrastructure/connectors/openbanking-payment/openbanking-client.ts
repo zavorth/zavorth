@@ -13,14 +13,20 @@ import type {
   ConnectorMetadata,
   PluginContext,
 } from '../types.js';
+import { ConnectorNotConfiguredError } from '../types.js';
+import { RailRequestError, railGetJson, railPostForm, railPostJson, type RailTransportOptions } from '../shared/rail-transport.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface OpenBankingConfig {
   clientId?: string;
   clientSecret?: string;
   certificate?: string;
+  privateKey?: string;
   keyId?: string;
   baseUrl?: string;
+  tokenPath?: string;
+  consentPath?: string;
+  paymentsPath?: string;
 }
 
 interface StoredIntent {
@@ -49,12 +55,13 @@ interface StoredExecution {
   refunded: boolean;
 }
 
-class OpenBankingPaymentClient {
+export class OpenBankingPaymentClient {
   private config: OpenBankingConfig;
   private _isHealthy = true;
   private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
   private intents = new Map<string, StoredIntent>();
   private executions = new Map<string, StoredExecution>();
+  private tokenCache: { value: string; expiresAt: number } | null = null;
 
   constructor(config: OpenBankingConfig) {
     this.config = config;
@@ -124,6 +131,11 @@ class OpenBankingPaymentClient {
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
+      const missing = this.missingCredentials();
+      if (missing.length > 0) {
+        throw new ConnectorNotConfiguredError(this.id, missing);
+      }
+
       let result: any;
 
       switch (action.actionKind) {
@@ -159,12 +171,27 @@ class OpenBankingPaymentClient {
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
         error: error instanceof Error ? error.message : String(error),
+        errorCode: error instanceof ConnectorNotConfiguredError ? error.code : undefined,
         metadata: { connector: this.id },
       };
     }
   }
 
   async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
+    if (result?.data?.paymentId) {
+      const error = new ConnectorNotConfiguredError(this.id, ['payment reversal endpoint']);
+      return {
+        success: false,
+        actionId: action.metadata?.id ?? 'unknown',
+        executionId: `exec_compensate_${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        durationMs: 0,
+        error: error.message,
+        errorCode: error.code,
+        data: { paymentId: result.data.paymentId },
+      };
+    }
     return {
       success: true,
       actionId: action.metadata?.id ?? 'unknown',
@@ -184,17 +211,12 @@ class OpenBankingPaymentClient {
         return this._health;
       }
 
-      // Test API connectivity
-      const response = await fetch(`${this.config.baseUrl}/health`, {
-        headers: { 'Authorization': `Bearer ${await this.getAccessToken()}` },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Health check failed: ${response.status}`);
-      }
+      // A live token exchange proves credentials and connectivity together.
+      const startedAt = Date.now();
+      await this.getAccessToken();
 
       this._isHealthy = true;
-      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: Date.now() - startedAt };
       return this._health;
     } catch (error) {
       this._isHealthy = false;
@@ -219,16 +241,75 @@ class OpenBankingPaymentClient {
     };
   }
 
+  private missingCredentials(): string[] {
+    const missing: string[] = [];
+    if (!this.config.clientId) missing.push('OPEN_BANKING_CLIENT_ID');
+    if (!this.config.clientSecret) missing.push('OPEN_BANKING_CLIENT_SECRET');
+    return missing;
+  }
+
+  private baseUrl(): string {
+    return (this.config.baseUrl ?? 'https://api.openbankingbrasil.org.br').replace(/\/+$/, '');
+  }
+
+  private transport(): RailTransportOptions {
+    return { certificate: this.config.certificate, privateKey: this.config.privateKey };
+  }
+
   private async getAccessToken(): Promise<string> {
-    // Implementation would use client credentials flow with mTLS
-    // This is a placeholder
-    return 'mock-access-token';
+    if (this.tokenCache && this.tokenCache.expiresAt > Date.now() + 30000) {
+      return this.tokenCache.value;
+    }
+
+    const tokenResponse = await railPostForm(
+      `${this.baseUrl()}${this.config.tokenPath ?? '/token'}`,
+      {
+        grant_type: 'client_credentials',
+        client_id: this.config.clientId ?? '',
+        client_secret: this.config.clientSecret ?? '',
+        scope: 'payments',
+      },
+      {},
+      this.transport(),
+    );
+
+    const accessToken = typeof tokenResponse.access_token === 'string' ? tokenResponse.access_token : '';
+    if (!accessToken) {
+      throw new RailRequestError('Open Banking token response missing access_token');
+    }
+
+    const expiresInMs = typeof tokenResponse.expires_in === 'number' ? tokenResponse.expires_in * 1000 : 300000;
+    this.tokenCache = { value: accessToken, expiresAt: Date.now() + expiresInMs };
+    return accessToken;
   }
 
   private async createConsent(payload: any): Promise<any> {
-    const consentId = `consent_${randomUUID()}`;
-    const authorizationUrl = `${this.config.baseUrl}/consent/${consentId}/authorize?redirect_uri=${encodeURIComponent(payload.redirectUrl)}`;
-    
+    const accessToken = await this.getAccessToken();
+    const response = await railPostJson(
+      `${this.baseUrl()}${this.config.consentPath ?? '/consents'}`,
+      {
+        data: {
+          permissions: ['payments'],
+          expirationDateTime: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+          debtorAccount: {},
+          creditorAccount: {},
+        },
+      },
+      { Authorization: `Bearer ${accessToken}` },
+      this.transport(),
+    );
+
+    const data = (response.data ?? response) as Record<string, any>;
+    const consentId = typeof data.consentId === 'string' ? data.consentId : '';
+    if (!consentId) {
+      throw new RailRequestError('Open Banking consent response missing consentId');
+    }
+
+    const authorizationUrl =
+      (typeof data.authorizationUrl === 'string' && data.authorizationUrl) ||
+      (typeof data.AuthorizationServer?.redirectAuthenticationURL === 'string' ? data.AuthorizationServer.redirectAuthenticationURL : '') ||
+      `${this.baseUrl()}/consent/${encodeURIComponent(consentId)}/authorize?redirect_uri=${encodeURIComponent(payload.redirectUrl ?? '')}`;
+
     return {
       consentId,
       authorizationUrl,
@@ -238,13 +319,39 @@ class OpenBankingPaymentClient {
   }
 
   async initIntent(payload: any): Promise<any> {
+    const accessToken = await this.getAccessToken();
+    const consentId =
+      typeof payload.consentId === 'string' && payload.consentId
+        ? payload.consentId
+        : (await this.createConsent(payload)).consentId;
+
+    const response = await railPostJson(
+      `${this.baseUrl()}${this.config.paymentsPath ?? '/payments/pix'}`,
+      {
+        data: {
+          consentId,
+          pix: {
+            valor: Number(payload.amount).toFixed(2),
+            chave: payload.merchantPixKey ?? payload.merchant,
+            ...(payload.description ? { infoAdicional: payload.description } : {}),
+          },
+        },
+      },
+      { Authorization: `Bearer ${accessToken}` },
+      this.transport(),
+    );
+
+    const data = (response.data ?? response) as Record<string, any>;
+    const paymentId = typeof data.paymentId === 'string' ? data.paymentId : typeof data.paymentConsentId === 'string' ? data.paymentConsentId : '';
+    if (!paymentId) {
+      throw new RailRequestError('Open Banking payment response missing paymentId');
+    }
+
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
-    const receiptId = `rcpt-ob-intent-${createHash('sha256').update(`${payload.intentId}:${payload.amount}:${now.toISOString()}`).digest('hex').slice(0, 16)}`;
-
-    // In real implementation, this would create a payment initiation request
-    const consentId = `consent_${randomUUID()}`;
-    const authorizationUrl = `${this.config.baseUrl}/consent/${consentId}/authorize?redirect_uri=${encodeURIComponent(payload.redirectUrl || 'https://zavorth.io/callback')}`;
+    const receiptId = `rcpt-ob-intent-${createHash('sha256').update(`${payload.intentId}:${paymentId}:${now.toISOString()}`).digest('hex').slice(0, 16)}`;
+    const authorizationUrl =
+      typeof payload.authorizationUrl === 'string' && payload.authorizationUrl ? payload.authorizationUrl : '';
 
     const stored: StoredIntent = {
       intentId: payload.intentId,
@@ -273,6 +380,22 @@ class OpenBankingPaymentClient {
       receiptId,
       consentId,
       authorizationUrl,
+      paymentId,
+    };
+  }
+
+  async getPaymentStatus(paymentId: string): Promise<{ paymentId: string; status: string; raw: Record<string, any> }> {
+    const accessToken = await this.getAccessToken();
+    const response = await railGetJson(
+      `${this.baseUrl()}${this.config.paymentsPath ?? '/payments/pix'}/${encodeURIComponent(paymentId)}`,
+      { Authorization: `Bearer ${accessToken}` },
+      this.transport(),
+    );
+    const data = (response.data ?? response) as Record<string, any>;
+    return {
+      paymentId,
+      status: typeof data.status === 'string' ? data.status : 'UNKNOWN',
+      raw: data,
     };
   }
 
@@ -300,8 +423,12 @@ export async function register(ctx: PluginContext): Promise<void> {
     clientId: connectorCredentials.get('OPEN_BANKING_CLIENT_ID') ?? connectorCredentials.get('OPEN_BANKING_KEY'),
     clientSecret: connectorCredentials.get('OPEN_BANKING_CLIENT_SECRET'),
     certificate: connectorCredentials.get('OPEN_BANKING_CERTIFICATE'),
+    privateKey: connectorCredentials.get('OPEN_BANKING_PRIVATE_KEY'),
     keyId: connectorCredentials.get('OPEN_BANKING_KEY_ID'),
     baseUrl: (ctx.config.baseUrl ?? 'https://api.openbankingbrasil.org.br') as string,
+    tokenPath: typeof ctx.config.tokenPath === 'string' ? ctx.config.tokenPath : undefined,
+    consentPath: typeof ctx.config.consentPath === 'string' ? ctx.config.consentPath : undefined,
+    paymentsPath: typeof ctx.config.paymentsPath === 'string' ? ctx.config.paymentsPath : undefined,
   };
 
   const client = new OpenBankingPaymentClient(config);

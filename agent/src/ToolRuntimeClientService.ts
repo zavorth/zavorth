@@ -8,7 +8,7 @@ import {
   EchoAgentPermission,
   EchoAgentSurfaceState,
   ConnectionCheck
-} from './EchoTypes.js';
+} from './ToolRuntimeTypes.js';
 import {
   createAgentSessionId,
   normalizeText,
@@ -21,18 +21,11 @@ import {
   readHistoryEntry,
   readPermission,
   readPhysicalEvents
-} from './EchoResponseParser.js';
+} from './ToolRuntimeResponseParser.js';
 import { asErrorLike } from '../../src/utils/errorLike.js';
 
-function asErrorLike(error: unknown): { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown } {
-  if (error && typeof error === 'object') return error as { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown };
-  if (typeof error === 'string' && error.trim()) return { message: error };
-  if (typeof error === 'number' || typeof error === 'boolean') return { message: String(error) };
-  return { message: 'Unexpected error' };
-}
-
 // Re-export all types for backward compatibility
-export * from './EchoTypes.js';
+export * from './ToolRuntimeTypes.js';
 
 /**
  * Lightweight HTTP adapter between the local voice agent and the Zavorth

@@ -12,11 +12,13 @@ import type {
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
 import { logger } from '../../../../../logger.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
+import { UPIPaymentClient } from '../../../../ecosystem/infrastructure/connectors/upi-payment/upi-client.js';
 
 export interface UPIConnectorConfig {
   merchantId?: string;
   merchantKey?: string;
   vpa?: string;
+  baseUrl?: string;
   mode?: PaymentConnectorMode;
   ledgerService?: ZavorthTransactionApprovalLedgerService;
   now?: () => Date;
@@ -33,6 +35,7 @@ interface StoredUPIIntent {
   status: string;
   qrCode?: string;
   intentUrl?: string;
+  gatewayTxnId?: string;
   createdAt: string;
   expiresAt: string;
   receiptId: string;
@@ -51,6 +54,7 @@ interface StoredUPIExecution {
   ledgerEntryId: string;
   receipt: string;
   refunded: boolean;
+  gatewayTxnId?: string;
 }
 
 /**
@@ -66,6 +70,7 @@ export class UPIPaymentConnector implements ZavorthPaymentConnector {
   private readonly merchantId?: string;
   private readonly merchantKey?: string;
   private readonly vpa?: string;
+  private readonly baseUrl: string;
   private readonly ledgerService: ZavorthTransactionApprovalLedgerService;
   private readonly now: () => Date;
   private readonly intents = new Map<string, StoredUPIIntent>();
@@ -75,9 +80,19 @@ export class UPIPaymentConnector implements ZavorthPaymentConnector {
     this.merchantId = config.merchantId || connectorCredentials.get('UPI_MERCHANT_ID');
     this.merchantKey = config.merchantKey || connectorCredentials.get('UPI_MERCHANT_KEY');
     this.vpa = config.vpa || connectorCredentials.get('UPI_VPA');
+    this.baseUrl = config.baseUrl ?? 'https://api.npci.org.in/upi';
     this.mode = config.mode || (this.merchantId && this.merchantKey && this.vpa ? 'live' : 'paper');
     this.ledgerService = config.ledgerService || new ZavorthTransactionApprovalLedgerService();
     this.now = config.now || (() => new Date());
+  }
+
+  private ecosystemClient(): UPIPaymentClient {
+    return new UPIPaymentClient({
+      merchantId: this.merchantId,
+      merchantKey: this.merchantKey,
+      vpa: this.vpa,
+      baseUrl: this.baseUrl,
+    });
   }
 
   private isValidVPA(vpa: string): boolean {
@@ -100,6 +115,62 @@ export class UPIPaymentConnector implements ZavorthPaymentConnector {
 
     if (!this.vpa) {
       throw new Error('Payee VPA not configured');
+    }
+
+    if (this.mode === 'live') {
+      try {
+        const rail = await this.ecosystemClient().initPayment({
+          intentId: input.intentId,
+          amount: input.amount,
+          currency: input.currency,
+          payerVpa,
+          merchantName: merchant,
+          description: input.description,
+        });
+        const storedLive: StoredUPIIntent = {
+          intentId: input.intentId,
+          amount: input.amount,
+          currency: input.currency.toUpperCase(),
+          merchant,
+          payerVpa,
+          payeeVpa: this.vpa!,
+          transactionRef,
+          status: 'initiated',
+          qrCode: rail.qrCode,
+          intentUrl: rail.upiUrl,
+          gatewayTxnId: rail.gatewayTxnId,
+          createdAt: now.toISOString(),
+          expiresAt,
+          receiptId,
+        };
+        this.intents.set(input.intentId, storedLive);
+        logger.info(`[UPIConnector] Rail txn ${rail.gatewayTxnId} submitted for intent ${input.intentId}`);
+        return {
+          intentId: input.intentId,
+          status: 'initiated',
+          amount: input.amount,
+          currency: input.currency.toUpperCase(),
+          merchant,
+          connectorId: this.id,
+          mode: this.mode,
+          createdAt: storedLive.createdAt,
+          expiresAt,
+          receiptId,
+        };
+      } catch {
+        return {
+          intentId: input.intentId,
+          status: 'failed',
+          amount: input.amount,
+          currency: input.currency.toUpperCase(),
+          merchant,
+          connectorId: this.id,
+          mode: this.mode,
+          createdAt: now.toISOString(),
+          expiresAt,
+          receiptId,
+        };
+      }
     }
 
     const amount = input.amount.toFixed(2);
@@ -212,9 +283,50 @@ export class UPIPaymentConnector implements ZavorthPaymentConnector {
       }
     }
 
+    let railReceipt: string | undefined;
+    if (this.mode === 'live') {
+      try {
+        const gatewayTxnId = intent.gatewayTxnId;
+        if (!gatewayTxnId) {
+          throw new Error('UPI intent has no gateway transaction id (initIntent did not reach the gateway)');
+        }
+        const railStatus = await this.ecosystemClient().queryTransaction(gatewayTxnId);
+        if (railStatus.status !== 'SUCCESS') {
+          return {
+            executionId: `exec-upi-failed-${randomUUID().slice(0, 8)}`,
+            intentId: input.intentId,
+            status: 'failed',
+            mode: this.mode,
+            amount: intent.amount,
+            currency: 'INR',
+            merchant: intent.merchant,
+            ledgerEntryId: 'none',
+            executedAt: this.now().toISOString(),
+            receipt: '',
+            error: `UPI payment ${gatewayTxnId} not settled (rail status ${railStatus.status})`,
+          };
+        }
+        railReceipt = gatewayTxnId;
+      } catch (error) {
+        return {
+          executionId: `exec-upi-failed-${randomUUID().slice(0, 8)}`,
+          intentId: input.intentId,
+          status: 'failed',
+          mode: this.mode,
+          amount: intent.amount,
+          currency: 'INR',
+          merchant: intent.merchant,
+          ledgerEntryId: 'none',
+          executedAt: this.now().toISOString(),
+          receipt: '',
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    }
+
     const executionId = `exec-upi-${randomUUID()}`;
     const executedAt = this.now().toISOString();
-    const receipt = `rcpt-upi-exec-${createHash('sha256').update(`${executionId}:${intent.transactionRef}:${executedAt}`).digest('hex')}`;
+    const receipt = railReceipt ?? `rcpt-upi-exec-${createHash('sha256').update(`${executionId}:${intent.transactionRef}:${executedAt}`).digest('hex')}`;
 
     const preview = this.ledgerService.buildPreviewFromText({
       text: `UPI instant payment of INR ${intent.amount.toFixed(2)} to ${intent.merchant} (txid: ${intent.transactionRef})`,
@@ -242,6 +354,7 @@ export class UPIPaymentConnector implements ZavorthPaymentConnector {
       ledgerEntryId: ledgerEntry.id,
       receipt,
       refunded: false,
+      gatewayTxnId: intent.gatewayTxnId,
     };
     this.executions.set(executionId, storedExecution);
 
@@ -274,6 +387,65 @@ export class UPIPaymentConnector implements ZavorthPaymentConnector {
     }
 
     const reconciliationId = `rec-upi-${randomUUID()}`;
+
+    if (this.mode === 'live' && execution.gatewayTxnId) {
+      try {
+        if (refundAuditTest) {
+          const refund = await this.ecosystemClient().processRefund({
+            transactionId: execution.gatewayTxnId,
+            amount: execution.amount,
+          });
+          execution.refunded = true;
+          return {
+            reconciliationId,
+            executionId,
+            status: 'refunded',
+            amount: execution.amount,
+            currency: execution.currency,
+            ledgerConfirmed: true,
+            receiptId: execution.receipt,
+            refunded: true,
+            refundReceiptId: refund.refundId,
+          };
+        }
+
+        const railStatus = await this.ecosystemClient().queryTransaction(execution.gatewayTxnId);
+        if (railStatus.status === 'SUCCESS') {
+          return {
+            reconciliationId,
+            executionId,
+            status: 'reconciled',
+            amount: execution.amount,
+            currency: execution.currency,
+            ledgerConfirmed: true,
+            receiptId: execution.receipt,
+            refunded: false,
+          };
+        }
+        return {
+          reconciliationId,
+          executionId,
+          status: 'discrepancy',
+          amount: execution.amount,
+          currency: execution.currency,
+          ledgerConfirmed: false,
+          receiptId: execution.receipt,
+          refunded: false,
+        };
+      } catch {
+        return {
+          reconciliationId,
+          executionId,
+          status: 'discrepancy',
+          amount: execution.amount,
+          currency: execution.currency,
+          ledgerConfirmed: false,
+          receiptId: execution.receipt,
+          refunded: false,
+        };
+      }
+    }
+
     if (refundAuditTest) {
       execution.refunded = true;
       const refundReceiptId = `rcpt-upi-med-${createHash('sha256').update(`${executionId}:med:${this.now().toISOString()}`).digest('hex').slice(0, 16)}`;

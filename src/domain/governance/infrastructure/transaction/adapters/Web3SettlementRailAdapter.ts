@@ -256,6 +256,8 @@ export class Web3SettlementRailAdapter implements ZavorthValueRailAdapter {
         recipient,
         vaultService: this.vaultService,
         vaultCredentialId: typeof input.metadata?.vaultCredentialId === 'string' ? input.metadata.vaultCredentialId : undefined,
+        rpcUrl: typeof input.metadata?.rpcUrl === 'string' ? input.metadata.rpcUrl : undefined,
+        privateKey: typeof input.metadata?.privateKey === 'string' ? input.metadata.privateKey : undefined,
       });
 
       // 3. Build immutable SHA-256 audit receipt

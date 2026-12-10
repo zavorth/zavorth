@@ -9,26 +9,19 @@ import { MicGateService } from './MicGateService.js';
 import { AgentVoiceFlowService } from './AgentVoiceFlowService.js';
 import { GatewayCloudTtsService } from './GatewayCloudTtsService.js';
 import { HybridTtsService } from './HybridTtsService.js';
-import { EchoClientService } from './EchoClientService.js';
+import { EchoClientService } from './ToolRuntimeClientService.js';
 import type {
   EchoAgentPhysicalEvent,
   EchoAgentSurfaceState,
-} from './EchoClientService.js';
+} from './ToolRuntimeTypes.js';
 import { OverlayService } from './OverlayService.js';
 import { asErrorLike } from '../../src/utils/errorLike.js';
-
 import { SystrayService } from './SystrayService.js';
 import { TtsService } from './TtsService.js';
 import { VoiceRecorderService } from './VoiceRecorderService.js';
 import { WakeWordService } from './WakeWordService.js';
 import { WhisperService } from './WhisperService.js';
 import { ChimeService } from './ChimeService.js';
-function asErrorLike(error: unknown): { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown } {
-  if (error && typeof error === 'object') return error as { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown };
-  if (typeof error === 'string' && error.trim()) return { message: error };
-  if (typeof error === 'number' || typeof error === 'boolean') return { message: String(error) };
-  return { message: 'Unexpected error' };
-}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '..', '..', '.env') });
