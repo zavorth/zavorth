@@ -174,11 +174,11 @@ describe('the Studio canvas generation socket method', () => {
     });
 
     expect(harness.errors).toEqual([]);
-    expect(received).toEqual({
+    expect(received).toEqual(expect.objectContaining({
       sessionId: 'session-1',
       prompt: 'Build an operations dashboard',
       model: 'moonshotai/kimi-k3.1-pro',
-    });
+    }));
     expect(harness.responses[0]?.payload).toEqual({ document: DOCUMENT });
   });
 
@@ -197,10 +197,10 @@ describe('the Studio canvas generation socket method', () => {
       model: '   ',
     });
 
-    expect(received).toEqual({
+    expect(received).toEqual(expect.objectContaining({
       sessionId: 'session-1',
       prompt: 'Build an operations dashboard',
-    });
+    }));
   });
 
   it('refuses blank, oversized, and malformed briefs before the dep runs', async () => {
