@@ -332,6 +332,11 @@ export class MemoryScopeE2EHarness {
       input.category ?? 'general',
       {
         scopeId: decision.scopeId,
+        citation: {
+          origin: 'agent',
+          eventIds: [input.sessionId ?? `harness:${input.key}`],
+          references: [decision.scopeId],
+        },
         metadata: {
           scopeDecision: decision,
           ...(input.sessionId ? { sessionId: input.sessionId } : {}),

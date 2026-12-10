@@ -176,6 +176,6 @@ describe('ZavorthUniversalAdapter usage accounting and overrides', () => {
       protocol: 'openai_compatible',
     });
     const response = await adapter.chat([{ role: 'user', content: 'hi' }]);
-    expect(response.tokens).toEqual({ input: 5, output: 6, cacheRead: 3 });
+    expect(response.tokens).toEqual({ input: 5, output: 6, cacheRead: 3, cacheWrite: 3 });
   });
 });

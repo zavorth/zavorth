@@ -41,8 +41,8 @@ describe('Memory evidence (Fase 1.4 — what the system knows before it decides)
 
   const writeMemory = (userId: string, key: string, scopeId: string): void => {
     db.run(
-      `INSERT INTO user_memory (user_id, scope_id, scope_identity, scope_label, key, value, category, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'general', ?, ?)`,
+      `INSERT INTO user_memory (user_id, scope_id, scope_identity, scope_label, key, value, category, created_at, updated_at, citation_json)
+       VALUES (?, ?, ?, ?, ?, ?, 'general', ?, ?, '{}')`,
       [userId, scopeId, scopeId, scopeId, key, 'value', new Date().toISOString(), new Date().toISOString()],
     );
   };

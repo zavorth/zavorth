@@ -74,7 +74,7 @@ describe('usage parsing per provider shape', () => {
         completion_tokens: 20,
         prompt_tokens_details: { cached_tokens: 64 },
       }),
-    ).toEqual({ input: 100, output: 20, cacheRead: 64 });
+    ).toEqual({ input: 100, output: 20, cacheRead: 64, cacheWrite: 64 });
   });
 
   it('omits cacheRead when OpenAI does not report it', () => {
