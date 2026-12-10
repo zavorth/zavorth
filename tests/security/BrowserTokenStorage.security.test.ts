@@ -11,8 +11,7 @@ import path from 'node:path';
  * the renderer can read an attacker who reaches the renderer can read.
  */
 const RENDERER_SOURCES = [
-  'apps/zavorth-control-vite-shell/src/app.ts',
-  'apps/zavorth-control-vite-shell/src/runtime-auth-session.ts',
+  'src/presentation/zavorth-control/public/zavorth-control-vite-shell/scripts/app.js',
   'assets/zavorth-control/scripts/runtime-bridge.js',
   'assets/command-center/scripts/runtime-bridge.js',
   'src/presentation/zavorth-control/public/zavorth-control-vite-shell/scripts/runtime-bridge.js',
@@ -67,15 +66,15 @@ describe('browser authentication token storage', () => {
   });
 
   it('keeps the operator session identifier out of the reusable-token channel', () => {
-    const shellSource = read('apps/zavorth-control-vite-shell/src/app.ts');
+    const shellSource = read('src/presentation/zavorth-control/public/zavorth-control-vite-shell/scripts/runtime-bridge.js');
 
     // The shell is a view of the session lifecycle, not the credential itself.
-    expect(shellSource).toContain('runtime-auth-session');
+    expect(shellSource).toContain('SESSION_STORAGE_KEY');
     expect(shellSource).not.toContain('webToken');
   });
 
   it('opens, renews, and closes the control session over the same origin', () => {
-    const sessionSource = read('apps/zavorth-control-vite-shell/src/runtime-auth-session.ts');
+    const sessionSource = read('src/presentation/zavorth-control/public/zavorth-control-vite-shell/scripts/runtime-bridge.js');
 
     expect(sessionSource).toContain("CONTROL_SESSION_OPEN_PATH = '/api/session'");
     expect(sessionSource).toContain("CONTROL_SESSION_RENEW_PATH = '/api/session/renew'");
@@ -86,7 +85,7 @@ describe('browser authentication token storage', () => {
   });
 
   it('removes a legacy token from the address bar without reading it', () => {
-    const sessionSource = read('apps/zavorth-control-vite-shell/src/runtime-auth-session.ts');
+    const sessionSource = read('src/presentation/zavorth-control/public/zavorth-control-vite-shell/scripts/runtime-bridge.js');
 
     expect(sessionSource).toContain('scrubLegacyTokenFromLocation');
     expect(sessionSource).not.toContain("sessionStorage.getItem('zavorth");
