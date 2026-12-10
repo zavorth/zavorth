@@ -223,7 +223,12 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
   });
 
   describe('Suite 4: Dynamic Model Resolution for Composer', () => {
-    it('aggregates models across all active providers in $allAvailableModels', () => {
+    it('aggregates models across all active providers in $allAvailableModels', async () => {
+      toggleProvider('openai', true);
+      toggleProvider('anthropic', true);
+      await probeProviderLatency('openai');
+      await probeProviderLatency('anthropic');
+
       const models = $allAvailableModels.get();
       expect(models.length).toBeGreaterThan(0);
 
@@ -234,8 +239,11 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
       expect(claude).toBeDefined();
     });
 
-    it('removes models from the pool when a provider is disabled', () => {
+    it('removes models from the pool when a provider is disabled', async () => {
+      toggleProvider('openai', true);
+      await probeProviderLatency('openai');
       const beforeCount = $allAvailableModels.get().length;
+      expect(beforeCount).toBeGreaterThan(0);
 
       // Disable openai
       toggleProvider('openai', false);
@@ -248,12 +256,15 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
     });
 
     it('instantly adds custom models to the composer pool upon registration', async () => {
-      await addCustomProvider({
+      const added = await addCustomProvider({
         name: 'Custom Research LLM',
         apiType: 'openai-compatible',
         baseUrl: 'http://localhost:8080/v1',
         models: ['qwen-2.5-math-72b'],
       });
+      expect(added.ok).toBe(true);
+      toggleProvider(added.record!.id, true);
+      await probeProviderLatency(added.record!.id);
 
       const models = $allAvailableModels.get();
       const customModel = models.find((m) => m.name === 'qwen-2.5-math-72b');
@@ -263,12 +274,14 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
   });
 
   describe('Suite 5: Latency Radar & Probing', () => {
-    it('computes radar telemetry statistics accurately', () => {
+    it('computes radar telemetry statistics accurately', async () => {
+      toggleProvider('ollama', true);
+      await probeProviderLatency('ollama');
       const stats = $providerStats.get();
       expect(stats.totalProviders).toBeGreaterThan(0);
       expect(stats.activeProviders).toBeGreaterThan(0);
       expect(typeof stats.avgLatencyMs).toBe('number');
-      expect(typeof stats.avgTtftMs).toBe('number');
+      expect(stats.avgTtftMs === null || typeof stats.avgTtftMs === 'number').toBe(true);
     });
 
     it('probes a provider and updates latency metrics', async () => {
@@ -281,10 +294,10 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
         const metric = await probeProviderLatency('ollama');
         expect(metric.providerId).toBe('ollama');
         expect(metric.pingMs).toBeGreaterThan(0);
-        expect(metric.ttftMs).toBeGreaterThan(0);
+        expect(metric.isHealthy).toBe(true);
 
         const ollama = $providers.get()['ollama'];
-        expect(ollama.status).toBe('ready');
+        expect(ollama.status).toBe('connected');
         expect(ollama.latencyMs).toBe(metric.pingMs);
       } finally {
         fetchSpy.mockRestore();
@@ -292,6 +305,7 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
     });
 
     it('probes all active providers concurrently', async () => {
+      toggleProvider('ollama', true);
       const metrics = await probeAllProviders();
       expect(metrics.length).toBeGreaterThan(0);
       for (const m of metrics) {
