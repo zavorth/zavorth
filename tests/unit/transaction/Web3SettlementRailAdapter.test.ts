@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import * as http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import os from 'node:os';
 import {
@@ -193,28 +195,61 @@ describe('Web3SettlementRailAdapter (Phase 3.2.D)', () => {
         key: '0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
       });
 
-      const broadcastResult = await web3Adapter.signAndBroadcast({
-        network: 'base',
-        token: 'USDC',
-        amount: 75,
-        recipient: VALID_EVM_ADDRESS,
-        vaultService,
-        vaultCredentialId: 'web3-base-signer',
+      const captured: { method: string; params: unknown }[] = [];
+      const rpcServer = http.createServer((req, res) => {
+        const chunks: Buffer[] = [];
+        req.on('data', (chunk: Buffer) => chunks.push(chunk));
+        req.on('end', () => {
+          const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { method: string; params: unknown; id: number };
+          captured.push({ method: parsed.method, params: parsed.params });
+          const results: Record<string, unknown> = {
+            eth_chainId: '0x2105',
+            eth_getTransactionCount: '0x0',
+            eth_feeHistory: { baseFeePerGas: ['0x3b9aca00', '0x3b9aca00'], reward: [['0x77359400']] },
+            eth_estimateGas: '0xa410',
+            eth_sendRawTransaction: '0x' + 'ab'.repeat(32),
+            eth_getTransactionReceipt: { status: '0x1', gasUsed: '0xa410', effectiveGasPrice: '0x77359400' },
+          };
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ jsonrpc: '2.0', id: parsed.id, result: results[parsed.method] ?? null }));
+        });
       });
+      await new Promise<void>((resolve) => rpcServer.listen(0, '127.0.0.1', resolve));
+      const rpcUrl = `http://127.0.0.1:${(rpcServer.address() as AddressInfo).port}`;
 
-      expect(broadcastResult.status).toBe('confirmed');
-      expect(broadcastResult.settlementMode).toBe('live');
-      expect(broadcastResult.txHash).toMatch(/^0x[a-f0-9]{64}$/);
-      expect(broadcastResult.txHash).not.toContain(':paper_simulated');
-      expect(broadcastResult.signatureReceipt).toMatch(/^[a-f0-9]{64}$/);
+      try {
+        const broadcastResult = await web3Adapter.signAndBroadcast({
+          network: 'base',
+          token: 'USDC',
+          amount: 75,
+          recipient: VALID_EVM_ADDRESS,
+          vaultService,
+          vaultCredentialId: 'web3-base-signer',
+          rpcUrl,
+        });
+
+        expect(broadcastResult.status).toBe('confirmed');
+        expect(broadcastResult.settlementMode).toBe('live');
+        expect(broadcastResult.txHash).toBe('0x' + 'ab'.repeat(32));
+        expect(broadcastResult.txHash).not.toContain(':paper_simulated');
+        expect(broadcastResult.signatureReceipt).toMatch(/^[a-f0-9]{64}$/);
+        expect(captured.some((c) => c.method === 'eth_sendRawTransaction')).toBe(true);
+        const rawTx = (captured.find((c) => c.method === 'eth_sendRawTransaction')!.params as string[])[0]!;
+        expect(rawTx.startsWith('0x02')).toBe(true);
+      } finally {
+        await new Promise<void>((resolve) => rpcServer.close(() => resolve()));
+      }
     });
 
     it('verifies transferStablecoin has removed the :paper_simulated stub', async () => {
+      delete process.env.WEB3_PRIVATE_KEY;
+      delete process.env.WEB3_RPC_URL;
       const res = await web3Adapter.transferStablecoin('base', 'USDC', 10, VALID_EVM_ADDRESS);
       expect(res.txHash).toMatch(/^0x[a-f0-9]{64}$/);
       expect(res.txHash).not.toContain(':paper_simulated');
-      expect(res.status).toBe('confirmed');
-      expect(res.settlementMode).toBe('live');
+      // No signing key or RPC configured: honestly paper, never fake-live.
+      expect(res.status).toBe('paper');
+      expect(res.settlementMode).toBe('paper');
     });
   });
 
