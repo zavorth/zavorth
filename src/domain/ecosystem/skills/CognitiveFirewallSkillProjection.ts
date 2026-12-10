@@ -33,6 +33,24 @@ type SkillToolManifest = {
   metadata?: { firewall_category?: unknown };
 };
 
+/**
+ * Reads the tool names a skill declares in its `manifest.json`. The disclosure
+ * index only carries metadata, but the trust gate still needs the declared
+ * tool names to block a quarantined skill's tools by name.
+ */
+export function readDeclaredSkillToolNames(
+  skillDirPath: string,
+  runtime: ManifestReadRuntime = {},
+): string[] {
+  return readDeclaredToolNames(
+    { dirPath: skillDirPath } as SkillMetadata,
+    {
+      existsSync: runtime.existsSync ?? fs.existsSync.bind(fs),
+      readFileSync: runtime.readFileSync ?? fs.readFileSync.bind(fs),
+    },
+  ).toolNames;
+}
+
 function readDeclaredToolNames(
   skill: SkillMetadata,
   runtime: ManifestReadRuntime,
