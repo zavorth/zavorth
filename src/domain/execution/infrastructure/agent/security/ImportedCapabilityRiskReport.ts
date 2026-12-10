@@ -8,6 +8,13 @@ export type ImportedCapabilityRiskReport = {
   kind: ImportedCapabilityKind;
   id: string;
   toolNames?: string[];
+  declaredToolNames?: string[];
+  toolBindSummary?: {
+    direct: number;
+    aliased: number;
+    gateway: number;
+    unresolved: number;
+  };
   trustState: ImportedCapabilityTrustState;
   riskLevel: ImportedCapabilityRiskLevel;
   quarantined: boolean;

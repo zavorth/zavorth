@@ -19,6 +19,8 @@ import { asErrorLike, errorMessage } from '../../../../../utils/errorLike.js';
 import { ProgressiveDisclosureService, type DisclosureLevel } from '../../../../sessions/application/ProgressiveDisclosureService.js';
 import { ContextDisciplineService } from '../../../../governance/infrastructure/telemetry/ContextDisciplineService.js';
 import type { ICapabilitySearchPort } from '../../../../../domain/ecosystem/domain/contracts/ICapabilitySearchPort.js';
+import type { SkillManifest } from '../../../../memory/application/context-engine/SkillScanner.js';
+import { bindSkillDeclaredTools } from '../../../application/SkillExecutorBindingService.js';
 import { ComposedCapabilitySearchAdapter } from '../../../../../domain/ecosystem/infrastructure/retrieval/ComposedCapabilitySearchAdapter.js';
 
 export type SkillSnapshotScanner = Pick<CanonicalSkillLoader, 'listDisclosureIndex' | 'viewSkill'>;
@@ -35,6 +37,7 @@ export type SkillSnapshotAssemblerOptions = {
 
 export type SkillSnapshotAssemblerInput = {
   directories?: string[] | null;
+  manifests?: SkillManifest[] | null;
   maxPromptChars?: number;
   metadata?: Record<string, unknown>;
   userId?: string | null;
@@ -146,7 +149,10 @@ export class SkillSnapshotAssembler {
       const filteredIndex = this.filterSkillsByDisclosureLevel(disclosureIndex, levelIndex, availableFeatures);
 
       // Build compact prompt from metadata only
-      const skills = filteredIndex.map((entry) => this.toEntry(entry));
+      const manifestSkills = Array.isArray(input.manifests)
+        ? input.manifests.map((manifest) => this.toEntryFromManifest(manifest))
+        : null;
+      const skills = manifestSkills ?? filteredIndex.map((entry) => this.toEntry(entry));
       const toolCount = skills.reduce((total, skill) => total + skill.toolCount, 0);
       const trustSummary = summarizeImportedCapabilityTrust(skills);
       const riskReports = skills.map((skill) => skill.riskReport);
@@ -306,6 +312,50 @@ export class SkillSnapshotAssembler {
       bytes += 50; // overhead for formatting
     }
     return bytes;
+  }
+
+  private toEntryFromManifest(manifest: SkillManifest): SkillSnapshotEntry {
+    const declared = (manifest.toolDefinitions || [])
+      .map(toolName)
+      .map((name) => (name ? sanitizeTrustPlaneText(name, { maxChars: 120 }) : null))
+      .filter((name): name is string => Boolean(name));
+
+    // only surface resolved executors to the model (no phantom names).
+    const binding = bindSkillDeclaredTools(declared, { useKnownCatalog: true });
+    const toolNames = binding.resolvedToolNames.length > 0
+      ? binding.resolvedToolNames.map((n) => sanitizeTrustPlaneText(n, { maxChars: 120 }))
+      : declared.length > 0
+        ? ['zavorth_action', 'plugin_suggest'].map((n) => sanitizeTrustPlaneText(n, { maxChars: 120 }))
+        : [];
+
+    const riskReport: ImportedCapabilityRiskReport = {
+      ...this.quarantinePolicy.evaluate(manifest),
+      toolNames,
+      declaredToolNames: declared,
+      toolBindSummary: {
+        direct: binding.direct.length,
+        aliased: binding.aliased.length,
+        gateway: binding.gateway.length,
+        unresolved: binding.unresolved.length,
+      },
+    };
+
+    return {
+      id: sanitizeTrustPlaneText(normalizeText(manifest.id), { maxChars: 120 }),
+      directory: normalizeText(manifest.directory),
+      toolCount: toolNames.length,
+      toolNames,
+      hasToolsMarkdown: Boolean(normalizeText(manifest.toolsMarkdown)),
+      hasEntryPoint: Boolean(normalizeText(manifest.entryPoint)),
+      trustState: riskReport.trustState,
+      quarantined: riskReport.quarantined,
+      riskReport,
+      metadata: {
+        ...normalizeRecord(manifest.metadata),
+        executorBindings: binding.bindings,
+      },
+      summary: summarizeMarkdown(manifest.toolsMarkdown),
+    };
   }
 
   private toEntry(disclosureEntry: SkillDisclosureIndexEntry): SkillSnapshotEntry {
