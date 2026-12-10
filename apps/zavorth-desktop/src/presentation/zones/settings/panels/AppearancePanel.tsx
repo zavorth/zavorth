@@ -42,8 +42,10 @@ import {
   triggerThemeReaction,
 } from '@/core/theme/CustomThemeBus';
 import { CURATED_THEME_MOD_EXAMPLES } from '@/core/theme/ThemeModContract';
+import { SwitchControl } from '@/presentation/components/SwitchControl';
 import { TipBubble } from '@/presentation/components/TipBubble';
 import { ChatLookAndWallpaperSection } from './ChatLookAndWallpaperSection';
+import { GuidanceSettingsSection } from './GuidanceSettingsSection';
 
 const SANS_OPTIONS: readonly { readonly value: SansFontOption; readonly label: string }[] = [
   { value: 'system', label: 'System UI' },
@@ -105,40 +107,6 @@ function StyledSelect<T extends string>({
     </div>
   );
 }
-
-interface SwitchControlProps {
-  readonly checked: boolean;
-  readonly onToggle: () => void;
-  readonly ariaLabel: string;
-  readonly testId: string;
-}
-
-const SwitchControl: React.FC<SwitchControlProps> = ({
-  checked,
-  onToggle,
-  ariaLabel,
-  testId,
-}) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    aria-label={ariaLabel}
-    data-testid={testId}
-    onClick={onToggle}
-    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
-      checked
-        ? 'bg-zv-accent-solid border-zv-accent-solid'
-        : 'bg-zv-sunken border-zv-line'
-    }`}
-  >
-    <span
-      className={`inline-block size-3.5 rounded-full bg-zv-surface shadow-xs transition-transform ${
-        checked ? 'translate-x-4' : 'translate-x-0.5'
-      }`}
-    />
-  </button>
-);
 
 export const AppearancePanel: React.FC = () => {
   const t = useTranslator();
@@ -410,6 +378,9 @@ export const AppearancePanel: React.FC = () => {
           </div>
         </div>
       </SettingsSection>
+
+      {/* Guidance: tips and tours are appearance-adjacent preferences */}
+      <GuidanceSettingsSection />
 
       {/* Live Theme Mods & 23+ Skins */}
       <LiveThemeModsSection />

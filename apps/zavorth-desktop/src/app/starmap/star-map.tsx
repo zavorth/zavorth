@@ -19,6 +19,7 @@ import { RING_OUTER, TILT, ZOOM_MAX, ZOOM_MIN } from './constants';
 import { clamp, distToSegmentSq, fitScale, fitViewport, nodeRadius } from './geometry';
 import { NodeContextMenu, type NodeMenuTarget } from './node-context-menu';
 import { NodeInspector } from './node-inspector';
+import { shouldIgnorePlaybackHotkey } from './playback-hotkey';
 import { drawScene } from './render';
 import { ShareControls } from './share-controls';
 import { buildSimulation } from './simulation';
@@ -737,6 +738,34 @@ export function StarMap({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  /** The play button and Space share one toggle, so they can never disagree
+   *  about whether the map is playing. */
+  const togglePlayback = useCallback(() => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (revealRef.current >= 0.99) {
+      setReveal(0);
+    }
+    // Playback only makes sense with the scrubber visible; Space reveals it
+    // rather than animating a map whose position the operator cannot see.
+    setShowTimeline(true);
+    setIsPlaying(true);
+  }, [isPlaying]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (shouldIgnorePlaybackHotkey(event, document.activeElement)) {
+        return;
+      }
+      event.preventDefault();
+      togglePlayback();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [togglePlayback]);
+
   const onZoomIn = () => {
     const vp = viewportRef.current;
     const cx = sizeRef.current.w / 2;
@@ -1131,14 +1160,7 @@ export function StarMap({
             <button
               type="button"
               data-testid="starmap-timeline-play"
-              onClick={() => {
-                if (isPlaying) {
-                  setIsPlaying(false);
-                } else {
-                  if (reveal >= 0.99) setReveal(0);
-                  setIsPlaying(true);
-                }
-              }}
+              onClick={togglePlayback}
               title={isPlaying ? t('starmap.timelinePause') : t('starmap.timelinePlay')}
               aria-label={isPlaying ? t('starmap.timelinePause') : t('starmap.timelinePlay')}
               className="cursor-pointer rounded-full p-1 text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors"

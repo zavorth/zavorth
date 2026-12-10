@@ -31,6 +31,7 @@ import type {
 } from '@/core/onboarding/onboardingTypes';
 import { applyAudienceProfile } from '@/core/settings/DesktopPreferencesBus';
 import { openSettings } from '@/core/settings/SettingsBus';
+import { startGuidedTourIfEligible } from '@/core/shell/guidedTourStore';
 import { $providersList } from '@/core/providers/ProvidersBus';
 import { OnboardingStepRail } from './OnboardingStepRail';
 import { OnboardingHero } from './OnboardingHero';
@@ -288,17 +289,29 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
     return result;
   };
 
+  /**
+   * The hand-off out of onboarding.
+   *
+   * Closing the surface and offering the tour are one act: the workspace the
+   * tour points at is the one the operator just finished setting up, and a
+   * tour started any later would be advice about a screen they already left.
+   */
+  const completeOnboarding = useCallback(() => {
+    onNavigateBack?.();
+    startGuidedTourIfEligible();
+  }, [onNavigateBack]);
+
   const handleQuickMission = async (templateId: string): Promise<unknown> => {
     const saved = await saveFirstMissionDraft(templateId);
     if (!saved) return null;
     const result = await executeFirstMission(templateId);
-    if (result) onNavigateBack?.();
+    if (result) completeOnboarding();
     return result;
   };
 
   const handleQuickSayHi = async (): Promise<unknown> => {
     const result = await deferStep('first-mission');
-    if (result) onNavigateBack?.();
+    if (result) completeOnboarding();
     return result;
   };
 
@@ -311,6 +324,7 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
     <div
       lang={copy.locale}
       dir={copy.isRtl ? 'rtl' : 'ltr'}
+      data-onboarding-surface=""
       className={`flex flex-col min-h-0 overflow-y-auto bg-zv-canvas text-zv-primary select-text ${className}`}
     >
       {/* Slim Single-Row Sticky Header */}
@@ -616,7 +630,7 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
                   openSettings('providers');
                 }}
                 onFinish={() => {
-                  onNavigateBack?.();
+                  completeOnboarding();
                 }}
               />
             ) : (
