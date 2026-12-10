@@ -152,9 +152,15 @@ export async function generateCustomPetArtwork(input: {
     return { ok: false, error: 'Prompt is required.' };
   }
 
-  const styledPrompt = input.style
-    ? `Companion mascot avatar, clean centered composition, ${input.style} aesthetic: ${cleanPrompt}`
-    : `Companion mascot avatar, clean centered composition: ${cleanPrompt}`;
+  const resolvedStyle =
+    !input.style || input.style === 'default'
+      ? 'zavorth-default'
+      : input.style;
+
+  const styledPrompt =
+    resolvedStyle === 'zavorth-default'
+      ? `Full-body compact desktop companion pet sprite on a fully transparent background, no square frame, no background card, no text, clean expressive silhouette readable at small desktop size, harmonized with Zavorth minimal companion design: ${cleanPrompt}`
+      : `Full-body compact desktop companion pet sprite on a fully transparent background, no square frame, no background card, no text, ${resolvedStyle} style, readable at small desktop size: ${cleanPrompt}`;
 
   const res = await fetchGatewayHttpJson<{
     readonly ok?: boolean;
@@ -169,7 +175,7 @@ export async function generateCustomPetArtwork(input: {
     method: 'POST',
     body: JSON.stringify({
       prompt: styledPrompt,
-      style: input.style,
+      style: resolvedStyle,
       size: '1024x1024',
     }),
   });

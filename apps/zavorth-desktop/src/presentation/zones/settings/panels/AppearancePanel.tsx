@@ -43,6 +43,7 @@ import {
 } from '@/core/theme/CustomThemeBus';
 import { CURATED_THEME_MOD_EXAMPLES } from '@/core/theme/ThemeModContract';
 import { TipBubble } from '@/presentation/components/TipBubble';
+import { ChatLookAndWallpaperSection } from './ChatLookAndWallpaperSection';
 
 const SANS_OPTIONS: readonly { readonly value: SansFontOption; readonly label: string }[] = [
   { value: 'system', label: 'System UI' },
@@ -813,6 +814,8 @@ const LiveThemeModsSection: React.FC = () => {
           )}
         </div>
       </div>
+
+      <ChatLookAndWallpaperSection />
     </SettingsSection>
   );
 };

@@ -491,21 +491,50 @@ export function buildHitlApprovalView(
 }
 
 export function buildQuestionPromptView(
+  actions: DockViewActionDelegates,
   state: () => DockPresenterStateSource,
 ): DockViewHost {
   const titleBox = createElement('div');
   const promptTextBox = createElement('div', { class: 'z-dock-card-title' });
-  const instructionRow = createElement('div', {
-    class: 'z-dock-card-sub',
-    text: 'Answer in chat prompt or interactive terminal.',
+  const replyInput = document.createElement('input');
+  replyInput.type = 'text';
+  replyInput.placeholder = 'Type your answer...';
+  replyInput.className = 'z-dock-input';
+  replyInput.style.flex = '1';
+  replyInput.style.minWidth = '0';
+
+  const sendBtn = createActionButton('Send', () => {
+    const val = replyInput.value.trim();
+    if (!val) return;
+    actions.submitPrompt(val, []);
+    replyInput.value = '';
+  }, 'primary');
+
+  const continueBtn = createActionButton('Continue', () => {
+    actions.submitPrompt('Continue', []);
+  }, 'ghost');
+
+  replyInput.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      sendBtn.click();
+    }
   });
+
+  const interactiveRow = createElement(
+    'div',
+    { class: 'z-dock-actions', style: 'display:flex;gap:6px;align-items:center;margin-top:4px;' },
+    replyInput,
+    sendBtn,
+    continueBtn,
+  );
 
   const viewRoot = createElement(
     'div',
     { class: 'z-dock-view' },
     createStyledCardContainer(
       'rgba(34, 211, 238, 0.45)',
-      createElement('div', { class: 'z-dock-card-stack', style: 'padding:4px 16px 4px 116px;' }, titleBox, promptTextBox, instructionRow),
+      createElement('div', { class: 'z-dock-card-stack', style: 'padding:4px 16px 4px 116px;' }, titleBox, promptTextBox, interactiveRow),
     ),
   );
 
@@ -1195,7 +1224,7 @@ export function buildCompleteViewRegistry(
   map.set('overview', buildOverviewView(actions, state));
   map.set('empty', buildEmptyStandbyView(actions));
   map.set('approval', buildHitlApprovalView(actions, state));
-  map.set('question', buildQuestionPromptView(state));
+  map.set('question', buildQuestionPromptView(actions, state));
   map.set('error', buildErrorNotificationView(actions, state));
   map.set('finished', buildFinishedNotificationView(actions, state));
   map.set('note', buildSystemNoteView(actions, state));

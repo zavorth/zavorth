@@ -137,13 +137,9 @@ export default defineConfig({
       '/api': {
         target: `http://127.0.0.1:${process.env.ZAVORTH_WEB_PORT || '3000'}`,
         changeOrigin: true,
-        ws: true,
         configure: (proxy) => {
           const targetOrigin = `http://127.0.0.1:${process.env.ZAVORTH_WEB_PORT || '3000'}`;
           proxy.on('proxyReq', (proxyReq) => {
-            proxyReq.setHeader('origin', targetOrigin);
-          });
-          proxy.on('proxyReqWs', (proxyReq) => {
             proxyReq.setHeader('origin', targetOrigin);
           });
         },

@@ -33,6 +33,8 @@ import { AmbientRadioModalBody } from './AmbientRadioModalBody';
 import { UnifiedEcosystemStudio } from './UnifiedEcosystemStudioModal';
 import { CoupledExternalAgentsPanel, ToolsetsPanel } from './ToolsetsAndExternalAgentsPanel';
 import { CanonicalCapabilitiesModalBody } from './CanonicalCapabilitiesModalBody';
+import { PluginSchemaConfigPanel } from './PluginSchemaConfigPanel';
+import { AgentStudioPanel } from './AgentStudioPanel';
 import { ambientRadioStore } from '@/core/audio/AmbientRadioEngine';
 import { desktopPreferencesStore } from '@/core/settings/DesktopPreferencesBus';
 
@@ -736,9 +738,19 @@ export const PersonalizeExtensionsSection: React.FC<PersonalizeExtensionsSection
                 />
               )}
               {activeCard.id === 'mcp-studio' && <UnifiedEcosystemStudio initialTab="mcp" />}
-              {activeCard.id === 'plugin-kernel' && <UnifiedEcosystemStudio initialTab="kernel" />}
+              {activeCard.id === 'plugin-kernel' && (
+                <>
+                  <UnifiedEcosystemStudio initialTab="kernel" />
+                  <PluginSchemaConfigPanel />
+                </>
+              )}
               {activeCard.id === 'toolsets' && <ToolsetsPanel />}
-              {activeCard.id === 'external-agents' && <CoupledExternalAgentsPanel />}
+              {activeCard.id === 'external-agents' && (
+                <>
+                  <CoupledExternalAgentsPanel />
+                  <AgentStudioPanel />
+                </>
+              )}
               {activeCard.id === 'webhooks' && <MessagingChannelsPanel initialTab="webhooks" />}
 
               {activeCard.id === 'mcp-apps' && <EcosystemWorkshopPanel />}

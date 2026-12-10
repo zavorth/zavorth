@@ -4,6 +4,18 @@ export type PluginDisposer = () => void | Promise<void>;
 
 export type PluginEventHandler<T = unknown> = (payload: T) => void | Promise<void>;
 
+export type PluginWaterfallHook =
+  | 'agent/pre-step'
+  | 'llm/request-headers'
+  | 'tools/pre-execute'
+  | 'tools/post-execute'
+  | (string & {});
+
+export type PluginWaterfallHandler<T = unknown> = (value: T) => T | Promise<T>;
+export type PluginBailHandler<TInput = unknown, TResult = unknown> = (
+  input: TInput,
+) => TResult | undefined | Promise<TResult | undefined>;
+
 export class PluginCapabilityDeniedError extends Error {
   public readonly pluginId: string;
   public readonly requiredCapability: string;
@@ -29,6 +41,16 @@ export interface PluginFiberContext {
   readonly on: <T = unknown>(eventName: string, handler: PluginEventHandler<T>) => () => void;
   /** Emits an event on the kernel bus (requires `event.emit`). */
   readonly emit: <T = unknown>(eventName: string, payload: T) => void;
+  /** Registers an around/transform middleware on a kernel hook (`waterfall` pipeline). */
+  readonly interceptWaterfall: <T = unknown>(
+    hookName: PluginWaterfallHook,
+    handler: PluginWaterfallHandler<T>,
+  ) => () => void;
+  /** Registers a short-circuiting middleware (`bail`: first non-undefined return wins). */
+  readonly interceptBail: <TInput = unknown, TResult = unknown>(
+    hookName: PluginWaterfallHook,
+    handler: PluginBailHandler<TInput, TResult>,
+  ) => () => void;
   /** Forks a child sub-plugin context whose permissions are bounded by this parent and whose lifecycle cascades on parent teardown. */
   readonly extend: (options: {
     readonly id: string;
@@ -87,6 +109,8 @@ export class ZavorthPluginKernel {
   private readonly records = new Map<string, InternalPluginRecord>();
   private readonly services = new Map<string, { readonly providerId: string; readonly instance: unknown }>();
   private readonly listeners = new Map<string, Set<PluginEventHandler>>();
+  private readonly waterfalls = new Map<string, Set<PluginWaterfallHandler>>();
+  private readonly bails = new Map<string, Set<PluginBailHandler>>();
 
   public register(definition: ZavorthKernelPluginDefinition): () => void {
     const id = definition.id.trim();
@@ -178,6 +202,37 @@ export class ZavorthPluginKernel {
         // Isolate synchronous listener errors.
       }
     }
+  }
+
+  /**
+   * Executes registered `waterfall` middleware handlers sequentially, threading
+   * the transformed value from one plugin to the next.
+   */
+  public async runWaterfall<T>(hookName: PluginWaterfallHook, initialValue: T): Promise<T> {
+    const bucket = this.waterfalls.get(hookName);
+    if (!bucket || bucket.size === 0) return initialValue;
+    let current = initialValue;
+    for (const handler of Array.from(bucket)) {
+      current = (await handler(current)) as T;
+    }
+    return current;
+  }
+
+  /**
+   * Executes registered `bail` middleware handlers in order and returns the
+   * first non-undefined result.
+   */
+  public async runBail<TInput, TResult>(
+    hookName: PluginWaterfallHook,
+    input: TInput,
+  ): Promise<TResult | undefined> {
+    const bucket = this.bails.get(hookName);
+    if (!bucket || bucket.size === 0) return undefined;
+    for (const handler of Array.from(bucket)) {
+      const res = (await handler(input)) as TResult | undefined;
+      if (res !== undefined) return res;
+    }
+    return undefined;
   }
 
   public snapshot(): ZavorthPluginKernelSnapshot {
@@ -291,6 +346,46 @@ export class ZavorthPluginKernel {
           throw new PluginCapabilityDeniedError(record.definition.id, 'event.emit');
         }
         this.emit(eventName, payload);
+      },
+      interceptWaterfall: <T = unknown,>(
+        hookName: PluginWaterfallHook,
+        handler: PluginWaterfallHandler<T>,
+      ) => {
+        let bucket = this.waterfalls.get(hookName);
+        if (!bucket) {
+          bucket = new Set<PluginWaterfallHandler>();
+          this.waterfalls.set(hookName, bucket);
+        }
+        const typedHandler = handler as PluginWaterfallHandler;
+        bucket.add(typedHandler);
+        const dispose = () => {
+          bucket?.delete(typedHandler);
+          if (bucket && bucket.size === 0) {
+            this.waterfalls.delete(hookName);
+          }
+        };
+        record.disposers.push(dispose);
+        return dispose;
+      },
+      interceptBail: <TInput = unknown, TResult = unknown>(
+        hookName: PluginWaterfallHook,
+        handler: PluginBailHandler<TInput, TResult>,
+      ) => {
+        let bucket = this.bails.get(hookName);
+        if (!bucket) {
+          bucket = new Set<PluginBailHandler>();
+          this.bails.set(hookName, bucket);
+        }
+        const typedHandler = handler as PluginBailHandler;
+        bucket.add(typedHandler);
+        const dispose = () => {
+          bucket?.delete(typedHandler);
+          if (bucket && bucket.size === 0) {
+            this.bails.delete(hookName);
+          }
+        };
+        record.disposers.push(dispose);
+        return dispose;
       },
       extend: (childOptions) => {
         const childId = `${record.definition.id}:${childOptions.id}`;

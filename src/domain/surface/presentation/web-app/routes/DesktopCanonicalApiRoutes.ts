@@ -35,10 +35,30 @@ import {
   type FederatedPeerGrant,
 } from '../../../../gateway/application/GatewayRoomFederationService.js';
 import { RoomCollaborationService } from '../../../../gateway/application/RoomCollaborationService.js';
+import {
+  AgentCloudTransferService,
+  buildResumableTransferChunks,
+  type AgentHomeSnapshot,
+} from '../../../../workspace/application/AgentCloudTransferService.js';
+import {
+  evaluatePluginCompatibility,
+  PluginConfigSchemaService,
+} from '../../../../ecosystem/plugins/PluginConfigSchemaService.js';
+import { AgentProfilesAndCliService } from '../../../../ecosystem/AgentProfilesAndCliService.js';
 
 const sharedIdProtocolByDataDir = new Map<string, ZavorthIdProtocolService>();
 const sharedProxyCaptureByDataDir = new Map<string, LocalProxyCaptureService>();
 const sharedRoomFederationByDataDir = new Map<string, GatewayRoomFederationService>();
+const sharedCloudTransferByDataDir = new Map<string, AgentCloudTransferService>();
+
+function getCloudTransferService(dataDir: string): AgentCloudTransferService {
+  let svc = sharedCloudTransferByDataDir.get(dataDir);
+  if (!svc) {
+    svc = new AgentCloudTransferService();
+    sharedCloudTransferByDataDir.set(dataDir, svc);
+  }
+  return svc;
+}
 
 function getRoomFederationService(dataDir: string): GatewayRoomFederationService {
   let svc = sharedRoomFederationByDataDir.get(dataDir);
@@ -1009,6 +1029,301 @@ export async function handleDesktopCanonicalApiRoutes(
       ctx.writeJson(res, { ok: true, share }, 200);
       return true;
     }
+  }
+
+  // --- Onda U2: AgentCloudTransfer (P2 wired to HTTP & RemoteMachinesPanel) ---
+  if (pathname === '/api/cloud/transfer/status' && method === 'GET') {
+    const file = path.join(stateDir, 'cloud-transfer-state.json');
+    const state = readJsonFile<{
+      readonly lastTransfer?: {
+        readonly transferId: string;
+        readonly undoPointId: string;
+        readonly totalChunks: number;
+        readonly totalBytes: number;
+        readonly targetProvider: string;
+        readonly targetWorkspacePath: string;
+        readonly appliedAt: number;
+      } | null;
+    }>(file, { lastTransfer: null });
+    ctx.writeJson(res, { ok: true, lastTransfer: state.lastTransfer ?? null }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/cloud/transfer/migrate' && method === 'POST') {
+    const MigrateSchema = z.object({
+      targetProvider: z.string().min(1).max(64),
+      targetWorkspacePath: z.string().min(1).max(240),
+      keepHost: z.boolean().default(true),
+      disableMessagingBots: z.boolean().default(true),
+      pauseRoutines: z.boolean().default(true),
+    });
+    const parsed = MigrateSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+
+    const pluginsDir = path.join(ctx.workspaceRoot, 'plugins');
+    const pluginNames = fs.existsSync(pluginsDir)
+      ? fs.readdirSync(pluginsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+      : [];
+
+    const sourceSnapshot: AgentHomeSnapshot = {
+      agentId: 'zavorth-local-operator',
+      hostIdentity: {
+        provider: 'local',
+        workspacePath: ctx.workspaceRoot,
+      },
+      routines: [],
+      channels: [],
+      memoryEntries: [],
+      skills: pluginNames,
+    };
+
+    const targetCurrent: AgentHomeSnapshot = {
+      agentId: 'zavorth-cloud-target',
+      hostIdentity: {
+        provider: parsed.data.targetProvider,
+        workspacePath: parsed.data.targetWorkspacePath,
+      },
+      routines: [],
+      channels: [],
+      memoryEntries: [],
+      skills: [],
+    };
+
+    const packed = buildResumableTransferChunks(sourceSnapshot, { pauseRoutinesOnSend: parsed.data.pauseRoutines });
+    const svc = getCloudTransferService(ctx.dataDir);
+    const applied = svc.applyTransferWithUndo(targetCurrent, packed.chunks, {
+      keepHost: parsed.data.keepHost,
+      disableMessagingBots: parsed.data.disableMessagingBots,
+      pauseRoutines: parsed.data.pauseRoutines,
+    });
+
+    const summary = {
+      transferId: packed.transferId,
+      undoPointId: applied.undoPoint.undoPointId,
+      totalChunks: packed.chunks.length,
+      totalBytes: packed.totalBytes,
+      targetProvider: parsed.data.targetProvider,
+      targetWorkspacePath: parsed.data.targetWorkspacePath,
+      appliedAt: Date.now(),
+    };
+    writeJsonFileAtomic(path.join(stateDir, 'cloud-transfer-state.json'), {
+      lastTransfer: summary,
+      restoredState: applied.restoredState,
+    });
+
+    ctx.writeJson(res, { ok: true, ...summary, restoredState: applied.restoredState }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/cloud/transfer/undo' && method === 'POST') {
+    const UndoSchema = z.object({ undoPointId: z.string().min(1) });
+    const parsed = UndoSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const svc = getCloudTransferService(ctx.dataDir);
+    const restored = svc.rollbackToUndoPoint(parsed.data.undoPointId);
+    if (!restored) {
+      ctx.writeJson(res, { ok: false, error: 'Undo point not found or already consumed.' }, 404);
+      return true;
+    }
+    writeJsonFileAtomic(path.join(stateDir, 'cloud-transfer-state.json'), {
+      lastTransfer: null,
+      restoredState: restored,
+    });
+    ctx.writeJson(res, { ok: true, restoredState: restored }, 200);
+    return true;
+  }
+
+  // --- Onda U2: Synced ChatLook, Wallpapers & Watched Local Themes ---
+  if (pathname === '/api/appearance/preferences' && (method === 'GET' || method === 'POST')) {
+    const file = path.join(stateDir, 'appearance-preferences.json');
+    if (method === 'GET') {
+      const prefs = readJsonFile<Record<string, unknown>>(file, {});
+      ctx.writeJson(res, { ok: true, preferences: prefs }, 200);
+      return true;
+    }
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
+    if (!body || typeof body !== 'object') {
+      ctx.writeJson(res, { ok: false, error: 'Invalid preferences payload.' }, 400);
+      return true;
+    }
+    writeJsonFileAtomic(file, body);
+    ctx.writeJson(res, { ok: true, preferences: body }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/appearance/watched-themes' && method === 'GET') {
+    const themesDir = path.join(ctx.dataDir, 'themes');
+    fs.mkdirSync(themesDir, { recursive: true });
+    const entries = fs.readdirSync(themesDir, { withFileTypes: true });
+    const themes: Array<{ readonly id: string; readonly name: string; readonly rawJson: string }> = [];
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.json')) continue;
+      const fullPath = path.join(themesDir, entry.name);
+      try {
+        const rawJson = fs.readFileSync(fullPath, 'utf8');
+        const parsed = JSON.parse(rawJson) as { readonly name?: string };
+        themes.push({
+          id: entry.name.replace(/\.json$/i, ''),
+          name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : entry.name,
+          rawJson,
+        });
+      } catch {
+        // Ignore malformed theme JSON files in watched directory.
+      }
+    }
+    ctx.writeJson(res, { ok: true, themesDir, themes }, 200);
+    return true;
+  }
+
+  // --- Onda U3: Schema-Driven Plugin Config & Compatibility Gate ---
+  if (pathname === '/api/plugins/config-schemas' && method === 'GET') {
+    const svc = new PluginConfigSchemaService(ctx.workspaceRoot, ctx.dataDir);
+    ctx.writeJson(res, { ok: true, schemas: svc.listConfigSchemas() }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/plugins/config-values' && method === 'POST') {
+    const SaveConfigSchema = z.object({
+      pluginId: z.string().min(1),
+      values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+    });
+    const parsed = SaveConfigSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const svc = new PluginConfigSchemaService(ctx.workspaceRoot, ctx.dataDir);
+    const saved = svc.saveConfigValues(parsed.data.pluginId, parsed.data.values);
+    ctx.writeJson(res, { ok: true, pluginId: parsed.data.pluginId, values: saved }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/plugins/compatibility/check' && method === 'POST') {
+    const CompatSchema = z.object({
+      pluginId: z.string().min(1),
+      requiredEngineRange: z.string().optional(),
+      currentRuntimeVersion: z.string().default('2.1.0'),
+      installScripts: z.array(z.string()).optional(),
+      allowBuilds: z.array(z.string()).optional(),
+    });
+    const parsed = CompatSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const result = evaluatePluginCompatibility(parsed.data);
+    ctx.writeJson(res, { ok: true, result }, 200);
+    return true;
+  }
+
+  // --- Onda U4: Isolated Profiles, SKILL.md Editor, DM Pairing, CLI Probe & Backtest ---
+  if (pathname === '/api/profiles/isolated' && (method === 'GET' || method === 'POST')) {
+    const svc = new AgentProfilesAndCliService(ctx.workspaceRoot, ctx.dataDir);
+    if (method === 'GET') {
+      ctx.writeJson(res, { ok: true, profiles: svc.listIsolatedProfiles() }, 200);
+      return true;
+    }
+    const ProfileSchema = z.object({
+      id: z.string().min(1),
+      name: z.string().min(1).max(80),
+      model: z.string().default('auto'),
+      soulMarkdown: z.string().default(''),
+      skills: z.array(z.string()).default([]),
+      mcps: z.array(z.string()).default([]),
+    });
+    const parsed = ProfileSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const profile = svc.saveIsolatedProfile(parsed.data);
+    ctx.writeJson(res, { ok: true, profile, profiles: svc.listIsolatedProfiles() }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/profiles/isolated/clone' && method === 'POST') {
+    const CloneSchema = z.object({ sourceId: z.string().min(1), targetId: z.string().min(1) });
+    const parsed = CloneSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const svc = new AgentProfilesAndCliService(ctx.workspaceRoot, ctx.dataDir);
+    const cloned = svc.cloneIsolatedProfile(parsed.data.sourceId, parsed.data.targetId);
+    if (!cloned) {
+      ctx.writeJson(res, { ok: false, error: 'Source profile not found.' }, 404);
+      return true;
+    }
+    ctx.writeJson(res, { ok: true, profile: cloned }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/skills/editor' && (method === 'GET' || method === 'POST')) {
+    const svc = new AgentProfilesAndCliService(ctx.workspaceRoot, ctx.dataDir);
+    if (method === 'GET') {
+      const name = url.searchParams.get('name')?.trim() || '';
+      const skill = name ? svc.readSkillMarkdown(name) : null;
+      ctx.writeJson(res, { ok: Boolean(skill), skill }, skill ? 200 : 404);
+      return true;
+    }
+    const SkillBodySchema = z.object({ name: z.string().min(1), content: z.string().min(1) });
+    const parsed = SkillBodySchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const saved = svc.saveSkillMarkdown(parsed.data.name, parsed.data.content);
+    ctx.writeJson(res, { ok: true, skill: saved }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/channels/pairing' && method === 'GET') {
+    const svc = new AgentProfilesAndCliService(ctx.workspaceRoot, ctx.dataDir);
+    ctx.writeJson(res, { ok: true, requests: svc.listDmPairingRequests() }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/channels/pairing/decide' && method === 'POST') {
+    const DecideSchema = z.object({ id: z.string().min(1), decision: z.enum(['approved', 'revoked']) });
+    const parsed = DecideSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const svc = new AgentProfilesAndCliService(ctx.workspaceRoot, ctx.dataDir);
+    const requests = svc.decideDmPairing(parsed.data.id, parsed.data.decision);
+    ctx.writeJson(res, { ok: true, requests }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/runtimes/clis' && method === 'GET') {
+    const svc = new AgentProfilesAndCliService(ctx.workspaceRoot, ctx.dataDir);
+    const runtimes = await svc.probeInstalledClis();
+    ctx.writeJson(res, { ok: true, runtimes }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/approvals/backtest' && method === 'POST') {
+    const BacktestSchema = z.object({
+      allowTools: z.array(z.string()).default([]),
+      denyTools: z.array(z.string()).default([]),
+      history: z.array(z.object({ tool: z.string() })).default([]),
+    });
+    const parsed = BacktestSchema.safeParse(await ctx.readJsonBody(req));
+    if (!parsed.success) {
+      ctx.writeJson(res, { ok: false, error: parsed.error.message }, 400);
+      return true;
+    }
+    const svc = new AgentProfilesAndCliService(ctx.workspaceRoot, ctx.dataDir);
+    const report = svc.backtestApprovalRule(parsed.data);
+    ctx.writeJson(res, { ok: true, report }, 200);
+    return true;
   }
 
   return false;

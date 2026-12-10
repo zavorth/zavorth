@@ -33,6 +33,8 @@ import {
 } from '../../decisions/application/DecisionService.js';
 import { DecisionEventBus } from '../../decisions/infrastructure/DecisionEventBus.js';
 import { InMemoryDecisionStore } from '../../decisions/infrastructure/InMemoryDecisionStore.js';
+import { SqliteDecisionStore } from '../../decisions/infrastructure/SqliteDecisionStore.js';
+import type { DecisionStorePort } from '../../decisions/infrastructure/DecisionStore.js';
 import {
   GatewayConversationError,
   type ConversationAuthContext,
@@ -205,12 +207,16 @@ export class GatewayConversationApprovalService {
           readonly actionExecutor?: ApprovalActionExecutor;
           readonly initialSnapshot?: ApprovalStoreSnapshot;
           readonly decisionService?: DecisionService;
+          readonly store?: DecisionStorePort;
+          readonly dbPath?: string;
         } = () => Date.now(),
     initialSnapshot?: ApprovalStoreSnapshot,
   ) {
     this.#conversations = conversations;
     this.#realtime = realtime;
     let customDecisions: DecisionService | undefined;
+    let customStore: DecisionStorePort | undefined;
+    let customDbPath: string | undefined;
     let snap: ApprovalStoreSnapshot | undefined = initialSnapshot;
     if (typeof nowOrOptions === 'function') {
       this.#now = nowOrOptions;
@@ -218,12 +224,16 @@ export class GatewayConversationApprovalService {
       this.#now = nowOrOptions.now ?? (() => Date.now());
       this.#actionExecutor = nowOrOptions.actionExecutor;
       customDecisions = nowOrOptions.decisionService;
+      customStore = nowOrOptions.store;
+      customDbPath = nowOrOptions.dbPath;
       snap = nowOrOptions.initialSnapshot ?? initialSnapshot;
     }
     if (customDecisions) {
       this.#decisions = customDecisions;
     } else {
-      const store = new InMemoryDecisionStore();
+      const store: DecisionStorePort =
+        customStore ??
+        (customDbPath ? new SqliteDecisionStore(customDbPath) : new InMemoryDecisionStore());
       const eventBus = new DecisionEventBus(store, this.#now);
       const policyEngine = new DecisionPolicyEngine();
       const executor = new DecisionExecutor(store, eventBus, this.#now);

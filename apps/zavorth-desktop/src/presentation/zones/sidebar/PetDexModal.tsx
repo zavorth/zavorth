@@ -49,7 +49,19 @@ const PET_DEX_ENTRIES: readonly PetDexEntry[] = [
   { id: 'orbital', name: 'Orbital', shape: 'cloud', descKey: 'petDex.desc.orbital' },
 ];
 
-const ART_STYLES: readonly string[] = ['digital-art', 'minimal', 'watercolor', 'photographic'];
+interface ArtStyleOption {
+  readonly id: string;
+  readonly labelKey: MessageKey;
+}
+
+const ART_STYLES: readonly ArtStyleOption[] = [
+  { id: 'default', labelKey: 'petDex.gen.styleDefault' },
+  { id: '3d-matte', labelKey: 'petDex.gen.style3dMatte' },
+  { id: 'minimal', labelKey: 'petDex.gen.styleMinimal' },
+  { id: 'pixel-art', labelKey: 'petDex.gen.stylePixel' },
+  { id: 'digital-art', labelKey: 'petDex.gen.styleDigital' },
+  { id: 'watercolor', labelKey: 'petDex.gen.styleWatercolor' },
+];
 
 export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => {
   const t = useTranslator();
@@ -62,7 +74,7 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
   const [genMode, setGenMode] = useState(false);
   const [dreamSceneOpen, setDreamSceneOpen] = useState(false);
   const [prompt, setPrompt] = useState('');
-  const [style, setStyle] = useState<string>('digital-art');
+  const [style, setStyle] = useState<string>('default');
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [genUnavailable, setGenUnavailable] = useState(false);
@@ -72,6 +84,8 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
     readonly style: string;
     readonly name: string;
   } | null>(null);
+  const [previewMotion, setPreviewMotion] = useState<'idle' | 'wave' | 'jump' | 'run'>('idle');
+  const [isSpriteSheet, setIsSpriteSheet] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -209,99 +223,223 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
         <div className="p-5 space-y-5 overflow-y-auto scrollbar-thin">
           {genMode ? (
             <div data-testid="pet-dex-gen-panel" className="space-y-4">
-              <div className="rounded-2xl border border-zv-line/80 bg-zv-surface/55 p-4 space-y-3.5">
-                <div>
-                  <h3 className="m-0 text-[13.5px] font-semibold text-zv-primary">
-                    {t('petDex.gen.title')}
-                  </h3>
-                  <p className="m-0 mt-0.5 text-xs text-zv-muted leading-relaxed">
-                    {t('petDex.gen.subtitle')}
-                  </p>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-[176px_1fr] gap-4 items-stretch">
+                {/* Preview Stage */}
+                <div className="rounded-2xl border border-zv-line/80 bg-zv-surface/55 p-4 flex flex-col items-center justify-center text-center min-h-[196px]">
+                  {generating ? (
+                    <div
+                      data-testid="pet-dex-hatching-stage"
+                      className="flex flex-col items-center justify-center gap-2.5 animate-in fade-in duration-200"
+                    >
+                      <div className="relative flex h-20 w-20 items-center justify-center">
+                        <span className="absolute inset-0 rounded-full bg-zv-accent/20 animate-ping" />
+                        <span className="relative flex h-16 w-16 items-center justify-center rounded-full border border-zv-accent/50 bg-zv-overlay shadow-lg animate-bounce">
+                          <IconSparkles size={22} className="text-zv-accent" />
+                        </span>
+                      </div>
+                      <div className="text-[12px] font-semibold text-zv-primary">
+                        {t('petDex.gen.hatchingTitle')}
+                      </div>
+                      <div className="text-[10.5px] text-zv-muted leading-snug">
+                        {t('petDex.gen.hatchingHint')}
+                      </div>
+                    </div>
+                  ) : draft ? (
+                    <div
+                      data-testid="pet-dex-gen-preview"
+                      className="flex flex-col items-center gap-2.5 animate-in fade-in zoom-in-95 duration-200"
+                    >
+                      <div className="relative flex flex-col items-center justify-center py-2">
+                        <img
+                          src={draft.artworkUrl}
+                          alt={draft.name}
+                          onLoad={(e) => {
+                            const img = e.currentTarget;
+                            setIsSpriteSheet(
+                              img.naturalWidth >= 1536 && img.naturalHeight >= 1872,
+                            );
+                          }}
+                          className={`h-32 w-32 object-contain drop-shadow-lg transition-transform duration-300 ${
+                            previewMotion === 'jump'
+                              ? 'animate-bounce'
+                              : previewMotion === 'wave'
+                                ? 'rotate-3 scale-105'
+                                : previewMotion === 'run'
+                                  ? 'animate-pulse -translate-y-0.5'
+                                  : ''
+                          }`}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="mt-1 h-2 w-16 rounded-full bg-zv-primary/15 blur-sm"
+                        />
+                      </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-[11.5px] font-medium text-zv-secondary">
-                    {t('petDex.gen.promptLabel')}
-                  </label>
-                  <input
-                    type="text"
-                    data-testid="pet-dex-gen-prompt"
-                    value={prompt}
-                    onChange={(event) => setPrompt(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        void handleGenerate();
-                      }
-                    }}
-                    placeholder={t('petDex.gen.promptPlaceholder')}
-                    className="w-full h-9 rounded-xl border border-zv-line bg-zv-canvas px-3 text-xs text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-accent transition-colors"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="block text-[11.5px] font-medium text-zv-secondary">
-                    {t('petDex.gen.styleLabel')}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ART_STYLES.map((styleId) => (
-                      <button
-                        key={styleId}
-                        type="button"
-                        onClick={() => setStyle(styleId)}
-                        className={`px-2.5 py-1 rounded-full text-[11.5px] font-medium border transition-colors cursor-pointer ${
-                          style === styleId
-                            ? 'border-zv-accent bg-zv-accent-soft/30 text-zv-primary'
-                            : 'border-zv-line bg-zv-canvas text-zv-muted hover:text-zv-primary'
-                        }`}
+                      <div
+                        data-testid="pet-dex-preview-motion-tabs"
+                        className="inline-flex items-center gap-1 rounded-full border border-zv-line/80 bg-zv-canvas/80 p-0.5"
                       >
-                        {styleId}
-                      </button>
-                    ))}
-                  </div>
+                        {(['idle', 'wave', 'jump', 'run'] as const).map((stateId) => (
+                          <button
+                            key={stateId}
+                            type="button"
+                            data-testid={`pet-dex-motion-${stateId}`}
+                            onClick={() => setPreviewMotion(stateId)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
+                              previewMotion === stateId
+                                ? 'bg-zv-primary text-zv-canvas'
+                                : 'text-zv-muted hover:text-zv-primary'
+                            }`}
+                          >
+                            {stateId}
+                          </button>
+                        ))}
+                      </div>
+
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-canvas px-2.5 py-0.5 text-[10.5px] font-medium text-zv-secondary">
+                        <span>
+                          {t(ART_STYLES.find((s) => s.id === draft.style)?.labelKey ?? 'petDex.gen.styleDefault')}
+                        </span>
+                        {isSpriteSheet && (
+                          <span className="text-[9.5px] text-zv-accent font-mono">192x208</span>
+                        )}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-2.5">
+                      <div className="rounded-2xl border border-dashed border-zv-line/80 bg-zv-canvas/60 p-4">
+                        <ProceduralAvatar
+                          name={currentEntry.name}
+                          shape={currentEntry.shape}
+                          size={56}
+                        />
+                      </div>
+                      <p className="m-0 text-[11px] text-zv-muted leading-snug">
+                        {t('petDex.gen.previewEmpty')}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex items-center justify-end">
-                  <button
-                    type="button"
-                    data-testid="pet-dex-gen-submit"
-                    disabled={generating || !prompt.trim()}
-                    onClick={() => void handleGenerate()}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-zv-primary px-3.5 text-xs font-semibold text-zv-canvas hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
-                  >
-                    {generating ? (
-                      <IconLoader2 size={13.5} className="animate-spin" />
-                    ) : (
-                      <IconWand size={13.5} />
-                    )}
-                    <span>
-                      {generating ? t('petDex.gen.generatingBtn') : t('petDex.gen.generateBtn')}
-                    </span>
-                  </button>
+                {/* Controls */}
+                <div className="rounded-2xl border border-zv-line/80 bg-zv-surface/55 p-4 flex flex-col justify-between gap-3.5">
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="m-0 text-[13.5px] font-semibold text-zv-primary">
+                        {t('petDex.gen.title')}
+                      </h3>
+                      <p className="m-0 mt-0.5 text-[11.5px] text-zv-muted leading-relaxed">
+                        {t('petDex.gen.subtitle')}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] font-medium text-zv-secondary">
+                        {t('petDex.gen.promptLabel')}
+                      </label>
+                      <textarea
+                        rows={2}
+                        data-testid="pet-dex-gen-prompt"
+                        value={prompt}
+                        onChange={(event) => setPrompt(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' && !event.shiftKey) {
+                            event.preventDefault();
+                            void handleGenerate();
+                          }
+                        }}
+                        placeholder={t('petDex.gen.promptPlaceholder')}
+                        className="w-full resize-none rounded-xl border border-zv-line bg-zv-canvas px-3 py-2 text-xs text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-accent transition-colors"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="block text-[11px] font-medium text-zv-secondary">
+                        {t('petDex.gen.styleLabel')}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ART_STYLES.map((styleOpt) => (
+                          <button
+                            key={styleOpt.id}
+                            type="button"
+                            data-testid={`pet-dex-style-${styleOpt.id}`}
+                            onClick={() => setStyle(styleOpt.id)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                              style === styleOpt.id
+                                ? 'border-zv-accent bg-zv-accent-soft/35 text-zv-primary'
+                                : 'border-zv-line bg-zv-canvas text-zv-muted hover:text-zv-primary'
+                            }`}
+                          >
+                            {t(styleOpt.labelKey)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {draft ? (
+                    <div className="pt-2 border-t border-zv-line/60 space-y-2.5">
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-medium text-zv-muted">
+                          {t('petDex.gen.nameLabel')}
+                        </label>
+                        <input
+                          type="text"
+                          data-testid="pet-dex-gen-name"
+                          value={draft.name}
+                          onChange={(event) =>
+                            setDraft((prev) => (prev ? { ...prev, name: event.target.value } : null))
+                          }
+                          placeholder={t('petDex.gen.namePlaceholder')}
+                          className="w-full h-8 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary outline-none focus:border-zv-accent"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          data-testid="pet-dex-gen-discard"
+                          onClick={() => {
+                            setDraft(null);
+                            void handleGenerate();
+                          }}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-zv-line bg-zv-canvas px-3 text-xs font-medium text-zv-secondary hover:text-zv-primary cursor-pointer"
+                        >
+                          <IconWand size={12.5} />
+                          <span>{t('petDex.gen.regenerateBtn')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="pet-dex-gen-adopt"
+                          onClick={handleAdoptDraft}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-zv-primary px-3.5 text-xs font-semibold text-zv-canvas hover:opacity-90 cursor-pointer"
+                        >
+                          <IconCheck size={13} />
+                          <span>{t('petDex.gen.adoptBtn')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-end pt-1">
+                      <button
+                        type="button"
+                        data-testid="pet-dex-gen-submit"
+                        disabled={generating || !prompt.trim()}
+                        onClick={() => void handleGenerate()}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-zv-primary px-4 text-xs font-semibold text-zv-canvas hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
+                      >
+                        {generating ? (
+                          <IconLoader2 size={13.5} className="animate-spin" />
+                        ) : (
+                          <IconWand size={13.5} />
+                        )}
+                        <span>
+                          {generating ? t('petDex.gen.generatingBtn') : t('petDex.gen.generateBtn')}
+                        </span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
-
-              {generating && (
-                <div
-                  data-testid="pet-dex-hatching-stage"
-                  className="rounded-2xl border border-zv-accent/40 bg-zv-surface/75 p-5 flex flex-col items-center justify-center text-center gap-3 animate-in fade-in duration-200"
-                >
-                  <div className="relative flex h-20 w-20 items-center justify-center">
-                    <span className="absolute inset-0 rounded-full bg-zv-accent/20 animate-ping" />
-                    <span className="relative flex h-16 w-16 items-center justify-center rounded-full border border-zv-accent/50 bg-zv-overlay shadow-lg animate-bounce">
-                      <IconSparkles size={24} className="text-zv-accent" />
-                    </span>
-                  </div>
-                  <div>
-                    <div className="text-[13px] font-semibold text-zv-primary">
-                      {t('petDex.gen.hatchingTitle')}
-                    </div>
-                    <div className="mt-0.5 text-[11.5px] text-zv-muted">
-                      {t('petDex.gen.hatchingHint')}
-                    </div>
-                  </div>
-                </div>
-              )}
 
               {genError && (
                 <div
@@ -317,55 +455,6 @@ export const PetDexModal: React.FC<PetDexModalProps> = ({ isOpen, onClose }) => 
                         {t('petDex.gen.unavailableHint')}
                       </div>
                     )}
-                  </div>
-                </div>
-              )}
-
-              {draft && (
-                <div
-                  data-testid="pet-dex-gen-preview"
-                  className="rounded-2xl border border-zv-accent/50 bg-zv-surface/65 p-4 flex flex-col sm:flex-row items-center gap-4"
-                >
-                  <img
-                    src={draft.artworkUrl}
-                    alt={draft.name}
-                    className="h-24 w-24 rounded-2xl object-cover border border-zv-line bg-zv-sunken shrink-0"
-                  />
-                  <div className="min-w-0 flex-1 w-full space-y-2.5">
-                    <div className="space-y-1">
-                      <label className="block text-[11px] font-medium text-zv-muted">
-                        {t('petDex.gen.nameLabel')}
-                      </label>
-                      <input
-                        type="text"
-                        data-testid="pet-dex-gen-name"
-                        value={draft.name}
-                        onChange={(event) =>
-                          setDraft((prev) => (prev ? { ...prev, name: event.target.value } : null))
-                        }
-                        placeholder={t('petDex.gen.namePlaceholder')}
-                        className="w-full h-8 rounded-lg border border-zv-line bg-zv-canvas px-2.5 text-xs text-zv-primary outline-none focus:border-zv-accent"
-                      />
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        data-testid="pet-dex-gen-adopt"
-                        onClick={handleAdoptDraft}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-zv-primary px-3 text-xs font-semibold text-zv-canvas hover:opacity-90 cursor-pointer"
-                      >
-                        <IconCheck size={13} />
-                        <span>{t('petDex.gen.adoptBtn')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="pet-dex-gen-discard"
-                        onClick={() => setDraft(null)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-zv-line bg-zv-canvas px-3 text-xs font-medium text-zv-muted hover:text-zv-primary cursor-pointer"
-                      >
-                        {t('petDex.gen.discardBtn')}
-                      </button>
-                    </div>
                   </div>
                 </div>
               )}

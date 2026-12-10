@@ -33,6 +33,7 @@ import type {
   PoolLimitsConfig,
   TerminalBackendsHostResponse,
 } from '../../../../../electron/bridge/IpcContracts.js';
+import { CloudTransferSection } from './CloudTransferSection';
 
 type MachineKind = 'local' | 'remote' | 'ssh' | 'cloud';
 type NodeApprovalPolicy = 'strict' | 'balanced' | 'autonomous';
@@ -677,6 +678,8 @@ export const RemoteMachinesPanel: React.FC = () => {
           </div>
         )}
       </section>
+
+      <CloudTransferSection />
 
       <p className="m-0 text-[11.5px] text-zv-muted">
         {t('settings.machines.chatHint')}

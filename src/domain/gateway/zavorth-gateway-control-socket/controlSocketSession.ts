@@ -111,14 +111,6 @@ export async function activateGatewayControlSession(input: {
     input.send(hydrateEvent);
   }
 
-  const resourceEvent = await buildGatewayControlResourceEvent({
-    sessionId: input.sessionId,
-    deps: input.deps,
-  });
-  if (resourceEvent) {
-    input.send(resourceEvent);
-  }
-
   input.state.unsubscribe = input.deps.subscribeRealtime(input.sessionId, (event) => {
     input.send({
       type: 'event',
@@ -130,4 +122,17 @@ export async function activateGatewayControlSession(input: {
       },
     });
   });
+
+  // Resource collection spawns external OS probes (WSL/Docker); emit in the
+  // background so initial WS readiness and RPC dispatch never stall.
+  void buildGatewayControlResourceEvent({
+    sessionId: input.sessionId,
+    deps: input.deps,
+  })
+    .then((resourceEvent) => {
+      if (resourceEvent) {
+        input.send(resourceEvent);
+      }
+    })
+    .catch(() => undefined);
 }

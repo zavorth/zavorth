@@ -30,6 +30,8 @@ import type {
   OnboardingProfileId,
 } from '@/core/onboarding/onboardingTypes';
 import { applyAudienceProfile } from '@/core/settings/DesktopPreferencesBus';
+import { openSettings } from '@/core/settings/SettingsBus';
+import { $providersList } from '@/core/providers/ProvidersBus';
 import { OnboardingStepRail } from './OnboardingStepRail';
 import { OnboardingHero } from './OnboardingHero';
 import { QuickStepRail, type QuickStepId } from './QuickStepRail';
@@ -68,6 +70,7 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
 }) => {
   const t = useLocaleTranslator();
   const [onboardingUiStyle, setOnboardingUiStyle] = useState<'steps' | 'chat'>('steps');
+  const registeredProviders = useStore($providersList);
 
   const {
     snapshot,
@@ -584,13 +587,33 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
 
             {onboardingUiStyle === 'chat' ? (
               <ConversationalOnboardingView
-                providers={catalog.providers}
+                providers={(() => {
+                  const seen = new Set(catalog.providers.map((p) => p.id.toLowerCase()));
+                  const extras = registeredProviders
+                    .filter((p) => !seen.has(p.id.toLowerCase()))
+                    .map((p) => ({
+                      id: p.id,
+                      name: p.name,
+                      configured: p.enabled && p.credentialState === 'present',
+                      selectableInDraft: true,
+                    }));
+                  return [...catalog.providers, ...extras];
+                })()}
                 selectedProfileId={selectedProfileId}
+                mutating={mutating}
                 onSelectProvider={(pid) => {
                   saveProviderDraft({ selectedProviderId: pid });
                 }}
+                onConnectProvider={handleQuickConnect}
                 onSelectProfile={(profId) => {
                   handleSelectUnifiedProfile(profId);
+                }}
+                onSkipProvider={() => {
+                  void handleQuickDeferProvider();
+                }}
+                onOpenCustomProvider={() => {
+                  onNavigateBack?.();
+                  openSettings('providers');
                 }}
                 onFinish={() => {
                   onNavigateBack?.();

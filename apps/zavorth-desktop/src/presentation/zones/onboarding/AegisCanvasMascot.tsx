@@ -43,15 +43,38 @@ export const AegisCanvasMascot: React.FC<AegisCanvasMascotProps> = ({
     let rafId = 0;
     let lastTime = performance.now();
     let elapsed = 0;
+    let pointerActiveUntil = 0;
+    let pointerYaw = 0;
+    let pointerPitch = 0;
+
+    const handlePointerMove = (event: PointerEvent): void => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = (event.clientX - cx) / Math.max(window.innerWidth * 0.42, 240);
+      const dy = (event.clientY - cy) / Math.max(window.innerHeight * 0.42, 240);
+      pointerYaw = Math.max(-0.85, Math.min(0.85, dx * 0.85));
+      pointerPitch = Math.max(-0.55, Math.min(0.55, dy * 0.55));
+      pointerActiveUntil = performance.now() + 3500;
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
     const loop = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
       lastTime = now;
       elapsed += dt;
 
-      engine.tg.yaw = Math.sin(elapsed * 1.4) * 0.35;
-      engine.tg.pitch = Math.cos(elapsed * 1.1) * 0.18;
-      engine.tg.tilt = Math.sin(elapsed * 0.9) * 0.08;
+      if (now < pointerActiveUntil) {
+        engine.tg.yaw += (pointerYaw - engine.tg.yaw) * 0.14;
+        engine.tg.pitch += (pointerPitch - engine.tg.pitch) * 0.14;
+        engine.tg.tilt += (-pointerYaw * 0.12 - engine.tg.tilt) * 0.1;
+      } else {
+        engine.tg.yaw = Math.sin(elapsed * 1.2) * 0.28;
+        engine.tg.pitch = Math.cos(elapsed * 0.95) * 0.14;
+        engine.tg.tilt = Math.sin(elapsed * 0.8) * 0.06;
+      }
       engine.update(dt);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
@@ -66,7 +89,10 @@ export const AegisCanvasMascot: React.FC<AegisCanvasMascotProps> = ({
     engine.draw(ctx, size, size);
 
     rafId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', handlePointerMove);
+    };
   }, [size]);
 
   return (

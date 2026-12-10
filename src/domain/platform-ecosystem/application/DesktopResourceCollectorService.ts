@@ -257,8 +257,8 @@ $memoryLoadPercent = if ($totalVisibleMemoryMb -gt 0) {
   private async collectDocker(): Promise<DesktopDockerDesktopSample> {
     try {
       const [psOutput, contextOutput] = await Promise.all([
-        this.exec(this.dockerPath, ['ps', '-q'], { timeoutMs: 10_000 }),
-        this.exec(this.dockerPath, ['context', 'show'], { timeoutMs: 10_000 }).catch(() => ''),
+        this.exec(this.dockerPath, ['ps', '-q'], { timeoutMs: 2_500 }),
+        this.exec(this.dockerPath, ['context', 'show'], { timeoutMs: 2_500 }).catch(() => ''),
       ]);
       const runningContainerCount = psOutput
         .split(/\r?\n/)

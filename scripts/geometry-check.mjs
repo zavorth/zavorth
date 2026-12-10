@@ -61,8 +61,8 @@ try {
       window.localStorage.setItem('zavorth:onboarding:dismissed', '1');
     });
 
-    await page.goto(`${baseUrl}/?surface=workspace`, { waitUntil: 'networkidle' });
-    await new Promise((r) => setTimeout(r, 600));
+    await page.goto(`${baseUrl}/?surface=workspace`, { waitUntil: 'domcontentloaded' });
+    await new Promise((r) => setTimeout(r, 1500));
 
     const audit = await page.evaluate(() => {
       const docOverflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
