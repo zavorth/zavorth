@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { jest } from '@jest/globals';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -15,9 +16,9 @@ import {
   writeIslandHotkeyOverrides,
   type IslandHotkeySetResult,
   type IslandHotkeysState,
-} from '../../../apps/zavorth-desktop/electron/island-hotkeys.js';
-import { parseAcceleratorFromKeyboardEvent } from '../../../apps/zavorth-desktop/src/app/island/domain/hotkey-parser.js';
-import type { createIslandWindowController } from '../../../apps/zavorth-desktop/electron/island-window-controller.js';
+} from '../../../apps/zavorth-desktop-legacy/electron/island-hotkeys.js';
+import { parseAcceleratorFromKeyboardEvent } from '../../../apps/zavorth-desktop-legacy/src/app/island/domain/hotkey-parser.js';
+import type { createIslandWindowController } from '../../../apps/zavorth-desktop-legacy/electron/island-window-controller.js';
 
 /**
  * LANE B hotkeys — write side, exclusive combo resolution, contract rows,
@@ -37,28 +38,26 @@ import type { createIslandWindowController } from '../../../apps/zavorth-desktop
  * exercises; the live behavior is exercised manually in the packaged app.
  */
 
-type IslandHandleFn = (
-  channel: string,
-  handler: (event: unknown, params?: unknown) => unknown
-) => void;
+// The root Jest config maps `electron` to a stub because the Electron runtime
+// is not installed. Override it with call-tracking mocks, registered through
+// `jest.mock` so the factory runs before `island-ipc.ts` imports electron.
+jest.mock('electron', () => {
+  const { jest: jestRuntime } = require('@jest/globals') as typeof import('@jest/globals');
+  return {
+    ipcMain: {
+      handle: jestRuntime.fn(),
+      on: jestRuntime.fn(),
+    },
+  };
+});
 
-// 'electron' is only resolvable from apps/zavorth-desktop/node_modules, so a
-// bare vi.mock('electron') registered under the TEST importer's (unresolving)
-// key never matches the id `island-ipc.ts` actually imports. Mocking the
-// concrete file both sides resolve to keeps one id; the mocks are minted in
-// a hoisted block so this file never imports electron itself.
-const electronIpcMain = vi.hoisted(() => ({
-  handle: vi.fn<
-    (channel: string, handler: (event: unknown, params?: unknown) => unknown) => void
-  >(),
-  on: vi.fn(),
-}));
+const electronIpcMain = (
+  jest.requireMock('electron') as {
+    ipcMain: { handle: jest.Mock; on: jest.Mock };
+  }
+).ipcMain;
 
-vi.mock('../../../apps/zavorth-desktop/node_modules/electron/index.js', () => ({
-  ipcMain: electronIpcMain,
-}));
-
-import { registerIslandIpc } from '../../../apps/zavorth-desktop/electron/island-ipc.js';
+import { registerIslandIpc } from '../../../apps/zavorth-desktop-legacy/electron/island-ipc.js';
 
 type IslandController = ReturnType<typeof createIslandWindowController>;
 
@@ -190,6 +189,13 @@ describe('island hotkey contract rows (describeHotkeyActions)', () => {
         override: null,
         effective: [...ISLAND_HOTKEY_REGISTRY['island.toggle']],
       },
+      {
+        action: 'island.dictate',
+        label: 'Dictate Island',
+        defaults: [...ISLAND_HOTKEY_REGISTRY['island.dictate']],
+        override: null,
+        effective: [...ISLAND_HOTKEY_REGISTRY['island.dictate']],
+      },
     ]);
   });
 
@@ -201,6 +207,13 @@ describe('island hotkey contract rows (describeHotkeyActions)', () => {
         defaults: [...ISLAND_HOTKEY_REGISTRY['island.toggle']],
         override: 'Ctrl+Alt+P',
         effective: ['Ctrl+Alt+P'],
+      },
+      {
+        action: 'island.dictate',
+        label: 'Dictate Island',
+        defaults: [...ISLAND_HOTKEY_REGISTRY['island.dictate']],
+        override: null,
+        effective: [...ISLAND_HOTKEY_REGISTRY['island.dictate']],
       },
     ]);
   });
@@ -362,7 +375,7 @@ describe('hotkey persistence flow (capture → IPC → disk → live state)', ()
     ).toBe(true);
 
     const rows = describeHotkeyActions(readIslandHotkeyOverrides(dir));
-    expect(rows).toHaveLength(1);
+    expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({
       action: 'island.toggle',
       label: 'Toggle Island',
@@ -374,6 +387,11 @@ describe('hotkey persistence flow (capture → IPC → disk → live state)', ()
     });
     // Defaults stay in the row: display + the reset affordance.
     expect(rows[0].defaults).toEqual([...ISLAND_HOTKEY_REGISTRY['island.toggle']]);
+    expect(rows[1]).toMatchObject({
+      action: 'island.dictate',
+      override: null,
+      effective: [...ISLAND_HOTKEY_REGISTRY['island.dictate']],
+    });
   });
 
   it('a null set resets to defaults on disk and in the resulting state', () => {

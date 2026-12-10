@@ -1,6 +1,6 @@
 import { EmailThreadHydratorService } from '../../../src/shared/runtime/capability/packs/office/EmailThreadHydratorService';;
 import { ImapSmtpMailboxAdapter } from '../../../src/shared/runtime/capability/packs/office/adapters/ImapSmtpMailboxAdapter';;
-import { CaldavCalendarAdapter } from '../../../src/shared/runtime/capability/packs/office/adapters/CaldavCalendarAdapter';;
+import { CalDavCalendarAdapter } from '../../../src/shared/runtime/capability/packs/office/adapters/CaldavCalendarAdapter';;
 import type { EmailCategory } from '../../../src/shared/runtime/capability/packs/office/InboxZeroIntelligenceEngine';
 import { InboxZeroIntelligenceEngine } from '../../../src/shared/runtime/capability/packs/office/InboxZeroIntelligenceEngine';;
 import { CapabilityEventWatcher } from '../../../src/shared/runtime/capability/packs/office/CapabilityEventWatcher';;
@@ -70,22 +70,43 @@ describe('Universal Personal Ops 2.0 (F13.5, F13.6, F13.7)', () => {
       expect(threads).toHaveLength(1);
       expect(threads[0]?.subject).toBe('Quarterly Sync');
 
-      // CalDAV Adapter
-      const calendar = new CaldavCalendarAdapter();
-      const event = await calendar.createEvent({
-        title: 'Sprint Review',
-        startIso: '2026-09-18T14:00:00.000Z',
-        endIso: '2026-09-18T15:00:00.000Z',
-        attendees: [{ email: 'alice@zavorth.local' }],
-      });
-      expect(event.id).toBeDefined();
+      // CalDAV Adapter — open WebDAV/REPORT protocol, no vendor SDK.
+      const requests: Array<{ url: string; init?: RequestInit }> = [];
+      const calendar = new CalDavCalendarAdapter(
+        {
+          endpointUrl: 'https://calendar.example.com',
+          username: 'alice',
+          password: 's3cret',
+          calendarPath: '/calendars/alice/primary',
+        },
+        (async (url: string | URL | Request, init?: RequestInit) => {
+          requests.push({ url: String(url), init });
+          return {
+            ok: true,
+            status: 207,
+            text: async () => '<d:multistatus xmlns:d="DAV:" />',
+          } as Response;
+        }) as typeof fetch,
+      );
 
-      const events = await calendar.listEvents({
-        from: new Date('2026-09-18T00:00:00.000Z'),
-        to: new Date('2026-09-18T23:59:59.000Z'),
-      });
-      expect(events).toHaveLength(1);
-      expect(events[0]?.title).toBe('Sprint Review');
+      const expectedAuth = `Basic ${Buffer.from('alice:s3cret', 'utf8').toString('base64')}`;
+      expect(calendar.buildBasicAuthHeader()).toBe(expectedAuth);
+
+      const report = await calendar.listEvents(
+        '2026-09-18T00:00:00.000Z',
+        '2026-09-18T23:59:59.000Z',
+      );
+      expect(report.ok).toBe(true);
+      expect(report.status).toBe(207);
+      expect(report.rawXml).toContain('multistatus');
+
+      expect(requests).toHaveLength(1);
+      expect(requests[0]?.url).toBe('https://calendar.example.com/calendars/alice/primary');
+      expect(requests[0]?.init?.method).toBe('REPORT');
+      const headers = requests[0]?.init?.headers as Record<string, string>;
+      expect(headers.Authorization).toBe(expectedAuth);
+      expect(headers.Depth).toBe('1');
+      expect(String(requests[0]?.init?.body)).toContain('time-range start="20260918T000000');
     });
   });
 

@@ -12,7 +12,7 @@ import {
   ISLAND_WINDOW_WIDTH,
   ISLAND_WINDOW_HEIGHT,
   ISLAND_HIT_MARGIN,
-} from '../../../apps/zavorth-desktop/electron/island-geometry.js';
+} from '../../../apps/zavorth-desktop-legacy/electron/island-geometry.js';
 
 describe('IslandGeometry', () => {
   const primaryDisplay = {

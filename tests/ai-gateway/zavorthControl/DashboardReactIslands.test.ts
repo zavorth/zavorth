@@ -26,7 +26,9 @@ describe('Unified Desktop & Web surface (retired Vite shell)', () => {
   it('mounts the StarMap graph inside ArtifactsLibraryView', () => {
     const artifacts = read('apps/zavorth-desktop/src/presentation/zones/artifacts/ArtifactsLibraryView.tsx');
     expect(artifacts).toContain('StarmapView');
-    expect(artifacts).toContain('artifacts-filter-graph');
+    // Filter tabs are data-driven; the graph tab renders through this prefix.
+    expect(artifacts).toContain('artifacts-filter-');
+    expect(artifacts).toContain('artifactsFilterStore');
   });
 
   it('retires apps/zavorth-control-vite-shell completely', () => {

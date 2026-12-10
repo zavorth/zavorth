@@ -40,10 +40,26 @@ describe('Memory evidence (Fase 1.4 — what the system knows before it decides)
   };
 
   const writeMemory = (userId: string, key: string, scopeId: string): void => {
+    // The production schema requires provenance on every durable fact.
+    const citation = JSON.stringify({
+      origin: 'system',
+      eventIds: [`fixture-event:${key}`],
+      references: [scopeId],
+    });
     db.run(
-      `INSERT INTO user_memory (user_id, scope_id, scope_identity, scope_label, key, value, category, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'general', ?, ?)`,
-      [userId, scopeId, scopeId, scopeId, key, 'value', new Date().toISOString(), new Date().toISOString()],
+      `INSERT INTO user_memory (user_id, scope_id, scope_identity, scope_label, key, value, category, created_at, updated_at, citation_json)
+       VALUES (?, ?, ?, ?, ?, ?, 'general', ?, ?, ?)`,
+      [
+        userId,
+        scopeId,
+        scopeId,
+        scopeId,
+        key,
+        'value',
+        new Date().toISOString(),
+        new Date().toISOString(),
+        citation,
+      ],
     );
   };
 

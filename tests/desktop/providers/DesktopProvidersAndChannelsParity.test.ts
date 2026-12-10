@@ -31,6 +31,7 @@ import type {
   CreateCustomProviderPayload,
   ProviderRecord,
 } from '../../../apps/zavorth-desktop/src/core/providers/ProviderContracts';
+import { PROVIDER_CATALOG } from '../../../apps/zavorth-desktop/src/core/providers/ProviderCatalog';
 import {
   $channelsStore,
   $channelsList,
@@ -72,16 +73,20 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
   });
 
   describe('Suite 1: Canonical AI Providers Dynamic Mesh', () => {
-    it('discovers all canonical providers from the central agent registry', () => {
+    it('discovers every canonical registry provider through the desktop catalog', () => {
       const providersMap = $providers.get();
       const canonicalIds = Object.keys(REGISTRY);
 
       expect(canonicalIds.length).toBeGreaterThan(0);
       for (const id of canonicalIds) {
+        const descriptor = PROVIDER_CATALOG.find((entry) => entry.id === id);
+        expect(descriptor).toBeDefined();
         expect(providersMap[id]).toBeDefined();
         expect(providersMap[id].id).toBe(id);
         expect(providersMap[id].isCustom).toBe(false);
-        expect(providersMap[id].models.length).toBeGreaterThan(0);
+        expect(providersMap[id].models.map((model) => model.id)).toEqual(
+          descriptor?.models.map((model) => model.id),
+        );
       }
     });
 
@@ -223,7 +228,12 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
   });
 
   describe('Suite 4: Dynamic Model Resolution for Composer', () => {
-    it('aggregates models across all active providers in $allAvailableModels', () => {
+    it('aggregates models across connected providers in $allAvailableModels', async () => {
+      toggleProvider('openai', true);
+      toggleProvider('anthropic', true);
+      await probeProviderLatency('openai');
+      await probeProviderLatency('anthropic');
+
       const models = $allAvailableModels.get();
       expect(models.length).toBeGreaterThan(0);
 
@@ -234,26 +244,33 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
       expect(claude).toBeDefined();
     });
 
-    it('removes models from the pool when a provider is disabled', () => {
+    it('removes models from the pool when a provider is disabled', async () => {
+      toggleProvider('openai', true);
+      await probeProviderLatency('openai');
       const beforeCount = $allAvailableModels.get().length;
+      expect(beforeCount).toBeGreaterThan(0);
 
-      // Disable openai
       toggleProvider('openai', false);
 
       const afterCount = $allAvailableModels.get().length;
       expect(afterCount).toBeLessThan(beforeCount);
 
-      const hasOpenai = $allAvailableModels.get().some((m) => m.provider === 'OpenAI');
+      const hasOpenai = $allAvailableModels.get().some((m) => m.providerId === 'openai');
       expect(hasOpenai).toBe(false);
     });
 
-    it('instantly adds custom models to the composer pool upon registration', async () => {
-      await addCustomProvider({
+    it('adds custom models to the composer pool once the provider is connected', async () => {
+      const created = await addCustomProvider({
         name: 'Custom Research LLM',
         apiType: 'openai-compatible',
         baseUrl: 'http://localhost:8080/v1',
         models: ['qwen-2.5-math-72b'],
       });
+      expect(created.ok).toBe(true);
+      const providerId = created.record!.id;
+
+      toggleProvider(providerId, true);
+      await probeProviderLatency(providerId);
 
       const models = $allAvailableModels.get();
       const customModel = models.find((m) => m.name === 'qwen-2.5-math-72b');
@@ -264,14 +281,17 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
 
   describe('Suite 5: Latency Radar & Probing', () => {
     it('computes radar telemetry statistics accurately', () => {
+      toggleProvider('ollama', true);
       const stats = $providerStats.get();
       expect(stats.totalProviders).toBeGreaterThan(0);
       expect(stats.activeProviders).toBeGreaterThan(0);
-      expect(typeof stats.avgLatencyMs).toBe('number');
-      expect(typeof stats.avgTtftMs).toBe('number');
+      // Null means "no real measurement yet"; never zero-as-unknown.
+      expect(stats.avgLatencyMs === null || typeof stats.avgLatencyMs === 'number').toBe(true);
+      expect(stats.avgTtftMs === null || typeof stats.avgTtftMs === 'number').toBe(true);
     });
 
     it('probes a provider and updates latency metrics', async () => {
+      toggleProvider('ollama', true);
       const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
         ok: true,
         status: 200,
@@ -281,17 +301,19 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
         const metric = await probeProviderLatency('ollama');
         expect(metric.providerId).toBe('ollama');
         expect(metric.pingMs).toBeGreaterThan(0);
-        expect(metric.ttftMs).toBeGreaterThan(0);
+        // TTFT is only reported when the runtime actually measures it.
+        expect(metric.ttftMs === undefined || metric.ttftMs > 0).toBe(true);
 
         const ollama = $providers.get()['ollama'];
-        expect(ollama.status).toBe('ready');
+        expect(ollama.status).toBe('connected');
         expect(ollama.latencyMs).toBe(metric.pingMs);
       } finally {
         fetchSpy.mockRestore();
       }
     });
 
-    it('probes all active providers concurrently', async () => {
+    it('probes all configured providers concurrently', async () => {
+      toggleProvider('ollama', true);
       const metrics = await probeAllProviders();
       expect(metrics.length).toBeGreaterThan(0);
       for (const m of metrics) {

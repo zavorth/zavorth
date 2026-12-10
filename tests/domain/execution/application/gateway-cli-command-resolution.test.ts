@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { isCommandResolvable, ZavorthExternalAgentGatewayService } from '../../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import type { AcpLiveSessionService } from '../../../../src/domain/sessions/application/AcpLiveSessionService.js';
 
@@ -71,6 +72,11 @@ describe('ZavorthExternalAgentGatewayService cli chain degradation for missing e
       projectRoot: tmpDir,
       registryFile,
       now: () => new Date('2026-08-31T00:00:00.000Z'),
+      // Exercise the synchronous CLI transport; the async transport requires
+      // the durable queue adapter injected by the production composition root.
+      spawnSync: spawnSync as NonNullable<
+        ConstructorParameters<typeof ZavorthExternalAgentGatewayService>[0]['spawnSync']
+      >,
       ...overrides,
     });
   }

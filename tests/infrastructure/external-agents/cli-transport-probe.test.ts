@@ -105,7 +105,7 @@ describe('CliTransportProbe', () => {
     });
     const detail = await probe.probe(requestFor({ command: 'broken-agent' }));
     expect(detail.status).toBe('unavailable');
-    expect(detail.error).toContain('neither --help nor -h answered');
+    expect(detail.error).toContain('neither --help nor -h nor --version answered');
     expect(detail.error).toContain('exit code: 9');
   });
 
