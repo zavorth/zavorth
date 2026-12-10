@@ -337,6 +337,8 @@
         "test:groups": "node scripts/run-jest-ci-groups.mjs --list",
         "test:governance": "node scripts/test-governance/cli.mjs analyze",
         "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testPathPattern=tests/integration",
+        "test:nodes:smoke": "npx tsx scripts/node-mesh-smoke.ts",
+        "test:nodes:unit": "node --max-old-space-size=4096 --experimental-vm-modules node_modules/jest/bin/jest.js tests/application/services/LiveNodeRegistryService.test.ts tests/application/services/NodeHeartbeatService.test.ts tests/application/services/NodeInvocationStoreService.test.ts tests/application/services/NodeInvokeService.test.ts tests/application/services/NodeMeshRecoveryService.test.ts tests/application/services/NodePairingService.test.ts tests/application/services/NodeRegistryService.test.ts tests/application/services/ZavorthNodeMeshService.test.ts tests/application/services/ZavorthControlNodeMeshTransport.test.ts tests/scripts/node-mesh-host.test.ts --runInBand --forceExit",
         "test:parity": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/domain/governance/infrastructure/approvals/CrossSurfaceApprovalParity.test.ts",
         "test:quick": "node --experimental-vm-modules node_modules/jest/bin/jest.js --maxWorkers=50% --passWithNoTests --bail=1",
         "test:safe": "node --max-old-space-size=4096 --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --no-coverage",

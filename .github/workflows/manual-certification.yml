@@ -1,0 +1,135 @@
+name: Manual Certification
+
+# Optional, operator-dispatched gate. NEVER runs on pull_request/push and
+# never blocks the default CI gate. Targets that need real infrastructure
+# (Firecracker/KVM, WSL2, a reachable SSH host, cloud credentials) cannot
+# be certified on a standard GitHub-hosted runner; dispatch this workflow
+# on a self-hosted runner that actually has the infrastructure, or accept
+# an honest failure report listing what is missing.
+# See docs/runbooks/manual-certification.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Infrastructure target to certify'
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - docker
+          - firecracker
+          - wsl
+          - ssh
+          - cloud
+      runner_label:
+        description: 'Runner label (use a self-hosted label with the real infrastructure)'
+        required: true
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  manual-certification:
+    name: Manual certification (${{ inputs.target }})
+    runs-on: ${{ inputs.runner_label }}
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Probe requested targets
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+          SSH_TARGET_HOST: ${{ secrets.ZAVORTH_SSH_TARGET_HOST }}
+        run: |
+          failures=0
+
+          wants() { [ "$TARGET" = "all" ] || [ "$TARGET" = "$1" ]; }
+
+          if wants docker; then
+            echo "::group::docker"
+            if docker version --format '{{.Server.Version}}' && docker run --rm hello-world >/dev/null 2>&1; then
+              echo "docker: OK (daemon reachable, hello-world ran)"
+            else
+              echo "docker: UNAVAILABLE — requires a Docker daemon on this runner"
+              failures=$((failures + 1))
+            fi
+            echo "::endgroup::"
+          fi
+
+          if wants firecracker; then
+            echo "::group::firecracker"
+            if command -v firecracker >/dev/null 2>&1 && [ -e /dev/kvm ]; then
+              firecracker --version
+              echo "firecracker: OK (binary present and /dev/kvm available)"
+            else
+              echo "firecracker: UNAVAILABLE — requires the firecracker binary and KVM (/dev/kvm) on a bare-metal or nested-virtualization runner"
+              failures=$((failures + 1))
+            fi
+            echo "::endgroup::"
+          fi
+
+          if wants wsl; then
+            echo "::group::wsl"
+            if [ "${RUNNER_OS:-}" = "Windows" ] && wsl --status >/dev/null 2>&1; then
+              echo "wsl: OK (WSL2 reported by wsl --status)"
+            else
+              echo "wsl: UNAVAILABLE — requires a Windows runner with WSL2 installed"
+              failures=$((failures + 1))
+            fi
+            echo "::endgroup::"
+          fi
+
+          if wants ssh; then
+            echo "::group::ssh"
+            if command -v ssh >/dev/null 2>&1 && [ -n "$SSH_TARGET_HOST" ]; then
+              echo "ssh: client present and ZAVORTH_SSH_TARGET_HOST secret configured (value not printed)"
+            else
+              echo "ssh: UNAVAILABLE — requires an ssh client and the ZAVORTH_SSH_TARGET_HOST secret"
+              failures=$((failures + 1))
+            fi
+            echo "::endgroup::"
+          fi
+
+          if wants cloud; then
+            echo "::group::cloud"
+            present=0
+            for var in AWS_ACCESS_KEY_ID AWS_PROFILE GOOGLE_APPLICATION_CREDENTIALS AZURE_CLIENT_ID; do
+              if [ -n "${!var:-}" ]; then present=$((present + 1)); fi
+            done
+            if [ "$present" -gt 0 ]; then
+              echo "cloud: at least one cloud credential variable is present (names only, values never printed)"
+            else
+              echo "cloud: UNAVAILABLE — requires cloud credentials in the runner environment (AWS_*, GOOGLE_APPLICATION_CREDENTIALS or AZURE_*)"
+              failures=$((failures + 1))
+            fi
+            echo "::endgroup::"
+          fi
+
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "## Manual certification report"
+              echo ""
+              echo "- target: \`$TARGET\`"
+              echo "- runner: \`${RUNNER_OS:-unknown}\` (\`${RUNNER_NAME:-unknown}\`)"
+              echo "- unavailable targets: $failures"
+              echo ""
+              echo "A failure here means the requested infrastructure is absent on"
+              echo "this runner. It is a certification gap, not a code regression:"
+              echo "re-dispatch on a runner that has the infrastructure, or keep the"
+              echo "target documented as requiring manual certification."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$failures" -gt 0 ]; then
+            echo "manual certification incomplete: $failures requested target(s) unavailable on this runner"
+            exit 1
+          fi
+
+          echo "manual certification probes passed for target: $TARGET"
