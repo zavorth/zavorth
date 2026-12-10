@@ -29,7 +29,7 @@ describe('Zavorth Studio â€” Consolidation & Zero-Token Engine Tests', () =
 
   describe('Skill & Dynamic Capability Catalog Integration', () => {
     it('zavorth-studio skill definition exists and is valid English markdown', () => {
-      const skillPath = path.resolve('src/domain/ecosystem/skills/zavorth-studio/SKILL.md');
+      const skillPath = path.resolve(__dirname, '../../../../src/domain/ecosystem/skills/zavorth-studio/SKILL.md');
       expect(fs.existsSync(skillPath)).toBe(true);
       const content = fs.readFileSync(skillPath, 'utf8');
       expect(content).toContain('name: zavorth-studio');
