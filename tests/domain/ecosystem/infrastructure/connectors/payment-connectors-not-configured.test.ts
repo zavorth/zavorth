@@ -74,7 +74,7 @@ describe('payment connectors fail closed when not configured', () => {
     expect(String(result.error)).toContain('NOT_CONFIGURED');
   });
 
-  it('Open Banking health check refuses the placeholder access token', async () => {
+  it('Open Banking health check probes the real token endpoint', async () => {
     process.env.OPEN_BANKING_CLIENT_ID = 'test-client';
     process.env.OPEN_BANKING_CLIENT_SECRET = 'test-secret';
     const handlers = await captureHandlers(registerOpenBanking, { baseUrl: 'http://127.0.0.1:9' });
@@ -82,7 +82,7 @@ describe('payment connectors fail closed when not configured', () => {
     const health = await handlers.get('health_check')!({ payload: {} });
 
     expect(health.healthy).toBe(false);
-    expect(String(health.error)).toContain('NOT_CONFIGURED');
+    expect(String(health.error)).toContain('Rail request');
   });
 
   it('FedNow liquidity refuses without credentials', async () => {

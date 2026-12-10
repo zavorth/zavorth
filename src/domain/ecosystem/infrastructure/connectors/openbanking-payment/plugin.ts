@@ -38,6 +38,11 @@ export default {
         format: 'secret', 
         description: 'TLS Certificate for mTLS' 
       },
+      privateKey: { 
+        type: 'string', 
+        format: 'secret', 
+        description: 'Private Key for mTLS' 
+      },
       keyId: { 
         type: 'string', 
         description: 'Key ID for signing requests' 
