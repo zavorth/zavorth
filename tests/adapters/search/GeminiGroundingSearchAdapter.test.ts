@@ -58,8 +58,8 @@ function groundedRequest(): SearchQueryRequest {
 }
 
 describe('GeminiGroundingSearchAdapter key rotation', () => {
-  const originalGeminiApiKey = config.geminiApiKey;
-  const originalGeminiApiKeys = [...config.geminiApiKeys];
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalGeminiModel = config.geminiModel;
   let warnSpy: jest.SpyInstance;
 
@@ -71,15 +71,22 @@ describe('GeminiGroundingSearchAdapter key rotation', () => {
   });
 
   afterEach(() => {
-    (config as { geminiApiKey: string }).geminiApiKey = originalGeminiApiKey;
-    (config as { geminiApiKeys: string[] }).geminiApiKeys = [...originalGeminiApiKeys];
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (config as { geminiModel: string }).geminiModel = originalGeminiModel;
     jest.restoreAllMocks();
   });
 
   function configureKeys(keys: string[]): void {
-    (config as { geminiApiKey: string }).geminiApiKey = keys[0] || '';
-    (config as { geminiApiKeys: string[] }).geminiApiKeys = keys;
+    config.providers.gemini = {
+      apiKey: keys[0] || '',
+      keyPool: keys,
+      baseUrl: '',
+      extra: {},
+    };
   }
 
   it('returns citation items and grounded synthesis built from the first key', async () => {

@@ -52,7 +52,7 @@ export class GeminiInteractionsProviderAdapter implements ILlmProvider {
   private readonly fetchImpl?: typeof fetch;
 
   constructor(options: GeminiInteractionsProviderAdapterOptions = {}) {
-    this.apiKey = String(options.apiKey || config.geminiInteractionsApiKey || config.geminiApiKey || '').trim();
+    this.apiKey = String(options.apiKey || config.geminiInteractionsApiKey || config.getProviderSettings('gemini').apiKey || '').trim();
     this.baseUrl = String(options.baseUrl || config.geminiInteractionsBaseUrl || 'https://generativelanguage.googleapis.com/v1beta')
       .trim()
       .replace(/\/+$/, '');

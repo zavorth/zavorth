@@ -23,7 +23,8 @@ describe('IntegrationHealthService', () => {
   const originalTunnelHostname = config.cloudflareTunnelPublicHostname;
   const originalGatewayEnabled = config.cloudflareAiGatewayEnabled;
   const originalAIGatewaySidecarEnabled = config.AIGatewaySidecarEnabled;
-  const originalGeminiApiKey = config.geminiApiKey;
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
 
   beforeEach(() => {
     (asPartial(config)).dbEncryptionKey = 'integration-health-test-key';
@@ -33,7 +34,7 @@ describe('IntegrationHealthService', () => {
     (asPartial(config)).cloudflareTunnelPublicHostname = '';
     (asPartial(config)).cloudflareAiGatewayEnabled = false;
     (asPartial(config)).AIGatewaySidecarEnabled = false;
-    (asPartial(config)).geminiApiKey = '';
+    config.providers.gemini = { apiKey: '', keyPool: [], baseUrl: '', extra: {} };
     delete process.env.OPENROUTER_API_KEY;
   });
 
@@ -45,7 +46,11 @@ describe('IntegrationHealthService', () => {
     (asPartial(config)).cloudflareTunnelPublicHostname = originalTunnelHostname;
     (asPartial(config)).cloudflareAiGatewayEnabled = originalGatewayEnabled;
     (asPartial(config)).AIGatewaySidecarEnabled = originalAIGatewaySidecarEnabled;
-    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     if (typeof originalEnvOpenRouterApiKey === 'string') {
       process.env.OPENROUTER_API_KEY = originalEnvOpenRouterApiKey;
     } else {
@@ -325,7 +330,12 @@ describe('IntegrationHealthService', () => {
   it('recognizes the Oracle + Cloudflare + Gemma recipe when the stack markers exist', () => {
     (asPartial(config)).cloudflareTunnelPublicHostname = 'zavorth.example.com';
     (asPartial(config)).cloudflareAiGatewayEnabled = true;
-    (asPartial(config)).geminiApiKey = 'AIza-rollout';
+    config.providers.gemini = {
+      apiKey: 'AIza-rollout',
+      keyPool: ['AIza-rollout'],
+      baseUrl: '',
+      extra: {},
+    };
 
     const service = new IntegrationHealthService();
     const snapshot = service.buildDoctorSnapshot('oracle-cloudflare-gemma');

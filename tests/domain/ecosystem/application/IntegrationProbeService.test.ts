@@ -17,7 +17,8 @@ describe('IntegrationProbeService', () => {
   const originalOpenRouterApiKey = config.openRouterApiKey;
   const originalOpenAiApiKey = config.openaiApiKey;
   const originalMiniMaxApiKey = (asPartial(config)).minimaxApiKey;
-  const originalGeminiApiKey = config.geminiApiKey;
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalAiStudioApiKey = config.aiStudioApiKey;
   const originalTunnelHostname = config.cloudflareTunnelPublicHostname;
   const originalGatewayEnabled = config.cloudflareAiGatewayEnabled;
@@ -29,7 +30,7 @@ describe('IntegrationProbeService', () => {
     (asPartial(config)).openRouterApiKey = '';
     (asPartial(config)).openaiApiKey = '';
     (asPartial(config)).minimaxApiKey = '';
-    (asPartial(config)).geminiApiKey = '';
+    config.providers.gemini = { apiKey: '', keyPool: [], baseUrl: '', extra: {} };
     (asPartial(config)).aiStudioApiKey = '';
     (asPartial(config)).cloudflareTunnelPublicHostname = '';
     (asPartial(config)).cloudflareAiGatewayEnabled = false;
@@ -42,7 +43,11 @@ describe('IntegrationProbeService', () => {
     (asPartial(config)).openRouterApiKey = originalOpenRouterApiKey;
     (asPartial(config)).openaiApiKey = originalOpenAiApiKey;
     (asPartial(config)).minimaxApiKey = originalMiniMaxApiKey;
-    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (asPartial(config)).aiStudioApiKey = originalAiStudioApiKey;
     (asPartial(config)).cloudflareTunnelPublicHostname = originalTunnelHostname;
     (asPartial(config)).cloudflareAiGatewayEnabled = originalGatewayEnabled;
@@ -354,7 +359,12 @@ describe('IntegrationProbeService', () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
     (asPartial(config)).cloudflareTunnelPublicHostname = 'zavorth.example.com';
     (asPartial(config)).cloudflareAiGatewayEnabled = true;
-    (asPartial(config)).geminiApiKey = 'AIza-rollout';
+    config.providers.gemini = {
+      apiKey: 'AIza-rollout',
+      keyPool: ['AIza-rollout'],
+      baseUrl: '',
+      extra: {},
+    };
     const fetchImpl = asPartial(jest.fn(async () => ({
       ok: true,
       status: 200,

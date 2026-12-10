@@ -13,7 +13,8 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('ProviderDoctorService', () => {
   const originalProvider = config.llmProvider;
-  const originalGeminiKeys = [...config.geminiApiKeys];
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalOpenAiKey = config.openaiApiKey;
   const originalOpenRouterKey = config.openRouterApiKey;
   const originalAIGatewayBaseUrl = config.AIGatewayBaseUrl;
@@ -30,7 +31,11 @@ describe('ProviderDoctorService', () => {
 
   afterEach(() => {
     (asPartial(config)).llmProvider = originalProvider;
-    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (asPartial(config)).openaiApiKey = originalOpenAiKey;
     (asPartial(config)).openRouterApiKey = originalOpenRouterKey;
     (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
@@ -39,7 +44,12 @@ describe('ProviderDoctorService', () => {
 
   it('builds a readiness report with ready, pending and probe providers', () => {
     (asPartial(config)).llmProvider = 'gemini';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    config.providers.gemini = {
+      apiKey: 'gemini-key',
+      keyPool: ['gemini-key'],
+      baseUrl: '',
+      extra: {},
+    };
     (asPartial(config)).openaiApiKey = '';
     (asPartial(config)).openRouterApiKey = '';
     (asPartial(config)).AIGatewayBaseUrl = 'http://127.0.0.1:20128/v1';
@@ -70,7 +80,12 @@ describe('ProviderDoctorService', () => {
 
   it('renders an operator-facing report with profile and recommendation sections', () => {
     (asPartial(config)).llmProvider = 'gemini';
-    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    config.providers.gemini = {
+      apiKey: 'gemini-key',
+      keyPool: ['gemini-key'],
+      baseUrl: '',
+      extra: {},
+    };
     const service = new ProviderDoctorService({
       providerControlPlane: new ProviderControlPlaneService({
         clearProviderCache: jest.fn(),

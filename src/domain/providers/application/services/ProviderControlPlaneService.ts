@@ -649,7 +649,8 @@ export class ProviderControlPlaneService {
 
   private buildProviderEntries(): ProviderCatalogEntry[] {
     const runtimeConfig = readProviderRuntimeConfig();
-    const geminiReady = runtimeConfig.geminiApiKeys.length > 0;
+    const geminiSettings = runtimeConfig.getProviderSettings('gemini');
+    const geminiReady = Boolean(geminiSettings.apiKey) || (geminiSettings.keyPool?.length ?? 0) > 0;
     const geminiIssue = geminiReady ? null : 'missing GEMINI_API_KEY configuration.';
     const AIGatewayBaseUrl = String(runtimeConfig.AIGatewayBaseUrl || '').trim();
     const AIGatewayGatewayStatus = this.readAIGatewayGatewayStatus();
@@ -848,8 +849,10 @@ export class ProviderControlPlaneService {
 
   private buildCredentialReadiness(): Record<string, boolean> {
     const runtimeConfig = readProviderRuntimeConfig();
+    const geminiSettings = runtimeConfig.getProviderSettings('gemini');
+    const geminiReady = Boolean(geminiSettings.apiKey) || (geminiSettings.keyPool?.length ?? 0) > 0;
     return {
-      GEMINI_API_KEY: runtimeConfig.geminiApiKeys.length > 0 || Boolean(runtimeConfig.geminiApiKey),
+      GEMINI_API_KEY: geminiReady,
       DEEPSEEK_API_KEY: Boolean(runtimeConfig.deepseekApiKey),
       OPENAI_API_KEY: Boolean(runtimeConfig.openaiApiKey || runtimeConfig.openaiApiKeys?.length > 0),
       MINIMAX_API_KEY: Boolean(runtimeConfig.minimaxApiKey),

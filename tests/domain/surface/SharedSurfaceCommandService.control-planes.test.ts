@@ -11,7 +11,8 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('SharedSurfaceCommandService', () => {
   const originalProvider = config.llmProvider;
-  const originalGeminiKeys = [...config.geminiApiKeys];
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalOpenAiKey = config.openaiApiKey;
   const originalOpenRouterKey = config.openRouterApiKey;
   const originalTelegramUserRoles = config.telegramUserRoles;
@@ -19,7 +20,11 @@ describe('SharedSurfaceCommandService', () => {
 
   afterEach(() => {
     (asPartial(config)).llmProvider = originalProvider;
-    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (asPartial(config)).openaiApiKey = originalOpenAiKey;
     (asPartial(config)).openRouterApiKey = originalOpenRouterKey;
     (asPartial(config)).telegramUserRoles = originalTelegramUserRoles;

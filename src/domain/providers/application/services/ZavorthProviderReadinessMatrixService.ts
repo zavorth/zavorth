@@ -867,9 +867,10 @@ function resolveSecretRef(ref: string): string {
   const envValue = process.env[normalized];
   if (envValue) return envValue.trim();
   const config = readProviderRuntimeConfig();
+  const geminiSettings = config.getProviderSettings('gemini');
   const key = normalized.toLowerCase();
   const mapped: Record<string, unknown> = {
-    gemini_api_key: (config.geminiApiKeys && config.geminiApiKeys[0]) || config.geminiApiKey,
+    gemini_api_key: (geminiSettings.keyPool && geminiSettings.keyPool[0]) || geminiSettings.apiKey,
     openai_api_key: config.openaiApiKey,
     deepseek_api_key: config.deepseekApiKey,
     huggingface_api_key: process.env.HF_TOKEN,

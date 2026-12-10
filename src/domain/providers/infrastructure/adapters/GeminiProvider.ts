@@ -18,10 +18,11 @@ export class GeminiProvider implements ILlmProvider {
   private readonly transport: GeminiTransport;
 
   constructor() {
+    const settings = config.getProviderSettings('gemini');
     const keys =
-      config.geminiApiKeys && config.geminiApiKeys.length > 0
-        ? config.geminiApiKeys
-        : [config.geminiApiKey].filter(Boolean);
+      settings.keyPool && settings.keyPool.length > 0
+        ? settings.keyPool
+        : [String(settings.apiKey || '')].filter(Boolean);
 
     if (keys.length === 0) {
       throw new Error('No GEMINI_API_KEY configurada no .env');
@@ -52,9 +53,10 @@ export class GeminiProvider implements ILlmProvider {
 
   private buildRequestOptions(): RequestOptions | undefined {
     const requestOptions: RequestOptions = {};
+    const settings = config.getProviderSettings('gemini');
 
-    if (config.geminiApiBaseUrl) {
-      requestOptions.baseUrl = config.geminiApiBaseUrl;
+    if (settings.baseUrl) {
+      requestOptions.baseUrl = settings.baseUrl;
     }
 
     if (config.geminiApiVersion) {
