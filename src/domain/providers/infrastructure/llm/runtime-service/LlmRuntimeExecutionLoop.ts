@@ -528,6 +528,17 @@ export async function executeLlmRuntimeDetailed(
             primaryProviderName,
             fallbackAllowed,
           });
+          const finalRouteReceipt = buildLlmRuntimeRouteReceipt({
+            messages: promptCachePlan.messages,
+            tools: promptCachePlan.tools,
+            requestedProviderName,
+            primaryProviderName,
+            providerName,
+            modelName,
+            fallbackAllowed,
+            providerChain,
+            attempts,
+          });
           const claudeResult = {
             ...result,
             metadata: mergeLlmRuntimeMetadata(
@@ -548,7 +559,7 @@ export async function executeLlmRuntimeDetailed(
                 fabricCircuits: fabric.breaker.snapshots(),
               },
             ),
-            route: routeReceipt,
+            route: finalRouteReceipt,
           };
           
           // Complete canonical event on success
@@ -677,6 +688,17 @@ export async function executeLlmRuntimeDetailed(
           primaryProviderName,
           fallbackAllowed,
         });
+        const finalRouteReceipt = buildLlmRuntimeRouteReceipt({
+          messages: promptCachePlan.messages,
+          tools: promptCachePlan.tools,
+          requestedProviderName,
+          primaryProviderName,
+          providerName,
+          modelName,
+          fallbackAllowed,
+          providerChain,
+          attempts,
+        });
         const providerResult = {
           providerName,
           modelName,
@@ -699,7 +721,7 @@ export async function executeLlmRuntimeDetailed(
               fabricCircuits: fabric.breaker.snapshots(),
             },
           ),
-          route: routeReceipt,
+          route: finalRouteReceipt,
         };
         await runPluginOsHook({
           event: 'llm.after_request',
