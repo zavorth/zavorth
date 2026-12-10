@@ -352,7 +352,7 @@ jobs:
       - name: Install desktop test dependencies
         run: |
           if [ -f apps/zavorth-desktop/package.json ]; then
-            npm install --prefix apps/zavorth-desktop --ignore-scripts --no-audit --no-fund --silent
+            bun install --ignore-scripts --silent
           fi
 
       - name: Desktop Jest inventory
@@ -559,6 +559,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Download Jest timing reports
         uses: actions/download-artifact@v4
