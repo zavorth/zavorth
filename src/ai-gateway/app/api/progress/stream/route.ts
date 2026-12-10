@@ -61,9 +61,7 @@ export async function GET(request: Request) {
         unsubscribe();
         try {
           controller.close();
-        } catch {
-          // Stream already closed by the client
-        }
+        } catch (error) { logger.debug('Stream already closed by the client', error); }
         logger.info('[route] progress stream closed', { sessionId });
       });
     },

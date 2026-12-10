@@ -15,6 +15,7 @@ import {
   writeCompanionStatus,
 } from "@/lib/codeBridge"
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors"
+import { logger } from '@/shared/utils/logger';
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -38,9 +39,7 @@ function heartbeatNameFromRequest(request: Request): string {
     const url = new URL(request.url)
     const q = url.searchParams.get("name")
     if (q && q.trim()) return q.trim()
-  } catch {
-    // ignore
-  }
+  } catch (error) { logger.debug('ignore', error); }
   return "Zavorth Control"
 }
 
@@ -91,9 +90,7 @@ export async function POST(request: Request) {
       if (typeof body?.name === "string" && body.name.trim()) {
         name = body.name.trim()
       }
-    } catch {
-      // empty body ok
-    }
+    } catch (error) { logger.debug('empty body ok', error); }
     const status = writeCompanionStatus({ name, online: true })
     return NextResponse.json(
       {

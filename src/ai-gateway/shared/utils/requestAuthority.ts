@@ -20,6 +20,7 @@
  */
 
 import { jwtVerify } from 'jose';
+import { logger } from '@/shared/utils/logger';
 
 /**
  * The principal every verified credential on this surface resolves to.
@@ -291,9 +292,7 @@ export async function resolveRequestPrincipal(
           presentation: 'cookie',
         });
       }
-    } catch {
-      // An expired or tampered session token is a denial, not an anonymous pass.
-    }
+    } catch (error) { logger.debug('An expired or tampered session token is a denial, not an anonymous pass.', error); }
   }
 
   // No credential was presented at all. Before denying, ask the composition

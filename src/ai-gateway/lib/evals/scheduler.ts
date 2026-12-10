@@ -223,9 +223,7 @@ async function executeScheduledRun(suiteId: string): Promise<EvalRunResult | nul
         detailsJson: JSON.stringify(runResult),
         createdAt: new Date(now).toISOString(),
       });
-    } catch {
-      // Non-fatal persistence fallback
-    }
+    } catch (error) { logger.debug('Non-fatal persistence fallback', error); }
 
     logger.info(
       `[EvalScheduler] ${suiteId}: ${result.summary.passed}/${result.summary.total} passed (${(result.summary.passRate * 100).toFixed(1)}%)`

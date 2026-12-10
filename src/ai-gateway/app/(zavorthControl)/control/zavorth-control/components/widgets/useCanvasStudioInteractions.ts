@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type * as React from 'react';
 import type { CanvasDesignPin, CanvasInspectedElement } from './canvasPanelTypes.js';
+import { logger } from '@/shared/utils/logger';
 
 export interface UseCanvasStudioInteractionsInputs {
   inspectedElement: CanvasInspectedElement | null | undefined;
@@ -72,9 +73,7 @@ export function useCanvasStudioInteractions({
       iframes.forEach((ifr) => {
         try {
           ifr.contentWindow?.postMessage(payload, '*');
-        } catch {
-          // cross-origin safe
-        }
+        } catch (error) { logger.debug('cross-origin safe', error); }
       });
     }
   }, [effectiveInspectedElement?.selector, effectiveInspectedElement?.stableId]);

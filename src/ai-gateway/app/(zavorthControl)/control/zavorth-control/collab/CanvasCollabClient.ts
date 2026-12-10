@@ -14,6 +14,7 @@ import {
 import { deriveOperatorColor } from '../../../../../../application/actors/SessionPresenceService.js';
 import type { ZavorthGhostCursorState } from '../components/ZavorthGhostCursor.js';
 import type { RemoteOperatorCursorState } from '../components/RemoteOperatorCursor.js';
+import { logger } from '@/shared/utils/logger';
 
 export interface CanvasCollabClientOptions {
   readonly sessionId: string;
@@ -330,9 +331,7 @@ export class CanvasCollabClient {
       };
 
       this.awareness.on('change', sendAwareness);
-    } catch {
-      // Non-fatal WebSocket fallback to in-memory/poll mode
-    }
+    } catch (error) { logger.debug('Non-fatal WebSocket fallback to in-memory/poll mode', error); }
   }
 
   public destroy(): void {

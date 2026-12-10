@@ -6,6 +6,7 @@ import {
   subscribe,
   type VoiceDuplexEvent,
 } from "../../../../../../../domain/channels/voice/VoiceDuplexEventBus.js";
+import { logger } from '@/shared/utils/logger';
 
 const KEEP_ALIVE_MS = 15_000;
 
@@ -64,9 +65,7 @@ export async function GET(request: Request) {
         }
         try {
           controller.close();
-        } catch {
-          // already closed
-        }
+        } catch (error) { logger.debug('already closed', error); }
       };
 
       // Immediate snapshot if the duplex session exists (action=get semantics).

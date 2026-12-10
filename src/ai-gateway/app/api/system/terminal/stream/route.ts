@@ -3,6 +3,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { handleCorsOptions, CORS_HEADERS } from "@/shared/utils/cors";
 import { PtySessionService } from "../../../../../../domain/surface/infrastructure/terminal/PtySessionService.js";
 import { safeParseInt } from "@/shared/utils/safeParseInt";
+import { logger } from '@/shared/utils/logger';
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -107,9 +108,7 @@ export async function GET(req: NextRequest) {
         unsubscribe();
         try {
           controller.close();
-        } catch {
-          // stream already closed
-        }
+        } catch (error) { logger.debug('stream already closed', error); }
       };
 
       req.signal.addEventListener("abort", cleanup);

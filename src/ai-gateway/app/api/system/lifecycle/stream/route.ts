@@ -4,6 +4,7 @@ import {
   attachSystemLifecycleStream,
   readRecentLifecycleJournalEvents,
 } from '../../../../../../domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
+import { logger } from '@/shared/utils/logger';
 
 const KEEP_ALIVE_MS = 15_000;
 const DEFAULT_REPLAY_LIMIT = 25;
@@ -62,9 +63,7 @@ export async function GET(request: Request) {
         }
         try {
           controller.close();
-        } catch {
-          // already closed
-        }
+        } catch (error) { logger.debug('already closed', error); }
       };
 
       for (const event of readRecentLifecycleJournalEvents(journalPath, replayLimit)) {

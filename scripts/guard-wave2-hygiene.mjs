@@ -23,7 +23,7 @@ const BASELINE = {
   anyType: 216,
   anyAssert: 49,
   emptyCatch: 0,
-  commentOnlyCatch: 201,
+  commentOnlyCatch: 190,
   consoleProd: 260,
   phaseWave: 0,
   ptCommentLines: 127,

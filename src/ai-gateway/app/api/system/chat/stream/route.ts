@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { handleCorsOptions, CORS_HEADERS } from "@/shared/utils/cors";
 import { ChatStreamSessionService } from "../../../../../../domain/surface/application/services/ChatStreamSessionService.js";
+import { logger } from '@/shared/utils/logger';
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -48,9 +49,7 @@ export async function GET(req: NextRequest) {
         try {
           const sseEvent = `event: ${event.type}\ndata: ${JSON.stringify(event.payload)}\n\n`;
           controller.enqueue(encoder.encode(sseEvent));
-        } catch {
-          // Stream controller may be closed
-        }
+        } catch (error) { logger.debug('Stream controller may be closed', error); }
       });
 
       // 4. Periodic keep-alive ping
