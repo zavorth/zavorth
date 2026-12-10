@@ -1,4 +1,5 @@
 import { extractFunctionBody } from './ZavorthControlClassicScriptUtils.js';
+import { logger } from '../../../../logger.js';
 
 function zavorthControlClassicClientDataAudit() {
   let auditOffset = 0;
@@ -39,7 +40,7 @@ function zavorthControlClassicClientDataAudit() {
             .join('');
       }
     } catch (error: unknown) {
-      console.warn('Failed to load audit stats', error);
+      logger.warn('Failed to load audit stats', error);
     }
   }
 

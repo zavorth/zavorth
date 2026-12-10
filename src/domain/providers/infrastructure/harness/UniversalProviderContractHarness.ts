@@ -18,6 +18,7 @@ import type { ILlmProvider, ToolDefinition } from '../../domain/ports/ILanguageM
 import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
 import { OpenAiCompatibleModelDiscoveryAdapter } from '../../../../domain/providers/catalog/discovery/OpenAiCompatibleModelDiscoveryAdapter.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
 
 export interface ProviderContractCheckResult {
   id: string;

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { UpdateChannel } from './CockpitUpdateAdapter.js';
+import { logger } from '../../../../logger.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -91,9 +92,7 @@ function readCurrentPackageVersion(packageJsonPath?: string, repoRoot?: string):
           return parsed.version.trim();
         }
       }
-    } catch {
-      // Ignore malformed package manifest candidate and try fallback.
-    }
+    } catch (error) { logger.debug('Ignore malformed package manifest candidate and try fallback.', error); }
   }
   return '2.0.0';
 }
@@ -163,9 +162,7 @@ function readInstalledReleaseVersion(zavorthHome: string, fallbackVersion: strin
         return parsed.version.trim();
       }
     }
-  } catch {
-    // Ignore malformed isolated active release pointer and keep package manifest version.
-  }
+  } catch (error) { logger.debug('Ignore malformed isolated active release pointer and keep package manifest version.', error); }
   return fallbackVersion;
 }
 

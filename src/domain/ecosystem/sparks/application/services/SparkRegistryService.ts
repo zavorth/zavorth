@@ -7,6 +7,7 @@ import type {
   UpdateSparkInput,
 } from '../../contracts/SparkContracts.js';
 import type { AgentPeerDescriptor } from '../../../application/contracts/AgentSwarmMeshContract.js';
+import { logger } from '../../../../../logger.js';
 
 export interface SparkRegistryServiceOptions {
   readonly storageRoot?: string;
@@ -118,9 +119,7 @@ export class SparkRegistryService {
       if (fs.existsSync(sparkDir)) {
         try {
           fs.rmSync(sparkDir, { recursive: true, force: true });
-        } catch {
-          // Degrade gracefully if locked
-        }
+        } catch (error) { logger.debug('Degrade gracefully if locked', error); }
       }
     }
 
@@ -266,9 +265,7 @@ export class SparkRegistryService {
           fs.rmSync(legacyDir, { recursive: true, force: true });
         }
       }
-    } catch {
-      // Ignore cleanup errors
-    }
+    } catch (error) { logger.debug('Ignore cleanup errors', error); }
   }
 
   public toPeerDescriptor(spark: SparkDefinition): AgentPeerDescriptor {
@@ -346,14 +343,10 @@ export class SparkRegistryService {
             const raw = fs.readFileSync(sparkJsonPath, 'utf8');
             const data = JSON.parse(raw) as SparkDefinition;
             this.sparks.set(data.id, data);
-          } catch {
-            // Ignore corrupted json
-          }
+          } catch (error) { logger.debug('Ignore corrupted json', error); }
         }
       }
-    } catch {
-      // Degrade gracefully
-    }
+    } catch (error) { logger.debug('Degrade gracefully', error); }
 
     this.initialized = true;
 

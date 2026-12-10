@@ -34,6 +34,7 @@ import {
 import { TrustedOperatorModeService } from '../../domain/governance/infrastructure/telemetry/TrustedOperatorModeService.js';
 import { LearningPromoteService } from '../../domain/governance/infrastructure/telemetry/LearningPromoteService.js';
 import { ContextDisciplineService } from '../../domain/governance/infrastructure/telemetry/ContextDisciplineService.js';
+import { logger } from '../../logger.js';
 
 export type ProductFabricBuildInput = {
   projectRoot?: string;
@@ -459,9 +460,7 @@ export class UniversalProductSubsystemService {
     } finally {
       try {
         this.rmSync(tmp, { recursive: true, force: true });
-      } catch {
-        // ignore cleanup
-      }
+      } catch (error) { logger.debug('ignore cleanup', error); }
     }
 
     const passed = checks.filter((c) => c.status === 'ready').length;

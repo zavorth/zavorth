@@ -4,6 +4,7 @@
  */
 
 import type { VoiceDuplexSessionSnapshot } from './VoiceRealtimeDuplexSession.js';
+import { logger } from '../../../logger.js';
 
 export type VoiceDuplexEventType =
   | 'session'
@@ -73,9 +74,7 @@ export function publish(sessionId: string, event: VoiceDuplexEvent): void {
   for (const listener of [...set]) {
     try {
       listener(event);
-    } catch {
-      // Never let a bad subscriber break publishers.
-    }
+    } catch (error) { logger.debug('Never let a bad subscriber break publishers.', error); }
   }
 }
 

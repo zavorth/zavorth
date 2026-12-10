@@ -8,6 +8,7 @@ import { loadCompanionYaml } from './shared/config/companionGate.js';
 import { yamlFirst } from './shared/config/yamlPrecedence.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { logger } from './logger.js';
 export type CompanionCliOptions = {
 
   passcode: string | null;
@@ -140,7 +141,7 @@ export async function runCompanionCli(argv: string[] = process.argv.slice(2)): P
       process.once('SIGTERM', () => resolve(0));
       process.once('uncaughtException', (error) => reject(error));
     });
-  } catch (error: unknown) {console.error('[Companion] Failed to start Zavorth Desktop Companion:', errorMessage(error));
+  } catch (error: unknown) {logger.error('[Companion] Failed to start Zavorth Desktop Companion:', errorMessage(error));
     return 1;
   }
 }

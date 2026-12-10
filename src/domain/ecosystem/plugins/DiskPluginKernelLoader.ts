@@ -11,6 +11,7 @@ import {
   type ValidatedDiskPluginMountResult,
 } from './BackendPluginModuleRunner.js';
 import type { PluginBundleValidationIssue } from './PluginBundleValidator.js';
+import { logger } from '../../../logger.js';
 
 export interface RejectedDiskPlugin {
   readonly pluginDir: string;
@@ -60,9 +61,7 @@ export function discoverBackendPluginDirectories(
         if (!parsed || seenIds.has(parsed.id)) continue;
         seenIds.add(parsed.id);
         discovered.push({ pluginDir, manifest: parsed });
-      } catch {
-        // Skip malformed plugin manifests gracefully.
-      }
+      } catch (error) { logger.debug('Skip malformed plugin manifests gracefully.', error); }
     }
   }
 

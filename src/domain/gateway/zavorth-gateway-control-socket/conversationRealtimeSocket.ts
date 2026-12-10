@@ -15,6 +15,7 @@ import {
   requireConversationId,
   requireMessageId,
 } from './conversationRealtimeValidation.js';
+import { logger } from '../../../logger.js';
 
 export interface ConversationRealtimeSocketOptions {
   readonly realtime: GatewayConversationRealtimeService;
@@ -80,9 +81,7 @@ export function createConversationRealtimeSocketServer(
     sweeper = setInterval(() => {
       try {
         options.realtime.expireAllStalePresence(presenceTtlMs);
-      } catch {
-        // A shutting-down host must not crash the process from the sweep timer.
-      }
+      } catch (error) { logger.debug('A shutting-down host must not crash the process from the sweep timer.', error); }
     }, sweepIntervalMs);
     sweeper.unref();
   }
@@ -250,9 +249,7 @@ export function createConversationRealtimeSocketServer(
       for (const client of wss.clients) {
         try {
           client.terminate();
-        } catch {
-          // The client may already be closing.
-        }
+        } catch (error) { logger.debug('The client may already be closing.', error); }
       }
       return new Promise((resolve) => wss.close(() => resolve()));
     },

@@ -32,6 +32,7 @@ import {
 } from '../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { ProfileTieredAutonomyService } from '../../workspace/application/ProfileTieredAutonomyService.js';
 import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
+import { logger } from '../../../logger.js';
 
 type Runtime = {
   now?: () => Date;
@@ -839,9 +840,7 @@ export class UniversalSkillTrustImportService {
                 evidence: [`root-license-file:${name}`],
               };
             }
-          } catch {
-            // Ignore unreadable root license file
-          }
+          } catch (error) { logger.debug('Ignore unreadable root license file', error); }
         }
       }
     }

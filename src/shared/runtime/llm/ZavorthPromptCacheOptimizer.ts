@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getEncoding } from 'js-tiktoken';
 import { PROVIDER_IDS } from '../../../domain/providers/catalog/ProviderIdentifiers.js';
+import { logger } from '../../../logger.js';
 
 export type LlmProviderType = typeof PROVIDER_IDS.anthropic | typeof PROVIDER_IDS.openai | typeof PROVIDER_IDS.gemini | 'ollama' | 'deepseek';
 
@@ -144,9 +145,7 @@ export class ZavorthPromptCacheOptimizer implements IPromptCacheOptimizer {
     if (encoder) {
       try {
         return encoder.encode(text).length;
-      } catch {
-        // Fallback below
-      }
+      } catch (error) { logger.debug('Fallback below', error); }
     }
 
     // Heuristic fallback: ~3.8 characters per token plus whitespace accounting

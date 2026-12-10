@@ -21,6 +21,7 @@ import {
   type IWindowsIsolationDriver,
   type WindowsAclMode,
 } from './WindowsAclDoctor.js';
+import { logger } from '../../../../../logger.js';
 
 const BLOCKED_ENV_KEYS = new Set<string>([
   'AWS_ACCESS_KEY_ID',
@@ -241,9 +242,7 @@ export class WindowsAclSandboxRuntime implements ISandboxRuntime {
       if (fs.existsSync(tempDir)) {
         try {
           fs.rmSync(tempDir, { recursive: true, force: true });
-        } catch {
-          // Swallow temp directory removal errors during cleanup
-        }
+        } catch (error) { logger.debug('Swallow temp directory removal errors during cleanup', error); }
       }
 
       if (isEphemeralWorkspace && !options.keepWorkspaceOnSuccess) {
@@ -251,9 +250,7 @@ export class WindowsAclSandboxRuntime implements ISandboxRuntime {
         if (fs.existsSync(rootExecutionDir)) {
           try {
             fs.rmSync(rootExecutionDir, { recursive: true, force: true });
-          } catch {
-            // Swallow ephemeral directory removal errors during cleanup
-          }
+          } catch (error) { logger.debug('Swallow ephemeral directory removal errors during cleanup', error); }
         }
       }
     }

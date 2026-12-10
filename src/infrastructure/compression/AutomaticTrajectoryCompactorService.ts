@@ -4,6 +4,7 @@ import {
   type TrajectoryTurn,
 } from './ZavorthTrajectoryCompressorService.js';
 import { TrajectoryFormatAdapter } from './TrajectoryFormatAdapter.js';
+import { logger } from '../../logger.js';
 
 export type PreCompressionHook = (turns: readonly TrajectoryTurn[]) => Promise<void>;
 
@@ -112,9 +113,7 @@ export class AutomaticTrajectoryCompactorService {
     if (options.onPreCompress) {
       try {
         await options.onPreCompress(middleTurns);
-      } catch {
-        // Fail-open: reflection error must never block compaction or conversation
-      }
+      } catch (error) { logger.debug('Fail-open: reflection error must never block compaction or conversation', error); }
     }
 
     const targetBudget = options.targetCompactedBudget || Math.floor(contextLimit * 0.40);

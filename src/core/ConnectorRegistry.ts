@@ -16,6 +16,7 @@ import type {
   ConnectorMetadata,
 } from '../contracts/connector/TransactionConnectorContracts.js';
 import { CapabilityRegistry, getCapabilityRegistry } from '../core/CapabilityRegistry.js';
+import { logger } from '../logger.js';
 
 /**
  * Registry entry for a transaction connector.
@@ -642,7 +643,7 @@ export class ConnectorRegistry {
       try {
         listener(data);
       } catch (error) {
-        console.error(`Error in ConnectorRegistry listener for ${event}:`, error);
+        logger.error(`Error in ConnectorRegistry listener for ${event}:`, error);
       }
     });
   }

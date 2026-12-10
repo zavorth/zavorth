@@ -16,6 +16,7 @@ import type {
 } from '../domain/ports/index.js';
 import { EngineSelector } from '../domain/services/EngineSelector.js';
 import { FallbackPolicy } from '../domain/services/FallbackPolicy.js';
+import { logger } from '../../../logger.js';
 
 /**
  * ContainerRuntimeManager — the CRM orchestration API.
@@ -194,9 +195,7 @@ export class ContainerRuntimeManager implements IContainerRuntimeManager {
     for (const handle of Array.from(this.activeContainers.values())) {
       try {
         await this.remove(handle);
-      } catch {
-        // Best-effort cleanup; never throw during shutdown
-      }
+      } catch (error) { logger.debug('Best-effort cleanup; never throw during shutdown', error); }
     }
     this.monitor.stopMonitoring();
   }

@@ -4,6 +4,7 @@ import {
 } from '../../../../../application/services/OperatorBriefService.js';
 import { DailyBriefService } from './DailyBriefService.js';
 import { getUnifiedDoctorService } from '../../../../governance/application/ZavorthUnifiedDoctorService.js';
+import { logger } from '../../../../../logger.js';
 
 export interface ExecutivePendingAction {
   readonly title: string;
@@ -60,9 +61,7 @@ export class SovereignExecutiveBriefService {
       operatorSnapshot = this.operatorBriefService
         ? await this.operatorBriefService.readSnapshot()
         : null;
-    } catch {
-      // Fallback if telemetry services are initializing
-    }
+    } catch (error) { logger.debug('Fallback if telemetry services are initializing', error); }
 
     // 2. Gather unified doctor diagnostics
     let doctorStatus: 'ok' | 'warning' | 'critical' = 'ok';
@@ -77,9 +76,7 @@ export class SovereignExecutiveBriefService {
           : 'critical';
       passedChecks = doctorReport.summary.passed;
       totalChecks = doctorReport.summary.total;
-    } catch {
-      // Fallback
-    }
+    } catch (error) { logger.debug('Fallback', error); }
 
     const posture =
       doctorStatus === 'critical'

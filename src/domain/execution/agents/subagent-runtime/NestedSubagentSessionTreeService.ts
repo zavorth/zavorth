@@ -18,6 +18,7 @@ import {
   createSubagentResultReceipt,
   type SubagentResultReceipt,
 } from '../../infrastructure/agent/subagents/SubagentResultReceipt.js';
+import { logger } from '../../../../logger.js';
 
 export type NestedSubagentStatus =
   | 'spawning'
@@ -309,7 +310,7 @@ export class NestedSubagentSessionTreeService {
       try {
         listener(event, node);
       } catch (err) {
-        console.error('Failed to notify subagent tree listener:', err);
+        logger.error('Failed to notify subagent tree listener:', err);
       }
     }
   }

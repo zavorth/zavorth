@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { logger } from '../../../logger.js';
 
 export interface CorePersonalityPromptOptions {
   readonly projectRoot?: string | undefined;
@@ -15,9 +16,7 @@ function readFirstExistingFile(candidates: readonly string[], maxChars: number):
       const raw = fs.readFileSync(candidate, 'utf8').trim();
       if (!raw) continue;
       return raw.length > maxChars ? `${raw.slice(0, maxChars)}\n...[truncated]` : raw;
-    } catch {
-      // Skip unreadable candidate path
-    }
+    } catch (error) { logger.debug('Skip unreadable candidate path', error); }
   }
   return null;
 }

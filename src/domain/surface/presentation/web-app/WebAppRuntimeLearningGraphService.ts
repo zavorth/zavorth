@@ -2,6 +2,7 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { logger } from '../../../../logger.js';
 
 export interface LearningGraphNode {
   readonly id: string;
@@ -147,9 +148,7 @@ export class HybridVectorSimilarityProvider implements SemanticSimilarityProvide
           this.vectorCache.saveCachedVector(doc.id, hash, vec);
           computed += 1;
         }
-      } catch {
-        // Graceful degradation: leave doc on TF-IDF fallback
-      }
+      } catch (error) { logger.debug('Graceful degradation: leave doc on TF-IDF fallback', error); }
     }
     return computed;
   }
@@ -224,9 +223,7 @@ export class LocalFileGraphSnapshotStore implements GraphSnapshotStore {
       const tmpPath = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
       fs.writeFileSync(tmpPath, JSON.stringify(payload), 'utf8');
       fs.renameSync(tmpPath, this.filePath);
-    } catch {
-      // Non-fatal persistence failure: graph computation still succeeds in memory.
-    }
+    } catch (error) { logger.debug('Non-fatal persistence failure: graph computation still succeeds in memory.', error); }
   }
 
   public loadSnapshot(): LearningGraphPayload | null {
@@ -605,9 +602,7 @@ export class WebAppRuntimeLearningGraphService {
           trigger(root, filename);
         });
         watchers.push(watcher);
-      } catch {
-        // Ignore watch errors on unsupported filesystems
-      }
+      } catch (error) { logger.debug('Ignore watch errors on unsupported filesystems', error); }
     }
 
     return () => {
@@ -615,9 +610,7 @@ export class WebAppRuntimeLearningGraphService {
       for (const w of watchers) {
         try {
           w.close();
-        } catch {
-          // Ignore close errors
-        }
+        } catch (error) { logger.debug('Ignore close errors', error); }
       }
     };
   }

@@ -9,6 +9,7 @@
  */
 
 import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { logger } from '../../../../../logger.js';
 
 export type ToolParametersSchema = ToolDefinition['parameters'];
 
@@ -56,9 +57,7 @@ function coerceScalar(value: unknown, declaredType: string): { value: unknown; c
           if (Array.isArray(parsed)) {
             return { value: parsed, coerced: true };
           }
-        } catch {
-          // Not a JSON array string; keep the raw value and report downstream.
-        }
+        } catch (error) { logger.debug('Not a JSON array string; keep the raw value and report downstream.', error); }
       }
       return { value, coerced: false };
     }
@@ -72,9 +71,7 @@ function coerceScalar(value: unknown, declaredType: string): { value: unknown; c
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
             return { value: parsed, coerced: true };
           }
-        } catch {
-          // Not a JSON object string; keep the raw value and report downstream.
-        }
+        } catch (error) { logger.debug('Not a JSON object string; keep the raw value and report downstream.', error); }
       }
       return { value, coerced: false };
     }

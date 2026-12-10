@@ -32,6 +32,7 @@ import type {
 import type { AgentActionBarrier } from '../../../../agent-control/AgentActionBarrier.js';
 import type { ChannelRuntimeEventBusPort } from '../../../domain/ports/ChannelRuntimeEventBusPort.js';
 import { isOwnerIdentity } from '../../../../governance/domain/actors/OwnerAuthority.js';
+import { logger } from '../../../../../logger.js';
 
 /**
  * Compat alias for the shared runtime event bus port (Phase C4.1 moved the

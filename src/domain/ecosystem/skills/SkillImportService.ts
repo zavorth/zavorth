@@ -17,6 +17,7 @@ import {
 } from './SkillImportPreviewService.js';
 
 import { ImportAuditTrailService } from './ImportAuditTrailService.js';
+import { logger } from '../../../logger.js';
 import type { SkillImportAuditReference } from './SkillCatalogContract.js';type SkillImportServiceRuntime = {
   now?: () => Date;
   sourceRegistryService?: Pick<SkillSourceRegistryService, 'getSource'>;
@@ -417,8 +418,7 @@ export class SkillImportService {
             .map(([key, value]) => [key, String(value ?? '').trim()]),
         );
       }
-    } catch (error: unknown) {// fallback below
-    }
+    } catch (error: unknown) { logger.debug('fallback below', error); }
 
     const fields: Record<string, string> = {};
     for (const line of frontmatterBlock.split(/\r?\n/)) {

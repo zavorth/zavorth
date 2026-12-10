@@ -3,6 +3,7 @@ import { ZavorthExternalAgentTool } from '../domain/execution/infrastructure/too
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import type { ZavorthExternalAgentGatewayService } from '../domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { logger } from '../logger.js';
 
 export function registerExternalAgentTools(toolRegistry: ToolRegistry): void {
   const gateway = resolveGateway();
@@ -17,8 +18,6 @@ function resolveGateway(): ZavorthExternalAgentGatewayService | null {
     if (ServiceRegistry.has(ServiceTokens.ExternalAgentGateway)) {
       return ServiceRegistry.get(ServiceTokens.ExternalAgentGateway);
     }
-  } catch {
-    // Gateway not yet registered; tool will report unavailability.
-  }
+  } catch (error) { logger.debug('Gateway not yet registered; tool will report unavailability.', error); }
   return null;
 }

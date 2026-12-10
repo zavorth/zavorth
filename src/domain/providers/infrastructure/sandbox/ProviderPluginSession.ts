@@ -31,6 +31,7 @@ import type {
   ProviderSandboxExecutor,
   ProviderSandboxProcess,
 } from './ProviderSandboxExecutorPort.js';
+import { logger } from '../../../../logger.js';
 
 /** A typed failure of the supervised session, in the sandbox's vocabulary. */
 export class ProviderPluginExecutionError extends ProviderSandboxExecutionError {
@@ -219,14 +220,10 @@ export class ProviderPluginSession {
   private terminateProcess(): void {
     try {
       this.process.stdin?.end();
-    } catch {
-      // The pipe may already be closed; the kill below is the real teardown.
-    }
+    } catch (error) { logger.debug('The pipe may already be closed; the kill below is the real teardown.', error); }
     try {
       this.process.kill();
-    } catch {
-      // The process may already be gone.
-    }
+    } catch (error) { logger.debug('The process may already be gone.', error); }
   }
 
   private openChannel(id: string): ProviderPluginFrameChannel {

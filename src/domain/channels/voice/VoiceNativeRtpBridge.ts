@@ -33,6 +33,7 @@ import { recordVoiceMetric } from './VoiceMetricsService.js';
 import { resolveVoiceIceConfig } from './VoiceWebRtcIceConfig.js';
 import { VoiceVadDecisionService, type VoiceVadPcmSample } from './VoiceVadDecisionService.js';
 import { VoiceSteeringBridge } from './VoiceSteeringBridge.js';
+import { logger } from '../../../logger.js';
 
 export const VOICE_NATIVE_RTP_VERSION = 'voice-native-rtp/v1' as const;
 
@@ -175,18 +176,14 @@ export class VoiceNativeRtpBridge {
           sdpMid: event.candidate.sdpMid,
           sdpMLineIndex: event.candidate.sdpMLineIndex,
         });
-      } catch {
-        // signal may be gone
-      }
+      } catch (error) { logger.debug('signal may be gone', error); }
     };
 
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'connected') {
         try {
           this.signaling.markConnected(signalId);
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
         recordVoiceMetric({
           kind: 'duplex',
           ok: true,
@@ -216,9 +213,7 @@ export class VoiceNativeRtpBridge {
       // Ensure we can receive audio before answering
       try {
         pc.addTransceiver('audio', { direction: 'recvonly' });
-      } catch {
-        // transceiver may already exist from remote offer
-      }
+      } catch (error) { logger.debug('transceiver may already exist from remote offer', error); }
 
       await pc.setRemoteDescription({ type: 'offer', sdp: input.offerSdp });
       const answer = await pc.createAnswer();
@@ -291,16 +286,12 @@ export class VoiceNativeRtpBridge {
     for (const sink of handle.sinks) {
       try {
         sink.stop();
-      } catch {
-        // ignore
-      }
+      } catch (error) { logger.debug('ignore', error); }
     }
     handle.sinks = [];
     try {
       handle.pc.close();
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
     this.peers.delete(signalId);
   }
 
@@ -517,9 +508,7 @@ export class VoiceNativeRtpBridge {
         surface: session.surface,
         source: 'native_wrtc',
       });
-    } catch {
-      // session may have ended
-    }
+    } catch (error) { logger.debug('session may have ended', error); }
   }
 
   private async flushUtterance(
@@ -606,10 +595,7 @@ export class VoiceNativeRtpBridge {
           source: 'native_wrtc',
         });
         return session;
-      } catch {
-        // completeListenAudio throws only for missing session/invalid input;
-        // fall through to the classic STT path below.
-      }
+      } catch (error) { logger.debug('completeListenAudio throws only for missing session/invalid input; fall through to the classic STT path below.', error); }
     }
 
     try {
@@ -709,9 +695,7 @@ export class VoiceNativeRtpBridge {
         sdpMid: ice.sdpMid ?? undefined,
         sdpMLineIndex: ice.sdpMLineIndex ?? undefined,
       });
-    } catch {
-      // ignore bad candidates
-    }
+    } catch (error) { logger.debug('ignore bad candidates', error); }
   }
 }
 

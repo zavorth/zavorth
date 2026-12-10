@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'child_process';
+import { logger } from '../../../../logger.js';
 export type SupervisedProcessExecutionResult = {
   ok: boolean;
   exitCode: number | null;
@@ -30,8 +31,7 @@ export async function executeSupervisedProcess(input: {
     });
     try {
       input.onSpawn?.(child);
-    } catch (error: unknown) {// Best-effort hook for supervised cancelation handles.
-    }
+    } catch (error: unknown) { logger.debug('Best-effort hook for supervised cancelation handles.', error); }
 
     const finish = (result: SupervisedProcessExecutionResult) => {
       if (settled) {

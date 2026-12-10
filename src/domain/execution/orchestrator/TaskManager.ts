@@ -16,6 +16,7 @@ import {
   BackgroundJobResult,
 } from './UniversalBackgroundTaskPlane.js';
 import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
+import { logger } from '../../../logger.js';
 
 interface MetadataPatch {
   [key: string]: unknown;
@@ -275,9 +276,7 @@ export class TaskManager {
           });
         }
       }
-    } catch {
-      // Non-blocking defensive degradation
-    }
+    } catch (error) { logger.debug('Non-blocking defensive degradation', error); }
     if (task.status === 'completed' && typeof options.onCompleted === 'function') {
       try {
         options.onCompleted({ taskId: task.task_id, fromStatus: oldStatus, toStatus: task.status });

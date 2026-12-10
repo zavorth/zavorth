@@ -35,6 +35,7 @@ import {
 } from '../../domain/CanvasNodeSchemas.js';
 import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../presentation/nodes/diagnostic.js';
 import type { CanvasGenerationRequest } from '../../domain/ICanvasGenerationProviderPort.js';
+import { logger } from '../../../../../logger.js';
 
 /** Streaming event wire contract consumed by route and client lanes. */
 export type CanvasGenerationStreamEvent =

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import yaml from 'js-yaml';
 import type { SkillSourceRegistryEntry } from '../infrastructure/skills/SkillSourceRegistryService.js';
+import { logger } from '../../../logger.js';
 type SkillLicenseClassification = {
   license: string | null;
   confidence: 'high' | 'medium' | 'low';
@@ -117,8 +118,7 @@ export class SkillLicenseClassifierService {
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         return parsed as Record<string, unknown>;
       }
-    } catch (error: unknown) {// fallback below
-    }
+    } catch (error: unknown) { logger.debug('fallback below', error); }
 
     const fields: Record<string, unknown> = {};
     for (const line of match[1].split(/\r?\n/)) {

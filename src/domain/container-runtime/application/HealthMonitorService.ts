@@ -1,4 +1,5 @@
 import type { ContainerHandle, HealthCheckResult } from '../domain/ports/index.js';
+import { logger } from '../../../logger.js';
 
 /**
  * HealthMonitorService — watches container health and triggers repairs.
@@ -70,7 +71,7 @@ export class HealthMonitorService {
     this.timer = setInterval(() => {
       void this.checkAll().catch((error: unknown) => {
         // Monitoring must never crash the process
-        console.error('[HealthMonitorService] Health check failed:', error);
+        logger.error('[HealthMonitorService] Health check failed:', error);
       });
     }, intervalMs);
     if (typeof this.timer.unref === 'function') {

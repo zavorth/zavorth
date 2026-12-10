@@ -11,6 +11,7 @@ import { ZavorthLearningRuntimeHubService } from '../../infrastructure/applicati
 import { ZavorthHumanSuperpowersService } from '../../../application/services/ZavorthHumanSuperpowersService.js';
 import { ZavorthHumanReachService } from '../../../application/services/ZavorthHumanReachService.js';
 import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
+import { logger } from '../../../logger.js';
 
 export type AnyonePathAreaId = 'learning' | 'first-run' | 'superpowers' | 'reach';
 
@@ -324,9 +325,7 @@ export class ZavorthAnyoneAgentPathService {
             createdAt: meta.createdAt || '',
             humanAction: `zavorth anyone undo ${meta.candidateId || name}`,
           });
-        } catch {
-          // skip broken draft dirs
-        }
+        } catch (error) { logger.debug('skip broken draft dirs', error); }
       }
     }
     return [...prefs, ...drafts].slice(0, 50);

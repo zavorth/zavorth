@@ -7,6 +7,7 @@ import { SalesPackMvpService } from '../application/sales-pack/SalesPackMvpServi
 import { LlmSalesIntelligenceAdapter } from '../infrastructure/sales-pack/LlmSalesIntelligenceAdapter.js';
 import type { ISalesIntelligenceEngine } from '../../../contracts/core/ISalesIntelligenceEngine.js';
 import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
+import { logger } from '../../../logger.js';
 
 export interface ZavorthSalesNegotiatorToolOptions {
   salesPack?: SalesPackMvpService;
@@ -147,9 +148,7 @@ export class ZavorthSalesNegotiatorTool extends BaseTool {
             mandateSourceId = activeMandate.mandateId;
           }
         }
-      } catch {
-        // Fallback to fail-closed
-      }
+      } catch (error) { logger.debug('Fallback to fail-closed', error); }
     }
 
     if (limit === null) {

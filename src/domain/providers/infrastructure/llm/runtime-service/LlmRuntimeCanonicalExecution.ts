@@ -29,6 +29,7 @@ import type {
 import { isNormalizedModelRequest, toLegacyRunOptions } from './LlmRuntimeContracts.js';
 import { executeLlmRuntimeDetailed } from './LlmRuntimeExecutionLoop.js';
 import { mergeLlmRuntimeMetadata } from './LlmRuntimeAttemptTelemetry.js';
+import { logger } from '../../../../../logger.js';
 
 /**
  * Canonical execution path: routes late, reuses the preserved

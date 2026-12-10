@@ -1,4 +1,5 @@
 import type { ChatMessage, ToolCall } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { logger } from '../../logger.js';
 
 export interface PruneToolHistoryOptions {
   readonly keepRecent?: number;
@@ -183,9 +184,7 @@ export class ToolResultPruningService {
           if (typeof parsed === 'object' && parsed !== null) {
             parsedArgs = parsed as Record<string, unknown>;
           }
-        } catch {
-          // Safe fallback for unparseable arguments
-        }
+        } catch (error) { logger.debug('Safe fallback for unparseable arguments', error); }
       }
     }
 

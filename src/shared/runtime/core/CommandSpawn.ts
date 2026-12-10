@@ -1,4 +1,5 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess, type ExecFileSyncOptions, type SpawnOptions, type SpawnSyncOptions, type SpawnSyncReturns } from 'child_process';
+import { logger } from '../../../logger.js';
 
 /** Characters that cmd.exe treats as syntax; each must be caret-escaped. */
 const WINDOWS_CMD_METACHARACTERS: readonly string[] = ['"', '^', '&', '|', '<', '>', '(', ')', '%', '!'];
@@ -153,9 +154,7 @@ export function killChildProcess(child: ChildProcess): void {
     } else {
       child.kill('SIGKILL');
     }
-  } catch {
-    // Best effort: the process may already be gone.
-  }
+  } catch (error) { logger.debug('Best effort: the process may already be gone.', error); }
 }
 
 /**

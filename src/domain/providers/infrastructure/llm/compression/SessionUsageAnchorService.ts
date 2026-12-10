@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { countTokens } from '../../../../../utils/tokenCounter.js';
+import { logger } from '../../../../../logger.js';
 
 export interface UsageAnchorRecord {
   readonly sessionId: string;
@@ -154,9 +155,7 @@ export class SessionUsageAnchorService {
           this.learnedImageCosts.set(k, v);
         }
       }
-    } catch {
-      // Ignore corrupt cache file and start clean
-    }
+    } catch (error) { logger.debug('Ignore corrupt cache file and start clean', error); }
   }
 
   private saveImageCostsToDisk(): void {
@@ -168,8 +167,6 @@ export class SessionUsageAnchorService {
         obj[k] = v;
       }
       fs.writeFileSync(this.cacheFilePath, `${JSON.stringify(obj, null, 2)}\n`, 'utf8');
-    } catch {
-      // Non-fatal persistence failure
-    }
+    } catch (error) { logger.debug('Non-fatal persistence failure', error); }
   }
 }

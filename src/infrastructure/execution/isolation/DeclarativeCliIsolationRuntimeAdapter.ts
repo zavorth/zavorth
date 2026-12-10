@@ -14,6 +14,7 @@ import {
   ChildProcessIsolationAdapterBase,
   type SpawnedEngineCommand,
 } from './ChildProcessIsolationAdapterBase.js';
+import { logger } from '../../../logger.js';
 
 export const engineCapabilityFlagsSchema = z
   .object({
@@ -181,9 +182,7 @@ function awaitExitCode(child: ChildProcess, timeoutMs: number): Promise<boolean>
     const timer = setTimeout(() => {
       try {
         child.kill('SIGKILL');
-      } catch {
-        // already gone
-      }
+      } catch (error) { logger.debug('already gone', error); }
       done(false);
     }, timeoutMs);
     child.once('close', (code) => done(code === 0));

@@ -23,6 +23,7 @@ import {
 import { WorkspaceMigrationProfileService } from '../../domain/workspace/migration/WorkspaceMigrationProfileService.js';
 import { ProofLedgerService, defaultProofLedgerJsonlPath } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { CapabilityFabricKind } from '../../contracts/capability/UniversalCapabilityFabricContract.js';
+import { logger } from '../../logger.js';
 
 function hasFlag(args: string[], name: string): boolean {
   return args.includes(name);
@@ -111,9 +112,7 @@ function appendAbsorbProofEvent(
       jsonlPath: defaultProofLedgerJsonlPath(),
     });
     ledger.append(reportService.toProofEventInput(report, action));
-  } catch {
-    // Proof ledger is best-effort; never fail absorb UX on ledger I/O.
-  }
+  } catch (error) { logger.debug('Proof ledger is best-effort; never fail absorb UX on ledger I/O.', error); }
 }
 
 function appendMigrationProofEvent(
@@ -125,9 +124,7 @@ function appendMigrationProofEvent(
       jsonlPath: defaultProofLedgerJsonlPath(),
     });
     ledger.append(migration.toProofEventInput(report));
-  } catch {
-    // Proof append is best-effort
-  }
+  } catch (error) { logger.debug('Proof append is best-effort', error); }
 }
 
 export async function runCapabilitySubsystemCli(rawArgs: string[] = []): Promise<number> {

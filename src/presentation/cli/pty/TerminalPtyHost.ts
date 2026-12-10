@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { logger } from '../../../logger.js';
 
 /**
  * TerminalPtyHost — managed subprocess sessions for the CLI.
@@ -133,9 +134,7 @@ export class TerminalPtyHost {
     for (const release of this.detach) {
       try {
         release();
-      } catch {
-        // Best-effort listener release; keep opening the session.
-      }
+      } catch (error) { logger.debug('Best-effort listener release; keep opening the session.', error); }
     }
     this.detach = [
       this.backend.onData((chunk) => this.appendTranscript(chunk)),

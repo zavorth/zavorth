@@ -16,6 +16,7 @@ import {
   type ZavorthSkillEvolutionPreviewInput,
   type ZavorthSkillEvolutionRollbackResult,
 } from './ZavorthSkillEvolutionService.js';
+import { logger } from '../../../logger.js';
 
 export type SkillPromotionGateStatus =
   | 'materialized'
@@ -458,9 +459,7 @@ export class SkillPromotionGate {
       } catch {
         try {
           this.mutationPlane.markBlocked(current.mutationPlanId, rejectReason);
-        } catch {
-          // Plan may already be terminal; registry rejection still proceeds.
-        }
+        } catch (error) { logger.debug('Plan may already be terminal; registry rejection still proceeds.', error); }
       }
     }
 

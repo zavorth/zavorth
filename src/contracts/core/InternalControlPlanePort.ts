@@ -5,6 +5,7 @@ import type {
   SnapshotRequest,
   SnapshotResult,
 } from './InternalBoundaryContract.js';
+import { logger } from '../../logger.js';
 
 export type ControlPlaneActionExecution = {
   ok?: boolean;
@@ -39,9 +40,7 @@ export function createDefaultInternalControlPlaneApi(deps: { planes?: InternalCo
         InternalControlPlaneApiService: new (d?: { planes?: InternalControlPlaneDescriptor[] }) => InternalControlPlaneApiPort;
       };
       return new InternalControlPlaneApiService(deps);
-    } catch {
-      // Degrade to embedded in-memory registry if API layer is unavailable in this environment
-    }
+    } catch (error) { logger.debug('Degrade to embedded in-memory registry if API layer is unavailable in this environment', error); }
   }
 
   const planes = new Map<string, InternalControlPlaneDescriptor>();

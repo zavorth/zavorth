@@ -1,4 +1,5 @@
 import type { DelegationStreamEvent } from '../../../domain/execution/streaming/DelegationStreamEvent.js';
+import { logger } from '../../../logger.js';
 
 export interface DelegationSseSubscriber {
   (event: { readonly id: number; readonly kind: string; readonly data: string }): void;

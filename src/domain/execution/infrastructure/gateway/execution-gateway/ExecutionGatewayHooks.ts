@@ -3,6 +3,7 @@ import type { Plan } from '../../../../../contracts/core/PlanContract.js';
 import type { Task } from '../../../../../contracts/core/TaskContract.js';
 import type { ToolHookPipelineService } from '../../../../workspace/application/ToolHookPipelineService.js';
 import type { TelemetryRuntimeService } from '../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
+import { logger } from '../../../../../logger.js';
 import { resolveExecutionGatewayWorkspace } from './ExecutionGatewayAliases.js';export async function recordExecutionGatewayTelemetry(
   telemetryRuntime: TelemetryRuntimeService | null,
   traceId: string,
@@ -22,8 +23,7 @@ import { resolveExecutionGatewayWorkspace } from './ExecutionGatewayAliases.js';
       status,
       payload,
     });
-  } catch (error: unknown) {// telemetry should never break execution flow
-  }
+  } catch (error: unknown) { logger.debug('telemetry should never break execution flow', error); }
 }
 
 export function buildExecutionGatewayRuntimeHookContext(input: {
@@ -68,6 +68,5 @@ export async function runExecutionGatewayRuntimeFailureHook(
 ): Promise<void> {
   try {
     await runExecutionGatewayRuntimeHook(hookPipeline, 'runtime.exec_failed', workspace, context);
-  } catch (error: unknown) {// Observability hooks must not break the gateway decision.
-  }
+  } catch (error: unknown) { logger.debug('Observability hooks must not break the gateway decision.', error); }
 }

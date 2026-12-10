@@ -40,6 +40,7 @@ import type {
 import { CanonicalSkillLoader } from './CanonicalSkillLoader.js';
 import { ZavorthSkillPreprocessorService } from './ZavorthSkillPreprocessorService.js';
 import { ZavorthPathCompactor } from './ZavorthPathCompactor.js';
+import { logger } from '../../../logger.js';
 import { ZavorthRuntimeStateBusService } from '../../infrastructure/application/ZavorthRuntimeStateBusService.js';type Runtime = {
   now?: () => Date;
   projectRoot?: string;
@@ -726,8 +727,7 @@ export class UniversalSkillBridgeRuntimeService {
           },
         },
       });
-    } catch (error: unknown) {// Skill bridge receipts must not fail the safe prompt envelope path.
-    }
+    } catch (error: unknown) { logger.debug('Skill bridge receipts must not fail the safe prompt envelope path.', error); }
   }
 }
 

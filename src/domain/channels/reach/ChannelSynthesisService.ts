@@ -13,6 +13,7 @@ import type {
   ReachChannelSynthesisDraft,
   ReachFabricReceipt,
 } from '../../../contracts/capability/UniversalReachFabricContract.js';
+import { logger } from '../../../logger.js';
 
 export type ChannelSynthesisInput = {
   channelId?: string;
@@ -113,9 +114,7 @@ export class ChannelSynthesisService {
       if (!this.existsSync(manifest)) continue;
       try {
         drafts.push(JSON.parse(this.readFileSync(manifest, 'utf8')) as ReachChannelSynthesisDraft);
-      } catch {
-        // skip corrupt
-      }
+      } catch (error) { logger.debug('skip corrupt', error); }
     }
     return drafts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }

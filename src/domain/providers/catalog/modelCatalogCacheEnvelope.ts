@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { logger } from '../../../logger.js';
 
 /**
  * Model catalog cache envelope (hardening phase E).
@@ -137,9 +138,7 @@ export function readModelCatalogCacheVersion(filePath: string): string | null {
     if (handle !== null) {
       try {
         fs.closeSync(handle);
-      } catch {
-        // A closed handle is already released.
-      }
+      } catch (error) { logger.debug('A closed handle is already released.', error); }
     }
   }
   try {

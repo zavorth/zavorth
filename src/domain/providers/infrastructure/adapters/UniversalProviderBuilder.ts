@@ -18,6 +18,7 @@ import type { ProviderPluginCapabilities } from '../plugin/ProviderPluginSeam.js
 import { resolveImageInputMode } from '../vision/ImageInputRouter.js';
 import { findModelForProvider } from '../../../../shared/config/sections/modelsConfig.js';
 import '../protocols/index.js';
+import { logger } from '../../../../logger.js';
 
 export type UniversalProviderBuildInput = {
   providerId: string;
@@ -43,9 +44,7 @@ export function resolveCatalogBaseUrl(entry: ProviderCatalogEntry | undefined | 
     if (dynamicProvider?.api) {
       return dynamicProvider.api;
     }
-  } catch {
-    // fall through to the static entry
-  }
+  } catch (error) { logger.debug('fall through to the static entry', error); }
   return entry.baseUrl || undefined;
 }
 

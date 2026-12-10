@@ -20,6 +20,7 @@ import { buildZavorthCliFailureReport } from '../ZavorthCliFailureReport.js';
 import { CliChannelAdapter } from '../../../domain/channels/infrastructure/adapters/CliChannelAdapter.js';
 import { GatewayEventBus } from '../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { logger } from '../../../logger.js';
 
 let sharedCentralRuntime: CentralChannelRuntimeService | null = null;
 
@@ -295,9 +296,7 @@ async function readAllStdin(): Promise<string> {
         if (typeof process.stdin.unref === 'function') {
           process.stdin.unref();
         }
-      } catch {
-        // Safe fallback for mocked stdin streams
-      }
+      } catch (error) { logger.debug('Safe fallback for mocked stdin streams', error); }
     };
     const timer = setTimeout(() => {
       cleanup();

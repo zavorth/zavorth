@@ -16,6 +16,7 @@ import path from 'path';
 import { v4 as randomUUID } from 'uuid';
 import type { Database as BetterSqliteDatabase } from 'better-sqlite3';
 import { FORMAT_VERSIONS } from '../../../../shared/runtime/core/formatVersions.js';
+import { logger } from '../../../../logger.js';
 
 export interface SessionState {
   id: string;
@@ -160,9 +161,7 @@ export class SessionPersistenceStore {
     if (this.db) {
       try {
         this.db.close();
-      } catch {
-        // ignore
-      }
+      } catch (error) { logger.debug('ignore', error); }
       this.db = null;
     }
     this.initialized = false;
@@ -331,9 +330,7 @@ export class SessionPersistenceStore {
         if (fs.existsSync(wal)) dbSize += fs.statSync(wal).size;
         if (fs.existsSync(shm)) dbSize += fs.statSync(shm).size;
       }
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
     return {
       totalSessions: Number(sessions?.c || 0),
       totalMemoryChunks: Number(chunks?.c || 0),
@@ -649,9 +646,7 @@ export class SessionPersistenceStore {
           VALUES (new.rowid, new.content, new.keywords_json);
         END;
       `);
-    } catch {
-      // FTS5 may be unavailable on some builds; LIKE fallback remains.
-    }
+    } catch (error) { logger.debug('FTS5 may be unavailable on some builds; LIKE fallback remains.', error); }
 
     try {
       const cols = db.prepare(`PRAGMA table_info(sessions)`).all() as Array<{ name: string }>;
@@ -659,9 +654,7 @@ export class SessionPersistenceStore {
         db.exec(`ALTER TABLE sessions ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'default'`);
         db.exec(`CREATE INDEX IF NOT EXISTS idx_sessions_profile ON sessions(profile_id)`);
       }
-    } catch {
-      // Table might not exist yet or ALTER already performed
-    }
+    } catch (error) { logger.debug('Table might not exist yet or ALTER already performed', error); }
 
     const ver = db.prepare(`SELECT version FROM schema_version LIMIT 1`).get() as { version: number } | undefined;
     if (!ver) {
@@ -731,9 +724,7 @@ export class SessionPersistenceStore {
             token_output: raw.tokenUsage?.output || 0,
             metadata_json: JSON.stringify(raw.metadata || {}),
           });
-        } catch {
-          // skip corrupt
-        }
+        } catch (error) { logger.debug('skip corrupt', error); }
       }
 
       if (fs.existsSync(this.legacyMemoryDir)) {
@@ -755,9 +746,7 @@ export class SessionPersistenceStore {
                 token_count: chunk.tokenCount || 0,
               });
             }
-          } catch {
-            // skip
-          }
+          } catch (error) { logger.debug('skip', error); }
         }
       }
 

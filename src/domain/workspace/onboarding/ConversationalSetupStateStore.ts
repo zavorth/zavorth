@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { ZavorthConversationalSetupInput } from '../../infrastructure/application/ZavorthConversationalSetupService.js';
+import { logger } from '../../../logger.js';
 
 export type ConversationalSetupDraft = {
   schemaVersion: 1;
@@ -78,9 +79,7 @@ export class ConversationalSetupStateStore {
   public remove(sessionId: string): void {
     try {
       fs.rmSync(this.fileFor(sessionId), { force: true });
-    } catch {
-      // A missing or concurrently consumed preview is already removed.
-    }
+    } catch (error) { logger.debug('A missing or concurrently consumed preview is already removed.', error); }
   }
 
   private write(sessionId: string, draft: ConversationalSetupDraft): void {

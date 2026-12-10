@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ZavorthPluginKernel } from './ZavorthPluginKernel.js';
 import { reloadDiskPluginFromDiskAsync } from './BackendPluginModuleRunner.js';
+import { logger } from '../../../logger.js';
 
 export interface BackendPluginWatchOptions {
   readonly debounceMs?: number;
@@ -76,9 +77,7 @@ export function watchBackendPluginsDirectory(
         // Isolate OS watcher errors.
       });
       watchers.push(watcher);
-    } catch {
-      // Directory may not support watching; skip gracefully.
-    }
+    } catch (error) { logger.debug('Directory may not support watching; skip gracefully.', error); }
   }
 
   return () => {
@@ -89,9 +88,7 @@ export function watchBackendPluginsDirectory(
     for (const watcher of watchers) {
       try {
         watcher.close();
-      } catch {
-        // Ignore close errors.
-      }
+      } catch (error) { logger.debug('Ignore close errors.', error); }
     }
   };
 }

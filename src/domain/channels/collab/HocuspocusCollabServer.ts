@@ -38,6 +38,7 @@ import { canMemberPerformAction } from '../../surface/application/contracts/room
 import { YjsSqlitePersistenceAdapter } from './YjsSqlitePersistenceAdapter.js';
 import type { ActorRegistryService } from '../../../application/actors/ActorRegistryService.js';
 import type { SessionPresenceService } from '../../../application/actors/SessionPresenceService.js';
+import { logger } from '../../../logger.js';
 
 export interface HocuspocusCollabServerOptions {
   readonly persistence?: YjsSqlitePersistenceAdapter;
@@ -86,9 +87,7 @@ export class DebouncedDiskSyncer {
       this.pendingWrites.delete(key);
       try {
         await syncFn();
-      } catch {
-        // Non-fatal write failure
-      }
+      } catch (error) { logger.debug('Non-fatal write failure', error); }
     }, this.debounceMs);
 
     timeout.unref();

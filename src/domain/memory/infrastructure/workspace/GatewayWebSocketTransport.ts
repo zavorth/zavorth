@@ -19,6 +19,7 @@
 import { WebSocket, type RawData } from 'ws';
 
 import type { GatewayRpcTransport } from './GatewayRpcTransport.js';
+import { logger } from '../../../../logger.js';
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 5_000;
 const DEFAULT_CONNECT_TIMEOUT_MS = 5_000;

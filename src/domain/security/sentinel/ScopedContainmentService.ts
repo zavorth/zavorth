@@ -4,6 +4,7 @@ import type { ApprovalPostureAgentLineage } from '../../governance/posture/Appro
 import { AgentContextTaintTracker } from './AgentContextTaintTracker.js';
 import { ContainedSessionRegistry, type ContainmentLevel } from './ContainedSessionRegistry.js';
 import { TaintSourceRegistry } from './TaintSourceRegistry.js';
+import { logger } from '../../../logger.js';
 
 /** Minimal revocation port; the real mandate service satisfies it structurally. */
 export interface MandateRevocationPort {
@@ -142,9 +143,7 @@ export class ScopedContainmentService {
           severity: input.severity,
         },
       });
-    } catch {
-      // Observability failures must never soften the containment itself.
-    }
+    } catch (error) { logger.debug('Observability failures must never soften the containment itself.', error); }
   }
 }
 

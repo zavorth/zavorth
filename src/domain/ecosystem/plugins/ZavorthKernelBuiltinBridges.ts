@@ -8,6 +8,7 @@ import { getSharedProactivePushService } from '../../channels/application/Proact
 import { syncChannelPluginsToKernel } from './BackendPluginKernelBridges.js';
 import type { CoreSubsystemRuntimeBindings } from './CoreSubsystemKernelPlugins.js';
 import { bootDeclarativePluginKernel } from './DeclarativePluginCatalog.js';
+import { logger } from '../../../logger.js';
 
 export const CORE_RUNTIME_BRIDGE_PLUGIN_ID = 'zavorth.core.runtime-services';
 
@@ -37,9 +38,7 @@ export function registerCoreRuntimeServicesOnKernel(
       channelPluginRegistry as unknown as Parameters<typeof syncChannelPluginsToKernel>[0],
       kernel,
     );
-  } catch {
-    // Channel plugin registry is optional in isolated unit contexts.
-  }
+  } catch (error) { logger.debug('Channel plugin registry is optional in isolated unit contexts.', error); }
 
   const declarativeBoot = bootDeclarativePluginKernel({
     kernel,

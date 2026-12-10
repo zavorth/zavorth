@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { redactSecretValue, redactSecretText } from '../../domain/security/SecretRedactionService.js';
+import { logger } from '../../logger.js';
 
 /**
  * Append-only tamper-evident audit ledger for configuration changes.
@@ -205,7 +206,7 @@ export class ConfigAuditLedger {
         Boolean(entry && typeof entry === 'object' && typeof (entry as ConfigAuditEntry).entryHash === 'string'));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`[config-audit] failed to read ledger: ${message}`);
+      logger.error(`[config-audit] failed to read ledger: ${message}`);
       return [];
     }
   }

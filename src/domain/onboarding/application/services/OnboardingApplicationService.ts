@@ -42,6 +42,7 @@ import {
   type OnboardingOperationsPort,
 } from './OnboardingOperationsPort.js';
 import { LocalOnboardingOperationsAdapter } from '../../../../application/services/LocalOnboardingOperationsAdapter.js';
+import { logger } from '../../../../logger.js';
 
 export type OnboardingApplicationServiceOptions = {
   projectRoot?: string;
@@ -344,9 +345,7 @@ export class OnboardingApplicationService {
           appliedBy: 'onboarding-application-service',
           now: this.now,
         });
-      } catch {
-        // Safe operational fallback: security preset failure does not break aggregate persistence
-      }
+      } catch (error) { logger.debug('Safe operational fallback: security preset failure does not break aggregate persistence', error); }
     }
 
     try {
@@ -355,9 +354,7 @@ export class OnboardingApplicationService {
         now: this.now,
         userId,
       });
-    } catch {
-      // Safe operational fallback
-    }
+    } catch (error) { logger.debug('Safe operational fallback', error); }
   }
 }
 

@@ -5,6 +5,7 @@ import type {
   WorkspaceFileEntry,
 } from '../domain/ports/IWorkspaceFileSystemPort.js';
 import type { DocumentGitStatus } from '../domain/entities/EditorDocument.js';
+import { logger } from '../../../../logger.js';
 
 export interface LocalWorkspaceFileSystemOptions {
   readonly workspaceRoot: string;
@@ -78,9 +79,7 @@ export class LocalWorkspaceFileSystemAdapter implements IWorkspaceFileSystemPort
             }
           }
         }
-      } catch {
-        // Safe degrade on unreadable directories
-      }
+      } catch (error) { logger.debug('Safe degrade on unreadable directories', error); }
     };
 
     collectFiles(this.workspaceRoot, 0);
@@ -117,9 +116,7 @@ export class LocalWorkspaceFileSystemAdapter implements IWorkspaceFileSystemPort
         };
         result.push(fileEntry);
       }
-    } catch {
-      // Return empty array on permission error
-    }
+    } catch (error) { logger.debug('Return empty array on permission error', error); }
     return result;
   }
 

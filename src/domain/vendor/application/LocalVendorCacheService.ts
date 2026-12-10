@@ -7,6 +7,7 @@ import type {
   VendorAssetItem,
   VendorManifest,
 } from '../../../contracts/vendor/VendorAssetContract.js';
+import { logger } from '../../../logger.js';
 
 export class LocalVendorCacheService implements IVendorAssetRepository, IVendorAssetResolver {
   private readonly vendorDir: string;
@@ -79,9 +80,7 @@ export class LocalVendorCacheService implements IVendorAssetRepository, IVendorA
       try {
         const raw = fs.readFileSync(this.manifestPath, 'utf8');
         manifest = JSON.parse(raw) as VendorManifest;
-      } catch {
-        // Fall back to clean manifest structure if corrupt
-      }
+      } catch (error) { logger.debug('Fall back to clean manifest structure if corrupt', error); }
     }
 
     const key = `${asset.package}/${asset.relativePath}`;

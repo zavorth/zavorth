@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { logger } from '../../../../logger.js';
 
 export type SkillLifecycleStatus = 'active' | 'stale' | 'archived';
 
@@ -199,9 +200,7 @@ export class SkillLifecycleCuratorService {
           }
           return this.synthesizeDraftSkill({ ...llmDraft, skillName: safeSlug }, draftsDir);
         }
-      } catch {
-        // Fall through gracefully to structured local synthesis.
-      }
+      } catch (error) { logger.debug('Fall through gracefully to structured local synthesis.', error); }
     }
 
     return this.synthesizeDraftFromSession(session, options);

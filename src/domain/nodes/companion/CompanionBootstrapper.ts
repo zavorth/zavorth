@@ -6,6 +6,7 @@ import { safeFetch } from '../../security/SafeFetchService.js';
 import { NodeHostCapabilityService } from '../../ecosystem/application/NodeHostCapabilityService.js';
 import { NodeCredentials, NodePairingManager } from '../pairing/NodePairingManager.js';
 import { CapabilityId, DeviceCapabilityPolicy } from '../policy/DeviceCapabilityPolicy.js';
+import { logger } from '../../../logger.js';
 type CompanionFetchResponse = {
   ok: boolean;
   status: number;
@@ -155,7 +156,7 @@ export class CompanionBootstrapper {
   }
 
   public async startCompanion(passcode?: string): Promise<void> {
-    console.log('[Companion] Starting Zavorth Desktop Companion...');
+    logger.info('[Companion] Starting Zavorth Desktop Companion...');
 
     let creds = await this.pairingManager.readCredentials();
     if (!creds) {
@@ -163,9 +164,9 @@ export class CompanionBootstrapper {
         throw new Error('No desktop credentials found. Device must be paired using a Passcode.');
       }
       creds = await this.pairingManager.initiatePairing(passcode);
-      console.log(`[Companion] Desktop successfully paired to Gateway as ${creds.nodeId}.`);
+      logger.info(`[Companion] Desktop successfully paired to Gateway as ${creds.nodeId}.`);
     } else {
-      console.log(`[Companion] Connected to Node Mesh. Node Identity: ${creds.nodeId}`);
+      logger.info(`[Companion] Connected to Node Mesh. Node Identity: ${creds.nodeId}`);
     }
 
     this.devicePolicy.syncFromCapabilities({
@@ -197,7 +198,7 @@ export class CompanionBootstrapper {
   }
 
   private async connectToGatewayMesh(creds: NodeCredentials, abortSignal: AbortSignal): Promise<void> {
-    console.log('[Companion] Establishing deep-capability tunnel with Core...');
+    logger.info('[Companion] Establishing deep-capability tunnel with Core...');
     const stateFile = this.resolveStateFile(creds);
     const allowedCapabilities = this.resolveAllowedCapabilities(creds);
     let pendingResults = loadPendingResults(stateFile);

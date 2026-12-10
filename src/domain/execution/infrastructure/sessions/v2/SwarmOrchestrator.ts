@@ -14,6 +14,7 @@ import type {
   RegisterSessionOwnershipInput,
   SessionGarbageCollectorPolicy,
 } from './SessionOwnershipContract.js';
+import { logger } from '../../../../../logger.js';
 import type { SessionRegistryService } from './SessionRegistryService.js';/**
  * Describes a role within a swarm. Each role maps to an independent
  * SessionManager running its own PTY subprocess.

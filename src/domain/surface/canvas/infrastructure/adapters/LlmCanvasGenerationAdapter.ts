@@ -22,6 +22,7 @@ import type {
   CanvasGenerationRequest,
   ICanvasGenerationProviderPort,
 } from '../../domain/ICanvasGenerationProviderPort.js';
+import { logger } from '../../../../../logger.js';
 
 /** Structural chat port satisfied by the canonical ILlmProvider. */
 export interface LlmChatMessage {
@@ -146,17 +147,13 @@ export class LlmCanvasGenerationAdapter implements ICanvasGenerationProviderPort
     const trimmed = content.trim();
     try {
       return JSON.parse(trimmed);
-    } catch {
-      // fall through to the window extraction
-    }
+    } catch (error) { logger.debug('fall through to the window extraction', error); }
     const start = trimmed.indexOf('{');
     const end = trimmed.lastIndexOf('}');
     if (start >= 0 && end > start) {
       try {
         return JSON.parse(trimmed.slice(start, end + 1));
-      } catch {
-        // fall through
-      }
+      } catch (error) { logger.debug('fall through', error); }
     }
     throw new CanvasGenerationTransportError(
       'canvas generation completion did not contain a parseable JSON payload',

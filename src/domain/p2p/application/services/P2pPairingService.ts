@@ -4,6 +4,7 @@ import type { IP2pPeerStore } from '../../domain/IP2pPeerStore.js';
 import type { IP2pTransportAdapter } from '../../domain/IP2pTransportAdapter.js';
 import type { P2pEnvelope } from '../../domain/P2pEnvelope.js';
 import type { P2pLocalIdentity, P2pPeerDescriptor } from '../../domain/P2pPeer.js';
+import { logger } from '../../../../logger.js';
 
 export interface P2pPairingTicket {
   readonly ticketId: string;
@@ -132,9 +133,7 @@ export class P2pPairingService {
         try {
           await this.transport.connect(addr, { timeoutMs: 3000 });
           break;
-        } catch {
-          // Continue attempting other addresses
-        }
+        } catch (error) { logger.debug('Continue attempting other addresses', error); }
       }
 
       // Send pairing acknowledgment envelope
@@ -160,9 +159,7 @@ export class P2pPairingService {
 
       try {
         await this.transport.send(initiatorPeer.peerId, signedEnvelope);
-      } catch {
-        // Transport might establish asynchronously
-      }
+      } catch (error) { logger.debug('Transport might establish asynchronously', error); }
     }
 
     return initiatorPeer;

@@ -16,6 +16,7 @@ import type {
   ToolCall,
   TokenUsage,
 } from './LLMAdapterContract.js';
+import { logger } from '../../../../logger.js';
 
 interface GoogleGenAiCandidate {
   content: {
@@ -249,9 +250,7 @@ export class GoogleGenAiAdapter implements LLMAdapter {
                 };
               }
             }
-          } catch {
-            // Safe ignore of partial SSE JSON
-          }
+          } catch (error) { logger.debug('Safe ignore of partial SSE JSON', error); }
         }
       }
     } finally {
@@ -317,9 +316,7 @@ export class GoogleGenAiAdapter implements LLMAdapter {
             let argsObj = {};
             try {
               argsObj = JSON.parse(tc.function.arguments || '{}');
-            } catch {
-              // fallback
-            }
+            } catch (error) { logger.debug('fallback', error); }
             parts.push({
               functionCall: {
                 name: tc.function.name,

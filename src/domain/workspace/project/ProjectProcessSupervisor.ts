@@ -23,6 +23,7 @@ import {
   type ProjectProcessSupervisorSnapshot,
 } from './ProjectProcessContract.js';
 import type { SessionRegistryService } from '../../execution/infrastructure/sessions/v2/SessionRegistryService.js';
+import { logger } from '../../../logger.js';
 export type ProjectProcessSpawn = (
   command: string,
   args: string[],
@@ -223,8 +224,7 @@ export class ProjectProcessSupervisor extends EventEmitter {
       if (entry.runtime.child) {
         try {
           entry.runtime.child.kill('SIGTERM');
-        } catch (error: unknown) {// Best-effort cleanup for tests and short-lived CLI callers.
-        }
+        } catch (error: unknown) { logger.debug('Best-effort cleanup for tests and short-lived CLI callers.', error); }
         entry.runtime.child = null;
       }
       this.releaseOwnership(entry, 'supervisor_dispose');

@@ -45,6 +45,7 @@ import type {
   GatewayConversationStorePort,
   HostStoredSubmission,
 } from '../application/GatewayConversationStorePort.js';
+import { logger } from '../../../logger.js';
 
 const CURRENT_SCHEMA_VERSION = 10;
 
@@ -514,9 +515,7 @@ export class SqliteGatewayConversationStore implements GatewayConversationStoreP
     } catch (error: unknown) {
       try {
         this.#db.exec('ROLLBACK;');
-      } catch {
-        // Preserve the original migration failure if rollback fails after connection loss.
-      }
+      } catch (error) { logger.debug('Preserve the original migration failure if rollback fails after connection loss.', error); }
       throw error;
     }
   }

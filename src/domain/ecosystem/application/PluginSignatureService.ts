@@ -10,6 +10,7 @@ import {
   type KeyObject,
 } from 'node:crypto';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../logger.js';
 
 export type PluginVerifyStatus =
   | 'verified'

@@ -5,6 +5,7 @@ import type {
   CompanionPermissionRequestEvent,
   CompanionStatusUpdateEvent,
 } from '../../../contracts/SatelliteCompanionContract.js';
+import { logger } from '../../../logger.js';
 
 export interface ConnectedCompanionDevice {
   readonly connectionId: string;
@@ -145,9 +146,7 @@ export class CrossSurfaceSatelliteBridgeService {
       if (dev.authenticated) {
         try {
           dev.sendFn(event);
-        } catch {
-          // Ignore connection write failure
-        }
+        } catch (error) { logger.debug('Ignore connection write failure', error); }
       }
     }
   }

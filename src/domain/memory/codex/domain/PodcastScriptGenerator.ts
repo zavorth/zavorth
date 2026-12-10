@@ -13,6 +13,7 @@ import type {
   PodcastTranscriptSegment,
   PodcastVoiceProfile,
 } from '../../../../contracts/codex/CodexStudioContracts.js';
+import { logger } from '../../../../logger.js';
 
 export type LlmScriptPromptRunner = (systemPrompt: string, userPrompt: string) => Promise<string>;
 
@@ -48,9 +49,7 @@ export class PodcastScriptGenerator {
         if (agenticResult && agenticResult.segments.length > 0) {
           return agenticResult;
         }
-      } catch {
-        // Fall back gracefully to deterministic turn planner
-      }
+      } catch (error) { logger.debug('Fall back gracefully to deterministic turn planner', error); }
     }
 
     return this.generateDeterministic(options, cast, isPortuguese);

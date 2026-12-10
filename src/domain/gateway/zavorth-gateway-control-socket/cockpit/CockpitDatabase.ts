@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { logger } from '../../../../logger.js';
 
 export interface CockpitDatabaseOptions {
   readonly dbPath?: string;
@@ -68,9 +69,7 @@ export class CockpitDatabase {
       } catch (error) {
         try {
           this.db.exec(`ROLLBACK TO SAVEPOINT ${savepoint}; RELEASE SAVEPOINT ${savepoint};`);
-        } catch {
-          // Preserve original failure if savepoint rollback cannot execute.
-        }
+        } catch (error) { logger.debug('Preserve original failure if savepoint rollback cannot execute.', error); }
         throw error;
       } finally {
         this.#transactionDepth -= 1;
@@ -86,9 +85,7 @@ export class CockpitDatabase {
     } catch (error) {
       try {
         this.db.exec('ROLLBACK;');
-      } catch {
-        // Preserve original failure if rollback cannot execute.
-      }
+      } catch (error) { logger.debug('Preserve original failure if rollback cannot execute.', error); }
       throw error;
     } finally {
       this.#transactionDepth = 0;

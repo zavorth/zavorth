@@ -12,6 +12,7 @@ import {
 } from '../../domain/ports/IMemoryBackend.js';
 import { validateMemoryCitation } from '../../domain/MemoryCitation.js';
 import { secrets } from '@zavorth/config/credentials';
+import { logger } from '../../../../logger.js';
 
 type Mem0Entity = {
   id?: string;
@@ -258,9 +259,7 @@ export class Mem0MemoryBackend implements IMemoryBackend {
       if (this.client && typeof this.client.delete === 'function' && record) {
         try {
           await this.client.delete(record.id);
-        } catch {
-          // best-effort remote
-        }
+        } catch (error) { logger.debug('best-effort remote', error); }
       }
       this.localIndex.delete(key);
       this.softDeleted.delete(key);

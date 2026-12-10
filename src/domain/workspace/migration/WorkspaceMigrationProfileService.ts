@@ -19,6 +19,7 @@ import {
   type WorkspaceMigrationSignal,
 } from '../../../contracts/migration/WorkspaceMigrationProfileContract.js';
 import { UniversalWorkspaceImportService } from '../application/UniversalWorkspaceImportService.js';
+import { logger } from '../../../logger.js';
 
 export type MigrationFsAdapters = {
   existsSync?: typeof fs.existsSync;
@@ -464,9 +465,7 @@ export class WorkspaceMigrationProfileService {
             detail: `Approximately ${fileCount}+ files under ${rel}/. Review before bulk import.`,
           });
         }
-      } catch {
-        // ignore
-      }
+      } catch (error) { logger.debug('ignore', error); }
     }
 
     // Executable plugins

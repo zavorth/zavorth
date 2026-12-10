@@ -7,6 +7,7 @@ import type {
 } from './WebhookGateway.js';
 import { ChannelLiveTransportRegistry } from '../../../../domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry.js';
 import { config } from '../../../../shared/config/index.js';
+import { logger } from '../../../../logger.js';
 
 const DEFAULT_COMPLETENESS: ChannelGatewayCompletenessReport = {
   inbound: true,
@@ -30,9 +31,7 @@ function persistOutboxEnvelope(
     fs.mkdirSync(outboxDir, { recursive: true });
     const filename = `${String(envelope.createdAt || '').replace(/[:.]/g, '-')}-${String(envelope.id || '')}.json`;
     fs.writeFileSync(path.join(outboxDir, filename), JSON.stringify(envelope, null, 2), 'utf8');
-  } catch {
-    // best-effort outbox write
-  }
+  } catch (error) { logger.debug('best-effort outbox write', error); }
 }
 
 export function applyLiveGatewayWebhookCompat(

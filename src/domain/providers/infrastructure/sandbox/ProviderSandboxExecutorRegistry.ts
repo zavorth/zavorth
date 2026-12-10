@@ -12,6 +12,7 @@
 
 import type { ExecutionIsolationRequirement } from '../../../../contracts/runtime/ExecutionContract.js';
 import type { ProviderSandboxExecutor } from './ProviderSandboxExecutorPort.js';
+import { logger } from '../../../../logger.js';
 
 const ISOLATION_STRENGTH: Record<ExecutionIsolationRequirement, number> = {
   none: 0,
@@ -46,7 +47,7 @@ export class ProviderSandboxExecutorRegistry {
     if (this.executors.length === 0) {
       // A registry with no runtime answers "no runtime available" to every
       // request: that is almost always a wiring mistake, so it is said loudly.
-      console.warn('[ProviderSandbox] The executor registry is empty: no provider plugin can run.');
+      logger.warn('[ProviderSandbox] The executor registry is empty: no provider plugin can run.');
     }
   }
 

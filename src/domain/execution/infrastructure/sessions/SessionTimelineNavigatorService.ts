@@ -5,6 +5,7 @@ import { resolveSessionForkService } from './SessionForkRuntime.js';
 import type {
   SessionForkFailureReason,
 } from '../../../../shared/infrastructure/storage/SessionForkRuntime.js';
+import { logger } from '../../../../logger.js';
 
 export interface SessionTurnSummary {
   readonly turnIndex: number;
@@ -142,9 +143,7 @@ export class SessionTimelineNavigatorService {
           checkpointLedgerKey,
           `Fork checkpoint for session '${session.id}' at turn ${targetTurnIndex}`,
         );
-      } catch {
-        // checkpoint creation gracefully skipped
-      }
+      } catch (error) { logger.debug('checkpoint creation gracefully skipped', error); }
     }
 
     const outcome = runtime.forkFromTurn(sessionId, targetTurnIndex, {

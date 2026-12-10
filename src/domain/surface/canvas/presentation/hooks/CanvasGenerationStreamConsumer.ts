@@ -17,6 +17,7 @@
  */
 
 import type { CanvasDocument } from '../../domain/CanvasNodeSchemas.js';
+import { logger } from '../../../../../logger.js';
 
 /** Events emitted by the /api/web/canvas/workspace 'generate-stream' action. */
 export type CanvasGenerationStreamEvent =
@@ -140,8 +141,6 @@ export async function consumeCanvasGenerationStream(
   } finally {
     try {
       reader.releaseLock?.();
-    } catch {
-      // A pending read can make releaseLock throw; the stream is gone anyway.
-    }
+    } catch (error) { logger.debug('A pending read can make releaseLock throw; the stream is gone anyway.', error); }
   }
 }

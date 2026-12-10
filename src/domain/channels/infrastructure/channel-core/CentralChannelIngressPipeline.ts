@@ -37,6 +37,7 @@ import type {
   SessionInteractionMode,
   SessionLineageMeta,
 } from './CentralChannelRuntimeContract.js';
+import { logger } from '../../../../logger.js';
 
 type SendReplyFn = (
   session: ChannelSessionContext,
@@ -179,9 +180,7 @@ async function extractAudioBuffer(candidate: {
     try {
       const buffer = await fs.promises.readFile(candidatePath);
       return finalizeAudioBuffer(buffer, mimeType, fileName);
-    } catch {
-      // Fall through to next extraction methods
-    }
+    } catch (error) { logger.debug('Fall through to next extraction methods', error); }
   }
 
   if (typeof candidate.data === 'string' && candidate.data.length > 0) {
@@ -198,15 +197,11 @@ async function extractAudioBuffer(candidate: {
           const ab = await res.arrayBuffer();
           return finalizeAudioBuffer(Buffer.from(ab), mimeType, fileName);
         }
-      } catch {
-        // Fall through
-      }
+      } catch (error) { logger.debug('Fall through', error); }
     } else if (candidate.data.length > 0 && /^[A-Za-z0-9+/=\r\n]+$/.test(candidate.data.trim())) {
       try {
         return finalizeAudioBuffer(Buffer.from(candidate.data.trim(), 'base64'), mimeType, fileName);
-      } catch {
-        // Fall through
-      }
+      } catch (error) { logger.debug('Fall through', error); }
     }
   }
 
@@ -217,9 +212,7 @@ async function extractAudioBuffer(candidate: {
         const ab = await res.arrayBuffer();
         return finalizeAudioBuffer(Buffer.from(ab), mimeType, fileName);
       }
-    } catch {
-      // Fall through
-    }
+    } catch (error) { logger.debug('Fall through', error); }
   }
 
   return null;
@@ -319,9 +312,7 @@ export async function processIngressAudioTranscription(
         provider: result.provider || null,
       };
     }
-  } catch {
-    // Fail safe / graceful degradation: never crash ingress on STT exception
-  }
+  } catch (error) { logger.debug('Fail safe / graceful degradation: never crash ingress on STT exception', error); }
 
   return { processedMessage: event.message, transcribed: false };
 }

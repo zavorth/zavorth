@@ -1,3 +1,4 @@
+import { logger } from '../../../logger.js';
 export type PluginLifecycleState = 'active' | 'parked' | 'disabled' | 'failed';
 
 export type PluginDisposer = () => void | Promise<void>;
@@ -198,9 +199,7 @@ export class ZavorthPluginKernel {
         void Promise.resolve(handler(payload)).catch(() => {
           // Isolate listener errors so sibling plugins keep running.
         });
-      } catch {
-        // Isolate synchronous listener errors.
-      }
+      } catch (error) { logger.debug('Isolate synchronous listener errors.', error); }
     }
   }
 
@@ -441,9 +440,7 @@ export class ZavorthPluginKernel {
         void Promise.resolve(disposers[idx]!()).catch(() => {
           // Ignore async disposer errors during teardown.
         });
-      } catch {
-        // Ignore synchronous disposer errors during teardown.
-      }
+      } catch (error) { logger.debug('Ignore synchronous disposer errors during teardown.', error); }
     }
 
     for (const serviceKey of withdrawnServices) {

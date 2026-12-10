@@ -8,6 +8,7 @@ import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/Pro
 import { resolveSchedulerEngineOnce } from '../../execution/infrastructure/composition/SchedulerEngineComposition.js';
 import type { SchedulerProofLedger, SchedulerService } from '../../execution/application/services/SchedulerService.js';
 import { SCHEDULER_BUDGET_WORKSPACE, SCHEDULER_DISPATCH_TOOL } from '../../execution/application/services/SchedulerService.js';
+import { logger } from '../../../logger.js';
 
 /** A replay lease only needs to cover the dispatch it approves. */
 const REPLAY_LEASE_DURATION_MS = 15 * 60 * 1000;
@@ -153,10 +154,7 @@ export class ScheduledRunReplayService {
           leaseId: input.leaseId,
         },
       });
-    } catch {
-      // A receipt failure never blocks the replay result; the dispatch already
-      // recorded its own evidence in the run store.
-    }
+    } catch (error) { logger.debug('A receipt failure never blocks the replay result; the dispatch already recorded its own evidence in the run store.', error); }
   }
 }
 

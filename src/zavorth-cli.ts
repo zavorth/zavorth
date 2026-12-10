@@ -4,6 +4,7 @@ import path from 'path';
 import { loadObservabilityYaml, resolveDebugEnabled } from './shared/config/observabilityGate.js';
 import { initCliLocale } from './i18n/cli.js';
 import { formatCliHelp } from './presentation/cli/ZavorthCliSurfaceHelpers.js';
+import { logger } from './logger.js';
 
 /**
  * Product chrome locale (ZAVORTH_LANG → LANG ladder). Only catalog lookups
@@ -261,9 +262,7 @@ function readProductVersion(): string {
       if (parsed.version) {
         return String(parsed.version);
       }
-    } catch {
-      // Try the next location.
-    }
+    } catch (error) { logger.debug('Try the next location.', error); }
   }
   return 'local';
 }

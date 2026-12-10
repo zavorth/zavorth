@@ -13,6 +13,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { DynamicModelCatalogService, type ProviderDefinition } from './DynamicModelCatalogService.js';
 import { providerCatalogRegistry, type RegisteredProvider } from './ProviderCatalogRegistry.js';
+import { logger } from '../../../logger.js';
 
 export type CatalogProviderIngestionResult = {
   promoted: number;
@@ -117,7 +118,7 @@ export class CatalogProviderIngestionService {
       fs.writeFileSync(filePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`[CatalogProviderIngestion] Failed to persist promoted providers: ${message}`);
+      logger.error(`[CatalogProviderIngestion] Failed to persist promoted providers: ${message}`);
     }
   }
 

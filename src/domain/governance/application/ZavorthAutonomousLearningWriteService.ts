@@ -12,6 +12,7 @@ import {
   type LearningRuntimePolicySnapshot,
 } from './ZavorthLearningRuntimePolicy.js';
 import { redactSensitiveText } from '../../workspace/application/ZavorthNativeAutonomyShared.js';
+import { logger } from '../../../logger.js';
 
 export type AutonomousLearningWriteResult = {
   mode: LearningRuntimePolicySnapshot['mode'];
@@ -305,9 +306,7 @@ export class ZavorthAutonomousLearningWriteService {
           path: full,
           createdAt: meta.createdAt || '',
         });
-      } catch {
-        // skip
-      }
+      } catch (error) { logger.debug('skip', error); }
     }
     return out;
   }

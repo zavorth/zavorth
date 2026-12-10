@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { logger } from '../../../logger.js';
 
 export type KanbanColumnId = 'TODO' | 'READY' | 'RUNNING' | 'REVIEW' | 'AUTO_REPAIR' | 'DONE';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
@@ -47,9 +48,7 @@ export class ZavorthKanbanBoardService {
           this.tasks.set(task.id, task);
         }
       }
-    } catch {
-      // Preserve in-memory tasks on transient read errors
-    }
+    } catch (error) { logger.debug('Preserve in-memory tasks on transient read errors', error); }
   }
 
   private persistToDisk(): void {
@@ -61,9 +60,7 @@ export class ZavorthKanbanBoardService {
         JSON.stringify(Array.from(this.tasks.values()), null, 2),
         'utf8',
       );
-    } catch {
-      // Non-fatal persistence failure
-    }
+    } catch (error) { logger.debug('Non-fatal persistence failure', error); }
   }
 
   public createTask(params: {

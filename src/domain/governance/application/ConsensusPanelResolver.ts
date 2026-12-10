@@ -18,6 +18,7 @@ import {
   type UserProviderSelection,
 } from '../../ecosystem/application/UserSelectionResolver.js';
 import { SessionModelRouteService } from '../../sessions/application/SessionModelRouteService.js';
+import { logger } from '../../../logger.js';
 
 export type ConsensusReviewerSpec = {
   provider: string;
@@ -311,9 +312,7 @@ function buildUserStackCandidates(input: {
       if (route?.modelName) {
         push(route.providerName || input.selection.providerId, route.modelName, 'session.model');
       }
-    } catch {
-      // session store optional
-    }
+    } catch (error) { logger.debug('session store optional', error); }
   }
 
   return out;

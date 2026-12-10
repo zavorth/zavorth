@@ -5,6 +5,7 @@ import { PantheonFederationService, type FederationSourceType } from './Pantheon
 import { CatalogIntentResolver, type IntentResolutionResult } from './CatalogIntentResolver.js';
 import { CapabilityProbationService, type StagingPreviewPlan } from './CapabilityProbationService.js';
 import { IdentityGraphProfileService } from './IdentityGraphProfileService.js';
+import { logger } from '../../../logger.js';
 
 export interface WhyCapabilityExplanation {
   readonly capabilityId: string;
@@ -139,9 +140,7 @@ export class PantheonTelemetryAuditor {
             JSON.stringify(targetCapability, null, 2),
             'utf8',
           );
-        } catch {
-          // Graceful fallback
-        }
+        } catch (error) { logger.debug('Graceful fallback', error); }
       } else {
         return {
           status: 'preview_only',

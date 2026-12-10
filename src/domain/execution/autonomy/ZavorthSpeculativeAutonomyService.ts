@@ -74,6 +74,7 @@ import {
   buildReadinessGate,
   buildSpeculativeAutonomyReceipt,
 } from './ZavorthSpeculativePlanBuilder.js';
+import { logger } from '../../../logger.js';
 
 export {
   buildSpeculativeDockerValidationArgs,
@@ -627,9 +628,7 @@ export class ZavorthSpeculativeAutonomyService {
     }
     try {
       this.cancellationRegistry?.requestCancel?.(runId, reason);
-    } catch {
-      // Registry propagation is best effort; the abort signal is authoritative.
-    }
+    } catch (error) { logger.debug('Registry propagation is best effort; the abort signal is authoritative.', error); }
     return true;
   }
 

@@ -29,6 +29,7 @@ import {
 } from '../../../../contracts/risk/RiskBudgetContract.js';
 import type { ProofLedgerService } from '../../../execution/infrastructure/proof/ProofLedgerService.js';
 import { safeWriteLocalTextFile } from '../../../security/application/services/LocalStatePathGuard.js';
+import { logger } from '../../../../logger.js';
 
 export type RiskBudgetServiceOptions = {
   stateFile?: string;
@@ -553,9 +554,7 @@ export class RiskBudgetService {
       } else {
         this.writeFileSync(this.stateFile, JSON.stringify(payload, null, 2), 'utf8');
       }
-    } catch {
-      // keep in-memory state
-    }
+    } catch (error) { logger.debug('keep in-memory state', error); }
   }
 }
 
@@ -630,9 +629,7 @@ function formatDayKey(date: Date, timezone: string | null): string {
     const month = parts.find((p) => p.type === 'month')?.value;
     const day = parts.find((p) => p.type === 'day')?.value;
     if (year && month && day) return `${year}-${month}-${day}`;
-  } catch {
-    // fall through to local
-  }
+  } catch (error) { logger.debug('fall through to local', error); }
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');

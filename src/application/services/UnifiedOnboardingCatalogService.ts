@@ -51,6 +51,7 @@ import type {
   UnifiedOnboardingProviderRuntimeStatus,
   UnifiedOnboardingSecurityPresetItem,
 } from '../../ai-gateway/app/(zavorthControl)/control/onboarding/onboardingTypes.js';
+import { logger } from '../../logger.js';
 
 export interface BuildUnifiedOnboardingCatalogOptions {
   projectRoot?: string;
@@ -730,9 +731,7 @@ function readEnvMapSafely(projectRoot: string): Record<string, string | undefine
           merged[key] = val;
         }
       }
-    } catch {
-      // Ignore unreadable env files
-    }
+    } catch (error) { logger.debug('Ignore unreadable env files', error); }
   }
   return merged;
 }

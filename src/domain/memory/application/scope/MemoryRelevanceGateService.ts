@@ -24,6 +24,7 @@ import {
   type MemoryRelevanceReason,
 } from '../../domain/scope/MemoryRelevanceGate.js';
 import type { MemoryEvidencePort } from './MemoryWriteScopeResolver.js';
+import { logger } from '../../../../logger.js';
 
 /** Where a project of the profile lives. */
 export type MemoryProjectLocation = {

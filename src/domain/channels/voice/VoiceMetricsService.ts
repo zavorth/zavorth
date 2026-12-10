@@ -9,6 +9,7 @@ import path from 'node:path';
 import { config } from '../../../shared/config/index.js';
 import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
 import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
+import { logger } from '../../../logger.js';
 
 export const VOICE_METRICS_CONTRACT_VERSION = CONTRACTS.VOICE_METRICS;
 
@@ -85,9 +86,7 @@ function appendPersistent(entry: VoiceMetricEvent): void {
       message: sanitizeMessage(entry.message),
     });
     fs.appendFileSync(filePath, `${line}\n`, { encoding: 'utf8' });
-  } catch {
-    // never break voice path on metrics IO
-  }
+  } catch (error) { logger.debug('never break voice path on metrics IO', error); }
 }
 
 export function recordVoiceMetric(

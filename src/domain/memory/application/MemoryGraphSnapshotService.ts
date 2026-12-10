@@ -5,6 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { logger } from '../../../logger.js';
 
 export type MemoryGraphNodeSnapshot = {
   id: string;
@@ -112,9 +113,7 @@ export class MemoryGraphSnapshotService {
           metadata: node.metadata && typeof node.metadata === 'object' ? node.metadata : {},
         });
       }
-    } catch {
-      // Soft-fail empty graph
-    }
+    } catch (error) { logger.debug('Soft-fail empty graph', error); }
     return map;
   }
 

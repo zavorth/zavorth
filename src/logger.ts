@@ -1,4 +1,5 @@
 import { redactPrivacyText, redactPrivacyValue } from './domain/security/privacy/PrivacyRedactor.js';
+import { logger } from './logger.js';
 
 type LogMethod = (message: string, ...metadata: unknown[]) => void;
 
@@ -54,13 +55,13 @@ function createLoggerInstance(scope: string | null = null): ZavorthLogger {
       );
     },
     warn(message, ...metadata) {
-      console.warn(
+      logger.warn(
         redactPrivacyText(withScope(scope, message)),
         ...metadata.map((entry) => redactPrivacyValue(entry)),
       );
     },
     error(message, ...metadata) {
-      console.error(
+      logger.error(
         redactPrivacyText(withScope(scope, message)),
         ...metadata.map((entry) => redactPrivacyValue(entry)),
       );

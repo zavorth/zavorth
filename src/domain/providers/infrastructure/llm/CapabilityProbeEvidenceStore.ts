@@ -11,6 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { CapabilityEvidence } from '../../../../contracts/runtime/model/index.js';
+import { logger } from '../../../../logger.js';
 
 export type ProbeEvidenceInput = {
   providerId: string;
@@ -135,9 +136,7 @@ export class CapabilityProbeEvidenceStore {
       const tempPath = `${this.stateFilePath}.tmp`;
       fs.writeFileSync(tempPath, JSON.stringify(payload, null, 2), 'utf8');
       fs.renameSync(tempPath, this.stateFilePath);
-    } catch {
-      // Persistence is best-effort; in-memory evidence keeps serving the process.
-    }
+    } catch (error) { logger.debug('Persistence is best-effort; in-memory evidence keeps serving the process.', error); }
   }
 
   private loadPersistedState(): void {
@@ -151,8 +150,6 @@ export class CapabilityProbeEvidenceStore {
           this.records.set(key, { ...record });
         }
       }
-    } catch {
-      // Corrupt file is ignored; the store starts fresh.
-    }
+    } catch (error) { logger.debug('Corrupt file is ignored; the store starts fresh.', error); }
   }
 }

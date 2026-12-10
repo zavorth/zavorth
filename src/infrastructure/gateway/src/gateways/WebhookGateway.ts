@@ -31,6 +31,7 @@ import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { ChannelLiveTransportRegistry } from '../../../../domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry.js';
 import { getScaleToZeroManager } from './ScaleToZeroRuntime.js';
+import { logger } from '../../../../logger.js';
 
 export type WebhookGatewayMode = 'webhook' | 'bot-http' | 'local-bridge' | 'matrix' | 'line';
 
@@ -255,9 +256,7 @@ export abstract class WebhookGateway implements GatewayChannelAdapter {
         await scale.warmUp(this.id);
       }
       scale.recordActivity(this.id);
-    } catch {
-      // Activity tracking must never block message delivery.
-    }
+    } catch (error) { logger.debug('Activity tracking must never block message delivery.', error); }
 
     this.lastInboundAt = this.now().toISOString();
     this.lastError = null;

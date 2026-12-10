@@ -13,6 +13,7 @@ import {
   resolveAbsorbProofAction,
 } from '../../domain/ecosystem/capability/AbsorbRiskReportService.js';
 import { ProofLedgerService, defaultProofLedgerJsonlPath } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
+import { logger } from '../../logger.js';
 
 function hasFlag(args: string[], name: string): boolean {
   return args.includes(name);
@@ -110,9 +111,7 @@ export async function runLearnSkillCli(rawArgs: string[] = []): Promise<number> 
         jsonlPath: defaultProofLedgerJsonlPath(),
       });
       ledger.append(riskService.toProofEventInput(riskReport, proofAction));
-    } catch {
-      // best-effort
-    }
+    } catch (error) { logger.debug('best-effort', error); }
   }
 
   if (json) {

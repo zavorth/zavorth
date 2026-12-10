@@ -37,6 +37,7 @@ import {
   type ArtifactTree,
   type ArtifactNode,
 } from '../contracts/artifact/ArtifactTreeContract.js';
+import { logger } from '../../../../logger.js';
 export interface IDiskSyncerPort {
   schedule(key: string, syncFn: () => Promise<void> | void): void;
   flush(key: string): Promise<void>;
@@ -62,9 +63,7 @@ export class DefaultDebouncedDiskSyncer implements IDiskSyncerPort {
       this.pendingWrites.delete(key);
       try {
         await syncFn();
-      } catch {
-        // Non-fatal write failure
-      }
+      } catch (error) { logger.debug('Non-fatal write failure', error); }
     }, this.debounceMs);
 
     timeout.unref();

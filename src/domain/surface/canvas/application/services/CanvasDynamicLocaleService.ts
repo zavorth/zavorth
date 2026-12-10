@@ -29,6 +29,7 @@ import {
   resolveCanvasLocaleFromCatalog,
 } from '../../presentation/canvasLocaleCatalog.js';
 import type { CanvasLocaleStrings } from '../../presentation/localeStrings.js';
+import { logger } from '../../../../../logger.js';
 
 /** EN canonical strings — the single source every translation is derived from. */
 const EN_CANONICAL = resolveCanvasLocaleFromCatalog('en');
@@ -217,13 +218,9 @@ export class CanvasDynamicLocaleService {
             continue;
           }
           rmSync(candidate, { force: true });
-        } catch {
-          // A single unreadable entry never breaks the whole cleanup.
-        }
+        } catch (error) { logger.debug('A single unreadable entry never breaks the whole cleanup.', error); }
       }
-    } catch {
-      // A missing/unreadable cacheDir never breaks clearCache.
-    }
+    } catch (error) { logger.debug('A missing/unreadable cacheDir never breaks clearCache.', error); }
   }
 
   /** Memory-LRU read: refreshes recency on hit. */
@@ -287,9 +284,7 @@ export class CanvasDynamicLocaleService {
       } catch {
         writeFileSync(file, payload);
       }
-    } catch {
-      // Disk cache write failures never break resolution.
-    }
+    } catch (error) { logger.debug('Disk cache write failures never break resolution.', error); }
   }
 
   /** Port translation: full-key validation; null on any failure (caller falls back). */

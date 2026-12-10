@@ -8,6 +8,7 @@ import { McpManifestWriterService } from '../../ecosystem/mcp/McpManifestWriterS
 import type { McpServerManifestEntry } from '../../ecosystem/mcp/McpManifest.js';
 import { McpCostCapService } from '../../ecosystem/mcp/McpCostCapService.js';
 import { McpCostEstimateRegistry } from '../../ecosystem/mcp/McpCostEstimateRegistry.js';
+import { logger } from '../../../logger.js';
 
 export type McpControlToolSummary = {
   readonly name: string;
@@ -249,9 +250,7 @@ function readRuntimeStatusMap(runtimeStatePath: string): Map<string, RuntimeEntr
         map.set(snap.id, snap);
       }
     }
-  } catch {
-    // Corrupted runtime state file does not block manifest listing.
-  }
+  } catch (error) { logger.debug('Corrupted runtime state file does not block manifest listing.', error); }
   return map;
 }
 

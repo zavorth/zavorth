@@ -12,6 +12,7 @@ import type {
   LspLocation,
   LspSeverity,
 } from './LspDiagnosticsContract.js';
+import { logger } from '../../../logger.js';
 
 export class TypeScriptLanguageServer implements ILanguageServer {
   public readonly language = 'typescript';
@@ -144,9 +145,7 @@ export class TypeScriptLanguageServer implements ILanguageServer {
             code: diag.code,
           });
         }
-      } catch {
-        // Safe skip on single file diagnostic failure
-      }
+      } catch (error) { logger.debug('Safe skip on single file diagnostic failure', error); }
     }
 
     return diagnostics;

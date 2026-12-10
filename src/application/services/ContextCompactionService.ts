@@ -19,6 +19,7 @@ import type {
   ILlmProvider,
   PrunedToolArtifact,
 } from '../../domain/shared/ports/executionPorts.js';
+import { logger } from '../../logger.js';
 
 export const DEFAULT_PRUNE_CACHE_TTL_MS = 300_000;
 export const DEFAULT_SOFT_TRIM_THRESHOLD_CHARS = 4096;
@@ -543,9 +544,7 @@ export class ContextCompactionService {
           envelope,
           input.handoffPersistence.persistDir,
         );
-      } catch {
-        // Persistence is best-effort so compaction remains deterministic and non-throwing.
-      }
+      } catch (error) { logger.debug('Persistence is best-effort so compaction remains deterministic and non-throwing.', error); }
     }
 
     return {

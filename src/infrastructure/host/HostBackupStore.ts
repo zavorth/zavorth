@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../logger.js';
 
 export interface BackupManifest {
   files: Array<{ originalPath: string; backupPath: string; timestamp: string }>;
@@ -110,8 +111,7 @@ export class HostBackupStore {
       if (fs.existsSync(entry.backupPath)) {
         try {
           fs.unlinkSync(entry.backupPath);
-        } catch (error: unknown) {// Ignore cleanup failure for old backups.
-        }
+        } catch (error: unknown) { logger.debug('Ignore cleanup failure for old backups.', error); }
       }
     }
 
@@ -124,8 +124,7 @@ export class HostBackupStore {
       if (fs.existsSync(this.options.manifestPath)) {
         return JSON.parse(fs.readFileSync(this.options.manifestPath, 'utf-8'));
       }
-    } catch (error: unknown) {// Ignore malformed manifest and rebuild it on the next save.
-    }
+    } catch (error: unknown) { logger.debug('Ignore malformed manifest and rebuild it on the next save.', error); }
 
     return { files: [], lastStableTimestamp: '' };
   }

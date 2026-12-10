@@ -1,4 +1,5 @@
 import { getEncoding, Tiktoken } from 'js-tiktoken';
+import { logger } from '../logger.js';
 let encodingInstance: Tiktoken | null = null;
 
 function getEncodingInstance(): Tiktoken {

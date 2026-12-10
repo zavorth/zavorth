@@ -6,6 +6,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { logger } from '../../../logger.js';
 
 export interface WorkflowMacroStep {
   command: string;
@@ -107,15 +108,11 @@ export class WorkflowMacroService {
               if (parsed.name && Array.isArray(parsed.steps)) {
                 macros.push(parsed);
               }
-            } catch {
-              // Ignore corrupt files
-            }
+            } catch (error) { logger.debug('Ignore corrupt files', error); }
           }
         }
       }
-    } catch {
-      // Non-blocking
-    }
+    } catch (error) { logger.debug('Non-blocking', error); }
 
     return macros;
   }
@@ -158,9 +155,7 @@ private static saveMacro(macro: WorkflowMacro): void {
     const file = path.join(this.getMacroDir(), `${macro.name}.json`);
     try {
       fs.writeFileSync(file, JSON.stringify(macro, null, 2), 'utf-8');
-    } catch {
-      // Non-blocking
-    }
+    } catch (error) { logger.debug('Non-blocking', error); }
   }
 
   /**

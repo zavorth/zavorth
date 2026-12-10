@@ -4,6 +4,7 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 import { spawn, spawnSync, type ChildProcess } from 'child_process';
 import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
+import { logger } from '../../../logger.js';
 import { warnDeprecatedEnvVar } from '../../../shared/config/yamlPrecedence.js';export interface WhisperConfig {
   modelPath: string;
   language: string;
@@ -250,8 +251,7 @@ export class LocalVoiceDictation {
     if (this.recorderProcess) {
       try {
         this.recorderProcess.kill();
-      } catch (error: unknown) {// noop
-      }
+      } catch (error: unknown) { logger.debug('noop', error); }
       this.recorderProcess = null;
     }
   }
@@ -395,7 +395,6 @@ export class LocalVoiceDictation {
       if (this.existsSyncImpl(targetPath)) {
         this.rmSyncImpl(targetPath, { force: true });
       }
-    } catch (error: unknown) {// noop
-    }
+    } catch (error: unknown) { logger.debug('noop', error); }
   }
 }

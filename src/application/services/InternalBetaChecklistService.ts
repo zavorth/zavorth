@@ -4,6 +4,7 @@ import { AgentWorkspaceConfigService } from '../../domain/execution/application/
 import { ProviderConfigService } from '../../domain/providers/application/services/ProviderConfigService.js';
 import { SecurityAuditLogger } from '../../domain/security/application/services/SecurityAuditLogger.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { logger } from '../../logger.js';
 
 export interface BetaChecklistItem {
   id: string;

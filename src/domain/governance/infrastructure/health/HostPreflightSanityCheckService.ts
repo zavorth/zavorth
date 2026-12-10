@@ -13,6 +13,7 @@ import type {
   PreflightRuntimeCheck,
   PreflightStatus,
 } from '../../contracts/HostPreflightSanityCheckContract.js';
+import { logger } from '../../../../logger.js';
 
 export interface HostPreflightSanityRuntimeOptions {
   now?: () => Date;
@@ -134,9 +135,7 @@ export class HostPreflightSanityCheckService implements IHostPreflightSanityChec
           path: this.targetPath,
         };
       }
-    } catch {
-      // Fall through to fallback
-    }
+    } catch (error) { logger.debug('Fall through to fallback', error); }
 
     // Fallback: estimate from os free memory or mock values
     const fallbackAvailable = 20 * 1024 * 1024 * 1024;

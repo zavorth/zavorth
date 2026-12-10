@@ -29,6 +29,7 @@ import {
   SessionAnchorFacts,
   SessionAnchorRegistry,
 } from '../../domain/scope/SessionAnchorResolver.js';
+import { logger } from '../../../../logger.js';
 
 export class MemoryScopeResolutionError extends Error {
   constructor(message: string) {

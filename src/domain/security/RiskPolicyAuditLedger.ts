@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { redactSecretValue } from './SecretRedactionService.js';
+import { logger } from '../../logger.js';
 
 /**
  * Append-only audit ledger for risk policy changes.
@@ -206,7 +207,7 @@ export class RiskPolicyAuditLedger {
         Boolean(entry && typeof entry === 'object' && typeof (entry as RiskPolicyAuditEntry).entryHash === 'string'));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`[risk-policy-audit] failed to read ledger: ${message}`);
+      logger.error(`[risk-policy-audit] failed to read ledger: ${message}`);
       return [];
     }
   }

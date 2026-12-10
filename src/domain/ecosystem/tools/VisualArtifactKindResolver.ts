@@ -6,6 +6,7 @@ import {
   type VisualArtifactKind,
   type VisualArtifactKindInput,
 } from './VisualArtifactKindJudge.js';
+import { logger } from '../../../logger.js';
 
 /**
  * VisualArtifactKindResolver — tier-2 kind escalation for payloads the
@@ -54,17 +55,13 @@ function extractJsonObject(content: string): unknown {
   const trimmed = content.trim();
   try {
     return JSON.parse(trimmed);
-  } catch {
-    // fall through to the tolerant slice
-  }
+  } catch (error) { logger.debug('fall through to the tolerant slice', error); }
   const start = trimmed.indexOf('{');
   const end = trimmed.lastIndexOf('}');
   if (start >= 0 && end > start) {
     try {
       return JSON.parse(trimmed.slice(start, end + 1));
-    } catch {
-      // no parseable JSON object in the completion
-    }
+    } catch (error) { logger.debug('no parseable JSON object in the completion', error); }
   }
   return null;
 }
@@ -116,7 +113,7 @@ export class VisualArtifactKindResolver {
       }
       return parsed.data.kind;
     } catch (error) {
-      console.error('[VisualArtifactKindResolver] tier-2 proposal failed; keeping document:', error);
+      logger.error('[VisualArtifactKindResolver] tier-2 proposal failed; keeping document:', error);
       return 'document';
     }
   }

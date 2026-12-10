@@ -1,5 +1,6 @@
 import type { ToolRegistry } from '../../../../domain/ecosystem/tools/ToolRegistry.js';
 import type { SubAgentExecutionHandler } from './BackgroundSubAgentSpawner.js';
+import { logger } from '../../../../logger.js';
 
 export interface AgenticSubAgentTaskStep {
   readonly stepName: string;

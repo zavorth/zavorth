@@ -4,6 +4,7 @@ import type { CliExecutionResult } from '../ZavorthCliContract.js';
 import type { CommandExecutionParams } from '../descriptor/CommandDescriptorContract.js';
 import { PrismTemplateCatalog } from '../../../domain/surface/infrastructure/templates/PrismTemplateCatalog.js';
 import { createPrismStateBridgeScript } from '../../../domain/surface/infrastructure/templates/prismStateBridgeScript.js';
+import { logger } from '../../../logger.js';
 
 export interface WidgetScaffoldOptions {
   name: string;
@@ -62,9 +63,7 @@ export function generateWidgetScaffoldHtml(options: WidgetScaffoldOptions): stri
       bodyContent = expanded.html;
       customCss = expanded.css;
       customJs = `${expanded.jsFunctions}\n${expanded.jsExpressions.join('\n')}`;
-    } catch {
-      // Keep clean fallback default
-    }
+    } catch (error) { logger.debug('Keep clean fallback default', error); }
   }
 
   const bridgeScript = createPrismStateBridgeScript({

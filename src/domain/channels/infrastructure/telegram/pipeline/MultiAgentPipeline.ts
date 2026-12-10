@@ -28,6 +28,7 @@ import {
   composeResetsAtLine,
   failurePresentationLabel,
 } from '../../../../../../src/domain/surface/application/failure-presentation/FailurePresentationService.js';
+import { logger } from '../../../../../logger.js';
 
 export class MultiAgentPipeline {
   private readonly executionGateway: PipelineGateway;

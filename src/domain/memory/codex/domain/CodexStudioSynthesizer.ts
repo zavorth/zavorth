@@ -21,6 +21,7 @@ import type {
   StudioArtifact,
   StudioArtifactType,
 } from '../../../../contracts/codex/CodexStudioContracts.js';
+import { logger } from '../../../../logger.js';
 
 export type LlmStudioPromptRunner = (systemPrompt: string, userPrompt: string) => Promise<string>;
 
@@ -47,9 +48,7 @@ export class CodexStudioSynthesizer {
         if (cognitiveResult) {
           return cognitiveResult;
         }
-      } catch {
-        // Fall back gracefully to structured AST generation
-      }
+      } catch (error) { logger.debug('Fall back gracefully to structured AST generation', error); }
     }
 
     return this.synthesizeStructuredAst(artifactId, request, evidenceIds);

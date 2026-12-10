@@ -20,6 +20,7 @@ import {
 } from '../../domain/execution/application/KillerMissionExecuteService.js';
 import type { KillerAudience, KillerMission } from '../../domain/execution/application/KillerMissionCatalogService.js';
 import { verifyZavorthMission } from '../../domain/execution/application/ZavorthMissionVerificationService.js';
+import { logger } from '../../logger.js';
 
 export const ONBOARDING_MISSION_EXECUTION_RECEIPTS_FILE = 'killer-execution-receipts.json';
 export const ONBOARDING_MISSION_VERIFICATION_LEDGER_FILE = 'onboarding-mission-verifications.json';
@@ -749,9 +750,7 @@ function atomicWriteJson(file: string, payload: unknown): void {
     } catch (error: unknown) {
       try {
         fs.unlinkSync(temporary);
-      } catch {
-        // Best-effort cleanup only.
-      }
+      } catch (error) { logger.debug('Best-effort cleanup only.', error); }
       throw error;
     }
   }

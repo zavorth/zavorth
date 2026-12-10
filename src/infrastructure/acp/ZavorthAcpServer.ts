@@ -20,6 +20,7 @@ import type {
   AcpServerToolDef,
   AcpServerCapability,
 } from './AcpServerManifest.js';
+import { logger } from '../../logger.js';
 
 type AcpJsonRpcRequest = {
   jsonrpc: '2.0';
@@ -1075,9 +1076,7 @@ export class ZavorthAcpServer {
   private log(message: string): void {
     try {
       this.stderr.write(`[ACP] ${message}\n`);
-    } catch (error: unknown) {
-      // ignore
-    }
+    } catch (error: unknown) { logger.debug('ignore', error); }
   }
 }
 

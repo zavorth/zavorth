@@ -48,6 +48,7 @@ import {
   PluginConfigSchemaService,
 } from '../../../../ecosystem/plugins/PluginConfigSchemaService.js';
 import { AgentProfilesAndCliService } from '../../../../ecosystem/AgentProfilesAndCliService.js';
+import { logger } from '../../../../../logger.js';
 
 const sharedIdProtocolByDataDir = new Map<string, ZavorthIdProtocolService>();
 const sharedProxyCaptureByDataDir = new Map<string, LocalProxyCaptureService>();
@@ -269,9 +270,7 @@ function listWorkspacePlugins(workspaceRoot: string, toggles: Readonly<Record<st
         if (typeof raw.name === 'string' && raw.name.trim()) name = raw.name.trim();
         if (typeof raw.description === 'string') description = raw.description;
         if (typeof raw.kind === 'string') kind = raw.kind;
-      } catch {
-        // Keep directory-derived metadata when manifest JSON is malformed.
-      }
+      } catch (error) { logger.debug('Keep directory-derived metadata when manifest JSON is malformed.', error); }
     }
     results.push({
       id,
@@ -1211,9 +1210,7 @@ export async function handleDesktopCanonicalApiRoutes(
           name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : entry.name,
           rawJson,
         });
-      } catch {
-        // Ignore malformed theme JSON files in watched directory.
-      }
+      } catch (error) { logger.debug('Ignore malformed theme JSON files in watched directory.', error); }
     }
     ctx.writeJson(res, { ok: true, themesDir, themes }, 200);
     return true;

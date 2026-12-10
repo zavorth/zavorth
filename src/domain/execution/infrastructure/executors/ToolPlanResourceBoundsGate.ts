@@ -28,6 +28,7 @@ import {
   type ToolSecurityBatchApprovalEnvelope,
 } from '../../../security/ToolApprovalEnvelope.js';
 import { ProofLedgerService, type ProofEventAppendInput } from '../proof/ProofLedgerService.js';
+import { logger } from '../../../../logger.js';
 
 /** Arg keys whose string values are treated as filesystem targets. */
 const PATH_LIKE_ARG_KEY = /^(?:path|paths|file|files|filePath|file_path|target_file|targetFile|target|dir|directory|workspace|root|basePath|base_path)$/i;
@@ -220,9 +221,7 @@ export class ToolPlanResourceBoundsGate {
           },
         });
         proofEventId = event.id;
-      } catch {
-        // A ledger failure must not soften the fail-closed denial.
-      }
+      } catch (error) { logger.debug('A ledger failure must not soften the fail-closed denial.', error); }
     }
 
     const presenter = this.resolveCardPresenter();
@@ -243,9 +242,7 @@ export class ToolPlanResourceBoundsGate {
             ...(proofEventId ? { proofEventId } : {}),
           },
         });
-      } catch {
-        // A card sink failure must not soften the fail-closed denial.
-      }
+      } catch (error) { logger.debug('A card sink failure must not soften the fail-closed denial.', error); }
     }
   }
 

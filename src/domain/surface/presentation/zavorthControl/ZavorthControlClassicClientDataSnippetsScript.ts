@@ -1,5 +1,6 @@
 import { extractFunctionBody } from './ZavorthControlClassicScriptUtils.js';
 import type { ClassicSnippetDto as Snippet } from './ZavorthControlClassicClientContracts.js';
+import { logger } from '../../../../logger.js';
 declare function showToast(msg: string, isError?: boolean): void;
 
 function zavorthControlClassicClientDataSnippets() {
@@ -12,7 +13,7 @@ function zavorthControlClassicClientDataSnippets() {
       currentSnippets = snippets;
       renderSnippetList();
     } catch (_e: unknown) {
-      console.warn('[auto-fix] Empty catch block', _e);
+      logger.warn('[auto-fix] Empty catch block', _e);
     }
   }
 

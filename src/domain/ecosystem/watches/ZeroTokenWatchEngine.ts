@@ -2,6 +2,7 @@ import { exec } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
+import { logger } from '../../../logger.js';
 
 export type ZeroTokenWatchKind = 'file' | 'port' | 'command';
 export type ZeroTokenWatchStatus = 'idle' | 'running' | 'cooldown' | 'paused';
@@ -198,9 +199,7 @@ export class ZeroTokenWatchEngine {
         entry.fsWatcher.on('error', () => {
           this.stopHandles(entry);
         });
-      } catch {
-        // Ignore watch start failure on invalid/unreadable paths
-      }
+      } catch (error) { logger.debug('Ignore watch start failure on invalid/unreadable paths', error); }
       return;
     }
 
@@ -240,9 +239,7 @@ export class ZeroTokenWatchEngine {
     if (entry.fsWatcher) {
       try {
         entry.fsWatcher.close();
-      } catch {
-        // Ignore close errors
-      }
+      } catch (error) { logger.debug('Ignore close errors', error); }
       entry.fsWatcher = null;
     }
     if (entry.timer) {

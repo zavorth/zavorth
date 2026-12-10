@@ -2,6 +2,7 @@ import { WebhookGateway, type WebhookGatewayOptions, type WebhookGatewayMode } f
 import type { ChannelAdapterStatus } from '../../../../contracts/channel/ChannelMeshContract.js';
 import { defineChannelPlugin } from './defineChannelPlugin.js';
 import type { ChannelPlugin } from './ChannelPluginContract.js';
+import { logger } from '../../../../logger.js';
 
 /**
  * defineWebhookChannel — the CHANNEL KIT for webhook-archetype channels

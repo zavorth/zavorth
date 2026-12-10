@@ -2,6 +2,7 @@ import * as http from 'http';
 import * as fs from 'fs';
 import type { Socket } from 'net';
 import type { ZavorthControlFacadeCompat } from './ZavorthControlServiceHelpers.js';
+import { logger } from '../../../../../logger.js';
 
 export interface ZavorthControlServerService extends ZavorthControlFacadeCompat {
   isRunning: boolean;
@@ -82,9 +83,7 @@ export async function startZavorthControlService(service: ZavorthControlServerSe
       if (readyFile) {
         try {
           fs.writeFileSync(readyFile, JSON.stringify({ port: service.port }), 'utf8');
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
       }
       process.stdout.write(`ZAVORTH_BACKEND_READY port=${service.port}\n`);
       service.webApp.start();

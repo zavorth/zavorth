@@ -2,6 +2,7 @@ import path from 'node:path';
 import { PluginDiscoveryService } from '../../../ecosystem/application/PluginDiscoveryService.js';
 import type { ZavorthDiscoveredPlugin } from '../../../../contracts/core/PluginRuntimeContract.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
+import { logger } from '../../../../logger.js';
 
 export type DiscoveredPluginDescriptor = {
   id: string;

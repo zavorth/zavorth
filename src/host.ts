@@ -21,6 +21,7 @@ import {
   startExternalLauncherReload,
   type ExternalLauncherReloadInput,
 } from './infrastructure/host/HostSupervisorLauncher.js';
+import { logger } from './logger.js';
 
 const DEFAULT_WORKER_EXTENSION = path.extname(__filename) === '.ts' ? '.ts' : '.js';
 const DEFAULT_WORKER_SCRIPT = path.resolve(__dirname, `index${DEFAULT_WORKER_EXTENSION}`);
@@ -141,7 +142,7 @@ export class ZavorthHost {
     this.now = options.runtime?.now || (() => Date.now());
     this.exitImpl = options.runtime?.exitImpl || ((code?: number) => process.exit(code ?? 0));
     this.processRef = options.runtime?.processRef || process;
-    this.logFn = options.runtime?.logFn || ((message: string) => console.log(message));
+    this.logFn = options.runtime?.logFn || ((message: string) => logger.info(message));
     this.supervisedReloadRequestScriptPath =
       options.supervisedReloadRequestScriptPath || config.supervisedReloadRequestScriptPath;
     this.powershellExecutablePath =

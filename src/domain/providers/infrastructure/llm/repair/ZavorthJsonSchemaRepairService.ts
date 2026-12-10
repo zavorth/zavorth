@@ -1,3 +1,4 @@
+import { logger } from '../../../../../logger.js';
 export interface JsonRepairResult<T = unknown> {
   readonly success: boolean;
   readonly repaired: boolean;
@@ -31,9 +32,7 @@ export class ZavorthJsonSchemaRepairService {
         originalText: rawText,
         repairedText: trimmed,
       };
-    } catch {
-      // Direct parse failed, proceed to deterministic repair
-    }
+    } catch (error) { logger.debug('Direct parse failed, proceed to deterministic repair', error); }
 
     const candidateJson = this.extractFirstJsonSlice(trimmed) || trimmed;
     const repairedText = this.repairJsonString(candidateJson);

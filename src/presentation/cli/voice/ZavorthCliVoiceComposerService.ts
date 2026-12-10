@@ -1,5 +1,6 @@
 import { LocalVoiceDictation } from '../../../domain/channels/voice/LocalVoiceDictation.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { logger } from '../../../logger.js';
 
 export type VoiceComposerStatus = 'idle' | 'recording' | 'transcribing';
 
@@ -68,9 +69,7 @@ export class ZavorthCliVoiceComposerService {
           volume: this.currentVolume,
           waveform,
         });
-      } catch {
-        // Safe observer isolation
-      }
+      } catch (error) { logger.debug('Safe observer isolation', error); }
     }
   }
 
@@ -133,9 +132,7 @@ export class ZavorthCliVoiceComposerService {
 
     try {
       this.dictation.stopRecording();
-    } catch {
-      // Safe noop
-    }
+    } catch (error) { logger.debug('Safe noop', error); }
 
     const finalTranscript = this.accumulatedText.trim();
     this.status = 'idle';
@@ -153,9 +150,7 @@ export class ZavorthCliVoiceComposerService {
     this.stopVolumeTimer();
     try {
       this.dictation.stopRecording();
-    } catch {
-      // Safe noop
-    }
+    } catch (error) { logger.debug('Safe noop', error); }
     this.status = 'idle';
     this.currentVolume = 0;
     this.accumulatedText = '';

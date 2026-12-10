@@ -9,6 +9,7 @@ import { DynamicCostEstimator } from '../../../../domain/governance/pricing/Dyna
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
 import { getModelForProvider } from '../../../../shared/config/index.js';
 import { OPENAI_PROVIDER_ID } from '../../../providers/infrastructure/adapters/ids.js';
+import { logger } from '../../../../logger.js';
 
 export interface ContextWindowSnapshot {
   model: string;
@@ -58,9 +59,7 @@ export class LiveContextTelemetryService {
       if (modelDef?.limit?.context) {
         return modelDef.limit.context;
       }
-    } catch {
-      // Catalog context evidence is optional; keep the default window.
-    }
+    } catch (error) { logger.debug('Catalog context evidence is optional; keep the default window.', error); }
     return 128_000;
   }
 

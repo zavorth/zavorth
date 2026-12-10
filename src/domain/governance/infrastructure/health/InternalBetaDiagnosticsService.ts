@@ -7,6 +7,7 @@ import { WorkspaceRuntimeReadinessService } from './WorkspaceRuntimeReadinessSer
 import { ProviderConfigService } from '../../../providers/application/services/ProviderConfigService.js';
 import { ErrorNormalizationService } from '../../../../application/services/ErrorNormalizationService.js';
 import { logger } from '../../../../logger.js';
+import { logger } from '../../../../logger.js';
 
 export interface InternalBetaDiagnosticsReport {
   readyForInternalBeta: boolean;

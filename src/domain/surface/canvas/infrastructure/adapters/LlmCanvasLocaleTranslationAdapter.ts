@@ -30,6 +30,7 @@ import type {
   LlmChatCompletion,
   LlmChatMessage,
 } from './LlmCanvasGenerationAdapter.js';
+import { logger } from '../../../../../logger.js';
 
 const SYSTEM_INSTRUCTION = [
   'You are a locale translation engine for a canvas UI string catalog.',
@@ -111,17 +112,13 @@ function extractJsonCandidate(content: string): string {
 function parseJsonObject(content: string): unknown {
   try {
     return JSON.parse(content);
-  } catch {
-    // fall through to the window extraction
-  }
+  } catch (error) { logger.debug('fall through to the window extraction', error); }
   const start = content.indexOf('{');
   const end = content.lastIndexOf('}');
   if (start >= 0 && end > start) {
     try {
       return JSON.parse(content.slice(start, end + 1));
-    } catch {
-      // fall through
-    }
+    } catch (error) { logger.debug('fall through', error); }
   }
   return null;
 }

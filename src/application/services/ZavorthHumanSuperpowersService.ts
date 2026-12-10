@@ -4,6 +4,7 @@ import { ZavorthLearningRuntimeHubService } from '../../domain/infrastructure/ap
 import { resolveLearningRuntimePolicy } from '../../domain/governance/application/ZavorthLearningRuntimePolicy.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+import { logger } from '../../logger.js';
 
 export type SuperpowerTrust = 'always-available' | 'learned' | 'needs-setup' | 'experimental';
 
@@ -296,9 +297,7 @@ export class ZavorthHumanSuperpowersService {
               const body = fs.readFileSync(skillMd, 'utf8');
               const line = body.split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#') && !l.startsWith('---'));
               if (line) summary = line.slice(0, 160);
-            } catch {
-              // keep default
-            }
+            } catch (error) { logger.debug('keep default', error); }
           }
           powers.push({
             id: `library:${entry.name}`,
@@ -313,9 +312,7 @@ export class ZavorthHumanSuperpowersService {
             nextStep: null,
           });
         }
-      } catch {
-        // skip unreadable roots
-      }
+      } catch (error) { logger.debug('skip unreadable roots', error); }
     }
     return powers;
   }

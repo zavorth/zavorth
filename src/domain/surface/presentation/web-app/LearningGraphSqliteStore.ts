@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import Database from 'better-sqlite3';
 import type { GraphSnapshotStore, LearningGraphPayload } from './WebAppRuntimeLearningGraphService.js';
+import { logger } from '../../../../logger.js';
 
 /**
  * Local-first SQLite store (WAL mode) persisting knowledge graph snapshots
@@ -53,9 +54,7 @@ export class LearningGraphSqliteStore implements GraphSnapshotStore {
           updated_at = excluded.updated_at
       `);
       stmt.run(JSON.stringify(payload), Date.now());
-    } catch {
-      // Non-fatal persistence failure
-    }
+    } catch (error) { logger.debug('Non-fatal persistence failure', error); }
   }
 
   public loadSnapshot(): LearningGraphPayload | null {
@@ -112,18 +111,14 @@ export class LearningGraphSqliteStore implements GraphSnapshotStore {
           vector_json = excluded.vector_json,
           updated_at = excluded.updated_at
       `).run(docId, contentHash, JSON.stringify(vector), Date.now());
-    } catch {
-      // Non-fatal cache write failure
-    }
+    } catch (error) { logger.debug('Non-fatal cache write failure', error); }
   }
 
   public close(): void {
     if (this.db) {
       try {
         this.db.close();
-      } catch {
-        // Ignore close errors
-      }
+      } catch (error) { logger.debug('Ignore close errors', error); }
       this.db = null;
     }
   }

@@ -14,6 +14,7 @@
  */
 
 import { LocalEncryptedProviderSecretStore } from './ProviderSecretStore.js';
+import { logger } from '../../../../logger.js';
 
 export type ProviderCredentialSource = {
   /** Vault reference of the credential (the durable pointer). */
@@ -56,7 +57,7 @@ export class ProviderCredentialResolver {
       // Fail-closed: an unresolvable reference yields no credential and the
       // runtime reports the provider as missing its key. The failure is
       // logged, never swallowed.
-      console.warn(`[ProviderCredentialResolver] Failed to resolve vault reference: ${message}`);
+      logger.warn(`[ProviderCredentialResolver] Failed to resolve vault reference: ${message}`);
       return '';
     }
   }
@@ -92,7 +93,7 @@ export class ProviderCredentialResolver {
       return await LocalEncryptedProviderSecretStore.getInstance().deleteSecret(cleanRef);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[ProviderCredentialResolver] Failed to delete vault reference: ${message}`);
+      logger.warn(`[ProviderCredentialResolver] Failed to delete vault reference: ${message}`);
       return false;
     }
   }

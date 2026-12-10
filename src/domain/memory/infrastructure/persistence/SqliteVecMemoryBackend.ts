@@ -13,6 +13,7 @@ import type {
 import BetterSqlite3 from 'better-sqlite3';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { vaultKey } from '../../../../shared/config/credentials.js';
+import { logger } from '../../../../logger.js';
 
 type SqliteStatement = {
   run(...params: unknown[]): { changes?: number };
@@ -345,9 +346,7 @@ export class SqliteVecMemoryBackend {
       const reason = error instanceof Error ? asErrorLike(error).message : 'SQLite memory database open failed.';
       try {
         db?.close();
-      } catch {
-        // Best effort cleanup only.
-      }
+      } catch (error) { logger.debug('Best effort cleanup only.', error); }
       if (this.fullFileEncryption.mode !== 'off') {
         this.fullFileEncryption.status = this.fullFileEncryption.required ? 'required-unavailable' : 'unavailable';
         this.fullFileEncryption.active = false;
@@ -360,9 +359,7 @@ export class SqliteVecMemoryBackend {
         for (const candidate of [dbPath, `${dbPath}-shm`, `${dbPath}-wal`]) {
           try {
             fs.rmSync(candidate, { force: true });
-          } catch {
-            // Best effort cleanup only.
-          }
+          } catch (error) { logger.debug('Best effort cleanup only.', error); }
         }
       }
       if (existedBefore || this.fullFileEncryption.required) {
@@ -690,9 +687,7 @@ export function resolveAtRestEncryptionKey(input: {
     fs.writeFileSync(keyPath, crypto.randomBytes(32).toString('base64'), { encoding: 'utf8', mode: 0o600 });
     try {
       fs.chmodSync(keyPath, 0o600);
-    } catch {
-      // Windows does not consistently honor POSIX file modes.
-    }
+    } catch (error) { logger.debug('Windows does not consistently honor POSIX file modes.', error); }
   }
   return normalizeAtRestKey(fs.readFileSync(keyPath, 'utf8').trim());
 }
@@ -799,9 +794,7 @@ function resolveFullFileEncryptionKey(input: {
     fs.writeFileSync(keyPath, crypto.randomBytes(32).toString('base64'), { encoding: 'utf8', mode: 0o600 });
     try {
       fs.chmodSync(keyPath, 0o600);
-    } catch {
-      // Windows does not consistently honor POSIX file modes.
-    }
+    } catch (error) { logger.debug('Windows does not consistently honor POSIX file modes.', error); }
   }
   return { key: normalizeAtRestKey(fs.readFileSync(keyPath, 'utf8').trim()), storage: 'file' };
 }
@@ -887,9 +880,7 @@ function resolveSqliteConstructor(state: FullFileEncryptionState): {
         driverPackage: packageName,
         reason: `loaded ${packageName}`,
       };
-} catch {
-       // Try the next optional driver.
-    }
+} catch (error) { logger.debug('Try the next optional driver.', error); }
   }
 
   return {
@@ -950,9 +941,7 @@ function normalizeAtRestKey(value: string | Buffer): Buffer {
       if (decoded.length === 32) {
         return decoded;
       }
-} catch {
-       // Fall through to a stable key derivation hash.
-    }
+} catch (error) { logger.debug('Fall through to a stable key derivation hash.', error); }
   }
 
   return crypto.createHash('sha256').update(raw).digest();

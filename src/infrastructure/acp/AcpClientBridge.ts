@@ -12,6 +12,7 @@ import { DynamicModelCatalogService } from '../../domain/providers/catalog/Dynam
 import { DynamicCostEstimator } from '../../domain/governance/pricing/DynamicCostEstimator.js';
 import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { resolveSessionForkService } from '../../domain/execution/infrastructure/sessions/SessionForkRuntime.js';
+import { logger } from '../../logger.js';
 
 export interface AcpClientStreamEvent {
   type: 'thought' | 'chunk' | 'tool_call' | 'tool_result' | 'done' | 'error';
@@ -135,9 +136,7 @@ export class AcpClientBridge {
     for (const handler of this.eventHandlers) {
       try {
         handler(event);
-      } catch {
-        // Safe dispatch
-      }
+      } catch (error) { logger.debug('Safe dispatch', error); }
     }
   }
 

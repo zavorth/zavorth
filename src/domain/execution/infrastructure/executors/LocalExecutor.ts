@@ -22,6 +22,7 @@ import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver
 import { SandboxExecutionService } from '../../application/SandboxExecutionService.js';
 import { linkAbortToKill } from '../../../../shared/runtime/core/CommandSpawn.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
 
 type ShellRunner = (
   executionCommand: string,
@@ -531,8 +532,7 @@ export class LocalExecutor implements IExecutor {
           } else {
             child.kill('SIGKILL');
           }
-        } catch (error: unknown) {// ignore timeout kill errors
-        }
+        } catch (error: unknown) { logger.debug('ignore timeout kill errors', error); }
         reject(new Error(`Command timed out after ${timeoutMs}ms: ${originalCommand}`));
       }, timeoutMs);
 
@@ -610,8 +610,7 @@ export class LocalExecutor implements IExecutor {
           } else {
             child.kill('SIGKILL');
           }
-        } catch (error: unknown) {// ignore timeout kill errors
-        }
+        } catch (error: unknown) { logger.debug('ignore timeout kill errors', error); }
         reject(new Error(`Command timed out after ${timeoutMs}ms: ${displayCommand}`));
       }, timeoutMs);
 

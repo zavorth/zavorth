@@ -1,3 +1,4 @@
+import { logger } from '../../../../logger.js';
 export type TypingHeartbeatOptions = {
   /** Sends one presence action (for example a chat "typing" action). */
   sendAction: () => Promise<unknown>;
@@ -59,8 +60,6 @@ export class TypingHeartbeat {
   private async renew(): Promise<void> {
     try {
       await this.sendAction();
-    } catch {
-      // Presence actions are best-effort; delivery failures must not surface.
-    }
+    } catch (error) { logger.debug('Presence actions are best-effort; delivery failures must not surface.', error); }
   }
 }

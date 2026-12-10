@@ -1,6 +1,7 @@
 import type { AppScriptAdapter } from './AppScriptAdapter.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { logger } from '../../../logger.js';
 
 export type PersistedAppScriptAdapter = {
   id: string;
@@ -75,7 +76,7 @@ export class AppScriptAdapterRegistry {
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`[app-script-registry] failed to load persisted adapters: ${message}`);
+      logger.error(`[app-script-registry] failed to load persisted adapters: ${message}`);
     }
   }
 
@@ -102,7 +103,7 @@ export class AppScriptAdapterRegistry {
       fs.renameSync(temporaryPath, this.manifestPath);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`[app-script-registry] failed to persist adapter metadata: ${message}`);
+      logger.error(`[app-script-registry] failed to persist adapter metadata: ${message}`);
     }
   }
 }

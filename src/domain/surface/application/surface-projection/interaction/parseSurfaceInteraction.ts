@@ -14,6 +14,7 @@ import {
   SemanticApprovalClassifier,
 } from './SemanticApprovalClassifier.js';
 import { RiskGovernor, type RiskLevel } from '../../approval/RiskGovernor.js';
+import { logger } from '../../../../../logger.js';
 
 function baseEvent(
   input: ParseSurfaceInteractionInput,
@@ -159,9 +160,7 @@ function parseApiChoice(raw: string): {
       if (String(obj.decision || '').toLowerCase() === 'approve' && taskId) {
         return { choice: 'once', taskId };
       }
-    } catch {
-      // not JSON
-    }
+    } catch (error) { logger.debug('not JSON', error); }
   }
 
   const kvChoice = /(?:choice|decision)\s*[:=]\s*(once|session|always|deny|approve|reject)/i.exec(

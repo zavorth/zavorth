@@ -45,6 +45,7 @@ import {
 } from './a2aEnvironmentConfig.js';
 import { WebhookGateway, type WebhookGatewayOptions, type WebhookGatewayMode, type ChannelGatewayDeliveryResult } from '../../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
 import type { ChannelAdapterStatus } from '../../../../../contracts/channel/ChannelMeshContract.js';
+import { logger } from '../../../../../logger.js';
 
 export interface A2aGatewayOptions extends WebhookGatewayOptions {
   taskStore?: A2aTaskStore;
@@ -455,9 +456,7 @@ export class A2aGateway extends WebhookGateway {
               body: JSON.stringify({ jsonrpc: '2.0', result: task }),
             });
           }
-        } catch {
-          // A dead peer webhook never breaks the task machine.
-        }
+        } catch (error) { logger.debug('A dead peer webhook never breaks the task machine.', error); }
       })();
     }
   }

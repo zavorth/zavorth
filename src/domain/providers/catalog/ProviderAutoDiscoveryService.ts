@@ -10,6 +10,7 @@ import { DiscoveryCache, type CacheConfig } from './DiscoveryCache.js';
 import { classifyDiscoveredModelType } from './discovery/ModelTypeClassifier.js';
 import { DynamicModelCatalogService, type ModelCost, type ModelDefinition } from './DynamicModelCatalogService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { logger } from '../../../logger.js';
 
 export type ProviderAutoDiscoveryKind = 'openai_compatible' | 'anthropic_compatible';
 
@@ -330,9 +331,7 @@ export class ProviderAutoDiscoveryService {
           api: sanitizedUrl,
           models: providerModels,
         });
-      } catch {
-        // Safe degrade if catalog cache not ready
-      }
+      } catch (error) { logger.debug('Safe degrade if catalog cache not ready', error); }
     }
 
     const manifest = buildManifest(input, models, discoveryResult.source);

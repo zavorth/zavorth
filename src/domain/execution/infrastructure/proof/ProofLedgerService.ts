@@ -28,6 +28,7 @@ import {
   proofEventFromEvidenceRecord,
 } from './proofEventMappers.js';
 import { safeWriteLocalTextFile } from '../../../security/application/services/LocalStatePathGuard.js';
+import { logger } from '../../../../logger.js';
 
 export type ProofLedgerPersistenceAdapter = {
   load(): ProofEvent[];
@@ -178,9 +179,7 @@ export class JsonlProofLedgerAdapter implements ProofLedgerPersistenceAdapter {
         if (parsed && typeof parsed === 'object' && parsed.id) {
           events.push(sanitizeStoredEvent(parsed));
         }
-      } catch {
-        // skip corrupt lines
-      }
+      } catch (error) { logger.debug('skip corrupt lines', error); }
     }
     return events;
   }

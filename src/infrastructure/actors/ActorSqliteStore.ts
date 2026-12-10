@@ -19,6 +19,7 @@ import type {
   CouponStatus,
 } from '../../domain/governance/domain/actors/CouponCode.js';
 import type { BlockedActorEntry } from '../../domain/governance/domain/actors/policies/BlocklistPolicy.js';
+import { logger } from '../../logger.js';
 
 type SqliteStatement = {
   run(...params: unknown[]): { changes?: number };
@@ -447,9 +448,7 @@ export class ActorSqliteStore {
           spendCeilingPerDayUsd: row.spend_ceiling_per_day_usd ?? undefined,
           requireApprovalAboveRisk: (row.require_approval_above_risk as CapabilityRiskLevel) ?? undefined,
         };
-      } catch {
-        // Fallback to live bundle if corrupted
-      }
+      } catch (error) { logger.debug('Fallback to live bundle if corrupted', error); }
     }
 
     return this.mapBundleRow(row);

@@ -17,6 +17,7 @@ import { basename, dirname, extname } from 'node:path';
 import { isWindows } from './TransportRuntime.js';
 import { spawnCommand, spawnNativeCommand } from '../../../shared/runtime/core/CommandSpawn.js';
 import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
+import { logger } from '../../../logger.js';
 
 const HELP_FLAGS: readonly string[] = ['--help', '-h', '--version'];
 const PROBE_TIMEOUT_MS = 8_000;
@@ -136,9 +137,7 @@ function defaultRunProcess(command: string, args: readonly string[], timeoutMs: 
         if (exitCode === null && child.exitCode === null && child.signalCode === null) {
           child.kill();
         }
-      } catch {
-        // process already gone
-      }
+      } catch (error) { logger.debug('process already gone', error); }
       resolve({ exitCode, output });
     };
 

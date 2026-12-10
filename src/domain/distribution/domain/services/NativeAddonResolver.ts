@@ -8,6 +8,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { logger } from '../../../../logger.js';
 
 export interface NativeAddonResolutionResult {
   readonly found: boolean;
@@ -65,9 +66,7 @@ export class NativeAddonResolver {
             candidates.push(path.join(prebuildsDir, entry, 'better_sqlite3.node'));
           }
         }
-      } catch {
-        // Non-fatal if directory cannot be read
-      }
+      } catch (error) { logger.debug('Non-fatal if directory cannot be read', error); }
     }
 
     for (const candidate of candidates) {

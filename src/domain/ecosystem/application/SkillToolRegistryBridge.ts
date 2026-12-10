@@ -5,6 +5,7 @@ import {
   bindSkillDeclaredTools,
   type SkillExecutorBindingReport,
 } from '../../execution/application/SkillExecutorBindingService.js';
+import { logger } from '../../../logger.js';
 
 export type SkillToolRegistryLike = {
   hasTool?(name: string): boolean;
@@ -59,9 +60,7 @@ export function reconcileSkillToolsWithRegistry(
         ].join('\n');
       },
     };
-  } catch {
-    // Soft fallback to legacy drop-only path
-  }
+  } catch (error) { logger.debug('Soft fallback to legacy drop-only path', error); }
 
   return legacyReconcile(registry, options);
 }

@@ -3,6 +3,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { logger } from '../../../logger.js';
 
 const ALLOWED_SCOPES = ['global', 'session', 'task'] as const;
 type AllowedScope = (typeof ALLOWED_SCOPES)[number];
@@ -576,9 +577,7 @@ export class ZavorthTokenBudgetTool extends BaseTool {
     if (this.db) {
       try {
         this.db.close();
-      } catch {
-        // Ignore
-      }
+      } catch (error) { logger.debug('Ignore', error); }
       this.db = null;
     }
   }

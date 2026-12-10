@@ -94,6 +94,7 @@ import { register as registerAwsSesEmail } from '../domain/ecosystem/infrastruct
 import { register as registerAuth0User } from '../domain/ecosystem/infrastructure/connectors/auth0-user/auth0-client.js';
 import { register as registerKeycloakUser } from '../domain/ecosystem/infrastructure/connectors/keycloak-user/keycloak-client.js';
 import { register as registerMercadopagoPayment } from '../domain/ecosystem/infrastructure/connectors/mercadopago-payment/mercadopago-client.js';
+import { logger } from '../logger.js';
 
 /**
  * Configuration uses short connector ids (`sendgrid`), while the built-in
@@ -236,7 +237,7 @@ export class ConnectorPluginManager {
       try {
         await this.loadPluginConnector(id, config);
       } catch (error) {
-        console.error(`Failed to load plugin connector ${id}:`, error);
+        logger.error(`Failed to load plugin connector ${id}:`, error);
       }
     }
   }
@@ -360,7 +361,7 @@ export class ConnectorPluginManager {
       // or runtime support stays visible and unhealthy instead of pretending
       // to be ready. The CLI, doctor and introspection read this state.
       healthy = false;
-      console.error(`Failed to activate plugin connector ${id}:`, error);
+      logger.error(`Failed to activate plugin connector ${id}:`, error);
     }
 
     this.loadedConnectors.set(id, {

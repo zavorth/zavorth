@@ -18,6 +18,7 @@ import type {
   ICanvasPreviewAdapter,
 } from '../ICanvasPreviewAdapter.js';
 import { matchesPreviewLanguageToken } from '../CanvasPreviewRegistry.js';
+import { logger } from '../../../../../../logger.js';
 
 /** Structural port for code -> self-contained HTML transform pipelines. */
 export interface ICanvasCodeTransformPort {
@@ -97,8 +98,6 @@ export class TransformingPreviewAdapter implements ICanvasPreviewAdapter {
     }
     try {
       this.onStatusChange(status);
-    } catch {
-      // Swallowed by design.
-    }
+    } catch (error) { logger.debug('Swallowed by design.', error); }
   }
 }

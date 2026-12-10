@@ -23,6 +23,7 @@ import {
   type ICapabilitySearchPort,
 } from '../../../../../domain/ecosystem/domain/contracts/ICapabilitySearchPort.js';
 import { LocalDeterministicSearchAdapter } from '../../../../../domain/ecosystem/infrastructure/retrieval/LocalDeterministicSearchAdapter.js';
+import { logger } from '../../../../../logger.js';
 
 export const COMPACT_TOOL_CATALOG_NAME = 'zavorth_tool_catalog';
 export const TOOL_PLANNER_NAME = 'zavorth_tool_plan';
@@ -90,9 +91,7 @@ function attemptStructuralJsonObjectRecovery(raw: string): Record<string, unknow
     if (direct && typeof direct === 'object' && !Array.isArray(direct)) {
       return direct as Record<string, unknown>;
     }
-  } catch {
-    // Proceed to structural finite-state repair.
-  }
+  } catch (error) { logger.debug('Proceed to structural finite-state repair.', error); }
 
   const stack: string[] = [];
   let inString = false;

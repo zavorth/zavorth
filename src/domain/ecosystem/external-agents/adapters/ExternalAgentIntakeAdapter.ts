@@ -17,6 +17,7 @@ import {
   type CapabilityRiskScorerPort,
   SemanticCapabilityRiskScorer,
 } from '../scoring/SemanticCapabilityRiskScorer.js';
+import { logger } from '../../../../logger.js';
 
 export type ExternalAgentIngestOptions = {
   readonly namespace: string;
@@ -107,9 +108,7 @@ export class ExternalAgentIntakeAdapter {
       if (fs.existsSync(resolvedStage)) {
         fs.rmSync(resolvedStage, { recursive: true, force: true });
       }
-    } catch {
-      // Graceful error logging if removal fails
-    }
+    } catch (error) { logger.debug('Graceful error logging if removal fails', error); }
   }
 
   private resolveReportPublisher(report: UniversalIntrospectionReport): string {

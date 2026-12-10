@@ -9,6 +9,7 @@ import {
   type ISpeechSynthesisLiveAdapter,
   type ISpeechTranscriptionLiveAdapter,
 } from '../../channels/infrastructure/adapters/speech/SpeechVoiceLiveAdapters.js';
+import { logger } from '../../../logger.js';
 
 export type UploadTransferStatus = 'uploading' | 'completed' | 'cancelled' | 'failed';
 
@@ -432,9 +433,7 @@ export class GatewayOpsControlHandler {
       const tmpPath = `${metaPath}.tmp`;
       fs.writeFileSync(tmpPath, `${JSON.stringify(record)}\n`, 'utf8');
       fs.renameSync(tmpPath, metaPath);
-    } catch {
-      // Best-effort metadata persistence; active memory map remains authoritative in-process.
-    }
+    } catch (error) { logger.debug('Best-effort metadata persistence; active memory map remains authoritative in-process.', error); }
   }
 
   // ---------------------------------------------------------------------------

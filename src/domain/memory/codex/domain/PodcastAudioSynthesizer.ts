@@ -24,6 +24,7 @@ import {
   type AudioSynthesisOptions,
 } from '../../../channels/application/AudioSynthesisService.js';
 import type { GeneratedPodcastScriptResult } from './PodcastScriptGenerator.js';
+import { logger } from '../../../../logger.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -288,9 +289,7 @@ async function defaultOsSpeechSynthesize(
             return bytes;
           }
         }
-      } catch {
-        // Try next POSIX TTS binary.
-      }
+      } catch (error) { logger.debug('Try next POSIX TTS binary.', error); }
     }
     return null;
   } catch {
@@ -300,9 +299,7 @@ async function defaultOsSpeechSynthesize(
       if (fs.existsSync(tmpWav)) {
         fs.rmSync(tmpWav, { force: true });
       }
-    } catch {
-      // Best-effort temp WAV cleanup.
-    }
+    } catch (error) { logger.debug('Best-effort temp WAV cleanup.', error); }
   }
 }
 

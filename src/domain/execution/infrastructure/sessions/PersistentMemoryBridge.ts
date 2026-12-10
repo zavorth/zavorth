@@ -18,6 +18,7 @@
 import { EventEmitter } from 'events';
 import { SessionPersistenceStore, type CompressedMemoryChunk, type SessionState } from './SessionPersistenceStore.js';
 import type { MemoryChunk } from './v2/InfiniteMemoryCompressor.js';
+import { logger } from '../../../../logger.js';
 
 export interface PersistentMemoryBridgeOptions {
   sessionId: string;
@@ -174,9 +175,7 @@ export class PersistentMemoryBridge extends EventEmitter {
     if (typeof this.store.close === 'function') {
       try {
         this.store.close();
-      } catch {
-        // ignore
-      }
+      } catch (error) { logger.debug('ignore', error); }
     }
   }
 }

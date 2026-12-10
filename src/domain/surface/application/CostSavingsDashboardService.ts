@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SessionModelLedger } from '../../sessions/application/SessionModelRouteService.js';
+import { logger } from '../../../logger.js';
 
 export type CostSavingsDashboardSnapshot = {
   generatedAt: string;
@@ -130,9 +131,7 @@ export class CostSavingsDashboardService {
       try {
         const parsed = JSON.parse(fs.readFileSync(path.join(this.storageDir, file), 'utf8')) as SessionModelLedger;
         if (parsed && typeof parsed === 'object') out.push(parsed);
-      } catch {
-        // skip corrupt
-      }
+      } catch (error) { logger.debug('skip corrupt', error); }
     }
     return out;
   }

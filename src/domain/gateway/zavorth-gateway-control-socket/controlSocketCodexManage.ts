@@ -29,6 +29,7 @@ import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModel
 import { UNIVERSAL_PROVIDER_CATALOG } from '../../providers/catalog/UniversalProviderCatalog.js';
 import { ProviderConfigService } from '../../providers/application/services/ProviderConfigService.js';
 import { SearchQueryService } from '../../ecosystem/application/SearchQueryService.js';
+import { logger } from '../../../logger.js';
 
 export type CodexTone = 'concise' | 'executive' | 'detailed';
 export type CodexLanguage = 'pt' | 'en' | 'es' | 'fr';
@@ -677,9 +678,7 @@ export class GatewayCodexControlHandler {
       try {
         const parsed = JSON.parse(artifact.content) as { totalDurationSeconds?: number };
         durationLabel = formatDurationLabel(parsed.totalDurationSeconds);
-      } catch {
-        // Non-JSON audio content; leave undefined
-      }
+      } catch (error) { logger.debug('Non-JSON audio content; leave undefined', error); }
     }
 
     return {
@@ -842,9 +841,7 @@ export class GatewayCodexControlHandler {
           providerLabel: provider.displayName,
         });
       }
-    } catch {
-      // Database may not be initialized in standalone control socket sessions; fall through to catalog.
-    }
+    } catch (error) { logger.debug('Database may not be initialized in standalone control socket sessions; fall through to catalog.', error); }
 
     try {
       const catalogProviders = DynamicModelCatalogService.getAllProviders();
@@ -865,9 +862,7 @@ export class GatewayCodexControlHandler {
         }
         if (options.length >= 24) break;
       }
-    } catch {
-      // Catalog unavailable in isolated runtime
-    }
+    } catch (error) { logger.debug('Catalog unavailable in isolated runtime', error); }
 
     return options;
   }
@@ -1030,9 +1025,7 @@ export class GatewayCodexControlHandler {
           `Title: ${source.title}\n\n${excerpt}`,
         );
         if (res.trim()) return res.trim();
-      } catch {
-        // Fall through to deterministic structural summary
-      }
+      } catch (error) { logger.debug('Fall through to deterministic structural summary', error); }
     }
 
     const firstParagraph = excerpt
@@ -1107,9 +1100,7 @@ export class GatewayCodexControlHandler {
       if (firstValidDbProvider?.providerId) {
         return firstValidDbProvider.providerId;
       }
-    } catch {
-      // Provider DB unavailable in isolated workspace; fall back to catalog env discovery.
-    }
+    } catch (error) { logger.debug('Provider DB unavailable in isolated workspace; fall back to catalog env discovery.', error); }
 
     const catalogMatch = UNIVERSAL_PROVIDER_CATALOG.find(
       (entry) =>
@@ -1478,9 +1469,7 @@ export class GatewayCodexControlHandler {
             audioBase64 = buf.toString('base64');
             audioMimeType = resolvedMime;
           }
-        } catch {
-          // Leave audio bytes absent if unreadable
-        }
+        } catch (error) { logger.debug('Leave audio bytes absent if unreadable', error); }
       }
     }
 

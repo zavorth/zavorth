@@ -20,6 +20,7 @@ import {
   type SurfaceResponse,
   type SurfaceResponseAction,
 } from '../../../../contracts/surface/SurfaceResponseContract.js';
+import { logger } from '../../../../logger.js';
 
 /** Body content line: an engine i18n key (translated) or a domain literal. */
 export type ApprovalCardLine =
@@ -145,9 +146,7 @@ function translateWithBelt(key: string, vars?: Record<string, string | number>):
   try {
     const catalog = tService(key, vars);
     if (catalog !== key) return catalog;
-  } catch {
-    // Catalog unavailable — the English belt below is the safety net.
-  }
+  } catch (error) { logger.debug('Catalog unavailable — the English belt below is the safety net.', error); }
   const belt = DEFAULT_CARD_TEXTS[key];
   if (belt === undefined) return key;
   return vars ? interpolate(belt, vars) : belt;

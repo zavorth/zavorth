@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
+import { logger } from '../../../logger.js';
 
 export const PLUGIN_CATALOG_SCHEMA_VERSION = 'zavorth.plugin-catalog.v1';
 
@@ -120,9 +121,7 @@ export class PluginCatalogService {
               merged.push(normalized);
             }
           }
-        } catch {
-          // Skip malformed optional YAML catalog entry.
-        }
+        } catch (error) { logger.debug('Skip malformed optional YAML catalog entry.', error); }
       }
     }
 

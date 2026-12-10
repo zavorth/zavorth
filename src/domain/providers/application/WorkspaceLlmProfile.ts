@@ -5,6 +5,7 @@ import { LlmRoleRoutingService, formatRoleTelemetry } from '../infrastructure/ll
 import { TaskRouteService } from '../infrastructure/llm/TaskRouteService.js';
 import type { TaskRouteEffort } from '../../../contracts/runtime/TaskRouteContract.js';
 import { resolveProviderDefaultModel } from '../catalog/UniversalProviderCatalog.js';
+import { logger } from '../../../logger.js';
 
 export type WorkspaceLlmStrategy = {
   providerName: string;
@@ -100,9 +101,7 @@ export function resolveWorkspaceLlmStrategy(
     modelName = resolved.modelName || baseModel;
     role = resolved.role;
     roleReason = formatRoleTelemetry(resolved);
-  } catch {
-    // Roles optional if store unavailable.
-  }
+  } catch (error) { logger.debug('Roles optional if store unavailable.', error); }
 
   try {
     const routeScopeId = String(options.roleScopeId || 'global').trim() || 'global';
@@ -119,9 +118,7 @@ export function resolveWorkspaceLlmStrategy(
       }
       roleReason = `task_route:${route.key}`;
     }
-  } catch {
-    // Routes optional if store unavailable.
-  }
+  } catch (error) { logger.debug('Routes optional if store unavailable.', error); }
 
   return {
     providerName,

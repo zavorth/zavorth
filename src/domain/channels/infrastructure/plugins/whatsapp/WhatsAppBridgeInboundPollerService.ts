@@ -1,5 +1,6 @@
 import type { WhatsAppGateway } from '../whatsapp/WhatsAppGateway.js';
 import { config } from '../../../../../shared/config/index.js';
+import { logger } from '../../../../../logger.js';
 
 export type WhatsAppBridgeInboundPollerSnapshot = {
   contractVersion: 'zavorth-whatsapp-bridge-inbound-poller/1';
@@ -86,9 +87,7 @@ export class WhatsAppBridgeInboundPollerService {
           this.loopPromise,
           this.sleepImpl(50),
         ]);
-      } catch {
-        // drain
-      }
+      } catch (error) { logger.debug('drain', error); }
       this.loopPromise = null;
     }
     return this.snapshot();

@@ -1,3 +1,4 @@
+import { logger } from '../../../logger.js';
 /**
  * Terminal Audio & Notification Notifier.
  * Plays subtle, classical, and non-intrusive completion chimes and system notifications.
@@ -26,8 +27,6 @@ export class TerminalAudioNotifier {
     try {
       // Standard ASCII Bell char - gentle, classical, and native to all terminals
       process.stdout.write('\u0007');
-    } catch {
-      // Safe skip if stdout unavailable
-    }
+    } catch (error) { logger.debug('Safe skip if stdout unavailable', error); }
   }
 }

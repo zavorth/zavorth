@@ -9,6 +9,7 @@ import type {
   TtsVoiceInfo,
 } from '../SpeechSynthesisContract.js';
 import { ttsContentTypeFor, ttsEvidence, ttsReadPath, ttsStringOrEmpty } from '../TtsAdapterUtils.js';
+import { logger } from '../../../../../../../logger.js';
 
 type CallToolResult = {
   content: Array<{ type: string; text?: string }>;
@@ -110,9 +111,7 @@ export class McpSynthesisAdapter implements ISpeechSynthesisAdapter {
           return Buffer.from(base64, 'base64');
         }
       }
-    } catch {
-      // Non-JSON text is interpreted as raw base64 below.
-    }
+    } catch (error) { logger.debug('Non-JSON text is interpreted as raw base64 below.', error); }
     const raw = ttsStringOrEmpty(joined);
     return raw ? Buffer.from(raw, 'base64') : null;
   }
@@ -139,9 +138,7 @@ export class McpSynthesisAdapter implements ISpeechSynthesisAdapter {
     if (this.clientTransport) {
       try {
         await this.clientTransport.close();
-      } catch {
-        // Transport disposal is best-effort during adapter shutdown.
-      }
+      } catch (error) { logger.debug('Transport disposal is best-effort during adapter shutdown.', error); }
     }
     this.clientTransport = null;
     this.client = null;

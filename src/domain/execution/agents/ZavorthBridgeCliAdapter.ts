@@ -36,6 +36,7 @@ import {
   waitForCompatibleBridgeStatus as waitForCompatibleBridgeStatusSupport,
 } from './zavorth-bridge-cli/ZavorthBridgeCliWorkspaceSupport.js';
 import { spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
+import { logger } from '../../../logger.js';
 
 
 export class ZavorthBridgeCliAdapter {

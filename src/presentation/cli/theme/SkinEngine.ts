@@ -4,6 +4,7 @@ import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import path from 'node:path';
 import os from 'node:os';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { logger } from '../../../logger.js';
 
 export interface SkinColors {
   readonly primary?: string;
@@ -144,13 +145,9 @@ export class SkinEngine {
             if (parsed && typeof parsed.name === 'string' && parsed.name !== 'default') {
               skins.push(parsed);
             }
-          } catch {
-            // Ignore malformed skin files gracefully
-          }
+          } catch (error) { logger.debug('Ignore malformed skin files gracefully', error); }
         }
-      } catch {
-        // Ignore read directory errors
-      }
+      } catch (error) { logger.debug('Ignore read directory errors', error); }
     }
 
     return skins;
@@ -192,9 +189,7 @@ export class SkinEngine {
     for (const listener of this.skinListeners) {
       try {
         listener(this.activeSkin);
-      } catch {
-        // Safe dispatch
-      }
+      } catch (error) { logger.debug('Safe dispatch', error); }
     }
     return true;
   }
@@ -210,9 +205,7 @@ export class SkinEngine {
         JSON.stringify({ active: name }, null, 2),
         'utf-8',
       );
-    } catch {
-      // Ignore write errors in restricted environments
-    }
+    } catch (error) { logger.debug('Ignore write errors in restricted environments', error); }
   }
 
   public static loadActiveSkinPreference(): string {
@@ -229,9 +222,7 @@ export class SkinEngine {
         if (typeof data.active === 'string') {
           return data.active.trim();
         }
-      } catch {
-        // Fall back to default
-      }
+      } catch (error) { logger.debug('Fall back to default', error); }
     }
     return 'default';
   }

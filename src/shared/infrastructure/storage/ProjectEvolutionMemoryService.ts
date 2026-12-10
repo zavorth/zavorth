@@ -6,6 +6,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { logger } from '../../../logger.js';
 
 export type MemoryRuleStatus = 'active' | 'superseded';
 
@@ -81,9 +82,7 @@ export class ProjectEvolutionMemoryService {
         if (Array.isArray(data) && data.length > 0) {
           this.rules = data;
         }
-      } catch {
-        // Fallback to baseline
-      }
+      } catch (error) { logger.debug('Fallback to baseline', error); }
     }
   }
 
@@ -188,17 +187,13 @@ export class ProjectEvolutionMemoryService {
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
       }
-    } catch {
-      // Ignore
-    }
+    } catch (error) { logger.debug('Ignore', error); }
   }
 
   private static saveToDisk(): void {
     try {
       const filePath = this.getMemoryFilePath();
       fs.writeFileSync(filePath, JSON.stringify(this.rules, null, 2), 'utf-8');
-    } catch {
-      // Non-blocking disk write
-    }
+    } catch (error) { logger.debug('Non-blocking disk write', error); }
   }
 }

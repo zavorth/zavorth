@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { UniversalConfigParser, type ConfigFormat } from './UniversalConfigParser.js';
+import { logger } from '../../../../logger.js';
 
 export interface DiscoveredConfigDomain {
   readonly id: string;
@@ -130,9 +131,7 @@ export class DynamicDomainScanner {
             sampleData: parsed.data,
           });
         }
-      } catch {
-        // Safe degrade on unreadable or locked file
-      }
+      } catch (error) { logger.debug('Safe degrade on unreadable or locked file', error); }
     }
   }
 

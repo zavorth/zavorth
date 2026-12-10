@@ -11,6 +11,7 @@
 import type { CommandResult } from './CommandResult.js';
 import type { SurfaceCapabilities } from './SurfaceAdapter.js';
 import { SurfaceAdapter } from './SurfaceAdapter.js';
+import { logger } from '../../../../logger.js';
 
 /** What a UCR-registered handler receives. */
 export interface UnifiedCommandContext {
@@ -111,7 +112,7 @@ export class UnifiedCommandRegistry {
     } catch (error: unknown) {
       const err = error instanceof Error ? error : new Error(String(error));
       if (process.env.ZAVORTH_QUIET !== '1') {
-        console.error(`[UCR] Command "${id}" failed:`, err.stack ?? err.message);
+        logger.error(`[UCR] Command "${id}" failed:`, err.stack ?? err.message);
       }
       const message = resolveErrorMessage('INTERNAL_ERROR', context.locale);
       return {

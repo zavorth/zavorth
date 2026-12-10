@@ -10,6 +10,7 @@ import { getCliVoiceComposerService, type ZavorthCliVoiceComposerService } from 
 import type { CliExecutionResult, CliWriter, ZavorthCliRuntime } from '../ZavorthCliContract.js';
 import { formatCliEventCard, formatCliSuccessEventCard } from '../ZavorthCliEventCards.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { logger } from '../../../logger.js';
 
 export interface ZavorthCliVoiceDuplexLiveOptions {
   runtime?: ZavorthCliRuntime;
@@ -55,9 +56,7 @@ export async function runZavorthCliVoiceDuplexLive(
     if (activeSessionId) {
       try {
         duplexService.end(activeSessionId);
-      } catch {
-        // Safe noop on exit
-      }
+      } catch (error) { logger.debug('Safe noop on exit', error); }
     }
   };
 
@@ -82,9 +81,7 @@ export async function runZavorthCliVoiceDuplexLive(
       }
       try {
         await tts.speak(text);
-      } catch {
-        // Fall through gracefully if speech cannot play
-      }
+      } catch (error) { logger.debug('Fall through gracefully if speech cannot play', error); }
     };
 
     const sessionSnapshot = duplexService.start({

@@ -3,6 +3,7 @@ import type {
   EmailAddress,
   EmailAttachment,
 } from '../UniversalMailboxContract.js';
+import { logger } from '../../../../../../logger.js';
 
 export interface ParsedMimeResult {
   headers: Record<string, string>;
@@ -239,9 +240,7 @@ export class MimeCodec {
         if (!isNaN(parsed.getTime())) {
           date = parsed.toISOString();
         }
-      } catch {
-        // Fallback to ISO timestamp
-      }
+      } catch (error) { logger.debug('Fallback to ISO timestamp', error); }
     }
 
     const rawMsgId = headers['message-id'] || '';

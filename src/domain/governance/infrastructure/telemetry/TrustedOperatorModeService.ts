@@ -9,6 +9,7 @@ import path from 'node:path';
 import type { TrustedOperatorModeState } from '../../../../contracts/capability/UniversalPowerFabricContract.js';
 import { capabilityTierFromLane, type CapabilityTier } from '../../../../contracts/runtime/CapabilityTierPresentation.js';
 import { getUnifiedApprovalHarness } from '../approvals/UnifiedApprovalHarnessService.js';
+import { logger } from '../../../../logger.js';
 
 export type TrustedOperatorDecision = {
   autoApprove: boolean;
@@ -208,8 +209,6 @@ export class TrustedOperatorModeService {
     try {
       this.mkdirSync(path.dirname(this.stateFile), { recursive: true });
       this.writeFileSync(this.stateFile, JSON.stringify(this.state, null, 2), 'utf8');
-    } catch {
-      // keep memory state
-    }
+    } catch (error) { logger.debug('keep memory state', error); }
   }
 }

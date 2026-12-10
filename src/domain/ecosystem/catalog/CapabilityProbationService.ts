@@ -7,6 +7,7 @@ import type {
   CapabilityTier,
   ZavorthCatalogEntry,
 } from '../../../contracts/catalog/ZavorthCatalogManifestContract.js';
+import { logger } from '../../../logger.js';
 
 export interface ObservedAction {
   readonly type: BlastRadiusPermission;
@@ -118,9 +119,7 @@ export class CapabilityProbationService {
         ),
         'utf8',
       );
-    } catch {
-      // Graceful fallback for non-writable environments
-    }
+    } catch (error) { logger.debug('Graceful fallback for non-writable environments', error); }
 
     return {
       capabilityId: entry.id,
@@ -156,9 +155,7 @@ export class CapabilityProbationService {
 
     try {
       fs.mkdirSync(stagingDir, { recursive: true });
-    } catch {
-      // Graceful fallback
-    }
+    } catch (error) { logger.debug('Graceful fallback', error); }
 
     const { actions, mutations } = await runner(stagingDir);
 

@@ -17,6 +17,7 @@ import type {
 } from '../contracts/transaction/ZavorthTransactionPlaneContract.js';
 import type { ZavorthPaymentConnector } from '../contracts/transaction/ZavorthPaymentConnectorContract.js';
 import { createHash } from 'node:crypto';
+import { logger } from '../logger.js';
 
 /**
  * Mapeia ZavorthTransactionActionKind → Payment connector operations
@@ -330,16 +331,16 @@ export async function loadAndRegisterNativeConnectors(
           break;
         }
         default:
-          console.warn(`[ConnectorBridge] Unknown native connector: ${id}`);
+          logger.warn(`[ConnectorBridge] Unknown native connector: ${id}`);
           continue;
       }
 
       if (connector) {
         registerNativeConnectorAsRail(registry, connector, railType);
-        console.log(`[ConnectorBridge] Registered native connector: ${id} (rail: ${railType})`);
+        logger.info(`[ConnectorBridge] Registered native connector: ${id} (rail: ${railType})`);
       }
     } catch (error) {
-      console.error(`[ConnectorBridge] Failed to load native connector ${id}:`, error);
+      logger.error(`[ConnectorBridge] Failed to load native connector ${id}:`, error);
     }
   }
 }

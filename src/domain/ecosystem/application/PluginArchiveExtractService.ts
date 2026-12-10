@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
+import { logger } from '../../../logger.js';
 
 const MAX_ARCHIVE_ENTRY_BYTES = 50 * 1024 * 1024;
 const MAX_ARCHIVE_TOTAL_BYTES = 100 * 1024 * 1024;

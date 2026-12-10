@@ -6,6 +6,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { logger } from '../../../logger.js';
 
 export interface SessionStepCheckpoint {
   sessionId: string;
@@ -39,9 +40,7 @@ export class SessionCheckpointRecoveryService {
     const file = path.join(this.getCheckpointDir(), `${checkpoint.sessionId}.json`);
     try {
       fs.writeFileSync(file, JSON.stringify(checkpoint, null, 2), 'utf-8');
-    } catch {
-      // Safe non-blocking write
-    }
+    } catch (error) { logger.debug('Safe non-blocking write', error); }
   }
 
   /**
@@ -68,9 +67,7 @@ export class SessionCheckpointRecoveryService {
     if (fs.existsSync(file)) {
       try {
         fs.unlinkSync(file);
-      } catch {
-        // Ignore
-      }
+      } catch (error) { logger.debug('Ignore', error); }
     }
   }
 
@@ -92,15 +89,11 @@ export class SessionCheckpointRecoveryService {
               if (parsed.sessionId && parsed.stepIndex !== undefined) {
                 checkpoints.push(parsed);
               }
-            } catch {
-              // Ignore corrupt
-            }
+            } catch (error) { logger.debug('Ignore corrupt', error); }
           }
         }
       }
-    } catch {
-      // Non-blocking
-    }
+    } catch (error) { logger.debug('Non-blocking', error); }
 
     return checkpoints;
   }

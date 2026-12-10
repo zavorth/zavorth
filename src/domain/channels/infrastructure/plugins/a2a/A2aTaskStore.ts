@@ -15,6 +15,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { A2aTask, A2aTaskState } from './A2aProtocol.js';
+import { logger } from '../../../../../logger.js';
 
 export type A2aTaskListener = (task: A2aTask) => void;
 
@@ -210,9 +211,7 @@ export class A2aTaskStore {
       for (const listener of set) {
         try {
           listener(task);
-        } catch {
-          // A broken subscriber never breaks the task machine.
-        }
+        } catch (error) { logger.debug('A broken subscriber never breaks the task machine.', error); }
       }
     }
   }

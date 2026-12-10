@@ -1,3 +1,4 @@
+import { logger } from '../../../../logger.js';
 export type StructuredWorkspaceDraft = {
   source: string;
   writes: Array<{ path: string; content: string }>;
@@ -38,8 +39,7 @@ export class StructuredWorkspaceDraftParser {
             writes.push({ path: filePath, content: fileContent });
           }
         }
-      } catch (error: unknown) {// Invalid structured proposal blocks are ignored; natural text remains intact.
-      }
+      } catch (error: unknown) { logger.debug('Invalid structured proposal blocks are ignored; natural text remains intact.', error); }
     }
     return writes.slice(0, 12);
   }
@@ -64,8 +64,7 @@ export class StructuredWorkspaceDraftParser {
             patches.push({ path: filePath, search, replace, hunks: [{ search, replace }] });
           }
         }
-      } catch (error: unknown) {// Invalid structured proposal blocks are ignored; natural text remains intact.
-      }
+      } catch (error: unknown) { logger.debug('Invalid structured proposal blocks are ignored; natural text remains intact.', error); }
     }
     return patches.slice(0, 12);
   }

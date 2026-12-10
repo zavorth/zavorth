@@ -1,4 +1,5 @@
 import { extractFunctionBody } from './ZavorthControlClassicScriptUtils.js';
+import { logger } from '../../../../logger.js';
 declare function loadLogs(): void;
 declare function loadAudit(): void;
 declare function loadSnippets(): void;
@@ -182,7 +183,7 @@ function zavorthControlClassicClientCore() {
           </div>
         `;
     } catch (_e: unknown) {
-      console.warn('[auto-fix] Empty catch block', _e);
+      logger.warn('[auto-fix] Empty catch block', _e);
     }
   }
 

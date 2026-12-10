@@ -13,6 +13,7 @@ import { LogRepository } from '../../../../../shared/infrastructure/storage/LogR
 import { logger } from '../../../../../logger.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { whatsappSetupGuidance } from './whatsappSetupGuidance.js';
+import { logger } from '../../../../../logger.js';
 
 export type WhatsAppConnectionStatus =
   | 'uninitialized'
@@ -255,9 +256,7 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
                 reason: 'unauthorized_user',
                 triggerType: 'none',
               });
-            } catch {
-              // Audit logged
-            }
+            } catch (error) { logger.debug('Audit logged', error); }
             return;
           }
 
@@ -307,9 +306,7 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
               reason: isAllowed ? undefined : 'unauthorized_user',
               triggerType: isGroup ? 'wake_word' : 'dm',
             });
-          } catch {
-            // Audit logged
-          }
+          } catch (error) { logger.debug('Audit logged', error); }
 
           if (!isAllowed) {
             logger.warn(`[BaileysAdapter] Blocked unauthorized inbound message from ${chatId}`);

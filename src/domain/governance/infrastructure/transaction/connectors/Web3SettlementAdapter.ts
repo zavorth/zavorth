@@ -9,6 +9,7 @@ import {
   signEip1559Transaction,
   transactionHash,
 } from './web3Evm.js';
+import { logger } from '../../../../../logger.js';
 
 export type Web3Network = 'base' | 'arbitrum' | 'solana' | 'polygon' | 'ethereum';
 export type Web3Token = 'USDC' | 'USDT' | 'ETH' | 'SOL' | 'MATIC';
@@ -221,9 +222,7 @@ export class Web3SettlementAdapter {
         if (material) {
           return parsePrivateKeyMaterial(material);
         }
-      } catch {
-        // Vault has no usable credential; fall through to env configuration.
-      }
+      } catch (error) { logger.debug('Vault has no usable credential; fall through to env configuration.', error); }
     }
 
     const envKey = connectorCredentials.get('WEB3_PRIVATE_KEY');

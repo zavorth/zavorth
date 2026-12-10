@@ -6,6 +6,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { getSubagentScientistName } from '../../application/ZavorthSubagentIdentityService.js';
+import { logger } from '../../../../logger.js';
 
 export interface TechStackProfile {
   languages: string[];
@@ -60,9 +61,7 @@ export class StackAwarePersonaEngine {
         if (allDeps['express'] || allDeps['fastify']) profile.frameworks.push('Node.js Backend');
         if (allDeps['jest']) profile.testRunners.push('Jest');
         if (allDeps['vitest']) profile.testRunners.push('Vitest');
-      } catch {
-        // Fallback
-      }
+      } catch (error) { logger.debug('Fallback', error); }
     }
 
     // Check tsconfig.json

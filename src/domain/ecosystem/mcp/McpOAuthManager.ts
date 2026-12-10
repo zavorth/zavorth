@@ -15,6 +15,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { logger } from '../../../logger.js';
 
 export interface McpOAuthManagerOptions {
   tokenPath: string;

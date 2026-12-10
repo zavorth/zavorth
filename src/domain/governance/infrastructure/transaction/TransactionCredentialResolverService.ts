@@ -10,6 +10,7 @@ import type { ZavorthTransactionApprovalLedgerEntry } from '../../../../contract
 import type { ZavorthTransactionPreview } from '../../../../contracts/transaction/ZavorthTransactionPreviewContract.js';
 import { ZavorthTransactionApprovalLedgerService } from './ZavorthTransactionApprovalLedgerService.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { logger } from '../../../../logger.js';
 
 export const TRANSACTION_CREDENTIAL_MISSING_MESSAGE =
   'Credential not found. Configure your provider keys in .env or send them through the vault.';
@@ -124,9 +125,7 @@ export class TransactionCredentialResolverService {
             clientId: bankingCred.id,
           };
         }
-      } catch {
-        // Vault check fallback
-      }
+      } catch (error) { logger.debug('Vault check fallback', error); }
     }
 
     return {
@@ -170,9 +169,7 @@ export class TransactionCredentialResolverService {
         if (cardCred) {
           return { available: true, provider: 'vault_card', apiKey: cardCred.id };
         }
-      } catch {
-        // Vault check fallback
-      }
+      } catch (error) { logger.debug('Vault check fallback', error); }
     }
 
     return {
@@ -249,9 +246,7 @@ export class TransactionCredentialResolverService {
             storageBackend: 'vault',
           };
         }
-      } catch {
-        // Vault lookup fallback
-      }
+      } catch (error) { logger.debug('Vault lookup fallback', error); }
     }
 
     // 2. Check EncryptedStorage if provided
@@ -277,9 +272,7 @@ export class TransactionCredentialResolverService {
             storageBackend: 'sqlite_encrypted',
           };
         }
-      } catch {
-        // EncryptedStorage lookup fallback
-      }
+      } catch (error) { logger.debug('EncryptedStorage lookup fallback', error); }
     }
 
     // 3. Check environment fallback (tokenized, without exposing plain secret)

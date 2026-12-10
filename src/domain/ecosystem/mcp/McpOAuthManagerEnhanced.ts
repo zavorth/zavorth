@@ -21,6 +21,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { logger } from '../../../logger.js';
 
 export interface ProviderConfig {
   clientId: string;
@@ -304,8 +305,7 @@ export class McpOAuthManagerEnhanced {
       state.refreshTimer = setTimeout(async () => {
         try {
           await this.getAccessToken(this.getProviderName(state));
-        } catch (error: unknown) {// Silent failure - will retry on next getAccessToken call
-        }
+        } catch (error: unknown) { logger.debug('Silent failure - will retry on next getAccessToken call', error); }
       }, refreshAt);
     }
   }

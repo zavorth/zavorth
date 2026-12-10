@@ -1,4 +1,5 @@
 import type { SearchQuery, SearchResult, SearchResultItem } from '../../contracts/IEpistemicRetrievalEngine.js';
+import { logger } from '../../../../logger.js';
 
 export class DuckDuckGoSearchTransport {
   public static async search(query: SearchQuery): Promise<SearchResult> {

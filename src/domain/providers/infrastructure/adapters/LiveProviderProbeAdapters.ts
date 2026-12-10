@@ -18,6 +18,7 @@ import {
 } from './LiveProviderResponseParsers.js';
 import { collectProviderKeyPool } from '../../../../shared/config/sections/providerConfig.js';
 import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';
+import { logger } from '../../../../logger.js';
 
 export const LIVE_PROBE_TOKEN = 'ZAVORTH_LIVE_OK';
 export const LIVE_MULTI_STEP_TOKEN = 'ZAVORTH_LIVE_MS_OK';
@@ -576,9 +577,7 @@ export class OpenAiLiveProbeAdapter implements ILiveProviderProbeAdapter {
       try {
         const parsed = JSON.parse(round1.body);
         assistantMessage = parsed?.choices?.[0]?.message || assistantMessage;
-      } catch {
-        // keep fallback
-      }
+      } catch (error) { logger.debug('keep fallback', error); }
 
       let round2 = await ctx.requestWithRateLimitRetry({
         url: 'https://api.openai.com/v1/chat/completions',
@@ -854,9 +853,7 @@ export class AnthropicLiveProbeAdapter implements ILiveProviderProbeAdapter {
       try {
         const parsed = JSON.parse(round1.body);
         if (Array.isArray(parsed?.content)) assistantContent = parsed.content;
-      } catch {
-        // keep fallback
-      }
+      } catch (error) { logger.debug('keep fallback', error); }
 
       let round2 = await ctx.requestWithRateLimitRetry({
         url: 'https://api.anthropic.com/v1/messages',

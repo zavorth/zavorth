@@ -34,6 +34,7 @@ import {
 
 import { UniversalSkillTrustImportService } from '../skills/UniversalSkillTrustImportService.js';
 import { assertPathUnderProjectRoot } from '../../workspace/application/UniversalWorkspaceImportService.js';
+import { logger } from '../../../logger.js';
 
 export type UniversalCapabilityFabricInput = {
   source: string;
@@ -163,9 +164,7 @@ export class UniversalCapabilitySubsystemService {
             receipts.push(this.receipt('materialize', candidate, `Skill import status=${skillSnap.status}`, skillSnap.targetRootPath));
             continue;
           }
-        } catch {
-          // Fall through to quarantine materialization.
-        }
+        } catch (error) { logger.debug('Fall through to quarantine materialization.', error); }
       }
 
       if (candidate.kind === 'mcp') {

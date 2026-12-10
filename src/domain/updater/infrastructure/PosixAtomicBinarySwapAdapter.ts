@@ -13,6 +13,7 @@ import type {
   BinarySwapResult,
   IBinarySwapPort,
 } from '../domain/ports/IBinarySwapPort.js';
+import { logger } from '../../../logger.js';
 
 export interface PosixBinarySwapDependencies {
   readonly platform?: NodeJS.Platform;
@@ -53,9 +54,7 @@ export class PosixAtomicBinarySwapAdapter implements IBinarySwapPort {
     // Ensure staged new binary has executable permissions on POSIX
     try {
       this.fileSystem.chmodSync(stagedNewBinaryPath, 0o755);
-    } catch {
-      // Ignore if chmod is not permitted on mounted or virtual filesystems
-    }
+    } catch (error) { logger.debug('Ignore if chmod is not permitted on mounted or virtual filesystems', error); }
 
     const currentExists = this.fileSystem.existsSync(currentBinaryPath);
     const backupPath = currentExists
@@ -96,9 +95,7 @@ export class PosixAtomicBinarySwapAdapter implements IBinarySwapPort {
       if (backupPath && this.fileSystem.existsSync(backupPath)) {
         try {
           this.fileSystem.unlinkSync(backupPath);
-        } catch {
-          // Non-fatal if backup cleanup is delayed
-        }
+        } catch (error) { logger.debug('Non-fatal if backup cleanup is delayed', error); }
       }
 
       return {

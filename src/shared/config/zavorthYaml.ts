@@ -3,6 +3,7 @@ import path from 'node:path';
 import yaml from 'js-yaml';
 import { z } from 'zod';
 import { findProjectRoot } from './configHelpers.js';
+import { logger } from '../../logger.js';
 
 export const ProviderSettingsSchema = z.object({
   apiKey: z.string().optional(),

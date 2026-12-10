@@ -3,6 +3,7 @@ import path from 'path';
 import { config } from '../shared/config/index.js';
 import { CapabilityCommand, CapabilityDefinition, CapabilitySummary } from '../contracts/capability/CapabilityContract.js';
 import { BUILTIN_CAPABILITIES } from './BuiltinCapabilities.js';
+import { logger } from '../logger.js';
 
 type RegistryOptions = {
   pluginDir?: string;
@@ -187,9 +188,7 @@ export class CapabilityRegistry {
             ),
           );
         }
-      } catch (error: unknown) {
-        // Ignore malformed plugin manifests to avoid breaking the runtime.
-      }
+      } catch (error: unknown) { logger.debug('Ignore malformed plugin manifests to avoid breaking the runtime.', error); }
     }
 
     return capabilities.filter((capability) => capability.enabled !== false);

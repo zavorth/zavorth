@@ -5,6 +5,7 @@ import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js'
 import { resolveSurfaceAnimationCapability } from '../surface-affordance/animationCapability.js';
 import { isPrismUiEnabled } from './SurfacePreferencesStore.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
+import { logger } from '../../../../logger.js';
 
 export type DegradationKind = 'inline' | 'ascii_text' | 'image_preview' | 'concise_text';
 
@@ -189,9 +190,7 @@ export class PrismUIChannelDegradationService {
     if (spec.template && this.templateRepository.hasTemplate(spec.template)) {
       try {
         return this.templateRepository.degradeToText(spec.template, spec.props, title);
-      } catch {
-        // Fallback to generic summary below
-      }
+      } catch (error) { logger.debug('Fallback to generic summary below', error); }
     }
 
     if (spec.report && Object.keys(spec.report).length > 0) {

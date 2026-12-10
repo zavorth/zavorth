@@ -37,6 +37,7 @@ import { NodeInvokeService } from './NodeInvokeService.js';
 import { LiveNodeRegistryService, globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
 import { buildNodeCapabilitiesRegistry } from '../../domain/nodes/capabilities/NodeCapabilities.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+import { logger } from '../../logger.js';
 
 export type ReachFabricBuildInput = {
   projectRoot?: string;
@@ -285,9 +286,7 @@ export class UniversalReachSubsystemService {
           draft,
           receipt: this.receipt('node-pairing-draft', 'pass', `Pairing draft ready for ${resolvedNodeId}.`, resolvedNodeId),
         };
-      } catch {
-        // fall through to local draft
-      }
+      } catch (error) { logger.debug('fall through to local draft', error); }
     }
 
     const draft = this.toPairingDraft(nodeId, profileId, capabilityIds, pairingCode, createdAt);

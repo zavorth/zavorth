@@ -76,6 +76,7 @@ import type { ActorAccessService } from '../../../../application/actors/ActorAcc
 import type { TriggerPolicyService } from '../../../../application/actors/TriggerPolicyService.js';
 import type { ActorCommandDispatcher } from '../../../../application/actors/ActorCommandDispatcher.js';
 import type { UnifiedApprovalHarnessService } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { logger } from '../../../../logger.js';
 
 export type { CentralDecisionSpinePort } from './CentralChannelApprovalResolver.js';
 
@@ -281,9 +282,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         content: event.message.text ?? '',
         sessionId,
       });
-    } catch {
-      // Wake-service failures never block a real ingress packet.
-    }
+    } catch (error) { logger.debug('Wake-service failures never block a real ingress packet.', error); }
 
     // F13.2 wiring: external channel ingress marks the session as untrusted so the
     // Sentinel taint guard can block mutating tools until a human lease clears it.

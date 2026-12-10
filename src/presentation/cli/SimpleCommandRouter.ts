@@ -1,4 +1,5 @@
 import { getCommandAliases } from './locales/localeManager.js';
+import { logger } from '../../logger.js';
 
 export type ZavorthSimpleCommandPlan =
   | {
@@ -149,9 +150,7 @@ export function resolveZavorthSimpleCommand(rawArgs: string[]): ZavorthSimpleCom
     if (naturalized.rewritten) {
       return { kind: 'passthrough', args: naturalized.argv };
     }
-  } catch {
-    // Convention module optional during partial loads
-  }
+  } catch (error) { logger.debug('Convention module optional during partial loads', error); }
 
   return { kind: 'passthrough', args: rawArgs };
 }

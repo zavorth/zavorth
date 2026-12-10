@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   type WireErrorEnvelope,
 } from './CanonicalWireContracts.js';
+import { logger } from '../../../../logger.js';
 
 export interface WireContractPair<TReq, TRes> {
   readonly channel: string;
@@ -119,9 +120,7 @@ export class CanonicalWireProtocol {
     for (const channel of this.registry.keys()) {
       try {
         ipcMain.removeHandler(channel);
-      } catch {
-        // Safe to ignore if handler was not registered yet
-      }
+      } catch (error) { logger.debug('Safe to ignore if handler was not registered yet', error); }
 
       ipcMain.handle(channel, async (_event: unknown, payload: unknown) => {
         return this.dispatch(channel, payload);

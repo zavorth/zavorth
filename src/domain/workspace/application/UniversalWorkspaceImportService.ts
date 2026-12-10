@@ -23,6 +23,7 @@ import type {
   UniversalWorkspaceSignal,
   UniversalWorkspaceSignalId,
 } from '../../../contracts/capability/UniversalCapabilityFabricContract.js';
+import { logger } from '../../../logger.js';
 
 export type UniversalWorkspaceImportInput = {
   sourcePath: string;
@@ -364,9 +365,7 @@ export class UniversalWorkspaceImportService {
           });
         }
       }
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
     if (!byId.has('dot_agent_home')) {
       byId.set('dot_agent_home', { id: 'dot_agent_home', present: false, path: null, weight: 2 });
     }
@@ -523,9 +522,7 @@ export class UniversalWorkspaceImportService {
           if (!/\.(md|json|ya?ml)$/i.test(entry.name)) continue;
           addFile('unknown', entry.name, path.join(sourcePath, entry.name), path.join('misc', entry.name), 'low');
         }
-      } catch {
-        // ignore
-      }
+      } catch (error) { logger.debug('ignore', error); }
     }
 
     return items;

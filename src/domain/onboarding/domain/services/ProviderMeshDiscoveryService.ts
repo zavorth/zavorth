@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
+import { logger } from '../../../../logger.js';
 
 export type DiscoveredProviderKind = 'local_loopback' | 'env_key' | 'custom_endpoint';
 export type DiscoveredProviderStatus = 'ready' | 'needs_key' | 'offline';
@@ -209,9 +210,7 @@ export class ProviderMeshDiscoveryService {
           latencyMs,
         };
       }
-    } catch {
-      // Ignored: expected when port is closed or times out within 150ms
-    } finally {
+    } catch (error) { logger.debug('Ignored: expected when port is closed or times out within 150ms', error); } finally {
       clearTimeout(timer);
     }
 
@@ -309,9 +308,7 @@ export class ProviderMeshDiscoveryService {
             }
           }
         }
-      } catch {
-        // Fallback gracefully on read error
-      }
+      } catch (error) { logger.debug('Fallback gracefully on read error', error); }
     }
 
     return merged;

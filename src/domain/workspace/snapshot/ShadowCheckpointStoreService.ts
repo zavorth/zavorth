@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
 import * as os from 'node:os';
+import { logger } from '../../../logger.js';
 
 export interface FileBlobRecord {
   readonly filePath: string;
@@ -88,9 +89,7 @@ export class ShadowCheckpointStoreService {
           byteSize: content.length,
           timestamp,
         });
-      } catch (error: unknown) {
-        // Skip unreadable files gracefully without crashing
-      }
+      } catch (error: unknown) { logger.debug('Skip unreadable files gracefully without crashing', error); }
     }
 
     const manifest: CheckpointManifest = {
@@ -262,9 +261,7 @@ export class ShadowCheckpointStoreService {
             fileCount: manifest.entries.length,
             files: manifest.entries.map((e) => e.filePath),
           });
-        } catch {
-          // Skip malformed manifest files
-        }
+        } catch (error) { logger.debug('Skip malformed manifest files', error); }
       }
 
       return summaries
@@ -304,9 +301,7 @@ export class ShadowCheckpointStoreService {
           currentHash,
           status: currentHash === entry.blobHash ? 'identical' : 'modified',
         });
-      } catch {
-        // Skip unreadable files
-      }
+      } catch (error) { logger.debug('Skip unreadable files', error); }
     }
 
     return diffs;

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import type { MemoryChunk } from '../../../domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.js';
 import type { VectorEmbeddingService } from '../../../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
+import { logger } from '../../../logger.js';
 
 /**
  * MemoryVectorStore — SQLite-backed persistent storage for compressed memory chunks.
@@ -76,14 +77,10 @@ export class MemoryVectorStore {
       `);
       try {
         this.db.exec('ALTER TABLE memory_chunks ADD COLUMN embedding_json TEXT');
-      } catch (error: unknown) {
-        // Existing databases may already contain the column.
-      }
+      } catch (error: unknown) { logger.debug('Existing databases may already contain the column.', error); }
       try {
         this.db.exec("ALTER TABLE memory_chunks ADD COLUMN scope_id TEXT NOT NULL DEFAULT 'profile:default@profile'");
-      } catch (error: unknown) {
-        // Existing databases may already contain the column.
-      }
+      } catch (error: unknown) { logger.debug('Existing databases may already contain the column.', error); }
     } catch (error: unknown) {// better-sqlite3 not available — use JSON file fallback
       this.initializeFallback();
     }

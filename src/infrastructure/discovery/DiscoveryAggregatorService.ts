@@ -10,6 +10,7 @@ import {
 import type { CandidateDiscoveryBatch } from '../../domain/external-agents/discovery/CandidateDiscoveryBatch.js';
 import { buildCandidateDiscoveryBatch } from '../../domain/external-agents/discovery/CandidateDiscoveryBatch.js';
 import type { ExternalAgentDiscoveryCacheStore } from './ExternalAgentDiscoveryCacheStore.js';
+import { logger } from '../../logger.js';
 
 export const DEFAULT_DISCOVERY_SOURCE_TIMEOUT_MS = 15_000;
 

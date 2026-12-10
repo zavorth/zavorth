@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as crypto from 'node:crypto';
 import { ShadowCheckpointStoreService } from './ShadowCheckpointStoreService.js';
+import { logger } from '../../../logger.js';
 
 export interface FileSnapshotEntry {
   readonly filePath: string;
@@ -51,9 +52,7 @@ export class ZavorthSnapshotRollbackService {
             timestamp: Date.now(),
           });
         }
-      } catch {
-        // Fail-safe skip on unreadable files
-      }
+      } catch (error) { logger.debug('Fail-safe skip on unreadable files', error); }
     }
 
     const record: ShadowSnapshotRecord = {

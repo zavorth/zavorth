@@ -1,3 +1,4 @@
+import { logger } from '../../../logger.js';
 /**
  * GatewayRoomContentRoutingService — decides which room member should answer
  * when the `auto` policy has no explicit mention, by asking the model to read
@@ -123,7 +124,7 @@ export class GatewayRoomContentRoutingService {
     } catch (error: unknown) {
       // The model is not available or failed: the caller falls back to the
       // deterministic auto rule. Never silently fall back to "everyone".
-      console.error(
+      logger.error(
         '[GatewayRoomContentRoutingService] Content routing failed, falling back to rule:',
         error instanceof Error ? error.message : String(error),
       );

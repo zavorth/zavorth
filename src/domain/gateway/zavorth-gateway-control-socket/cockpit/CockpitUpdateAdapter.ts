@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { CockpitDatabase } from './CockpitDatabase.js';
 import type { CockpitAdapterResult } from './CockpitSessionBranchAdapter.js';
+import { logger } from '../../../../logger.js';
 
 export type UpdateChannel = 'stable' | 'extended-stable' | 'beta' | 'dev';
 
@@ -76,9 +77,7 @@ function readPackageJsonVersion(packageJsonPath?: string): string {
           return parsed.version.trim();
         }
       }
-    } catch {
-      // Unreadable package manifest yields to fallback version probe.
-    }
+    } catch (error) { logger.debug('Unreadable package manifest yields to fallback version probe.', error); }
   }
   return '0.1.0';
 }

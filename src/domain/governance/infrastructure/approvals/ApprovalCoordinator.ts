@@ -21,6 +21,7 @@ import {
   type IRiskGovernor,
   type RiskLevel,
 } from '../../../surface/application/approval/RiskGovernor.js';
+import { logger } from '../../../../logger.js';
 
 /**
  * Pending approval menus expire after this window. Expiry is fail-closed:

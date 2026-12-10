@@ -28,6 +28,7 @@ import {
   resolveLocaleTag,
   type SupportedLocale,
 } from '../../i18n/localization/localeContracts.js';
+import { logger } from '../../logger.js';
 
 /**
  * Every LLM call this namespace makes (locale identification, catalog
@@ -389,9 +390,7 @@ function snapshotLocaleCacheFiles(storageDir: string, tag: string): Map<string, 
     try {
       const stat = fs.statSync(path.join(storageDir, entry));
       snapshot.set(entry, { size: stat.size, mtimeMs: stat.mtimeMs });
-    } catch {
-      // File vanished mid-scan; a vanished file cannot count as changed.
-    }
+    } catch (error) { logger.debug('File vanished mid-scan; a vanished file cannot count as changed.', error); }
   }
   return snapshot;
 }

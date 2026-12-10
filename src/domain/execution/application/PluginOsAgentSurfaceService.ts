@@ -5,6 +5,7 @@ import { PluginCuratedMarketplaceService } from '../../ecosystem/application/Plu
 import { PluginStateBridgeService } from '../../ecosystem/application/PluginStateBridgeService.js';
 import { PluginOsObservabilityService } from '../../ecosystem/application/PluginOsObservabilityService.js';
 import { PluginCatalogService } from '../../ecosystem/plugins/PluginCatalogService.js';
+import { logger } from '../../../logger.js';
 
 export type PluginOsAgentSurface = {
   generatedAt: string;
@@ -96,9 +97,7 @@ export class PluginOsAgentSurfaceService {
       for (const bundled of this.nativeCatalog.read().entries) {
         if (!byId.has(bundled.id)) byId.set(bundled.id, bundled);
       }
-    } catch {
-      // noop — additive source only
-    }
+    } catch (error) { logger.debug('noop — additive source only', error); }
     const firstParty = Array.from(byId.values())
       .filter((entry) => String(entry.tier || '').toLowerCase() === 'first-party')
       .slice(0, maxCatalog)

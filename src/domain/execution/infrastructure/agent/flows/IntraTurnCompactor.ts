@@ -7,6 +7,7 @@
 import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
 
 import type { ChatMessage } from '../../../../providers/infrastructure/adapters/LLMAdapterContract.js';
+import { logger } from '../../../../../logger.js';
 
 export interface CompactionMetrics {
   originalTokens: number;
@@ -94,9 +95,7 @@ export class IntraTurnCompactor {
             ...msg,
             content: JSON.stringify(compactData),
           };
-        } catch {
-          // Fall through to general tool output compaction
-        }
+        } catch (error) { logger.debug('Fall through to general tool output compaction', error); }
       }
 
       // Compact older assistant tool-calls containing heavy widget_code
@@ -123,9 +122,7 @@ export class IntraTurnCompactor {
                   },
                 };
               }
-            } catch {
-              // Ignore parse error
-            }
+            } catch (error) { logger.debug('Ignore parse error', error); }
           }
           return tc;
         });

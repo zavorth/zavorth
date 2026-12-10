@@ -17,6 +17,7 @@ import {
   type ExternalAgentSessionRecord,
   type ExternalAgentSessionStatus,
 } from './ExternalAgentSessionSqliteStore.js';
+import { logger } from '../../../logger.js';
 
 export type ExternalAgentSessionStoreRuntime = {
   now?: () => Date;
@@ -38,9 +39,7 @@ export class ExternalAgentSessionStore {
     // Auto-migrate legacy files on instantiation
     try {
       this.sqliteStore.migrateLegacyJsonFilesOneShot();
-    } catch {
-      // Best-effort one-shot migration
-    }
+    } catch (error) { logger.debug('Best-effort one-shot migration', error); }
   }
 
   public load(profileId: string): ExternalAgentSessionBinding | null {

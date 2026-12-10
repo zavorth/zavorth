@@ -9,6 +9,7 @@ import {
   type RiskPolicyPostureSource,
 } from './RiskPolicyEngine.js';
 import { RiskPolicyAuditLedger } from './RiskPolicyAuditLedger.js';
+import { logger } from '../../logger.js';
 
 /**
  * Operator-controlled risk postures persisted as data under data/runtime/policy.
@@ -340,7 +341,7 @@ export class RiskPolicyPostureService implements RiskPolicyPostureSource {
       return this.cache;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`[risk-policy] failed to read persisted postures: ${message}`);
+      logger.error(`[risk-policy] failed to read persisted postures: ${message}`);
       this.cache = {
         contractVersion: RISK_POLICY_POSTURE_CONTRACT_VERSION,
         updatedAt: new Date(0).toISOString(),

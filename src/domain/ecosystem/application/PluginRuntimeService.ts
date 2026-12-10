@@ -23,6 +23,7 @@ import { PluginLoadService, type PluginLoadRuntime } from './PluginLoadService.j
 import type { PluginRegistryService } from './PluginRegistryService.js';
 import { PluginStateBridgeService } from './PluginStateBridgeService.js';
 import type { ToolHookPipelineService } from '../../workspace/application/ToolHookPipelineService.js';
+import { logger } from '../../../logger.js';
 
 export type PluginRuntimeWireTargets = {
   pluginRegistry?: Pick<PluginRegistryService, 'registerManifest' | 'registerHandler' | 'getEntry'> & {
@@ -636,9 +637,7 @@ export class PluginRuntimeService {
     for (const unsubscribe of this.hookUnsubscribers.splice(0)) {
       try {
         unsubscribe();
-      } catch {
-        // ignore
-      }
+      } catch (error) { logger.debug('ignore', error); }
     }
     this.hookUnsubscribersByPlugin.clear();
     this.loader.dispose();

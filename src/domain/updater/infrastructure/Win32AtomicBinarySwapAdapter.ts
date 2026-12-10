@@ -13,6 +13,7 @@ import type {
   BinarySwapResult,
   IBinarySwapPort,
 } from '../domain/ports/IBinarySwapPort.js';
+import { logger } from '../../../logger.js';
 
 export interface BinarySwapAdapterDependencies {
   readonly platform?: NodeJS.Platform;
@@ -70,9 +71,7 @@ export class Win32AtomicBinarySwapAdapter implements IBinarySwapPort {
       if (this.platform !== 'win32') {
         try {
           this.fileSystem.chmodSync(currentBinaryPath, 0o755);
-        } catch {
-          // Ignore chmod failures on non-POSIX environments
-        }
+        } catch (error) { logger.debug('Ignore chmod failures on non-POSIX environments', error); }
       }
 
       return {

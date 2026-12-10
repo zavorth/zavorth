@@ -13,6 +13,7 @@ import {
 import { getSharedBrowserRuntime } from '../../../browser/SharedBrowserRuntime.js';
 import type { BrowserRuntimeService, BrowserSessionLease } from '../../../browser/BrowserRuntimeService.js';
 import type { PlaywrightBrowserSession } from '../../../browser/PlaywrightBrowserAdapters.js';
+import { logger } from '../../../../logger.js';
 
 type McpToolContent = {
   type: 'text';
@@ -263,21 +264,15 @@ export class AutomaticBrowserTool {
 
     try {
       await page?.close?.();
-    } catch {
-      // noop
-    }
+    } catch (error) { logger.debug('noop', error); }
 
     try {
       await context?.close?.();
-    } catch {
-      // noop
-    }
+    } catch (error) { logger.debug('noop', error); }
 
     try {
       await browser?.close?.();
-    } catch {
-      // noop
-    }
+    } catch (error) { logger.debug('noop', error); }
   }
 
   private async discardPageSession(): Promise<void> {
@@ -290,16 +285,12 @@ export class AutomaticBrowserTool {
     if (lease && this.browserRuntime) {
       try {
         await this.browserRuntime.release(lease.handle.sessionId);
-      } catch {
-        // Best-effort: idle eviction remains the fallback.
-      }
+      } catch (error) { logger.debug('Best-effort: idle eviction remains the fallback.', error); }
       return;
     }
     try {
       await browser?.close?.();
-    } catch {
-      // noop
-    }
+    } catch (error) { logger.debug('noop', error); }
   }
 
   public async diagnose(): Promise<AutomaticBrowserDoctorReport> {
@@ -394,9 +385,7 @@ export class AutomaticBrowserTool {
     } finally {
       try {
         await browser?.close?.();
-      } catch {
-        // noop
-      }
+      } catch (error) { logger.debug('noop', error); }
     }
   }
 

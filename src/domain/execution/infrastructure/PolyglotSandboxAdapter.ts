@@ -218,9 +218,7 @@ export class PythonSandboxRunner implements ISandboxRunner {
           if (proc) {
             try {
               proc.kill();
-            } catch {
-              // Process may already have terminated
-            }
+            } catch (error) { logger.debug('Process may already have terminated', error); }
           }
           safeResolve({
             success: false,
@@ -235,6 +233,7 @@ export class PythonSandboxRunner implements ISandboxRunner {
       if (policy.egressPolicy === 'deny-all') {
         executionCode = `
 import socket
+import { logger } from '../../../logger.js';
 def _blocked(*args, **kwargs):
     raise PermissionError("Network egress blocked: deny-all policy active.")
 socket.socket = _blocked

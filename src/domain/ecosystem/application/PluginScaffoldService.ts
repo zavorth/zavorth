@@ -6,6 +6,7 @@ import type {
   ZavorthPluginModuleKind,
 } from '../../../contracts/core/PluginManifestContract.js';
 import { definePlugin } from '../../../sdk/plugin/definePlugin.js';
+import { logger } from '../../../logger.js';
 
 export type PluginScaffoldKind =
   | 'tool'
@@ -144,7 +145,7 @@ export class PluginScaffoldService {
         defaultMode: 'approval-required',
       },
       hooks: {
-        doctor: 'node -e "console.log(JSON.stringify({ok:true}))"',
+        doctor: 'node -e "logger.info(JSON.stringify({ok:true}))"',
       },
     };
 
@@ -154,7 +155,7 @@ export class PluginScaffoldService {
       private: true,
       main: 'index.js',
       scripts: {
-        doctor: `node -e "console.log(JSON.stringify({ok:true,plugin:'${escapeJs(id)}'}))"`,
+        doctor: `node -e "logger.info(JSON.stringify({ok:true,plugin:'${escapeJs(id)}'}))"`,
       },
     };
 

@@ -1,3 +1,4 @@
+import { logger } from '../../../logger.js';
 export type SupportedLspLanguage = 'typescript' | 'javascript' | 'python' | 'rust' | 'golang';
 
 export type LspDiagnosticSeverity = 'ERROR' | 'WARNING' | 'INFORMATION' | 'HINT';
@@ -143,9 +144,7 @@ export class ZavorthLspBridgeService {
       try {
         const parsed = JSON.parse(payloadStr);
         frames.push(parsed);
-      } catch {
-        // Safe degrade on malformed JSON payload frame
-      }
+      } catch (error) { logger.debug('Safe degrade on malformed JSON payload frame', error); }
 
       currentBuffer = currentBuffer.substring(totalFrameSize);
     }

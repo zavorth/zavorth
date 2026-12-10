@@ -3,6 +3,7 @@ import type {
   DocumentExtractionArtifact,
   DocumentExtractionReceipt,
 } from '../../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
+import { logger } from '../../../../logger.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';type Runtime = {
   now?: () => Date;
 };
@@ -108,8 +109,7 @@ function extractReadableHtml(html: string, url: string | null): {
           siteName: cleanText(article?.siteName || '') || null,
         };
       }
-    } catch (error: unknown) {// Fall through to the deterministic extractor.
-    }
+    } catch (error: unknown) { logger.debug('Fall through to the deterministic extractor.', error); }
   }
 
   const title = extractTitle(html);

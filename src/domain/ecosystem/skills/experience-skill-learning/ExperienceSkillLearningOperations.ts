@@ -16,6 +16,7 @@ import {
   SkillPromoteService,
   normalizePromoteKind,
 } from '../../application/SkillPromoteService.js';
+import { logger } from '../../../../logger.js';
 
 export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCore {
   /**
@@ -137,9 +138,7 @@ export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCo
         meta.lastUsedAt = this.now().toISOString();
         this.atomicWrite(path.join(draft.path, 'skill.meta.json'), `${JSON.stringify(meta, null, 2)}\n`);
       }
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
 
     this.emitLearningTelemetry('learning.skill_run_manual', {
       reason: 'skill_run_manual',
@@ -363,9 +362,7 @@ export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCo
       if (idx >= 0) list[idx] = entry;
       else list.push(entry);
       this.atomicWrite(file, `${JSON.stringify(list, null, 2)}\n`);
-    } catch {
-      // optional discovery index
-    }
+    } catch (error) { logger.debug('optional discovery index', error); }
   }
 
   /** Compute promote destinations without creating directories or writing files. */

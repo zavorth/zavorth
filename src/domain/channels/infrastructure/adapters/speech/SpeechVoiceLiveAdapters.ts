@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { logger } from '../../../../../logger.js';
 import type {
   SpeechArtifactRef,
   SpeechProviderEvidence,
@@ -377,9 +378,7 @@ export class LocalCliSpeechSynthesisLiveAdapter implements ISpeechSynthesisLiveA
       const timer = setTimeout(() => {
         try {
           child.kill();
-        } catch {
-          // The timeout error below is authoritative if process termination fails.
-        }
+        } catch (error) { logger.debug('The timeout error below is authoritative if process termination fails.', error); }
         reject(new Error(`${this.adapterId} local TTS command timed out.`));
       }, this.config.timeoutMs);
 

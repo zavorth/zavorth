@@ -2,6 +2,7 @@ import { exec, execFile, execSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import process from 'node:process';
 import { createLogger } from '../../../../logger.js';
+import { logger } from '../../../../logger.js';
 
 const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
@@ -140,9 +141,7 @@ export async function fetchWindowsParentMapAsync(): Promise<Map<number, number> 
       storeCachedWindowsParentMap(map);
       return map;
     }
-  } catch {
-    // wmic unavailable; fall through.
-  }
+  } catch (error) { logger.debug('wmic unavailable; fall through.', error); }
   try {
     const { stdout } = await execAsync(
       'powershell -NoProfile -Command "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Csv -NoTypeInformation"',
@@ -177,9 +176,7 @@ export function fetchWindowsParentMapSync(): Map<number, number> | null {
       storeCachedWindowsParentMap(map);
       return map;
     }
-  } catch {
-    // wmic unavailable; fall through.
-  }
+  } catch (error) { logger.debug('wmic unavailable; fall through.', error); }
   try {
     const stdout = execSync(
       'powershell -NoProfile -Command "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Csv -NoTypeInformation"',
@@ -474,9 +471,7 @@ export async function terminateProcessTreeSafely(
     try {
       signalFn(pid, 'SIGTERM');
       terminatedPids.push(pid);
-    } catch {
-      // Process may already have exited cleanly.
-    }
+    } catch (error) { logger.debug('Process may already have exited cleanly.', error); }
   }
 
   if (graceMs > 0 && terminatedPids.length > 0) {
@@ -489,9 +484,7 @@ export async function terminateProcessTreeSafely(
       signalFn(pid, 0);
       signalFn(pid, 'SIGKILL');
       usedForceKill = true;
-    } catch {
-      // Already terminated.
-    }
+    } catch (error) { logger.debug('Already terminated.', error); }
   }
 
   return {

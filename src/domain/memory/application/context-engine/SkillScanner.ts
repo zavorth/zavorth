@@ -13,6 +13,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createLogger } from '../../../../logger.js';
+import { logger } from '../../../../logger.js';
 
 const log = createLogger('SkillScanner');
 
@@ -91,8 +92,7 @@ export class SkillScanner {
         const raw = JSON.parse(fs.readFileSync(manifestJsonPath, 'utf8'));
         toolDefinitions = raw.tools || raw.toolDefinitions || [];
         metadata = raw.metadata || raw;
-      } catch (error: unknown) {// Invalid manifest, ignore it.
-      }
+      } catch (error: unknown) { logger.debug('Invalid manifest, ignore it.', error); }
     }
 
     let entryPoint: string | null = null;

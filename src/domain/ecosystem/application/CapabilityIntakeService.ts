@@ -36,6 +36,7 @@ import { TrustVerifier } from '../trust/TrustVerifier.js';
 import { TrustPolicyEvaluatorRegistry } from '../trust/TrustPolicyEvaluatorRegistry.js';
 import { TrustedPublisherPolicyEvaluator } from '../trust/evaluators/TrustedPublisherPolicyEvaluator.js';
 import { SourceResolutionPipeline } from '../source/SourceResolutionPipeline.js';
+import { logger } from '../../../logger.js';
 
 export type CapabilityIntakeAuditRecord = {
   readonly id: string;
@@ -343,8 +344,6 @@ export class CapabilityIntakeService implements CapabilityIntakePort {
       const auditFile = path.join(auditDir, 'capability-intake.jsonl');
       fs.mkdirSync(auditDir, { recursive: true });
       fs.appendFileSync(auditFile, `${JSON.stringify(record)}\n`, 'utf8');
-    } catch {
-      // Audit log failures must never bring down core intake execution
-    }
+    } catch (error) { logger.debug('Audit log failures must never bring down core intake execution', error); }
   }
 }

@@ -13,6 +13,7 @@ import {
   sttReadPath,
   sttStringOrEmpty,
 } from '../SttAdapterUtils.js';
+import { logger } from '../../../../../../../logger.js';
 
 type CallToolResult = {
   content: Array<{ type: string; text?: string }>;
@@ -89,9 +90,7 @@ export class McpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
           text = fromPath;
         }
       }
-    } catch {
-      // Plain text transcript; keep the joined content.
-    }
+    } catch (error) { logger.debug('Plain text transcript; keep the joined content.', error); }
 
     return {
       text,
@@ -128,9 +127,7 @@ export class McpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     if (this.clientTransport) {
       try {
         await this.clientTransport.close();
-      } catch {
-        // Transport disposal is best-effort during adapter shutdown.
-      }
+      } catch (error) { logger.debug('Transport disposal is best-effort during adapter shutdown.', error); }
     }
     this.clientTransport = null;
     this.client = null;

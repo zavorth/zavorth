@@ -8,6 +8,7 @@
  */
 
 import type { FabricModality } from './AdapterFabricContract.js';
+import { logger } from '../../../../logger.js';
 
 export type ProviderJobState =
   | 'queued'
@@ -179,7 +180,5 @@ export async function runProviderJob(
 async function cancelQuietly(adapter: ProviderJobAdapter, jobId: string): Promise<void> {
   try {
     await adapter.cancelJob(jobId);
-  } catch {
-    // Cancellation is best effort; the original failure is the useful signal.
-  }
+  } catch (error) { logger.debug('Cancellation is best effort; the original failure is the useful signal.', error); }
 }

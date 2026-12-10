@@ -1,5 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import os from 'node:os';
+import { logger } from '../../../logger.js';
 
 export interface TTSOptions {
   voice?: string;
@@ -43,9 +44,7 @@ export class LocalVoiceTTS {
     if (this.activeChild) {
       try {
         this.activeChild.kill();
-      } catch {
-        // Safe noop
-      }
+      } catch (error) { logger.debug('Safe noop', error); }
       this.activeChild = null;
     }
   }
@@ -173,9 +172,7 @@ export class LocalVoiceTTS {
           .filter(Boolean)
           .slice(0, 20);
       }
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
     return [];
   }
 

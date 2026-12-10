@@ -15,6 +15,7 @@ import type {
   OutboundSmsDraft,
   SmsSendReceipt,
 } from '../domain/AgentCommunicationsContract.js';
+import { logger } from '../../../logger.js';
 
 /** Local-first JSON disk store for user-assigned per-agent email & phone identities. */
 export class JsonFileAgentIdentityStore implements IAgentIdentityStorePort {
@@ -31,7 +32,7 @@ export class JsonFileAgentIdentityStore implements IAgentIdentityStorePort {
       const parsed: unknown = JSON.parse(raw);
       return Array.isArray(parsed) ? (parsed as AgentCommunicationIdentity[]) : [];
     } catch (error) {
-      console.warn('[AgentCommunications] Failed to read identity store:', error);
+      logger.warn('[AgentCommunications] Failed to read identity store:', error);
       return [];
     }
   }

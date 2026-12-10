@@ -23,6 +23,7 @@ import {
   createZavorthFirstRunHumanOnboardingService,
 } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 import { OnboardingApplicationService } from '../../../onboarding/application/services/OnboardingApplicationService.js';
+import { logger } from '../../../../logger.js';
 
 export type ChannelMeshPersonaPlatform = string;
 
@@ -384,9 +385,7 @@ export class ChannelMeshOnboardingGate {
       try {
         const appService = new OnboardingApplicationService({ projectRoot: this.projectRoot, now: this.now });
         appService.complete({ userId: scopedUserId, surface: 'channel' });
-      } catch {
-        // Safe operational fallback
-      }
+      } catch (error) { logger.debug('Safe operational fallback', error); }
 
       return {
         handled: true,

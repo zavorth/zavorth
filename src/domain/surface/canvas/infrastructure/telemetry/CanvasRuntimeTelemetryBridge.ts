@@ -19,6 +19,7 @@ import {
   GenerativeUIReliabilityService,
   type GenerativeUIErrorType,
 } from '../../../application/services/GenerativeUIReliabilityService.js';
+import { logger } from '../../../../../logger.js';
 
 /** Canonical telemetry channel for all Z-Canvas preview runtime messages. */
 export const CANVAS_TELEMETRY_CHANNEL = 'zavorth.canvas.telemetry';
@@ -212,9 +213,7 @@ export class CanvasRuntimeTelemetryBridge {
     }
     try {
       this.attachedTarget.removeEventListener('message', this.boundMessageHandler);
-    } catch {
-      // Detaching must never throw even for misbehaving targets.
-    }
+    } catch (error) { logger.debug('Detaching must never throw even for misbehaving targets.', error); }
     this.attachedTarget = null;
   }
 
@@ -233,9 +232,7 @@ export class CanvasRuntimeTelemetryBridge {
     for (const listener of [...this.listeners]) {
       try {
         listener(entry);
-      } catch {
-        // A failing subscriber must never break telemetry ingestion.
-      }
+      } catch (error) { logger.debug('A failing subscriber must never break telemetry ingestion.', error); }
     }
   }
 

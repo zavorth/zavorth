@@ -23,6 +23,7 @@ import { SandboxExecutionService, type SandboxEnvelopeExecutionReport } from '..
 import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from '../infrastructure/skills/SkillTrustPolicyService.js';
 import { TrustDecisionService, type TrustDecision } from '../../security/application/services/TrustDecisionService.js';
 import { PermissionService } from '../../security/application/services/PermissionService.js';
+import { logger } from '../../../logger.js';
 
 type SkillEvolutionEvalGateStatus = 'passed' | 'warning' | 'failed' | 'blocked';
 
@@ -754,7 +755,7 @@ export class ZavorthSkillEvolutionService {
     const script = [
       `const draftId = ${JSON.stringify(synthesized.draftId)};`,
       'if (!draftId.startsWith("skill-draft:")) throw new Error("invalid skill draft id");',
-      'console.log("skill draft validated");',
+      'logger.info("skill draft validated");',
     ].join('\n');
     const snapshot = this.sandboxControlPlane.buildSnapshot({
       code: script,

@@ -305,7 +305,7 @@ export class MccParserService {
           target: `${relativePath}#schema`,
           type: 'contains'
         });
-      } catch (error: unknown) { logger.debug('Ignora JSONs malformados', error: unknown); }
+      } catch (error: unknown) { logger.debug('Ignora JSONs malformados', error); }
     }
   }
 

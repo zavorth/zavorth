@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../logger.js';
 
 export type HostAutoRepairStateDeps = {
   stateFilePath: string;
@@ -39,8 +40,7 @@ export function clearAutoRepairTriggerState(stateFilePath: string): void {
     if (fs.existsSync(stateFilePath)) {
       fs.unlinkSync(stateFilePath);
     }
-  } catch (error: unknown) {// Ignore cleanup failures; cooldown will naturally expire.
-  }
+  } catch (error: unknown) { logger.debug('Ignore cleanup failures; cooldown will naturally expire.', error); }
 }
 
 export function readAutoRepairCooldownState(input: {

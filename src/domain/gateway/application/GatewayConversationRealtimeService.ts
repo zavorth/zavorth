@@ -15,6 +15,7 @@ import {
   type ConversationAuthContext,
   type GatewayConversationService,
 } from './GatewayConversationService.js';
+import { logger } from '../../../logger.js';
 
 export type RealtimeEventType =
   | 'message.created'
@@ -404,9 +405,7 @@ export class GatewayConversationRealtimeService {
       }
       try {
         sub.listener(event);
-      } catch {
-        // A broken device must never fail the delivery that produced the event.
-      }
+      } catch (error) { logger.debug('A broken device must never fail the delivery that produced the event.', error); }
     }
     return event;
   }

@@ -12,6 +12,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
+import { logger } from '../../../logger.js';
 
 const PROBE_TIMEOUT_MS = 5_000;
 const ACP_CLIENT_INFO = { name: 'zavorth', protocol: 'ACP', governedBy: 'Zavorth' } as const;
@@ -51,9 +52,7 @@ export class AcpTransportProbe {
           if (child.exitCode === null && child.signalCode === null) {
             child.kill();
           }
-        } catch {
-          // process already gone
-        }
+        } catch (error) { logger.debug('process already gone', error); }
         resolve(detail);
       };
 

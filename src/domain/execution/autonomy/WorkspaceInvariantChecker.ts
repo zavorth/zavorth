@@ -18,6 +18,7 @@ import type {
   ZavorthSpeculativeWorkspaceWrite,
   ZavorthSpeculativeWorkspacePatch,
 } from './ZavorthSpeculativeAutonomyService.js';
+import { logger } from '../../../logger.js';
 
 export type InvariantSeverity = 'critical' | 'warning';
 
@@ -97,9 +98,7 @@ export class WorkspaceInvariantChecker {
               path: write.path,
             });
           }
-        } catch {
-          // ignore stat error
-        }
+        } catch (error) { logger.debug('ignore stat error', error); }
       }
     }
 

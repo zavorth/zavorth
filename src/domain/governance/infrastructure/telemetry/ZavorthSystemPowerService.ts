@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { execSync } from 'child_process';
+import { logger } from '../../../../logger.js';
 
 export type PowerSourceKind = 'AC_POWER' | 'BATTERY' | 'UNKNOWN';
 
@@ -54,9 +55,7 @@ export class ZavorthSystemPowerService {
       if (platform === 'linux') {
         return this.detectLinuxPower();
       }
-    } catch {
-      // Fall through to unknown
-    }
+    } catch (error) { logger.debug('Fall through to unknown', error); }
 
     return { powerSource: 'UNKNOWN', isLowBattery: false };
   }

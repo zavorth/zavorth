@@ -24,6 +24,7 @@ import {
   type CanvasConsoleEntry,
   type CanvasRuntimeError,
 } from '../../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+import { logger } from '../../../../../logger.js';
 
 /** Number of recent console entries included in the heal prompt (most recent last). */
 const CONSOLE_TAIL_SIZE = 20;

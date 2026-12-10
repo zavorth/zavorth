@@ -19,6 +19,7 @@ import type {
   MeetingTranscriptSnapshot,
   MeetingTransport,
 } from '../../../meeting/MeetingGatewayContract.js';
+import { logger } from '../../../../logger.js';
 
 export type {
   MeetingAudioBridgeHandle,
@@ -423,9 +424,7 @@ export class MeetingControlAdapter {
           nodeId: session.nodeId,
         });
         this.#ingestTranscriptSnapshot(session.sessionId, snap);
-      } catch {
-        // Non-fatal capture error does not crash status aggregation.
-      }
+      } catch (error) { logger.debug('Non-fatal capture error does not crash status aggregation.', error); }
     }
     if (this.#transport.refreshHealth) {
       try {
@@ -438,9 +437,7 @@ export class MeetingControlAdapter {
         if (!health.inCall && this.#readSession(session.sessionId)?.status === 'active') {
           await this.leaveMeeting(session.sessionId);
         }
-      } catch {
-        // Non-fatal probe error keeps existing session state readable.
-      }
+      } catch (error) { logger.debug('Non-fatal probe error keeps existing session state readable.', error); }
     }
   }
 

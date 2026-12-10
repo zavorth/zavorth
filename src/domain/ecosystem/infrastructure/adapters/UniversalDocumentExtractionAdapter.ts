@@ -15,6 +15,7 @@ import type {
   UniversalExtractionResult,
 } from '../../../surface/contracts/UniversalDocumentExtractorContract.js';
 import { SqliteVecMemoryBackend } from '../../../memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
+import { logger } from '../../../../logger.js';
 
 type Runtime = {
   now?: () => Date;
@@ -543,9 +544,7 @@ async function extractPdf(bytes: Buffer): Promise<{
         parserEngine: 'pdfjs-dist',
       };
     }
-  } catch {
-    // Fall back to clean deterministic text scan
-  }
+  } catch (error) { logger.debug('Fall back to clean deterministic text scan', error); }
 
   const fallback = extractPdfFallback(bytes);
   const fallbackOutline = deriveMacroOutline(fallback.text);
@@ -745,9 +744,7 @@ async function extractPptx(bytes: Buffer): Promise<{
       const mime = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'image/octet-stream';
       const base64 = await media.async('base64');
       images.push({ name: path.basename(media.name), base64, mimeType: mime });
-    } catch {
-      // Ignore corrupted media item
-    }
+    } catch (error) { logger.debug('Ignore corrupted media item', error); }
   }
 
   const slideSections: string[] = [];
@@ -771,9 +768,7 @@ async function extractPptx(bytes: Buffer): Promise<{
       const slideBody = textRuns.slice(1).join('\n- ');
       const formatted = `### Slide ${slideNum}: ${slideTitle}\n${slideBody ? `- ${slideBody}` : ''}`;
       slideSections.push(formatted);
-    } catch {
-      // Ignore corrupted slide
-    }
+    } catch (error) { logger.debug('Ignore corrupted slide', error); }
   }
 
   const text = cleanText(slideSections.join('\n\n'));
@@ -818,9 +813,7 @@ async function extractXlsx(bytes: Buffer): Promise<{
         const runs = [...si[0].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) => cleanXmlText(m[1]));
         sharedStrings.push(runs.join(''));
       }
-    } catch {
-      // Shared strings corrupted, continue parsing raw cell values
-    }
+    } catch (error) { logger.debug('Shared strings corrupted, continue parsing raw cell values', error); }
   }
 
   const sheetFiles = zip.file(/^xl\/worksheets\/sheet\d+\.xml$/);
@@ -863,9 +856,7 @@ async function extractXlsx(bytes: Buffer): Promise<{
         sheetTables.push(`### Sheet ${i + 1}\n\n${markdownRows.join('\n')}`);
         outline.push({ title: `Sheet ${i + 1} (${markdownRows.length} rows)`, level: 2 });
       }
-    } catch {
-      // Ignore corrupted sheet
-    }
+    } catch (error) { logger.debug('Ignore corrupted sheet', error); }
   }
 
   const text = cleanText(sheetTables.join('\n\n'));
@@ -1002,9 +993,7 @@ function extractReadableHtml(html: string, url: string | null): {
           siteName: cleanText(article?.siteName || '') || null,
         };
       }
-    } catch {
-      // Fall through to deterministic extractor
-    }
+    } catch (error) { logger.debug('Fall through to deterministic extractor', error); }
   }
 
   const title = extractHtmlTitle(html);

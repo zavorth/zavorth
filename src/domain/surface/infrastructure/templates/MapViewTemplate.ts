@@ -11,6 +11,7 @@ import {
   safeJsonScript,
 } from './templateUtils.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
+import { logger } from '../../../../logger.js';
 
 export const mapMarkerSchema = z.object({
   lat: z.number(),
@@ -167,7 +168,7 @@ export class MapViewTemplate implements PrismTemplateDescriptor<MapViewProps> {
             }
             return;
           } catch (e) {
-            console.warn('[PrismMap] Leaflet init error, using vector fallback', e);
+            logger.warn('[PrismMap] Leaflet init error, using vector fallback', e);
           }
         }
 

@@ -9,6 +9,7 @@ import { config } from '../../../shared/config/index.js';
 import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
 import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import type { VoiceDuplexSessionSnapshot } from './VoiceRealtimeDuplexSession.js';
+import { logger } from '../../../logger.js';
 
 export type DurableDuplexRecord = {
   snapshot: VoiceDuplexSessionSnapshot;
@@ -55,9 +56,7 @@ export class VoiceDuplexSessionStore {
         orphaned: false,
       };
       this.writeAll(all);
-    } catch {
-      // never break voice path
-    }
+    } catch (error) { logger.debug('never break voice path', error); }
   }
 
   public remove(sessionId: string): void {
@@ -68,9 +67,7 @@ export class VoiceDuplexSessionStore {
         delete all[sessionId];
         this.writeAll(all);
       }
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
   }
 
   public get(sessionId: string): DurableDuplexRecord | null {

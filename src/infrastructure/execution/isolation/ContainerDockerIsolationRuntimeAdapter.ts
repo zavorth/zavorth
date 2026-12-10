@@ -9,6 +9,7 @@ import {
   ChildProcessIsolationAdapterBase,
   type SpawnedEngineCommand,
 } from './ChildProcessIsolationAdapterBase.js';
+import { logger } from '../../../logger.js';
 
 /**
  * Injectable Docker CLI probe — hermetic tests stub this; production runs
@@ -183,9 +184,7 @@ function awaitProbeExit(child: ChildProcess, timeoutMs: number): Promise<boolean
     const timer = setTimeout(() => {
       try {
         child.kill('SIGKILL');
-      } catch {
-        // already gone
-      }
+      } catch (error) { logger.debug('already gone', error); }
       done(false);
     }, timeoutMs);
     child.once('close', (code) => done(code === 0));

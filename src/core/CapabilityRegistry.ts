@@ -11,6 +11,7 @@ import type {
   ConnectorHealth,
   ConnectorMetadata,
 } from '../contracts/connector/TransactionConnectorContracts.js';
+import { logger } from '../logger.js';
 
 /**
  * Registry entry for a capability provider
@@ -295,7 +296,7 @@ export class CapabilityRegistry implements ICapabilityRegistry {
       try {
         listener(data);
       } catch (error) {
-        console.error(`Error in CapabilityRegistry listener for ${event}:`, error);
+        logger.error(`Error in CapabilityRegistry listener for ${event}:`, error);
       }
     });
   }

@@ -1,3 +1,4 @@
+import { logger } from '../../../logger.js';
 export type WatchdogAlertChannel = 'terminal' | 'desktop' | 'satellite';
 
 export interface WatchdogJobDefinition {
@@ -86,9 +87,7 @@ export class WatchdogSupervisionOrchestratorService {
         for (const listener of this.alertListeners) {
           try {
             listener(evaluation);
-          } catch {
-            // Ignore alert listener exception
-          }
+          } catch (error) { logger.debug('Ignore alert listener exception', error); }
         }
       }
 
@@ -108,9 +107,7 @@ export class WatchdogSupervisionOrchestratorService {
       for (const listener of this.alertListeners) {
         try {
           listener(evaluation);
-        } catch {
-          // Ignore listener exception
-        }
+        } catch (error) { logger.debug('Ignore listener exception', error); }
       }
 
       return evaluation;

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ExperienceSkillLearningOperations } from './ExperienceSkillLearningOperations.js';
 import { cleanUserId, commonPrefixLength, redact, SIMILAR_GOAL_SLUG_CHARS, SIMILAR_TOOL_JACCARD, slugify, titleFromGoal, type DraftMeta, type ExperienceSkillDraftSummary, type ExperienceSkillLearningResult } from './ExperienceSkillLearningModel.js';
+import { logger } from '../../../../logger.js';
 
 export class ExperienceSkillLearningMutationOperations extends ExperienceSkillLearningOperations {
   public recordSimilarDraftFailure(
@@ -186,9 +187,7 @@ export class ExperienceSkillLearningMutationOperations extends ExperienceSkillLe
         confidence: improved ? 0.78 : 0.72,
         keyPrefix: improved ? 'experience-skill-improved' : 'experience-skill-reinforced',
       });
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
 
     return improved;
   }
@@ -324,9 +323,7 @@ export class ExperienceSkillLearningMutationOperations extends ExperienceSkillLe
         confidence: input.confidence,
         projectRoot: this.projectRoot,
       });
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
   }
 
 }

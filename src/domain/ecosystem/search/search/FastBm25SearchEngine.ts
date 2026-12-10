@@ -8,6 +8,7 @@ import * as path from 'path';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { SessionPersistenceService } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { ProjectEvolutionMemoryService } from '../../../../shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
+import { logger } from '../../../../logger.js';
 
 export interface Bm25SearchResult {
   id: string;
@@ -85,15 +86,11 @@ export class FastBm25SearchEngine {
                 content,
                 tokens: this.tokenize(content),
               });
-            } catch {
-              // Ignore unreadable
-            }
+            } catch (error) { logger.debug('Ignore unreadable', error); }
           }
         }
       }
-    } catch {
-      // Non-blocking
-    }
+    } catch (error) { logger.debug('Non-blocking', error); }
 
     return docs;
   }

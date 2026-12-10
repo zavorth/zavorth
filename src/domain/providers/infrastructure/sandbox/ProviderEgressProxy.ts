@@ -17,6 +17,7 @@
 
 import net from 'node:net';
 import type { ZavorthPackagePermission } from '../../../ecosystem/application/contracts/ZavorthPackageManifest.js';
+import { logger } from '../../../../logger.js';
 
 const LOCAL_HOST_PATTERNS: readonly RegExp[] = [
   /^localhost$/i,
@@ -43,9 +44,7 @@ export class ProviderEgressAllowlist {
     if (baseUrl.length > 0) {
       try {
         hosts.add(new URL(baseUrl).hostname.toLowerCase());
-      } catch {
-        // An unreadable endpoint contributes no host; nothing else is allowed.
-      }
+      } catch (error) { logger.debug('An unreadable endpoint contributes no host; nothing else is allowed.', error); }
     }
     this.hosts = hosts;
   }
@@ -93,9 +92,7 @@ export class ProviderEgressProxy {
   public close(): void {
     try {
       this.server.close();
-    } catch {
-      // The server may already be closed.
-    }
+    } catch (error) { logger.debug('The server may already be closed.', error); }
     this.port = null;
   }
 

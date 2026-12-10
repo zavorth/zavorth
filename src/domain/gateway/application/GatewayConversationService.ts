@@ -37,6 +37,7 @@ import {
   type FederatedPeerPingResult,
 } from './RemotePeerFederationBridge.js';
 import type { GatewayConversationStorePort } from './GatewayConversationStorePort.js';
+import { logger } from '../../../logger.js';
 
 export type GatewayConversationErrorCode =
   | 'invalid_params'
@@ -932,9 +933,7 @@ export class GatewayConversationService {
     if (existing.memberType === 'zavorth_peer' && existing.nodeId) {
       try {
         this.#getNodePairingService().revokePairing(existing.nodeId, 'Removed from Space');
-      } catch {
-        // Ignore if already revoked in NodeRegistry.
-      }
+      } catch (error) { logger.debug('Ignore if already revoked in NodeRegistry.', error); }
     }
     if (this.#store.deleteSpaceMember) {
       return this.#store.deleteSpaceMember(targetSpaceId, memberType, memberId);
@@ -1076,9 +1075,7 @@ export class GatewayConversationService {
     if (existing.nodeId) {
       try {
         this.#getNodePairingService().revokePairing(existing.nodeId, 'Space invite revoked');
-      } catch {
-        // Ignore if node was already cleaned up.
-      }
+      } catch (error) { logger.debug('Ignore if node was already cleaned up.', error); }
     }
     const updated: SpaceInvite = { ...existing, revokedAt: this.#now() };
     if (this.#store.saveInvite) this.#store.saveInvite(updated);
@@ -1133,9 +1130,7 @@ export class GatewayConversationService {
             claimedAt: claimed.claimedAt,
           };
         }
-      } catch {
-        // Non-fatal if pairing code was already claimed on a multi-use peer invite.
-      }
+      } catch (error) { logger.debug('Non-fatal if pairing code was already claimed on a multi-use peer invite.', error); }
     }
 
     const updatedInvite: SpaceInvite = { ...existing, uses: existing.uses + 1 };

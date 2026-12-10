@@ -2,6 +2,7 @@ import type {
   CalendarAttendee,
   UnifiedCalendarEvent,
 } from '../UniversalCalendarContract.js';
+import { logger } from '../../../../../../logger.js';
 
 /**
  * Pure TypeScript RFC 5545 (iCalendar) parser and generator engine.
@@ -79,9 +80,7 @@ export class RFC5545Engine {
       if (!isNaN(parsed.getTime())) {
         return { iso: parsed.toISOString(), allDay: isDateOnly };
       }
-    } catch {
-      // Fallback below
-    }
+    } catch (error) { logger.debug('Fallback below', error); }
 
     return { iso: new Date().toISOString(), allDay: false };
   }

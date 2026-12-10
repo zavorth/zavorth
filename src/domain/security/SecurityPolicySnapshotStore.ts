@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { logger } from '../../logger.js';
 
 const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
 const ACTIVE_MANIFEST_FORMAT = 'zavorth-security-policy-active/v1' as const;
@@ -613,9 +614,7 @@ export class SecurityPolicySnapshotStore {
     } catch (error: unknown) {
       try {
         this.fsImpl.unlinkSync?.(temporaryPath);
-      } catch {
-        // The original write error is the actionable failure.
-      }
+      } catch (error) { logger.debug('The original write error is the actionable failure.', error); }
       throw error;
     }
   }

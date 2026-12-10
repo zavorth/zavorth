@@ -1,5 +1,6 @@
 import net from 'node:net';
 import { randomUUID } from 'node:crypto';
+import { logger } from '../../logger.js';
 
 /**
  * Small TCP helpers for the local discovery collectors (Phase P1.b.3).
@@ -96,9 +97,7 @@ export function acpHandshake(host: string, port: number, timeoutMs: number): Pro
               finish({ ok: true, result: parsed.result ?? {} });
               return;
             }
-          } catch {
-            // Not a JSON line (banner); keep reading.
-          }
+          } catch (error) { logger.debug('Not a JSON line (banner); keep reading.', error); }
         }
         newlineIndex = buffer.indexOf('\n');
       }

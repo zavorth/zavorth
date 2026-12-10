@@ -16,6 +16,7 @@ import {
   recordOutputChunk,
   type PhysicalActivityEvidence,
 } from '../../../domain/execution/budget/PhysicalActivityProbe.js';
+import { logger } from '../../../logger.js';
 
 const TIMEOUT_ESCALATION_GRACE_MS = 1_000;
 const TEARDOWN_SAFETY_NET_MS = 10_000;
@@ -134,9 +135,7 @@ export abstract class ChildProcessIsolationAdapterBase implements IIsolationRunt
         killEscalationTimer = setTimeout(() => {
           try {
             child.kill('SIGKILL');
-          } catch {
-            // already gone; the close event settles the receipt
-          }
+          } catch (error) { logger.debug('already gone; the close event settles the receipt', error); }
         }, TIMEOUT_ESCALATION_GRACE_MS);
       };
 
@@ -230,9 +229,7 @@ export abstract class ChildProcessIsolationAdapterBase implements IIsolationRunt
         try {
           child.stdin?.write(invocation.stdin);
           child.stdin?.end();
-        } catch {
-          // child already gone; the error handler settles the receipt
-        }
+        } catch (error) { logger.debug('child already gone; the error handler settles the receipt', error); }
       }
     });
   }

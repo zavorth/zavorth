@@ -1,5 +1,6 @@
 import { PRISM_STATE_CHANNEL } from '../../application/contracts/IPrismStateBridge.js';
 import { safeJsonScript } from './templateUtils.js';
+import { logger } from '../../../../logger.js';
 
 export interface PrismStateBridgeScriptOptions {
   readonly widgetId?: string;
@@ -39,7 +40,7 @@ export function createPrismStateBridgeScript(options: PrismStateBridgeScriptOpti
       try {
         _listeners[i](newState);
       } catch (e) {
-        console.warn('[PrismState] Error in listener:', e);
+        logger.warn('[PrismState] Error in listener:', e);
       }
     }
   }
@@ -113,9 +114,7 @@ export function createPrismStateBridgeScript(options: PrismStateBridgeScriptOpti
       sessionId: SESSION_ID,
       tenantId: TENANT_ID
     }, '*');
-  } catch (e) {
-    // Window parent postMessage unavailable
-  }
+  } catch (e) { logger.debug('Window parent postMessage unavailable', e); }
 
   var PrismState = {
     get: function(key) {

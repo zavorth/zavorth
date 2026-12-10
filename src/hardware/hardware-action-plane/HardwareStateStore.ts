@@ -30,6 +30,7 @@ import {
   normalizeHardwareVisibility,
   nullableHardwareText,
 } from './HardwareNormalizationSupport.js';
+import { logger } from '../../logger.js';
 
 export function readHardwareState(ctx: HardwareActionContext): HardwareActionPlaneState {
   if (!ctx.existsSync(ctx.stateFile)) {
@@ -243,8 +244,7 @@ export function appendHardwarePolicyLedger(
       },
       result: input.summary,
     });
-  } catch (error: unknown) {// The ledger must not block emergency stop or local blocking.
-  }
+  } catch (error: unknown) { logger.debug('The ledger must not block emergency stop or local blocking.', error); }
 }
 
 function buildHardwareAuditId(ctx: HardwareActionContext, event: string): string {

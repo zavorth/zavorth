@@ -292,7 +292,7 @@ export class SessionSnapshotStorage {
         const content = fs.readFileSync(path.join(metaDir, file), 'utf-8');
         const metadata = JSON.parse(content) as SessionSnapshotMetadata;
         this.metadataIndex.set(metadata.id, metadata);
-      } catch (error: unknown) { logger.debug('Skip corrupted metadata files.', error: unknown); }
+      } catch (error: unknown) { logger.debug('Skip corrupted metadata files.', error); }
     }
   }
 }

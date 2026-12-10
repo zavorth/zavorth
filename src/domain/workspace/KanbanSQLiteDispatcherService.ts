@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../logger.js';
 
 export interface KanbanBoard {
   id: string;
@@ -155,9 +156,7 @@ export class KanbanSQLiteDispatcherService {
     // Migrate legacy cards tables that predate subagent_id BEFORE index creation.
     try {
       this.db.exec('ALTER TABLE cards ADD COLUMN subagent_id TEXT;');
-    } catch (error: unknown) {
-      // Ignore when the column already exists.
-    }
+    } catch (error: unknown) { logger.debug('Ignore when the column already exists.', error); }
 
     this.db.exec(`
       CREATE INDEX IF NOT EXISTS idx_cards_board ON cards(board_id);

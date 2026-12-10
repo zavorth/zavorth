@@ -1,3 +1,4 @@
+import { logger } from '../../../logger.js';
 /**
  * Optional loader for native WebRTC (wrtc / @roamhq/wrtc).
  */
@@ -36,9 +37,7 @@ export async function loadWrtcModule(): Promise<{ name: string; mod: WrtcModule 
         cached = { name, mod: resolved };
         return cached;
       }
-    } catch {
-      // try next
-    }
+    } catch (error) { logger.debug('try next', error); }
   }
   cached = null;
   return null;

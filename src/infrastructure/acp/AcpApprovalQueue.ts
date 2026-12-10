@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { logger } from '../../logger.js';
 
 export type AcpApprovalStatus = 'pending' | 'approved' | 'denied' | 'reoffered';
 
@@ -126,9 +127,7 @@ export class AcpApprovalQueue {
       if (typeof parsed.sequence === 'number') {
         this.sequence = parsed.sequence;
       }
-    } catch {
-      // A corrupt state file never blocks the queue: start empty.
-    }
+    } catch (error) { logger.debug('A corrupt state file never blocks the queue: start empty.', error); }
   }
 
   private persist(): void {
@@ -142,8 +141,6 @@ export class AcpApprovalQueue {
         JSON.stringify({ sequence: this.sequence, records: [...this.records.values()] }, null, 2),
         'utf-8',
       );
-    } catch {
-      // Persistence failure never blocks an approval decision.
-    }
+    } catch (error) { logger.debug('Persistence failure never blocks an approval decision.', error); }
   }
 }

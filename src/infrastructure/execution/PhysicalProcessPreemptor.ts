@@ -14,6 +14,7 @@
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import process from 'node:process';
+import { logger } from '../../logger.js';
 
 /** Audit record of one physical kill dispatch. */
 export interface ProcessKillRecord {
@@ -170,9 +171,7 @@ export class PhysicalProcessPreemptor {
       // sub-millisecond, guarantees the zombie is gone within the takeover tick.
       try {
         child.kill('SIGKILL');
-      } catch {
-        // process already gone
-      }
+      } catch (error) { logger.debug('process already gone', error); }
       // Step 2 (fire-and-forget): tree sweep for descendants (PTY conhost,
       // grandchildren), deferred OFF the abort critical path — CreateProcess
       // for taskkill costs tens of ms and must never delay the takeover.
@@ -194,14 +193,10 @@ export class PhysicalProcessPreemptor {
       if (pid !== null) {
         process.kill(-pid, 'SIGINT');
       }
-    } catch {
-      // process group already gone
-    }
+    } catch (error) { logger.debug('process group already gone', error); }
     try {
       child.kill('SIGINT');
-    } catch {
-      // process already gone
-    }
+    } catch (error) { logger.debug('process already gone', error); }
     const pidSnapshot = pid;
     const enforcer = setTimeout(() => {
       try {
@@ -209,14 +204,10 @@ export class PhysicalProcessPreemptor {
           // POSIX-only branch: the win32 path returned above with taskkill.
           process.kill(-pidSnapshot, 'SIGKILL'); // platform-footgun: ok
         }
-      } catch {
-        // process group already gone
-      }
+      } catch (error) { logger.debug('process group already gone', error); }
       try {
         child.kill('SIGKILL');
-      } catch {
-        // process already gone
-      }
+      } catch (error) { logger.debug('process already gone', error); }
     }, 200);
     enforcer.unref();
     child.once('exit', () => {

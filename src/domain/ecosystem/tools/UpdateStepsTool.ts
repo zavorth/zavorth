@@ -9,6 +9,7 @@
 
 import { z } from 'zod';
 import { BaseTool } from './BaseTool.js';
+import { logger } from '../../../logger.js';
 
 export const stepStatusSchema = z.enum([
   'pending',
@@ -158,17 +159,13 @@ export class UpdateStepsTool extends BaseTool {
     if (this.onUpdate) {
       try {
         this.onUpdate(receipt);
-      } catch {
-        // Listener failures must never break tool execution.
-      }
+      } catch (error) { logger.debug('Listener failures must never break tool execution.', error); }
     }
 
     for (const listener of stepUpdateListeners) {
       try {
         listener(receipt);
-      } catch {
-        // Runtime subscriber failures must never break tool execution.
-      }
+      } catch (error) { logger.debug('Runtime subscriber failures must never break tool execution.', error); }
     }
 
     return JSON.stringify(receipt);

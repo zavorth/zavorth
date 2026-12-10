@@ -18,6 +18,7 @@ import { TrustLedgerService } from '../trust/TrustLedgerService.js';
 import { getUnifiedApprovalHarness } from '../approvals/UnifiedApprovalHarnessService.js';
 
 import type { ZavorthControlCoreRouteDeps } from '../../../gateway/application/ZavorthControlCoreRouteService.js';
+import { logger } from '../../../../logger.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;
@@ -751,9 +752,7 @@ export async function handleControlWorkspaceTrustRoutes(
             reason = body.reason.trim();
           }
         }
-      } catch {
-        // Empty body fallback to defaults
-      }
+      } catch (error) { logger.debug('Empty body fallback to defaults', error); }
 
       const totalRevoked = getUnifiedApprovalHarness().revokeNamespace(pattern);
       deps.writeJson(res, {

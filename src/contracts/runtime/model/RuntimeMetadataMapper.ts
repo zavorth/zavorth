@@ -19,6 +19,7 @@ import type { ProviderProtocol } from './ProviderProtocol.js';
 import type { RuntimeMetadata } from './NormalizedModelResponse.js';
 import type { RouteAttempt, RuntimeRouteReceipt } from './RuntimeRouteReceipt.js';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
+import { logger } from '../../../logger.js';
 
 export function newRouteReceiptId(): string {
   return `route-receipt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -31,9 +32,7 @@ function protocolForProvider(providerId: string): ProviderProtocol {
     if (protocol) {
       return protocol;
     }
-  } catch {
-    // Unresolvable providers fall back to the opaque protocol class.
-  }
+  } catch (error) { logger.debug('Unresolvable providers fall back to the opaque protocol class.', error); }
   return 'custom';
 }
 

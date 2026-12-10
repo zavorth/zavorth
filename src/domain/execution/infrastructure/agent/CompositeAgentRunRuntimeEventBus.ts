@@ -1,4 +1,5 @@
 import type { AgentRunRuntimeEventBus, AgentRunRuntimeEventType } from './AgentRunServiceRuntimeContracts.js';
+import { logger } from '../../../../logger.js';
 
 /**
  * CompositeAgentRunRuntimeEventBus — fans out emit calls to multiple subscriber buses.
@@ -16,9 +17,7 @@ export class CompositeAgentRunRuntimeEventBus implements AgentRunRuntimeEventBus
     for (const listener of this.ownListeners) {
       try {
         await listener(type, payload);
-      } catch {
-        // one listener failing must never affect others or the children
-      }
+      } catch (error) { logger.debug('one listener failing must never affect others or the children', error); }
     }
     await Promise.allSettled(this.buses.map((bus) => Promise.resolve(bus.emit(type, payload))));
   }

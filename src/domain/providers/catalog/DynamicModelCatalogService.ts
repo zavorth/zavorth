@@ -13,6 +13,7 @@ import type { ModelReasoningVariant } from './ModelReasoningVariantService.js';
 import { ModelReasoningVariantService } from './ModelReasoningVariantService.js';
 import { readModelCatalogCache } from './modelCatalogCacheEnvelope.js';
 import type { ModelCatalogSource } from './ModelCatalogSource.js';
+import { logger } from '../../../logger.js';
 
 export interface ModelCost {
   input: number;
@@ -181,9 +182,7 @@ export class DynamicModelCatalogService {
           if (providersMap.size > 0) {
             break;
           }
-        } catch {
-          // Graceful fallback to next path
-        }
+        } catch (error) { logger.debug('Graceful fallback to next path', error); }
       }
     }
 

@@ -41,6 +41,7 @@ import {
   resolveWorkflowQueueAction,
   summarizeWorkflowQueueJobs,
 } from './ZavorthCliFlowHelpers.js';
+import { logger } from '../../logger.js';
 export async function executeCliWorkflowQueueCommand(
   runtime: ZavorthCliRuntime,
   args: string,
@@ -713,9 +714,7 @@ export async function showCurationNotifications(
       );
       writer.line('\n' + card);
     }
-  } catch (error: unknown) {
-    // ignore
-  }
+  } catch (error: unknown) { logger.debug('ignore', error); }
 
   // 2. Check for newly auto-generated skills (learning candidates)
   try {
@@ -734,7 +733,5 @@ export async function showCurationNotifications(
         writer.line('\n' + card);
       }
     }
-  } catch (error: unknown) {
-    // ignore
-  }
+  } catch (error: unknown) { logger.debug('ignore', error); }
 }

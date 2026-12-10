@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../../shared/config/index.js';
 import { normalizeZavorthUserId, ZAVORTH_DEFAULT_USER_ID } from '../../../application/services/ZavorthDefaultUserId.js';
+import { logger } from '../../../logger.js';
 
 export type LegacyPreferenceStore = {
   version?: number;
@@ -62,14 +63,10 @@ export function listKnownLearningUserIds(projectRoot?: string | null, extraUserI
           if (fs.statSync(full).isDirectory()) {
             ids.add(normalizeZavorthUserId(name));
           }
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
       }
     }
-  } catch {
-    // ignore
-  }
+  } catch (error) { logger.debug('ignore', error); }
 
   return Array.from(ids).filter(Boolean).sort();
 }

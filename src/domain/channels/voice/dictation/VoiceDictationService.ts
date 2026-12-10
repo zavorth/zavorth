@@ -35,6 +35,7 @@ import {
   type VoiceDictationSilencePolicyOptions,
 } from './VoiceDictationSilencePolicy.js';
 import { buildVoiceDictationPrompt } from './VoiceDictationVocabularyPolicy.js';
+import { logger } from '../../../../logger.js';
 
 const CAPTURE_SCOPE: VoiceDictationConsentScope = 'voice-capture-local';const PASTE_SCOPE: VoiceDictationConsentScope = 'voice-paste-external';
 
@@ -234,9 +235,7 @@ export class VoiceDictationService {
   private async stopAudioSafely(): Promise<void> {
     try {
       await this.options.audio.stop();
-    } catch {
-      // The capture is over; a failing stop must not mask the result.
-    }
+    } catch (error) { logger.debug('The capture is over; a failing stop must not mask the result.', error); }
   }
 
   private consentEvidence(

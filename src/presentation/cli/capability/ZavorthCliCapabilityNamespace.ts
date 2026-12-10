@@ -11,6 +11,7 @@ import {
   type CapabilityAuditEntry,
 } from '../../../domain/ecosystem/catalog/PantheonTelemetryAuditor.js';
 import type { FederationSourceType } from '../../../domain/ecosystem/catalog/PantheonFederationService.js';
+import { logger } from '../../../logger.js';
 
 export type CapabilityCliParams = {
   runtime: ZavorthCliRuntime;
@@ -44,9 +45,7 @@ async function ensureFederationLoaded(auditor: PantheonTelemetryAuditor): Promis
   syncedFederations.add(federation);
   try {
     await federation.syncFederatedSources();
-  } catch {
-    // Sync failures are reported through getLastSyncWarnings()/failedSources.
-  }
+  } catch (error) { logger.debug('Sync failures are reported through getLastSyncWarnings()/failedSources.', error); }
 }
 
 export async function handleZavorthCliCapabilityCommand(

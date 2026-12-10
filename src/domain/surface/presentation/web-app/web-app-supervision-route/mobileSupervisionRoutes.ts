@@ -5,6 +5,7 @@ import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, 
 import {
   ZavorthMobileSupervisionService,
 } from '../../../../execution/application/ZavorthMobileSupervisionService.js';
+import { logger } from '../../../../../logger.js';
 
 // Singleton – shared across all requests
 
@@ -240,7 +241,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
     fetch(BASE+'/api/web/mobile/status',{headers:{'X-Zavorth-Mobile-Token':token}})
       .then(function(r){return r.json()})
       .then(function(d){if(d.ok)renderSnapshot(d.snapshot);})
-.catch(function(e){if(window.console)console.error('[mobile-supervision] status fetch failed',e);});
+.catch(function(e){if(window.console)logger.error('[mobile-supervision] status fetch failed',e);});
   }
 
   function renderSnapshot(s){
@@ -294,7 +295,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
       body:JSON.stringify({actionId:actionId,targetId:targetId})
     }).then(function(r){return r.json()}).then(function(d){
       if(d.ok)fetchStatus();
-    }).catch(function(e){if(window.console)console.error('[mobile-supervision] action failed',e);});
+    }).catch(function(e){if(window.console)logger.error('[mobile-supervision] action failed',e);});
   };
 
   window.onModelSwitch=function(){
@@ -344,7 +345,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
       if(data.type==='status-change'&&data.data)setStatus(data.data.status);
       if(data.type==='approval-pending'||data.type==='approval-resolved')fetchStatus();
       prependEvent(data);
-    }catch(e){if(window.console)console.error('[mobile-supervision] SSE parse error',e);}
+    }catch(e){if(window.console)logger.error('[mobile-supervision] SSE parse error',e);}
   }
 
   function prependEvent(e){

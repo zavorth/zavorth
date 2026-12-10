@@ -10,6 +10,7 @@ import {
 } from './HostSupervisorLauncher.js';
 import { sanitizeWindowsEnv } from './HostEnvironment.js';
 import { errorMessage } from '../../utils/errorLike.js';
+import { logger } from '../../logger.js';
 
 export type HostPresenceBinaryMode = 'binary' | 'sources+bun' | 'missing';
 
@@ -516,9 +517,7 @@ export class HostPresenceUnit {
     try {
       const state = this.readState();
       this.writeState({ ...state, goalLoop });
-    } catch {
-      // soft
-    }
+    } catch (error) { logger.debug('soft', error); }
   }
 
   private resolveGoalLoopHeartbeat(state: HostPresencePersistedState): HostPresenceGoalLoopHeartbeat {
@@ -822,9 +821,7 @@ export class HostPresenceUnit {
           timeout: 15_000,
         },
       );
-    } catch {
-      // soft — install must not fail
-    }
+    } catch (error) { logger.debug('soft — install must not fail', error); }
   }
 
   private defaultHostCommand(): string {
@@ -904,9 +901,7 @@ function defaultResolveBinary(projectRoot: string, env: NodeJS.ProcessEnv): stri
     if (typeof launch.resolveCompiledCodeBinary === 'function') {
       return launch.resolveCompiledCodeBinary(projectRoot, env);
     }
-  } catch {
-    // fall through
-  }
+  } catch (error) { logger.debug('fall through', error); }
   return null;
 }
 

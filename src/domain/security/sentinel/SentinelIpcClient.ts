@@ -1,6 +1,7 @@
 import net from 'node:net';
 import crypto from 'node:crypto';
 import type { SentinelIpcMessage, SentinelIpcResponse } from './ZavorthSentinelDaemon.js';
+import { logger } from '../../../logger.js';
 
 export interface SentinelClientOptions {
   socketPath: string;
@@ -51,9 +52,7 @@ export class SentinelIpcClient {
                 pending.reject(new Error(res.error || 'Sentinel IPC request failed'));
               }
             }
-          } catch {
-            // Ignore malformed response chunks
-          }
+          } catch (error) { logger.debug('Ignore malformed response chunks', error); }
         }
       });
 

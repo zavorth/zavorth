@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../../../../shared/config/index.js';
+import { logger } from '../../../../../logger.js';
 
 export type WhatsAppBridgeSupervisorStatus = {
   contractVersion: 'zavorth-whatsapp-bridge-supervisor/1';
@@ -289,8 +290,6 @@ export class WhatsAppBridgeSupervisorService {
       const logPath = path.join(this.projectRoot, 'data', 'runtime', 'whatsapp-bridge.log');
       this.mkdirSync(path.dirname(logPath), { recursive: true });
       this.writeFileSync(logPath, `${this.now().toISOString()} ${line}\n`, { flag: 'a' });
-    } catch {
-      // logging must not break supervisor
-    }
+    } catch (error) { logger.debug('logging must not break supervisor', error); }
   }
 }

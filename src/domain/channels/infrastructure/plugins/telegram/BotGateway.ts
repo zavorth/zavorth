@@ -34,6 +34,7 @@ import { buildTelegramPolicyContext } from './bot-gateway/support/TelegramPolicy
 
 
 import type { IBotGateway } from '../../../../channels/domain/contracts/IBotGateway.js';
+import { logger } from '../../../../../logger.js';
 
 export class BotGateway extends BotGatewayState implements LiveChannelBroadcastGatewayContract, IBotGateway {
   constructor(
@@ -255,9 +256,7 @@ export class BotGateway extends BotGatewayState implements LiveChannelBroadcastG
     this.sharedSurfaceCommandService = service;
     try {
       this.getBotGatewaySupportInstance().attachSharedSurfaceCommandService(service);
-    } catch {
-      // Support may not be initialized yet; field is still set for later reads.
-    }
+    } catch (error) { logger.debug('Support may not be initialized yet; field is still set for later reads.', error); }
   }
 
   public attachChannelIngressGateways(gateways: ChannelIngressGateways): void {

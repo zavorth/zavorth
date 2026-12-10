@@ -33,6 +33,7 @@ import { SkillLocalRegistry } from './SkillLocalRegistry.js';
 import { detectSource, getSourceHint } from './SkillSourceDetector.js';
 import { buildGitCloneUrl, getGitPasswordEnv } from './SkillAuth.js';
 import type { SkillInstallResult, SkillPublishResult } from './SkillPackageTypes.js';
+import { logger } from '../../../../logger.js';
 
 const DEFAULT_TRUSTED_DOMAINS = ['github.com', 'gitlab.com', 'bitbucket.org', 'npmjs.org', 'npmjs.com'];
 const MAX_SKILL_ARCHIVE_BYTES = 64 * 1024 * 1024;

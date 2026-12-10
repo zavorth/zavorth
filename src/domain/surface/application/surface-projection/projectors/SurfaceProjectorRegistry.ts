@@ -27,6 +27,7 @@ export {
 } from './SurfaceProjectorContract.js';
 import { TelegramSurfaceProjector } from './TelegramSurfaceProjector.js';
 import { WebSurfaceProjector } from './WebSurfaceProjector.js';
+import { logger } from '../../../../../logger.js';
 
 const builtinProjectors = new Map<string, SurfaceProjector>();
 const customProjectors = new Map<string, SurfaceProjector>();
@@ -152,8 +153,6 @@ export function projectResponseForChannel(
       responseId: response.id,
       reasons: explain.reasons.slice(0, 4),
     });
-  } catch {
-    // Observability must never break projection.
-  }
+  } catch (error) { logger.debug('Observability must never break projection.', error); }
   return output;
 }

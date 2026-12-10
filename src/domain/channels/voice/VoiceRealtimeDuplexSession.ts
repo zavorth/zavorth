@@ -28,6 +28,7 @@ import {
   getVoiceDuplexSessionStore,
   type VoiceDuplexSessionStore,
 } from './VoiceDuplexSessionStore.js';
+import { logger } from '../../../logger.js';
 
 export const VOICE_DUPLEX_CONTRACT_VERSION = CONTRACTS.VOICE_DUPLEX;
 
@@ -126,9 +127,7 @@ export class VoiceRealtimeDuplexSessionService {
   private persist(session: SessionState): void {
     try {
       this.durable.save(this.publicSnapshot(session), session.ownerUserId);
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
   }
 
   private ensurePruneTimer(): void {
@@ -147,15 +146,11 @@ export class VoiceRealtimeDuplexSessionService {
       if (!updated || nowMs - updated > this.ttlMs || s.phase === 'ended') {
         try {
           s.agentAbort?.abort();
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
         sessions.delete(id);
         try {
           this.durable.remove(id);
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
         removed += 1;
       }
     }
@@ -168,15 +163,11 @@ export class VoiceRealtimeDuplexSessionService {
         const [id, s] = ordered.shift()!;
         try {
           s.agentAbort?.abort();
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
         sessions.delete(id);
         try {
           this.durable.remove(id);
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
         removed += 1;
       }
     }
@@ -328,9 +319,7 @@ export class VoiceRealtimeDuplexSessionService {
       // Gap 1 — abortable agent turn
       try {
         session.agentAbort?.abort();
-      } catch {
-        // ignore
-      }
+      } catch (error) { logger.debug('ignore', error); }
       session.agentAbort = new AbortController();
       const signal = session.agentAbort.signal;
 
@@ -495,9 +484,7 @@ export class VoiceRealtimeDuplexSessionService {
     const epochAtTurn = session.bargeEpoch;
     try {
       session.agentAbort?.abort();
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
     session.agentAbort = new AbortController();
     const signal = session.agentAbort.signal;
 
@@ -606,9 +593,7 @@ export class VoiceRealtimeDuplexSessionService {
     // Gap 1 — hard-cancel in-flight agent
     try {
       session.agentAbort?.abort();
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
     session.agentAbort = null;
     session.phase = 'listening';
     session.lastError = null;
@@ -645,9 +630,7 @@ export class VoiceRealtimeDuplexSessionService {
     sessions.delete(sessionId);
     try {
       this.durable.remove(sessionId);
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
     publishToSession(snap, 'ended');
     return snap;
   }

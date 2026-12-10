@@ -3,6 +3,7 @@ import type {
   IEngineRegistry,
   ContainerHandle,
 } from '../domain/ports/index.js';
+import { logger } from '../../../logger.js';
 
 /**
  * EngineRegistryService — pluggable engine catalogue.
@@ -49,9 +50,7 @@ export class EngineRegistryService implements IEngineRegistry {
         if (await engine.isAvailable()) {
           available.push(engine);
         }
-      } catch {
-        // Engine unavailable — skip silently
-      }
+      } catch (error) { logger.debug('Engine unavailable — skip silently', error); }
     }
     return available;
   }

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../logger.js';
 
 export interface SupervisorTask {
   id: string;
@@ -152,13 +153,9 @@ export class CodexSupervisorService {
             } else {
               process.kill(processInfo.pid, 'SIGKILL');
             }
-          } catch {
-            // Process already exited
-          }
+          } catch (error) { logger.debug('Process already exited', error); }
         }, 2000);
-      } catch {
-        // Process may have already exited
-      }
+      } catch (error) { logger.debug('Process may have already exited', error); }
     }
 
     task.status = 'killed';

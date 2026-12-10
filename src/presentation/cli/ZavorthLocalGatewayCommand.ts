@@ -12,6 +12,7 @@ import { DiscordSurfacePolicyService } from '../../domain/channels/application/D
 import { buildCliRuntimeFromOverrides } from './ZavorthCliCommandHelpers.js';
 import { ContextEngine } from '../../domain/memory/application/context-engine/ContextEngine.js';
 import type { PlatformKey } from '../../contracts/core/PlatformContract.js';
+import { logger } from '../../logger.js';
 
 function readStringFlag(args: string[], name: string): string | null {
   const direct = args.find((arg) => arg.startsWith(`--${name}=`));

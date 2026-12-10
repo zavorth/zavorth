@@ -7,6 +7,7 @@ import type {
 } from '../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import { UniversalConfigParser, type ConfigFormat } from './UniversalConfigParser.js';
 import type { DiscoveredConfigDomain, DynamicDomainScanner } from './DynamicDomainScanner.js';
+import { logger } from '../../../../logger.js';
 
 export class UniversalDomainAdapter implements SelfConfigSubsystem {
   public readonly id: string;
@@ -28,9 +29,7 @@ export class UniversalDomainAdapter implements SelfConfigSubsystem {
         const text = fs.readFileSync(this.domain.filePath, 'utf8');
         const parsed = UniversalConfigParser.parse(text, this.domain.filePath);
         currentData = parsed.data;
-      } catch {
-        // Fallback to sampleData
-      }
+      } catch (error) { logger.debug('Fallback to sampleData', error); }
     }
 
     const keys = Object.keys(currentData);

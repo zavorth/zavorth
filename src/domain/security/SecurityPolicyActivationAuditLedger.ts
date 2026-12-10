@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { redactSecretText } from './SecretRedactionService.js';
 import { canonicalSecurityPolicyJson } from './SecurityPolicySnapshotStore.js';
+import { logger } from '../../logger.js';
 
 export const SECURITY_POLICY_ACTIVATION_AUDIT_VERSION = 'security-policy-activation-audit/v1' as const;
 const GENESIS_HASH = 'genesis';
@@ -245,9 +246,7 @@ export class SecurityPolicyActivationAuditLedger {
     } catch (error: unknown) {
       try {
         this.fsImpl.unlinkSync?.(temporaryPath);
-      } catch {
-        // Preserve the original publication failure.
-      }
+      } catch (error) { logger.debug('Preserve the original publication failure.', error); }
       throw error;
     }
   }
