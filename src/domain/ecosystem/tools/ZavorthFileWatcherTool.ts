@@ -138,6 +138,8 @@ export class ZavorthFileWatcherTool extends BaseTool {
   private watcherLog(args: Record<string, unknown>): string {
     const watchId = String(args.watch_id || '');
     if (!watchId) return 'Error: "watch_id" is required.';
+    const w = getSharedZeroTokenWatchEngine().list().find((item) => item.id === watchId);
+    if (!w) return `Error: watcher "${watchId}" not found.`;
     const events = getSharedZeroTokenWatchEngine().getEvents(watchId);
     if (events.length === 0) return 'No events captured yet.';
     return [
