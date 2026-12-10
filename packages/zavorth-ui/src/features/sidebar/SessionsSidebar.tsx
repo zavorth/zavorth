@@ -1381,8 +1381,8 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                     data-testid="sidebar-projects-collapse-all"
                     onClick={() => setAllWorkspacesExpanded(!anyOpen)}
                     className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer"
-                    title={anyOpen ? t('action.collapse') : t('action.expand')}
-                    aria-label={anyOpen ? t('action.collapse') : t('action.expand')}
+                    title={anyOpen ? t('changes.collapseAll') : t('changes.expandAll')}
+                    aria-label={anyOpen ? t('changes.collapseAll') : t('changes.expandAll')}
                   >
                     {anyOpen ? <IconChevronDown size={13} /> : <IconChevronRight size={13} />}
                   </button>

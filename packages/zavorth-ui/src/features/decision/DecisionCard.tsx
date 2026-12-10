@@ -510,7 +510,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
 
   if (isDecided && isCollapsed) {
     const isApprovedTone = status === 'approved' || status === 'completed';
-    const isRejectedTone = status === 'rejected' || status === 'failed';
+    const isRejectedTone = status === 'rejected';
     const iconBadgeClass = isApprovedTone
       ? 'bg-zv-success-soft text-zv-success border-zv-line-subtle'
       : isRejectedTone

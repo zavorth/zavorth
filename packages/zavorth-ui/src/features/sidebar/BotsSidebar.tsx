@@ -25,8 +25,8 @@ export interface BotsSidebarProps {
   readonly selectedBotId?: string | undefined;
   readonly selectedGroupId?: string | undefined;
   readonly pinnedIds?: readonly string[] | undefined;
-  readonly workingBotIds?: ReadonlySet<string> | undefined;
-  readonly waitingBotIds?: ReadonlySet<string> | undefined;
+  readonly workingBotIds?: ReadonlySet<string> | readonly string[] | undefined;
+  readonly waitingBotIds?: ReadonlySet<string> | readonly string[] | undefined;
   readonly onSelectBot?: ((id: string) => void) | undefined;
   readonly onSelectGroup?: ((id: string) => void) | undefined;
   readonly onSpawnBotSession: (id: string) => void;

@@ -51,7 +51,7 @@ export const ActionUndoReceipt: React.FC<ActionUndoReceiptProps> = ({
       <div className="flex items-center justify-between gap-2.5 px-3 py-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Icon
-            name={undone ? 'chrome.rotate-ccw' : 'chrome.check'}
+            name={undone ? 'chrome.arrow-back-up' : 'chrome.check'}
             size={13}
             className="text-zv-muted shrink-0"
           />
