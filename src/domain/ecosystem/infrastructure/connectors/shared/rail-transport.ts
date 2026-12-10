@@ -72,7 +72,7 @@ async function performRequest(
   init: RequestInit,
   options: RailTransportOptions,
 ): Promise<RailResponse> {
-  const agent = buildRailAgent(options);
+  const agent = url.startsWith('https://') ? buildRailAgent(options) : undefined;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   let response: Response;

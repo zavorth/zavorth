@@ -16,6 +16,7 @@ import type {
   PluginContext,
 } from '../types.js';
 import { ConnectorNotConfiguredError } from '../types.js';
+import { RailRequestError, railPostXml, type RailTransportOptions } from '../shared/rail-transport.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface FedNowConfig {
@@ -24,6 +25,9 @@ interface FedNowConfig {
   privateKey?: string;
   routingNumber?: string;
   baseUrl?: string;
+  creditTransferPath?: string;
+  returnPath?: string;
+  statusRequestPath?: string;
 }
 
 interface FedNowTransaction {
@@ -192,16 +196,29 @@ class FedNowPaymentClient {
 
   async compensate(action: any, result: any): Promise<any> {
     if (action.actionKind === 'pay' && result.data?.transactionId) {
-      await this.processRefund({ originalTransactionId: result.data.transactionId, amount: action.payload.amount, reason: 'compensation' });
-      return {
-        success: true,
-        actionId: action.metadata?.id ?? 'unknown',
-        executionId: `exec_compensate_${Date.now()}`,
-        startedAt: new Date().toISOString(),
-        completedAt: new Date().toISOString(),
-        durationMs: 0,
-        data: { message: 'Refund processed as compensation' },
-      };
+      try {
+        const refund = await this.processRefund({ originalTransactionId: result.data.transactionId, amount: action.payload.amount, reason: 'compensation' });
+        return {
+          success: true,
+          actionId: action.metadata?.id ?? 'unknown',
+          executionId: `exec_compensate_${Date.now()}`,
+          startedAt: new Date().toISOString(),
+          completedAt: new Date().toISOString(),
+          durationMs: 0,
+          data: { message: 'Refund processed as compensation', refundId: refund.refundId },
+        };
+      } catch (error) {
+        return {
+          success: false,
+          actionId: action.metadata?.id ?? 'unknown',
+          executionId: `exec_compensate_${Date.now()}`,
+          startedAt: new Date().toISOString(),
+          completedAt: new Date().toISOString(),
+          durationMs: 0,
+          error: error instanceof Error ? error.message : String(error),
+          errorCode: error instanceof ConnectorNotConfiguredError ? error.code : undefined,
+        };
+      }
     }
     return {
       success: true,
@@ -222,12 +239,11 @@ class FedNowPaymentClient {
         return this._health;
       }
 
-      this._isHealthy = false;
-      this._health = {
-        healthy: false,
-        lastCheck: new Date().toISOString(),
-        error: new ConnectorNotConfiguredError(this.id, ['mTLS client-certificate channel']).message,
-      };
+      const startedAt = Date.now();
+      await this.requestStatus('ZAVORTH-HEALTH-PROBE');
+
+      this._isHealthy = true;
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: Date.now() - startedAt };
       return this._health;
     } catch (error) {
       this._isHealthy = false;
@@ -252,27 +268,132 @@ class FedNowPaymentClient {
     };
   }
 
-  async initPayment(payload: any): Promise<any> {
-    const now = new Date();
-    const transactionId = `FDN${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
-    const messageId = `MSG${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
+  private baseUrl(): string {
+    return (this.config.baseUrl ?? 'https://fednow.frbservices.org').replace(/\/+$/, '');
+  }
 
-    // Create ISO 20022 pacs.008 message (simplified)
-    const message: any = {
-      messageId: messageId,
-      messageType: 'pacs.008',
-      timestamp: new Date().toISOString(),
-      payload: {
-        transactionId: messageId,
-        amount: payload.amount,
-        currency: payload.currency,
-        senderRoutingNumber: this.config.routingNumber,
-        senderAccountNumber: payload.senderAccountNumber || 'DEFAULT',
-        receiverRoutingNumber: payload.receiverRoutingNumber,
-        receiverAccountNumber: payload.receiverAccountNumber,
-        remittanceInfo: payload.description || 'FedNow Payment',
-      },
-    };
+  private transport(): RailTransportOptions {
+    return { certificate: this.config.certificate, privateKey: this.config.privateKey };
+  }
+
+  private escapeXml(value: string): string {
+    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+
+  private parsePacs002Status(xml: string): string | null {
+    const match = xml.match(/<Sts>([^<]+)<\/Sts>/);
+    return match ? match[1]!.trim() : null;
+  }
+
+  private throwIfRejected(railStatus: string | null, context: string): void {
+    if (railStatus === 'RJCT') {
+      throw new RailRequestError(`FEDNOW_REJECTED: ${context} rejected by the FedNow Network Service (pacs.002 Sts=RJCT)`);
+    }
+  }
+
+  private buildPacs008(payload: any, messageId: string): string {
+    const amount = Number(payload.amount).toFixed(2);
+    const currency = String(payload.currency || 'USD').toUpperCase();
+    const senderRouting = this.escapeXml(String(this.config.routingNumber ?? ''));
+    const senderAccount = this.escapeXml(String(payload.senderAccountNumber || ''));
+    const receiverRouting = this.escapeXml(String(payload.receiverRoutingNumber ?? ''));
+    const receiverAccount = this.escapeXml(String(payload.receiverAccountNumber ?? ''));
+    const remittance = this.escapeXml(String(payload.description || 'FedNow Payment'));
+    const created = new Date().toISOString();
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08">
+  <FIToFICstmrCdtTrf>
+    <GrpHdr>
+      <MsgId>${messageId}</MsgId>
+      <CreDtTm>${created}</CreDtTm>
+      <NbOfTxs>1</NbOfTxs>
+      <CtrlSum>${amount}</CtrlSum>
+      <InitgPty><Id><OrgId><Othr><Id>${this.escapeXml(String(this.config.participantId ?? ''))}</Id></Othr></OrgId></Id></InitgPty>
+    </GrpHdr>
+    <CdtTrfTxInf>
+      <PmtId><EndToEndId>${messageId}</EndToEndId></PmtId>
+      <Amt Ccy="${currency}">${amount}</Amt>
+      <Dbtr><Acct><Id><Othr><Id>${senderRouting}</Id></Othr></Id></Acct></Dbtr>
+      <DbtrAcct><Id><Othr><Id>${senderAccount}</Id></Othr></Id></DbtrAcct>
+      <CdtrAcct><Id><Othr><Id>${receiverAccount}</Id></Othr></Id></CdtrAcct>
+      <Cdtr><Acct><Id><Othr><Id>${receiverRouting}</Id></Othr></Id></Acct></Cdtr>
+      <RmtInf><Ustrd>${remittance}</Ustrd></RmtInf>
+    </CdtTrfTxInf>
+  </FIToFICstmrCdtTrf>
+</Document>`;
+  }
+
+  private buildPacs004(payload: any, messageId: string, original: FedNowTransaction | undefined): string {
+    const amount = Number(payload.amount).toFixed(2);
+    const currency = String(original?.currency || payload.currency || 'USD').toUpperCase();
+    const created = new Date().toISOString();
+    const originalMsgId = this.escapeXml(String(payload.originalTransactionId ?? ''));
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.004.001.09">
+  <PmtRtr>
+    <GrpHdr>
+      <MsgId>${messageId}</MsgId>
+      <CreDtTm>${created}</CreDtTm>
+      <InitgPty><Id><OrgId><Othr><Id>${this.escapeXml(String(this.config.participantId ?? ''))}</Id></Othr></OrgId></Id></InitgPty>
+    </GrpHdr>
+    <OrgnlGrpInfAndSts>
+      <OrgnlMsgId>${originalMsgId}</OrgnlMsgId>
+      <OrgnlMsgNmId>pacs.008.001.08</OrgnlMsgNmId>
+    </OrgnlGrpInfAndSts>
+    <TxInf>
+      <OrgnlEndToEndId>${originalMsgId}</OrgnlEndToEndId>
+      <RtrdAmt Ccy="${currency}">${amount}</RtrdAmt>
+      <Dbtr><Acct><Id><Othr><Id>${this.escapeXml(String(original?.receiverRoutingNumber ?? payload.receiverRoutingNumber ?? ''))}</Id></Othr></Id></Acct></Dbtr>
+      <Cdtr><Acct><Id><Othr><Id>${this.escapeXml(String(original?.senderRoutingNumber ?? this.config.routingNumber ?? ''))}</Id></Othr></Id></Acct></Cdtr>
+    </TxInf>
+  </PmtRtr>
+</Document>`;
+  }
+
+  private buildPacs028(transactionId: string, messageId: string): string {
+    const created = new Date().toISOString();
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.028.001.03">
+  <FIToFIPmtStsReq>
+    <GrpHdr>
+      <MsgId>${messageId}</MsgId>
+      <CreDtTm>${created}</CreDtTm>
+      <InitgPty><Id><OrgId><Othr><Id>${this.escapeXml(String(this.config.participantId ?? ''))}</Id></Othr></OrgId></Id></InitgPty>
+    </GrpHdr>
+    <OrgnlGrpInfAndSts>
+      <OrgnlMsgId>${this.escapeXml(transactionId)}</OrgnlMsgId>
+      <OrgnlMsgNmId>pacs.008.001.08</OrgnlMsgNmId>
+    </OrgnlGrpInfAndSts>
+  </FIToFIPmtStsReq>
+</Document>`;
+  }
+
+  private async requestStatus(transactionId: string): Promise<string | null> {
+    const messageId = `MSG${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
+    const xml = this.buildPacs028(transactionId, messageId);
+    const responseXml = await railPostXml(
+      `${this.baseUrl()}${this.config.statusRequestPath ?? '/pacs.028.001.03'}`,
+      xml,
+      {},
+      this.transport(),
+    );
+    return this.parsePacs002Status(responseXml);
+  }
+
+  async initPayment(payload: any): Promise<any> {
+    const messageId = `MSG${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
+    const xml = this.buildPacs008(payload, messageId);
+
+    const responseXml = await railPostXml(
+      `${this.baseUrl()}${this.config.creditTransferPath ?? '/pacs.008.001.08'}`,
+      xml,
+      {},
+      this.transport(),
+    );
+    const railStatus = this.parsePacs002Status(responseXml);
+    this.throwIfRejected(railStatus, 'credit transfer');
 
     const transaction: FedNowTransaction = {
       transactionId: messageId,
@@ -282,15 +403,15 @@ class FedNowPaymentClient {
       senderAccountNumber: payload.senderAccountNumber || 'DEFAULT',
       receiverRoutingNumber: payload.receiverRoutingNumber,
       receiverAccountNumber: payload.receiverAccountNumber,
-      status: 'initiated',
+      status: railStatus ?? 'initiated',
       createdAt: new Date().toISOString(),
     };
+    this.transactions.set(messageId, transaction);
 
-    // In real implementation, this would send via FedLine/FedNow API with mTLS
-    // For now, simulate successful initiation
     return {
       transactionId: messageId,
       status: 'initiated',
+      statusDetail: railStatus ?? 'SUBMITTED_NO_SYNC_RESPONSE',
       amount: payload.amount,
       currency: payload.currency.toUpperCase(),
       senderRoutingNumber: this.config.routingNumber,
@@ -298,18 +419,30 @@ class FedNowPaymentClient {
       receiverAccountNumber: payload.receiverAccountNumber,
       connectorId: this.id,
       mode: 'live',
-      createdAt: new Date().toISOString(),
+      createdAt: transaction.createdAt,
       estimatedSettlement: 'instant',
-      iso20022MessageId: `MSG${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`,
+      iso20022MessageId: messageId,
     };
   }
 
   async processRefund(payload: any): Promise<any> {
     const refundId = `REF${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
-    // In real implementation, this would send a pacs.004 (return) message
+    const original = this.transactions.get(payload.originalTransactionId);
+    const xml = this.buildPacs004(payload, refundId, original);
+
+    const responseXml = await railPostXml(
+      `${this.baseUrl()}${this.config.returnPath ?? '/pacs.004.001.09'}`,
+      xml,
+      {},
+      this.transport(),
+    );
+    const railStatus = this.parsePacs002Status(responseXml);
+    this.throwIfRejected(railStatus, 'return (refund)');
+
     return {
       refunded: true,
       status: 'refunded',
+      statusDetail: railStatus ?? 'SUBMITTED_NO_SYNC_RESPONSE',
       originalTransactionId: payload.originalTransactionId,
       refundId,
       amount: payload.amount,
@@ -317,12 +450,12 @@ class FedNowPaymentClient {
   }
 
   async queryTransaction(payload: any): Promise<any> {
-    // In real implementation, this would query FedNow transaction status
+    const railStatus = await this.requestStatus(payload.transactionId);
     const transaction = this.transactions.get(payload.transactionId);
     return {
       transactionId: payload.transactionId,
-      found: !!transaction,
-      status: transaction?.status || 'unknown',
+      found: railStatus !== null || transaction !== undefined,
+      status: railStatus ?? transaction?.status ?? 'unknown',
       amount: transaction?.amount,
       currency: transaction?.currency,
       settlementTime: transaction?.settlementTime,
@@ -364,6 +497,9 @@ export async function register(ctx: PluginContext): Promise<void> {
     privateKey: connectorCredentials.get('FEDNOW_PRIVATE_KEY'),
     routingNumber: connectorCredentials.get('FEDNOW_ROUTING_NUMBER'),
     baseUrl: (ctx.config.baseUrl ?? 'https://fednow.frbservices.org') as string,
+    creditTransferPath: typeof ctx.config.creditTransferPath === 'string' ? ctx.config.creditTransferPath : undefined,
+    returnPath: typeof ctx.config.returnPath === 'string' ? ctx.config.returnPath : undefined,
+    statusRequestPath: typeof ctx.config.statusRequestPath === 'string' ? ctx.config.statusRequestPath : undefined,
   };
 
   const client = new FedNowPaymentClient(config);
