@@ -1,6 +1,7 @@
 import * as http from 'http';
 import * as path from 'node:path';
 import { handleDesktopCanonicalApiRoutes } from './routes/DesktopCanonicalApiRoutes.js';
+import { handleRuntimeRoutes } from './routes/WebAppRouteRuntime.js';
 import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { ZavorthControlAuthService } from '../../../security/application/ZavorthControlAuthService.js';
@@ -303,6 +304,24 @@ export class WebAppRuntimeRouteService {
         readJsonBody: deps.readJsonBody,
         writeJson: deps.writeJson,
       })
+    ) {
+      return true;
+    }
+
+    // Legacy runtime routes (marketplace toolsets/locks, external agents,
+    // whatsapp pairing, studio media, trajectory) live in WebAppRouteRuntime.
+    // Delegating last keeps every consolidated handler above authoritative;
+    // only routes they do not claim fall through to the runtime table.
+    if (
+      await handleRuntimeRoutes(
+        this.stateRoutes,
+        req,
+        res,
+        url,
+        pathname,
+        deps,
+        this.buildStateRouteHelpers(deps),
+      )
     ) {
       return true;
     }
