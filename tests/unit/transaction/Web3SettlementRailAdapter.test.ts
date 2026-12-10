@@ -255,11 +255,15 @@ describe('Web3SettlementRailAdapter (Phase 3.2.D)', () => {
 
   describe('Probe Balance', () => {
     it('returns valid treasury balance details for the crypto rail', async () => {
+      delete process.env.WEB3_PRIVATE_KEY;
+      delete process.env.WEB3_RPC_URL;
       const probe = await railAdapter.probeBalance();
-      expect(probe.balance).toBeGreaterThan(0);
+      // No wallet key or RPC configured in tests: honest unavailable probe.
+      expect(probe.balance).toBe(0);
       expect(probe.currency).toBe('USDC');
-      expect(probe.isStale).toBe(false);
-      expect(probe.details?.signatureStandard).toBe('arg2_kdf_aes256_gcm');
+      expect(probe.isStale).toBe(true);
+      expect(probe.details?.mode).toBe('web3_rpc_balance_probe');
+      expect(String(probe.details?.error ?? '')).toContain('NOT_CONFIGURED');
     });
   });
 });

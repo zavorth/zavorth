@@ -33,6 +33,7 @@ export interface Web3SettlementRailAdapterOptions {
   readonly destinationAllowList?: readonly string[];
   readonly maxPerTransactionLimit?: number;
   readonly declaredFeeHint?: number;
+  readonly rpcUrl?: string;
 }
 
 export class Web3SettlementRailAdapter implements ZavorthValueRailAdapter {
@@ -54,6 +55,7 @@ export class Web3SettlementRailAdapter implements ZavorthValueRailAdapter {
   private readonly defaultToken: Web3Token;
   private readonly destinationAllowList: readonly string[];
   private readonly maxPerTransactionLimit: number;
+  private readonly rpcUrl?: string;
 
   public constructor(options: Web3SettlementRailAdapterOptions = {}) {
     this.id = options.id ?? 'zavorth.rail.crypto.web3-settlement';
@@ -66,6 +68,7 @@ export class Web3SettlementRailAdapter implements ZavorthValueRailAdapter {
     this.destinationAllowList = options.destinationAllowList ?? [];
     this.declaredFeeHint = options.declaredFeeHint ?? 0.005; // 0.005 USD on Base / L2
     this.maxPerTransactionLimit = options.maxPerTransactionLimit ?? 100000;
+    this.rpcUrl = options.rpcUrl;
   }
 
   public async rehearse(intent: ValueTransactionIntent): Promise<ValueRailRehearseResult> {
@@ -306,18 +309,39 @@ export class Web3SettlementRailAdapter implements ZavorthValueRailAdapter {
   }
 
   public async probeBalance(): Promise<ValueRailBalanceProbeResult> {
-    return {
-      balance: 250000,
-      currency: this.defaultToken,
-      isStale: false,
-      probedAt: new Date().toISOString(),
-      details: {
-        providerId: this.id,
+    try {
+      const probed = await this.web3Adapter.probeWalletBalance({
         network: this.defaultNetwork,
-        mode: 'web3_non_custodial_sovereign',
-        signatureStandard: 'arg2_kdf_aes256_gcm',
-      },
-    };
+        token: this.defaultToken,
+        vaultService: this.vaultService,
+        rpcUrl: this.rpcUrl,
+      });
+      return {
+        balance: probed.balance,
+        currency: this.defaultToken,
+        isStale: false,
+        probedAt: new Date().toISOString(),
+        details: {
+          providerId: this.id,
+          network: this.defaultNetwork,
+          mode: 'web3_rpc_balance_probe',
+          walletAddress: probed.address,
+        },
+      };
+    } catch (error) {
+      return {
+        balance: 0,
+        currency: this.defaultToken,
+        isStale: true,
+        probedAt: new Date().toISOString(),
+        details: {
+          providerId: this.id,
+          network: this.defaultNetwork,
+          mode: 'web3_rpc_balance_probe',
+          error: error instanceof Error ? error.message : String(error),
+        },
+      };
+    }
   }
 
   public getWeb3Adapter(): Web3SettlementAdapter {

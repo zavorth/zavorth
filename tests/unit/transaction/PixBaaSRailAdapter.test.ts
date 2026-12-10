@@ -202,7 +202,9 @@ describe('PixBaaSRailAdapter (Pix Modo A - Autonomous BaaS)', () => {
     it('returns balance probe details with zero-fee model', async () => {
       const probe = await adapter.probeBalance();
 
-      expect(probe.balance).toBeGreaterThan(0);
+      // No Pix BaaS balance API configured: honest unavailable.
+      expect(probe.balance).toBe(0);
+      expect(probe.isStale).toBe(true);
       expect(probe.currency).toBe('BRL');
       expect(probe.details?.feeModel).toBe('zero_fee');
     });

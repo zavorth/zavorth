@@ -136,7 +136,7 @@ describe('Phase 14 F14.3: Certified Typed PaymentConnector (Paper → Live)', ()
     expect(rejectedLarge.error).toContain('exceeds symbolic maximum');
   });
 
-  it('executes live transaction of symbolic value with the signed consent artifact and reconciles with audited refund', async () => {
+  it('refuses live settlement in the paper connector instead of fabricating execution', async () => {
     const connector = new ZavorthPaperPaymentConnector({ ledgerService, mode: 'live', maxLiveSymbolicAmount: 5.0 });
     await connector.initIntent({
       intentId: 'intent-live-valid',
@@ -153,19 +153,19 @@ describe('Phase 14 F14.3: Certified Typed PaymentConnector (Paper → Live)', ()
       confirmedByOwner: true,
     });
 
-    expect(execution.status).toBe('executed');
+    expect(execution.status).toBe('failed');
     expect(execution.mode).toBe('live');
     expect(execution.amount).toBe(2.5);
+    expect(execution.error).toContain('cannot settle live payments');
 
-    // Reconcile with immediate audited refund
+    // Nothing was executed, so reconciliation reports a discrepancy.
     const recon = await connector.reconcile(execution.executionId, true);
-    expect(recon.status).toBe('refunded');
-    expect(recon.refunded).toBe(true);
-    expect(recon.refundReceiptId).toContain('rfnd-');
+    expect(recon.status).toBe('discrepancy');
+    expect(recon.refunded).not.toBe(true);
 
-    // Verify physical ledger contains approved execution and refund entry
+    // No approval was granted for a settlement that never happened.
     const entries = ledgerService.readLedger();
     const approvedEntries = entries.filter((e) => e.kind === 'approval-granted');
-    expect(approvedEntries.length).toBe(2);
+    expect(approvedEntries.length).toBe(0);
   });
 });

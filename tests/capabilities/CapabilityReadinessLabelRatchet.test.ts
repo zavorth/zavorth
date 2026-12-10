@@ -3,7 +3,7 @@ import {
   type CapabilityReadinessBadge,
 } from '../../src/domain/ecosystem/application/CapabilityDiscoveryService.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
-import { ZavorthPaperPaymentConnector } from '../../src/domain/governance/infrastructure/transaction/connectors/ZavorthPaperPaymentConnector.js';
+import { StripePaymentConnector } from '../../src/domain/governance/infrastructure/transaction/connectors/StripePaymentConnector.js';
 
 describe('Phase 15 F15.4: Capability Discovery & Readiness Label Ratchet', () => {
   let service: CapabilityDiscoveryService;
@@ -76,7 +76,7 @@ describe('Phase 15 F15.4: Capability Discovery & Readiness Label Ratchet', () =>
 
     // Promotion test: when a live connector is registered, capability dynamically reflects live status
     const registry = new ZavorthTransactionConnectorRegistryService();
-    const liveConnector = new ZavorthPaperPaymentConnector({ mode: 'live', maxLiveSymbolicAmount: 5.0 });
+    const liveConnector = new StripePaymentConnector({ apiKey: 'sk_test_fixture' });
     registry.registerPaymentConnector(liveConnector);
 
     const liveDiscoveryService = new CapabilityDiscoveryService({ registryService: registry });
