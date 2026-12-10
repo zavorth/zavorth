@@ -1,15 +1,24 @@
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { ZavorthEvalHistoryFileService } from '../../../../src/domain/workspace/application/ZavorthEvalHistoryFileService.js';
+import { ZavorthEvalHistorySqliteService } from '../../../../src/domain/workspace/application/ZavorthEvalHistorySqliteService.js';
+import { Database } from '../../../../src/shared/infrastructure/storage/Database.js';
 
-describe('ZavorthEvalHistoryFileService', () => {
+function clearEvalHistory(): void {
+  Database.getInstanceSync().getRawDb()
+    .prepare('DELETE FROM eval_history_entries')
+    .run();
+}
+
+describe('ZavorthEvalHistorySqliteService', () => {
+  beforeEach(() => {
+    clearEvalHistory();
+  });
+
+  afterAll(() => {
+    clearEvalHistory();
+  });
+
   it('captures eval windows and exposes trend deltas', () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-eval-history-'));
-    const filePath = path.join(tempDir, 'eval-history.json');
     let currentDate = new Date('2026-04-12T12:00:00.000Z');
-    const service = new ZavorthEvalHistoryFileService({
-      filePath,
+    const service = new ZavorthEvalHistorySqliteService({
       now: () => currentDate,
       captureIntervalMs: 60_000,
     });
@@ -69,6 +78,6 @@ describe('ZavorthEvalHistoryFileService', () => {
       compacted: false,
     }));
     expect(snapshot.trend[0].manifestHash).toEqual(expect.any(String));
-    expect(fs.existsSync(filePath)).toBe(true);
+    expect(snapshot.file).toBe('sqlite://eval_history_entries');
   });
 });
