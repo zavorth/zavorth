@@ -282,9 +282,7 @@ export class PodmanEngine implements IContainerEngine {
       const timeout = setTimeout(() => {
         try {
           child.kill('SIGKILL');
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
         resolve({
           stdout,
           stderr: `${stderr}\n[PodmanEngine] Timeout after ${timeoutMs}ms.`,
@@ -363,14 +361,10 @@ export class PodmanEngine implements IContainerEngine {
               fs.rmSync(fullPath, { recursive: true, force: true });
               cleaned++;
             }
-          } catch {
-            // ignore
-          }
+          } catch (error) { logger.debug('ignore', error); }
         }
       }
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
     return cleaned;
   }
 }

@@ -40,9 +40,7 @@ export class ZavorthKnowledgeDistillerService {
           } else if (entry.type === 'PLANNER_RESPONSE' && entry.content) {
             transcriptSummary += `Assistant Response: ${entry.content}\n`;
           }
-        } catch {
-          // ignore corrupted lines
-        }
+        } catch (error) { logger.debug('ignore corrupted lines', error); }
       }
 
       if (interactionCount === 0 || !transcriptSummary.trim()) {

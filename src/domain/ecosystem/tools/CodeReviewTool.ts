@@ -136,7 +136,7 @@ export class CodeReviewTool extends BaseTool {
           addFinding({ severity: 'info', category: 'style', line: lineNum, message: 'Mixed indentation (tabs and spaces).', suggestion: 'Use consistent indentation.' });
         }
         if (/console\.log\s*\(/.test(line)) {
-          addFinding({ severity: 'info', category: 'style', line: lineNum, message: 'console.log() detected.', suggestion: 'Remove debug logs before commit.' });
+          addFinding({ severity: 'info', category: 'style', line: lineNum, message: 'logger.info() detected.', suggestion: 'Remove debug logs before commit.' });
         }
       }
     }

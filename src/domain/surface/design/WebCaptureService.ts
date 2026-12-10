@@ -235,13 +235,9 @@ export class DefaultPlaywrightWebCaptureDriver implements WebCaptureDriver {
                     }
                   }
                 }
-              } catch {
-                // Ignore cross-origin stylesheet access restrictions
-              }
+              } catch (error) { logger.debug('Ignore cross-origin stylesheet access restrictions', error); }
             }
-          } catch {
-            // Best-effort: skip stylesheet text that the page does not expose.
-          }
+          } catch (error) { logger.debug('Best-effort: skip stylesheet text that the page does not expose.', error); }
 
           const landmarks = ['body', 'h1', 'h2', 'p', 'button', 'a', 'header', 'nav', 'main'];
           for (const sel of landmarks) {

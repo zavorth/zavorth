@@ -256,9 +256,7 @@ export class DesignCommentService {
         if (validated.success) {
           existingTree = validated.data;
         }
-      } catch {
-        // Fallback to classic html
-      }
+      } catch (error) { logger.debug('Fallback to classic html', error); }
     }
     if (!existingTree && targetAttempt.metadata && typeof targetAttempt.metadata.artifactTree === 'object') {
       const validated = ArtifactTreeSchema.safeParse(targetAttempt.metadata.artifactTree);
@@ -435,9 +433,7 @@ export class DesignCommentService {
             }));
           });
           await direct.disconnect();
-        } catch {
-          // Non-fatal collab peer connection error
-        }
+        } catch (error) { logger.debug('Non-fatal collab peer connection error', error); }
       } else {
         this.persistCommentsToDisk();
       }

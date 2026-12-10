@@ -91,9 +91,7 @@ function loadHtmlParsers(): { JSDOM: JSDOMConstructor; Readability: ReadabilityC
       cachedReadability = readabilityMod.Readability;
       return { JSDOM: cachedJSDOM, Readability: cachedReadability };
     }
-  } catch {
-    // Fall back to high-fidelity regex DOM parser
-  }
+  } catch (error) { logger.debug('Fall back to high-fidelity regex DOM parser', error); }
   return null;
 }
 
@@ -366,9 +364,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
             normalizedList.push(parsed.href);
           }
         }
-      } catch {
-        // Skip malformed candidate
-      }
+      } catch (error) { logger.debug('Skip malformed candidate', error); }
     }
 
     return normalizedList;
@@ -727,13 +723,9 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
               docAuthor = info.Author.trim();
             }
           }
-        } catch {
-          // Metadata read failed
-        }
+        } catch (error) { logger.debug('Metadata read failed', error); }
       }
-    } catch {
-      // Fall through to deterministic binary extractor
-    }
+    } catch (error) { logger.debug('Fall through to deterministic binary extractor', error); }
 
     if (!extractedText) {
       const raw = buffer.toString('latin1');
@@ -899,12 +891,8 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
               author = parsedArticle.byline.trim();
             }
           }
-        } catch {
-          // Readability parse error
-        }
-      } catch {
-        // DOM parse failed, proceed to fallback
-      }
+        } catch (error) { logger.debug('Readability parse error', error); }
+      } catch (error) { logger.debug('DOM parse failed, proceed to fallback', error); }
     }
 
     // High-fidelity fallback regex extractor

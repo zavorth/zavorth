@@ -117,9 +117,7 @@ export class ZavorthProductSurfaceRuntimeService {
     ZavorthProductSurfaceRuntimeService.legacyMigrationAttempted.add(this.projectRoot);
     try {
       migrateLegacyLearningPreferencesToKnownUsers({ projectRoot: this.projectRoot });
-    } catch {
-      // best-effort; learning still works with empty per-user stores
-    }
+    } catch (error) { logger.debug('best-effort; learning still works with empty per-user stores', error); }
   }
 
   public formatInjectBlocks(input: ProductSurfaceContextInput = {}): string {

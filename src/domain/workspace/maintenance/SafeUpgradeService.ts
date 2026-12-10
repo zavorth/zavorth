@@ -300,9 +300,7 @@ export class SafeUpgradeService {
           try {
             const raw = fs.readFileSync(metaPath, 'utf8');
             snapshots.push(JSON.parse(raw) as UpgradeSnapshotInfo);
-          } catch {
-            // Ignore malformed snapshot
-          }
+          } catch (error) { logger.debug('Ignore malformed snapshot', error); }
         }
       }
     }

@@ -103,9 +103,7 @@ export class ZavorthSentinelDaemon {
     if (os.platform() !== 'win32' && fs.existsSync(this.socketPath)) {
       try {
         fs.unlinkSync(this.socketPath);
-      } catch {
-        // Ignore unlink error
-      }
+      } catch (error) { logger.debug('Ignore unlink error', error); }
     }
 
     return new Promise((resolve, reject) => {
@@ -137,16 +135,12 @@ export class ZavorthSentinelDaemon {
         if (this.leaseStore) {
           try {
             await this.leaseStore.close();
-          } catch {
-            // The daemon is stopping; a WAL flush failure must not block shutdown.
-          }
+          } catch (error) { logger.debug('The daemon is stopping; a WAL flush failure must not block shutdown.', error); }
         }
         if (os.platform() !== 'win32' && fs.existsSync(this.socketPath)) {
           try {
             fs.unlinkSync(this.socketPath);
-          } catch {
-            // Ignore unlink error
-          }
+          } catch (error) { logger.debug('Ignore unlink error', error); }
         }
         resolve();
       });

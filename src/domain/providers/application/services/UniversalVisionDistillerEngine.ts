@@ -199,9 +199,7 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
       for (const dir of sessionDirsToClean) {
         try {
           fs.rmSync(dir, { recursive: true, force: true });
-        } catch {
-          // Non-blocking cleanup suppression
-        }
+        } catch (error) { logger.debug('Non-blocking cleanup suppression', error); }
       }
     }
   }
@@ -215,9 +213,7 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
     if (this.audioTranscriber) {
       try {
         audioTranscript = await this.audioTranscriber.transcribeAudioFromVideo(videoPathOrUrl);
-      } catch {
-        // Ignored in probe
-      }
+      } catch (error) { logger.debug('Ignored in probe', error); }
     }
 
     const sceneChangeTimestamps: number[] = [];
@@ -230,9 +226,7 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
         for (const f of frames) {
           sceneChangeTimestamps.push(f.timestampSeconds);
         }
-      } catch {
-        // Ignored in probe
-      }
+      } catch (error) { logger.debug('Ignored in probe', error); }
     }
 
     return {
@@ -286,9 +280,7 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
       if (options.cleanupAfterInspection !== false && probeDirToClean && fs.existsSync(probeDirToClean)) {
         try {
           fs.rmSync(probeDirToClean, { recursive: true, force: true });
-        } catch {
-          // Suppressed
-        }
+        } catch (error) { logger.debug('Suppressed', error); }
       }
     }
   }

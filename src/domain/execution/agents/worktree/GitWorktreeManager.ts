@@ -91,9 +91,7 @@ export class GitWorktreeManager {
         await this.cleanupWorktree(safeId);
       }
       await this.execGit(['branch', '-D', branchName]);
-    } catch {
-      // ignore if branch didn't exist
-    }
+    } catch (error) { logger.debug('ignore if branch didn\'t exist', error); }
 
     logger.info(`[GitWorktree] Creating isolated worktree at "${targetDir}" on branch "${branchName}".`);
     await this.execGit(['worktree', 'add', '-b', branchName, targetDir, base]);
@@ -157,9 +155,7 @@ export class GitWorktreeManager {
     // Include new untracked files into diff via intent-to-add
     try {
       await this.execGit(['add', '-N', '.'], worktreePath);
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
 
     return await this.execGit(['diff', 'HEAD'], worktreePath);
   }
@@ -205,18 +201,14 @@ export class GitWorktreeManager {
       if (fs.existsSync(targetDir)) {
         try {
           fs.rmSync(targetDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
       }
     }
 
     try {
       await this.execGit(['worktree', 'prune']);
       await this.execGit(['branch', '-D', branchName]);
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
 
     this.activeWorktrees.delete(safeId);
     logger.info(`[GitWorktree] Cleaned up worktree "${safeId}".`);

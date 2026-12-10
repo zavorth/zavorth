@@ -589,15 +589,11 @@ export class SessionPersistenceService {
           if (f.endsWith('.json') && f.startsWith('ses_')) {
             try {
               fs.unlinkSync(path.join(dir, f));
-            } catch {
-              // Ignore file lock in test
-            }
+            } catch (error) { logger.debug('Ignore file lock in test', error); }
           }
         }
       }
-    } catch {
-      // Ignore
-    }
+    } catch (error) { logger.debug('Ignore', error); }
     this.cache.clear();
     this.lifecycleListeners.clear();
     this.initialized = false;

@@ -365,9 +365,7 @@ export class PtySessionService {
       for (const listener of listeners) {
         try {
           listener(chunkObj);
-        } catch {
-          // ignore listener errors
-        }
+        } catch (error) { logger.debug('ignore listener errors', error); }
       }
     }
 
@@ -430,9 +428,7 @@ export class PtySessionService {
         resizeable.resize(cols, rows);
         return true;
       }
-    } catch {
-      // ignore resize error
-    }
+    } catch (error) { logger.debug('ignore resize error', error); }
     return false;
   }
 

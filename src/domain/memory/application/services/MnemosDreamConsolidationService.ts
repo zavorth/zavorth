@@ -558,9 +558,7 @@ export class MnemosDreamConsolidationService {
           }
         }
       }
-    } catch {
-      // Graceful degradation when storage directory is not initialized
-    }
+    } catch (error) { logger.debug('Graceful degradation when storage directory is not initialized', error); }
 
     return lines.join('\n');
   }

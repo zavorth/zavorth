@@ -417,14 +417,10 @@ export class BrowserScreenService implements IScreenService {
         this.streams.delete(sessionId);
         try {
             void stream.cdp.send('Page.stopScreencast');
-        } catch {
-            // The page may already be gone.
-        }
+        } catch (error) { logger.debug('The page may already be gone.', error); }
         try {
             void stream.cdp.detach();
-        } catch {
-            // Best-effort teardown.
-        }
+        } catch (error) { logger.debug('Best-effort teardown.', error); }
         this.broadcast(sessionId, { type: 'status', sessionId, available: false, streaming: false });
     }
 

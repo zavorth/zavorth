@@ -97,9 +97,7 @@ export class ProviderInterviewStateStore {
         try {
           const content = fs.readFileSync(path.join(this.storageDir, file), 'utf8');
           sessions.push(JSON.parse(content) as ProviderInterviewSession);
-        } catch {
-          // Ignore corrupted files
-        }
+        } catch (error) { logger.debug('Ignore corrupted files', error); }
       }
       return sessions;
     } catch {

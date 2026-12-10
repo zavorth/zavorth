@@ -169,9 +169,7 @@ export class UiExtensionRegistry {
           this.loadPersistedState();
         }
       }
-    } catch {
-      // Safe fallback on file lock/concurrency
-    }
+    } catch (error) { logger.debug('Safe fallback on file lock/concurrency', error); }
   }
 
   public getExtensionsForSlot(slot: UiExtensionSlot): readonly UiExtensionDescriptor[] {

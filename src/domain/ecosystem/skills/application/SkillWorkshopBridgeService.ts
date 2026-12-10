@@ -249,7 +249,7 @@ export class SkillWorkshopBridgeService implements ISkillWorkshopBridge {
       'if (!hasFrontmatter) {',
       '  throw new Error("Skill markdown is missing standard frontmatter delimiter.");',
       '}',
-      'console.log(`[DryRun Sandbox] Successfully verified ${skillName} in isolated runtime for prompt "${prompt}".`);',
+      'logger.info(`[DryRun Sandbox] Successfully verified ${skillName} in isolated runtime for prompt "${prompt}".`);',
     ].join('\n');
 
     try {

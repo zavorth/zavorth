@@ -151,9 +151,7 @@ export class PtyTransportAdapter {
     if (pid) {
       try {
         this.killswitch.registerProcess(pid, `pty:${options.command}`);
-      } catch {
-        // best-effort
-      }
+      } catch (error) { logger.debug('best-effort', error); }
     }
 
     const chunks: Buffer[] = [];
@@ -184,14 +182,10 @@ export class PtyTransportAdapter {
         if (pid) {
           try {
             this.killswitch.unregisterProcess(pid);
-          } catch {
-            // ignore
-          }
+          } catch (error) { logger.debug('ignore', error); }
           try {
             await this.killswitch.terminateProcessTree(pid, { gracefulTimeoutMs: 1000 });
-          } catch {
-            // ignore
-          }
+          } catch (error) { logger.debug('ignore', error); }
         }
 
         const rawBuffer = Buffer.concat(chunks);

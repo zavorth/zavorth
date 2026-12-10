@@ -122,7 +122,7 @@ export class ZavorthAgentEvalTool extends BaseTool {
       { id: 'EVAL-016', name: 'Architecture Decision', description: 'Choose architecture', input: 'Should I use microservices or monolith for a small startup with 5 developers...', expected_output: 'monolith', category: 'reasoning', difficulty: 'medium' },
       { id: 'EVAL-017', name: 'Translate Code', description: 'Translate code between languages', input: 'Translate this Python code to TypeScript: def hello(): print("hi")', expected_output: 'function hello', category: 'coding', difficulty: 'easy' },
       { id: 'EVAL-018', name: 'Explain Concept', description: 'Explain a technical concept', input: 'Explain what a REST API is in simple terms', expected_output: 'HTTP', category: 'research', difficulty: 'easy' },
-      { id: 'EVAL-019', name: 'Debug Code', description: 'Debug failing code', input: 'Why does this fail... console.log(undefined.property)', expected_output: 'TypeError', category: 'coding', difficulty: 'easy' },
+      { id: 'EVAL-019', name: 'Debug Code', description: 'Debug failing code', input: 'Why does this fail... logger.info(undefined.property)', expected_output: 'TypeError', category: 'coding', difficulty: 'easy' },
       { id: 'EVAL-020', name: 'Test Writing', description: 'Write unit tests', input: 'Write Jest tests for a function that adds two numbers', expected_output: 'expect', category: 'coding', difficulty: 'medium' },
     ];
   }

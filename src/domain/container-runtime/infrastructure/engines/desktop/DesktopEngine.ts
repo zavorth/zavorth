@@ -381,9 +381,7 @@ export class DesktopEngine implements IContainerEngine {
     // Remove VNC credentials when the session is destroyed.
     try {
       await this.vncCredentialGenerator.removeCredentials(sessionId);
-    } catch {
-      // Best-effort cleanup of credentials; never block session destruction.
-    }
+    } catch (error) { logger.debug('Best-effort cleanup of credentials; never block session destruction.', error); }
 
     logger.info(`[DesktopEngine] Destroyed desktop session container ${entry.containerId} for agent "${sessionId}".`);
   }
@@ -487,9 +485,7 @@ export class DesktopEngine implements IContainerEngine {
       const timeout = setTimeout(() => {
         try {
           child.kill('SIGKILL');
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
         resolve({
           exitCode: null,
           stdout,

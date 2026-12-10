@@ -369,9 +369,7 @@ export class SystemIntrospectionService {
           },
         });
       }
-    } catch {
-      // Non-fatal if sqlite store is not initialized
-    }
+    } catch (error) { logger.debug('Non-fatal if sqlite store is not initialized', error); }
 
     // 6. Inspect Mods and Plugins (Dynamic and Bundled)
     try {

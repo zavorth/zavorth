@@ -64,10 +64,7 @@ function resolveRuntimePreferredDefault(
   let providerId = providerName;
   try {
     providerId = ProviderFactory.normalizeProviderName(providerName) || providerName;
-  } catch {
-    // Unregistered provider name: the catalog confirmation decides whether
-    // this preference is usable, so the raw name still travels.
-  }
+  } catch (error) { logger.debug('Unregistered provider name: the catalog confirmation decides whether this preference is usable, so the raw name still travels.', error); }
   return { providerId, modelId };
 }
 

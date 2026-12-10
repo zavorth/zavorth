@@ -268,9 +268,7 @@ export class LlmSalesIntelligenceAdapter implements ISalesIntelligenceEngine {
       if (match) {
         return JSON.parse(match[0]) as T;
       }
-    } catch {
-      // JSON parse error
-    }
+    } catch (error) { logger.debug('JSON parse error', error); }
     return null;
   }
 }

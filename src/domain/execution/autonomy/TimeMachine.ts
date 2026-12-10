@@ -77,8 +77,7 @@ export class TimeMachine {
         isGit = execFileSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: workspacePath, stdio: 'pipe' })
           .toString()
           .trim() === 'true';
-      } catch (error: unknown) {// Git command failed or not a repo
-      }
+      } catch (error: unknown) { logger.debug('Git command failed or not a repo', error: unknown); }
     }
 
     if (isGit) {

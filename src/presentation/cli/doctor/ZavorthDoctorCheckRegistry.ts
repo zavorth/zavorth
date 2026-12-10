@@ -604,9 +604,7 @@ export function checkMemoryCorpusHealth(projectRoot: string): ZavorthDoctorPremi
       if (db) {
         try {
           db.close();
-        } catch {
-          // Ignore close error
-        }
+        } catch (error) { logger.debug('Ignore close error', error); }
       }
     }
   } else if (fs.existsSync(jsonPath)) {
@@ -737,9 +735,7 @@ export function repairMemoryCorpus(projectRoot: string): MemoryRepairReceipt {
       if (db) {
         try {
           db.close();
-        } catch {
-          // Ignore close error
-        }
+        } catch (error) { logger.debug('Ignore close error', error); }
       }
     }
   } else if (fs.existsSync(jsonPath)) {

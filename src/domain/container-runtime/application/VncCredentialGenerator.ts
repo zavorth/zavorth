@@ -58,9 +58,7 @@ export class VncCredentialGenerator {
     // Ensure the directory exists with owner-only permissions.
     try {
       fs.mkdirSync(this.vncDir, { recursive: true, mode: 0o700 });
-    } catch {
-      // Directory may already exist; that's fine.
-    }
+    } catch (error) { logger.debug('Directory may already exist; that\'s fine.', error); }
   }
 
   /**
@@ -119,9 +117,7 @@ export class VncCredentialGenerator {
     for (const file of files) {
       try {
         fs.unlinkSync(file);
-      } catch {
-        // File may not exist; that's fine.
-      }
+      } catch (error) { logger.debug('File may not exist; that\'s fine.', error); }
     }
 
     logger.info('[VncCredentialGenerator] Removed VNC credentials', { agentId });

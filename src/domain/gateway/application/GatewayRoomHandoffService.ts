@@ -171,9 +171,7 @@ export class GatewayRoomHandoffService {
             depth: Number(parsed.depth),
             at: String(parsed.at),
           });
-        } catch {
-          // Linha corrompida: pula e continua com o restante.
-        }
+        } catch (error) { logger.debug('Linha corrompida: pula e continua com o restante.', error); }
       }
     } catch {
       // Arquivo não existe ou não é legível.
@@ -201,9 +199,7 @@ export class GatewayRoomHandoffService {
             depth: Number(parsed.depth),
             queuedAt: String(parsed.queuedAt),
           });
-        } catch {
-          // Linha corrompida: pula e continua.
-        }
+        } catch (error) { logger.debug('Linha corrompida: pula e continua.', error); }
       }
     } catch {
       // Arquivo não existe ou não é legível.

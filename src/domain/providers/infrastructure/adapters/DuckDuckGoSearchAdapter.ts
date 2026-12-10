@@ -143,9 +143,7 @@ export class DuckDuckGoSearchAdapter implements ISearchAdapter {
           return ddgParsed;
         }
       }
-    } catch {
-      // Fall through to Bing HTML search
-    }
+    } catch (error) { logger.debug('Fall through to Bing HTML search', error); }
 
     try {
       const url = `https://www.bing.com/search?q=${encodeURIComponent(query)}&setlang=en-US&count=10`;

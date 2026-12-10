@@ -574,9 +574,7 @@ export class ZavorthDelegateTool extends BaseTool {
           routeKey: route.key,
         };
       }
-    } catch {
-      // Routes optional if store unavailable.
-    }
+    } catch (error) { logger.debug('Routes optional if store unavailable.', error); }
 
     if (parent?.spawn?.resolved) {
       const parentBinding = parent.spawn.resolved;

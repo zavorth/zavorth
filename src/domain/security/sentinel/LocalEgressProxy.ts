@@ -90,9 +90,7 @@ export class LocalEgressProxy {
             { targetHost, url: urlString },
             targetHost,
           );
-        } catch {
-          // Ignore IPC recording error
-        }
+        } catch (error) { logger.debug('Ignore IPC recording error', error); }
       }
 
       throw new LocalEgressViolationError(
@@ -151,9 +149,7 @@ export class LocalEgressProxy {
           details: { targetHost, url: urlString, status: response.status },
           target: targetHost,
         });
-      } catch {
-        // Non-blocking telemetry
-      }
+      } catch (error) { logger.debug('Non-blocking telemetry', error); }
     }
 
     return response;

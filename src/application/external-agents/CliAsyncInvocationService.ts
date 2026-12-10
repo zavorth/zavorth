@@ -211,9 +211,7 @@ export class CliAsyncInvocationService {
 
     try {
       this.killswitch.registerProcess(pid, options.command);
-    } catch {
-      // Best-effort registration
-    }
+    } catch (error) { logger.debug('Best-effort registration', error); }
 
     const invocationContext = {
       child,
@@ -379,9 +377,7 @@ export class CliAsyncInvocationService {
         this.activeInvocations.delete(options.invocationId);
         try {
           this.killswitch.unregisterProcess(pid);
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
 
         const rawStdout = Buffer.concat(invocationContext.stdoutChunks).toString('utf8');
         const rawStderr = Buffer.concat(invocationContext.stderrChunks).toString('utf8');
@@ -581,9 +577,7 @@ export class CliAsyncInvocationService {
           details: `Process PID ${active.pid} is active in OS process table.`,
         };
       }
-    } catch {
-      // Process probe failed
-    }
+    } catch (error) { logger.debug('Process probe failed', error); }
 
     return { signal: null };
   }
@@ -627,13 +621,9 @@ export class CliAsyncInvocationService {
               results.set(k, v);
             }
           }
-        } catch {
-          // File access race ignored
-        }
+        } catch (error) { logger.debug('File access race ignored', error); }
       }
-    } catch {
-      // Directory read error ignored
-    }
+    } catch (error) { logger.debug('Directory read error ignored', error); }
 
     return results;
   }
@@ -649,9 +639,7 @@ export class CliAsyncInvocationService {
         } else {
           process.kill(pid, 'SIGKILL');
         }
-      } catch {
-        // ignore
-      }
+      } catch (error) { logger.debug('ignore', error); }
     }
   }
 

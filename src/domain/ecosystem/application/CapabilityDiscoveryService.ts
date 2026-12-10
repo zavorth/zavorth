@@ -267,9 +267,7 @@ export class CapabilityDiscoveryService {
             'Governed financial value movement & payment rail [live: certified live payment connector active]';
         }
       }
-    } catch {
-      // falls back to honest paper mode
-    }
+    } catch (error) { logger.debug('falls back to honest paper mode', error); }
 
     let residentBadge: CapabilityReadinessBadge = 'unconfigured';
     let residentDesc =
@@ -285,9 +283,7 @@ export class CapabilityDiscoveryService {
         residentBadge = 'unconfigured';
       }
       residentDesc = `24/7 background resident execution host [status: ${resStatus.status}, provider: ${resStatus.provider ?? 'none'}, heartbeat: ${resStatus.verifiedHeartbeat ? 'verified' : 'unverified'}]`;
-    } catch {
-      // falls back to unconfigured
-    }
+    } catch (error) { logger.debug('falls back to unconfigured', error); }
 
     const manual: Array<Omit<CapabilityEntry, 'discoveredAt'>> = [
       {

@@ -126,9 +126,7 @@ export class FirecrackerEngine implements IContainerEngine {
     const vmDir = path.join(this.tempBasePath, handle.id);
     try {
       fs.rmSync(vmDir, { recursive: true, force: true });
-    } catch {
-      // Best-effort cleanup
-    }
+    } catch (error) { logger.debug('Best-effort cleanup', error); }
     logger.info('[FirecrackerEngine] Removed microVM', { id: handle.id });
   }
 

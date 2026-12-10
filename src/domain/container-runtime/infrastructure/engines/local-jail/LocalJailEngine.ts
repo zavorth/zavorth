@@ -137,9 +137,7 @@ export class LocalJailEngine implements IContainerEngine {
     const jailPath = path.join(this.jailBasePath, handle.id);
     try {
       fs.rmSync(jailPath, { recursive: true, force: true });
-    } catch {
-      // Best-effort cleanup
-    }
+    } catch (error) { logger.debug('Best-effort cleanup', error); }
     logger.info('[LocalJailEngine] Removed jail', { id: handle.id });
   }
 
@@ -206,9 +204,7 @@ export class LocalJailEngine implements IContainerEngine {
       const timeout = setTimeout(() => {
         try {
           child.kill('SIGKILL');
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
         resolve({
           stdout,
           stderr: `${stderr}\n[LocalJailEngine] Timeout after ${timeoutMs}ms.`,

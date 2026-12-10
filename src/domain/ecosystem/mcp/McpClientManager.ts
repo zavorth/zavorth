@@ -106,9 +106,7 @@ export class McpClientManager {
         this.transport = null;
         try {
           await transport.close();
-        } catch {
-          // Best-effort teardown: the failed transport may already be dead.
-        }
+        } catch (error) { logger.debug('Best-effort teardown: the failed transport may already be dead.', error); }
         throw error;
       }
       this.client = client;

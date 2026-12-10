@@ -168,9 +168,7 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
         if (catalogModel.supportsImageCompression === true) return true;
         if (catalogModel.visionBilling !== undefined) return true;
       }
-    } catch {
-      // Dynamic catalog lookup uninitialized or failed, proceed to heuristics
-    }
+    } catch (error) { logger.debug('Dynamic catalog lookup uninitialized or failed, proceed to heuristics', error); }
 
     const visionKeywords = [
       'vision',
@@ -207,9 +205,7 @@ export class ContentNegotiationInterceptor implements ILlmProvider {
       if (catalogModel?.modalities?.input?.includes('audio')) {
         return true;
       }
-    } catch {
-      // Dynamic catalog lookup uninitialized or failed; use known model families.
-    }
+    } catch (error) { logger.debug('Dynamic catalog lookup uninitialized or failed; use known model families.', error); }
     const audioKeywords = [
       'gemini',
       'gpt-4o-audio',

@@ -425,18 +425,14 @@ export class SparkExecutor {
             // Best-effort cleanup on execution failure
             try {
                 await this.crm.remove(handle);
-            } catch {
-                // ignore cleanup failure
-            }
+            } catch (error) { logger.debug('ignore cleanup failure', error); }
             return { output: '', summary: 'Execution failed', error: err };
         }
 
         // Best-effort cleanup after successful execution
         try {
             await this.crm.remove(handle);
-        } catch {
-            // ignore cleanup failure
-        }
+        } catch (error) { logger.debug('ignore cleanup failure', error); }
 
         // 5. Debit budget after successful execution
         if (governanceContext && this.budgetService) {

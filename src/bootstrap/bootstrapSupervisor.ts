@@ -36,8 +36,7 @@ export function createBootstrapSupervisor(): BootstrapSupervisor {
 
     try {
       process.send(message);
-    } catch (error: unknown) {// The main bootstrap should not fail because of a supervisor IPC error.
-    }
+    } catch (error: unknown) { logger.debug('The main bootstrap should not fail because of a supervisor IPC error.', error: unknown); }
   };
 
   const clearBootProgressTimer = () => {

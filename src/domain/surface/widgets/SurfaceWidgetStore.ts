@@ -171,9 +171,7 @@ export class SurfaceWidgetStore {
 
     try {
       this.db.exec('ALTER TABLE zavorth_widget_state ADD COLUMN expires_at TEXT;');
-    } catch {
-      // Column already present in existing database
-    }
+    } catch (error) { logger.debug('Column already present in existing database', error); }
   }
 
   private mapRowToWidget(row: SqliteWidgetRow): PinnedWidget {

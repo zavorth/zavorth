@@ -20,9 +20,7 @@ export class UniversalPlanner {
         agentProfileProvider: String(config.llmProvider || '').trim() || null,
         skipCredentialCheck: true,
       });
-    } catch {
-      // Retain fallback to configured provider if ladder resolution failed
-    }
+    } catch (error) { logger.debug('Retain fallback to configured provider if ladder resolution failed', error); }
 
     const providerName = resolvedTarget?.providerId || String(config.llmProvider || '').trim() || 'not-configured';
     const modelName = providerName === 'not-configured'

@@ -221,9 +221,7 @@ export class ZavorthSkillCuratorLiveLoopService {
               successes: signal.successes,
               failures: signal.failures,
             });
-          } catch {
-            // Signal recording isolation
-          }
+          } catch (error) { logger.debug('Signal recording isolation', error); }
         }
       }
     }

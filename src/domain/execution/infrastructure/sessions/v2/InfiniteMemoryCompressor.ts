@@ -155,8 +155,7 @@ export class InfiniteMemoryCompressor extends EventEmitter {
             scored.push({ chunk, score });
           }
         }
-      } catch (error: unknown) {// Persistent store failure is non-fatal
-      }
+      } catch (error: unknown) { logger.debug('Persistent store failure is non-fatal', error: unknown); }
     }
 
     return scored
@@ -286,8 +285,7 @@ ${combined}`;
       if (this.config.vectorStore) {
         try {
           await this.config.vectorStore.save(chunk);
-        } catch (error: unknown) {// Persistence failure is non-fatal
-        }
+        } catch (error: unknown) { logger.debug('Persistence failure is non-fatal', error: unknown); }
       }
 
       this.emit('memory:compressed', {

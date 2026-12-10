@@ -135,9 +135,7 @@ function removePreferenceFile(file: string): void {
     if (fs.existsSync(file)) {
       fs.unlinkSync(file);
     }
-  } catch {
-    // Best-effort clear: missing file already means unconfigured.
-  }
+  } catch (error) { logger.debug('Best-effort clear: missing file already means unconfigured.', error); }
 }
 
 export function writeChannelPreference(

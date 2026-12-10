@@ -259,11 +259,7 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
     if (typeof error.message === 'string') {
       try {
         error.message = redactor(error.message);
-      } catch {
-        // Getter-only message (standard in SDK/fetch error classes): skip
-        // redaction instead of crashing the error path and masking the
-        // original provider error behind a TypeError.
-      }
+      } catch (error) { logger.debug('Getter-only message (standard in SDK/fetch error classes): skip redaction instead of crashing the error path and masking the original provid', error); }
     }
     const details = this.resolveAdapter().classifyError?.(error);
     return withProviderErrorDetails(error, details ?? {});

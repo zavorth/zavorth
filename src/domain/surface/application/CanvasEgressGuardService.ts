@@ -60,7 +60,7 @@ export class CanvasEgressGuardService {
         const canvasMeta = ${payload};
         const notify = (url, reason) => {
           window.parent?.postMessage({ type: 'zavorth.canvas.egress_blocked', sessionId: canvasMeta.sessionId, url, reason }, '*');
-          console.warn('[Z-Canvas] blocked external request:', url, reason);
+          logger.warn('[Z-Canvas] blocked external request:', url, reason);
         };
         const shouldBlock = (value) => {
           try {
@@ -70,7 +70,7 @@ export class CanvasEgressGuardService {
             const parsed = new URL(url, window.location.href);
             return !['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsed.hostname);
           } catch (error) {
-            console.warn('[Canvas Egress Guard] parsing failed', error);
+            logger.warn('[Canvas Egress Guard] parsing failed', error);
             return false;
           }
         };

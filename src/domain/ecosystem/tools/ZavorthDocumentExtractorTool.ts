@@ -354,9 +354,7 @@ export class ZavorthDocumentExtractorTool extends BaseTool {
           metadata: { tool: 'native-docx-zip-parse' },
         };
       }
-    } catch {
-      // Fall through to external parser fallback
-    }
+    } catch (error) { logger.debug('Fall through to external parser fallback', error); }
 
     const { execFileSync } = await import('child_process');
     try {
@@ -411,9 +409,7 @@ print('\\n'.join(texts))`;
           metadata: { tool: 'native-xlsx-zip-parse' },
         };
       }
-    } catch {
-      // Fall through to external parser fallback
-    }
+    } catch (error) { logger.debug('Fall through to external parser fallback', error); }
 
     const { execFileSync } = await import('child_process');
     try {
@@ -482,9 +478,7 @@ for name, spath in sheets:
           metadata: { tool: 'native-pptx-zip-parse' },
         };
       }
-    } catch {
-      // Fall through to external parser fallback
-    }
+    } catch (error) { logger.debug('Fall through to external parser fallback', error); }
 
     const { execFileSync } = await import('child_process');
     try {

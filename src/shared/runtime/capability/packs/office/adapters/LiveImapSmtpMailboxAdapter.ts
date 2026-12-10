@@ -326,9 +326,7 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
             this.idleSocket.write('DONE\r\n');
             this.idleSocket.write('LOGOUT\r\n');
             this.idleSocket.destroy();
-          } catch {
-            // Socket already closing
-          }
+          } catch (error) { logger.debug('Socket already closing', error); }
           this.idleSocket = null;
         }
         logger.info('[LiveImapSmtpAdapter] Stopped IMAP IDLE listener');
@@ -389,9 +387,7 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
           try {
             socket.write('A999 LOGOUT\r\n');
             socket.end();
-          } catch {
-            // closed
-          }
+          } catch (error) { logger.debug('closed', error); }
         }
         if (err && !ok) {
           reject(err);
@@ -458,9 +454,7 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
           try {
             socket.write('QUIT\r\n');
             socket.end();
-          } catch {
-            // closed
-          }
+          } catch (error) { logger.debug('closed', error); }
         }
         if (err && !ok) {
           reject(err);
@@ -645,9 +639,7 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
         try {
           const parsed = new Date(dateMatch[1].trim());
           if (!isNaN(parsed.getTime())) isoDate = parsed.toISOString();
-        } catch {
-          // fallback
-        }
+        } catch (error) { logger.debug('fallback', error); }
       }
 
       messages.push({
@@ -691,9 +683,7 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
             socket.write('A004 LOGOUT\r\n');
             socket.end();
           }
-        } catch {
-          // Socket already closed
-        }
+        } catch (error) { logger.debug('Socket already closed', error); }
         if (err && result.length === 0) {
           reject(err);
         } else {

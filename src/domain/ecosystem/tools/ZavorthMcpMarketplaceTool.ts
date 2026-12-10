@@ -621,9 +621,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       const token = CompanionServiceTokens.ConnectorVigilanceOnConnect;
       if (!ServiceRegistry.has(token)) return;
       (ServiceRegistry.get(token) as (id: string) => void)(serverId);
-    } catch {
-      // vigilance auto-activation is a bonus, never a failure of the install
-    }
+    } catch (error) { logger.debug('vigilance auto-activation is a bonus, never a failure of the install', error); }
   }
 }
 

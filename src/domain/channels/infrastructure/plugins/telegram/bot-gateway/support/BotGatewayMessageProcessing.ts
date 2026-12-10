@@ -322,9 +322,7 @@ async function tryHandleExplicitAgentApproval(
         trackApprovalId: null,
       });
       return true;
-    } catch {
-      // fall through to plain text
-    }
+    } catch (error) { logger.debug('fall through to plain text', error); }
   }
 
   await ctx.reply(result.text);

@@ -64,9 +64,7 @@ export class SystemPowerWakeLockService {
     if (proc && !proc.killed) {
       try {
         proc.kill();
-      } catch {
-        // Process might have already terminated cleanly
-      }
+      } catch (error) { logger.debug('Process might have already terminated cleanly', error); }
       this.processes.delete(ticketId);
     }
 

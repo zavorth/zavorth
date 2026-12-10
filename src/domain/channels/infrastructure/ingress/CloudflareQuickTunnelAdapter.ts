@@ -129,9 +129,7 @@ export class CloudflareQuickTunnelAdapter implements IIngressTunnelAdapter {
     if (this.childProcess) {
       try {
         this.childProcess.kill('SIGTERM');
-      } catch {
-        // Ignore kill errors
-      }
+      } catch (error) { logger.debug('Ignore kill errors', error); }
       this.childProcess = null;
     }
   }

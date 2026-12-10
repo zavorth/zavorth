@@ -907,9 +907,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
               structuredOutputValid: true,
             },
           };
-        } catch {
-          // Fall back to original on failure
-        }
+        } catch (error) { logger.debug('Fall back to original on failure', error); }
       }
 
       return {

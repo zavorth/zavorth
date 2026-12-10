@@ -118,9 +118,7 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
       kill: () => {
         try {
           child.kill();
-        } catch {
-          // The container may already be gone.
-        }
+        } catch (error) { logger.debug('The container may already be gone.', error); }
       },
       onExit: (listener) => {
         child.on('close', (code) => listener(typeof code === 'number' ? code : null));

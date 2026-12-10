@@ -67,9 +67,7 @@ export class GatewayHostService {
         if (readyFile) {
           try {
             fs.writeFileSync(readyFile, JSON.stringify({ port: this.listeningPort }), 'utf8');
-          } catch {
-            // ignore
-          }
+          } catch (error) { logger.debug('ignore', error); }
         }
         resolve();
       });

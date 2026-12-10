@@ -567,9 +567,7 @@ export class ZavorthBrowserAutomationTool extends BaseTool {
         seen.set(dedupeKey, true);
 
         downloadQueue.push({ url: fullUrl, fileName });
-      } catch {
-        // Skip invalid URLs.
-      }
+      } catch (error) { logger.debug('Skip invalid URLs.', error); }
     }
 
     const results: string[] = [];

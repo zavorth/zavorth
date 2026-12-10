@@ -267,9 +267,7 @@ export function composeProvisioningPorts(
             .catch(() => {
               // nunca quebra o fluxo por um stream
             });
-        } catch {
-          // nunca quebra o fluxo por um stream
-        }
+        } catch (error) { logger.debug('nunca quebra o fluxo por um stream', error); }
       };
       return {
         tick(message: string) {

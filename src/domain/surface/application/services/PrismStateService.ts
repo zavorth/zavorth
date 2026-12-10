@@ -803,9 +803,7 @@ export class PrismStateService implements IPrismStateService {
       if (sender) {
         try {
           sender.postMessage(response, '*');
-        } catch {
-          // Ignore secondary postMessage send error
-        }
+        } catch (error) { logger.debug('Ignore secondary postMessage send error', error); }
       }
 
       return { success: false, code, error, response };

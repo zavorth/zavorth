@@ -294,9 +294,7 @@ export class ConversationalAgent {
           }
         }
       }
-    } catch {
-      // continue normal chat
-    }
+    } catch (error) { logger.debug('continue normal chat', error); }
 
     const forceStrong = options?.forceStrong === true || roleService.isForceStrongActive(roleScopeId);
     const llmStrategy = resolveWorkspaceLlmStrategy(options?.taskKind || 'unknown', options?.taskSubtype || 'unknown', {
@@ -391,9 +389,7 @@ export class ConversationalAgent {
           chatOptions.providerName,
         );
         contextLimitTokens = modelDef?.limit?.context || contextLimitTokens;
-      } catch {
-        // keep the default budget
-      }
+      } catch (error) { logger.debug('keep the default budget', error); }
       const compactionResult = await this.trajectoryCompactor.compactMessagesIfNeeded(messages, {
         contextLimitTokens,
         currentTurnIndex: this.turnCounter,
@@ -403,9 +399,7 @@ export class ConversationalAgent {
             if (typeof (options as { onPreCompress?: (turns: unknown) => Promise<void> })?.onPreCompress === 'function') {
               await (options as { onPreCompress?: (turns: unknown) => Promise<void> }).onPreCompress!(middleTurns);
             }
-          } catch {
-            // best-effort fail-open
-          }
+          } catch (error) { logger.debug('best-effort fail-open', error); }
         },
       });
       if (compactionResult.compacted) {
@@ -506,9 +500,7 @@ export class ConversationalAgent {
                 });
                 continue;
               }
-            } catch {
-              // Budget gate optional if module unavailable.
-            }
+            } catch (error) { logger.debug('Budget gate optional if module unavailable.', error); }
             const influencedByUntrustedContent =
               Boolean(inlineData?.length) ||
               containsUntrustedContentMarker(messages) ||
@@ -530,9 +522,7 @@ export class ConversationalAgent {
           toolFailures.push(toolCall.name);
           try {
             noteHotPathToolFailure(options?.chatId || this.sessionId, options?.userId, surface);
-          } catch {
-            // optional
-          }
+          } catch (error) { logger.debug('optional', error); }
         }
 
         // Grounding keeps fuller text; the model re-ingest path is budgeted.
@@ -655,9 +645,7 @@ const hallucinationSignals = classifyHallucinationTurn({
         const prompt = roleService.buildSurfaceSetupPrompt(roleScopeId, surface, isUsable);
         safeResponseText = `${safeResponseText || ''}${prompt}`.trim();
       }
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
 
     // Experience skill learning loop: multi-tool success → reviewable draft (+ improve on reuse).
     // Failed tool turns still call processTurn so similar drafts get failureCount demotion.
@@ -695,9 +683,7 @@ const hallucinationSignals = classifyHallucinationTurn({
           safeResponseText = `${safeResponseText || ''}${learned.userNudge}`.trim();
         }
       }
-    } catch {
-      // learning loop optional
-    }
+    } catch (error) { logger.debug('learning loop optional', error); }
 
     // Procedural skill promotion: successful multi-tool turns compile into
     // reviewable SKILL.md packages (skill-library/_synthesized). Best-effort,
@@ -723,9 +709,7 @@ const hallucinationSignals = classifyHallucinationTurn({
           succeeded: true,
         }).catch(() => undefined);
       }
-    } catch {
-      // skill promotion optional
-    }
+    } catch (error) { logger.debug('skill promotion optional', error); }
 
     if (providerName !== llmStrategy.providerName) {
       logger.info(`[Fallback] Request served by ${providerName} (preferred ${llmStrategy.providerName} failed)`);
@@ -778,9 +762,7 @@ const hallucinationSignals = classifyHallucinationTurn({
         projectRoot: process.cwd(),
         source: 'ConversationalAgent.chat',
       });
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
 
     return {
       text: safeResponseText,
@@ -1077,9 +1059,7 @@ const hallucinationSignals = classifyHallucinationTurn({
       next = getProductSurfaceRuntime(process.cwd()).appendInjectBlocks(next, {
         userId: options?.userId || null,
       });
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
     // unified Learned Knowledge pack (workflows + conversation + about you + knowledge)
     // with hard token budget. Falls back to legacy dual inject if pack path fails.
     try {
@@ -1095,9 +1075,7 @@ const hallucinationSignals = classifyHallucinationTurn({
           return next;
         }
       }
-    } catch {
-      // fall through to legacy
-    }
+    } catch (error) { logger.debug('fall through to legacy', error); }
     try {
       const block = new ExperienceSkillLearningLoopService({ projectRoot: process.cwd() }).formatInjectBlock(
         options?.userId,
@@ -1110,17 +1088,13 @@ const hallucinationSignals = classifyHallucinationTurn({
       if (block) {
         next = `${next}\n\n${block}`;
       }
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
     try {
       const about = formatAboutYouInject(options?.userId, process.cwd());
       if (about) {
         next = `${next}\n\n${about}`;
       }
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
     try {
       const factStore = new UserModelFactStore({
         dataDir: path.join(process.cwd(), 'data', 'runtime', 'user-model'),
@@ -1131,9 +1105,7 @@ const hallucinationSignals = classifyHallucinationTurn({
       if (userModelBlock) {
         next = `${next}\n\n${userModelBlock}`;
       }
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
     return next;
   }
 

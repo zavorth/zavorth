@@ -107,9 +107,7 @@ function parseHandshakeLine(line: string): SentinelDaemonHandshake | null {
         pid: parsed.pid,
       };
     }
-  } catch {
-    // Daemon logger line — not JSON.
-  }
+  } catch (error) { logger.debug('Daemon logger line — not JSON.', error); }
   return null;
 }
 
@@ -182,9 +180,7 @@ export class SentinelDaemonProcessLauncher implements SentinelDaemonSupervisorPo
     }
     try {
       await state.client.disconnect();
-    } catch {
-      // Client teardown is best-effort; tree-kill is authoritative.
-    }
+    } catch (error) { logger.debug('Client teardown is best-effort; tree-kill is authoritative.', error); }
     await this.killTree(state.child);
     logger.info('[SentinelDaemonLauncher] Daemon stopped by request', { pid: state.handshake.pid });
   }
@@ -240,9 +236,7 @@ export class SentinelDaemonProcessLauncher implements SentinelDaemonSupervisorPo
       await this.killTree(child);
       try {
         await client.disconnect();
-      } catch {
-        // Best-effort.
-      }
+      } catch (error) { logger.debug('Best-effort.', error); }
       if (err instanceof SentinelDaemonLaunchError) {
         throw err;
       }
@@ -338,9 +332,7 @@ export class SentinelDaemonProcessLauncher implements SentinelDaemonSupervisorPo
     if (previous) {
       try {
         await previous.client.disconnect();
-      } catch {
-        // Best-effort.
-      }
+      } catch (error) { logger.debug('Best-effort.', error); }
     }
     if (this.respawnAttempts >= this.respawnLimit) {
       const lastError = `daemon exited unexpectedly ${this.respawnAttempts + 1} times; respawn limit exhausted.`;

@@ -170,9 +170,7 @@ export async function executeBackendPluginInWorkerSandbox(
       for (const unsub of hostSubscriptions.splice(0)) {
         try {
           unsub();
-        } catch {
-          // Ignore unsubscribe errors.
-        }
+        } catch (error) { logger.debug('Ignore unsubscribe errors.', error); }
       }
     };
 
@@ -260,9 +258,7 @@ export async function executeBackendPluginInWorkerSandbox(
                   if (settled) return;
                   try {
                     worker.postMessage({ type: 'event', eventName, payload });
-                  } catch {
-                    // Ignore postMessage errors for closed worker.
-                  }
+                  } catch (error) { logger.debug('Ignore postMessage errors for closed worker.', error); }
                 });
               },
             });

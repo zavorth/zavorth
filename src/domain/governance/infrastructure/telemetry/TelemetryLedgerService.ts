@@ -766,9 +766,7 @@ public async getCanonicalEventsBySession(sessionId: string): Promise<CanonicalPr
             }
           }
         }
-      } catch {
-        // Non-fatal telemetry read: malformed ledger rows are skipped on purpose.
-      }
+      } catch (error) { logger.debug('Non-fatal telemetry read: malformed ledger rows are skipped on purpose.', error); }
     }
 
     const sorted: ToolUsageStat[] = Array.from(counts.entries())

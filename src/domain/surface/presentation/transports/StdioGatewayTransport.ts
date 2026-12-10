@@ -180,9 +180,7 @@ export class StdioGatewayTransport implements GatewayTransportAdapter {
   private write(message: string): void {
     try {
       process.stdout.write(message + '\n');
-    } catch {
-      // stdout fechado
-    }
+    } catch (error) { logger.debug('stdout fechado', error); }
   }
 
   private handleDisconnect(): void {

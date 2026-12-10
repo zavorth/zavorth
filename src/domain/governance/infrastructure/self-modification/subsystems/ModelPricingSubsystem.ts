@@ -660,9 +660,7 @@ export class ModelPricingSubsystem implements SelfConfigSubsystem {
     } catch (error) {
       try {
         fs.rmSync(temporaryPath, { force: true });
-      } catch {
-        // The temporary file may already have been renamed.
-      }
+      } catch (error) { logger.debug('The temporary file may already have been renamed.', error); }
       throw error;
     }
   }
@@ -684,14 +682,10 @@ export class ModelPricingSubsystem implements SelfConfigSubsystem {
     } finally {
       try {
         fs.closeSync(lockHandle);
-      } catch {
-        // The handle is already closed.
-      }
+      } catch (error) { logger.debug('The handle is already closed.', error); }
       try {
         fs.rmSync(lockPath, { force: true });
-      } catch {
-        // The lock file may already be gone.
-      }
+      } catch (error) { logger.debug('The lock file may already be gone.', error); }
     }
   }
 

@@ -250,9 +250,7 @@ export class SupplyChainVerifier {
     let normalized = publicKey;
     try {
       normalized = crypto.createPublicKey(publicKey).export({ type: 'spki', format: 'pem' }).toString();
-    } catch {
-      // Preserve compatibility for manually registered opaque keys; they cannot verify signatures.
-    }
+    } catch (error) { logger.debug('Preserve compatibility for manually registered opaque keys; they cannot verify signatures.', error); }
     return crypto.createHash(this.hashAlgo).update(normalized).digest('hex').substring(0, 16);
   }
 

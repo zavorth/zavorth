@@ -102,9 +102,7 @@ export class UserModelDocumentImportService {
         try {
           userMdContent = fs.readFileSync(candidate, 'utf8');
           break;
-        } catch {
-          // Continue
-        }
+        } catch (error) { logger.debug('Continue', error); }
       }
     }
 
@@ -166,9 +164,7 @@ export class UserModelDocumentImportService {
         try {
           profileRaw = fs.readFileSync(candidate, 'utf8');
           break;
-        } catch {
-          // Continue
-        }
+        } catch (error) { logger.debug('Continue', error); }
       }
     }
 

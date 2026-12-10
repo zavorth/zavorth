@@ -389,9 +389,7 @@ export class CredentialBrokerServer {
           totalTokens = inputTokens + outputTokens;
         }
       }
-    } catch {
-      // Body may be non-JSON or stream
-    }
+    } catch (error) { logger.debug('Body may be non-JSON or stream', error); }
 
     if (inputTokens === 0 && outputTokens === 0) {
       return;

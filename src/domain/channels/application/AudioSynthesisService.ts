@@ -108,9 +108,7 @@ export class AudioSynthesisService {
           logger.warn(`[AudioSynthesis] Failed to register custom TTS pack for ${packCfg.providerId}`, packErr);
         }
       }
-    } catch {
-      // Custom directory not present or unreadable; gracefully proceed with builtins
-    }
+    } catch (error) { logger.debug('Custom directory not present or unreadable; gracefully proceed with builtins', error); }
 
     return registry;
   }

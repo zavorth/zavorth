@@ -87,9 +87,7 @@ export class ExperienceSkillLearningCore {
           title = meta.title || title;
         }
         out.push({ id, title, path: dir, promotedAt });
-      } catch {
-        // skip
-      }
+      } catch (error) { logger.debug('skip', error); }
     }
     return out
       .sort((a, b) => String(b.promotedAt).localeCompare(String(a.promotedAt)))
@@ -352,9 +350,7 @@ export class ExperienceSkillLearningCore {
             failureCount,
             successRate: computeSuccessRate({ successCount, failureCount }),
           });
-        } catch {
-          // skip corrupt
-        }
+        } catch (error) { logger.debug('skip corrupt', error); }
       }
     }
     const sortBy = options?.sortBy || 'score';
@@ -520,9 +516,7 @@ export class ExperienceSkillLearningCore {
     try {
       const meta = this.readMeta(draft.path);
       metaPreview = meta?.userMessagePreview || '';
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
     // Also check exact fingerprint (user-scoped) when present
     const goalSlug = slugify(userMessage);
     let sim = goalSimilarity(userMessage, {
@@ -593,9 +587,7 @@ export class ExperienceSkillLearningCore {
     try {
       // No PII: only counts, reason codes, surface ids.
       logger.info(`[learning-loop] ${event} ${JSON.stringify(payload)}`);
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
   }
 
   protected recordActivity(userId: string | null | undefined, input: {
@@ -617,9 +609,7 @@ export class ExperienceSkillLearningCore {
         lastSurface: input.surface || null,
         lastNudgeAt: input.nudged ? this.now().toISOString() : undefined,
       });
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
   }
 
   /**
@@ -728,9 +718,7 @@ export class ExperienceSkillLearningCore {
           };
         }
       }
-    } catch {
-      // fall through
-    }
+    } catch (error) { logger.debug('fall through', error); }
     return { weekKey, draftsCreated: 0, promotes: 0, reuses: 0 };
   }
 
@@ -753,9 +741,7 @@ export class ExperienceSkillLearningCore {
 
       // Mirror weekly into activity via merge write (preserves lastTrigger / lastNudgeAt).
       this.mergeWriteActivity(uid, { weekly: next });
-    } catch {
-      // optional
-    }
+    } catch (error) { logger.debug('optional', error); }
   }
 
   /**

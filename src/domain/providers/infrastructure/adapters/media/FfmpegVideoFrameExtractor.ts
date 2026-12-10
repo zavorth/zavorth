@@ -25,9 +25,7 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
     if (!fs.existsSync(this.tmpBaseDir)) {
       try {
         fs.mkdirSync(this.tmpBaseDir, { recursive: true });
-      } catch {
-        // Ignored if created concurrently
-      }
+      } catch (error) { logger.debug('Ignored if created concurrently', error); }
     }
 
     if (options.ffmpegPath) {
@@ -119,9 +117,7 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
       if (frameFiles.length === 0) {
         try {
           fs.rmSync(sessionDir, { recursive: true, force: true });
-        } catch {
-          // Suppressed
-        }
+        } catch (error) { logger.debug('Suppressed', error); }
         return [];
       }
 
@@ -142,9 +138,7 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
       // Clean up orphaned session directory on abort/failure
       try {
         fs.rmSync(sessionDir, { recursive: true, force: true });
-      } catch {
-        // Suppressed
-      }
+      } catch (error) { logger.debug('Suppressed', error); }
       return [];
     }
   }
@@ -189,17 +183,13 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
 
       try {
         fs.rmSync(sessionDir, { recursive: true, force: true });
-      } catch {
-        // Suppressed
-      }
+      } catch (error) { logger.debug('Suppressed', error); }
       return null;
     } catch (err: unknown) {
       logger.warn(`[FfmpegExtractor] Target frame extraction at ${timestampSeconds}s failed`, err);
       try {
         fs.rmSync(sessionDir, { recursive: true, force: true });
-      } catch {
-        // Suppressed
-      }
+      } catch (error) { logger.debug('Suppressed', error); }
       return null;
     }
   }
@@ -215,9 +205,7 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
       if (typeof loaded === 'string' && loaded && fs.existsSync(loaded)) {
         return loaded;
       }
-    } catch {
-      // ffmpeg-static not present
-    }
+    } catch (error) { logger.debug('ffmpeg-static not present', error); }
 
     // 2. Try global PATH ffmpeg
     try {
@@ -232,9 +220,7 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
       if (firstLine && fs.existsSync(firstLine)) {
         return firstLine;
       }
-    } catch {
-      // ffmpeg not in PATH
-    }
+    } catch (error) { logger.debug('ffmpeg not in PATH', error); }
 
     return null;
   }

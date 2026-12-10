@@ -640,9 +640,7 @@ export class DesktopScreenService implements IScreenService {
         if (this.rfbConnection) {
             try {
                 this.rfbConnection.rfb?.close?.();
-            } catch {
-                // Ignore
-            }
+            } catch (error) { logger.debug('Ignore', error); }
             this.rfbConnection = null;
         }
     }
@@ -658,9 +656,7 @@ export class DesktopScreenService implements IScreenService {
                 if (engine) {
                     await engine.remove(this.desktopHandle);
                 }
-            } catch {
-                // Best-effort cleanup
-            }
+            } catch (error) { logger.debug('Best-effort cleanup', error); }
             this.desktopHandle = null;
         }
     }

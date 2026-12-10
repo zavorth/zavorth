@@ -117,9 +117,7 @@ export class ZavorthSttTool extends BaseTool {
           return mapped;
         }
       }
-    } catch {
-      // Fall back to configured local-first default backend if voice policy is unavailable.
-    }
+    } catch (error) { logger.debug('Fall back to configured local-first default backend if voice policy is unavailable.', error); }
     return this.defaultBackend;
   }
 

@@ -102,7 +102,7 @@ const DIALOG_BRIDGE_SCRIPT = `
   };
 
   window.addEventListener('__zavorth_dialog', function(e) {
-    console.log('[ZavorthDialogBridge]', JSON.stringify(e.detail));
+    logger.info('[ZavorthDialogBridge]', JSON.stringify(e.detail));
   });
 })();
 `;

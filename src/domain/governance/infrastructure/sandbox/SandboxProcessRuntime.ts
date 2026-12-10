@@ -132,7 +132,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     } else if (request.language === 'wasm') {
       binary = 'node';
       const b64 = Buffer.from(request.code).toString('base64');
-      args = ['-e', `WebAssembly.compile(Buffer.from("${b64}", "base64")).then(() => console.log("wasm validated")).catch((err) => { console.error(err); process.exit(1); })`];
+      args = ['-e', `WebAssembly.compile(Buffer.from("${b64}", "base64")).then(() => logger.info("wasm validated")).catch((err) => { logger.error(err); process.exit(1); })`];
     }
 
     return new Promise<SandboxResult>((resolve) => {

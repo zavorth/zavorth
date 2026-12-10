@@ -228,9 +228,7 @@ export class WebSocketGatewayTransport implements GatewayTransportAdapter {
         return;
       }
 
-    } catch {
-      // Ignore parse errors
-    }
+    } catch (error) { logger.debug('Ignore parse errors', error); }
   }
 
   private dispatchEvent(event: GatewayEvent): void {

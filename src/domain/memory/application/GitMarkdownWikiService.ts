@@ -554,9 +554,7 @@ export class GitMarkdownWikiService {
         ['-c', `user.name=${this.gitAuthorName}`, '-c', `user.email=${this.gitAuthorEmail}`, 'commit', '-m', message, '--', filePath],
         { stdio: 'ignore', timeout: 5000, cwd: process.cwd() },
       );
-    } catch {
-      // Git command silently ignores if no changes or git not configured
-    }
+    } catch (error) { logger.debug('Git command silently ignores if no changes or git not configured', error); }
   }
 
   private commitPageDeletion(filePath: string, message: string): void {
@@ -567,9 +565,7 @@ export class GitMarkdownWikiService {
         ['-c', `user.name=${this.gitAuthorName}`, '-c', `user.email=${this.gitAuthorEmail}`, 'commit', '-m', message],
         { stdio: 'ignore', timeout: 5000, cwd: process.cwd() },
       );
-    } catch {
-      // Git command silently ignores
-    }
+    } catch (error) { logger.debug('Git command silently ignores', error); }
   }
 
   private ensureDir(): void {

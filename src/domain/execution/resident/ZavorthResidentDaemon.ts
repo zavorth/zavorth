@@ -260,9 +260,7 @@ export class ZavorthResidentDaemon {
     if (this.ingressTunnelAdapter) {
       try {
         await this.ingressTunnelAdapter.stop();
-      } catch {
-        // Ignore tunnel stop errors
-      }
+      } catch (error) { logger.debug('Ignore tunnel stop errors', error); }
     }
 
     if (this.sentinelDaemon) {
@@ -284,9 +282,7 @@ export class ZavorthResidentDaemon {
     if (this.p2pCoordinator) {
       try {
         await this.p2pCoordinator.stop();
-      } catch {
-        // Ignore P2P stop errors
-      }
+      } catch (error) { logger.debug('Ignore P2P stop errors', error); }
     }
 
     this.persistDaemonState('stopped');
@@ -308,9 +304,7 @@ export class ZavorthResidentDaemon {
           lastHeartbeatAt = raw.timestamp;
           heartbeatAgeSeconds = Math.round((this.now().getTime() - new Date(raw.timestamp).getTime()) / 1000);
         }
-      } catch {
-        // Heartbeat unreadable
-      }
+      } catch (error) { logger.debug('Heartbeat unreadable', error); }
     }
 
     const uptimeSeconds = this.startedAt

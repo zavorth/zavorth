@@ -187,11 +187,7 @@ export class GatewayRoomTranscriptService {
           content: String(parsed.content ?? ''),
           at: String(parsed.at ?? ''),
         });
-      } catch {
-        // A torn line (a crash mid-write) is skipped: the rest of the
-        // transcript is still readable, and a broken line is not a reason to
-        // hide the whole conversation.
-      }
+      } catch (error) { logger.debug('A torn line (a crash mid-write) is skipped: the rest of the transcript is still readable, and a broken line is not a reason to hide the whol', error); }
     }
     return entries;
   }

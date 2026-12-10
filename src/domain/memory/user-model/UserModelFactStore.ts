@@ -135,9 +135,7 @@ export class UserModelFactStore {
         }
         this.processedTurnIds = new Set(validated.processedTurnIds);
         this.isInitialized = true;
-      } catch {
-        // Safe fallback
-      }
+      } catch (error) { logger.debug('Safe fallback', error); }
     }
 
     const results: UserModelFact[] = [];
@@ -257,9 +255,7 @@ export class UserModelFactStore {
               fs.unlinkSync(this.lockPath);
               continue;
             }
-          } catch {
-            // Stat or unlink collision, will retry
-          }
+          } catch (error) { logger.debug('Stat or unlink collision, will retry', error); }
           await this.sleep(30);
           continue;
         }
@@ -276,16 +272,12 @@ export class UserModelFactStore {
     } finally {
       try {
         fs.closeSync(lockFd);
-      } catch {
-        // Safe to ignore if closed
-      }
+      } catch (error) { logger.debug('Safe to ignore if closed', error); }
       try {
         if (fs.existsSync(this.lockPath)) {
           fs.unlinkSync(this.lockPath);
         }
-      } catch {
-        // Safe to ignore if already cleaned
-      }
+      } catch (error) { logger.debug('Safe to ignore if already cleaned', error); }
     }
   }
 

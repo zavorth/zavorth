@@ -271,9 +271,7 @@ export class ExternalAgentDiscoveryCacheStore {
   public close(): void {
     try {
       this.db.close();
-    } catch {
-      // ignore — mirror ExternalAgentSessionSqliteStore
-    }
+    } catch (error) { logger.debug('ignore — mirror ExternalAgentSessionSqliteStore', error); }
   }
 
   private rowByKey(cacheKey: string): DiscoveryCacheRow | undefined {

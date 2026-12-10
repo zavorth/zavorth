@@ -454,9 +454,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
   private emitModRosterEvent(modId: string, name: string, hooks: readonly string[]): void {
     try {
       SystemLifecycleBus.getInstance().emit('mod:roster_changed', { id: modId, name, hooks: [...hooks] });
-    } catch {
-      // Bus notification is best-effort
-    }
+    } catch (error) { logger.debug('Bus notification is best-effort', error); }
   }
 
   public isPluginDisabled(pluginId: string): boolean {
@@ -881,9 +879,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
             name: mod.name,
             hooks: mod.hooks,
           });
-        } catch {
-          // Bus notification is best-effort
-        }
+        } catch (error) { logger.debug('Bus notification is best-effort', error); }
         this.emitModRosterEvent(mod.id, mod.name, mod.hooks);
         syncDynamicModToKernel(mod, getSharedZavorthPluginKernel());
         logger.info('[EcosystemExtensionsSubsystem] Created dynamic mod', { modId: mod.id, hooks: mod.hooks });
@@ -1044,9 +1040,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
       for (const unsub of unsubs) {
         try {
           unsub();
-        } catch {
-          // Ignore error during unsub
-        }
+        } catch (error) { logger.debug('Ignore error during unsub', error); }
       }
       this.hookUnsubscribers.delete(modId);
     }

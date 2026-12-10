@@ -142,15 +142,15 @@ async function askElevatedApproval(
   const detailsBody = terminalStyle.cyan(details);
 
   const border = terminalStyle.red('================================================================================');
-  console.log('\n' + border);
-  console.log(title);
-  console.log(border);
-  console.log(riskLine);
-  console.log(msgLine);
-  console.log(border);
-  console.log(detailsTitle);
-  console.log(detailsBody);
-  console.log(border + '\n');
+  logger.info('\n' + border);
+  logger.info(title);
+  logger.info(border);
+  logger.info(riskLine);
+  logger.info(msgLine);
+  logger.info(border);
+  logger.info(detailsTitle);
+  logger.info(detailsBody);
+  logger.info(border + '\n');
 
   const rl = readline.createInterface({
     input: process.stdin,

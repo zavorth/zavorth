@@ -225,9 +225,7 @@ export class Database {
     if (Database.instance) {
       try {
         Database.instance.close();
-      } catch {
-        // Ignore close failures during teardown.
-      }
+      } catch (error) { logger.debug('Ignore close failures during teardown.', error); }
     }
     Database.instance = null;
     Database.initPromise = null;
@@ -870,9 +868,7 @@ export class Database {
             allFiles.push(fullPath);
           }
         }
-      } catch {
-        // graceful directory scan failure
-      }
+      } catch (error) { logger.debug('graceful directory scan failure', error); }
     };
     scanDir(targetDir);
 

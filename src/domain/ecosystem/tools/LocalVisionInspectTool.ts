@@ -123,9 +123,7 @@ $bitmap.Dispose()
     } finally {
       try {
         if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-      } catch {
-        // Ignore
-      }
+      } catch (error) { logger.debug('Ignore', error); }
     }
 
     // Fallback: minimal valid 1x1 PNG buffer if display cannot be captured in headless/CI test environment

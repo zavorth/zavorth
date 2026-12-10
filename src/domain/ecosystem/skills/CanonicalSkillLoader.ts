@@ -552,9 +552,7 @@ export class CanonicalSkillLoader {
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         return parsed as Record<string, unknown>;
       }
-    } catch (error: unknown) {
-      // fallback for permissive frontmatter parsing
-    }
+    } catch (error: unknown) { logger.debug('fallback for permissive frontmatter parsing', error: unknown); }
 
     // Permissive fallback for YAML that js-yaml cannot parse: scalar fields only.
     // List values (such as aliases) cannot be recovered here and are dropped

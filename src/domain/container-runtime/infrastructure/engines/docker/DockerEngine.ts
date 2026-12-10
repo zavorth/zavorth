@@ -292,9 +292,7 @@ export class DockerEngine implements IContainerEngine {
       const timeout = setTimeout(() => {
         try {
           child.kill('SIGKILL');
-        } catch {
-          // ignore
-        }
+        } catch (error) { logger.debug('ignore', error); }
         resolve({
           stdout,
           stderr: `${stderr}\n[DockerEngine] Timeout after ${timeoutMs}ms.`,
@@ -373,14 +371,10 @@ export class DockerEngine implements IContainerEngine {
               fs.rmSync(fullPath, { recursive: true, force: true });
               cleaned++;
             }
-          } catch {
-            // ignore individual cleanup failures
-          }
+          } catch (error) { logger.debug('ignore individual cleanup failures', error); }
         }
       }
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
     return cleaned;
   }
 }

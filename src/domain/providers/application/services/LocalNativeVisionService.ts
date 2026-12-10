@@ -150,9 +150,7 @@ try {
     } finally {
       try {
         if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-      } catch {
-        // Ignore cleanup error
-      }
+      } catch (error) { logger.debug('Ignore cleanup error', error); }
     }
 
     const words = extractedText.split(/\s+/).filter(Boolean);
@@ -193,14 +191,10 @@ try {
         { encoding: 'utf-8', timeout: 4000 },
       );
       extractedText = output.trim();
-    } catch {
-      // Ignore
-    } finally {
+    } catch (error) { logger.debug('Ignore', error); } finally {
       try {
         if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-      } catch {
-        // Ignore
-      }
+      } catch (error) { logger.debug('Ignore', error); }
     }
 
     const words = extractedText.split(/\s+/).filter(Boolean);

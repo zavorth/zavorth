@@ -177,18 +177,14 @@ export class ZavorthMcpClient extends EventEmitter {
 
     try {
       await entry.client.close();
-    } catch {
-      // Server may already be dead
-    }
+    } catch (error) { logger.debug('Server may already be dead', error); }
 
     // Close transport to release file descriptors (stdio pipes)
     try {
       if (entry.transport && typeof entry.transport.close === 'function') {
         await entry.transport.close();
       }
-    } catch {
-      // Transport may already be closed
-    }
+    } catch (error) { logger.debug('Transport may already be closed', error); }
 
     entry.connected = false;
     this.servers.delete(serverId);

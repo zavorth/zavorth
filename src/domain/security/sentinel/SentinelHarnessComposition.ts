@@ -238,9 +238,7 @@ export class SentinelHarnessComposition {
     if (this.ipcClient) {
       try {
         await this.ipcClient.disconnect();
-      } catch {
-        // Client teardown is best-effort; daemon stop is authoritative.
-      }
+      } catch (error) { logger.debug('Client teardown is best-effort; daemon stop is authoritative.', error); }
       this.ipcClient = null;
     }
     if (this.externalSupervisor) {

@@ -99,9 +99,7 @@ export class ConnectionStateStore {
         if (!columns.includes('health_status')) {
           db.run('ALTER TABLE active_connections ADD COLUMN health_status TEXT;');
         }
-      } catch {
-        // Migration complete
-      }
+      } catch (error) { logger.debug('Migration complete', error); }
 
       db.run(`
         CREATE TABLE IF NOT EXISTS connection_secret_ciphertexts (

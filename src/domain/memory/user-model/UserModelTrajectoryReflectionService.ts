@@ -199,9 +199,7 @@ export class UserModelTrajectoryReflectionService {
                 evidenceSnippet: factData.citation,
                 confidence: factData.confidenceScore,
               });
-            } catch {
-              // Non-blocking alignment hook
-            }
+            } catch (error) { logger.debug('Non-blocking alignment hook', error); }
           }
         }
       } catch (err: unknown) {

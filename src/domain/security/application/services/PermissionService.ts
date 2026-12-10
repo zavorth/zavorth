@@ -276,9 +276,7 @@ export class PermissionService implements IPermissionService {
           riskLevel: 'medium',
         });
       }
-    } catch {
-      // Best-effort receipt persistence
-    }
+    } catch (error) { logger.debug('Best-effort receipt persistence', error); }
 
     return approved;
   }
@@ -326,9 +324,7 @@ export class PermissionService implements IPermissionService {
         resolvedBy: decidedBy || 'operator',
         reason: rejected.decision_note || undefined,
       });
-    } catch {
-      // Best-effort receipt persistence
-    }
+    } catch (error) { logger.debug('Best-effort receipt persistence', error); }
 
     return rejected;
   }

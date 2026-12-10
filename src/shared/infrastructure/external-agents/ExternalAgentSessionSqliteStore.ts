@@ -230,9 +230,7 @@ export class ExternalAgentSessionSqliteStore {
           logger.warn(`[ExternalAgentSessionSqliteStore] Failed migrating legacy session file: ${file}`, err);
           try {
             fs.rmSync(fullPath, { force: true });
-          } catch {
-            // ignore
-          }
+          } catch (error) { logger.debug('ignore', error); }
         }
       }
 
@@ -242,9 +240,7 @@ export class ExternalAgentSessionSqliteStore {
         if (remaining.length === 0) {
           fs.rmdirSync(dir);
         }
-      } catch {
-        // ignore directory removal race
-      }
+      } catch (error) { logger.debug('ignore directory removal race', error); }
     } catch (readErr: unknown) {
       logger.warn('[ExternalAgentSessionSqliteStore] Could not read legacy session directory', readErr);
     }
@@ -275,8 +271,6 @@ export class ExternalAgentSessionSqliteStore {
   public close(): void {
     try {
       this.db.close();
-    } catch {
-      // ignore
-    }
+    } catch (error) { logger.debug('ignore', error); }
   }
 }

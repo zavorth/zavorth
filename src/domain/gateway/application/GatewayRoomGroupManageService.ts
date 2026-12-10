@@ -128,9 +128,7 @@ export class GatewayRoomGroupManageService {
           this.recordsByGroup.set(groupId, records);
         }
       }
-    } catch {
-      // Directory does not exist or is empty.
-    }
+    } catch (error) { logger.debug('Directory does not exist or is empty.', error); }
   }
 
   private extractGroupId(fileName: string): string | null {
@@ -156,13 +154,9 @@ export class GatewayRoomGroupManageService {
             result: parsed.result,
             at: String(parsed.at),
           });
-        } catch {
-          // Corrupted line: skip it.
-        }
+        } catch (error) { logger.debug('Corrupted line: skip it.', error); }
       }
-    } catch {
-      // File does not exist or is not readable.
-    }
+    } catch (error) { logger.debug('File does not exist or is not readable.', error); }
     return records;
   }
 
