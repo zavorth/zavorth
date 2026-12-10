@@ -89,6 +89,12 @@
   },
   {
     "method": "POST",
+    "pathPattern": "^\\/api\\/v1\\/runs\\/[^/]+\\/cancel$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
     "pathPattern": "^\\/api\\/v1\\/missions\\/[^/]+\\/cancel$",
     "pathPatternFlags": "",
     "access": "authenticated"
@@ -234,13 +240,6 @@
     "pathPattern": "^\\/api\\/v1\\/memory\\/lifecycle$",
     "pathPatternFlags": "",
     "access": "authenticated"
-  },
-  {
-    "method": "POST",
-    "pathPattern": "^\\/api\\/webhooks\\/payments\\/([^/]+)$",
-    "pathPatternFlags": "",
-    "access": "public",
-    "capability": "payments.webhook.receive"
   },
   {
     "method": "GET",
@@ -409,6 +408,18 @@
     "access": "authenticated"
   },
   {
+    "method": "PUT",
+    "pathPattern": "^\\/api\\/kanban\\/tasks\\/([^/]+)$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "DELETE",
+    "pathPattern": "^\\/api\\/kanban\\/tasks\\/([^/]+)$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
     "method": "GET",
     "pathPattern": "^\\/api\\/audio\\/status$",
     "pathPatternFlags": "",
@@ -563,6 +574,132 @@
   {
     "method": "POST",
     "pathPattern": "^\\/api\\/onboarding\\/unified$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/rooms\\/([^/]+)\\/tables$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "PUT",
+    "pathPattern": "^\\/api\\/rooms\\/([^/]+)\\/tables$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/rooms\\/([^/]+)\\/files$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "PUT",
+    "pathPattern": "^\\/api\\/rooms\\/([^/]+)\\/files$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/vault\\/agent-policies$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "PUT",
+    "pathPattern": "^\\/api\\/vault\\/agent-policies$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/vault\\/agent-policies\\/evaluate$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/turns\\/deliverables$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/turns\\/([^/]+)\\/rollback$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/schedule\\/suggestions$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/chat\\/moa\\/parse$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/value-hub\\/buckets$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/value-hub\\/buckets$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/value-hub\\/cards$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/value-hub\\/cards$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/value-hub\\/cards\\/([^/]+)\\/burn$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/value-hub\\/pix$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/value-hub\\/pix$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/value-hub\\/pix\\/([^/]+)\\/confirm$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/webhooks\\/payments\\/([^/]+)$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/catalog\\/unified$",
     "pathPatternFlags": "",
     "access": "authenticated"
   }
