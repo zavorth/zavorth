@@ -68,28 +68,15 @@ describe('Node SEA CLI & Tauri Foundation (ADR-006 Distribution)', () => {
     expect(fs.existsSync(pipeline.binaryPath)).toBe(true);
   });
 
-  it('validates Tauri 2.0 foundation configuration and shared frontend distribution link', () => {
+  it('validates the Electron desktop foundation and guards against the removed Tauri ghost shell', () => {
     const projectRoot = process.cwd();
-    const tauriConfPath = path.join(projectRoot, 'apps', 'zavorth-desktop', 'src-tauri', 'tauri.conf.json');
-    const cargoTomlPath = path.join(projectRoot, 'apps', 'zavorth-desktop', 'src-tauri', 'Cargo.toml');
-    const libRsPath = path.join(projectRoot, 'apps', 'zavorth-desktop', 'src-tauri', 'src', 'lib.rs');
+    const electronMainPath = path.join(projectRoot, 'apps', 'zavorth-desktop', 'electron', 'main.ts');
+    const tauriGhostPath = path.join(projectRoot, 'apps', 'zavorth-desktop', 'src-tauri');
 
-    expect(fs.existsSync(tauriConfPath)).toBe(true);
-    expect(fs.existsSync(cargoTomlPath)).toBe(true);
-    expect(fs.existsSync(libRsPath)).toBe(true);
+    expect(fs.existsSync(electronMainPath)).toBe(true);
+    expect(fs.existsSync(tauriGhostPath)).toBe(false);
 
-    const tauriConf = JSON.parse(fs.readFileSync(tauriConfPath, 'utf8'));
-    expect(tauriConf.identifier).toBe('ai.zavorth.desktop');
-    expect(tauriConf.productName).toBe('Zavorth');
-    expect(tauriConf.build.frontendDist).toBe('../dist');
-    expect(tauriConf.build.beforeBuildCommand).toBe('npm run build');
-
-    const cargoToml = fs.readFileSync(cargoTomlPath, 'utf8');
-    expect(cargoToml).toContain('name = "zavorth-desktop"');
-    expect(cargoToml).toContain('tauri = { version = "2.0"');
-
-    const libRs = fs.readFileSync(libRsPath, 'utf8');
-    expect(libRs).toContain('pub fn run()');
-    expect(libRs).toContain('get_daemon_status');
+    const electronMain = fs.readFileSync(electronMainPath, 'utf8');
+    expect(electronMain).toContain('BrowserWindow');
   });
 });
