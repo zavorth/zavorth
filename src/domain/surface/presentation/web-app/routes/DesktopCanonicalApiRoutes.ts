@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as http from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { estimateScheduleCost } from '../../../execution/application/services/scheduler/ScheduleCostEstimator.js';
+import { estimateScheduleCost } from '../../../../execution/application/services/scheduler/ScheduleCostEstimator.js';
 import {
   compileHtmlToSlideDeck,
   compileMarkdownToSlideDeck,
@@ -10,9 +10,9 @@ import {
   exportSlideDeckToPrintHtml,
   exportSlidePageToPptxXml,
   type SlideDeck,
-} from '../../../studio/application/SlideDeckCompilerService.js';
-import { evaluateRealDashboardWidget } from '../../../execution/application/services/scheduler/DashboardTelemetryEvaluator.js';
-import { OutOfBandLinkService } from '../../../security/OutOfBandLinkService.js';
+} from '../../../../studio/application/SlideDeckCompilerService.js';
+import { evaluateRealDashboardWidget } from '../../../../execution/application/services/scheduler/DashboardTelemetryEvaluator.js';
+import { OutOfBandLinkService } from '../../../../security/OutOfBandLinkService.js';
 import { z } from 'zod';
 
 const sharedOutOfBandLinks = new OutOfBandLinkService();

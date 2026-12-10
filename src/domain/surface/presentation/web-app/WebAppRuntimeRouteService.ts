@@ -1,4 +1,6 @@
 import * as http from 'http';
+import * as path from 'node:path';
+import { handleDesktopCanonicalApiRoutes } from './routes/DesktopCanonicalApiRoutes.js';
 import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { ZavorthControlAuthService } from '../../../security/application/ZavorthControlAuthService.js';
@@ -291,6 +293,17 @@ export class WebAppRuntimeRouteService {
     }
 
     if (await this.interactionRoutes.handleRequest(req, res, url, pathname, deps, this.buildInteractionRouteHelpers(deps))) {
+      return true;
+    }
+
+    if (
+      await handleDesktopCanonicalApiRoutes(req, res, url, {
+        dataDir: path.resolve(process.cwd(), 'data'),
+        workspaceRoot: process.cwd(),
+        readJsonBody: deps.readJsonBody,
+        writeJson: deps.writeJson,
+      })
+    ) {
       return true;
     }
 

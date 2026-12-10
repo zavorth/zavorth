@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconCreditCard,
   IconFlame,
@@ -33,6 +34,7 @@ interface VirtualCardRecord {
 }
 
 export const ValueHubSettingsPanel: React.FC = () => {
+  const t = useTranslator();
   const [buckets, setBuckets] = useState<readonly SpendingBucketSummary[]>([]);
   const [cards, setCards] = useState<readonly VirtualCardRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -170,7 +172,7 @@ export const ValueHubSettingsPanel: React.FC = () => {
           className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-surface px-2.5 py-1 text-xs text-zv-muted hover:text-zv-primary"
         >
           <IconRefresh className="h-3.5 w-3.5" />
-          <span>Refresh</span>
+          <span>{t('blocoC.usage.refresh')}</span>
         </button>
       </div>
 

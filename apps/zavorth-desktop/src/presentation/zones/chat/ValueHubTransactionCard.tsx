@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconCheck,
   IconCopy,
@@ -50,6 +51,7 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
   payload,
   onStatusChange,
 }) => {
+  const t = useTranslator();
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -145,7 +147,7 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
               className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-canvas px-3 py-1.5 text-xs font-medium text-zv-muted hover:text-zv-primary disabled:opacity-50"
             >
               <IconX className="h-3.5 w-3.5" />
-              <span>Cancel</span>
+              <span>{t('action.cancel')}</span>
             </button>
             <button
               type="button"

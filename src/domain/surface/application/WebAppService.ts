@@ -400,7 +400,16 @@ export class WebAppService {
       return true;
     }
 
-    if (!pathname.startsWith('/api/web')) {
+    const isDesktopCanonicalPrefix =
+      pathname.startsWith('/api/web') ||
+      pathname.startsWith('/api/surface') ||
+      pathname.startsWith('/api/sessions') ||
+      pathname.startsWith('/api/memory') ||
+      pathname.startsWith('/api/identity') ||
+      pathname.startsWith('/api/runtimes') ||
+      pathname.startsWith('/api/approvals');
+
+    if (!isDesktopCanonicalPrefix) {
       return false;
     }
 

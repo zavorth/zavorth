@@ -2,6 +2,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '@zavorth/ui';
 import { ValueHubTransactionCard } from '../src/presentation/zones/chat/ValueHubTransactionCard';
 import { useStudioCollabDoc } from '../src/core/studio/useStudioCollabDoc';
 
@@ -31,20 +32,22 @@ describe('Onda F3 & F4 Desktop UI: ValueHubTransactionCard & Studio Collab Doc',
     const onStatusChange = vi.fn();
     await act(async () => {
       root.render(
-        <ValueHubTransactionCard
-          payload={{
-            kind: 'pix',
-            txid: 'tx-123',
-            amount: 42.5,
-            currency: 'BRL',
-            merchantName: 'Zavorth Ops',
-            copiaECola: '00020101021126360014br.gov.bcb.pix',
-            qrVisual: '[QR]',
-            status: 'pending',
-            expiresAt: new Date(Date.now() + 60_000).toISOString(),
-          }}
-          onStatusChange={onStatusChange}
-        />,
+        <I18nProvider locale="en">
+          <ValueHubTransactionCard
+            payload={{
+              kind: 'pix',
+              txid: 'tx-123',
+              amount: 42.5,
+              currency: 'BRL',
+              merchantName: 'Zavorth Ops',
+              copiaECola: '00020101021126360014br.gov.bcb.pix',
+              qrVisual: '[QR]',
+              status: 'pending',
+              expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            }}
+            onStatusChange={onStatusChange}
+          />
+        </I18nProvider>,
       );
     });
 
@@ -65,19 +68,21 @@ describe('Onda F3 & F4 Desktop UI: ValueHubTransactionCard & Studio Collab Doc',
     const onStatusChange = vi.fn();
     await act(async () => {
       root.render(
-        <ValueHubTransactionCard
-          payload={{
-            kind: 'virtual_card',
-            grantId: 'vc-1',
-            merchantDomain: 'api.example.com',
-            maxAmount: 120,
-            currency: 'BRL',
-            surrogateCardToken: 'surrogate:card:1234567890abcdef',
-            burned: false,
-            expiresAt: new Date(Date.now() + 60_000).toISOString(),
-          }}
-          onStatusChange={onStatusChange}
-        />,
+        <I18nProvider locale="en">
+          <ValueHubTransactionCard
+            payload={{
+              kind: 'virtual_card',
+              grantId: 'vc-1',
+              merchantDomain: 'api.example.com',
+              maxAmount: 120,
+              currency: 'BRL',
+              surrogateCardToken: 'surrogate:card:1234567890abcdef',
+              burned: false,
+              expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            }}
+            onStatusChange={onStatusChange}
+          />
+        </I18nProvider>,
       );
     });
 

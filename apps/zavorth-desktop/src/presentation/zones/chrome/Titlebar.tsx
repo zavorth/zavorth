@@ -91,7 +91,10 @@ export const Titlebar: React.FC = () => {
               <button
                 type="button"
                 data-testid="mode-switch-chat"
-                onClick={() => setWorkspaceSurfaceMode('chat')}
+                onClick={() => {
+                  setWorkspaceSurfaceMode('chat');
+                  if (activeSurface !== 'workspace') openSurface('workspace');
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium transition-all cursor-pointer ${
                   surfaceMode === 'chat'
                     ? 'bg-zv-raised text-zv-primary shadow-zv-sm'
@@ -105,7 +108,10 @@ export const Titlebar: React.FC = () => {
               <button
                 type="button"
                 data-testid="mode-switch-ide"
-                onClick={() => setWorkspaceSurfaceMode('ide')}
+                onClick={() => {
+                  setWorkspaceSurfaceMode('ide');
+                  if (activeSurface !== 'workspace') openSurface('workspace');
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium transition-all cursor-pointer ${
                   surfaceMode === 'ide'
                     ? 'bg-zv-raised text-zv-primary shadow-zv-sm'

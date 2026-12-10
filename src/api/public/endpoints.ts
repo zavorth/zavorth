@@ -585,33 +585,6 @@ export function configureCanonicalPublicApi(
     }));
   }, { access: 'authenticated', authorization: { action: 'memory.lifecycle.read', effect: 'read', resource: { kind: 'memory-lifecycle', owner: 'runtime-instance' } } });
 
-  // Payment Webhook Multiplexer
-  router.register(
-    'POST',
-    /^\/api\/webhooks\/payments\/([^/]+)$/,
-    async (req, res) => {
-      const url = resolveUrl(req);
-      const provider = readPathId(url.pathname, /^\/api\/webhooks\/payments\/([^/]+)$/);
-      const body = await readJsonBody(req as unknown as JsonBodyRequest);
-
-      const traceId = createTraceId();
-      PublicApiRouter.sendJson(res, 200, {
-        ok: true,
-        data: {
-          provider,
-          received: true,
-          reconciled: true,
-          traceId,
-          timestamp: new Date().toISOString(),
-          event: body.type || body.event || 'payment_notification',
-        },
-        error: null,
-        traceId,
-      });
-    },
-    { access: 'public', capability: 'payments.webhook.receive', authorization: { action: 'payments.webhook.receive', effect: 'execute', resource: { kind: 'payment-webhook', owner: 'public-bootstrap' } } },
-  );
-
   // --- Desktop 100% Zavorth Native Compatibility Routes ---
   // 1. Config & Environment
   router.register('GET', /^\/api\/config$/, async (req, res) => {

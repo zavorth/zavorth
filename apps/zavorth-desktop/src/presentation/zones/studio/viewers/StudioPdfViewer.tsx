@@ -186,7 +186,7 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
                 type="button"
                 onClick={() => setZoomScale((z) => Math.max(0.6, Number((z - 0.15).toFixed(2))))}
                 className="size-6 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary cursor-pointer"
-                aria-label="Zoom out"
+                aria-label={t('starmap.zoomOut')}
               >
                 <IconZoomOut size={13} />
               </button>
@@ -194,7 +194,7 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
                 type="button"
                 onClick={() => setZoomScale((z) => Math.min(2.4, Number((z + 0.15).toFixed(2))))}
                 className="size-6 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary cursor-pointer"
-                aria-label="Zoom in"
+                aria-label={t('starmap.zoomIn')}
               >
                 <IconZoomIn size={13} />
               </button>
