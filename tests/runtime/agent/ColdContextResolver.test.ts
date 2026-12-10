@@ -236,7 +236,7 @@ describe('ColdContextResolver', () => {
     }));
     expect(snapshot.canonical.metadata.contextLayers).toEqual(['hot', 'warm', 'cold']);
     expect(snapshot.canonical.memoryPrompt).toContain('search_memory');
-    expect(snapshot.canonical.skillPrompt).toContain('workspace_report');
+    expect(snapshot.canonical.skillPrompt).toContain('workspace-reporter');
     expect(snapshot.canonical.mcpSnapshot).toEqual(expect.objectContaining({
       status: 'available',
       capabilities: ['filesystem'],

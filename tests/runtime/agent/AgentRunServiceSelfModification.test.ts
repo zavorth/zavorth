@@ -166,7 +166,7 @@ describe('AgentRunService selfmod escalation', () => {
     expect(result.run).toEqual(
       expect.objectContaining({
         status: 'waiting_approval',
-        summary: 'Proposal for selfmod.apply awaiting approval.',
+        summary: 'Waiting for approval to execute apply on preview goal-preview-1.',
         toolExposure: expect.objectContaining({
           tools: expect.arrayContaining([
             expect.objectContaining({
@@ -188,15 +188,15 @@ describe('AgentRunService selfmod escalation', () => {
             directExecution: false,
             applyServiceCalled: false,
             rollbackServiceCalled: false,
-            approvalCreated: true,
+            approvalId: expect.any(String),
           }),
         }),
       }),
     );
     expect(result.run.approvals).toEqual([
       expect.objectContaining({
-        title: 'Approve proposed selfmod.apply',
-        risk: 'danger',
+        title: 'Execute apply on preview goal-preview-1',
+        risk: 'attention',
         status: 'pending',
       }),
     ]);
@@ -239,8 +239,8 @@ describe('AgentRunService selfmod escalation', () => {
     );
     expect(result.run.approvals[0]).toEqual(
       expect.objectContaining({
-        title: 'Approve proposed selfmod.rollback',
-        risk: 'danger',
+        title: 'Execute rollback on changeset change-123',
+        risk: 'attention',
         status: 'pending',
       }),
     );
