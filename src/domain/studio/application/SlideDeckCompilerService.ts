@@ -38,6 +38,9 @@ export type SlideElement = z.infer<typeof SlideElementSchema>;
 export type SlidePage = z.infer<typeof SlidePageSchema>;
 export type SlideDeck = z.infer<typeof SlideDeckSchema>;
 
+/** OOXML run language attribute; `en` is the canonical tag declared by the locale registry. */
+const OOXML_LANGUAGE_TAG = 'en';
+
 function stripHtmlTags(raw: string): string {
   return raw
     .replace(/<[^>]+>/g, ' ')
@@ -194,7 +197,7 @@ export function exportSlidePageToPptxXml(slide: SlidePage): string {
       const paragraphs = lines
         .map(
           (line) =>
-            `<a:p><a:r><a:rPr lang="en-US" sz="${fontSize}"${el.kind === 'heading' ? ' b="1"' : ''}/><a:t>${escapeXml(line)}</a:t></a:r></a:p>`,
+            `<a:p><a:r><a:rPr lang="${OOXML_LANGUAGE_TAG}" sz="${fontSize}"${el.kind === 'heading' ? ' b="1"' : ''}/><a:t>${escapeXml(line)}</a:t></a:r></a:p>`,
         )
         .join('');
 
