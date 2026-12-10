@@ -14,7 +14,7 @@ import type {
   PluginContext,
 } from '../types.js';
 import { ConnectorNotConfiguredError } from '../types.js';
-import { RailRequestError, railPostForm, railPostJson, type RailTransportOptions } from '../shared/rail-transport.js';
+import { RailRequestError, railGetJson, railPostForm, railPostJson, type RailTransportOptions } from '../shared/rail-transport.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface OpenBankingConfig {
@@ -55,7 +55,7 @@ interface StoredExecution {
   refunded: boolean;
 }
 
-class OpenBankingPaymentClient {
+export class OpenBankingPaymentClient {
   private config: OpenBankingConfig;
   private _isHealthy = true;
   private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
@@ -381,6 +381,21 @@ class OpenBankingPaymentClient {
       consentId,
       authorizationUrl,
       paymentId,
+    };
+  }
+
+  async getPaymentStatus(paymentId: string): Promise<{ paymentId: string; status: string; raw: Record<string, any> }> {
+    const accessToken = await this.getAccessToken();
+    const response = await railGetJson(
+      `${this.baseUrl()}${this.config.paymentsPath ?? '/payments/pix'}/${encodeURIComponent(paymentId)}`,
+      { Authorization: `Bearer ${accessToken}` },
+      this.transport(),
+    );
+    const data = (response.data ?? response) as Record<string, any>;
+    return {
+      paymentId,
+      status: typeof data.status === 'string' ? data.status : 'UNKNOWN',
+      raw: data,
     };
   }
 

@@ -14,7 +14,7 @@ import type {
   PluginContext,
 } from '../types.js';
 import { ConnectorNotConfiguredError } from '../types.js';
-import { RailRequestError, railGetText, railPostJson } from '../shared/rail-transport.js';
+import { RailRequestError, railGetJson, railGetText, railPostJson } from '../shared/rail-transport.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface UPIConfig {
@@ -25,6 +25,7 @@ interface UPIConfig {
   payPath?: string;
   refundPath?: string;
   collectPath?: string;
+  statusPath?: string;
 }
 
 interface UPIIntent {
@@ -53,7 +54,7 @@ interface UPIExecution {
   receiptId: string;
 }
 
-class UPIPaymentClient {
+export class UPIPaymentClient {
   private config: UPIConfig;
   private _isHealthy = true;
   private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
@@ -467,6 +468,18 @@ class UPIPaymentClient {
     };
   }
 
+  async queryTransaction(txnRef: string): Promise<{ txnRef: string; status: string; raw: Record<string, any> }> {
+    const response = await railGetJson(
+      `${this.baseUrl()}${this.config.statusPath ?? '/status'}/${encodeURIComponent(txnRef)}`,
+      this.signedHeaders(''),
+    );
+    return {
+      txnRef,
+      status: typeof response.status === 'string' ? response.status : 'UNKNOWN',
+      raw: response,
+    };
+  }
+
   validateVPA(vpa: string): any {
     const isValid = this.isValidVPA(vpa);
     return { valid: isValid, vpa };
@@ -510,6 +523,7 @@ export async function register(ctx: PluginContext): Promise<void> {
     payPath: typeof ctx.config.payPath === 'string' ? ctx.config.payPath : undefined,
     refundPath: typeof ctx.config.refundPath === 'string' ? ctx.config.refundPath : undefined,
     collectPath: typeof ctx.config.collectPath === 'string' ? ctx.config.collectPath : undefined,
+    statusPath: typeof ctx.config.statusPath === 'string' ? ctx.config.statusPath : undefined,
   };
 
   const client = new UPIPaymentClient(config);

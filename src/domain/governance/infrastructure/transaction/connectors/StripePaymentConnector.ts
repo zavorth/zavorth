@@ -12,11 +12,13 @@ import type {
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
 import { logger } from '../../../../../logger.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
+import { RailRequestError, railGetJson, railPostForm } from '../../../../ecosystem/infrastructure/connectors/shared/rail-transport.js';
 
 export interface StripeConnectorConfig {
   apiKey?: string;
   webhookSecret?: string;
   mode?: PaymentConnectorMode;
+  baseUrl?: string;
   ledgerService?: ZavorthTransactionApprovalLedgerService;
   now?: () => Date;
 }
@@ -30,6 +32,7 @@ interface StoredIntent {
   createdAt: string;
   expiresAt: string;
   receiptId: string;
+  stripePaymentIntentId?: string;
 }
 
 interface StoredExecution {
@@ -44,6 +47,7 @@ interface StoredExecution {
   receipt: string;
   refunded: boolean;
   refundReceiptId?: string;
+  stripePaymentIntentId?: string;
 }
 
 /**
@@ -59,6 +63,7 @@ export class StripePaymentConnector implements ZavorthPaymentConnector {
 
   private readonly apiKey?: string;
   private readonly webhookSecret?: string;
+  private readonly baseUrl: string;
   private readonly ledgerService: ZavorthTransactionApprovalLedgerService;
   private readonly now: () => Date;
   private readonly intents = new Map<string, StoredIntent>();
@@ -67,15 +72,67 @@ export class StripePaymentConnector implements ZavorthPaymentConnector {
   constructor(config: StripeConnectorConfig = {}) {
     this.apiKey = config.apiKey || connectorCredentials.get('STRIPE_SECRET_KEY');
     this.webhookSecret = config.webhookSecret || connectorCredentials.get('STRIPE_WEBHOOK_SECRET');
+    this.baseUrl = (config.baseUrl ?? 'https://api.stripe.com').replace(/\/+$/, '');
     this.mode = config.mode || (this.apiKey ? 'live' : 'paper');
     this.ledgerService = config.ledgerService || new ZavorthTransactionApprovalLedgerService();
     this.now = config.now || (() => new Date());
+  }
+
+  private stripeHeaders(): Record<string, string> {
+    return {
+      Authorization: `Basic ${Buffer.from(`${this.apiKey ?? ''}:`).toString('base64')}`,
+      'Stripe-Version': '2024-06-20',
+    };
+  }
+
+  private async createStripePaymentIntent(intent: { intentId: string; amount: number; currency: string; description: string }): Promise<string> {
+    const response = await railPostForm(
+      `${this.baseUrl}/v1/payment_intents`,
+      {
+        amount: String(Math.round(intent.amount * 100)),
+        currency: intent.currency.toLowerCase(),
+        'automatic_payment_methods[enabled]': 'true',
+        'metadata[intentId]': intent.intentId,
+        description: intent.description,
+      },
+      this.stripeHeaders(),
+    );
+    const paymentIntentId = typeof response.id === 'string' ? response.id : '';
+    if (!paymentIntentId) {
+      throw new RailRequestError('Stripe PaymentIntent response missing id');
+    }
+    return paymentIntentId;
   }
 
   public async initIntent(input: PaymentIntentInput): Promise<PaymentIntentResult> {
     const now = this.now();
     const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
     const receiptId = `rcpt-stripe-intent-${createHash('sha256').update(`${input.intentId}:${input.amount}:${now.toISOString()}`).digest('hex').slice(0, 16)}`;
+
+    let stripePaymentIntentId: string | undefined;
+    if (this.mode === 'live') {
+      try {
+        stripePaymentIntentId = await this.createStripePaymentIntent({
+          intentId: input.intentId,
+          amount: input.amount,
+          currency: input.currency,
+          description: input.description,
+        });
+      } catch (error) {
+        return {
+          intentId: input.intentId,
+          status: 'failed',
+          amount: input.amount,
+          currency: input.currency.toUpperCase(),
+          merchant: input.merchant,
+          connectorId: this.id,
+          mode: this.mode,
+          createdAt: now.toISOString(),
+          expiresAt,
+          receiptId,
+        };
+      }
+    }
 
     const stored: StoredIntent = {
       intentId: input.intentId,
@@ -86,6 +143,7 @@ export class StripePaymentConnector implements ZavorthPaymentConnector {
       createdAt: now.toISOString(),
       expiresAt,
       receiptId,
+      stripePaymentIntentId,
     };
     this.intents.set(input.intentId, stored);
 
@@ -179,9 +237,53 @@ export class StripePaymentConnector implements ZavorthPaymentConnector {
       }
     }
 
+    let railReceipt: string | undefined;
+    if (this.mode === 'live') {
+      try {
+        const paymentIntentId = intent.stripePaymentIntentId ?? (await this.createStripePaymentIntent(intent));
+        intent.stripePaymentIntentId = paymentIntentId;
+        const confirmed = await railPostForm(
+          `${this.baseUrl}/v1/payment_intents/${encodeURIComponent(paymentIntentId)}/confirm`,
+          { 'automatic_payment_methods[enabled]': 'true' },
+          this.stripeHeaders(),
+        );
+        const stripeStatus = typeof confirmed.status === 'string' ? confirmed.status : '';
+        if (stripeStatus !== 'succeeded' && stripeStatus !== 'processing') {
+          return {
+            executionId: `exec-stripe-failed-${randomUUID().slice(0, 8)}`,
+            intentId: input.intentId,
+            status: 'failed',
+            mode: this.mode,
+            amount: intent.amount,
+            currency: intent.currency,
+            merchant: intent.merchant,
+            ledgerEntryId: 'none',
+            executedAt: this.now().toISOString(),
+            receipt: '',
+            error: `Stripe PaymentIntent ${paymentIntentId} not settled after confirm (status ${stripeStatus || 'unknown'})`,
+          };
+        }
+        railReceipt = paymentIntentId;
+      } catch (error) {
+        return {
+          executionId: `exec-stripe-failed-${randomUUID().slice(0, 8)}`,
+          intentId: input.intentId,
+          status: 'failed',
+          mode: this.mode,
+          amount: intent.amount,
+          currency: intent.currency,
+          merchant: intent.merchant,
+          ledgerEntryId: 'none',
+          executedAt: this.now().toISOString(),
+          receipt: '',
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    }
+
     const executionId = `exec-stripe-${randomUUID()}`;
     const executedAt = this.now().toISOString();
-    const receipt = `rcpt-stripe-exec-${createHash('sha256').update(`${executionId}:${intent.amount}:${executedAt}`).digest('hex')}`;
+    const receipt = railReceipt ?? `rcpt-stripe-exec-${createHash('sha256').update(`${executionId}:${intent.amount}:${executedAt}`).digest('hex')}`;
 
     const preview = this.ledgerService.buildPreviewFromText({
       text: `Stripe ${this.mode} payment of ${intent.amount} ${intent.currency} to ${intent.merchant}`,
@@ -207,6 +309,7 @@ export class StripePaymentConnector implements ZavorthPaymentConnector {
       ledgerEntryId: ledgerEntry.id,
       receipt,
       refunded: false,
+      stripePaymentIntentId: intent.stripePaymentIntentId,
     };
     this.executions.set(executionId, storedExecution);
 
@@ -241,6 +344,76 @@ export class StripePaymentConnector implements ZavorthPaymentConnector {
     }
 
     const reconciliationId = `rec-stripe-${randomUUID()}`;
+
+    if (this.mode === 'live' && execution.stripePaymentIntentId) {
+      const paymentIntentId = execution.stripePaymentIntentId;
+      try {
+        if (refundAuditTest) {
+          const refund = await railPostForm(
+            `${this.baseUrl}/v1/refunds`,
+            { payment_intent: paymentIntentId },
+            this.stripeHeaders(),
+          );
+          const refundId = typeof refund.id === 'string' ? refund.id : '';
+          if (!refundId) {
+            throw new RailRequestError('Stripe refund response missing id');
+          }
+          execution.refunded = true;
+          execution.refundReceiptId = refundId;
+          return {
+            reconciliationId,
+            executionId,
+            status: 'refunded',
+            amount: execution.amount,
+            currency: execution.currency,
+            ledgerConfirmed: true,
+            receiptId: execution.receipt,
+            refunded: true,
+            refundReceiptId: refundId,
+          };
+        }
+
+        const paymentIntent = await railGetJson(
+          `${this.baseUrl}/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
+          this.stripeHeaders(),
+        );
+        const stripeStatus = typeof paymentIntent.status === 'string' ? paymentIntent.status : '';
+        if (stripeStatus === 'succeeded' || stripeStatus === 'processing') {
+          return {
+            reconciliationId,
+            executionId,
+            status: 'reconciled',
+            amount: execution.amount,
+            currency: execution.currency,
+            ledgerConfirmed: true,
+            receiptId: execution.receipt,
+            refunded: false,
+          };
+        }
+        return {
+          reconciliationId,
+          executionId,
+          status: 'discrepancy',
+          amount: execution.amount,
+          currency: execution.currency,
+          ledgerConfirmed: false,
+          receiptId: execution.receipt,
+          refunded: false,
+        };
+      } catch {
+        return {
+          reconciliationId,
+          executionId,
+          status: 'discrepancy',
+          amount: execution.amount,
+          currency: execution.currency,
+          ledgerConfirmed: false,
+          receiptId: execution.receipt,
+          refunded: false,
+        };
+      }
+    }
+
     if (refundAuditTest) {
       execution.refunded = true;
       const refundReceiptId = `rcpt-stripe-refund-${createHash('sha256').update(`${executionId}:refund:${this.now().toISOString()}`).digest('hex').slice(0, 16)}`;

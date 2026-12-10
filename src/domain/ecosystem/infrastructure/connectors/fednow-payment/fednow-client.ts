@@ -50,7 +50,7 @@ interface FedNowMessage {
   payload: any;
 }
 
-class FedNowPaymentClient {
+export class FedNowPaymentClient {
   private config: FedNowConfig;
   private _isHealthy = true;
   private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
