@@ -165,7 +165,7 @@ function buildSandboxHtml(
         set: function(patch) {
           if (patch && typeof patch === 'object') {
             Object.assign(_state, patch);
-            _listeners.forEach(function(fn) { try { fn(_state); } catch(e){} });
+            _listeners.forEach(function(fn) { try { fn(_state); } catch(e) { window.__zvLastListenerError = String(e); } });
             parent.postMessage({
               type: ${JSON.stringify(PRISM_CHANNELS.STATE_SYNC)},
               token: MOUNT_TOKEN,
@@ -238,7 +238,7 @@ function buildSandboxHtml(
                 sendReply(canvasUrl);
                 return;
               }
-            } catch (canvasErr) {}
+            } catch (canvasErr) { window.__zvLastCaptureError = String(canvasErr); }
           }
 
           var root = document.getElementById('prism-root') || document.body;

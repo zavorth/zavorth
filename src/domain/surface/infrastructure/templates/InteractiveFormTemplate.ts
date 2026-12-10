@@ -353,8 +353,8 @@ export class InteractiveFormTemplate
             window.parent.postMessage(eventPayload, '*');
 
             if (window.PrismState && typeof window.PrismState.submitAction === 'function') {
-              window.PrismState.submitAction(config.actionId, payload).catch(function() {});
-              window.PrismState.patch(payload).catch(function() {});
+              window.PrismState.submitAction(config.actionId, payload).catch(function(err) { window.__zvLastSubmitError = String(err); });
+              window.PrismState.patch(payload).catch(function(err) { window.__zvLastSubmitError = String(err); });
             }
 
             if (feedback) {

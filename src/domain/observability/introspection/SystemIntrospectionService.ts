@@ -759,7 +759,9 @@ export class SystemIntrospectionService {
               const stat = fs.statSync(fullPath);
               size = stat.size;
               mtime = stat.mtime.toISOString();
-            } catch {}
+            } catch (error) {
+              logger.debug('[introspection] stat failed for visual component', { path: fullPath, error: error instanceof Error ? error.message : String(error) });
+            }
 
             resources.push({
               id: `visual_component:${relPath}`,
@@ -815,12 +817,16 @@ export class SystemIntrospectionService {
           model: binding.model,
         });
       }
-    } catch {}
+    } catch (error) {
+      logger.warn('[introspection] task route table load failed', error);
+    }
 
     let activeGrantsCount = 0;
     try {
       activeGrantsCount = GrantVaultSqliteStore.getDefaultStore().listActiveGrants().length;
-    } catch {}
+    } catch (error) {
+      logger.warn('[introspection] active grants count failed', error);
+    }
 
     const channelResources = resources.filter((r) => r.category === 'channel');
     const activeChannels = channelResources.map((c) => ({
@@ -1026,7 +1032,9 @@ export class SystemIntrospectionService {
       const grantStore = GrantVaultSqliteStore.getDefaultStore();
       grantsCount = grantStore.listActiveGrants().length;
       leasesCount = grantStore.listActiveLeases().length;
-    } catch {}
+    } catch (error) {
+      logger.warn('[introspection] governance grants/leases count failed', error);
+    }
 
     const policy = this.pathPolicy.load();
 

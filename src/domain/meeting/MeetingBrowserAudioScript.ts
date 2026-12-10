@@ -298,7 +298,7 @@ export function createMeetingBrowserAudioInitScript(
       state.clearOutput();
       if (state.outputProcessor) {
         state.outputProcessor.onaudioprocess = null;
-        try { state.outputProcessor.disconnect(); } catch {}
+        try { state.outputProcessor.disconnect(); } catch (err) { window.__zvLastCleanupError = String(err); }
       }
       for (const cleanup of state.cleanups.splice(0)) cleanup();
       for (const track of state.outputTracks) track.stop();

@@ -150,7 +150,9 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
         if (len > 0) {
           setPathLength(len);
         }
-      } catch {}
+      } catch (error) {
+        console.warn('[ghost-cursor] path measurement failed', error);
+      }
     }
   }, [state?.vectorPath]);
 

@@ -134,7 +134,9 @@ export function createDefaultCognitiveSelfHealingSynthesizer(
         if (!code && fs.existsSync(absPath)) {
           try {
             code = fs.readFileSync(absPath, 'utf8');
-          } catch {}
+          } catch (error) {
+            logger.warn('[self-healing] failed to read diagnostic file', { path: relPath, error: error instanceof Error ? error.message : String(error) });
+          }
         }
         if (code) {
           filesContext.push(`File: ${relPath}\n\`\`\`typescript\n${code}\n\`\`\``);

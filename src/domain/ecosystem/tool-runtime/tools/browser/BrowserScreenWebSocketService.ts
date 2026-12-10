@@ -148,7 +148,7 @@ export class BrowserScreenWebSocketService {
 
     public shutdown(): void {
         this.wss?.clients.forEach((client) => {
-            try { client.close(4000, 'server-shutdown'); } catch {}
+            try { client.close(4000, 'server-shutdown'); } catch (error) { logger.warn('[browser-screen] client close failed', error); }
         });
         this.wss?.close();
         this.wss = null;
@@ -168,7 +168,7 @@ export class BrowserScreenWebSocketService {
         // Register as a viewer with the screen service
         const send = (message: ScreenFrameMessage) => {
             if (ws.readyState === WebSocket.OPEN && !state.closed) {
-                try { ws.send(JSON.stringify(message)); } catch {}
+                try { ws.send(JSON.stringify(message)); } catch (error) { logger.warn('[browser-screen] socket send failed', error); }
             }
         };
         const targetService = this.resolveScreenService(sessionId);

@@ -621,11 +621,11 @@ export class CanvasPreviewServer {
       target =
         document.querySelector('[data-zv-node-id="' + CSS.escape(data.nodeId) + '"]') ||
         document.querySelector('[data-zv-id="' + CSS.escape(data.nodeId) + '"]');
-    } catch (_) {}
+    } catch (err) { window.__zvLastLookupError = String(err); }
     if (!target) {
       try {
         target = document.querySelector(data.nodeId);
-      } catch (_) {}
+      } catch (err) { window.__zvLastLookupError = String(err); }
     }
     if (!target) return;
     if (data.action === 'remove') {

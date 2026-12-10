@@ -325,7 +325,11 @@ export class ToolHookPipelineService {
             event,
             error: errorMsg,
           });
-        } catch {}
+        } catch (emitError) {
+          logger.warn('[ToolHookPipelineService] failed to emit mod:failure', {
+            error: asErrorLike(emitError).message,
+          });
+        }
       }
     }
 

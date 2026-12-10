@@ -67,7 +67,7 @@ export async function loadSyncedChatLook(): Promise<void> {
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      } catch {}
+      } catch (error) { console.warn('[chat-look] failed to persist preferences', error); }
     }
   }
 }
@@ -79,7 +79,7 @@ export async function updateChatLook(patch: Partial<ChatLookPreferences>): Promi
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {}
+    } catch (error) { console.warn('[chat-look] failed to persist preferences', error); }
   }
   await fetchGatewayHttpJson('/api/appearance/preferences', {
     method: 'POST',

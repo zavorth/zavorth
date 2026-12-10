@@ -5,6 +5,7 @@
  * JSON-RPC sobre IPC nativo do Electron.
  */
 import type { GatewayTransportAdapter, TransportCapabilities, GatewayEvent, GatewayEventKind } from '@zavorth/domain/gateway/contracts/GatewayControlProtocol.js';
+import { logger } from '../../../../logger.js';
 
 // Tipos para Electron (evita dependência direta)
 interface ElectronIpcRenderer {
@@ -233,10 +234,10 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
 
   private dispatchEvent(event: GatewayEvent): void {
     const wildcardHandlers = this.eventHandlers.get('*' as GatewayEventKind);
-    wildcardHandlers?.forEach(h => { try { h(event); } catch {} });
+    wildcardHandlers?.forEach(h => { try { h(event); } catch (error) { logger.warn('[gateway-transport] event handler failed', error); } });
 
     const handlers = this.eventHandlers.get(event.kind);
-    handlers?.forEach(h => { try { h(event); } catch {} });
+    handlers?.forEach(h => { try { h(event); } catch (error) { logger.warn('[gateway-transport] event handler failed', error); } });
   }
 
   // ==========================================
@@ -267,7 +268,7 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
 
   private notifyConnectionChange(connected: boolean): void {
     for (const listener of this.connectionListeners) {
-      try { listener(connected); } catch {}
+      try { listener(connected); } catch (error) { logger.warn('[gateway-transport] connection listener failed', error); }
     }
   }
 

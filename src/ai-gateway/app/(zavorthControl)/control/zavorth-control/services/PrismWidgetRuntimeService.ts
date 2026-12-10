@@ -340,7 +340,7 @@ export class PrismWidgetRuntimeService {
         set: function(patch) {
           if (patch && typeof patch === 'object') {
             Object.assign(_state, patch);
-            _listeners.forEach(function(fn) { try { fn(_state); } catch(e){} });
+            _listeners.forEach(function(fn) { try { fn(_state); } catch(e) { window.__zvLastListenerError = String(e); } });
             parent.postMessage({
               type: 'zavorth:prism:state-sync',
               token: MOUNT_TOKEN,

@@ -5,6 +5,7 @@
  * Fala JSON-RPC sobre WebSocket nativo com reconnection automático.
  */
 import type { GatewayTransportAdapter, TransportCapabilities, GatewayEvent, GatewayEventKind } from '@zavorth/domain/gateway/contracts/GatewayControlProtocol.js';
+import { logger } from '../../../../logger.js';
 
 export interface WebSocketGatewayTransportOptions {
   url: string;
@@ -235,11 +236,11 @@ export class WebSocketGatewayTransport implements GatewayTransportAdapter {
   private dispatchEvent(event: GatewayEvent): void {
     // Wildcard handlers
     const wildcardHandlers = this.eventHandlers.get('*' as GatewayEventKind);
-    wildcardHandlers?.forEach(h => { try { h(event); } catch {} });
+    wildcardHandlers?.forEach(h => { try { h(event); } catch (error) { logger.warn('[gateway-transport] event handler failed', error); } });
 
     // Specific handlers
     const handlers = this.eventHandlers.get(event.kind);
-    handlers?.forEach(h => { try { h(event); } catch {} });
+    handlers?.forEach(h => { try { h(event); } catch (error) { logger.warn('[gateway-transport] event handler failed', error); } });
   }
 
   on(kind: GatewayEventKind | '*', handler: (event: GatewayEvent) => void): () => void {
@@ -251,7 +252,7 @@ export class WebSocketGatewayTransport implements GatewayTransportAdapter {
 
   private notifyConnectionChange(connected: boolean): void {
     for (const listener of this.connectionListeners) {
-      try { listener(connected); } catch {}
+      try { listener(connected); } catch (error) { logger.warn('[gateway-transport] connection listener failed', error); }
     }
   }
 

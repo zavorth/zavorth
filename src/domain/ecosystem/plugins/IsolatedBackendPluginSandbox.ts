@@ -1,4 +1,5 @@
 import { Worker } from 'node:worker_threads';
+import { logger } from '../../../../logger.js';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -65,8 +66,12 @@ const { parentPort, workerData } = require('node:worker_threads');
       if (!bucket) return;
       for (const fn of Array.from(bucket)) {
         try {
-          Promise.resolve(fn(msg.payload)).catch(() => {});
-        } catch {}
+          Promise.resolve(fn(msg.payload)).catch((error) => {
+            logger.warn('[plugin-sandbox] async event listener failed', { eventName: msg.eventName, error: error instanceof Error ? error.message : String(error) });
+          });
+        } catch (error) {
+          logger.warn('[plugin-sandbox] event listener failed', { eventName: msg.eventName, error: error instanceof Error ? error.message : String(error) });
+        }
       }
     }
   });

@@ -261,7 +261,7 @@ export function buildInjectedPluginSdkScript(): string {
       else reject(new Error(msg.error || 'Plugin RPC failed'));
     } else if (msg.type === 'zavorth:plugin:theme-changed') {
       for (const cb of themeListeners) {
-        try { cb(msg.theme); } catch {}
+        try { cb(msg.theme); } catch (error) { console.warn('[plugin-sdk-bridge] theme listener failed', error); }
       }
     }
   });

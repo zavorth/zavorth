@@ -622,11 +622,11 @@ export class CompanionControlService {
       `}`,
       `$orderedIds = $candidateIds.ToArray() | Sort-Object -Descending`,
       `foreach ($pid in $orderedIds) {`,
-      `  try { & taskkill.exe /PID $pid /T /F | Out-Null } catch {}`,
+      `  try { & taskkill.exe /PID $pid /T /F | Out-Null } catch { Write-Verbose "taskkill failed for PID $pid : $_" }`,
       `}`,
       `$leftovers = Get-CimInstance Win32_Process | Where-Object { (Test-DockerProcessPath ([string]$_.ExecutablePath)) -or ($dockerNames -contains $_.Name) }`,
       `foreach ($process in $leftovers) {`,
-      `  try { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue } catch {}`,
+      `  try { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue } catch { Write-Verbose "Stop-Process failed for PID $process.ProcessId : $_" }`,
       `}`,
     ].join('; ');
     await this.exec('powershell.exe', ['-NoProfile', '-Command', script], { timeoutMs: 30_000 });

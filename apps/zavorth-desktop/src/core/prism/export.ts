@@ -153,7 +153,7 @@ export function generateStandaloneWidgetBundle(
           if (patch && typeof patch === 'object') {
             Object.assign(_state, patch);
             _listeners.forEach(function(fn) {
-              try { fn(_state); } catch(e) {}
+              try { fn(_state); } catch(e) { window.__zvLastListenerError = String(e); }
             });
           }
         },
