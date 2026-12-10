@@ -40,7 +40,6 @@ interface CronSuggestionItem {
 }
 
 interface ScheduleCostEstimatePayload {
-  readonly ok: boolean;
   readonly estimate?: {
     readonly modelId: string;
     readonly runsPerMonth: number;
@@ -236,7 +235,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       })
         .then((res) => {
           if (!cancelled) {
-            setCostEstimate(res?.ok && res.estimate ? res.estimate : null);
+            setCostEstimate(res.ok && res.data?.estimate ? res.data.estimate : null);
           }
         })
         .catch(() => {

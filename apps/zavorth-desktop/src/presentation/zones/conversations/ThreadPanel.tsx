@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { Icon } from '@zavorth/ui';
+import { Icon, useTranslator } from '@zavorth/ui';
 import type { Message, MessageId } from '@zavorth/gateway-client-core';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import { botsStore } from '@/core/session/SessionBus';
@@ -43,6 +43,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
   onClose,
 }) => {
   const t = useConversationText();
+  const tGlobal = useTranslator();
   const bots = useStore(botsStore);
   const [draft, setDraft] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -52,13 +53,13 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
     void fetchGatewayHttpJson<{
       readonly ok?: boolean;
       readonly threads?: readonly { readonly threadId: string; readonly state: 'open' | 'closed' | 'archived' }[];
-    }>(`/api/rooms/threads/meta?roomId=${encodeURIComponent(rootMessage.conversationId)}`)
+    }>(`/api/rooms/threads/meta?roomId=${encodeURIComponent(rootMessage.channelId)}`)
       .then((res) => {
         const match = res.data?.threads?.find((item) => item.threadId === rootMessage.id);
         if (match) setThreadState(match.state);
       })
       .catch(() => undefined);
-  }, [rootMessage.conversationId, rootMessage.id]);
+  }, [rootMessage.channelId, rootMessage.id]);
 
   const handleChangeThreadState = async (nextState: 'open' | 'closed' | 'archived'): Promise<void> => {
     setThreadState(nextState);
@@ -66,7 +67,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        roomId: rootMessage.conversationId,
+        roomId: rootMessage.channelId,
         threadId: rootMessage.id,
         state: nextState,
       }),
@@ -108,9 +109,9 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
             onChange={(e) => void handleChangeThreadState(e.target.value as 'open' | 'closed' | 'archived')}
             className="h-7 rounded-lg border border-zv-line bg-zv-surface px-1.5 text-[11px] font-medium text-zv-secondary outline-none cursor-pointer"
           >
-            <option value="open">{t('action.open')}</option>
+            <option value="open">{tGlobal('action.open')}</option>
             <option value="closed">Closed</option>
-            <option value="archived">{t('starmap.lifecycleArchived')}</option>
+            <option value="archived">{tGlobal('starmap.lifecycleArchived')}</option>
           </select>
           <button
             type="button"

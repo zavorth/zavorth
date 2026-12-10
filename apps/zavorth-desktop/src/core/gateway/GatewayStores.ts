@@ -1869,6 +1869,7 @@ function subscribeToolAndTelemetryEvents(
     client.on('error', (payload) => {
       const event = payload as ErrorPayload;
       if (!event?.sessionId) return;
+      const eventSessionId = event.sessionId;
       ensureSessionSlice(event.sessionId);
       if (!event.recoverable) {
         const isRelevant =
@@ -1877,7 +1878,7 @@ function subscribeToolAndTelemetryEvents(
         markLatestUserMessageDeliveryStatus(event.sessionId, 'failed', isRelevant);
         if (!isRelevant) {
           void import('../session/sessionUnreadStore').then((m) => {
-            m.markSessionFailed(event.sessionId);
+            m.markSessionFailed(eventSessionId);
           });
         }
       }

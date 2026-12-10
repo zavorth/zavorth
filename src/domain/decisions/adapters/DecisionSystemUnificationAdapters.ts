@@ -1,6 +1,7 @@
 import type { CreateDecisionInput } from '../application/DecisionService.js';
-import type { DecisionQuestion } from '../../../contracts/decision/DecisionContract.js';
-import type { ConversationId } from '../../../../packages/gateway-client-core/src/protocol.js';
+import { buildDecisionIdempotencyKey } from '../application/DecisionExecutor.js';
+import type { DecisionExecutionSpec, DecisionQuestion } from '../../../contracts/decision/DecisionContract.js';
+import type { ConversationId, OrgId, UserId } from '../../../../packages/gateway-client-core/src/protocol.js';
 
 export interface UnifiedInquiryAdapterInput {
   readonly id?: string;
@@ -40,6 +41,24 @@ export interface UnifiedValueTransactionAdapterInput {
  * Adapts interactive inquiries (ask_user), runtime permission gates, and
  * agnostic Value Hub transaction requests into canonical DecisionService inputs.
  */
+/**
+ * Adapter decisions complete on their outcome (answer, approval, authorization);
+ * the originating caller acts on that outcome. No executor is registered for
+ * adapter refs, so marking execution required would fail completion with a
+ * pre-execution error instead of delivering the decision.
+ */
+function adapterExecution(input: {
+  orgId: string;
+  seed: string;
+  executorRef: string;
+}): DecisionExecutionSpec {
+  return {
+    required: false,
+    idempotencyKey: buildDecisionIdempotencyKey(input.orgId as OrgId, input.seed),
+    executorRef: input.executorRef,
+  };
+}
+
 export function adaptInquiryToDecisionInput(
   input: UnifiedInquiryAdapterInput,
 ): CreateDecisionInput {
@@ -64,11 +83,12 @@ export function adaptInquiryToDecisionInput(
     description: input.question,
     questions,
     requestedBy: input.requestedBy,
-    approvers: { users: [input.requestedTo] },
-    execution: {
-      action: 'inquiry:ask_user',
-      payload: { source: 'interactive_inquiry', orgId: input.orgId },
-    },
+    approvers: { people: [input.requestedTo as UserId] },
+    execution: adapterExecution({
+      orgId: input.orgId,
+      seed: `${input.id ?? 'inquiry:ask_user'}:${input.requestedBy}:${input.requestedTo}:${input.question}`,
+      executorRef: 'inquiry:ask_user',
+    }),
   };
 }
 
@@ -95,11 +115,12 @@ export function adaptPermissionToDecisionInput(
       },
     ],
     requestedBy: input.requestedBy,
-    approvers: { users: [input.requestedTo] },
-    execution: {
-      action: `permission:${input.toolName}`,
-      payload: { source: 'permission_service', toolName: input.toolName, orgId: input.orgId },
-    },
+    approvers: { people: [input.requestedTo as UserId] },
+    execution: adapterExecution({
+      orgId: input.orgId,
+      seed: `${input.id ?? `permission:${input.toolName}`}:${input.requestedBy}:${input.requestedTo}:${input.action}`,
+      executorRef: `permission:${input.toolName}`,
+    }),
   };
 }
 
@@ -126,17 +147,11 @@ export function adaptValueTransactionToDecisionInput(
       },
     ],
     requestedBy: input.requestedBy,
-    approvers: { users: [input.requestedTo] },
-    execution: {
-      action: `value_hub:${input.railId}`,
-      payload: {
-        source: 'value_hub',
-        orgId: input.orgId,
-        railId: input.railId,
-        amount: input.amount,
-        currency: input.currency,
-        recipient: input.recipient,
-      },
-    },
+    approvers: { people: [input.requestedTo as UserId] },
+    execution: adapterExecution({
+      orgId: input.orgId,
+      seed: `${input.id ?? `value_hub:${input.railId}`}:${input.requestedBy}:${input.recipient}:${input.amount}:${input.currency}`,
+      executorRef: `value_hub:${input.railId}`,
+    }),
   };
 }

@@ -489,8 +489,6 @@
     "devDependencies": {
         "@jest/globals": "30.5.2",
         "@swc/helpers": "^0.5.23",
-        "ajv": "8.18.0",
-        "ajv-formats": "3.0.1",
         "@types/better-sqlite3": "^7.6.13",
         "@types/diff": "^7.0.2",
         "@types/figlet": "^1.7.0",
@@ -509,6 +507,9 @@
         "@typescript-eslint/eslint-plugin": "^8.74.0",
         "@typescript-eslint/parser": "^8.74.0",
         "@vitejs/plugin-react": "^6.0.2",
+        "ajv": "8.18.0",
+        "ajv-formats": "3.0.1",
+        "esbuild": "0.28.2",
         "eslint": "^8.57.1",
         "jest": "^30.5.2",
         "nodemon": "^3.1.9",

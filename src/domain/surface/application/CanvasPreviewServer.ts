@@ -20,6 +20,7 @@
  *    and requiring active user activation (`navigator.userActivation.isActive`) for interactive prompt dispatches.
  */
 
+import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';

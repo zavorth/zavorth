@@ -41,7 +41,7 @@ export const ChatLookAndWallpaperSection: React.FC = () => {
       if (res.ok && Array.isArray(themes)) {
         setWatchedCount(themes.length);
         for (const theme of themes) {
-          importThemeFromInput(theme.rawJson, theme.name);
+          importThemeFromInput(theme.rawJson);
         }
       }
     } finally {

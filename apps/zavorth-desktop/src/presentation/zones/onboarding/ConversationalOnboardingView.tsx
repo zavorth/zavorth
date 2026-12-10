@@ -41,7 +41,7 @@ export interface ConversationalOnboardingProviderItem {
 export interface ConversationalOnboardingViewProps {
   readonly providers: readonly ConversationalOnboardingProviderItem[];
   readonly selectedProviderId?: string | null;
-  readonly selectedProfileId: OnboardingProfileId;
+  readonly selectedProfileId: OnboardingProfileId | null;
   readonly mutating?: boolean;
   readonly onSelectProvider: (providerId: string) => void;
   readonly onConnectProvider?: (
@@ -105,7 +105,7 @@ export const ConversationalOnboardingView: React.FC<ConversationalOnboardingView
       icon: IconCode,
     },
     {
-      id: 'assistant',
+      id: 'personal',
       label: t('onboarding.chat.profileAssistant'),
       desc: t('onboarding.chat.profileAssistantDesc'),
       icon: IconUserCheck,

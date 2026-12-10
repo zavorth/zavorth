@@ -29,7 +29,10 @@ import {
 } from '../../../../security/application/ZavorthIdProtocolService.js';
 import { LocalProxyCaptureService } from '../../../../observability/application/LocalProxyCaptureService.js';
 import { MemoryDreamService } from '../../../../memory/application/dreaming/MemoryDreamService.js';
-import type { ZavorthLearningMemoryEntry } from '../../../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+import type {
+  ZavorthLearningMemoryEntry,
+  ZavorthLearningMemoryReceipt,
+} from '../../../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import {
   GatewayRoomFederationService,
   type FederatedPeerGrant,
@@ -390,8 +393,8 @@ export async function handleDesktopCanonicalApiRoutes(
     const activeIds = new Set(
       defaultChannelGatewayRegistry
         .listConnections()
-        .filter((conn) => conn.status === 'connected')
-        .map((conn) => conn.platform.toLowerCase()),
+        .filter((conn) => conn.enabled)
+        .map((conn) => conn.channelId.toLowerCase()),
     );
     const channels = defaultChannelGatewayRegistry.listPlatformDescriptors().map((descriptor) => ({
       id: descriptor.id,
@@ -743,24 +746,59 @@ export async function handleDesktopCanonicalApiRoutes(
       memoryLoop: {
         listEntries: async () => entries,
         remember: async (input) => {
+          const nowIso = new Date().toISOString();
+          const sessionId = input.sessionId ?? 'dream-sweep';
+          const scopeId = input.scopeId ?? 'default';
+          const rawOrigin = input.metadata?.originClass;
+          const originClass =
+            rawOrigin === 'owner' || rawOrigin === 'agent' || rawOrigin === 'system' || rawOrigin === 'untrusted'
+              ? rawOrigin
+              : undefined;
           const item: ZavorthLearningMemoryEntry = {
             id: randomUUID(),
-            key: input.key,
-            value: input.value,
-            scopeId: input.scopeId ?? 'default',
+            layer: input.layer,
             userId: input.userId ?? null,
-            layer: input.layer ?? 'persistent',
-            originClass: input.originClass ?? 'agent',
-            sessionId: input.sessionId ?? 'dream-sweep',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            sessionId,
+            scopeId,
+            scopeLabel: scopeId,
+            key: input.key,
+            content: input.content,
+            source: input.source ?? 'memory-dream',
+            confidence: input.confidence ?? 0,
+            risk: input.risk ?? 'low',
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            expiresAt: input.ttlMs ? new Date(Date.now() + input.ttlMs).toISOString() : null,
+            ...(originClass ? { originClass } : {}),
+            occurrences: 1,
+            sessions: [sessionId],
+            variants: [input.content],
+            metadata: input.metadata ?? {},
           };
           promoted.push(item);
-          return {
-            accepted: true,
-            status: 'stored',
-            entry: item,
-          } as Awaited<ReturnType<import('../../../../memory/application/ZavorthMemoryLearningLoopService.js').ZavorthMemoryLearningLoopService['remember']>>;
+          const receipt: ZavorthLearningMemoryReceipt = {
+            id: randomUUID(),
+            generatedAt: nowIso,
+            layer: input.layer,
+            decision: 'accepted',
+            risk: input.risk ?? 'low',
+            summary: 'Promoted session memory stored by the memory dream sweep.',
+            reasons: [],
+            entryId: item.id,
+            scopeId,
+            redaction: {
+              rawTranscriptPersisted: false,
+              rawSecretsPersisted: false,
+            },
+            controls: {
+              topKOnly: true,
+              untrustedOnRecall: true,
+              scopedRecall: true,
+              canForget: true,
+              canCorrect: true,
+            },
+          };
+          return receipt;
         },
       },
     });
@@ -1336,28 +1374,29 @@ export async function handleDesktopCanonicalApiRoutes(
   }
 
   if (pathname === '/api/surface/widgets' && method === 'POST') {
-    const body = await ctx.readJsonBody(req);
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
     const widget = body?.widget && typeof body.widget === 'object' ? (body.widget as Record<string, unknown>) : body;
     const id = typeof widget?.id === 'string' ? widget.id.trim() : '';
     if (!id) {
       ctx.writeJson(res, { ok: false, error: 'widget.id is required' }, 400);
       return true;
     }
+    const widgetRecord = widget as Record<string, unknown>;
     const widgetsFile = path.join(stateDir, 'surface-widgets.json');
     const allWidgets = readJsonFile<Array<Record<string, unknown>>>(widgetsFile, []);
     const idx = allWidgets.findIndex((w) => w.id === id);
     if (idx >= 0) {
-      allWidgets[idx] = { ...allWidgets[idx], ...widget };
+      allWidgets[idx] = { ...allWidgets[idx], ...widgetRecord };
     } else {
-      allWidgets.push(widget);
+      allWidgets.push(widgetRecord);
     }
     writeJsonFileAtomic(widgetsFile, allWidgets);
-    ctx.writeJson(res, { ok: true, widget }, 200);
+    ctx.writeJson(res, { ok: true, widget: widgetRecord }, 200);
     return true;
   }
 
   if (pathname === '/api/surface/widgets/pin' && method === 'POST') {
-    const body = await ctx.readJsonBody(req);
+    const body = (await ctx.readJsonBody(req)) as Record<string, unknown> | null;
     const widgetId = typeof body?.widgetId === 'string' ? body.widgetId.trim() : '';
     const pinned = body?.pinned !== false;
     if (!widgetId) {

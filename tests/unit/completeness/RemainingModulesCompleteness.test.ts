@@ -57,7 +57,7 @@ describe('Remaining Modules Completeness & Agnostic Contracts', () => {
         summary: 'Run suite',
         requestedBy: 'agent-1',
         requestedTo: 'user-1',
-      }).execution?.action,
+      }).execution?.executorRef,
     ).toBe('permission:run_command');
     expect(
       adaptValueTransactionToDecisionInput({
@@ -69,7 +69,7 @@ describe('Remaining Modules Completeness & Agnostic Contracts', () => {
         recipient: 'host-provider',
         requestedBy: 'agent-1',
         requestedTo: 'user-1',
-      }).execution?.action,
+      }).execution?.executorRef,
     ).toBe('value_hub:sepa-instant');
 
     try {

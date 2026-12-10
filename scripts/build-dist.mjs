@@ -23,6 +23,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
 
@@ -412,6 +413,47 @@ async function bundleApplication() {
 // Step 2: Copy native addon sidecar + JS dependency chain
 // ---------------------------------------------------------------------------
 
+/**
+ * Locates a module staged into the flat standalone NODE_PATH chain. Flat
+ * (npm) installs expose every module at the root; pnpm keeps transitive
+ * deps beside their consumer, so fall back to resolving from
+ * better-sqlite3's (then bindings') real directory, then the .pnpm store.
+ */
+function resolveStagedModuleSource(mod) {
+  const rootSource = path.join(projectRoot, 'node_modules', mod);
+  if (fs.existsSync(rootSource)) {
+    return rootSource;
+  }
+  const resolveFrom = (baseDir) => {
+    try {
+      const pkg = createRequire(path.join(baseDir, 'package.json')).resolve(`${mod}/package.json`);
+      return path.dirname(pkg);
+    } catch {
+      return null;
+    }
+  };
+  const betterSqliteDir = path.join(projectRoot, 'node_modules', 'better-sqlite3');
+  const fromBetterSqlite = resolveFrom(betterSqliteDir);
+  if (fromBetterSqlite) {
+    return fromBetterSqlite;
+  }
+  const fromBindings = resolveFrom(path.join(betterSqliteDir, 'node_modules', 'bindings'));
+  if (fromBindings) {
+    return fromBindings;
+  }
+  const pnpmStore = path.join(projectRoot, 'node_modules', '.pnpm');
+  if (fs.existsSync(pnpmStore)) {
+    for (const entry of fs.readdirSync(pnpmStore, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith(`${mod}@`)) continue;
+      const candidate = path.join(pnpmStore, entry.name, 'node_modules', mod);
+      if (fs.existsSync(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  return rootSource;
+}
+
 function copyNativeAddon() {
   log('Locating better_sqlite3 native addon and JS module chain...');
 
@@ -464,7 +506,7 @@ function copyNativeAddon() {
   // file-uri-to-path. Copy all three.
   const modulesToStage = ['better-sqlite3', 'bindings', 'file-uri-to-path'];
   for (const mod of modulesToStage) {
-    const source = path.join(projectRoot, 'node_modules', mod);
+    const source = resolveStagedModuleSource(mod);
     const target = path.join(distStandalone, 'node_modules', mod);
     if (fs.existsSync(source)) {
       fs.rmSync(target, { recursive: true, force: true });

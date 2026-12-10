@@ -448,7 +448,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         updatedAt: s.updatedAt,
         lastPromptAt,
         statusIndicator,
-        triageStatus: triage,
+        triageStatus: triage === 'failed' ? 'needs-attention' : triage,
         isArchived,
         parentSessionId: s.parentSessionId,
         branchKind: s.branchKind,

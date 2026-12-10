@@ -602,7 +602,7 @@ export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
                 selectedProfileId={selectedProfileId}
                 mutating={mutating}
                 onSelectProvider={(pid) => {
-                  saveProviderDraft({ selectedProviderId: pid });
+                  void saveProviderDraft(pid, null);
                 }}
                 onConnectProvider={handleQuickConnect}
                 onSelectProfile={(profId) => {
