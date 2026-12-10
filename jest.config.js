@@ -187,6 +187,8 @@ module.exports = {
     '^\\.\\./\\.\\./shared/config/index\\.js$': '<rootDir>/src/shared/config/index.ts',
     '^(\\..*/.*?)\\.js$': '$1',
     '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.cjs',
+    '^.+\\.css\\?raw$': '<rootDir>/tests/mocks/emptyStyleMock.js',
+    '^.+\\.svg$': '<rootDir>/tests/mocks/svgMock.js',
     '\\.(css|less|scss|sass)$': '<rootDir>/tests/mocks/emptyStyleMock.js',
     '^jose$': '<rootDir>/tests/mocks/jose.cjs',
     '^vitest$': '<rootDir>/tests/mocks/vitestShim.ts',
