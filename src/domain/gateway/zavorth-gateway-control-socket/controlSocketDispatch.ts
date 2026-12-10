@@ -1399,7 +1399,7 @@ export async function handleGatewayControlSocketMessage(input: {
           transcript: resolveGatewayRoomTranscriptService(),
           processChatSend: input.deps.processChatSend,
           subscribeRealtime: input.deps.subscribeRealtime,
-          contentRouter: roomContentRouter,
+          contentRouter: input.deps.roomContentRouter ?? roomContentRouter,
           handoffService: roomHandoffService,
           getAgentMayAddress: async (sessionId: string) => {
             const agent = await resolveGatewayAgentDirectory().get(sessionId);

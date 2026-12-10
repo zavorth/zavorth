@@ -22,6 +22,8 @@ import type { GatewayConversationService } from '../application/GatewayConversat
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 import { handleRoomSend } from './controlSocketRoom.js';
+import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
+import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
 import {
   publishConversationSendReceipt,
   resolveConversationAuthContext,
@@ -29,6 +31,8 @@ import {
   resolveRealtimeService,
   resolveThreadService,
 } from './controlSocketConversationSupport.js';
+
+const roomContentRouter = new GatewayRoomContentRoutingService(new ZavorthLlmRuntimeService());
 
 export type ApprovedConversationAction =
   | {
@@ -463,6 +467,7 @@ async function executeApprovedConversationActionWithDeps(
         },
         catalog: resolveGatewaySessionGroupCatalog(),
         processChatSend: deps.processChatSend,
+        contentRouter: deps.roomContentRouter ?? roomContentRouter,
         routing: deps.roomRouting,
       });
       assertCanonicalActionOutcome(record.action, outcome as Record<string, unknown>);

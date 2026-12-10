@@ -143,6 +143,7 @@ export async function handleRoomSend(input: {
   };
   /** Resolves the mayAddress list for a session id (from the persona registry). */
   getAgentMayAddress?: (sessionId: string) => Promise<readonly string[]>;
+  routing?: GatewayRoomRoutingService;
   sendEvent?: GatewayRoomEventSender;
 }): Promise<GatewayRoomSendOutcome> {
   const groupId = String(input.params.groupId ?? input.params.id ?? '').trim();

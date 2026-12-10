@@ -11,6 +11,7 @@ import {
 
 import type { DesktopResourceSnapshot } from '../../../contracts/external/DesktopResourceContract.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewayRuntimeService.js';
+import type { GatewayRoomRoutingService } from '../application/GatewayRoomRoutingService.js';
 import type { GatewayRoomContentRouter } from './controlSocketRoom.js';
 import type {
   ConversationAuthContext,
@@ -340,6 +341,7 @@ export type GatewayControlSocketDeps = {
   }) => Promise<DesktopResourceSnapshot | null>;
   buildRuntime: (input: BuildRuntimeParams) => Promise<ZavorthGatewayRuntimeSnapshot>;
   processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  roomRouting?: GatewayRoomRoutingService;
   /**
    * Optional content-based router for `auto` rooms without an explicit
    * mention. Host composition supplies it; the default is the LLM-backed
