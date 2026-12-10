@@ -82,7 +82,14 @@ export class DesktopScreenService implements IScreenService {
         this.minFrameIntervalMs = options.minFrameIntervalMs ?? MIN_FRAME_INTERVAL_MS;
     }
 
-    /** Ensures a DesktopEngine is available, via CRM or direct injection. */
+    /**
+     * Returns the injected desktop engine (directly or through the CRM).
+     *
+     * Screen sessions are opt-in infrastructure: a service constructed without
+     * an engine or CRM must stay a pure protocol/lease surface instead of
+     * silently starting a desktop container as a side effect. Production
+     * compositions inject the CRM; tests inject a stub or nothing.
+     */
     private async ensureDesktopEngine(): Promise<DesktopEngine | null> {
         if (this.desktopEngine) {
             return this.desktopEngine;
@@ -91,15 +98,12 @@ export class DesktopScreenService implements IScreenService {
             const engines = await this.crm.listEngines();
             const desktopEngineInfo = engines.find((e) => e.name === 'desktop' && e.available);
             if (desktopEngineInfo) {
-                // Resolve the engine instance from the CRM registry
-                // The CRM holds engines internally; we access via create/exec
-                // For getDesktopSession we need direct engine access.
-                // Fall back to creating a direct DesktopEngine instance.
+                // The CRM owns engine instances internally; this fallback is
+                // only reached when a CRM is explicitly provided.
                 return new DesktopEngine();
             }
         }
-        // Last resort: direct instance (no CRM)
-        return new DesktopEngine();
+        return null;
     }
 
     /** Exposes the underlying lease for wiring transition callbacks. */
