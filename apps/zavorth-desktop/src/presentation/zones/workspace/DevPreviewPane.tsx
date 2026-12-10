@@ -52,6 +52,7 @@ export interface DevPreviewPaneProps {
   readonly onToggleSplit?: () => void;
   readonly onToggleExpand?: () => void;
   readonly isMaximized?: boolean;
+  readonly defaultUrl?: string;
 }
 
 interface FeedRow {
@@ -79,6 +80,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   onToggleSplit,
   onToggleExpand,
   isMaximized = false,
+  defaultUrl = 'http://localhost:5174/feed',
 }) => {
   const t = useTranslator();
   const toast = useToast();
@@ -94,7 +96,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       setTab('widget');
     });
   }, []);
-  const [url, setUrl] = useState('http://localhost:5174/feed');
+  const [url, setUrl] = useState(defaultUrl);
   const [isPicking, setIsPicking] = useState(false);
   const [hoveredElement, setHoveredElement] = useState<string | null>(null);
 
@@ -165,7 +167,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             }`}
           >
             <IconGitBranch size={12} className={currentTab === 'changes' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Changes</span>
+            <span>{t('workspace.changes')}</span>
           </button>
 
           {/* Tab 3: Browser */}
@@ -179,7 +181,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             }`}
           >
             <IconWorld size={12} className={currentTab === 'feed' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Browser</span>
+            <span>{t('workspace.browser')}</span>
           </button>
 
           {/* Tab 4: Terminal */}
@@ -236,7 +238,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               }`}
             >
               <IconPuzzle size={12} className={currentTab === 'widget' ? 'text-zv-accent' : 'text-zv-muted'} />
-              <span>Living Surface</span>
+              <span>{t('workspace.livingSurface')}</span>
             </button>
           )}
         </div>
@@ -264,7 +266,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             className={`p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer ${
               isMaximized ? 'text-zv-accent' : ''
             }`}
-            title={isMaximized ? 'Restore width' : 'Maximize width'}
+            title={isMaximized ? t('workspace.restoreWidth') : t('workspace.maximizeWidth')}
           >
             <IconArrowsMaximize size={12} />
           </button>
@@ -349,10 +351,10 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                   ? 'bg-zv-accent-solid text-zv-accent-contrast border-transparent shadow-zv-md ring-2 ring-zv-focus'
                   : 'bg-zv-raised text-zv-secondary border-zv-line hover:text-zv-primary'
               }`}
-              title={isPicking ? 'Click an element to pick' : 'Pick an element on page for agent'}
+              title={isPicking ? t('workspace.pickElementHint') : t('workspace.pickElementLabel')}
             >
               <IconCrosshair size={11} />
-              <span>{isPicking ? 'Picking...' : 'Pick'}</span>
+              <span>{isPicking ? t('workspace.picking') : t('workspace.pick')}</span>
             </button>
           </div>
 
@@ -361,15 +363,15 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             <div className="w-full h-full rounded-lg border border-zv-line bg-zv-canvas overflow-hidden flex flex-col shadow-inner">
               {/* Browser Internal Tab Header */}
               <div className="h-6 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[10.5px] text-zv-muted">
-                <span className="font-mono text-zv-secondary">localhost:5174/feed</span>
+                <span className="font-mono text-zv-secondary">{url.replace(/^https?:\/\//, '') || 'about:blank'}</span>
                 <span className="text-zv-secondary font-mono">● Connected · 200 OK</span>
               </div>
 
               {/* Feed Content */}
               <div className="flex-1 p-3 overflow-y-auto">
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-zv-line">
-                  <h3 className="text-[12px] font-semibold text-zv-primary">Quantitative Market Feed</h3>
-                  <span className="text-[10px] text-zv-muted font-mono">Realtime</span>
+                  <h3 className="text-[12px] font-semibold text-zv-primary">{t('workspace.marketFeed.title')}</h3>
+                  <span className="text-[10px] text-zv-muted font-mono">{t('workspace.marketFeed.realtime')}</span>
                 </div>
 
                 <div className="flex flex-col gap-1">
@@ -457,7 +459,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
 
           {/* Changes */}
           <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-            <div className="font-medium text-zv-primary text-[12px]">Changes</div>
+            <div className="font-medium text-zv-primary text-[12px]">{t('workspace.changes')}</div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[11.5px]">
                 <IconFileDiff size={14} className="text-zv-muted" />
@@ -510,35 +512,35 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
                 <IconUsers size={13} className="text-zv-accent" />
-                <span>Multi-Agent Coordination</span>
+                <span>{t('team.multiAgentCoordination')}</span>
               </div>
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-zv-success-soft text-zv-success border border-zv-line-success/20">
-                2 subagents completed
+                {t('team.subagentsCompleted', { count: 2 })}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px] border-b border-zv-line pb-2">
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Execution Duration</span>
+                <span className="text-zv-muted">{t('team.executionDuration')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">2.4s</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Total Agent Turns</span>
+                <span className="text-zv-muted">{t('team.totalAgentTurns')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">4 msgs</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Active Pod Size</span>
+                <span className="text-zv-muted">{t('team.activePodSize')}</span>
                 <span className="font-mono text-zv-primary tabular-nums">3 agents</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Subagent Success</span>
+                <span className="text-zv-muted">{t('team.subagentSuccess')}</span>
                 <span className="font-mono text-zv-success font-semibold tabular-nums">100%</span>
               </div>
             </div>
 
             {/* Active Teammates Roster */}
             <div className="flex flex-col gap-1.5">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-zv-muted">Pod Roster</span>
+              <span className="text-[10px] font-mono uppercase tracking-wider text-zv-muted">{t('team.podRoster')}</span>
               {[
                 { name: 'Atlas', role: 'Team Lead', color: '#f36c21', status: 'Coordinator (Active)' },
                 { name: 'Pulse', role: 'Signals & Market', color: '#7b61ff', status: 'Subagent (Done)' },

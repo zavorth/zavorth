@@ -98,13 +98,13 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             prev.map((i) => (i.id === item.id ? { ...i, installed: nextState } : i))
           );
         }
-        showToast(nextState ? `Installed: ${item.name}` : `Uninstalled: ${item.name}`);
+        showToast(nextState ? t('marketplace.toast.installed', { name: item.name }) : t('marketplace.toast.uninstalled', { name: item.name }));
       } else {
-        showToast(`Operation failed for: ${item.name}`);
+        showToast(t('marketplace.toast.failedFor', { name: item.name }));
       }
     } catch (err) {
       console.error('[MarketplaceView] Error toggling install:', err);
-      showToast(`Operation failed: ${err instanceof Error ? err.message : String(err)}`);
+      showToast(t('marketplace.toast.operationFailed', { message: err instanceof Error ? err.message : String(err) }));
     } finally {
       setBusyItems((prev) => {
         const next = new Set(prev);
@@ -131,7 +131,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       if (operations?.addCustomItem) {
         const ok = await operations.addCustomItem(payload);
         if (ok) {
-          showToast(`Extension '${name}' added.`);
+          showToast(t('marketplace.toast.extensionAdded', { name }));
           setShowAddModal(false);
           setAddName('');
           setAddDesc('');
@@ -188,6 +188,17 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const corePlugins = useMemo(
     () => visibleItems.filter((i) => i.section === 'core'),
     [visibleItems]
+  );
+
+  const sections = useMemo(
+    () => [
+      { key: 'channels', items: channelPlugins, title: t('marketplace.section.channels') },
+      { key: 'integrations', items: integrationPlugins, title: t('marketplace.section.bridges') },
+      { key: 'infrastructure', items: infrastructurePlugins, title: t('marketplace.section.infrastructure') },
+      { key: 'search', items: searchPlugins, title: t('marketplace.section.search') },
+      { key: 'core', items: corePlugins, title: t('marketplace.section.memory') },
+    ],
+    [channelPlugins, integrationPlugins, infrastructurePlugins, searchPlugins, corePlugins, t]
   );
 
   const renderCard = (item: MarketplaceItem) => {
@@ -259,9 +270,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             {isBusy ? (
               <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full" />
             ) : item.installed ? (
-              'Uninstall'
+              t('marketplace.uninstall')
             ) : (
-              'Install'
+              t('marketplace.install')
             )}
           </button>
         </div>
@@ -395,60 +406,18 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
           {!isLoading && activeTab === 'plugins' && (
             <>
-              {channelPlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    {t('marketplace.section.channels')} ({channelPlugins.length})
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {channelPlugins.map(renderCard)}
-                  </div>
-                </section>
-              )}
-
-              {integrationPlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    {t('marketplace.section.bridges')} ({integrationPlugins.length})
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {integrationPlugins.map(renderCard)}
-                  </div>
-                </section>
-              )}
-
-              {infrastructurePlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    {t('marketplace.section.infrastructure')} ({infrastructurePlugins.length})
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {infrastructurePlugins.map(renderCard)}
-                  </div>
-                </section>
-              )}
-
-              {searchPlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    {t('marketplace.section.search')} ({searchPlugins.length})
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {searchPlugins.map(renderCard)}
-                  </div>
-                </section>
-              )}
-
-              {corePlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
-                    {t('marketplace.section.memory')} ({corePlugins.length})
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {corePlugins.map(renderCard)}
-                  </div>
-                </section>
-              )}
+              {sections.map((section) => (
+                section.items.length > 0 && (
+                  <section key={section.key} className="flex flex-col gap-3">
+                    <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
+                      {section.title} ({section.items.length})
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      {section.items.map(renderCard)}
+                    </div>
+                  </section>
+                )
+              ))}
             </>
           )}
 
