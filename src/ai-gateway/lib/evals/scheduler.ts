@@ -11,6 +11,7 @@ import { asErrorLike } from '../../../utils/errorLike';
 
 import { runSuite, listSuites, createScorecard, getSuite } from "./evalRunner";
 import { logger } from "@/shared/utils/logger";
+import { SqliteEvalStore } from "../../../domain/ecosystem/evals/SqliteEvalStore.js";
 
 // ── Types ──
 
@@ -39,6 +40,17 @@ const _schedules = new Map<string, ScheduledEval>();
 const _timers = new Map<string, ReturnType<typeof setInterval>>();
 const _history: EvalRunResult[] = [];
 let _outputProvider: ((suiteId: string, caseId: string) => Promise<string>) | null = null;
+let _evalStore: SqliteEvalStore | null = null;
+
+function getEvalStore(): SqliteEvalStore | null {
+  if (_evalStore) return _evalStore;
+  try {
+    _evalStore = new SqliteEvalStore('data/runtime/evals.sqlite');
+    return _evalStore;
+  } catch {
+    return null;
+  }
+}
 
 // ── Configuration ──
 
@@ -193,6 +205,27 @@ async function executeScheduledRun(suiteId: string): Promise<EvalRunResult | nul
     _history.push(runResult);
     // Keep last 100 runs
     if (_history.length > 100) _history.shift();
+    try {
+      const store = getEvalStore();
+      store?.upsertSchedule({
+        id: suiteId,
+        suiteId,
+        cronExpression: `interval:${entry.intervalMs}ms`,
+        enabled: entry.enabled,
+        updatedAt: new Date(now).toISOString(),
+      });
+      store?.recordRun({
+        runId: `${suiteId}-${now}`,
+        suiteId,
+        status: result.summary.failed > 0 ? 'fail' : 'pass',
+        score: result.summary.passRate,
+        summary: `${result.summary.passed}/${result.summary.total} passed`,
+        detailsJson: JSON.stringify(runResult),
+        createdAt: new Date(now).toISOString(),
+      });
+    } catch {
+      // Non-fatal persistence fallback
+    }
 
     logger.info(
       `[EvalScheduler] ${suiteId}: ${result.summary.passed}/${result.summary.total} passed (${(result.summary.passRate * 100).toFixed(1)}%)`

@@ -73,6 +73,8 @@ import { ZavorthAutomationActionService } from "../../../../../../src/domain/exe
 import { ZavorthEvalControlPlaneService } from "../../../../governance/application/ZavorthEvalControlPlaneService.js";
 import { ZavorthEvalHistorySqliteService } from "../../../../workspace/application/ZavorthEvalHistorySqliteService.js";
 import { ZavorthTelemetryLedgerService } from "../../../../observability/application/ZavorthTelemetryLedgerService.js";
+import { ServiceRegistry } from "../../../../../bootstrap/ServiceRegistry.js";
+import { ServiceTokens } from "../../../../../bootstrap/ServiceTokens.js";
 import { ZavorthWatchModeControlPlaneService } from "../../../../../application/services/ZavorthWatchModeControlPlaneService.js";
 import { ZavorthTrustPlaneService } from "../../../../security/application/ZavorthTrustPlaneService.js";
 import { ZavorthTrustPlaneActionService } from "../../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js";
@@ -293,7 +295,9 @@ export async function buildSharedSurfaceCommandServiceComposition(
         productObservabilityTaskManager,
         permissionService || undefined,
       ),
-      telemetryLedgerService: new ZavorthTelemetryLedgerService(),
+      telemetryLedgerService: ServiceRegistry.has(ServiceTokens.ZavorthTelemetryLedgerService)
+        ? ServiceRegistry.get(ServiceTokens.ZavorthTelemetryLedgerService)
+        : new ZavorthTelemetryLedgerService(),
       evalHistoryService: new ZavorthEvalHistorySqliteService(),
     });
   const qaControlPlaneService =

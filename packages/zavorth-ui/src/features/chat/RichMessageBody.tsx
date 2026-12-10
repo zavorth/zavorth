@@ -11,6 +11,7 @@ import {
 } from './citationDirectives';
 import { InlineCitationPillGroup, SourcesClusterDrawer } from './SourcesClusterDrawer';
 import { SecretText } from './SecretText';
+import { MathExpression } from './MathExpression';
 import {
   EMBED_CONSENT_STORAGE_KEY,
   RichDiagramEmbed,
@@ -1963,6 +1964,27 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
 
     while (i < lines.length) {
       const line = lines[i] ?? '';
+      if (line.trim().startsWith('$$')) {
+        const single = line.trim();
+        if (single.length > 4 && single.endsWith('$$')) {
+          blocks.push(
+            <MathExpression key={`math-${blockKey++}`} expression={single.slice(2, -2)} display />,
+          );
+          i += 1;
+          continue;
+        }
+        const mathLines: string[] = [];
+        i += 1;
+        while (i < lines.length && !(lines[i] ?? '').trim().endsWith('$$')) {
+          mathLines.push(lines[i] ?? '');
+          i += 1;
+        }
+        if (i < lines.length) i += 1;
+        blocks.push(
+          <MathExpression key={`math-${blockKey++}`} expression={mathLines.join('\n')} display />,
+        );
+        continue;
+      }
 
       if (isMarkdownLinkDefinitionLine(line)) {
         i += 1;

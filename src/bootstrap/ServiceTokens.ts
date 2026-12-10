@@ -427,6 +427,30 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.UniversalDocumentExtractionAdapter'),
     description: 'Universal document extraction adapter with O(1) streaming chunking and tabular normalization',
   } as ServiceToken<import('../domain/ecosystem/infrastructure/adapters/UniversalDocumentExtractionAdapter.js').UniversalDocumentExtractionAdapter>,
+  DecisionStore: {
+    id: Symbol.for('zavorth.DecisionStore'),
+    description: 'Canonical persistent DecisionStorePort (SqliteDecisionStore)',
+  } as ServiceToken<import('../domain/decisions/infrastructure/DecisionStore.js').DecisionStorePort>,
+  DecisionService: {
+    id: Symbol.for('zavorth.DecisionService'),
+    description: 'Canonical DecisionService shared across approvals, inquiries, and Value Hub',
+  } as ServiceToken<import('../domain/decisions/application/DecisionService.js').DecisionService>,
+  TelemetryLedgerService: {
+    id: Symbol.for('zavorth.TelemetryLedgerService'),
+    description: 'Canonical SQLite TelemetryLedgerService',
+  } as ServiceToken<import('../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js').TelemetryLedgerService>,
+  ZavorthTelemetryLedgerService: {
+    id: Symbol.for('zavorth.ZavorthTelemetryLedgerService'),
+    description: 'Observability snapshot service backed by canonical telemetry',
+  } as ServiceToken<import('../domain/observability/application/ZavorthTelemetryLedgerService.js').ZavorthTelemetryLedgerService>,
+  DesktopBillingBridgeService: {
+    id: Symbol.for('zavorth.DesktopBillingBridgeService'),
+    description: 'Desktop billing and usage analytics bridge backed by canonical telemetry',
+  } as ServiceToken<import('../domain/surface/infrastructure/adapters/desktop-bridge/DesktopBillingBridgeService.js').DesktopBillingBridgeService>,
+  ValueHubApprovalIntegrationService: {
+    id: Symbol.for('zavorth.ValueHubApprovalIntegrationService'),
+    description: 'Value Hub approval integration wired to canonical DecisionService',
+  } as ServiceToken<import('../domain/value-hub/chat/ValueHubApprovalIntegrationService.js').ValueHubApprovalIntegrationService>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

@@ -2,6 +2,8 @@ import {
   CostSavingsDashboardService,
   type CostSavingsDashboardSnapshot,
 } from '../../../application/CostSavingsDashboardService.js';
+import type { TelemetryLedgerService } from '../../../../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
+import type { ConsolidatedTelemetryMetrics } from '../../../../../contracts/telemetry/TelemetryLedgerContract.js';
 
 export interface DesktopUsageAnalytics {
   readonly days: number;
@@ -17,17 +19,35 @@ export interface DesktopUsageAnalytics {
     readonly tokens: number;
     readonly costUsd: number;
   }[];
+  readonly consolidated?: ConsolidatedTelemetryMetrics;
 }
 
 export class DesktopBillingBridgeService {
   private readonly costDashboard: CostSavingsDashboardService;
+  private readonly telemetryLedger: TelemetryLedgerService | null;
 
-  constructor(costDashboard?: CostSavingsDashboardService | null) {
+  constructor(
+    costDashboard?: CostSavingsDashboardService | null,
+    telemetryLedger?: TelemetryLedgerService | null,
+  ) {
     this.costDashboard = costDashboard || new CostSavingsDashboardService();
+    this.telemetryLedger = telemetryLedger ?? null;
   }
 
   public getSnapshot(): CostSavingsDashboardSnapshot {
     return this.costDashboard.buildSnapshot();
+  }
+
+  public async getConsolidatedAnalytics(days = 30): Promise<DesktopUsageAnalytics> {
+    const base = this.getUsageAnalytics(days);
+    if (!this.telemetryLedger) {
+      return base;
+    }
+    const consolidated = await this.telemetryLedger.getConsolidatedMetrics();
+    return {
+      ...base,
+      consolidated,
+    };
   }
 
   public getUsageAnalytics(days = 30): DesktopUsageAnalytics {

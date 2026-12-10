@@ -27,6 +27,7 @@ import {
   getUnifiedApprovalHarness,
   type UnifiedApprovalHarnessService,
 } from './UnifiedApprovalHarnessService.js';
+import type { DecisionService } from '../../../decisions/application/DecisionService.js';
 import {
   createCaptureReplyIO,
   type SurfaceDecisionPendingFilter,
@@ -49,6 +50,7 @@ type SurfaceDecisionSpineOptions = {
    */
   smartAdvisor?: Pick<SmartDecisionAdvisor, 'advise'>;
   harness?: Pick<UnifiedApprovalHarnessService, 'recordDecisionReceipt' | 'concedeGrant' | 'evaluateAutoApproval'>;
+  decisionService?: DecisionService;
 };
 
 export type SurfaceDecisionResolveInput =
@@ -83,6 +85,7 @@ export class SurfaceDecisionSpine {
   private readonly accessGate: SurfaceDecisionSpineOptions['accessGate'];
   private readonly smartAdvisor: SurfaceDecisionSpineOptions['smartAdvisor'];
   private readonly harness?: Pick<UnifiedApprovalHarnessService, 'recordDecisionReceipt' | 'concedeGrant' | 'evaluateAutoApproval'>;
+  private decisionService?: DecisionService;
 
   constructor(options: SurfaceDecisionSpineOptions) {
     this.coordinator = options.coordinator;
@@ -90,6 +93,15 @@ export class SurfaceDecisionSpine {
     this.accessGate = options.accessGate;
     this.smartAdvisor = options.smartAdvisor;
     this.harness = options.harness;
+    this.decisionService = options.decisionService;
+  }
+
+  public attachDecisionService(decisionService: DecisionService): void {
+    this.decisionService = decisionService;
+  }
+
+  public getDecisionService(): DecisionService | undefined {
+    return this.decisionService;
   }
 
   public getGatewayPort(): ApprovalCoordinatorGatewayPort {

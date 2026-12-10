@@ -576,7 +576,7 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
                     onClick={() => setOpenModals((prev) => ({ ...prev, [idx]: false }))}
                     className="rounded-md px-2 py-0.5 text-[11px] text-zv-muted hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
                   >
-                    {t('common.close')}
+                    {t('action.close')}
                   </button>
                 </div>
                 <div className="flex flex-col gap-2.5">

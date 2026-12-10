@@ -1326,5 +1326,54 @@ export async function handleDesktopCanonicalApiRoutes(
     return true;
   }
 
+  if (pathname === '/api/surface/widgets' && method === 'GET') {
+    const widgetsFile = path.join(stateDir, 'surface-widgets.json');
+    const allWidgets = readJsonFile<Array<Record<string, unknown>>>(widgetsFile, []);
+    const pinnedOnly = new URL(req.url || '/', 'http://127.0.0.1').searchParams.get('pinned') === 'true';
+    const widgets = pinnedOnly ? allWidgets.filter((w) => w.pinned === true) : allWidgets;
+    ctx.writeJson(res, { ok: true, widgets }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/surface/widgets' && method === 'POST') {
+    const body = await ctx.readJsonBody(req);
+    const widget = body?.widget && typeof body.widget === 'object' ? (body.widget as Record<string, unknown>) : body;
+    const id = typeof widget?.id === 'string' ? widget.id.trim() : '';
+    if (!id) {
+      ctx.writeJson(res, { ok: false, error: 'widget.id is required' }, 400);
+      return true;
+    }
+    const widgetsFile = path.join(stateDir, 'surface-widgets.json');
+    const allWidgets = readJsonFile<Array<Record<string, unknown>>>(widgetsFile, []);
+    const idx = allWidgets.findIndex((w) => w.id === id);
+    if (idx >= 0) {
+      allWidgets[idx] = { ...allWidgets[idx], ...widget };
+    } else {
+      allWidgets.push(widget);
+    }
+    writeJsonFileAtomic(widgetsFile, allWidgets);
+    ctx.writeJson(res, { ok: true, widget }, 200);
+    return true;
+  }
+
+  if (pathname === '/api/surface/widgets/pin' && method === 'POST') {
+    const body = await ctx.readJsonBody(req);
+    const widgetId = typeof body?.widgetId === 'string' ? body.widgetId.trim() : '';
+    const pinned = body?.pinned !== false;
+    if (!widgetId) {
+      ctx.writeJson(res, { ok: false, error: 'widgetId is required' }, 400);
+      return true;
+    }
+    const widgetsFile = path.join(stateDir, 'surface-widgets.json');
+    const allWidgets = readJsonFile<Array<Record<string, unknown>>>(widgetsFile, []);
+    const idx = allWidgets.findIndex((w) => w.id === widgetId);
+    if (idx >= 0) {
+      allWidgets[idx] = { ...allWidgets[idx], pinned, updatedAt: Date.now() };
+      writeJsonFileAtomic(widgetsFile, allWidgets);
+    }
+    ctx.writeJson(res, { ok: true, widgetId, pinned }, 200);
+    return true;
+  }
+
   return false;
 }

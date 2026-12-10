@@ -133,11 +133,18 @@ export const BotScreenPane: React.FC<BotScreenPaneProps> = ({
       if (!canDrive) return;
       event.preventDefault();
       event.stopPropagation();
+      const modifiers =
+        (event.shiftKey ? 1 : 0) |
+        (event.ctrlKey ? 2 : 0) |
+        (event.altKey ? 4 : 0) |
+        (event.metaKey ? 8 : 0);
       connectionRef.current?.sendInput({
         type: 'input.key',
         sessionId,
         action,
         key: event.key,
+        code: event.code || event.key,
+        ...(modifiers > 0 ? { modifiers } : {}),
         ...(event.key.length === 1 ? { text: event.key } : {}),
       });
     },

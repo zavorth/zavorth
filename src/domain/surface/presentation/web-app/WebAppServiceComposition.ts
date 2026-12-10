@@ -40,6 +40,7 @@ import { ZavorthGatewayControlSocketService } from '../../../gateway/application
 import { BrowserScreenService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 import { BrowserScreenWebSocketService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenWebSocketService.js';
 import { DesktopScreenService } from '../../../ecosystem/tool-runtime/tools/browser/DesktopScreenService.js';
+import { createDefaultScreenServiceRegistry } from '../../../ecosystem/tool-runtime/tools/browser/ScreenService.js';
 import { resolveContainerRuntimeManager } from '../../../../bootstrap/sparkComposition.js';
 import { ToolRegistry } from '../../../ecosystem/tools/ToolRegistry.js';
 import { ToolExecutor } from '../../../execution/infrastructure/executors/ToolExecutor.js';
@@ -614,14 +615,12 @@ export function createWebAppServiceComposition(
   const sessionV2Sockets = new PtyWebSocketServer();
   const gatewayControlSockets = new ZavorthGatewayControlSocketService();
 
-  // Bot Screen service — single instance shared across the composition
+  // Bot Screen service — unified registry for browser (CDP) and desktop (RFB) sessions
   const screenService = new BrowserScreenService();
-  const screenWsService = new BrowserScreenWebSocketService(screenService);
-
-  // Desktop Screen service for Thea Spark (VNC-based via CRM DesktopEngine)
-  // Thea is a Spark with isolationMode='desktop' — desktop session starts when Thea is activated
   const crm = resolveContainerRuntimeManager() ?? undefined;
   const desktopScreenService = new DesktopScreenService({ agentId: 'thea', crm });
+  const screenServiceRegistry = createDefaultScreenServiceRegistry(screenService, desktopScreenService);
+  const screenWsService = new BrowserScreenWebSocketService(screenServiceRegistry);
 
   // Wire ticket minting from screen.observe → screenWsService ticket store
   const originalMintTicket = screenService.mintTicket.bind(screenService);

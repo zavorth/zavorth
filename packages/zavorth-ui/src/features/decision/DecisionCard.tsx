@@ -6,6 +6,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronUp,
+  IconClock,
   IconHelpCircle,
   IconInfoCircle,
   IconMessageReply,

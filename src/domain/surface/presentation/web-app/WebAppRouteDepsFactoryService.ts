@@ -1,4 +1,6 @@
 import * as http from 'http';
+import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
 import { createDefaultDesignExportRendererRegistry } from '../../../../domain/ecosystem/application/services/design-export/DefaultDesignExportRendererRegistry.js';
 import { DesignConnectorsService } from '../../../../domain/ecosystem/application/services/design-export/DesignConnectorsService.js';
 import { ZavorthEvalControlPlaneService } from '../../../governance/application/ZavorthEvalControlPlaneService.js';
@@ -329,7 +331,9 @@ export class WebAppRouteDepsFactoryService {
               productObservabilityService: options.operations.productObservability,
               operatorBriefService: options.operations.operatorBrief || undefined,
               operationsHealthService: options.operations.operationsHealth || undefined,
-              telemetryLedgerService: new ZavorthTelemetryLedgerService(),
+              telemetryLedgerService: ServiceRegistry.has(ServiceTokens.ZavorthTelemetryLedgerService)
+                ? ServiceRegistry.get(ServiceTokens.ZavorthTelemetryLedgerService)
+                : new ZavorthTelemetryLedgerService(),
               evalHistoryService: new ZavorthEvalHistorySqliteService(),
             })
           : undefined;
@@ -790,7 +794,11 @@ export class WebAppRouteDepsFactoryService {
         this.options.runtimeRoutes.executeCanonicalChatSend(body, this.buildRuntimeRouteDeps()),
       spawnSession: async (body: RequestBody) =>
         this.options.runtimeRoutes.executeCanonicalSpawn(body, this.buildRuntimeRouteDeps()),
-      getScreenService: () => this.options.screenService,
+      getScreenService: (sessionId?: string) => (
+        sessionId === 'thea' && this.options.desktopScreenService
+          ? this.options.desktopScreenService
+          : this.options.screenService
+      ),
       heartbeatIntervalMs: 15_000,
     };
   }
@@ -943,10 +951,16 @@ export class WebAppRouteDepsFactoryService {
       persistence: store,
     });
     const threadService = new GatewayThreadPinFollowService(conversationService, realtimeService);
+    const decisionDbPath = dbPath.replace(/[^/\\]+$/, 'decisions.sqlite');
+    const canonicalDecisionService = ServiceRegistry.has(ServiceTokens.DecisionService)
+      ? ServiceRegistry.get(ServiceTokens.DecisionService)
+      : undefined;
     const conversationApprovalService = new GatewayConversationApprovalService(
       conversationService,
       realtimeService,
       {
+        decisionService: canonicalDecisionService,
+        dbPath: decisionDbPath,
         actionExecutor: this.options.approvalActionExecutor ?? {
           execute: (record, context) => this.executeApprovedConversationAction(record, context),
         },

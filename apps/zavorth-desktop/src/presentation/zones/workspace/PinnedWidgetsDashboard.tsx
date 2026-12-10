@@ -4,7 +4,7 @@ import { useTranslator } from '@zavorth/ui';
 import type { DesktopWidgetSpec } from '@/core/prism/contracts';
 import {
   $desktopWidgets,
-  setDesktopWidgetPinned,
+  togglePinDesktopWidget,
 } from '@/core/prism/widgetsStore';
 import { PrismBlockRenderer } from './prism/PrismBlockRenderer';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
@@ -46,11 +46,11 @@ export const PinnedWidgetsDashboard: React.FC<PinnedWidgetsDashboardProps> = ({
     return () => unsub();
   }, []);
 
-  const togglePin = (widgetId: string, pinned: boolean): void => {
-    setDesktopWidgetPinned(widgetId, pinned);
+  const togglePin = (widgetId: string): void => {
+    const nextPinned = togglePinDesktopWidget(widgetId);
     void fetchGatewayHttpJson('/api/surface/widgets/pin', {
       method: 'POST',
-      body: JSON.stringify({ widgetId, pinned }),
+      body: JSON.stringify({ widgetId, pinned: nextPinned }),
     });
   };
 
@@ -83,7 +83,7 @@ export const PinnedWidgetsDashboard: React.FC<PinnedWidgetsDashboardProps> = ({
             </span>
             <button
               type="button"
-              onClick={() => togglePin(widget.id, !widget.pinned)}
+              onClick={() => togglePin(widget.id)}
               aria-label={widget.pinned ? t('prism.widget.unpin') : t('prism.widget.pin')}
               className="rounded-md p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
             >

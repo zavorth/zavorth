@@ -503,16 +503,16 @@ export function buildQuestionPromptView(
   replyInput.style.flex = '1';
   replyInput.style.minWidth = '0';
 
-  const sendBtn = createActionButton('Send', () => {
+  const sendBtn = createActionButton('Send', 'primary', () => {
     const val = replyInput.value.trim();
     if (!val) return;
-    actions.submitPrompt(val, []);
+    void actions.submitPrompt(val);
     replyInput.value = '';
-  }, 'primary');
+  });
 
-  const continueBtn = createActionButton('Continue', () => {
-    actions.submitPrompt('Continue', []);
-  }, 'ghost');
+  const continueBtn = createActionButton('Continue', 'secondary', () => {
+    void actions.submitPrompt('Continue');
+  });
 
   replyInput.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key === 'Enter') {

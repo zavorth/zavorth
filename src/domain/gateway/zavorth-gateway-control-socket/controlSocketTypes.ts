@@ -349,7 +349,7 @@ export type GatewayControlSocketDeps = {
   localOwnerMode?: boolean;
   spawnSession: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   /** Bot Screen service accessor (composition-owned). Optional — missing replies with typed error. */
-  getScreenService?: () => BrowserScreenService | null | undefined;
+  getScreenService?: (sessionId?: string) => import('../../ecosystem/tool-runtime/tools/browser/ScreenService.js').IScreenService | null | undefined;
   /** Optional custom MCP control handler (for testing or scoped manifest overrides). */
   mcpControl?: import('./controlSocketMcpManage.js').GatewayMcpControlHandler;
   /** Optional custom OAuth control handler (for testing or scoped credential stores). */

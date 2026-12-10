@@ -2,7 +2,13 @@ import { logger } from '../../../../../logger.js';
 import type * as http from 'http';
 import type { Duplex } from 'stream';
 import { WebSocketServer, WebSocket } from 'ws';
-import { BrowserScreenService, type ScreenFrameMessage, type ScreenInputMessage, type ScreenViewerConnection, screenTicketSchema, screenInputMessageSchema } from './BrowserScreenService.js';
+import {
+    type IScreenService,
+    type IScreenServiceRegistry,
+    type ScreenFrameMessage,
+    type ScreenInputMessage,
+    screenInputMessageSchema,
+} from './ScreenService.js';
 
 const DISPLAY_WS_PATH = '/api/display/ws';
 const TICKET_TTL_MS = 30_000;
@@ -36,25 +42,49 @@ type ScreenSocketState = {
 };
 
 export class BrowserScreenWebSocketService {
-    private readonly screenService: BrowserScreenService;
+    private readonly screenRegistry: IScreenServiceRegistry;
+    private readonly defaultScreenService: IScreenService;
     private wss: WebSocketServer | null = null;
     private readonly sockets = new Map<string, ScreenSocketState>(); // viewerId -> state
     private readonly tickets = new Map<string, { viewerId: string; sessionId: string; expiresAt: number }>();
 
-    constructor(screenService: BrowserScreenService) {
-        this.screenService = screenService;
+    constructor(screenServiceOrRegistry: IScreenService | IScreenServiceRegistry) {
+        if ('get' in screenServiceOrRegistry && typeof screenServiceOrRegistry.get === 'function') {
+            this.screenRegistry = screenServiceOrRegistry;
+            const fallback = screenServiceOrRegistry.get('default_tenant') ?? screenServiceOrRegistry.listRegistered?.()[0];
+            if (!fallback) {
+                throw new Error('BrowserScreenWebSocketService requires at least one registered IScreenService');
+            }
+            this.defaultScreenService = fallback;
+        } else {
+            const single = screenServiceOrRegistry as IScreenService;
+            this.defaultScreenService = single;
+            this.screenRegistry = {
+                register: () => {},
+                get: () => single,
+                unregister: () => {},
+                listRegistered: () => [single],
+            };
+        }
 
-        // Wire lease transitions from the screen service to all display sockets
-        this.screenService.handleLeaseTransition = (snapshot) => {
-            this.broadcastLease(snapshot);
-        };
+        const services = this.screenRegistry.listRegistered?.() ?? [this.defaultScreenService];
+        for (const service of services) {
+            service.handleLeaseTransition = (snapshot) => {
+                this.broadcastLease(snapshot);
+            };
+            const maybeBrowser = service as IScreenService & { handleSessionClosed?: (sessionId: string) => void };
+            if (typeof maybeBrowser.handleSessionClosed === 'function') {
+                const originalHandleSessionClosed = maybeBrowser.handleSessionClosed.bind(maybeBrowser);
+                maybeBrowser.handleSessionClosed = (sessionId: string) => {
+                    originalHandleSessionClosed(sessionId);
+                    this.broadcastSessionStatus(sessionId, false, false);
+                };
+            }
+        }
+    }
 
-        // Wire session lifecycle
-        const originalHandleSessionClosed = this.screenService.handleSessionClosed.bind(this.screenService);
-        this.screenService.handleSessionClosed = (sessionId) => {
-            originalHandleSessionClosed(sessionId);
-            this.broadcastSessionStatus(sessionId, false, false);
-        };
+    private resolveScreenService(sessionId: string): IScreenService {
+        return this.screenRegistry.get(sessionId) ?? this.defaultScreenService;
     }
 
     /**
@@ -141,7 +171,8 @@ export class BrowserScreenWebSocketService {
                 try { ws.send(JSON.stringify(message)); } catch {}
             }
         };
-        this.screenService.attachViewer({ viewerId, sessionId, send });
+        const targetService = this.resolveScreenService(sessionId);
+        void targetService.attachViewer({ viewerId, sessionId, send });
 
         ws.on('message', (data: Buffer | string) => {
             if (state.closed) { return; }
@@ -166,14 +197,14 @@ export class BrowserScreenWebSocketService {
             return;
         }
         // Dispatch input (fail-closed: only bound holder may drive)
-        void this.screenService.dispatchInput(state.viewerId, parsed.data);
+        void this.resolveScreenService(state.sessionId).dispatchInput(state.viewerId, parsed.data);
     }
 
     private onClose(state: ScreenSocketState): void {
         if (state.closed) { return; }
         state.closed = true;
         this.sockets.delete(state.viewerId);
-        this.screenService.detachViewer(state.viewerId);
+        this.resolveScreenService(state.sessionId).detachViewer(state.viewerId);
     }
 
     private broadcastLease(snapshot: { holder: 'human' | 'agent' | null; epoch: number; reason: string | null }): void {

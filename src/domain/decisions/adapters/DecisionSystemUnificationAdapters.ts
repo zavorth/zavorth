@@ -1,5 +1,6 @@
 import type { CreateDecisionInput } from '../application/DecisionService.js';
 import type { DecisionQuestion } from '../../../contracts/decision/DecisionContract.js';
+import type { ConversationId } from '../../../../packages/gateway-client-core/src/protocol.js';
 
 export interface UnifiedInquiryAdapterInput {
   readonly id?: string;
@@ -46,7 +47,7 @@ export function adaptInquiryToDecisionInput(
     {
       id: 'q1',
       prompt: input.question,
-      options: input.options?.map((opt) => ({
+      options: (input.options ?? []).map((opt) => ({
         id: opt.id,
         label: opt.label,
       })),
@@ -57,7 +58,7 @@ export function adaptInquiryToDecisionInput(
   return {
     id: input.id,
     orgId: input.orgId,
-    conversationId: input.conversationId,
+    conversationId: input.conversationId as ConversationId,
     kind: 'inquiry',
     actionKey: 'inquiry:ask_user',
     title: input.question,
@@ -75,7 +76,7 @@ export function adaptPermissionToDecisionInput(
   return {
     id: input.id,
     orgId: input.orgId,
-    conversationId: input.conversationId,
+    conversationId: input.conversationId as ConversationId,
     kind: 'approval',
     actionKey: `permission:${input.toolName}`,
     title: input.action,
@@ -92,7 +93,7 @@ export function adaptValueTransactionToDecisionInput(
   return {
     id: input.id,
     orgId: input.orgId,
-    conversationId: input.conversationId,
+    conversationId: input.conversationId as ConversationId,
     kind: 'approval',
     actionKey: `value_hub:${input.railId}`,
     title: `Authorize ${input.amount} ${input.currency} via ${input.railId}`,

@@ -50,6 +50,7 @@ type RfbConnection = {
     sessionId: string;
     vncUrl: string;
     lastFrameAt: number;
+    lastFrameBase64: string | null;
     width: number;
     height: number;
 };
@@ -193,8 +194,8 @@ export class DesktopScreenService implements IScreenService {
             this.holderViewerId = null;
         }
         // Stop RFB connection if no more viewers for this session
-        for (const [sessionId] of this.viewers) {
-            if (sessionId === this.rfbConnection?.sessionId) {
+        for (const viewer of this.viewers.values()) {
+            if (viewer.sessionId === this.rfbConnection?.sessionId) {
                 return; // Still have viewers for this session
             }
         }
@@ -255,10 +256,24 @@ export class DesktopScreenService implements IScreenService {
         if (!rfbConn) {
             return { jpegBase64: null, suppressed: false };
         }
-        // For thumbnail, we could capture a frame from the RFB connection
-        // For now, return null as we don't have a direct frame capture mechanism
-        // In a full implementation, we'd request a frame from the RFB connection
-        return { jpegBase64: null, suppressed: false };
+        if (rfbConn.lastFrameBase64) {
+            return { jpegBase64: rfbConn.lastFrameBase64, suppressed: false };
+        }
+        try {
+            rfbConn.rfb?.requestRedraw?.({
+                x: 0,
+                y: 0,
+                width: rfbConn.width || THUMBNAIL_MAX_WIDTH,
+                height: rfbConn.height || 720,
+            });
+        } catch {
+            return { jpegBase64: null, suppressed: false };
+        }
+        const deadline = this.now() + 400;
+        while (!rfbConn.lastFrameBase64 && this.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 40));
+        }
+        return { jpegBase64: rfbConn.lastFrameBase64, suppressed: false };
     }
 
     // ------------------------------------------------------------------
@@ -330,9 +345,15 @@ export class DesktopScreenService implements IScreenService {
                 rfb.sendPointerEvent(parsed.x, parsed.y, rfbButton);
                 rfb.sendPointerEvent(parsed.x, parsed.y, 0);
                 break;
-            case 'wheel':
-                logger.warn('[DesktopScreenService] wheel event not yet supported via RFB');
+            case 'wheel': {
+                const deltaY = parsed.deltaY ?? 0;
+                if (deltaY !== 0) {
+                    const wheelButton = deltaY < 0 ? 8 : 16;
+                    rfb.sendPointerEvent(parsed.x, parsed.y, wheelButton);
+                    rfb.sendPointerEvent(parsed.x, parsed.y, 0);
+                }
                 break;
+            }
         }
     }
 
@@ -363,6 +384,24 @@ export class DesktopScreenService implements IScreenService {
             'Control': 0xffe3,
             'Alt': 0xffe9,
             'Meta': 0xffeb,
+            'Home': 0xff50,
+            'End': 0xff57,
+            'PageUp': 0xff55,
+            'PageDown': 0xff56,
+            'Insert': 0xff63,
+            'CapsLock': 0xffe5,
+            'F1': 0xffbe,
+            'F2': 0xffbf,
+            'F3': 0xffc0,
+            'F4': 0xffc1,
+            'F5': 0xffc2,
+            'F6': 0xffc3,
+            'F7': 0xffc4,
+            'F8': 0xffc5,
+            'F9': 0xffc6,
+            'F10': 0xffc7,
+            'F11': 0xffc8,
+            'F12': 0xffc9,
             ' ': 0x020,
         };
         if (keyMap[key]) return keyMap[key];
@@ -435,14 +474,22 @@ export class DesktopScreenService implements IScreenService {
             return null;
         }
 
-        // Parse vncUrl (format: vnc://host:port)
-        const match = vncUrl.match(/^vnc:\/\/([^:]+):(\d+)$/);
+        // Parse vncUrl (supports vnc://host:port or vnc://:password@host:port)
+        const match = vncUrl.match(/^vnc:\/\/(?:(?::([^@]+))@)?([^:]+):(\d+)$/);
         if (!match) {
             logger.warn(`[DesktopScreenService] invalid vncUrl format: ${vncUrl}`);
             return null;
         }
-        const host = match[1];
-        const port = parseInt(match[2], 10);
+        const urlPassword = match[1] ? decodeURIComponent(match[1]) : '';
+        const host = match[2];
+        const port = parseInt(match[3], 10);
+        const handleMeta = (this.desktopHandle as { metadata?: Record<string, unknown>; vncPassword?: string; vncTls?: boolean } | null);
+        const password =
+            (typeof handleMeta?.vncPassword === 'string' && handleMeta.vncPassword)
+            || (typeof handleMeta?.metadata?.vncPassword === 'string' && handleMeta.metadata.vncPassword)
+            || urlPassword;
+        const encrypt =
+            handleMeta?.vncTls === true || handleMeta?.metadata?.vncTls === true;
 
         // Connect via RFB
         try {
@@ -450,8 +497,8 @@ export class DesktopScreenService implements IScreenService {
             const rfb = new RFB({
                 host,
                 port,
-                password: '',
-                encrypt: false,
+                password,
+                encrypt,
             });
 
             const rfbConn: RfbConnection = {
@@ -459,6 +506,7 @@ export class DesktopScreenService implements IScreenService {
                 sessionId,
                 vncUrl,
                 lastFrameAt: 0,
+                lastFrameBase64: null,
                 width: THUMBNAIL_MAX_WIDTH,
                 height: 0,
             };
@@ -519,13 +567,14 @@ export class DesktopScreenService implements IScreenService {
                 if (!jpegBase64) {
                     return;
                 }
+                rfbConn.lastFrameBase64 = jpegBase64;
                 this.broadcast(rfbConn.sessionId, {
                     type: 'frame',
                     sessionId: rfbConn.sessionId,
                     jpegBase64,
                     width: rect.width,
                     height: rect.height,
-                    ts: new Date(nowMs).toISOString(),
+                    ts: nowMs,
                 });
             });
         }
@@ -625,18 +674,21 @@ export class DesktopScreenService implements IScreenService {
         epoch: number;
         reason: string | null;
     }): void {
-        const sessionIds = new Set<string>();
-        if (this.rfbConnection) {
-            sessionIds.add(this.rfbConnection.sessionId);
-        }
         for (const viewer of this.viewers.values()) {
-            sessionIds.add(viewer.sessionId);
-        }
-        for (const sessionId of sessionIds) {
-            // Notify all viewers on this session about lease transition
-            const viewer = this.viewers.values().next();
-            // The lease transition is pushed via the socket bridge separately;
-            // here we just track state for consistency.
+            try {
+                viewer.send({
+                    type: 'lease',
+                    sessionId: viewer.sessionId,
+                    holder: snapshot.holder ?? 'none',
+                    epoch: snapshot.epoch,
+                    reason: snapshot.reason,
+                });
+            } catch (error: unknown) {
+                logger.warn(
+                    `[DesktopScreenService] lease transition broadcast failed for viewer '${viewer.viewerId}': ` +
+                        `${error instanceof Error ? error.message : String(error)}`,
+                );
+            }
         }
     }
 

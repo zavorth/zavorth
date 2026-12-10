@@ -18,7 +18,7 @@ export const screenFrameMessageSchema = z.discriminatedUnion('type', [
         jpegBase64: z.string(),
         width: z.number().int().positive(),
         height: z.number().int().positive(),
-        ts: z.string(),
+        ts: z.union([z.number(), z.string()]),
     }),
     z.object({
         type: z.literal('lease'),
@@ -137,6 +137,9 @@ export interface IScreenServiceRegistry {
 
     /** Removes a screen service for a sessionId. */
     unregister(sessionId: string): void;
+
+    /** Lists all unique registered screen services. */
+    listRegistered?(): IScreenService[];
 }
 
 /** Default screen session key. */
@@ -156,5 +159,6 @@ export function createDefaultScreenServiceRegistry(
         register: (sessionId: string, service: IScreenService) => services.set(sessionId, service),
         get: (sessionId: string) => services.get(sessionId) ?? services.get(DEFAULT_SCREEN_SESSION_KEY) ?? null,
         unregister: (sessionId: string) => services.delete(sessionId),
+        listRegistered: () => Array.from(new Set(services.values())),
     };
 }

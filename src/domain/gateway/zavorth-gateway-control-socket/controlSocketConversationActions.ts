@@ -4,6 +4,8 @@
  * and execute approved actions through this module.
  */
 import type { GatewayControlSocketDeps } from './controlSocketTypes.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
 import type {
   ClientId,
   ConversationId,
@@ -496,10 +498,15 @@ export function resolveApprovalService(deps: GatewayControlSocketDeps): GatewayC
     return existing.service;
   }
   const depsRef = { current: deps };
+  const canonicalDecisionService = ServiceRegistry.has(ServiceTokens.DecisionService)
+    ? ServiceRegistry.get(ServiceTokens.DecisionService)
+    : undefined;
   const service = new GatewayConversationApprovalService(
     conversationService,
     resolveRealtimeService(deps),
     {
+      decisionService: canonicalDecisionService,
+      dbPath: canonicalDecisionService ? undefined : 'data/runtime/decisions.sqlite',
       actionExecutor: {
         execute: (record, context) =>
           executeApprovedConversationActionWithDeps(depsRef.current, record, context),

@@ -1,5 +1,7 @@
 import { randomUUID } from 'crypto';
 import path from 'node:path';
+import { ServiceRegistry } from '../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../bootstrap/ServiceTokens.js';
 import { CanonicalPublicApiService } from './CanonicalPublicApiService.js';
 import { PublicApiRouter } from './PublicApiRouter.js';
 import { handleUnifiedOnboardingHttpRequest } from '../../application/services/UnifiedOnboardingHttpHandler.js';
@@ -135,8 +137,12 @@ export function configureCanonicalPublicApi(
   const memoryBridge = new DesktopMemoryBridgeService();
   const kanbanBridge = new DesktopKanbanBridgeService();
   const voiceBridge = new DesktopVoiceBridgeService();
-  const billingBridge = new DesktopBillingBridgeService();
-  const usageActivityLedger = new TelemetryLedgerService();
+  const usageActivityLedger = ServiceRegistry.has(ServiceTokens.TelemetryLedgerService)
+    ? ServiceRegistry.get(ServiceTokens.TelemetryLedgerService)
+    : new TelemetryLedgerService();
+  const billingBridge = ServiceRegistry.has(ServiceTokens.DesktopBillingBridgeService)
+    ? ServiceRegistry.get(ServiceTokens.DesktopBillingBridgeService)
+    : new DesktopBillingBridgeService(undefined, usageActivityLedger);
   const usageActivityBridge = new DesktopUsageActivityBridgeService(usageActivityLedger);
   const lifecycleActivityBridge = new DesktopLifecycleActivityBridgeService({
     vault: GrantVaultSqliteStore.getDefaultStore(),

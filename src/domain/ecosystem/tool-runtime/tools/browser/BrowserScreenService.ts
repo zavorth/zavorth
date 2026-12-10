@@ -409,7 +409,7 @@ export class BrowserScreenService implements IScreenService {
             jpegBase64: frame.data,
             width: frame.metadata?.deviceWidth ?? THUMBNAIL_MAX_WIDTH,
             height: frame.metadata?.deviceHeight ?? 0,
-            ts: new Date(nowMs).toISOString(),
+            ts: nowMs,
         });
     }
 

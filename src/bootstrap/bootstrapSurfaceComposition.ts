@@ -64,6 +64,9 @@ export function composeSurfaceRuntime(
   const surfaceDecisionSpine = ServiceRegistry.has(ServiceTokens.OperatorSurfaceDecisionSpine)
     ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceDecisionSpine)
     : botGateway.getSurfaceDecisionSpine();
+  if (ServiceRegistry.has(ServiceTokens.DecisionService)) {
+    surfaceDecisionSpine.attachDecisionService(ServiceRegistry.get(ServiceTokens.DecisionService));
+  }
   surfaceDecisionSpine.registerDecisionPort(
     'tool-runtime',
     new ToolRuntimeDecisionPort(botGateway.getEchoApprovalController() as never),

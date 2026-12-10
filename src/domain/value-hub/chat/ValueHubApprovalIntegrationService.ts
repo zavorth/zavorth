@@ -21,6 +21,8 @@ import {
   getGlobalValueRailGrantService,
 } from '../../governance/grants/ValueRailGrantService.js';
 import { ValueHubI18n } from '../i18n/ValueHubI18n.js';
+import type { DecisionService } from '../../decisions/application/DecisionService.js';
+import { PluggablePaymentRailRegistry } from '../application/PluggablePaymentRailRegistry.js';
 
 export interface ChatApprovalOption {
   readonly id: 'approve' | 'reject';
@@ -63,6 +65,8 @@ export interface ValueHubApprovalIntegrationOptions {
   readonly ledgerService?: ZavorthTransactionApprovalLedgerService;
   readonly connectorRegistry?: ZavorthTransactionConnectorRegistryService;
   readonly grantService?: ValueRailGrantService;
+  readonly paymentRailRegistry?: PluggablePaymentRailRegistry;
+  readonly decisionService?: DecisionService;
   readonly defaultLocale?: string;
 }
 
@@ -71,6 +75,8 @@ export class ValueHubApprovalIntegrationService {
   private readonly ledgerService: ZavorthTransactionApprovalLedgerService;
   private readonly connectorRegistry: ZavorthTransactionConnectorRegistryService;
   private readonly grantService: ValueRailGrantService;
+  private readonly paymentRailRegistry: PluggablePaymentRailRegistry;
+  private readonly decisionService?: DecisionService;
   private readonly pendingIntents = new Map<string, { intent: ValueTransactionIntent; bucket: unknown }>();
   private readonly defaultLocale: string;
 
@@ -79,7 +85,17 @@ export class ValueHubApprovalIntegrationService {
     this.ledgerService = options.ledgerService ?? new ZavorthTransactionApprovalLedgerService();
     this.connectorRegistry = options.connectorRegistry ?? new ZavorthTransactionConnectorRegistryService();
     this.grantService = options.grantService ?? (this.connectorRegistry.getGrantService?.() ?? getGlobalValueRailGrantService());
+    this.paymentRailRegistry = options.paymentRailRegistry ?? new PluggablePaymentRailRegistry();
+    this.decisionService = options.decisionService;
     this.defaultLocale = options.defaultLocale ?? 'en';
+  }
+
+  public getPaymentRailRegistry(): PluggablePaymentRailRegistry {
+    return this.paymentRailRegistry;
+  }
+
+  public getDecisionService(): DecisionService | undefined {
+    return this.decisionService;
   }
 
   public getGrantService(): ValueRailGrantService {
@@ -233,6 +249,39 @@ export class ValueHubApprovalIntegrationService {
       auditSentences: evalResult.auditSentences,
       createdAt: new Date().toISOString(),
     };
+
+    if (this.decisionService) {
+      const orgId = (typeof intent.metadata?.orgId === 'string' ? intent.metadata.orgId : 'default') as never;
+      const conversationId = (typeof intent.metadata?.conversationId === 'string'
+        ? intent.metadata.conversationId
+        : 'value-hub') as never;
+      await this.decisionService
+        .createAndPublishAsync(
+          { orgId, userId: 'value-hub' as never, orgRole: 'admin' },
+          {
+            id: approvalId,
+            conversationId,
+            purpose: 'transaction',
+            optionSource: 'constrained',
+            title,
+            description: prompt,
+            questions: [
+              {
+                id: 'decision',
+                question: prompt,
+                isMultiSelect: false,
+                options: envelope.options.map((opt) => ({
+                  id: opt.id,
+                  label: opt.label,
+                })),
+                allowWriteIn: false,
+              },
+            ],
+            requestedBy: 'value-hub',
+          },
+        )
+        .catch(() => undefined);
+    }
 
     return {
       status: 'approval_required',

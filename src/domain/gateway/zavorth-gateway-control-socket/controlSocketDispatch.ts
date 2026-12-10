@@ -1538,7 +1538,7 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (method === 'screen.status') {
       const sessionId = String(params.sessionId || 'default_tenant').trim();
-      const screenService = input.deps.getScreenService?.();
+      const screenService = input.deps.getScreenService?.(sessionId);
       if (!screenService) {
         input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
         return;
@@ -1551,7 +1551,7 @@ export async function handleGatewayControlSocketMessage(input: {
     if (method === 'screen.observe') {
       const sessionId = String(params.sessionId || 'default_tenant').trim();
       const viewerId = String(params.viewerId || `viewer-${Date.now()}`).trim();
-      const screenService = input.deps.getScreenService?.();
+      const screenService = input.deps.getScreenService?.(sessionId);
       if (!screenService) {
         input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
         return;
@@ -1564,7 +1564,7 @@ export async function handleGatewayControlSocketMessage(input: {
     if (method === 'screen.thumbnail') {
       const sessionId = String(params.sessionId || 'default_tenant').trim();
       const viewerId = String(params.viewerId || '').trim();
-      const screenService = input.deps.getScreenService?.();
+      const screenService = input.deps.getScreenService?.(sessionId);
       if (!screenService) {
         input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
         return;
@@ -1580,8 +1580,9 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (method === 'screen.lease.acquire') {
       const viewerId = String(params.viewerId || '').trim();
+      const sessionId = params.sessionId ? String(params.sessionId).trim() : undefined;
       const reason = params.reason ? String(params.reason) : undefined;
-      const screenService = input.deps.getScreenService?.();
+      const screenService = input.deps.getScreenService?.(sessionId);
       if (!screenService) {
         input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
         return;
@@ -1597,8 +1598,9 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (method === 'screen.lease.release') {
       const viewerId = String(params.viewerId || '').trim();
+      const sessionId = params.sessionId ? String(params.sessionId).trim() : undefined;
       const force = params.force === true;
-      const screenService = input.deps.getScreenService?.();
+      const screenService = input.deps.getScreenService?.(sessionId);
       if (!screenService) {
         input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
         return;

@@ -72,6 +72,8 @@ export interface ScreenKeyInput {
   readonly sessionId: string;
   readonly action: 'down' | 'up';
   readonly key: string;
+  readonly code: string;
+  readonly modifiers?: number;
   readonly text?: string;
 }
 
@@ -95,7 +97,7 @@ export function isScreenSocketMessage(value: unknown): value is ScreenSocketMess
         typeof record.jpegBase64 === 'string' &&
         typeof record.width === 'number' &&
         typeof record.height === 'number' &&
-        typeof record.ts === 'number'
+        (typeof record.ts === 'number' || typeof record.ts === 'string')
       );
     case 'lease':
       return (

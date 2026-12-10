@@ -9,6 +9,7 @@ import { ChannelCapabilityEvidenceStore } from '../domain/channels/application/c
 import { RuntimeCapabilityStateTracker } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
 import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { registerOperatorSurfaceFactories } from './operatorSurfaceFactories.js';
+import { registerCanonicalDecisionAndTelemetryServices } from './decisionAndTelemetryComposition.js';
 
 export class ServiceCompositionRoot {
   private static bootstrapped = false;
@@ -74,6 +75,9 @@ export class ServiceCompositionRoot {
       );
     }
 
+    registerCanonicalDecisionAndTelemetryServices({
+      decisionDbPath: process.env.NODE_ENV === 'test' ? ':memory:' : undefined,
+    });
     registerOperatorSurfaceFactories();
 
     this.bootstrapped = true;
