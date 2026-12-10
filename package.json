@@ -525,7 +525,7 @@
         "vitest": "^4.1.10"
     },
     "overrides": {
-        "esbuild": "^0.28.1",
+        "esbuild": "0.28.2",
         "cross-spawn": "^7.0.7",
         "express-rate-limit": "^8.5.1",
         "google-auth-library": "^10.6.2",
