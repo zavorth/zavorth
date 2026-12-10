@@ -14,6 +14,8 @@ import type {
   PluginContext,
 } from '../types.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
+import { ConnectorNotConfiguredError } from '../types.js';
+import { RailRequestError, emvField, railGetJson, railGetText, railPostJson, withEmvCrc, type RailTransportOptions } from '../shared/rail-transport.js';
 
 interface CoDiConfig {
   institutionId?: string;
@@ -21,6 +23,108 @@ interface CoDiConfig {
   privateKey?: string;
   clabe?: string;
   baseUrl?: string;
+  chargePath?: string;
+  refundPath?: string;
+  statusPath?: string;
+  healthPath?: string;
+}
+
+interface ConnectorAction {
+  actionKind: string;
+  payload: Record<string, unknown>;
+  metadata?: { id?: string };
+}
+
+interface ValidationIssue {
+  field: string;
+  code: string;
+  message: string;
+}
+
+interface CoDiPayPayload {
+  amount: number;
+  currency: string;
+  receiverClabe: string;
+  merchantName?: string;
+  description?: string;
+  [key: string]: unknown;
+}
+
+interface CoDiCollectPayload {
+  amount: number;
+  currency: string;
+  reference: string;
+  merchantName?: string;
+  [key: string]: unknown;
+}
+
+interface CoDiRefundPayload {
+  transactionId: string;
+  amount: number;
+  [key: string]: unknown;
+}
+
+interface CoDiInquiryPayload {
+  transactionId: string;
+  [key: string]: unknown;
+}
+
+interface CoDiPayResult {
+  transactionId: string;
+  folio: string;
+  status: string;
+  amount: number;
+  currency: string;
+  receiverClabe: string;
+  connectorId: string;
+  mode: string;
+  createdAt: string;
+  qrCode: string;
+  reference: string;
+}
+
+interface CoDiCollectStored {
+  collectRequestId: string;
+  amount: number;
+  currency: string;
+  reference: string;
+  merchantName?: string;
+  qrCode: string;
+  qrCodeBase64: string;
+  createdAt: string;
+  expiresAt: string;
+  status: string;
+}
+
+interface CoDiCollectResult {
+  collectRequestId: string;
+  localCollectRequestId: string;
+  status: string;
+  amount: number;
+  currency: string;
+  reference: string;
+  merchantName?: string;
+  connectorId: string;
+  mode: string;
+  createdAt: string;
+  expiresAt: string;
+  qrCode: string;
+  qrCodeRaw: string;
+}
+
+interface CoDiRefundResult {
+  refunded: boolean;
+  status: string;
+  transactionId: string;
+  refundId: string;
+}
+
+interface CoDiInquiryResult {
+  transactionId: string;
+  found: boolean;
+  status: string;
+  amount: number;
+  currency: string;
 }
 
 interface CoDiTransaction {
@@ -39,7 +143,7 @@ class CoDiPaymentClient {
   private _isHealthy = true;
   private _health: ConnectorHealth = { healthy: true, lastCheck: new Date().toISOString() };
   private transactions = new Map<string, CoDiTransaction>();
-  private collectRequests = new Map<string, any>();
+  private collectRequests = new Map<string, CoDiCollectStored>();
 
   constructor(config: CoDiConfig) {
     this.config = config;
@@ -76,9 +180,9 @@ class CoDiPaymentClient {
     };
   }
 
-  async validate(action: any): Promise<any> {
-    const errors: any[] = [];
-    const warnings: any[] = [];
+  async validate(action: ConnectorAction): Promise<ConnectorValidationResult> {
+    const errors: ValidationIssue[] = [];
+    const warnings: ValidationIssue[] = [];
 
     if (!['pay', 'collect', 'refund', 'inquiry'].includes(action.actionKind)) {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
@@ -131,25 +235,30 @@ class CoDiPaymentClient {
     return { valid: errors.length === 0, errors, warnings };
   }
 
-  async execute(action: any): Promise<any> {
+  async execute(action: ConnectorAction): Promise<ConnectorExecutionResult> {
     const startTime = Date.now();
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
-      let result: any;
+      const missing = this.missingCredentials();
+      if (missing.length > 0) {
+        throw new ConnectorNotConfiguredError(this.id, missing);
+      }
+
+      let result: unknown;
 
       switch (action.actionKind) {
         case 'pay':
-          result = await this.initPayment(action.payload);
+          result = await this.initPayment(action.payload as CoDiPayPayload);
           break;
         case 'collect':
-          result = await this.createCollectRequest(action.payload);
+          result = await this.createCollectRequest(action.payload as CoDiCollectPayload);
           break;
         case 'refund':
-          result = await this.processRefund(action.payload);
+          result = await this.processRefund(action.payload as CoDiRefundPayload);
           break;
         case 'inquiry':
-          result = await this.queryTransaction(action.payload);
+          result = await this.queryTransaction(action.payload as CoDiInquiryPayload);
           break;
         default:
           throw new Error(`Unsupported action: ${action.actionKind}`);
@@ -174,14 +283,15 @@ class CoDiPaymentClient {
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
         error: error instanceof Error ? error.message : String(error),
+        errorCode: error instanceof ConnectorNotConfiguredError ? error.code : undefined,
         metadata: { connector: this.id },
       };
     }
   }
 
-  async compensate(action: any, result: any): Promise<any> {
+  async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'pay' && result.data?.transactionId) {
-      await this.processRefund({ transactionId: result.data.transactionId, amount: action.payload.amount, reason: 'compensation' });
+      await this.processRefund({ transactionId: result.data.transactionId as string, amount: action.payload.amount as number });
       return {
         success: true,
         actionId: action.metadata?.id ?? 'unknown',
@@ -193,14 +303,17 @@ class CoDiPaymentClient {
       };
     }
     if (action.actionKind === 'collect' && result.data?.collectRequestId) {
+      const error = new ConnectorNotConfiguredError(this.id, ['collect cancellation endpoint']);
       return {
-        success: true,
+        success: false,
         actionId: action.metadata?.id ?? 'unknown',
         executionId: `exec_compensate_${Date.now()}`,
         startedAt: new Date().toISOString(),
         completedAt: new Date().toISOString(),
         durationMs: 0,
-        data: { message: 'Collect request cancelled as compensation' },
+        error: error.message,
+        errorCode: error.code,
+        data: { collectRequestId: result.data.collectRequestId },
       };
     }
     return {
@@ -229,8 +342,11 @@ class CoDiPaymentClient {
         return this._health;
       }
 
+      const startedAt = Date.now();
+      await railGetText(`${this.requireBaseUrl()}${this.config.healthPath ?? '/health'}`, {}, this.transport());
+
       this._isHealthy = true;
-      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: Date.now() - startedAt };
       return this._health;
     } catch (error) {
       this._isHealthy = false;
@@ -255,19 +371,107 @@ class CoDiPaymentClient {
     };
   }
 
-  async initPayment(payload: any): Promise<any> {
-    const now = new Date();
+  private missingCredentials(): string[] {
+    const missing: string[] = [];
+    if (!this.config.institutionId) missing.push('CODI_INSTITUTION_ID');
+    if (!this.config.certificate) missing.push('CODI_CERTIFICATE');
+    if (!this.config.privateKey) missing.push('CODI_PRIVATE_KEY');
+    if (!this.config.clabe) missing.push('CODI_CLABE');
+    return missing;
+  }
+
+  private baseUrl(): string {
+    return (this.config.baseUrl ?? '').replace(/\/+$/, '');
+  }
+
+  private requireBaseUrl(): string {
+    const base = this.baseUrl();
+    if (!base) {
+      throw new ConnectorNotConfiguredError(this.id, ['CoDi endpoint (baseUrl)']);
+    }
+    return base;
+  }
+
+  private transport(): RailTransportOptions {
+    return { certificate: this.config.certificate, privateKey: this.config.privateKey };
+  }
+
+  private buildCodiQr(accountClabe: string, referenceId: string, amount: number, merchantName: string): string {
+    const merchantAccount = `${emvField('00', 'co.codi.banxico')}${emvField('01', accountClabe)}`;
+    const payload =
+      emvField('00', '01') +
+      emvField('26', merchantAccount) +
+      emvField('52', '5411') +
+      emvField('53', '484') +
+      emvField('54', amount.toFixed(2)) +
+      emvField('58', 'MX') +
+      emvField('59', (merchantName || 'Zavorth').slice(0, 25)) +
+      emvField('60', 'MEXICO') +
+      emvField('62', emvField('05', referenceId));
+    return withEmvCrc(payload);
+  }
+
+  private async submitCharge(input: {
+    transactionId: string;
+    reference: string;
+    clabe: string;
+    amount: number;
+    currency: string;
+  }): Promise<{ folio: string; status: string }> {
+    const response = await railPostJson(
+      `${this.requireBaseUrl()}${this.config.chargePath ?? '/codi/charge'}`,
+      {
+        transactionId: input.transactionId,
+        reference: input.reference,
+        institutionId: this.config.institutionId,
+        clabe: input.clabe,
+        amount: input.amount.toFixed(2),
+        currency: input.currency,
+      },
+      {},
+      this.transport(),
+    );
+    const folio =
+      (typeof response.folio === 'string' && response.folio) ||
+      (typeof response.id === 'string' && response.id) ||
+      '';
+    if (!folio) {
+      throw new RailRequestError('CoDi charge response missing folio');
+    }
+    return { folio, status: typeof response.status === 'string' ? response.status : 'PENDING' };
+  }
+
+  private isSettledStatus(status: string): boolean {
+    return ['SETTLED', 'COMPLETED', 'PAID', 'ACCEPTED', 'SUCCESS'].includes(status.toUpperCase());
+  }
+
+  async initPayment(payload: CoDiPayPayload): Promise<CoDiPayResult> {
     const transactionId = `COD${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
     const reference = `REF${randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`;
+    const qrCode = this.buildCodiQr(payload.receiverClabe, transactionId, payload.amount, payload.merchantName || 'Zavorth');
 
-    // Generate CoDi QR code (EMV format for CoDi)
-    const amount = payload.amount.toFixed(2);
-    const qrCode = `00020126580014co.codi.banxico0114${this.config.clabe}0210${payload.merchantName?.slice(0, 10) || 'Zavorth'}520400005303484540${amount.length}${amount}5802MX5915${(payload.merchantName || 'Zavorth').slice(0, 15)}6009MEXICO62290525${transactionId}6304`;
+    const charge = await this.submitCharge({
+      transactionId,
+      reference,
+      clabe: payload.receiverClabe,
+      amount: payload.amount,
+      currency: payload.currency.toUpperCase(),
+    });
 
-    const qrCodeBase64 = Buffer.from(qrCode).toString('base64');
+    this.transactions.set(transactionId, {
+      transactionId,
+      amount: payload.amount,
+      currency: payload.currency.toUpperCase(),
+      clabe: payload.receiverClabe,
+      status: charge.status,
+      createdAt: new Date().toISOString(),
+      qrCode,
+      reference,
+    });
 
     return {
-      transactionId: `COD${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`,
+      transactionId,
+      folio: charge.folio,
       status: 'initiated',
       amount: payload.amount,
       currency: payload.currency.toUpperCase(),
@@ -275,23 +479,26 @@ class CoDiPaymentClient {
       connectorId: this.id,
       mode: 'live',
       createdAt: new Date().toISOString(),
-      qrCode: qrCodeBase64,
-      reference: `REF${randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`,
+      qrCode: Buffer.from(qrCode).toString('base64'),
+      reference,
     };
   }
 
-  async createCollectRequest(payload: any): Promise<any> {
-    const collectRequestId = `COL${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
-    const reference = `REF${randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`;
-
-    // Generate CoDi collect QR code
-    const amount = payload.amount.toFixed(2);
-    const qrCode = `00020126580014co.codi.banxico0114${this.config.clabe}0210${payload.merchantName?.slice(0, 10) || 'Zavorth'}520400005303484540${amount.length}${amount}5802MX5915${(payload.merchantName || 'Zavorth').slice(0, 15)}6009MEXICO62290525${collectRequestId}6304`;
-
+  async createCollectRequest(payload: CoDiCollectPayload): Promise<CoDiCollectResult> {
+    const localCollectRequestId = `COL${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
+    const qrCode = this.buildCodiQr(this.config.clabe ?? '', localCollectRequestId, payload.amount, payload.merchantName || 'Zavorth');
     const qrCodeBase64 = Buffer.from(qrCode).toString('base64');
 
-    const stored = {
-      collectRequestId,
+    const charge = await this.submitCharge({
+      transactionId: localCollectRequestId,
+      reference: payload.reference,
+      clabe: this.config.clabe ?? '',
+      amount: payload.amount,
+      currency: payload.currency.toUpperCase(),
+    });
+
+    const stored: CoDiCollectStored = {
+      collectRequestId: charge.folio,
       amount: payload.amount,
       currency: payload.currency.toUpperCase(),
       reference: payload.reference,
@@ -302,10 +509,12 @@ class CoDiPaymentClient {
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       status: 'pending',
     };
-    this.collectRequests.set(collectRequestId, stored);
+    this.collectRequests.set(charge.folio, stored);
+    this.collectRequests.set(localCollectRequestId, stored);
 
     return {
-      collectRequestId,
+      collectRequestId: charge.folio,
+      localCollectRequestId,
       status: 'initiated',
       amount: payload.amount,
       currency: payload.currency.toUpperCase(),
@@ -320,23 +529,47 @@ class CoDiPaymentClient {
     };
   }
 
-  async processRefund(payload: any): Promise<any> {
-    // In real implementation, this would call Banxico CoDi refund API
+  async processRefund(payload: CoDiRefundPayload): Promise<CoDiRefundResult> {
+    const response = await railPostJson(
+      `${this.requireBaseUrl()}${this.config.refundPath ?? '/codi/refund'}`,
+      {
+        transactionId: payload.transactionId,
+        amount: payload.amount.toFixed(2),
+        currency: 'MXN',
+      },
+      {},
+      this.transport(),
+    );
+    const refundId =
+      (typeof response.refundId === 'string' && response.refundId) ||
+      (typeof response.folio === 'string' && response.folio) ||
+      (typeof response.id === 'string' && response.id) ||
+      '';
+    if (!refundId) {
+      throw new RailRequestError('CoDi refund response missing refund identifier');
+    }
     return {
       refunded: true,
       status: 'refunded',
       transactionId: payload.transactionId,
-      refundId: `ref_${randomUUID()}`,
+      refundId,
     };
   }
 
-  async queryTransaction(payload: any): Promise<any> {
+  async queryTransaction(payload: CoDiInquiryPayload): Promise<CoDiInquiryResult> {
+    const response = await railGetJson(
+      `${this.requireBaseUrl()}${this.config.statusPath ?? '/codi/charge'}/${encodeURIComponent(payload.transactionId)}`,
+      {},
+      this.transport(),
+    );
+    const status = typeof response.status === 'string' ? response.status : 'UNKNOWN';
+    const local = this.transactions.get(payload.transactionId);
     return {
       transactionId: payload.transactionId,
-      found: false,
-      status: 'unknown',
-      amount: 0,
-      currency: 'MXN',
+      found: status !== 'UNKNOWN' || local !== undefined,
+      status: this.isSettledStatus(status) ? 'settled' : status.toLowerCase(),
+      amount: local?.amount ?? 0,
+      currency: local?.currency ?? 'MXN',
     };
   }
 
@@ -377,15 +610,19 @@ export async function register(ctx: PluginContext): Promise<void> {
     privateKey: connectorCredentials.get('CODI_PRIVATE_KEY'),
     clabe: connectorCredentials.get('CODI_CLABE'),
     baseUrl: (ctx.config.baseUrl ?? 'https://api.banxico.org.mx/codi') as string,
+    chargePath: typeof ctx.config.chargePath === 'string' ? ctx.config.chargePath : undefined,
+    refundPath: typeof ctx.config.refundPath === 'string' ? ctx.config.refundPath : undefined,
+    statusPath: typeof ctx.config.statusPath === 'string' ? ctx.config.statusPath : undefined,
+    healthPath: typeof ctx.config.healthPath === 'string' ? ctx.config.healthPath : undefined,
   };
 
   const client = new CoDiPaymentClient(config);
 
-  ctx.bindCapability('payment', async (action: any) => client.execute({ ...action, actionKind: 'pay' }));
-  ctx.bindCapability('collect', async (action: any) => client.execute({ ...action, actionKind: 'collect' }));
-  ctx.bindCapability('refund', async (action: any) => client.execute({ ...action, actionKind: 'refund' }));
-  ctx.bindCapability('inquiry', async (action: any) => client.execute({ ...action, actionKind: 'inquiry' }));
+  ctx.bindCapability('payment', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'pay' }));
+  ctx.bindCapability('collect', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'collect' }));
+  ctx.bindCapability('refund', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'refund' }));
+  ctx.bindCapability('inquiry', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'inquiry' }));
   
   ctx.bindCapability('health_check', async () => client.healthCheck());
-  ctx.bindCapability('validate', async (action: any) => client.validate(action));
+  ctx.bindCapability('validate', async (action: ConnectorAction) => client.validate(action));
 }
