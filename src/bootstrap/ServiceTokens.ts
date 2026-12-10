@@ -463,6 +463,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.PixMultiSurfaceNegotiator'),
     description: 'Canonical PixMultiSurfaceNegotiator for multi-surface PIX payloads',
   } as ServiceToken<import('../domain/value-hub/chat/PixMultiSurfaceNegotiator.js').PixMultiSurfaceNegotiator>,
+  BootOverlayConfig: {
+    id: Symbol.for('zavorth.BootOverlayConfig'),
+    description: 'Declarative YAML boot overlay parsed from zavorth.yml',
+  } as ServiceToken<import('./composition/yamlBootOverlay.js').ZavorthBootOverlay>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

@@ -13,7 +13,7 @@ import {
   parsePrismBlockTree,
   type PrismBlockNode,
 } from '@/core/prism/prismBlockSchema';
-import { translateA2uiToPrismTree } from '@/core/prism/a2uiAdapter';
+import { translateAnyGenerativeUiToPrismTree } from '@/core/prism/prismAdapterRegistry';
 import { allocateWholePercentages } from '@/core/prism/streamingStabilizer';
 import {
   getSiteOrigin,
@@ -178,7 +178,7 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
   const doc = useMemo(() => {
     const native = parsePrismBlockTree(widget.report);
     if (native.blocks.length > 0) return native;
-    return translateA2uiToPrismTree(widget.report) ?? native;
+    return translateAnyGenerativeUiToPrismTree(widget.report)?.document ?? native;
   }, [widget.report]);
   const [activeTabs, setActiveTabs] = useState<Record<number, string>>({});
   const [openModals, setOpenModals] = useState<Record<number, boolean>>({});

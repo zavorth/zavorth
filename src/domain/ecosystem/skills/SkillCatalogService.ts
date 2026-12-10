@@ -51,6 +51,13 @@ export class SkillCatalogService {
     }));
   }
 
+  public search(query: string): SkillCatalogEntry[] {
+    const needle = String(query || '').trim().toLowerCase();
+    const entries = this.listEntries();
+    if (!needle) return entries;
+    return entries.filter((entry) => entry.searchText.includes(needle));
+  }
+
   public buildSnapshot(): SkillCatalogSnapshot {
     const entries = this.listEntries();
     const bundles = this.buildBundles(entries);

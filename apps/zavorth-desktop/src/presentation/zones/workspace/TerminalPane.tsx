@@ -152,8 +152,8 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
           cols: String(term.cols || 80),
           rows: String(term.rows || 24),
         });
-        if (workspacePath) {
-          params.set('cwd', workspacePath);
+        if (latestWorkspacePathRef.current) {
+          params.set('cwd', latestWorkspacePathRef.current);
         }
         if (token) {
           params.set('token', token);
@@ -187,7 +187,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
               onMetaChange(tabId, {
                 isReady: true,
                 shell: payload.shell || 'shell',
-                cwd: payload.cwd || workspacePath || '',
+                cwd: payload.cwd || latestWorkspacePathRef.current || '',
                 statusMessage: t('terminal.remoteConnected'),
               });
             } else if (payload.type === 'output' && typeof payload.chunk === 'string') {
@@ -206,7 +206,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
           });
         };
       },
-      [onMetaChange, t, tabId, workspacePath],
+      [onMetaChange, t, tabId],
     );
 
     const postRemoteInput = useCallback(
@@ -315,7 +315,6 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
 
       useEffect(() => {
         if (!containerRef.current) return;
-        if (!desktopBridge.isElectron) return;
         unmountedRef.current = false;
 
         const term = new Terminal({
@@ -344,7 +343,11 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
         term.write(restoredScrollback);
       }
 
-      void startElectronSession(term, latestWorkspacePathRef.current);
+      if (desktopBridge.isElectron) {
+        void startElectronSession(term, latestWorkspacePathRef.current);
+      } else {
+        startRemoteGatewaySession(term, tabId);
+      }
 
       const dataDisposable = term.onData((data) => {
         const sid = ptySessionIdRef.current;
@@ -391,15 +394,19 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
         termRef.current = null;
         fitAddonRef.current = null;
       };
-    }, [closeActiveElectronSession, postRemoteInput, startElectronSession, tabId]);
+    }, [closeActiveElectronSession, postRemoteInput, startElectronSession, startRemoteGatewaySession, tabId]);
 
     const prevStartedCwdRef = useRef(workspacePath);
     useEffect(() => {
       if (prevStartedCwdRef.current === workspacePath) return;
       prevStartedCwdRef.current = workspacePath;
-      if (!desktopBridge.isElectron || !termRef.current) return;
-      void startElectronSession(termRef.current, workspacePath);
-    }, [startElectronSession, workspacePath]);
+      if (!termRef.current) return;
+      if (desktopBridge.isElectron) {
+        void startElectronSession(termRef.current, workspacePath);
+      } else {
+        startRemoteGatewaySession(termRef.current, tabId);
+      }
+    }, [startElectronSession, startRemoteGatewaySession, tabId, workspacePath]);
 
     useEffect(() => {
       if (isActive && isVisible && fitAddonRef.current && containerRef.current) {

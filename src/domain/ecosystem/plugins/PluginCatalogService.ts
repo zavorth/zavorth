@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import yaml from 'js-yaml';
 
 export const PLUGIN_CATALOG_SCHEMA_VERSION = 'zavorth.plugin-catalog.v1';
 
@@ -86,10 +87,49 @@ export class PluginCatalogService {
     const target = String(id || '').trim().toLowerCase();
     if (!target) return null;
     return (
-      this.read().entries.find(
+      this.readUnified().entries.find(
         (entry) => entry.id.toLowerCase() === target || entry.name.toLowerCase() === target,
       ) || null
     );
+  }
+
+  public readUnified(): PluginCatalog {
+    const curated = this.read();
+    const seen = new Set(curated.entries.map((e) => e.id.toLowerCase()));
+    const merged: PluginCatalogEntry[] = [...curated.entries];
+
+    const yamlDir = path.join(this.projectRoot, 'plugin-catalog');
+    if (this.existsSync(yamlDir)) {
+      const files = fs.readdirSync(yamlDir).filter(
+        (file) => (file.endsWith('.yaml') || file.endsWith('.yml')) && file !== 'removed.yaml',
+      );
+      for (const file of files) {
+        try {
+          const parsed = yaml.load(this.readFileSync(path.join(yamlDir, file), 'utf8'));
+          const items = Array.isArray(parsed)
+            ? parsed
+            : parsed && typeof parsed === 'object' && Array.isArray((parsed as { plugins?: unknown[] }).plugins)
+              ? (parsed as { plugins: unknown[] }).plugins
+              : parsed && typeof parsed === 'object' && Array.isArray((parsed as { entries?: unknown[] }).entries)
+                ? (parsed as { entries: unknown[] }).entries
+                : [parsed];
+          for (const item of items) {
+            const normalized = normalizeCatalogEntry(item);
+            if (normalized && !seen.has(normalized.id.toLowerCase())) {
+              seen.add(normalized.id.toLowerCase());
+              merged.push(normalized);
+            }
+          }
+        } catch {
+          // Skip malformed optional YAML catalog entry.
+        }
+      }
+    }
+
+    return {
+      schemaVersion: curated.schemaVersion ?? PLUGIN_CATALOG_SCHEMA_VERSION,
+      entries: merged,
+    };
   }
 }
 

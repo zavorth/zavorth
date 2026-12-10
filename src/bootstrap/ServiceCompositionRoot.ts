@@ -2,6 +2,7 @@ import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { applyServiceDefaults } from './composition/serviceDefaults.js';
+import { loadYamlBootOverlay, mergeOverlayIntoEnv } from './composition/yamlBootOverlay.js';
 import { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
@@ -27,8 +28,12 @@ export class ServiceCompositionRoot {
       return;
     }
 
-    // Environment-derived startup defaults for services that own tuning values.
-    applyServiceDefaults();
+    // Environment-derived startup defaults + declarative zavorth.yml boot overlay.
+    const { overlay } = loadYamlBootOverlay();
+    if (!ServiceRegistry.has(ServiceTokens.BootOverlayConfig)) {
+      ServiceRegistry.register(ServiceTokens.BootOverlayConfig, overlay);
+    }
+    applyServiceDefaults(mergeOverlayIntoEnv(process.env, overlay));
 
     // Initialize the SecurityAuditLogger
     // Note: SecurityAuditLogger is stable, non-secret-bearing, and low-risk.

@@ -15,6 +15,8 @@ import {
   IconPlus,
   IconRobot,
   IconSend,
+  IconShieldCheck,
+  IconSparkles,
   IconX,
 } from '@tabler/icons-react';
 import type { CronJob } from '../../../../electron/bridge/IpcContracts';
@@ -32,6 +34,36 @@ export interface ScheduleWorkflowCanvasProps {
 
 type WorkflowNodeStage = 'trigger' | 'agent' | 'delivery';
 type FlowOrientation = 'horizontal' | 'vertical';
+type ExtraWorkflowNodeKind = 'mcp-tool' | 'approval-gate' | 'transform';
+
+interface ExtraWorkflowNode {
+  readonly id: string;
+  readonly kind: ExtraWorkflowNodeKind;
+  readonly label: string;
+}
+
+const WORKFLOW_NODES_STORAGE_KEY = 'zavorth:schedule:workflow-nodes:v1';
+
+function loadExtraNodesMap(): Record<string, ExtraWorkflowNode[]> {
+  try {
+    const raw = localStorage.getItem(WORKFLOW_NODES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, ExtraWorkflowNode[]>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveExtraNodesMap(map: Record<string, ExtraWorkflowNode[]>): void {
+  try {
+    localStorage.setItem(WORKFLOW_NODES_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
 
 const MIN_ZOOM = 0.6;
 const MAX_ZOOM = 1.5;
@@ -46,17 +78,22 @@ function buildCleanMermaid(
   cadenceLabel: string,
   deliveryLabel: string,
   orientation: FlowOrientation,
+  extraNodes: readonly ExtraWorkflowNode[] = [],
 ): string {
   const dir = orientation === 'vertical' ? 'TD' : 'LR';
   const triggerText = escapeMermaidLabel(cadenceLabel);
   const agentText = escapeMermaidLabel(job.name || job.id);
   const deliveryText = escapeMermaidLabel(deliveryLabel);
 
-  return [
-    `flowchart ${dir}`,
-    `  A(["${triggerText}"]) --> B["${agentText}"]`,
-    `  B --> C[("${deliveryText}")]`,
-  ].join('\n');
+  const lines = [`flowchart ${dir}`, `  A(["${triggerText}"]) --> B["${agentText}"]`];
+  let prevId = 'B';
+  extraNodes.forEach((node, idx) => {
+    const nodeId = `N${idx + 1}`;
+    lines.push(`  ${prevId} --> ${nodeId}["${escapeMermaidLabel(node.label)}"]`);
+    prevId = nodeId;
+  });
+  lines.push(`  ${prevId} --> C[("${deliveryText}")]`);
+  return lines.join('\n');
 }
 
 export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
@@ -78,6 +115,9 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const [copiedMermaid, setCopiedMermaid] = useState(false);
+  const [extraNodesByJob, setExtraNodesByJob] = useState<Record<string, ExtraWorkflowNode[]>>(() =>
+    loadExtraNodesMap(),
+  );
 
   const panStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(null);
 
@@ -203,7 +243,41 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
   const busy = busyIds.has(activeJob.id);
   const cadenceLabel = formatCadence(activeJob.schedule);
   const deliveryLabel = activeJob.deliver || t('schedule.workflows.sessionOutput');
-  const mermaidSource = buildCleanMermaid(activeJob, cadenceLabel, deliveryLabel, orientation);
+  const activeExtraNodes = extraNodesByJob[activeJob.id] ?? [];
+  const mermaidSource = buildCleanMermaid(
+    activeJob,
+    cadenceLabel,
+    deliveryLabel,
+    orientation,
+    activeExtraNodes,
+  );
+
+  const handleAddExtraNode = (kind: ExtraWorkflowNodeKind, label: string) => {
+    const nextNode: ExtraWorkflowNode = {
+      id: `${kind}-${Date.now()}`,
+      kind,
+      label,
+    };
+    setExtraNodesByJob((prev) => {
+      const next = {
+        ...prev,
+        [activeJob.id]: [...(prev[activeJob.id] ?? []), nextNode],
+      };
+      saveExtraNodesMap(next);
+      return next;
+    });
+  };
+
+  const handleRemoveExtraNode = (nodeId: string) => {
+    setExtraNodesByJob((prev) => {
+      const next = {
+        ...prev,
+        [activeJob.id]: (prev[activeJob.id] ?? []).filter((n) => n.id !== nodeId),
+      };
+      saveExtraNodesMap(next);
+      return next;
+    });
+  };
 
   const handleCopyMermaid = () => {
     navigator.clipboard?.writeText(mermaidSource);
@@ -336,6 +410,28 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
 
             <button
               type="button"
+              data-testid="workflow-add-mcp-node"
+              onClick={() => handleAddExtraNode('mcp-tool', 'MCP / Skill')}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zv-surface/70 border border-zv-line text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            >
+              <IconPlus size={11.5} />
+              <IconSparkles size={11.5} className="text-zv-accent" />
+              <span>MCP</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="workflow-add-approval-node"
+              onClick={() => handleAddExtraNode('approval-gate', t('settings.grants.tabTitle'))}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zv-surface/70 border border-zv-line text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            >
+              <IconPlus size={11.5} />
+              <IconShieldCheck size={11.5} className="text-zv-accent" />
+              <span>{t('settings.grants.tabTitle')}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleCopyMermaid}
               title={t('schedule.workflows.copyMermaid')}
               aria-label={t('schedule.workflows.copyMermaid')}
@@ -413,6 +509,60 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
                   />
                 </button>
 
+                {/* Added Intermediate Workflow Nodes (MCP / Approval / Transform) */}
+                {activeExtraNodes.map((node, idx) => (
+                  <React.Fragment key={node.id}>
+                    {isVertical ? (
+                      <div className="flex flex-col items-center py-1 relative">
+                        <div className="w-0.5 h-8 bg-zv-line" />
+                        <IconChevronDown size={13} className="-mt-0.5 text-zv-muted" />
+                      </div>
+                    ) : (
+                      <div className="flex items-center relative px-1.5">
+                        <div
+                          className={`w-full ${
+                            activeJob.enabled
+                              ? 'zv-workflow-edge-track zv-workflow-edge-track--active'
+                              : 'zv-workflow-edge-track'
+                          }`}
+                        />
+                        <IconChevronRight size={13} className="-ml-1.5 text-zv-muted shrink-0" />
+                      </div>
+                    )}
+
+                    <div
+                      data-testid={`workflow-extra-node-${node.kind}`}
+                      className="relative w-full text-left rounded-2xl bg-zv-canvas border border-zv-accent/50 shadow-xs"
+                    >
+                      <div className="px-3.5 py-2.5 border-b border-zv-line/60 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-6 h-6 rounded-lg bg-zv-accent-soft text-zv-accent flex items-center justify-center shrink-0">
+                            {node.kind === 'approval-gate' ? (
+                              <IconShieldCheck size={13} />
+                            ) : (
+                              <IconSparkles size={13} />
+                            )}
+                          </span>
+                          <span className="text-[11.5px] font-semibold text-zv-primary truncate">
+                            {node.label}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExtraNode(node.id)}
+                          aria-label={t('action.close')}
+                          className="rounded-md p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                        >
+                          <IconX size={12} />
+                        </button>
+                      </div>
+                      <div className="px-3.5 py-2.5 text-[11px] text-zv-muted font-mono">
+                        {`02.${idx + 1} · ${node.kind}`}
+                      </div>
+                    </div>
+                  </React.Fragment>
+                ))}
+
                 {/* Edge 01 -> 02 */}
                 {isVertical ? (
                   <div className="flex flex-col items-center py-1 relative">
@@ -479,6 +629,60 @@ export const ScheduleWorkflowCanvas: React.FC<ScheduleWorkflowCanvasProps> = ({
                     }
                   />
                 </button>
+
+                {/* Added Intermediate Workflow Nodes (MCP / Approval / Transform) */}
+                {activeExtraNodes.map((node, idx) => (
+                  <React.Fragment key={node.id}>
+                    {isVertical ? (
+                      <div className="flex flex-col items-center py-1 relative">
+                        <div className="w-0.5 h-8 bg-zv-line" />
+                        <IconChevronDown size={13} className="-mt-0.5 text-zv-muted" />
+                      </div>
+                    ) : (
+                      <div className="flex items-center relative px-1.5">
+                        <div
+                          className={`w-full ${
+                            activeJob.enabled
+                              ? 'zv-workflow-edge-track zv-workflow-edge-track--active'
+                              : 'zv-workflow-edge-track'
+                          }`}
+                        />
+                        <IconChevronRight size={13} className="-ml-1.5 text-zv-muted shrink-0" />
+                      </div>
+                    )}
+
+                    <div
+                      data-testid={`workflow-extra-node-${node.kind}`}
+                      className="relative w-full text-left rounded-2xl bg-zv-canvas border border-zv-accent/50 shadow-xs"
+                    >
+                      <div className="px-3.5 py-2.5 border-b border-zv-line/60 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-6 h-6 rounded-lg bg-zv-accent-soft text-zv-accent flex items-center justify-center shrink-0">
+                            {node.kind === 'approval-gate' ? (
+                              <IconShieldCheck size={13} />
+                            ) : (
+                              <IconSparkles size={13} />
+                            )}
+                          </span>
+                          <span className="text-[11.5px] font-semibold text-zv-primary truncate">
+                            {node.label}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExtraNode(node.id)}
+                          aria-label={t('action.close')}
+                          className="rounded-md p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                        >
+                          <IconX size={12} />
+                        </button>
+                      </div>
+                      <div className="px-3.5 py-2.5 text-[11px] text-zv-muted font-mono">
+                        {`02.${idx + 1} · ${node.kind}`}
+                      </div>
+                    </div>
+                  </React.Fragment>
+                ))}
 
                 {/* Edge 02 -> 03 */}
                 {isVertical ? (

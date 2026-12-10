@@ -1390,6 +1390,25 @@ export function configureCanonicalPublicApi(
     PublicApiRouter.sendJson(res, 200, { ok: true, received: true, provider, updated });
   }, { access: 'authenticated', authorization: { action: 'webhooks.payments.ingest', effect: 'write', resource: { kind: 'payment-webhook', owner: 'tenant' } } });
 
+  router.register('GET', /^\/api\/catalog\/unified$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const query = String(url.searchParams.get('q') || '').trim().toLowerCase();
+    const unifiedPlugins = pluginCatalog.readUnified();
+    const plugins = query
+      ? unifiedPlugins.entries.filter((entry) =>
+          `${entry.id} ${entry.name} ${entry.summary} ${entry.tags.join(' ')}`.toLowerCase().includes(query),
+        )
+      : unifiedPlugins.entries;
+    const skills = skillCatalog.search(query);
+    PublicApiRouter.sendJson(res, 200, {
+      ok: true,
+      query,
+      counts: { plugins: plugins.length, skills: skills.length },
+      plugins,
+      skills,
+    });
+  }, { access: 'authenticated', authorization: { action: 'catalog.unified.read', effect: 'read', resource: { kind: 'unified-catalog', owner: 'tenant' } } });
+
   router.assertPublicSurfaceIntegrity();
   return router;
 }
