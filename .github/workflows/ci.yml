@@ -352,7 +352,7 @@ jobs:
       - name: Install desktop test dependencies
         run: |
           if [ -f apps/zavorth-desktop/package.json ]; then
-            npm install --prefix apps/zavorth-desktop --ignore-scripts --no-audit --no-fund --silent
+            bun install --ignore-scripts --silent
           fi
 
       - name: Desktop Jest inventory
