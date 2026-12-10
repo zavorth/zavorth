@@ -28,6 +28,90 @@ interface UPIConfig {
   statusPath?: string;
 }
 
+interface ConnectorAction {
+  actionKind: string;
+  payload: Record<string, unknown>;
+  metadata?: { id?: string };
+}
+
+interface ValidationIssue {
+  field: string;
+  code: string;
+  message: string;
+}
+
+interface UPIPayPayload {
+  intentId: string;
+  amount: number;
+  currency: string;
+  payerVpa: string;
+  merchantName?: string;
+  description?: string;
+  [key: string]: unknown;
+}
+
+interface UPIRefundPayload {
+  transactionId: string;
+  amount?: number;
+  authorizationRef?: string;
+  [key: string]: unknown;
+}
+
+interface UPICollectPayload {
+  intentId: string;
+  amount: number;
+  currency: string;
+  payerVpa: string;
+  merchantName?: string;
+  description?: string;
+  [key: string]: unknown;
+}
+
+interface UPIPayResult {
+  intentId: string;
+  status: string;
+  gatewayStatus: string;
+  gatewayTxnId: string;
+  amount: number;
+  currency: string;
+  merchantName?: string;
+  payerVpa: string;
+  connectorId: string;
+  mode: string;
+  createdAt: string;
+  expiresAt: string;
+  receiptId: string;
+  transactionRef: string;
+  qrCode: string;
+  upiUrl: string;
+}
+
+interface UPIRefundResult {
+  refunded: boolean;
+  status: string;
+  gatewayStatus: string;
+  transactionId: string;
+  refundId: string;
+}
+
+interface UPICollectResult {
+  collectRequestId: string;
+  localCollectRequestId: string;
+  status: string;
+  gatewayStatus: string;
+  amount: number;
+  currency: string;
+  payerVpa: string;
+  merchantName?: string;
+  connectorId: string;
+  mode: string;
+  createdAt: string;
+  expiresAt: string;
+  receiptId: string;
+  qrCode: string;
+  upiUrl: string;
+}
+
 interface UPIIntent {
   intentId: string;
   amount: number;
@@ -97,9 +181,9 @@ export class UPIPaymentClient {
     };
   }
 
-  async validate(action: any): Promise<ConnectorValidationResult> {
-    const errors: any[] = [];
-    const warnings: any[] = [];
+  async validate(action: ConnectorAction): Promise<ConnectorValidationResult> {
+    const errors: ValidationIssue[] = [];
+    const warnings: ValidationIssue[] = [];
 
     if (!['pay', 'refund', 'collect', 'validate_vpa'].includes(action.actionKind)) {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
@@ -158,17 +242,17 @@ export class UPIPaymentClient {
         }
       }
 
-      let result: any;
+      let result: unknown;
 
       switch (action.actionKind) {
         case 'pay':
-          result = await this.initPayment(action.payload);
+          result = await this.initPayment(action.payload as UPIPayPayload);
           break;
         case 'refund':
-          result = await this.processRefund(action.payload);
+          result = await this.processRefund(action.payload as UPIRefundPayload);
           break;
         case 'collect':
-          result = await this.createCollectRequest(action.payload);
+          result = await this.createCollectRequest(action.payload as UPICollectPayload);
           break;
         case 'validate_vpa':
           result = this.validateVPA(action.payload.vpa);
@@ -202,7 +286,7 @@ export class UPIPaymentClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<any> {
+  async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'pay' && result.data?.transactionId) {
       try {
         const refund = await this.processRefund({ transactionId: result.data.transactionId, amount: action.payload?.amount, reason: 'compensation' });
@@ -328,7 +412,7 @@ export class UPIPaymentClient {
     return railPostJson(`${this.baseUrl()}${path}`, payload, this.signedHeaders(body));
   }
 
-  async initPayment(payload: any): Promise<any> {
+  async initPayment(payload: UPIPayPayload): Promise<UPIPayResult> {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
     const transactionRef = `UPI${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
@@ -392,7 +476,7 @@ export class UPIPaymentClient {
     };
   }
 
-  async processRefund(payload: any): Promise<any> {
+  async processRefund(payload: UPIRefundPayload): Promise<UPIRefundResult> {
     const gateway = await this.postSigned(this.config.refundPath ?? '/refund', {
       txnRef: payload.transactionId,
       amount: payload.amount !== undefined ? Number(payload.amount).toFixed(2) : undefined,
@@ -418,7 +502,7 @@ export class UPIPaymentClient {
     };
   }
 
-  async createCollectRequest(payload: any): Promise<any> {
+  async createCollectRequest(payload: UPICollectPayload): Promise<UPICollectResult> {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
     const collectRequestId = `COL${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
@@ -480,7 +564,7 @@ export class UPIPaymentClient {
     };
   }
 
-  validateVPA(vpa: string): any {
+  validateVPA(vpa: string): { valid: boolean; vpa: string } {
     const isValid = this.isValidVPA(vpa);
     return { valid: isValid, vpa };
   }
@@ -528,11 +612,11 @@ export async function register(ctx: PluginContext): Promise<void> {
 
   const client = new UPIPaymentClient(config);
 
-  ctx.bindCapability('payment', async (action: any) => client.execute({ ...action, actionKind: 'pay' }));
-  ctx.bindCapability('refund', async (action: any) => client.execute({ ...action, actionKind: 'refund' }));
-  ctx.bindCapability('collect', async (action: any) => client.execute({ ...action, actionKind: 'collect' }));
-  ctx.bindCapability('validate_vpa', async (action: any) => client.execute({ ...action, actionKind: 'validate_vpa' }));
+  ctx.bindCapability('payment', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'pay' }));
+  ctx.bindCapability('refund', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'refund' }));
+  ctx.bindCapability('collect', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'collect' }));
+  ctx.bindCapability('validate_vpa', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'validate_vpa' }));
   
   ctx.bindCapability('health_check', async () => client.healthCheck());
-  ctx.bindCapability('validate', async (action: any) => client.validate(action));
+  ctx.bindCapability('validate', async (action: ConnectorAction) => client.validate(action));
 }

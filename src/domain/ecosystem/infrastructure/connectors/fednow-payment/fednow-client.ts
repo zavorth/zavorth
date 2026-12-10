@@ -30,6 +30,80 @@ interface FedNowConfig {
   statusRequestPath?: string;
 }
 
+interface ConnectorAction {
+  actionKind: string;
+  payload: Record<string, unknown>;
+  metadata?: { id?: string };
+}
+
+interface ValidationIssue {
+  field: string;
+  code: string;
+  message: string;
+}
+
+interface FedNowPaymentPayload {
+  amount: number;
+  currency: string;
+  senderAccountNumber?: string;
+  receiverRoutingNumber: string;
+  receiverAccountNumber: string;
+  description?: string;
+  [key: string]: unknown;
+}
+
+interface FedNowRefundPayload {
+  originalTransactionId: string;
+  amount: number;
+  currency?: string;
+  receiverRoutingNumber?: string;
+  [key: string]: unknown;
+}
+
+interface FedNowInquiryPayload {
+  transactionId: string;
+  [key: string]: unknown;
+}
+
+interface FedNowLiquidityPayload {
+  accountId: string;
+  [key: string]: unknown;
+}
+
+interface FedNowPaymentResult {
+  transactionId: string;
+  status: string;
+  statusDetail?: string;
+  amount: number;
+  currency: string;
+  senderRoutingNumber?: string;
+  receiverRoutingNumber: string;
+  receiverAccountNumber: string;
+  connectorId: string;
+  mode: string;
+  createdAt: string;
+  estimatedSettlement?: string;
+  iso20022MessageId: string;
+}
+
+interface FedNowRefundResult {
+  refunded: boolean;
+  status: string;
+  statusDetail?: string;
+  originalTransactionId: string;
+  refundId: string;
+  amount: number;
+}
+
+interface FedNowInquiryResult {
+  transactionId: string;
+  found: boolean;
+  status: string;
+  amount?: number;
+  currency?: string;
+  settlementTime?: string;
+}
+
 interface FedNowTransaction {
   transactionId: string;
   amount: number;
@@ -47,7 +121,7 @@ interface FedNowMessage {
   messageId: string;
   messageType: string;
   timestamp: string;
-  payload: any;
+  payload: Record<string, unknown>;
 }
 
 export class FedNowPaymentClient {
@@ -91,9 +165,9 @@ export class FedNowPaymentClient {
     };
   }
 
-  async validate(action: any): Promise<any> {
-    const errors: any[] = [];
-    const warnings: any[] = [];
+  async validate(action: ConnectorAction): Promise<ConnectorValidationResult> {
+    const errors: ValidationIssue[] = [];
+    const warnings: ValidationIssue[] = [];
 
     if (!['pay', 'refund', 'inquiry', 'liquidity'].includes(action.actionKind)) {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
@@ -140,7 +214,7 @@ export class FedNowPaymentClient {
     return { valid: errors.length === 0, errors, warnings };
   }
 
-  async execute(action: any): Promise<any> {
+  async execute(action: ConnectorAction): Promise<ConnectorExecutionResult> {
     const startTime = Date.now();
     const executionId = this.generateExecutionId(action.actionKind);
 
@@ -150,20 +224,20 @@ export class FedNowPaymentClient {
         throw new ConnectorNotConfiguredError(this.id, missing);
       }
 
-      let result: any;
+      let result: unknown;
 
       switch (action.actionKind) {
         case 'pay':
-          result = await this.initPayment(action.payload);
+          result = await this.initPayment(action.payload as FedNowPaymentPayload);
           break;
         case 'refund':
-          result = await this.processRefund(action.payload);
+          result = await this.processRefund(action.payload as FedNowRefundPayload);
           break;
         case 'inquiry':
-          result = await this.queryTransaction(action.payload);
+          result = await this.queryTransaction(action.payload as FedNowInquiryPayload);
           break;
         case 'liquidity':
-          result = await this.getLiquidity(action.payload);
+          result = await this.getLiquidity(action.payload as FedNowLiquidityPayload);
           break;
         default:
           throw new Error(`Unsupported action: ${action.actionKind}`);
@@ -194,7 +268,7 @@ export class FedNowPaymentClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<any> {
+  async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'pay' && result.data?.transactionId) {
       try {
         const refund = await this.processRefund({ originalTransactionId: result.data.transactionId, amount: action.payload.amount, reason: 'compensation' });
@@ -291,7 +365,7 @@ export class FedNowPaymentClient {
     }
   }
 
-  private buildPacs008(payload: any, messageId: string): string {
+  private buildPacs008(payload: FedNowPaymentPayload, messageId: string): string {
     const amount = Number(payload.amount).toFixed(2);
     const currency = String(payload.currency || 'USD').toUpperCase();
     const senderRouting = this.escapeXml(String(this.config.routingNumber ?? ''));
@@ -324,7 +398,7 @@ export class FedNowPaymentClient {
 </Document>`;
   }
 
-  private buildPacs004(payload: any, messageId: string, original: FedNowTransaction | undefined): string {
+  private buildPacs004(payload: FedNowRefundPayload, messageId: string, original: FedNowTransaction | undefined): string {
     const amount = Number(payload.amount).toFixed(2);
     const currency = String(original?.currency || payload.currency || 'USD').toUpperCase();
     const created = new Date().toISOString();
@@ -382,7 +456,7 @@ export class FedNowPaymentClient {
     return this.parsePacs002Status(responseXml);
   }
 
-  async initPayment(payload: any): Promise<any> {
+  async initPayment(payload: FedNowPaymentPayload): Promise<FedNowPaymentResult> {
     const messageId = `MSG${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
     const xml = this.buildPacs008(payload, messageId);
 
@@ -425,7 +499,7 @@ export class FedNowPaymentClient {
     };
   }
 
-  async processRefund(payload: any): Promise<any> {
+  async processRefund(payload: FedNowRefundPayload): Promise<FedNowRefundResult> {
     const refundId = `REF${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
     const original = this.transactions.get(payload.originalTransactionId);
     const xml = this.buildPacs004(payload, refundId, original);
@@ -449,7 +523,7 @@ export class FedNowPaymentClient {
     };
   }
 
-  async queryTransaction(payload: any): Promise<any> {
+  async queryTransaction(payload: FedNowInquiryPayload): Promise<FedNowInquiryResult> {
     const railStatus = await this.requestStatus(payload.transactionId);
     const transaction = this.transactions.get(payload.transactionId);
     return {
@@ -462,7 +536,7 @@ export class FedNowPaymentClient {
     };
   }
 
-  async getLiquidity(payload: any): Promise<any> {
+  async getLiquidity(payload: FedNowLiquidityPayload): Promise<never> {
     throw new ConnectorNotConfiguredError(this.id, ['FedNow liquidity inquiry endpoint']);
   }
 
@@ -504,11 +578,11 @@ export async function register(ctx: PluginContext): Promise<void> {
 
   const client = new FedNowPaymentClient(config);
 
-  ctx.bindCapability('payment', async (action: any) => client.execute({ ...action, actionKind: 'pay' }));
-  ctx.bindCapability('refund', async (action: any) => client.execute({ ...action, actionKind: 'refund' }));
-  ctx.bindCapability('inquiry', async (action: any) => client.execute({ ...action, actionKind: 'inquiry' }));
-  ctx.bindCapability('liquidity', async (action: any) => client.execute({ ...action, actionKind: 'liquidity' }));
+  ctx.bindCapability('payment', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'pay' }));
+  ctx.bindCapability('refund', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'refund' }));
+  ctx.bindCapability('inquiry', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'inquiry' }));
+  ctx.bindCapability('liquidity', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'liquidity' }));
   
   ctx.bindCapability('health_check', async () => client.healthCheck());
-  ctx.bindCapability('validate', async (action: any) => client.validate(action));
+  ctx.bindCapability('validate', async (action: ConnectorAction) => client.validate(action));
 }

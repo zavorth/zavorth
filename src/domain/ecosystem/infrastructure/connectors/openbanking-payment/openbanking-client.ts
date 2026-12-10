@@ -29,6 +29,59 @@ interface OpenBankingConfig {
   paymentsPath?: string;
 }
 
+interface ConnectorAction {
+  actionKind: string;
+  payload: Record<string, unknown>;
+  metadata?: { id?: string };
+}
+
+interface ValidationIssue {
+  field: string;
+  code: string;
+  message: string;
+}
+
+interface ConsentPayload {
+  redirectUrl?: string;
+  [key: string]: unknown;
+}
+
+interface InitIntentPayload {
+  intentId: string;
+  amount: number;
+  currency: string;
+  merchant: string;
+  description?: string;
+  consentId?: string;
+  merchantPixKey?: string;
+  redirectUrl?: string;
+  authorizationUrl?: string;
+  [key: string]: unknown;
+}
+
+interface ConsentCreationResult {
+  consentId: string;
+  authorizationUrl: string;
+  status: string;
+  expiresAt: string;
+}
+
+interface OpenBankingIntentResult {
+  intentId: string;
+  status: string;
+  amount: number;
+  currency: string;
+  merchant: string;
+  connectorId: string;
+  mode: string;
+  createdAt: string;
+  expiresAt: string;
+  receiptId: string;
+  consentId: string;
+  authorizationUrl: string;
+  paymentId: string;
+}
+
 interface StoredIntent {
   intentId: string;
   amount: number;
@@ -97,9 +150,9 @@ export class OpenBankingPaymentClient {
     };
   }
 
-  async validate(action: any): Promise<ConnectorValidationResult> {
-    const errors: any[] = [];
-    const warnings: any[] = [];
+  async validate(action: ConnectorAction): Promise<ConnectorValidationResult> {
+    const errors: ValidationIssue[] = [];
+    const warnings: ValidationIssue[] = [];
 
     if (!['pay', 'consent', 'webhook'].includes(action.actionKind)) {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
@@ -126,7 +179,7 @@ export class OpenBankingPaymentClient {
     return { valid: errors.length === 0, errors, warnings };
   }
 
-  async execute(action: any): Promise<any> {
+  async execute(action: ConnectorAction): Promise<ConnectorExecutionResult> {
     const startTime = Date.now();
     const executionId = this.generateExecutionId(action.actionKind);
 
@@ -136,17 +189,17 @@ export class OpenBankingPaymentClient {
         throw new ConnectorNotConfiguredError(this.id, missing);
       }
 
-      let result: any;
+      let result: unknown;
 
       switch (action.actionKind) {
         case 'pay':
-          result = await this.initIntent(action.payload);
+          result = await this.initIntent(action.payload as InitIntentPayload);
           break;
         case 'consent':
-          result = await this.createConsent(action.payload);
+          result = await this.createConsent(action.payload as ConsentPayload);
           break;
         case 'webhook':
-          result = this.handleWebhook(action.payload);
+          result = this.handleWebhook(action.payload as { eventType?: string });
           break;
         default:
           throw new Error(`Unsupported action: ${action.actionKind}`);
@@ -177,7 +230,7 @@ export class OpenBankingPaymentClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
+  async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (result?.data?.paymentId) {
       const error = new ConnectorNotConfiguredError(this.id, ['payment reversal endpoint']);
       return {
@@ -283,7 +336,7 @@ export class OpenBankingPaymentClient {
     return accessToken;
   }
 
-  private async createConsent(payload: any): Promise<any> {
+  private async createConsent(payload: ConsentPayload): Promise<ConsentCreationResult> {
     const accessToken = await this.getAccessToken();
     const response = await railPostJson(
       `${this.baseUrl()}${this.config.consentPath ?? '/consents'}`,
@@ -318,7 +371,7 @@ export class OpenBankingPaymentClient {
     };
   }
 
-  async initIntent(payload: any): Promise<any> {
+  async initIntent(payload: InitIntentPayload): Promise<OpenBankingIntentResult> {
     const accessToken = await this.getAccessToken();
     const consentId =
       typeof payload.consentId === 'string' && payload.consentId
@@ -399,7 +452,7 @@ export class OpenBankingPaymentClient {
     };
   }
 
-  handleWebhook(payload: any): any {
+  handleWebhook(payload: { eventType?: string }): { reconciled: boolean; eventType: string } {
     return { reconciled: true, eventType: payload.eventType || 'unknown' };
   }
 
@@ -433,10 +486,10 @@ export async function register(ctx: PluginContext): Promise<void> {
 
   const client = new OpenBankingPaymentClient(config);
 
-  ctx.bindCapability('payment', async (action: any) => client.execute({ ...action, actionKind: 'pay' }));
-  ctx.bindCapability('consent', async (action: any) => client.execute({ ...action, actionKind: 'consent' }));
-  ctx.bindCapability('webhook', async (action: any) => client.execute({ ...action, actionKind: 'webhook' }));
+  ctx.bindCapability('payment', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'pay' }));
+  ctx.bindCapability('consent', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'consent' }));
+  ctx.bindCapability('webhook', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'webhook' }));
   
   ctx.bindCapability('health_check', async () => client.healthCheck());
-  ctx.bindCapability('validate', async (action: any) => client.validate(action));
+  ctx.bindCapability('validate', async (action: ConnectorAction) => client.validate(action));
 }
