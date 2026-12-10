@@ -172,6 +172,28 @@ export async function railGetText(
   return performRequest(url, { method: 'GET', headers }, options);
 }
 
+/** CRC16-CCITT (poly 0x1021, init 0xFFFF) as 4 uppercase hex chars — EMVCo QR checksum. */
+export function crc16Ccitt(input: string): string {
+  let crc = 0xffff;
+  for (let i = 0; i < input.length; i += 1) {
+    crc ^= input.charCodeAt(i) << 8;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
+/** One EMVCo TLV field: 2-digit id + 2-digit length + value. */
+export function emvField(id: string, value: string): string {
+  return `${id}${String(value.length).padStart(2, '0')}${value}`;
+}
+
+/** Append the EMVCo CRC field (63) computed over the payload plus "6304". */
+export function withEmvCrc(payloadWithoutCrc: string): string {
+  return `${payloadWithoutCrc}6304${crc16Ccitt(`${payloadWithoutCrc}6304`)}`;
+}
+
 function parseJsonObject(text: string, url: string): Record<string, any> {
   try {
     const parsed = JSON.parse(text) as unknown;
