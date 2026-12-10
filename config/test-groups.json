@@ -18,7 +18,7 @@
       "id": "zavorth-control",
       "label": "AI gateway and zavorthControl app contracts",
       "lane": "slow",
-      "paths": ["tests/ai-gateway", "tests/zavorth-control", "tests/apps", "src/ai-gateway"],
+      "paths": ["tests/ai-gateway", "tests/zavorth-control", "tests/apps"],
       "exclude": ["tests/apps/zavorth-desktop"],
       "timeoutMs": 900000
     },

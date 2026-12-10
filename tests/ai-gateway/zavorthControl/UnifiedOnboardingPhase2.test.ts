@@ -477,7 +477,8 @@ describe('Unified Onboarding Phase 2 — Catalog API, i18n, Client & UI', () => 
         expect(resolvedCopy.locale).toBe(locale);
         expect(resolvedCopy.effectiveCopyLocale).toBe(locale);
         expect(resolvedCopy.isFallbackTranslation).toBe(false);
-        expect(Object.keys(resolvedCopy.steps.personalization.fields)).toHaveLength(16);
+        // 16 personalization answers plus the assistant avatar field.
+        expect(Object.keys(resolvedCopy.steps.personalization.fields)).toHaveLength(17);
       }
 
       const arCopy = getOnboardingCopy('ar');

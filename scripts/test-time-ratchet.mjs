@@ -31,6 +31,24 @@ export function evaluateTimeRatchet(report, baseline) {
     .filter((entry) => entry.budgetSeconds !== null && entry.measuredSeconds > entry.budgetSeconds);
 }
 
+/** Rebuild fast-lane budgets from a report with headroom so ordinary variance does not turn the gate red. Only fast groups get a budget entry. */
+const BASELINE_MARGIN = 1.25;
+
+export function buildBaselineFromReport(report, baseline) {
+  const groups = Array.isArray(report.groups) ? report.groups : [];
+  const fastBudgetSeconds = {};
+  for (const group of groups) {
+    if (group.lane !== 'fast') continue;
+    const measuredSeconds = group.durationMs / 1000;
+    fastBudgetSeconds[group.id] = Math.max(1, Math.ceil((measuredSeconds * BASELINE_MARGIN) / 30) * 30);
+  }
+  return {
+    ...baseline,
+    defaultFastBudgetSeconds: baseline?.defaultFastBudgetSeconds ?? 300,
+    fastBudgetSeconds,
+  };
+}
+
 export function suggestBaselineWithoutMutation(entries, { baseline, policy, generatedAt }) {
   const history = buildHistory({ reports: entries, policy, generatedAt });
   return analyzeGovernance({ history, baseline, policy, generatedAt });
