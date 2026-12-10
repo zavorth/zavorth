@@ -5,6 +5,7 @@ import type {
   IntegrationRequirement,
 } from '../../../../contracts/core/IntegrationHubContract.js';
 import { config } from '../../../../shared/config/index.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 import type { IntegrationInstallerService } from '../../application/IntegrationInstallerService.js';
 
@@ -155,13 +156,18 @@ export class IntegrationActionRuntimeBindingSupport {
       case 'DISCORD_ALLOW_DMS':
         runtimeConfig.discordAllowDms = value.toLowerCase() === 'true';
         break;
-      case 'GEMINI_API_KEY':
-        runtimeConfig.geminiApiKey = value;
-        runtimeConfig.geminiApiKeys = Array.from(new Set([
-          value,
-          ...(Array.isArray(runtimeConfig.geminiApiKeys) ? runtimeConfig.geminiApiKeys as string[] : []),
-        ].filter(Boolean)));
+      case 'GEMINI_API_KEY': {
+        const current = config.getProviderSettings(PROVIDER_IDS.gemini);
+        config.providers.gemini = {
+          ...current,
+          apiKey: value,
+          keyPool: Array.from(new Set([
+            value,
+            ...(Array.isArray(current.keyPool) ? current.keyPool : []),
+          ].filter(Boolean))),
+        };
         break;
+      }
       case 'AISTUDIO_API_KEY':
         runtimeConfig.aiStudioApiKey = value;
         break;

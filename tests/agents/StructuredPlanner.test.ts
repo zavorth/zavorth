@@ -34,8 +34,7 @@ describe('StructuredPlanner', () => {
 
   beforeEach(() => {
     // Provider availability is derived from the environment by
-    // `getProviderSettings`, not from the deprecated `config.geminiApiKey`
-    // compatibility properties.
+    // `getProviderSettings`, not from a legacy config accessor.
     process.env.GEMINI_API_KEY = 'gemini-key';
     process.env.DEEPSEEK_API_KEY = 'deepseek-key';
     jest.spyOn(ProviderFactory, 'normalizeProviderName').mockImplementation((name: string) => {

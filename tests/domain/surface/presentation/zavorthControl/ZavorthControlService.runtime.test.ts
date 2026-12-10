@@ -250,7 +250,8 @@ describe('ZavorthControlService', () => {
   const originalWorkflowRunDir = config.workflowRunDir;
   const originalProvider = config.llmProvider;
   const originalGeminiModel = config.geminiModel;
-  const originalGeminiKeys = [...config.geminiApiKeys];
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalOpenAiKey = config.openaiApiKey;
   const originalAIGatewayBaseUrl = config.AIGatewayBaseUrl;
   const tempDirs: string[] = [];
@@ -277,7 +278,11 @@ describe('ZavorthControlService', () => {
     config.workflowRunDir = originalWorkflowRunDir;
     (asPartial(config)).llmProvider = originalProvider;
     (asPartial(config)).geminiModel = originalGeminiModel;
-    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (asPartial(config)).openaiApiKey = originalOpenAiKey;
     (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
     while (tempDirs.length > 0) {

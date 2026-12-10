@@ -71,14 +71,25 @@ const streamFlags = {
   providerNativeStreamSource: 'gemini-generate-content-stream',
 };
 
+function setGeminiProviderSettings(settings: {
+  apiKey?: string;
+  keyPool?: string[];
+  baseUrl?: string;
+}): void {
+  config.providers.gemini = {
+    apiKey: settings.apiKey ?? '',
+    keyPool: settings.keyPool ?? [],
+    baseUrl: settings.baseUrl ?? '',
+    extra: {},
+  };
+}
+
 function configureSingleKey(): void {
-  (asPartial(config)).geminiApiKey = 'gemini-key-1';
-  (asPartial(config)).geminiApiKeys = ['gemini-key-1'];
+  setGeminiProviderSettings({ apiKey: 'gemini-key-1', keyPool: ['gemini-key-1'] });
 }
 
 function configureDualKey(): void {
-  (asPartial(config)).geminiApiKey = 'gemini-key-1';
-  (asPartial(config)).geminiApiKeys = ['gemini-key-1', 'gemini-key-2'];
+  setGeminiProviderSettings({ apiKey: 'gemini-key-1', keyPool: ['gemini-key-1', 'gemini-key-2'] });
 }
 
 function createModelStub(): ModelStub {
@@ -129,10 +140,9 @@ async function collectStreamEvents(
 }
 
 describe('GeminiProvider golden flows', () => {
-  const originalGeminiApiKey = config.geminiApiKey;
-  const originalGeminiApiKeys = [...config.geminiApiKeys];
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalGeminiModel = config.geminiModel;
-  const originalGeminiApiBaseUrl = config.geminiApiBaseUrl;
   const originalGeminiApiVersion = config.geminiApiVersion;
   const originalGeminiApiClient = config.geminiApiClient;
   const originalGeminiCustomHeaders = { ...config.geminiCustomHeaders };
@@ -147,7 +157,7 @@ describe('GeminiProvider golden flows', () => {
     (asPartial(config)).cloudflareAiGatewayEnabled = false;
     (asPartial(config)).cloudflareAiGatewayBaseUrl = '';
     (asPartial(config)).geminiModel = 'gemini-test-model';
-    (asPartial(config)).geminiApiBaseUrl = '';
+    setGeminiProviderSettings({});
     (asPartial(config)).geminiApiVersion = '';
     (asPartial(config)).geminiApiClient = '';
     (asPartial(config)).geminiCustomHeaders = {};
@@ -156,10 +166,12 @@ describe('GeminiProvider golden flows', () => {
   });
 
   afterEach(() => {
-    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
-    (asPartial(config)).geminiApiKeys = [...originalGeminiApiKeys];
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     (asPartial(config)).geminiModel = originalGeminiModel;
-    (asPartial(config)).geminiApiBaseUrl = originalGeminiApiBaseUrl;
     (asPartial(config)).geminiApiVersion = originalGeminiApiVersion;
     (asPartial(config)).geminiApiClient = originalGeminiApiClient;
     (asPartial(config)).geminiCustomHeaders = { ...originalGeminiCustomHeaders };

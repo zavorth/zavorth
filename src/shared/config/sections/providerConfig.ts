@@ -357,10 +357,6 @@ export function buildProviderConfig(projectRoot?: string) {
     echoLlmFallbackOrder: configuredEchoOrder,
 
     // Legacy compatibility accessors (to be migrated across subsequent phases)
-    /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
-    geminiApiKey: settingsForEnvKey('GEMINI_API_KEY').apiKey || '',
-    /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
-    geminiApiKeys: settingsForEnvKey('GEMINI_API_KEY').keyPool,
     cloudflareAiGatewayAccountId: getEnv('CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID'),
     cloudflareAiGatewayId: getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
     cloudflareAiGatewayBaseUrl: buildCloudflareAiGatewayBaseUrl(
@@ -369,8 +365,6 @@ export function buildProviderConfig(projectRoot?: string) {
       getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
     ),
     cloudflareAiGatewayToken: getEnv('CLOUDFLARE_AI_GATEWAY_TOKEN'),
-    /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
-    geminiApiBaseUrl: settingsForEnvKey('GEMINI_API_KEY').baseUrl || '',
     geminiApiVersion: getEnv('GEMINI_API_VERSION').trim(),
     geminiApiClient: getEnv('GEMINI_API_CLIENT', 'zavorth').trim(),
     geminiInteractionsEnabled: getEnvBool('ZAVORTH_GEMINI_INTERACTIONS_ENABLED', false),

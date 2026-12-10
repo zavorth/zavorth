@@ -16,8 +16,8 @@ describe('ProviderControlPlaneService', () => {
   const originalAIGatewayUpstreamBaseUrl = config.AIGatewayUpstreamBaseUrl;
   const originalAIGatewayGatewayStatusFile = config.AIGatewayGatewayStatusFile;
   const originalAIGatewayGatewayEnabled = config.zavorthAIGatewayGatewayEnabled;
-  const originalGeminiKeys = [...config.geminiApiKeys];
-  const originalGeminiApiKey = config.geminiApiKey;
+  const originalGeminiProviderSettings = config.providers.gemini;
+  const hadGeminiProviderSettings = Object.prototype.hasOwnProperty.call(config.providers, 'gemini');
   const originalModelSelectionFamilyId = config.modelSelectionFamilyId;
   const originalModelSelectionRouteId = config.modelSelectionRouteId;
   const originalModelSelectionModelId = config.modelSelectionModelId;
@@ -47,8 +47,11 @@ describe('ProviderControlPlaneService', () => {
     config.AIGatewayUpstreamBaseUrl = originalAIGatewayUpstreamBaseUrl;
     config.AIGatewayGatewayStatusFile = originalAIGatewayGatewayStatusFile;
     config.zavorthAIGatewayGatewayEnabled = originalAIGatewayGatewayEnabled;
-    config.geminiApiKeys = [...originalGeminiKeys];
-    config.geminiApiKey = originalGeminiApiKey;
+    if (hadGeminiProviderSettings) {
+      config.providers.gemini = originalGeminiProviderSettings;
+    } else {
+      delete config.providers.gemini;
+    }
     config.modelSelectionFamilyId = originalModelSelectionFamilyId;
     config.modelSelectionRouteId = originalModelSelectionRouteId;
     config.modelSelectionModelId = originalModelSelectionModelId;
@@ -146,8 +149,7 @@ describe('ProviderControlPlaneService', () => {
   });
 
   it('marks Gemma as pending config when Gemini credentials are missing', () => {
-    config.geminiApiKeys = [];
-    config.geminiApiKey = '';
+    config.providers.gemini = { apiKey: '', keyPool: [], baseUrl: '', extra: {} };
     const envKeyNames = ['GEMINI_API_KEY', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3', 'GEMINI_API_KEY_4', 'GEMINI_API_KEY_5'];
     const savedEnv = new Map<string, string | undefined>(envKeyNames.map((name) => [name, process.env[name]]));
     for (const name of envKeyNames) {
@@ -198,7 +200,12 @@ describe('ProviderControlPlaneService', () => {
 
   it('applies a profile using the first ready provider in its preferred order', () => {
     config.llmProvider = 'gemini';
-    config.geminiApiKeys = ['gemini-key'];
+    config.providers.gemini = {
+      apiKey: 'gemini-key',
+      keyPool: ['gemini-key'],
+      baseUrl: '',
+      extra: {},
+    };
     config.openaiApiKey = 'test-openai-key';
     process.env.OPENAI_API_KEY = 'test-openai-key';
     config.AIGatewayBaseUrl = '';
