@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type {
   ChatMessage,
   ChatMessagePart,
-} from '../../../apps/zavorth-desktop/src/lib/chat-messages/index.js';
+} from '../../../apps/zavorth-desktop-legacy/src/lib/chat-messages/index.js';
 import {
   ISLAND_CHAT_HISTORY_LIMIT,
   ISLAND_LIVE_DIFF_SNIPPET_LINES,
@@ -16,20 +16,20 @@ import {
   islandPlanUsage,
   islandPlanUsageSourceFromUsage,
   type IslandPayloadInput,
-} from '../../../apps/zavorth-desktop/src/store/island-projection.js';
+} from '../../../apps/zavorth-desktop-legacy/src/store/island-projection.js';
 import {
   ISLAND_HOTKEY_REGISTRY,
   isValidAccelerator,
   readIslandHotkeyOverrides,
   resolveHotkeyCombos,
   sanitizeHotkeyOverrides,
-} from '../../../apps/zavorth-desktop/electron/island-hotkeys.js';
+} from '../../../apps/zavorth-desktop-legacy/electron/island-hotkeys.js';
 import type {
   IslandControl,
   IslandMode,
   IslandStatePayload,
   IslandApprovalRequest,
-} from '../../../apps/zavorth-desktop/src/store/island-types.js';
+} from '../../../apps/zavorth-desktop-legacy/src/store/island-types.js';
 
 describe('Zavorth Dynamic Island Live Contracts', () => {
   it('should correctly model real live subagent workload state', () => {

@@ -59,7 +59,9 @@ describe('AgentRunService swarm escalation', () => {
       }),
       swarmEscalationProposal: expect.objectContaining({
         source: 'AgentRunService',
-        approvalId: expect.any(String),
+        target: 'swarm',
+        kind: 'dynamic-hierarchy',
+        approvalId: expect.stringMatching(/^approval-/),
       }),
     }));
     expect(result.replies[0]).toEqual(expect.objectContaining({
@@ -94,7 +96,8 @@ describe('AgentRunService swarm escalation', () => {
     expect(result.run.metadata.capabilityNegotiation).toBeUndefined();
     expect(result.run.metadata.swarmEscalationProposal).toEqual(expect.objectContaining({
       target: 'swarm',
-      approvalId: expect.any(String),
+      kind: 'dynamic-hierarchy',
+      approvalId: expect.stringMatching(/^approval-/),
     }));
     expect(result.replies[0].text).toContain('Structured swarm proposal prepared.');
   });
@@ -288,7 +291,7 @@ describe('AgentRunService swarm escalation', () => {
     }));
     expect(result.run.metadata.swarmEscalationProposal).toEqual(expect.objectContaining({
       kind: 'scale-plane',
-      approvalId: expect.any(String),
+      approvalId: expect.stringMatching(/^approval-/),
       scalePlan: expect.objectContaining({
         desiredAgents: 4000,
         maxSteps: 4000,
@@ -426,6 +429,7 @@ describe('AgentRunService swarm escalation', () => {
       runId: `agent-run:${pending.run.id}:scale`,
       objective: request.text,
       desiredAgents: 300,
+      // Steps scale with the desired agents (10 per agent), capped at 4000.
       maxSteps: 3000,
       maxConcurrency: 30,
       persistState: true,

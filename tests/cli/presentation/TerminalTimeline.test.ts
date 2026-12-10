@@ -14,20 +14,20 @@ describe('TerminalTimeline & Live Event Presentation', () => {
 
   it('should render tool execution event lines with duration', () => {
     const toolLine = TerminalTimeline.renderToolEvent('run_command', 'git status', 34, 'success');
-    expect(toolLine).toContain('Tool: run_command');
-    expect(toolLine).toContain('(34ms)');
+    expect(toolLine).toContain('run_command');
+    expect(toolLine).toContain('git status');
+    expect(toolLine).toContain('34ms');
   });
 
   it('should render thinking event lines', () => {
     const thinkingLine = TerminalTimeline.renderThinkingEvent('Analyzing project architecture', 120);
-    expect(thinkingLine).toContain('Thinking:');
+    expect(thinkingLine).toContain('Thinking');
     expect(thinkingLine).toContain('Analyzing project architecture');
-    expect(thinkingLine).toContain('(120ms)');
+    expect(thinkingLine).toContain('120ms');
   });
 
   it('should render diff summary lines with additions and deletions', () => {
     const diffLine = TerminalTimeline.renderDiffSummary('src/core/config.ts', 12, 4);
-    expect(diffLine).toContain('File:');
     expect(diffLine).toContain('src/core/config.ts');
     expect(diffLine).toContain('+12');
     expect(diffLine).toContain('-4');

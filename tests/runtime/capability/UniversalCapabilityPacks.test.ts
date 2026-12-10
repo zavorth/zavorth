@@ -70,36 +70,43 @@ describe('Universal Personal Ops 2.0 (F13.5, F13.6, F13.7)', () => {
       expect(threads).toHaveLength(1);
       expect(threads[0]?.subject).toBe('Quarterly Sync');
 
-      // CalDAV Adapter (real REPORT client; fetch stubbed at the port)
-      const fetchCalls: Array<{ url: string; init: RequestInit }> = [];
+      // CalDAV Adapter — open WebDAV/REPORT protocol, no vendor SDK.
+      const requests: Array<{ url: string; init?: RequestInit }> = [];
       const calendar = new CalDavCalendarAdapter(
         {
-          endpointUrl: 'https://caldav.example.com/calendars/user/personal/',
-          username: 'user',
-          password: 'pass',
+          endpointUrl: 'https://calendar.example.com',
+          username: 'alice',
+          password: 's3cret',
+          calendarPath: '/calendars/alice/primary',
         },
-        (async (url: unknown, init?: RequestInit) => {
-          fetchCalls.push({ url: String(url), init: init ?? {} });
+        (async (url: string | URL | Request, init?: RequestInit) => {
+          requests.push({ url: String(url), init });
           return {
             ok: true,
             status: 207,
-            text: async () => '<multistatus><response><calendar-data>BEGIN:VCALENDAR</calendar-data></response></multistatus>',
+            text: async () => '<d:multistatus xmlns:d="DAV:" />',
           } as Response;
-        }) as never,
+        }) as typeof fetch,
       );
-      expect(calendar.buildBasicAuthHeader()).toBe(
-        `Basic ${Buffer.from('user:pass', 'utf8').toString('base64')}`,
-      );
-      const listing = await calendar.listEvents(
+
+      const expectedAuth = `Basic ${Buffer.from('alice:s3cret', 'utf8').toString('base64')}`;
+      expect(calendar.buildBasicAuthHeader()).toBe(expectedAuth);
+
+      const report = await calendar.listEvents(
         '2026-09-18T00:00:00.000Z',
         '2026-09-18T23:59:59.000Z',
       );
-      expect(listing.ok).toBe(true);
-      expect(listing.status).toBe(207);
-      expect(listing.rawXml).toContain('<multistatus>');
-      expect(fetchCalls).toHaveLength(1);
-      expect(fetchCalls[0]?.init.method).toBe('REPORT');
-      expect(String(fetchCalls[0]?.init.body)).toContain('20260918T000000');
+      expect(report.ok).toBe(true);
+      expect(report.status).toBe(207);
+      expect(report.rawXml).toContain('multistatus');
+
+      expect(requests).toHaveLength(1);
+      expect(requests[0]?.url).toBe('https://calendar.example.com/calendars/alice/primary');
+      expect(requests[0]?.init?.method).toBe('REPORT');
+      const headers = requests[0]?.init?.headers as Record<string, string>;
+      expect(headers.Authorization).toBe(expectedAuth);
+      expect(headers.Depth).toBe('1');
+      expect(String(requests[0]?.init?.body)).toContain('time-range start="20260918T000000');
     });
   });
 

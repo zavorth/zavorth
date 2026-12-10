@@ -174,11 +174,13 @@ describe('the Studio canvas generation socket method', () => {
     });
 
     expect(harness.errors).toEqual([]);
-    expect(received).toEqual(expect.objectContaining({
+    expect(received).toEqual({
       sessionId: 'session-1',
       prompt: 'Build an operations dashboard',
       model: 'moonshotai/kimi-k3.1-pro',
-    }));
+      // Streaming deltas are forwarded to the socket as they arrive.
+      onStreamDelta: expect.any(Function),
+    });
     expect(harness.responses[0]?.payload).toEqual({ document: DOCUMENT });
   });
 
@@ -197,10 +199,11 @@ describe('the Studio canvas generation socket method', () => {
       model: '   ',
     });
 
-    expect(received).toEqual(expect.objectContaining({
+    expect(received).toEqual({
       sessionId: 'session-1',
       prompt: 'Build an operations dashboard',
-    }));
+      onStreamDelta: expect.any(Function),
+    });
   });
 
   it('refuses blank, oversized, and malformed briefs before the dep runs', async () => {

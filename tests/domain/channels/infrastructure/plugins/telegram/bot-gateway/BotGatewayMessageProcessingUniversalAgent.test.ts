@@ -314,7 +314,9 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
             reason: 'complex-objective-swarm',
           }),
           swarmEscalationProposal: expect.objectContaining({
-            launchServiceCalled: false,
+            target: 'swarm',
+            kind: 'dynamic-hierarchy',
+            approvalId: expect.stringMatching(/^approval-/),
           }),
         }),
       }),

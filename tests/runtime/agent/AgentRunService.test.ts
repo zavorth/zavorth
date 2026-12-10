@@ -8,7 +8,6 @@ import { type UniversalAgentLlmRuntime } from '../../../src/domain/execution/inf
 import { type UniversalAgentToolRuntime } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolRuntimeHandsExecutor.js';
 import { ZavorthNativeAutonomySpineService } from '../../../src/domain/platform-ecosystem/application/ZavorthNativeAutonomySpineService.js';
 
-import type { SkillManifest } from '../../../src/domain/memory/application/context-engine/SkillScanner.js';
 import type { McpRuntimeSnapshot } from '../../../src/domain/ecosystem/mcp/McpRuntimeService.js';
 
 type AnyAsPartial = {
@@ -53,22 +52,40 @@ function createModelPickerContract(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function createSkillManifest(overrides: Partial<SkillManifest> = {}): SkillManifest {
-  return {
-    id: 'workspace-reporter',
-    directory: 'C:/repo/Zavorth/skill-library/workspace-reporter',
-    toolsMarkdown: '# Workspace reporter\nReports workspace state.',
-    toolDefinitions: [
-      {
-        name: 'workspace_report',
-      },
-    ],
-    entryPoint: 'C:/repo/Zavorth/skill-library/workspace-reporter/index.ts',
-    metadata: {
-      category: 'workspace',
-    },
-    ...overrides,
+type SkillFixtureEntry = {
+  id: string;
+  trust: 'trusted' | 'safe' | 'quarantined';
+  toolNames?: string[];
+};
+
+/**
+ * Builds a deterministic progressive-disclosure snapshot. The cold prompt
+ * carries only index metadata; the declared tool names feed the trust gate.
+ */
+function createSkillSnapshot(entries: SkillFixtureEntry[]) {
+  const sourceTrust = (trust: SkillFixtureEntry['trust']): string => {
+    if (trust === 'quarantined') return 'blocked';
+    if (trust === 'safe') return 'review';
+    return 'trusted';
   };
+  const assembler = new SkillSnapshotAssembler({
+    scanner: {
+      listDisclosureIndex: () => entries.map((entry) => ({
+        name: entry.id,
+        description: `${entry.id} fixture`,
+        sourceTrust: sourceTrust(entry.trust),
+        bundleTags: [],
+        supportFileCount: 0,
+        dirPath: `/fixture/skills/${entry.id}`,
+        skillFilePath: `/fixture/skills/${entry.id}/SKILL.md`,
+        toolNames: entry.toolNames ?? [],
+      })),
+      viewSkill: () => null,
+    },
+  });
+  // Intermediate discovery surfaces every fixture skill, including imported
+  // ones; basic discovery hides them and the trust gate would never see them.
+  return assembler.assemble({ disclosureLevel: 'intermediate' });
 }
 
 function createMcpRuntimeSnapshot(overrides: Partial<McpRuntimeSnapshot> = {}): McpRuntimeSnapshot {
@@ -1054,17 +1071,9 @@ describe('AgentRunService', () => {
     const coldContext = new ColdContextResolver().resolve({
       sessionId: 'web:z4-context',
       channel: 'web',
-      skill: new SkillSnapshotAssembler().assemble({
-        manifests: [
-          createSkillManifest({
-            id: 'imported-skill-draft',
-            toolDefinitions: [{ name: 'unsafe_imported_tool' }],
-            metadata: {
-              trustState: 'quarantined',
-            },
-          }),
-        ],
-      }).cold,
+      skill: createSkillSnapshot([
+        { id: 'imported-skill-draft', trust: 'quarantined', toolNames: ['unsafe_imported_tool'] },
+      ]).cold,
       mcp: new McpSnapshotAssembler().assemble({
         snapshot: createMcpRuntimeSnapshot(),
       }).cold,
@@ -1614,24 +1623,10 @@ describe('AgentRunService', () => {
       warm: {
         workspacePrompt: 'Workspace loaded.',
       },
-      skill: new SkillSnapshotAssembler().assemble({
-        manifests: [
-          createSkillManifest({
-            id: 'official-builder',
-            toolDefinitions: [{ name: 'official_build' }],
-            metadata: {
-              origin: 'official',
-            },
-          }),
-          createSkillManifest({
-            id: 'imported-skill-draft',
-            toolDefinitions: [{ name: 'unsafe_imported_tool' }],
-            metadata: {
-              trustState: 'quarantined',
-            },
-          }),
-        ],
-      }).cold,
+      skill: createSkillSnapshot([
+        { id: 'official-builder', trust: 'trusted', toolNames: ['official_build'] },
+        { id: 'imported-skill-draft', trust: 'quarantined', toolNames: ['unsafe_imported_tool'] },
+      ]).cold,
       mcp: new McpSnapshotAssembler().assemble({
         snapshot: createMcpRuntimeSnapshot(),
       }).cold,
@@ -1713,17 +1708,9 @@ describe('AgentRunService', () => {
     const coldContext = new ColdContextResolver().resolve({
       sessionId: 'web:cold-trust-policy',
       channel: 'web',
-      skill: new SkillSnapshotAssembler().assemble({
-        manifests: [
-          createSkillManifest({
-            id: 'imported-skill-draft',
-            toolDefinitions: [{ name: 'unsafe_imported_tool' }],
-            metadata: {
-              trustState: 'quarantined',
-            },
-          }),
-        ],
-      }).cold,
+      skill: createSkillSnapshot([
+        { id: 'imported-skill-draft', trust: 'quarantined', toolNames: ['unsafe_imported_tool'] },
+      ]).cold,
       mcp: new McpSnapshotAssembler().assemble({
         snapshot: createMcpRuntimeSnapshot(),
       }).cold,

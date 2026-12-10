@@ -54,20 +54,6 @@ let globalThinkingExpanded: boolean = true;
 let globalActiveVariant: string = 'medium';
 let globalActiveSessionId: string = 'default';
 
-// Commands with fast-path implementations in the switch below. Migrated
-// plugin descriptors must not shadow them: the switch implementations own
-// the handler globals (active session/variant/thinking) those commands set.
-const BUILTIN_SWITCH_COMMANDS = new Set([
-  'add', 'brief', 'checkpoint', 'clear', 'close', 'compact', 'compaction',
-  'companion', 'config', 'diagram', 'doctor', 'find', 'fork', 'interject',
-  'lsp', 'macro', 'memory', 'mermaid', 'model', 'models', 'morning_brief',
-  'new', 'notify', 'output_style', 'output-style', 'pair', 'plugin',
-  'plugins', 'reset', 'resume', 'search', 'session', 'sessions', 'skills',
-  'sound', 'steer', 'swarm', 'teamwork', 'think', 'thinking', 'timeline',
-  'todo', 'todos', 'tools', 'tree', 'undo', 'variant', 'variants',
-  'watchdog', 'workflow',
-]);
-
 function formatEstimatedCostUsd(cost: number | null): string {
   return cost === null ? 'unknown' : `$${cost.toFixed(4)}`;
 }
@@ -246,20 +232,10 @@ export class UnifiedSlashCommandHandler {
       return { ok: false, handled: true, output: [error], error };
     }
 
-    const migratedDescriptor = globalCommandRegistry.getByAlias(command);
-    if (
-      migratedDescriptor &&
-      migratedDescriptor.id.startsWith('plugin.') &&
-      !BUILTIN_SWITCH_COMMANDS.has(command)
-    ) {
-      return await UnifiedSlashCommandHandler.dispatchRegistryCommand(
-        command,
-        args,
-        currentSessionId,
-        writer,
-      );
-    }
-
+    // Native CLI implementations below take precedence over the pluginized
+    // registry descriptors: the descriptors mirror these commands for kernel
+    // and API surfaces, while the CLI keeps its richer UX. Commands without a
+    // native branch fall through to the registry in the default case.
     switch (command) {
       case 'models':
       case 'model': {
@@ -937,7 +913,7 @@ export class UnifiedSlashCommandHandler {
           for (let i = 0; i < macro.steps.length; i++) {
             const step = macro.steps[i];
             writer.line(`  ${TerminalTheme.colors.dim(`[${i + 1}/${macro.steps.length}]`)} ${TerminalTheme.colors.accent(step.command)}`);
-            await runtime.executePrompt?.(step.command) ?? Promise.resolve();
+            await runtime.executePrompt?.(step.command);
           }
           const output = `${TerminalTheme.symbols.check} Macro ${TerminalTheme.colors.accent(macro.name)} completed successfully.`;
           writer.line(output);

@@ -187,6 +187,11 @@ module.exports = {
     '^\\.\\./\\.\\./shared/config/index\\.js$': '<rootDir>/src/shared/config/index.ts',
     '^(\\..*/.*?)\\.js$': '$1',
     '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.cjs',
+    '^.*swarm-overlay\\.css\\?raw$': '<rootDir>/tests/mocks/swarmOverlayRawCss.ts',
+    // Brand icon libraries are declared by `@zavorth/ui` but only linked at
+    // build time; the grouped Jest run resolves them to deterministic stubs.
+    '^simple-icons$': '<rootDir>/tests/mocks/simpleIconsMock.cjs',
+    '^@lobehub/icons-static-svg/icons/.*\\.svg$': '<rootDir>/tests/mocks/lobehubStaticSvg.cjs',
     '^.+\\.css\\?raw$': '<rootDir>/tests/mocks/emptyStyleMock.js',
     '^.+\\.svg$': '<rootDir>/tests/mocks/svgMock.js',
     '\\.(css|less|scss|sass)$': '<rootDir>/tests/mocks/emptyStyleMock.js',
@@ -214,7 +219,7 @@ module.exports = {
   transformIgnorePatterns: ['/node_modules/(?!(jose|@panva|openid-client)/)'],
   transform: {
     '^.+\\.tsx?$': [
-      'ts-jest',
+      '<rootDir>/tests/transformers/tsWithImportMeta.cjs',
       {
         useESM: false,
         diagnostics: false,

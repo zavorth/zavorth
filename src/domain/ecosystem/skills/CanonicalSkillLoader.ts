@@ -14,6 +14,7 @@ import {
   type SkillSourceRegistryEntry,
 } from '../infrastructure/skills/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../infrastructure/skills/SkillTrustPolicyService.js';
+import { readDeclaredSkillToolNames } from './CognitiveFirewallSkillProjection.js';
 
 import type {
   SkillImportAuditReference,
@@ -68,6 +69,8 @@ export type SkillDisclosureIndexEntry = {
   supportFileCount: number;
   dirPath: string;
   skillFilePath: string;
+  /** Tool names the skill declares in its manifest; used by the trust gate. */
+  toolNames: string[];
 };
 
 export type SkillDisclosureView = {
@@ -261,6 +264,7 @@ export class CanonicalSkillLoader {
       supportFileCount: skill.supportFiles?.length || skill.supportFilePaths.length,
       dirPath: skill.dirPath,
       skillFilePath: skill.skillFilePath,
+      toolNames: readDeclaredSkillToolNames(skill.dirPath),
     }));
   }
 

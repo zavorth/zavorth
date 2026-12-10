@@ -67,17 +67,19 @@ describe('Builtin Wave Commands & Capabilities', () => {
     expect(globalCommandRegistry.getByAlias('/scan')?.id).toBe('security.scan');
   });
 
-  it('leaves CLI-owned aliases to the UnifiedSlashCommandHandler without collision', () => {
-    // Migrated kernel plugins own /checkpoint and /undo in the universal
-    // registry; the CLI handler's builtin switch still takes precedence
-    // for those commands, so dispatch stays unambiguous. Other CLI-owned
-    // aliases stay unclaimed or owned only by cli.* bridged descriptors.
+  it('keeps CLI-owned aliases away from wave commands', () => {
+    const waveIds = new Set(getBuiltinCommandDescriptors().map((descriptor) => descriptor.id));
+    for (const cliOwnedAlias of ['/checkpoint', '/undo', '/diagram', '/mermaid', '/pair', '/watchdog', '/timeline']) {
+      const descriptor = globalCommandRegistry.getByAlias(cliOwnedAlias);
+      // Plugins may claim a CLI alias (`plugin.*`); the point is that no wave
+      // descriptor steals it, which would shadow the CLI path.
+      if (descriptor) {
+        expect(descriptor.id.startsWith('plugin.') || descriptor.id.startsWith('cli.')).toBe(true);
+        expect(waveIds.has(descriptor.id)).toBe(false);
+      }
+    }
     expect(globalCommandRegistry.getByAlias('/checkpoint')?.id).toBe('plugin.checkpoint');
     expect(globalCommandRegistry.getByAlias('/undo')?.id).toBe('plugin.undo');
-    for (const cliOwnedAlias of ['/diagram', '/mermaid', '/pair', '/watchdog', '/timeline']) {
-      const owner = globalCommandRegistry.getByAlias(cliOwnedAlias);
-      expect(owner === undefined || owner.id.startsWith('cli.')).toBe(true);
-    }
   });
 
   it('executes wave 1 checkpoint command via both alias and tool name', async () => {

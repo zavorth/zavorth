@@ -185,10 +185,15 @@ describe('AgentRunService selfmod escalation', () => {
             toolId: 'selfmod.apply',
             targetId: 'goal-preview-1',
             targetField: 'previewId',
+            targetLabel: 'preview',
+            previewRequired: true,
+            changesetRequired: false,
             directExecution: false,
             applyServiceCalled: false,
             rollbackServiceCalled: false,
-            approvalId: expect.any(String),
+            // The approval is created by the gateway and referenced by id; the
+            // proposal itself never claims the apply/rollback services ran.
+            approvalId: expect.stringMatching(/^approval-/),
           }),
         }),
       }),

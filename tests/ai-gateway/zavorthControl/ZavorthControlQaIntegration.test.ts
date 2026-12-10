@@ -26,8 +26,11 @@ describe('ZavorthControlQaIntegration', () => {
   });
 
   it('runs the ZavorthControl gate in the local CI core path', () => {
-    // The local core gate runs the ai-gateway type check before anything else.
-    expect(packageJson.scripts['gate']).toContain('npm run check:ai-gateway');
+    // The local core gate chains the fast product verification and the
+    // architecture checks; the ai-gateway type check stays available as a
+    // dedicated script for the CI type-check job.
+    expect(packageJson.scripts['gate']).toContain('npm run verify:product-fast');
+    expect(packageJson.scripts['gate']).toContain('npm run verify:arch');
     expect(packageJson.scripts['check:ai-gateway']).toContain(
       'tsconfig.check-ai-gateway.json --noEmit',
     );

@@ -37,13 +37,12 @@ export function parseOpenAiUsage(usage: OpenAiUsage | undefined): TokenUsage {
   const input = usage?.prompt_tokens ?? 0;
   const output = usage?.completion_tokens ?? 0;
   const cached = usage?.prompt_tokens_details?.cached_tokens;
-  const cacheWrite = usage?.prompt_tokens_details?.cached_tokens; // OpenAI doesn't separate cache_write
   const reasoning = usage?.completion_tokens_details?.reasoning_tokens;
+  // OpenAI reports cache hits only; there is no cache-write token class.
   return {
     input,
     output,
     ...(cached !== undefined && cached > 0 ? { cacheRead: cached } : {}),
-    ...(cacheWrite !== undefined && cacheWrite > 0 ? { cacheWrite } : {}),
     ...(reasoning !== undefined && reasoning > 0 ? { reasoning } : {}),
   };
 }
