@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
@@ -74,6 +75,11 @@ export class ZavorthFileWatcherTool extends BaseTool {
 
     try {
       const target = kind === 'file' ? path.resolve(rawTarget) : rawTarget;
+      // A watch on a path that does not exist can never fire; refuse it at the
+      // boundary instead of registering a dead watcher.
+      if (kind === 'file' && !fs.existsSync(target)) {
+        return `Error: target "${target}" not found.`;
+      }
       const record = getSharedZeroTokenWatchEngine().add({
         kind,
         target,
@@ -138,7 +144,10 @@ export class ZavorthFileWatcherTool extends BaseTool {
   private watcherLog(args: Record<string, unknown>): string {
     const watchId = String(args.watch_id || '');
     if (!watchId) return 'Error: "watch_id" is required.';
-    const events = getSharedZeroTokenWatchEngine().getEvents(watchId);
+    const engine = getSharedZeroTokenWatchEngine();
+    const watch = engine.list().find((item) => item.id === watchId);
+    if (!watch) return `Error: watcher "${watchId}" not found.`;
+    const events = engine.getEvents(watchId);
     if (events.length === 0) return 'No events captured yet.';
     return [
       `Event log for "${watchId}" (${events.length} events):`,
