@@ -2374,6 +2374,8 @@ export const th = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'กำหนดการ',
   'sidebar.scheduledHint': 'จัดการงานตามกำหนดเวลาและระบบอัตโนมัติ',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'ฐานความรู้ แหล่งข้อมูล และสมุดบันทึกที่มีหลักฐานอ้างอิง',
   'sidebar.searchConversations': 'ค้นหาการสนทนา',
   'sidebar.searchPlaceholder': 'ค้นหาการสนทนา...',
   'sidebar.searchProjects': 'ค้นหา workspaces & branches...',

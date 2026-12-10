@@ -2386,6 +2386,8 @@ export const EN_MESSAGES = {
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Schedule',
   'sidebar.scheduledHint': 'View and manage scheduled tasks and recurring automations',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Knowledge base, sources and grounded notebooks',
   'sidebar.searchConversations': 'Search conversations',
   'sidebar.searchPlaceholder': 'Search conversations...',
   'sidebar.searchProjects': 'Search workspaces & branches...',

@@ -2374,6 +2374,8 @@ export const ja = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'スケジュール',
   'sidebar.scheduledHint': '定期タスクと自動実行の管理',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'ナレッジベース、ソース、根拠付きノート',
   'sidebar.searchConversations': '会話を検索',
   'sidebar.searchPlaceholder': '会話を検索...',
   'sidebar.searchProjects': 'ワークスペースとブランチを検索...',

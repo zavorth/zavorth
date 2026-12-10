@@ -2374,6 +2374,8 @@ export const tr = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Zamanlama',
   'sidebar.scheduledHint': 'Zamanlanmış görevleri ve otomasyonları yönetin',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Bilgi tabanı, kaynaklar ve dayanaklı defterler',
   'sidebar.searchConversations': 'Sohbetleri ara',
   'sidebar.searchPlaceholder': 'Sohbetleri ara...',
   'sidebar.searchProjects': 'Çalışma alanlarını ve dalları ara...',

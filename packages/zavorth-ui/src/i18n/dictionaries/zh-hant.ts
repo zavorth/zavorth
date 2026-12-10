@@ -2374,6 +2374,8 @@ export const zhHant = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': '排程任務',
   'sidebar.scheduledHint': '查看並管理排程任務與週期性自動化',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': '知識庫、來源和有根據的筆記本',
   'sidebar.searchConversations': '搜尋對話',
   'sidebar.searchPlaceholder': '搜尋對話...',
   'sidebar.searchProjects': '搜尋工作區與分支...',

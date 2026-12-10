@@ -249,7 +249,7 @@ const BUILTIN_SURFACE_SPECS: readonly BuiltinSurfaceSpec[] = [
   {
     surfaceId: 'codex',
     pluginId: 'zavorth.surface.codex',
-    title: 'Codex',
+    title: tSurface('sidebar.codex'),
     order: 90,
     render: (onNavigateBack) => <CodexView onNavigateBack={onNavigateBack} />,
   },

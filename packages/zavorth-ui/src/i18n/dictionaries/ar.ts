@@ -2374,6 +2374,8 @@ export const ar = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'المهام المجدولة',
   'sidebar.scheduledHint': 'عرض وإدارة المهام المجدولة والأتمتة المتكررة',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'قاعدة المعرفة والمصادر والدفاتر الموثقة',
   'sidebar.searchConversations': 'البحث في المحادثات',
   'sidebar.searchPlaceholder': 'البحث في المحادثات...',
   'sidebar.searchProjects': 'البحث في مساحات العمل والفروع...',

@@ -2374,6 +2374,8 @@ export const af = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Skedule',
   'sidebar.scheduledHint': 'Bestuur geskeduleerde take en herhalende outomatiserings',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Kennisbasis, bronne en onderlegde notisieboeke',
   'sidebar.searchConversations': 'Soek gesprekke',
   'sidebar.searchPlaceholder': 'Soek gesprekke...',
   'sidebar.searchProjects': 'Soek werkruimtes & takke...',

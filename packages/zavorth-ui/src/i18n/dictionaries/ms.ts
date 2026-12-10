@@ -2374,6 +2374,8 @@ export const ms = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Jadual',
   'sidebar.scheduledHint': 'Urus tugas berjadual dan automasi berulang',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Pangkalan pengetahuan, sumber dan buku nota berasaskan bukti',
   'sidebar.searchConversations': 'Cari perbualan',
   'sidebar.searchPlaceholder': 'Cari perbualan...',
   'sidebar.searchProjects': 'Cari workspaces & branches...',

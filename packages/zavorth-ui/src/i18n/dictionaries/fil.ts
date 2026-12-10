@@ -2374,6 +2374,8 @@ export const fil = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Iskedyul',
   'sidebar.scheduledHint': 'Pamahalaan ang mga nakaiskedyul na gawain',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Knowledge base, mga source at dokumentadong notebook',
   'sidebar.searchConversations': 'Maghanap ng usapan',
   'sidebar.searchPlaceholder': 'Maghanap ng usapan...',
   'sidebar.searchProjects': 'Maghanap ng mga Workspace at branch...',

@@ -2374,6 +2374,8 @@ export const zh = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': '定时任务',
   'sidebar.scheduledHint': '查看和管理定时任务与周期性自动化',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': '知识库、来源和有依据的笔记本',
   'sidebar.searchConversations': '搜索对话',
   'sidebar.searchPlaceholder': '搜索对话...',
   'sidebar.searchProjects': '搜索工作区和分支...',

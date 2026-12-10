@@ -2374,6 +2374,8 @@ export const de = defineLocale({
   'sidebar.roomsHint': 'Swarm-Räume und Multi-Agenten-Hub öffnen',
   'sidebar.scheduled': 'Zeitplan',
   'sidebar.scheduledHint': 'Geplante Aufgaben und wiederkehrende Automationen verwalten',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Wissensbasis, Quellen und belegte Notizbücher',
   'sidebar.searchConversations': 'Konversationen durchsuchen',
   'sidebar.searchPlaceholder': 'Konversationen durchsuchen...',
   'sidebar.searchProjects': 'Workspaces & Branches durchsuchen...',

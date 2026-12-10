@@ -2374,6 +2374,8 @@ export const no = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Planlegging',
   'sidebar.scheduledHint': 'Administrer planlagte oppgaver og automatiseringer',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Kunnskapsbase, kilder og dokumenterte notatbøker',
   'sidebar.searchConversations': 'Søk i samtaler',
   'sidebar.searchPlaceholder': 'Søk i samtaler...',
   'sidebar.searchProjects': 'Søk i workspaces & branches...',

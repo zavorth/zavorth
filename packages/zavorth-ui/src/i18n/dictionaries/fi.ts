@@ -2374,6 +2374,8 @@ export const fi = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Ajastus',
   'sidebar.scheduledHint': 'Hallitse ajastettuja tehtäviä ja automaatioita',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Tietopohja, lähteet ja perustellut muistikirjat',
   'sidebar.searchConversations': 'Hae keskusteluja',
   'sidebar.searchPlaceholder': 'Hae keskusteluja...',
   'sidebar.searchProjects': 'Hae työtiloja & haaroja...',

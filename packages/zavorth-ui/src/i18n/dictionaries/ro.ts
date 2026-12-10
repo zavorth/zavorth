@@ -2374,6 +2374,8 @@ export const ro = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Programări',
   'sidebar.scheduledHint': 'Gestionează sarcinile programate și automatizările',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Bază de cunoștințe, surse și caiete documentate',
   'sidebar.searchConversations': 'Caută conversații',
   'sidebar.searchPlaceholder': 'Caută conversații...',
   'sidebar.searchProjects': 'Caută spații de lucru și branches...',

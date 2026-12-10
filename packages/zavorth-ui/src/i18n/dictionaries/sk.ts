@@ -2374,6 +2374,8 @@ export const sk = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Plánovanie',
   'sidebar.scheduledHint': 'Spravujte plánované úlohy a automatizácie',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Znalostná báza, zdroje a podložené poznámkové bloky',
   'sidebar.searchConversations': 'Hľadať konverzácie',
   'sidebar.searchPlaceholder': 'Hľadať konverzácie...',
   'sidebar.searchProjects': 'Hľadať pracovné priestory a vetvy...',

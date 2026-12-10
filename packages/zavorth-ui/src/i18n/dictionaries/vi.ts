@@ -2374,6 +2374,8 @@ export const vi = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Lịch trình',
   'sidebar.scheduledHint': 'Quản lý tác vụ định kỳ và tự động hóa',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Cơ sở tri thức, nguồn và sổ ghi chép có căn cứ',
   'sidebar.searchConversations': 'Tìm kiếm cuộc trò chuyện',
   'sidebar.searchPlaceholder': 'Tìm kiếm cuộc trò chuyện...',
   'sidebar.searchProjects': 'Tìm kiếm workspaces & branches...',

@@ -918,6 +918,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               isMarketplaceActive={activeSurface === 'marketplace'}
               onOpenScheduled={() => openSurface('scheduled')}
               isScheduledActive={activeSurface === 'scheduled'}
+              onOpenCodex={() => openSurface('codex')}
+              isCodexActive={activeSurface === 'codex'}
               onOpenRooms={() => openSurface('conversations')}
               isRoomsActive={activeSurface === 'rooms' || activeSurface === 'conversations'}
               pluginNavItems={pluginNavItems}

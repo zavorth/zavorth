@@ -115,3 +115,24 @@ portar; **(C)** remover com registro. Feito com o operador, uma linha por vez.
 | **(A) Sucessor funcional ativo no desktop** | `chat`, `sessions`, `new-session`, `terminal`, `agents`, `agents-home`, `config`, `connection`, `usage`, `logs`, `plugins`, `plugin`, `marketplace`, `skills`, `skill-workshop`, `approvals`, `approval`, `search`, `channels`, `model-providers`, `model-setup` | `WorkspaceShell`, `UnifiedSidebar`, `Bots`, `SettingsDrawer`, `ManagedDomainPanels`, `ProvidersSettingsPanel`, `FindBar`, `Toolbars` |
 | **(B) Lógica madura e única portada (F3)** | `rewind` (`sessions-rewind.ts`), `workboard` (`board.ts`), `devices` / `device` (`devices.ts`), `update` / `update-all` (`update.ts`, `update-status.ts`), `meetings` (`meeting-bot`, `transcripts.ts`), `cron` (`cron`), `secrets` (`secrets`), `codex` | Backend Gateway: `src/domain/gateway/zavorth-gateway-control-socket/controlSocketCockpitManage.ts` (`session.rewind`, `session.branches.{list,switch}`, `board.{get,update,action}`, `device.pair.*`, `device.token.*`, `update.{status,check,run}`, `meeting.{status,sessions.list,join,leave}`), `controlSocketCronManage.ts`, `SecretsVaultClient.ts`, `src/app/codex/` + `@zavorth/gateway-client-core` + `GatewayRpcRouter.ts` + `CockpitOpsSection.tsx` |
 | **(C) Aposentadas / Superadas pelo runtime novo** | `custodian`, `dashboards`, `portals`, `systems`, `cloud-workers`, `worktrees`, `templates`, `labs`, `apps`, `about`, `activity`, `debug`, `memory-import`, `profile`, `question` | Superfícies SPA Solid 2 redundantes ou específicas do Sovereign Dashboard registradas para retirada ao descomissionar `@zavorth/cockpit`; sem perda funcional de núcleo |
+
+## Parte 3 — Classificação de sub-apps, extensões e pacotes (2026-12-10)
+
+Levantamento e classificação executados sobre o conteúdo real de `apps/`,
+`extensions/` e `packages/` do Cockpit. Destinos propostos pela mesa de
+migração; remoção física continua dependendo de sign-off do operador
+(ver `complete-desktop-migration.md`, Track D).
+
+| Item do Cockpit | Destino | Evidência do sucessor / fundamento |
+|---|---|---|
+| `apps/shared/ZavorthKit` | (C) remover com o Cockpit | Kit interno da SPA Solid do Cockpit; UI canônica vive em `@zavorth/ui` e em `src/domain`/`src/shared` do runtime novo |
+| `extensions/discord`, `extensions/slack`, `extensions/telegram`, `extensions/signal`, `extensions/imessage`, `extensions/x`, `extensions/googlechat` | (A) sucessor funcional no runtime novo | Plugins canônicos em `src/domain/channels/infrastructure/plugins/` (`discord`, `slack`, `telegram`, `signal`, `imessage`, `x`) e `GoogleChatGateway` (webhook) em `plugins/simple/` |
+| `extensions/active-memory`, `extensions/knowledge`, `extensions/memory-wiki` | (A) sucessor funcional no runtime novo | Plano de memória canônico: `MemoryWikiService`/`GitMarkdownWikiService`, learning loop e contratos híbridos de memória em `src/domain/memory/` |
+| `extensions/deep-research` | (A) sucessor funcional no runtime novo | Comando canônico `/deepresearch` + `ResearchQueueWorker` na execução |
+| `extensions/workboard` | (B) lógica única já portada | Backend de board no gateway (`board.{get,update,action}`), classificado na Parte 1/2 |
+| `packages/gateway-client`, `packages/gateway-protocol`, `packages/normalization-core`, `packages/retry`, `packages/session-url-contract` | (A) sucessor funcional no runtime novo | Pacotes do workspace novo: `@zavorth/gateway-client-core`, `@zavorth/gateway-protocol`, `@zavorth/normalization-core`, `@zavorth/retry`, `@zavorth/session-url-contract` |
+| `packages/*` restantes (`acp-core`, `agent-core`, `ai`, `fs-safe`, `llm-core`, `media-core`, `media-generation-core`, `media-understanding-common`, `memory-host-sdk`, `markdown-core`, `mermaid-renderer`, `model-catalog-core`, `net-policy`, `plugin-package-contract`, `plugin-sdk`, `proc-safe`, `sdk`, `terminal-core`, `libterminal`, `tool-call-repair`, `uirouter`, `workboard-contract`, `worker-runtime`, `zavorth-id-protocol`) | (C) superarados pelo runtime canônico — remoção após sign-off | Implementações canônicas por domínio em `src/domain/*` e `packages/*` do monorepo novo (providers, execução/agentes, mídia, memória, terminal/PTY, Plugin OS, segurança de rede/processos); nenhuma importação do desktop novo aponta para `apps/zavorth-cockpit` |
+
+Pendências registradas desta parte: auditoria de paridade pacote-a-pacote
+não foi executada por amostragem; se o operador quiser, qualquer pacote
+específico pode ser reclassificado para (B) antes da remoção.

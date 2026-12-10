@@ -2374,6 +2374,8 @@ export const id = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Jadwal',
   'sidebar.scheduledHint': 'Kelola tugas terjadwal dan otomatisasi berulang',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Basis pengetahuan, sumber, dan buku catatan berbasis bukti',
   'sidebar.searchConversations': 'Cari percakapan',
   'sidebar.searchPlaceholder': 'Cari percakapan...',
   'sidebar.searchProjects': 'Cari workspaces & branches...',

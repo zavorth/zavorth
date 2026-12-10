@@ -2374,6 +2374,8 @@ export const fa = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'زمان‌بندی',
   'sidebar.scheduledHint': 'مدیریت کارهای زمان‌بندی‌شده و خودکارسازی',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'پایگاه دانش، منابع و دفترچه‌های مستند',
   'sidebar.searchConversations': 'جستجوی مکالمات',
   'sidebar.searchPlaceholder': 'جستجوی مکالمات...',
   'sidebar.searchProjects': 'جستجوی فضاهای کار و شاخه‌ها...',

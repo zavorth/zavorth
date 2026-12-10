@@ -13,6 +13,7 @@ import {
   IconFolders,
   IconArrowLeft,
   IconClock,
+  IconBook,
   IconUsersGroup,
   IconPuzzle,
 } from '@tabler/icons-react';
@@ -116,6 +117,8 @@ export interface UnifiedSidebarProps {
   readonly isMarketplaceActive?: boolean | undefined;
   readonly onOpenScheduled?: (() => void) | undefined;
   readonly isScheduledActive?: boolean | undefined;
+  readonly onOpenCodex?: (() => void) | undefined;
+  readonly isCodexActive?: boolean | undefined;
   readonly onOpenRooms?: (() => void) | undefined;
   readonly isRoomsActive?: boolean | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
@@ -211,6 +214,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   isMarketplaceActive = false,
   onOpenScheduled,
   isScheduledActive = false,
+  onOpenCodex,
+  isCodexActive = false,
   onOpenRooms,
   isRoomsActive = false,
   onOpenSearch,
@@ -472,6 +477,30 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                     aria-hidden="true"
                   />
                   <span>{t('sidebar.scheduled')}</span>
+                </div>
+              </button>
+            )}
+
+            {/* Codex — grounded knowledge base */}
+            {onOpenCodex && (
+              <button
+                type="button"
+                onClick={onOpenCodex}
+                className={`h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer ${
+                  isCodexActive
+                    ? 'bg-zv-overlay text-zv-primary font-medium'
+                    : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
+                }`}
+                title={t('sidebar.codexHint')}
+                data-testid="nav-codex"
+              >
+                <div className="flex items-center gap-2">
+                  <IconBook
+                    size={14}
+                    className={isCodexActive ? 'text-zv-primary' : 'text-zv-muted'}
+                    aria-hidden="true"
+                  />
+                  <span>{t('sidebar.codex')}</span>
                 </div>
               </button>
             )}

@@ -2374,6 +2374,8 @@ export const hu = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Ütemezés',
   'sidebar.scheduledHint': 'Ütemezett feladatok és automatizmusok kezelése',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Tudásbázis, források és alátámasztott jegyzetfüzetek',
   'sidebar.searchConversations': 'Beszélgetések keresése',
   'sidebar.searchPlaceholder': 'Beszélgetések keresése...',
   'sidebar.searchProjects': 'Munkaterületek és ágak keresése...',

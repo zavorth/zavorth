@@ -2374,6 +2374,8 @@ export const ko = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': '예약 작업',
   'sidebar.scheduledHint': '예약된 작업 및 반복 자동화 관리',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': '지식 베이스, 소스, 근거 기반 노트북',
   'sidebar.searchConversations': '대화 검색',
   'sidebar.searchPlaceholder': '대화 검색...',
   'sidebar.searchProjects': '작업 공간 및 브랜치 검색...',

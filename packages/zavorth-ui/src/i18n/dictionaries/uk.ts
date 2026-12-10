@@ -2374,6 +2374,8 @@ export const uk = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Розклад',
   'sidebar.scheduledHint': 'Керування запланованими завданнями й автоматизацією',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'База знань, джерела та обґрунтовані нотатки',
   'sidebar.searchConversations': 'Пошук розмов',
   'sidebar.searchPlaceholder': 'Пошук розмов...',
   'sidebar.searchProjects': 'Пошук workspaces & branches...',

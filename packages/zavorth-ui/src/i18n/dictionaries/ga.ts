@@ -2374,6 +2374,8 @@ export const ga = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'Sceideal',
   'sidebar.scheduledHint': 'Bainistigh tascanna sceidealaithe',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'Bunachar eolais, foinsí agus leabhair nótaí bunaithe',
   'sidebar.searchConversations': 'Cuardaigh comhráite',
   'sidebar.searchPlaceholder': 'Cuardaigh comhráite...',
   'sidebar.searchProjects': 'Cuardaigh spásanna oibre & brainí...',

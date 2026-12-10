@@ -2374,6 +2374,8 @@ export const bg = defineLocale({
   'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
   'sidebar.scheduled': 'График',
   'sidebar.scheduledHint': 'Управление на планирани задачи и автоматизации',
+  'sidebar.codex': 'Codex',
+  'sidebar.codexHint': 'База знания, източници и обосновани бележници',
   'sidebar.searchConversations': 'Търсене на разговори',
   'sidebar.searchPlaceholder': 'Търсене на разговори...',
   'sidebar.searchProjects': 'Търсене на работни пространства и клонове...',
