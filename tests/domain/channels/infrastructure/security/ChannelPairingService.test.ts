@@ -27,7 +27,7 @@ describe('ZavorthChannelPairingService', () => {
   it('generates a valid pairing code that expires', () => {
     const code = service.generateCode(1000); // 1s expiration
     expect(code).toBeDefined();
-    expect(code.length).toBe(6);
+    expect(code.length).toBe(8);
     expect(service.getActiveCode()).toBe(code);
   });
 

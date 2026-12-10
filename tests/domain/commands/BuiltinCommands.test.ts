@@ -68,8 +68,15 @@ describe('Builtin Wave Commands & Capabilities', () => {
   });
 
   it('leaves CLI-owned aliases to the UnifiedSlashCommandHandler without collision', () => {
-    for (const cliOwnedAlias of ['/checkpoint', '/undo', '/diagram', '/mermaid', '/pair', '/watchdog', '/timeline']) {
-      expect(globalCommandRegistry.hasAlias(cliOwnedAlias)).toBe(false);
+    // Migrated kernel plugins own /checkpoint and /undo in the universal
+    // registry; the CLI handler's builtin switch still takes precedence
+    // for those commands, so dispatch stays unambiguous. Other CLI-owned
+    // aliases stay unclaimed or owned only by cli.* bridged descriptors.
+    expect(globalCommandRegistry.getByAlias('/checkpoint')?.id).toBe('plugin.checkpoint');
+    expect(globalCommandRegistry.getByAlias('/undo')?.id).toBe('plugin.undo');
+    for (const cliOwnedAlias of ['/diagram', '/mermaid', '/pair', '/watchdog', '/timeline']) {
+      const owner = globalCommandRegistry.getByAlias(cliOwnedAlias);
+      expect(owner === undefined || owner.id.startsWith('cli.')).toBe(true);
     }
   });
 
