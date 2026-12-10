@@ -121,7 +121,7 @@ export function createValueRailAdapterFromPaymentConnector(
           viable: preview.allowed,
           estimatedFee: preview.fees,
           feeCurrency: intent.currency,
-          balanceSufficient: true, // O conector nativo não expõe balance probe
+          balanceSufficient: true, // Native connectors do not expose a balance probe
           networkHealthy: true,
           simulatedAt: new Date().toISOString(),
           quoteId: intentResult.receiptId,
@@ -203,7 +203,7 @@ export function createValueRailAdapterFromPaymentConnector(
           };
         }
 
-        // Reconciliação automática para confirmar
+        // Automatic reconciliation to confirm
         const reconciliation = await connector.reconcile(executionResult.executionId);
 
         return {
@@ -216,7 +216,7 @@ export function createValueRailAdapterFromPaymentConnector(
           receiptHash: executionResult.receipt,
           executedAt: executionResult.executedAt,
           declaredFeeHint,
-          realFee: 0, // O conector nativo não expõe fee real separado
+          realFee: 0, // Native connectors do not expose a separate real fee
           feeCurrency: input.currency,
           rehearsalQuoteId: intentResult.receiptId,
         };
@@ -236,7 +236,7 @@ export function createValueRailAdapterFromPaymentConnector(
     },
 
     async probeBalance(): Promise<ValueRailBalanceProbeResult> {
-      // Conectores de pagamento não têm balance probe tradicional
+      // Payment connectors have no traditional balance probe
       return {
         balance: 0,
         currency: 'BRL',

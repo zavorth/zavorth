@@ -1,19 +1,19 @@
 /**
- * GatewayRoomGroupManageService — permite que o LLM opere a sala pelo gateway.
+ * GatewayRoomGroupManageService — lets the LLM operate rooms through the gateway.
  *
- * Cada operação passa pelos mesmos handlers do control socket (sem caminho
- * paralelo), e cada operação é auditada. O LLM nunca escreve diretamente na
- * sala; ele solicita uma operação e o host valida e executa.
+ * Every operation goes through the same control-socket handlers (no parallel
+ * path), and every operation is audited. The LLM never writes to a room
+ * directly; it requests an operation and the host validates and executes it.
  *
- * Operações suportadas:
- *  - create: cria uma nova sala (grupo) com política e líder opcionais.
- *  - invite: adiciona um membro à sala.
- *  - set_leader: define o líder da sala (apenas se política for 'lead').
- *  - set_policy: muda a política de roteamento da sala.
- *  - send: envia uma mensagem em nome do grupo (room.send).
+ * Supported operations:
+ *  - create: creates a new room (group) with optional policy and leader.
+ *  - invite: adds a member to the room.
+ *  - set_leader: sets the room leader (only when policy is 'lead').
+ *  - set_policy: changes the room routing policy.
+ *  - send: sends a message on behalf of the group (room.send).
  *
- * Cada operação retorna um resultado estruturado com sucesso/erro e é
- * registrada em um log de auditoria para rastreabilidade.
+ * Every operation returns a structured success/error result and is recorded
+ * in an audit log for traceability.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,7 +44,7 @@ export interface GatewayRoomGroupManageRecord {
 }
 
 export type GatewayRoomGroupManageOptions = {
-  /** Diretório onde os logs de auditoria são gravados. */
+  /** Directory where audit logs are written. */
   readonly directory?: string;
 };
 
@@ -61,15 +61,15 @@ export class GatewayRoomGroupManageService {
   }
 
   /**
-   * Executa uma operação de gerenciamento de grupo. O LLM solicita a
-   * operação; o host valida e executa através dos handlers existentes.
+   * Executes a group management operation. The LLM requests the operation;
+   * the host validates and executes it through the existing handlers.
    */
   async manage(input: {
     readonly op: GatewayRoomGroupManageOp;
     readonly groupId: string;
     readonly actorSessionId: string;
     readonly params: Record<string, unknown>;
-    /** Callback para executar a operação real (ex: room.send, sessions.groups.update). */
+    /** Callback that performs the real operation (e.g. room.send, sessions.groups.update). */
     readonly execute: (op: GatewayRoomGroupManageOp, params: Record<string, unknown>) => Promise<Record<string, unknown>>;
   }): Promise<GatewayRoomGroupManageResult> {
     let outcome: GatewayRoomGroupManageResult;
@@ -115,7 +115,7 @@ export class GatewayRoomGroupManageService {
     return (this.recordsByGroup.get(groupId) ?? []).slice().reverse();
   }
 
-  /** Carrega registros existentes do disco para sobreviver a reinícios. */
+  /** Loads existing records from disk so they survive restarts. */
   private loadExistingRecords(): void {
     try {
       const files = fs.readdirSync(this.directory);
@@ -129,7 +129,7 @@ export class GatewayRoomGroupManageService {
         }
       }
     } catch {
-      // Diretório não existe ou está vazio.
+      // Directory does not exist or is empty.
     }
   }
 
@@ -157,11 +157,11 @@ export class GatewayRoomGroupManageService {
             at: String(parsed.at),
           });
         } catch {
-          // Linha corrompida: pula.
+          // Corrupted line: skip it.
         }
       }
     } catch {
-      // Arquivo não existe ou não é legível.
+      // File does not exist or is not readable.
     }
     return records;
   }
@@ -181,7 +181,7 @@ export class GatewayRoomGroupManageService {
   }
 
   private hashGroupId(groupId: string): string {
-    // Hash simples e estável para evitar colisões de nome de arquivo.
+    // Simple, stable hash to avoid file-name collisions.
     let hash = 0;
     for (let i = 0; i < groupId.length; i++) {
       const char = groupId.charCodeAt(i);

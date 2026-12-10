@@ -1,27 +1,26 @@
 /**
  * SandboxProvisioningSubsystem (P8/S7) — governed chat-first provisioning of
- * the sibling sandbox boxes ("caixinhas irmãs").
+ * the sibling sandbox boxes.
  *
- * Migrado para usar o Container Runtime Manager (CRM) em vez de chamar Docker
- * CLI diretamente. O CRM resolve engines por capability, não por nomes
- * hardcoded. Zavorth permanece como sistema central; Thea e sparks são meras
- * features dentro dele.
+ * Migrated to use the Container Runtime Manager (CRM) instead of calling the
+ * Docker CLI directly. The CRM resolves engines by capability, not by
+ * hardcoded names. Zavorth remains the central system; Thea and sparks are
+ * mere features inside it.
  *
- * The seam: o runtime decide que plugin/execução PRECISA de isolamento de
- * container (ProviderSandboxRuntimeDecision / CodeSandboxPolicy) — mas a caixa
- * em si (imagem, daemon) pode não existir neste host ainda. Antes do S7 esse
- * era um ponto cego do operador (auto-pull não governado ou beco sem saída
- * de erro). Agora o MESMO caminho governado que os canais usam (S5) responde
- * a isso:
+ * The seam: the runtime decides which plugin/execution NEEDS container
+ * isolation (ProviderSandboxRuntimeDecision / CodeSandboxPolicy) — but the
+ * box itself (image, daemon) may not exist on this host yet. Before S7 this
+ * was an operator blind spot (unguarded auto-pull or an error dead end).
+ * Now the SAME governed path the channels use (S5) answers it:
  *
- *   isolamento-detecta  -> describe() reporta a lacuna ao vivo por linguagem
- *   proposta no chat    -> system_config action=propose (subsistema "sandbox")
- *   aprovação           -> cartão do harness unificado no chat
- *   docker tools        -> apply() aciona operações de container via CRM
- *   probe               -> um container exec real prova que a caixa executa
- *   persiste            -> SandboxProvisioningLedger (a verdade única)
- *   delegation stream   -> delegation.* events pelo stream port
- *   rollback selfmod    -> falha na probe desfaz a caixa meio-provisionada
+ *   isolation detected -> describe() reports the gap live per language
+ *   proposal in chat   -> system_config action=propose ("sandbox" subsystem)
+ *   approval           -> unified harness card in chat
+ *   docker tools       -> apply() drives container operations via CRM
+ *   probe              -> a real container exec proves the box runs
+ *   persisted          -> SandboxProvisioningLedger (single source of truth)
+ *   delegation stream  -> delegation.* events over the stream port
+ *   rollback selfmod   -> probe failure undoes the half-provisioned box
  */
 import type {
   SelfConfigDescription,
@@ -70,13 +69,13 @@ export interface SandboxProvisioningPorts {
     readonly canRun: boolean;
     readonly detail: string;
   };
-  /** Puxa a imagem do registry. */
+  /** Pulls the image from the registry. */
   pullImage(image: string): Promise<{ readonly ok: boolean; readonly detail: string }>;
-  /** Remove a imagem do registry/local. */
+  /** Removes the image from the registry/local store. */
   removeImage(image: string): Promise<{ readonly ok: boolean; readonly detail: string }>;
-  /** Executa um probe rápido na imagem. */
+  /** Runs a quick probe inside the image. */
   probeImage(image: string): Promise<{ readonly ok: boolean; readonly detail: string }>;
-  /** Inicia um stream de delegação para a operação. */
+  /** Starts a delegation stream for the operation. */
   startStream(
     operation: string,
     label: string,
@@ -85,14 +84,14 @@ export interface SandboxProvisioningPorts {
     complete(summary: string): void;
     fail(reason: string): void;
   };
-  /** Ledger persistente de recibos de provisionamento. */
+  /** Persistent ledger of provisioning receipts. */
   ledger: SandboxProvisioningLedgerStore;
-  /** Função de tempo para timestamps determinísticos. */
+  /** Clock function for deterministic timestamps. */
   now: () => Date;
 }
 
 /**
- * Obtém o status do engine para uma linguagem via CRM.
+ * Resolves the engine status for a language via the CRM.
  */
 function getEngineStatus(
   crm: IContainerRuntimeManager | null,
@@ -319,8 +318,8 @@ export function composeProvisioningPorts(
 }
 
 /**
- * SandboxProvisioningSubsystem — subsistema de provisionamento governado de sandboxes.
- * Encapsula a lógica de provisionamento usando o CRM.
+ * SandboxProvisioningSubsystem — governed sandbox provisioning subsystem.
+ * Encapsulates the provisioning logic on top of the CRM.
  */
 export class SandboxProvisioningSubsystem implements SelfConfigSubsystem {
   public readonly id = 'sandbox-provisioning';
