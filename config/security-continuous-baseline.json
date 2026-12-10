@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-03T06:11:39.961Z",
+  "updatedAt": "2026-12-10T09:57:10.370Z",
   "snapshot": {
     "controls": [
       {
@@ -36,7 +36,7 @@
       {
         "id": "domain/security/SafeFetchService",
         "relativePath": "src/domain/security/SafeFetchService.ts",
-        "sha256": "d407b237bad1d77eac4d0126a174c07e656f575c4c4992c95cff7fc268ca604c",
+        "sha256": "7b7dc63162ced38326861fec24dfe10c071ed5fa64858d47f3a8fe87eb6a39ff",
         "present": true
       },
       {
@@ -84,7 +84,7 @@
       {
         "id": "domain/security/UntrustedContent",
         "relativePath": "src/domain/security/UntrustedContent.ts",
-        "sha256": "7139e1949ce85542a03c69ec1f81c12065c6b38f93a66709740fab841d3ddead",
+        "sha256": "46dbb398b4a2581d3d2e02a28dfb73486482da27ca77bfebcce6aa354791bcbe",
         "present": true
       }
     ],
