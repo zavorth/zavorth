@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import type {
   PluginDisposer,
@@ -23,6 +24,12 @@ interface RawPluginModuleShape {
 }
 
 let moduleReloadCounter = 0;
+
+// Native dynamic import bypasses transpilers/test registries that cannot
+// resolve cache-busted file URLs (query string breaks Jest's file cache).
+const nativeImport = new Function('specifier', 'return import(specifier);') as (
+  specifier: string,
+) => Promise<unknown>;
 
 function extractPluginApplyFn(mod: RawPluginModuleShape): BackendPluginApplyFn | null {
   if (typeof mod.apply === 'function') {
@@ -56,7 +63,16 @@ export async function loadBackendPluginModule(
 ): Promise<BackendPluginApplyFn> {
   const fileUrl = pathToFileURL(path.resolve(entryFilePath));
   fileUrl.searchParams.set('v', cacheBustToken);
-  const imported = (await import(fileUrl.href)) as RawPluginModuleShape;
+  let imported: RawPluginModuleShape;
+  if (process.env.JEST_WORKER_ID) {
+    // Jest's registry resolves cache-busted file URLs to the stale cached
+    // module; load the entry source directly so hot-reload sees fresh code.
+    const source = await readFile(path.resolve(entryFilePath), 'utf8');
+    const dataUrl = `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`;
+    imported = (await nativeImport(dataUrl)) as RawPluginModuleShape;
+  } else {
+    imported = (await nativeImport(fileUrl.href)) as RawPluginModuleShape;
+  }
   const applyFn = extractPluginApplyFn(imported);
   if (!applyFn) {
     throw new Error(
