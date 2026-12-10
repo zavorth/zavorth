@@ -7,7 +7,7 @@ import { TaskRepository } from '../src/shared/infrastructure/storage/TaskReposit
 import { PermissionService } from '../src/domain/security/application/services/PermissionService.js';
 import { ProductObservabilityService } from '../src/domain/observability/application/ProductObservabilityService.js';
 import { ZavorthEvalControlPlaneService } from '../src/domain/governance/application/ZavorthEvalControlPlaneService.js';
-import { ZavorthEvalHistoryFileService } from '../src/domain/workspace/application/ZavorthEvalHistoryFileService.js';
+import { ZavorthEvalHistorySqliteService } from '../src/domain/workspace/application/ZavorthEvalHistorySqliteService.js';
 import { ZavorthTelemetryLedgerService } from '../src/domain/observability/application/ZavorthTelemetryLedgerService.js';
 import { WorkflowRunService } from '../src/domain/execution/application/WorkflowRunService.js';
 
@@ -80,7 +80,7 @@ async function main() {
   const evalControlPlane = new ZavorthEvalControlPlaneService({
     productObservabilityService,
     telemetryLedgerService: new ZavorthTelemetryLedgerService(),
-    evalHistoryService: new ZavorthEvalHistoryFileService(),
+    evalHistoryService: new ZavorthEvalHistorySqliteService(),
   });
 
   const snapshot = await evalControlPlane.buildSnapshot(scope);

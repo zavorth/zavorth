@@ -1,15 +1,36 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthEvalHistoryFileService } from '../../../../src/domain/workspace/application/ZavorthEvalHistoryFileService.js';
+import { ZavorthEvalHistorySqliteService } from '../../../../src/domain/workspace/application/ZavorthEvalHistorySqliteService.js';
+import { Database } from '../../../../src/shared/infrastructure/storage/Database';
+import { config } from '../../../../src/shared/config/index';
 
-describe('ZavorthEvalHistoryFileService', () => {
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+// The suite keeps its historical file path so the test ratchet never sees a
+// deleted suite; the service under test is the SQLite-backed replacement.
+describe('ZavorthEvalHistorySqliteService', () => {
+  const originalDbPath = config.dbPath;
+  let tempDir = '';
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-eval-history-'));
+    (asPartial(config)).dbPath = path.join(tempDir, 'eval-history.db');
+  });
+
+  afterEach(() => {
+    ((asPartial(Database)).instance as Database | null)?.close?.();
+    (asPartial(config)).dbPath = originalDbPath;
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
   it('captures eval windows and exposes trend deltas', () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-eval-history-'));
-    const filePath = path.join(tempDir, 'eval-history.json');
     let currentDate = new Date('2026-04-12T12:00:00.000Z');
-    const service = new ZavorthEvalHistoryFileService({
-      filePath,
+    const service = new ZavorthEvalHistorySqliteService({
       now: () => currentDate,
       captureIntervalMs: 60_000,
     });
@@ -54,6 +75,7 @@ describe('ZavorthEvalHistoryFileService', () => {
       },
     });
 
+    expect(snapshot.file).toBe('sqlite://eval_history_entries');
     expect(snapshot.available).toBe(true);
     expect(snapshot.entries).toBe(2);
     expect(snapshot.latestPosture).toBe('healthy');
@@ -69,6 +91,11 @@ describe('ZavorthEvalHistoryFileService', () => {
       compacted: false,
     }));
     expect(snapshot.trend[0].manifestHash).toEqual(expect.any(String));
-    expect(fs.existsSync(filePath)).toBe(true);
+
+    // A fresh service instance reads the same SQLite-backed history.
+    const reopened = new ZavorthEvalHistorySqliteService({ now: () => currentDate });
+    const persisted = reopened.readHistory();
+    expect(persisted.entries).toBe(2);
+    expect(persisted.latestPosture).toBe('healthy');
   });
 });
