@@ -189,6 +189,7 @@ module.exports = {
     '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.cjs',
     '\\.(css|less|scss|sass)$': '<rootDir>/tests/mocks/emptyStyleMock.js',
     '^jose$': '<rootDir>/tests/mocks/jose.cjs',
+    '^vitest$': '<rootDir>/tests/mocks/vitestShim.ts',
     '^nanostores$': '<rootDir>/tests/mocks/nanostores.cjs.js',
     '^@nanostores/react$': '<rootDir>/tests/mocks/nanostores-react.cjs.js',
     // `@iconify-icons/*` is ESM-only and cannot run under Jest's CommonJS runtime.
