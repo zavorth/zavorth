@@ -4,7 +4,7 @@
  * Handles payment processing via MercadoPago API.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type {
   ConnectorCapability,
   ConnectorExecutionResult,
@@ -14,11 +14,66 @@ import type {
   PluginContext,
 } from '../types.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
+import { ConnectorNotConfiguredError } from '../types.js';
 
 interface MercadoPagoConfig {
   accessToken: string;
   publicKey?: string;
   sandbox?: boolean;
+  baseUrl?: string;
+}
+
+interface ConnectorAction {
+  actionKind: string;
+  payload: Record<string, unknown>;
+  metadata?: { id?: string };
+}
+
+interface ValidationIssue {
+  field: string;
+  code: string;
+  message: string;
+}
+
+interface MercadoPagoPayPayload {
+  amount: number;
+  currency: string;
+  paymentMethodId?: string;
+  description?: string;
+  payer?: Record<string, unknown>;
+  externalReference?: string;
+  notificationUrl?: string;
+  [key: string]: unknown;
+}
+
+interface MercadoPagoRefundPayload {
+  paymentId: string | number;
+  amount?: number;
+  [key: string]: unknown;
+}
+
+interface MercadoPagoPreferencePayload {
+  items: unknown[];
+  payer?: Record<string, unknown>;
+  backUrls?: Record<string, unknown>;
+  autoReturn?: string;
+  notificationUrl?: string;
+  externalReference?: string;
+  expires?: boolean;
+  [key: string]: unknown;
+}
+
+interface MercadoPagoPaymentResult {
+  id?: number | string;
+  status?: string;
+  [key: string]: unknown;
+}
+
+interface MercadoPagoPreferenceResult {
+  id?: string;
+  init_point?: string;
+  sandbox_init_point?: string;
+  [key: string]: unknown;
 }
 
 class MercadoPagoPaymentClient {
@@ -62,9 +117,9 @@ class MercadoPagoPaymentClient {
     };
   }
 
-  async validate(action: any): Promise<any> {
-    const errors: any[] = [];
-    const warnings: any[] = [];
+  async validate(action: ConnectorAction): Promise<ConnectorValidationResult> {
+    const errors: ValidationIssue[] = [];
+    const warnings: ValidationIssue[] = [];
 
     if (!['pay', 'refund', 'partial_refund', 'create_preference'].includes(action.actionKind)) {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
@@ -97,25 +152,29 @@ class MercadoPagoPaymentClient {
     return { valid: errors.length === 0, errors, warnings };
   }
 
-  async execute(action: any): Promise<any> {
+  async execute(action: ConnectorAction): Promise<ConnectorExecutionResult> {
     const startTime = Date.now();
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
-      let result: any;
+      if (!this.config.accessToken) {
+        throw new ConnectorNotConfiguredError(this.id, ['MERCADOPAGO_ACCESS_TOKEN']);
+      }
+
+      let result: unknown;
 
       switch (action.actionKind) {
         case 'pay':
-          result = await this.processPayment(action.payload);
+          result = await this.processPayment(action.payload as MercadoPagoPayPayload);
           break;
         case 'refund':
-          result = await this.processRefund(action.payload);
+          result = await this.processRefund(action.payload as MercadoPagoRefundPayload);
           break;
         case 'partial_refund':
-          result = await this.processPartialRefund(action.payload);
+          result = await this.processPartialRefund(action.payload as MercadoPagoRefundPayload);
           break;
         case 'create_preference':
-          result = await this.createPreference(action.payload);
+          result = await this.createPreference(action.payload as MercadoPagoPreferencePayload);
           break;
         default:
           throw new Error(`Unsupported action: ${action.actionKind}`);
@@ -140,12 +199,13 @@ class MercadoPagoPaymentClient {
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
         error: error instanceof Error ? error.message : String(error),
+        errorCode: error instanceof ConnectorNotConfiguredError ? error.code : undefined,
         metadata: { connector: this.id },
       };
     }
   }
 
-  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
+  async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'pay' && result.data?.paymentId) {
       await this.processRefund({ paymentId: result.data.paymentId, reason: 'compensation' });
       return {
@@ -189,18 +249,16 @@ class MercadoPagoPaymentClient {
         return this._health;
       }
 
-      const baseUrl = this.config.sandbox 
-        ? 'https://api.mercadopago.com' 
-        : 'https://api.mercadopago.com';
-      
-      const response = await fetch(`${baseUrl}/users/me`, {
+      const startedAt = Date.now();
+      const response = await fetch(`${this.getBaseUrl()}/users/me`, {
         headers: { Authorization: `Bearer ${this.config.accessToken}` },
+        signal: AbortSignal.timeout(5000),
       });
 
       if (!response.ok) throw new Error(`MercadoPago API error: ${response.status}`);
 
       this._isHealthy = true;
-      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: Date.now() - startedAt };
       return this._health;
     } catch (error) {
       this._isHealthy = false;
@@ -226,9 +284,7 @@ class MercadoPagoPaymentClient {
   }
 
   private getBaseUrl(): string {
-    return this.config.sandbox 
-      ? 'https://api.mercadopago.com' 
-      : 'https://api.mercadopago.com';
+    return (this.config.baseUrl ?? 'https://api.mercadopago.com').replace(/\/+$/, '');
   }
 
   private async getHeaders(): Promise<Record<string, string>> {
@@ -238,11 +294,11 @@ class MercadoPagoPaymentClient {
     };
   }
 
-  private async processPayment(payload: any): Promise<any> {
+  private async processPayment(payload: MercadoPagoPayPayload): Promise<MercadoPagoPaymentResult> {
     const headers = await this.getHeaders();
     const response = await fetch(`${this.getBaseUrl()}/v1/payments`, {
       method: 'POST',
-      headers,
+      headers: { ...headers, 'X-Idempotency-Key': randomUUID() },
       body: JSON.stringify({
         transaction_amount: payload.amount,
         currency_id: payload.currency,
@@ -262,7 +318,7 @@ class MercadoPagoPaymentClient {
     return await response.json();
   }
 
-  private async processRefund(payload: any): Promise<any> {
+  private async processRefund(payload: MercadoPagoRefundPayload): Promise<MercadoPagoPaymentResult> {
     const headers = await this.getHeaders();
     const response = await fetch(`${this.getBaseUrl()}/v1/payments/${payload.paymentId}/refunds`, {
       method: 'POST',
@@ -280,11 +336,11 @@ class MercadoPagoPaymentClient {
     return await response.json();
   }
 
-  private async processPartialRefund(payload: any): Promise<any> {
+  private async processPartialRefund(payload: MercadoPagoRefundPayload): Promise<MercadoPagoPaymentResult> {
     return this.processRefund(payload);
   }
 
-  private async createPreference(payload: any): Promise<any> {
+  private async createPreference(payload: MercadoPagoPreferencePayload): Promise<MercadoPagoPreferenceResult> {
     const headers = await this.getHeaders();
     const response = await fetch(`${this.getBaseUrl()}/checkout/preferences`, {
       method: 'POST',
@@ -329,15 +385,16 @@ export async function register(ctx: PluginContext): Promise<void> {
     accessToken: connectorCredentials.require('MERCADOPAGO_ACCESS_TOKEN'),
     publicKey: connectorCredentials.get('MERCADOPAGO_PUBLIC_KEY'),
     sandbox: (ctx.config.sandbox ?? (connectorCredentials.get('MERCADOPAGO_SANDBOX') === 'true')) as boolean,
+    baseUrl: typeof ctx.config.baseUrl === 'string' ? ctx.config.baseUrl : undefined,
   };
 
   const client = new MercadoPagoPaymentClient(config);
 
-  ctx.bindCapability('payment', async (action: any) => client.execute({ ...action, actionKind: 'pay' }));
-  ctx.bindCapability('refund', async (action: any) => client.execute({ ...action, actionKind: 'refund' }));
-  ctx.bindCapability('partial_refund', async (action: any) => client.execute({ ...action, actionKind: 'partial_refund' }));
-  ctx.bindCapability('create_preference', async (action: any) => client.execute({ ...action, actionKind: 'create_preference' }));
+  ctx.bindCapability('payment', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'pay' }));
+  ctx.bindCapability('refund', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'refund' }));
+  ctx.bindCapability('partial_refund', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'partial_refund' }));
+  ctx.bindCapability('create_preference', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'create_preference' }));
   
   ctx.bindCapability('health_check', async () => client.healthCheck());
-  ctx.bindCapability('validate', async (action: any) => client.validate(action));
+  ctx.bindCapability('validate', async (action: ConnectorAction) => client.validate(action));
 }
