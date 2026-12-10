@@ -25,6 +25,9 @@ export const UNTRUSTED_CONTENT_TAGS = [
   'untrusted_browser_content',
   'untrusted_terminal_output',
   'untrusted_telegram_content',
+  'untrusted_visual_evidence',
+  'untrusted_mnemos_wiki',
+  'untrusted-learned-knowledge',
   'learned_preferences',
 ] as const;
 
