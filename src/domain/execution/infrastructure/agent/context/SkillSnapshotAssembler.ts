@@ -167,7 +167,7 @@ export class SkillSnapshotAssembler {
       const metadata: Record<string, unknown> = {
         ...(input.metadata || {}),
         source: 'CanonicalSkillLoader',
-        directories: input.directories || [],
+        directories: normalizeDirectories(input.directories),
         status,
         skillCount: skills.length,
         toolCount,
@@ -207,7 +207,7 @@ export class SkillSnapshotAssembler {
       const metadata: Record<string, unknown> = {
         ...(input.metadata || {}),
         source: 'CanonicalSkillLoader',
-        directories: input.directories || [],
+        directories: normalizeDirectories(input.directories),
         status: 'failed',
         error: errorMessage(error),
         trustSummary: failedTrustSummary,
