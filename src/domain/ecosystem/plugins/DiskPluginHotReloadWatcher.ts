@@ -63,7 +63,11 @@ export function watchBackendPluginsDirectory(
     try {
       const watcher = fs.watch(
         rootDir,
-        { recursive: process.platform === 'win32' || process.platform === 'darwin' },
+        // Recursive watching covers plugin files on every supported platform:
+        // Linux, AIX and IBMi gained it in Node 19.1, and the suite runs on
+        // Node 24. A non-recursive root watcher never sees index.mjs edits
+        // inside a plugin subdirectory on Linux.
+        { recursive: true },
         (_eventType, filename) => {
           if (!filename) return;
           const pluginDir = resolvePluginDirFromChangedPath(rootDir, String(filename));
