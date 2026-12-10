@@ -21,7 +21,19 @@ import type {
   ConnectorReceipt,
   ValidationError,
   ValidationWarning,
+  CompensationRecord,
+  ExecutionError,
 } from '../contracts/connector/TransactionConnectorContracts.js';
+
+/** Action envelope accepted by the base connector lifecycle methods. */
+export interface BaseActionInput {
+  type: string;
+  actionKind: string;
+  payload: Record<string, unknown>;
+  metadata?: TransactionActionMetadata;
+  context?: TransactionActionContext;
+  compensation?: CompensationConfig;
+}
 
 /** Validation rules declared for a single field of a connector payload schema. */
 export interface PayloadFieldRules {
@@ -84,16 +96,9 @@ export abstract class BaseTransactionConnector implements
    * Validates an action before execution
    * Override in subclasses for custom validation
    */
-  async validate(action: {
-    type: string;
-    actionKind: string;
-    payload: Record<string, unknown>;
-    metadata?: any;
-    context?: any;
-    compensation?: any;
-  }): Promise<ConnectorValidationResult> {
-    const errors: any[] = [];
-    const warnings: any[] = [];
+  async validate(action: BaseActionInput): Promise<ConnectorValidationResult> {
+    const errors: ValidationError[] = [];
+    const warnings: ValidationWarning[] = [];
 
     // Validate required action
     if (!this._supportedActions.includes(action.actionKind)) {
@@ -131,12 +136,12 @@ export abstract class BaseTransactionConnector implements
    * Executes an action
    * Must be implemented by subclasses
    */
-  abstract execute(action: any): Promise<any>;
+  abstract execute(action: BaseActionInput): Promise<ConnectorExecutionResult>;
 
   /**
    * Compensates/rollbacks a previous execution
    */
-  async compensate(action: any, result: any): Promise<any> {
+  async compensate(action: BaseActionInput, result: ConnectorExecutionResult): Promise<{ success: boolean; data: { message: string } }> {
     // Default: no compensation
     return {
       success: true,
@@ -187,9 +192,9 @@ export abstract class BaseTransactionConnector implements
   /**
    * Custom validation logic - override in subclasses
    */
-  protected async customValidate(action: any): Promise<{
-    errors: any[];
-    warnings: any[];
+  protected async customValidate(action: BaseActionInput): Promise<{
+    errors: ValidationError[];
+    warnings: ValidationWarning[];
   }> {
     return { errors: [], warnings: [] };
   }
@@ -202,7 +207,7 @@ export abstract class BaseTransactionConnector implements
   /**
    * Builds default actions from supported actions
    */
-  protected buildDefaultActions(): any[] {
+  protected buildDefaultActions(): ConnectorAction[] {
     return this._supportedActions.map(action => ({
       type: action,
       description: `Execute ${action}`,
@@ -248,13 +253,13 @@ export abstract class BaseTransactionConnector implements
   protected createExecutionResult<T>(params: {
     success: boolean;
     actionId: string;
-    data?: any;
+    data?: T;
     error?: string;
     metadata?: Record<string, unknown>;
-    receipts?: any[];
-    compensations?: any[];
+    receipts?: readonly ConnectorReceipt[];
+    compensations?: readonly CompensationRecord[];
     startTime: number;
-  }): any {
+  }): Omit<ConnectorExecutionResult<T>, 'error'> & { error?: string } {
     const completedAt = new Date().toISOString();
     const startedAt = new Date(params.startTime).toISOString();
 
@@ -276,7 +281,7 @@ export abstract class BaseTransactionConnector implements
   /**
    * Creates execution error
    */
-  protected createExecutionError(code: string, message: string, recoverable: boolean = true, retryable: boolean = false, details?: Record<string, unknown>): any {
+  protected createExecutionError(code: string, message: string, recoverable: boolean = true, retryable: boolean = false, details?: Record<string, unknown>): ExecutionError {
     return {
       code,
       message,
@@ -289,7 +294,7 @@ export abstract class BaseTransactionConnector implements
   /**
    * Creates a receipt
    */
-  protected createReceipt(type: string, summary: string, metadata?: Record<string, unknown>): any {
+  protected createReceipt(type: string, summary: string, metadata?: Record<string, unknown>): ConnectorReceipt {
     return {
       id: `receipt_${createHash('sha256').update(`${this._id}:${type}:${Date.now()}`).digest('hex').slice(0, 16)}`,
       type,
@@ -376,5 +381,5 @@ export interface BaseConnectorConfig {
   supportedActions: readonly string[];
   capabilities?: readonly ConnectorCapability[];
   requiredCredentials?: readonly string[];
-  actions?: readonly any[];
+  actions?: readonly ConnectorAction[];
 }

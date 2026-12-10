@@ -22,6 +22,53 @@ interface Auth0Config {
   audience?: string;
 }
 
+interface ConnectorAction {
+  actionKind: string;
+  payload: Record<string, unknown>;
+  metadata?: { id?: string };
+}
+
+interface ValidationIssue {
+  field: string;
+  code: string;
+  message: string;
+}
+
+interface Auth0User {
+  user_id?: string;
+  email?: string;
+  name?: string;
+  [key: string]: unknown;
+}
+
+interface CreateUserPayload {
+  email: string;
+  password: string;
+  connection?: string;
+  metadata?: Record<string, unknown>;
+  app_metadata?: Record<string, unknown>;
+  emailVerified?: boolean;
+}
+
+interface UpdateUserPayload {
+  userId: string;
+  data: Record<string, unknown>;
+}
+
+interface UserIdPayload {
+  userId: string;
+}
+
+interface RolePayload {
+  userId: string;
+  roleId: string;
+}
+
+interface PasswordResetPayload {
+  userId: string;
+  connection?: string;
+}
+
 class Auth0UserClient {
   private config: Auth0Config;
   private token: string | null = null;
@@ -67,9 +114,9 @@ class Auth0UserClient {
     };
   }
 
-  async validate(action: any): Promise<any> {
-    const errors: any[] = [];
-    const warnings: any[] = [];
+  async validate(action: ConnectorAction): Promise<ConnectorValidationResult> {
+    const errors: ValidationIssue[] = [];
+    const warnings: ValidationIssue[] = [];
 
     if (!['create_user', 'update_user', 'delete_user', 'get_user', 'assign_role', 'remove_role', 'password_reset'].includes(action.actionKind)) {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
@@ -103,34 +150,34 @@ class Auth0UserClient {
     return { valid: errors.length === 0, errors, warnings };
   }
 
-  async execute(action: any): Promise<any> {
+  async execute(action: ConnectorAction): Promise<ConnectorExecutionResult> {
     const startTime = Date.now();
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
-      let result: any;
+      let result: unknown;
 
       switch (action.actionKind) {
         case 'create_user':
-          result = await this.createUser(action.payload);
+          result = await this.createUser(action.payload as CreateUserPayload);
           break;
         case 'update_user':
-          result = await this.updateUser(action.payload);
+          result = await this.updateUser(action.payload as UpdateUserPayload);
           break;
         case 'delete_user':
-          result = await this.deleteUser(action.payload);
+          result = await this.deleteUser(action.payload as UserIdPayload);
           break;
         case 'get_user':
-          result = await this.getUser(action.payload);
+          result = await this.getUser(action.payload as UserIdPayload);
           break;
         case 'assign_role':
-          result = await this.assignRole(action.payload);
+          result = await this.assignRole(action.payload as RolePayload);
           break;
         case 'remove_role':
-          result = await this.removeRole(action.payload);
+          result = await this.removeRole(action.payload as RolePayload);
           break;
         case 'password_reset':
-          result = await this.passwordReset(action.payload);
+          result = await this.passwordReset(action.payload as PasswordResetPayload);
           break;
         default:
           throw new Error(`Unsupported action: ${action.actionKind}`);
@@ -160,7 +207,7 @@ class Auth0UserClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
+  async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'create_user' && result.data?.userId) {
       await this.deleteUser({ userId: result.data.userId });
       return {
@@ -174,7 +221,7 @@ class Auth0UserClient {
       };
     }
     if (action.actionKind === 'assign_role' && result.data?.roleId) {
-      await this.removeRole({ userId: action.payload.userId, roleId: result.data.roleId });
+      await this.removeRole({ userId: action.payload.userId as string, roleId: result.data.roleId });
       return {
         success: true,
         actionId: action.metadata?.id ?? 'unknown',
@@ -261,7 +308,7 @@ class Auth0UserClient {
     return this.token;
   }
 
-  private async createUser(payload: any): Promise<any> {
+  private async createUser(payload: CreateUserPayload): Promise<Auth0User> {
     const response = await fetch(`https://${this.config.domain}/api/v2/users`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await this.getAccessToken()}`, 'Content-Type': 'application/json' },
@@ -279,7 +326,7 @@ class Auth0UserClient {
     return await response.json();
   }
 
-  private async updateUser(payload: any): Promise<any> {
+  private async updateUser(payload: UpdateUserPayload): Promise<Auth0User> {
     const response = await fetch(`https://${this.config.domain}/api/v2/users/${payload.userId}`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${await this.getAccessToken()}`, 'Content-Type': 'application/json' },
@@ -290,7 +337,7 @@ class Auth0UserClient {
     return await response.json();
   }
 
-  private async deleteUser(payload: any): Promise<any> {
+  private async deleteUser(payload: UserIdPayload): Promise<{ success: true; userId: string }> {
     const response = await fetch(`https://${this.config.domain}/api/v2/users/${payload.userId}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${await this.getAccessToken()}` },
@@ -300,7 +347,7 @@ class Auth0UserClient {
     return { success: true, userId: payload.userId };
   }
 
-  private async getUser(payload: any): Promise<any> {
+  private async getUser(payload: UserIdPayload): Promise<Auth0User> {
     const response = await fetch(`https://${this.config.domain}/api/v2/users/${payload.userId}`, {
       headers: { Authorization: `Bearer ${await this.getAccessToken()}` },
     });
@@ -309,7 +356,7 @@ class Auth0UserClient {
     return await response.json();
   }
 
-  private async assignRole(payload: any): Promise<any> {
+  private async assignRole(payload: RolePayload): Promise<{ success: true; userId: string; roleId: string }> {
     const response = await fetch(`https://${this.config.domain}/api/v2/users/${payload.userId}/roles`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await this.getAccessToken()}`, 'Content-Type': 'application/json' },
@@ -320,7 +367,7 @@ class Auth0UserClient {
     return { success: true, userId: payload.userId, roleId: payload.roleId };
   }
 
-  private async removeRole(payload: any): Promise<any> {
+  private async removeRole(payload: RolePayload): Promise<{ success: true; userId: string; roleId: string }> {
     const response = await fetch(`https://${this.config.domain}/api/v2/users/${payload.userId}/roles`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${await this.getAccessToken()}`, 'Content-Type': 'application/json' },
@@ -331,7 +378,7 @@ class Auth0UserClient {
     return { success: true, userId: payload.userId, roleId: payload.roleId };
   }
 
-  private async passwordReset(payload: any): Promise<any> {
+  private async passwordReset(payload: PasswordResetPayload): Promise<{ success: true; jobId: string | undefined }> {
     const response = await fetch(`https://${this.config.domain}/api/v2/jobs/password-change`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await this.getAccessToken()}`, 'Content-Type': 'application/json' },
@@ -342,7 +389,8 @@ class Auth0UserClient {
     });
 
     if (!response.ok) throw new Error(`Failed to trigger password reset: ${response.status}`);
-    return { success: true, jobId: (await response.json()).id };
+    const job: { id?: string } = await response.json();
+    return { success: true, jobId: job.id };
   }
 
   private validateRequiredFields(payload: Record<string, unknown>, requiredFields: string[]): { valid: boolean; errors: string[] } {
@@ -372,14 +420,14 @@ export async function register(ctx: PluginContext): Promise<void> {
 
   const client = new Auth0UserClient(config);
 
-  ctx.bindCapability('create_user', async (action: any) => client.execute({ ...action, actionKind: 'create_user' }));
-  ctx.bindCapability('update_user', async (action: any) => client.execute({ ...action, actionKind: 'update_user' }));
-  ctx.bindCapability('delete_user', async (action: any) => client.execute({ ...action, actionKind: 'delete_user' }));
-  ctx.bindCapability('get_user', async (action: any) => client.execute({ ...action, actionKind: 'get_user' }));
-  ctx.bindCapability('assign_role', async (action: any) => client.execute({ ...action, actionKind: 'assign_role' }));
-  ctx.bindCapability('remove_role', async (action: any) => client.execute({ ...action, actionKind: 'remove_role' }));
-  ctx.bindCapability('password_reset', async (action: any) => client.execute({ ...action, actionKind: 'password_reset' }));
+  ctx.bindCapability('create_user', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'create_user' }));
+  ctx.bindCapability('update_user', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'update_user' }));
+  ctx.bindCapability('delete_user', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'delete_user' }));
+  ctx.bindCapability('get_user', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'get_user' }));
+  ctx.bindCapability('assign_role', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'assign_role' }));
+  ctx.bindCapability('remove_role', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'remove_role' }));
+  ctx.bindCapability('password_reset', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'password_reset' }));
   
   ctx.bindCapability('health_check', async () => client.healthCheck());
-  ctx.bindCapability('validate', async (action: any) => client.validate(action));
+  ctx.bindCapability('validate', async (action: ConnectorAction) => client.validate(action));
 }

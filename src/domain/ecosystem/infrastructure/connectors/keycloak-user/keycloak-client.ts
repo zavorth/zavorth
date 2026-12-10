@@ -22,6 +22,61 @@ interface KeycloakConfig {
   clientSecret: string;
 }
 
+interface ConnectorAction {
+  actionKind: string;
+  payload: Record<string, unknown>;
+  metadata?: { id?: string };
+}
+
+interface ValidationIssue {
+  field: string;
+  code: string;
+  message: string;
+}
+
+interface KeycloakUser {
+  id?: string;
+  email?: string;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  enabled?: boolean;
+  [key: string]: unknown;
+}
+
+interface KeycloakRole {
+  id: string;
+  name: string;
+}
+
+interface CreateUserPayload {
+  email: string;
+  password: string;
+  emailVerified?: boolean;
+  firstName?: string;
+  lastName?: string;
+  attributes?: Record<string, string[]>;
+}
+
+interface UpdateUserPayload {
+  userId: string;
+  data: Record<string, unknown>;
+}
+
+interface UserIdPayload {
+  userId: string;
+}
+
+interface RolePayload {
+  userId: string;
+  roleId: string;
+}
+
+interface GroupPayload {
+  userId: string;
+  groupId: string;
+}
+
 class KeycloakUserClient {
   private config: KeycloakConfig;
   private token: string | null = null;
@@ -69,9 +124,9 @@ class KeycloakUserClient {
     };
   }
 
-  async validate(action: any): Promise<any> {
-    const errors: any[] = [];
-    const warnings: any[] = [];
+  async validate(action: ConnectorAction): Promise<ConnectorValidationResult> {
+    const errors: ValidationIssue[] = [];
+    const warnings: ValidationIssue[] = [];
 
     if (!['create_user', 'update_user', 'delete_user', 'get_user', 'assign_role', 'remove_role', 'assign_group', 'remove_group', 'password_reset'].includes(action.actionKind)) {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
@@ -112,40 +167,40 @@ class KeycloakUserClient {
     return { valid: errors.length === 0, errors, warnings };
   }
 
-  async execute(action: any): Promise<any> {
+  async execute(action: ConnectorAction): Promise<ConnectorExecutionResult> {
     const startTime = Date.now();
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
-      let result: any;
+      let result: unknown;
 
       switch (action.actionKind) {
         case 'create_user':
-          result = await this.createUser(action.payload);
+          result = await this.createUser(action.payload as CreateUserPayload);
           break;
         case 'update_user':
-          result = await this.updateUser(action.payload);
+          result = await this.updateUser(action.payload as UpdateUserPayload);
           break;
         case 'delete_user':
-          result = await this.deleteUser(action.payload);
+          result = await this.deleteUser(action.payload as UserIdPayload);
           break;
         case 'get_user':
-          result = await this.getUser(action.payload);
+          result = await this.getUser(action.payload as UserIdPayload);
           break;
         case 'assign_role':
-          result = await this.assignRole(action.payload);
+          result = await this.assignRole(action.payload as RolePayload);
           break;
         case 'remove_role':
-          result = await this.removeRole(action.payload);
+          result = await this.removeRole(action.payload as RolePayload);
           break;
         case 'assign_group':
-          result = await this.assignGroup(action.payload);
+          result = await this.assignGroup(action.payload as GroupPayload);
           break;
         case 'remove_group':
-          result = await this.removeGroup(action.payload);
+          result = await this.removeGroup(action.payload as GroupPayload);
           break;
         case 'password_reset':
-          result = await this.passwordReset(action.payload);
+          result = await this.passwordReset(action.payload as UserIdPayload);
           break;
         default:
           throw new Error(`Unsupported action: ${action.actionKind}`);
@@ -175,7 +230,7 @@ class KeycloakUserClient {
     }
   }
 
-  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
+  async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'create_user' && result.data?.userId) {
       await this.deleteUser({ userId: result.data.userId });
       return {
@@ -189,7 +244,7 @@ class KeycloakUserClient {
       };
     }
     if (action.actionKind === 'assign_role' && result.data?.roleId) {
-      await this.removeRole({ userId: action.payload.userId, roleId: result.data.roleId });
+      await this.removeRole({ userId: action.payload.userId as string, roleId: result.data.roleId });
       return {
         success: true,
         actionId: action.metadata?.id ?? 'unknown',
@@ -201,7 +256,7 @@ class KeycloakUserClient {
       };
     }
     if (action.actionKind === 'assign_group' && result.data?.groupId) {
-      await this.removeGroup({ userId: action.payload.userId, groupId: result.data.groupId });
+      await this.removeGroup({ userId: action.payload.userId as string, groupId: result.data.groupId });
       return {
         success: true,
         actionId: action.metadata?.id ?? 'unknown',
@@ -287,7 +342,7 @@ class KeycloakUserClient {
     return this.token;
   }
 
-  private async createUser(payload: any): Promise<any> {
+  private async createUser(payload: CreateUserPayload): Promise<KeycloakUser> {
     const token = await this.getAccessToken();
     const response = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/users`, {
       method: 'POST',
@@ -307,7 +362,7 @@ class KeycloakUserClient {
     return await response.json();
   }
 
-  private async updateUser(payload: any): Promise<any> {
+  private async updateUser(payload: UpdateUserPayload): Promise<KeycloakUser> {
     const token = await this.getAccessToken();
     const response = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/users/${payload.userId}`, {
       method: 'PUT',
@@ -319,7 +374,7 @@ class KeycloakUserClient {
     return await response.json();
   }
 
-  private async deleteUser(payload: any): Promise<any> {
+  private async deleteUser(payload: UserIdPayload): Promise<{ success: true; userId: string }> {
     const token = await this.getAccessToken();
     const response = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/users/${payload.userId}`, {
       method: 'DELETE',
@@ -330,7 +385,7 @@ class KeycloakUserClient {
     return { success: true, userId: payload.userId };
   }
 
-  private async getUser(payload: any): Promise<any> {
+  private async getUser(payload: UserIdPayload): Promise<KeycloakUser> {
     const token = await this.getAccessToken();
     const response = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/users/${payload.userId}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -340,12 +395,12 @@ class KeycloakUserClient {
     return await response.json();
   }
 
-  private async assignRole(payload: any): Promise<any> {
+  private async assignRole(payload: RolePayload): Promise<{ success: true; userId: string; roleId: string }> {
     const token = await this.getAccessToken();
     const roleResponse = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/roles/${payload.roleId}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    const role = await roleResponse.json();
+    const role: KeycloakRole = await roleResponse.json();
     
     const response = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/users/${payload.userId}/role-mappings/realm`, {
       method: 'POST',
@@ -357,12 +412,12 @@ class KeycloakUserClient {
     return { success: true, userId: payload.userId, roleId: payload.roleId };
   }
 
-  private async removeRole(payload: any): Promise<any> {
+  private async removeRole(payload: RolePayload): Promise<{ success: true; userId: string; roleId: string }> {
     const token = await this.getAccessToken();
     const roleResponse = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/roles/${payload.roleId}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    const role = await roleResponse.json();
+    const role: KeycloakRole = await roleResponse.json();
     
     const response = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/users/${payload.userId}/role-mappings/realm`, {
       method: 'DELETE',
@@ -374,7 +429,7 @@ class KeycloakUserClient {
     return { success: true, userId: payload.userId, roleId: payload.roleId };
   }
 
-  private async assignGroup(payload: any): Promise<any> {
+  private async assignGroup(payload: GroupPayload): Promise<{ success: true; userId: string; groupId: string }> {
     const token = await this.getAccessToken();
     const response = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/users/${payload.userId}/groups`, {
       method: 'PUT',
@@ -386,7 +441,7 @@ class KeycloakUserClient {
     return { success: true, userId: payload.userId, groupId: payload.groupId };
   }
 
-  private async removeGroup(payload: any): Promise<any> {
+  private async removeGroup(payload: GroupPayload): Promise<{ success: true; userId: string; groupId: string }> {
     const token = await this.getAccessToken();
     const response = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/users/${payload.userId}/groups/${payload.groupId}`, {
       method: 'DELETE',
@@ -397,7 +452,7 @@ class KeycloakUserClient {
     return { success: true, userId: payload.userId, groupId: payload.groupId };
   }
 
-  private async passwordReset(payload: any): Promise<any> {
+  private async passwordReset(payload: UserIdPayload): Promise<{ success: true; message: string }> {
     const token = await this.getAccessToken();
     const response = await fetch(`${this.config.url}/admin/realms/${this.config.realm}/users/${payload.userId}/execute-actions-email`, {
       method: 'PUT',
@@ -435,16 +490,16 @@ export async function register(ctx: PluginContext): Promise<void> {
 
   const client = new KeycloakUserClient(config);
 
-  ctx.bindCapability('create_user', async (action: any) => client.execute({ ...action, actionKind: 'create_user' }));
-  ctx.bindCapability('update_user', async (action: any) => client.execute({ ...action, actionKind: 'update_user' }));
-  ctx.bindCapability('delete_user', async (action: any) => client.execute({ ...action, actionKind: 'delete_user' }));
-  ctx.bindCapability('get_user', async (action: any) => client.execute({ ...action, actionKind: 'get_user' }));
-  ctx.bindCapability('assign_role', async (action: any) => client.execute({ ...action, actionKind: 'assign_role' }));
-  ctx.bindCapability('remove_role', async (action: any) => client.execute({ ...action, actionKind: 'remove_role' }));
-  ctx.bindCapability('assign_group', async (action: any) => client.execute({ ...action, actionKind: 'assign_group' }));
-  ctx.bindCapability('remove_group', async (action: any) => client.execute({ ...action, actionKind: 'remove_group' }));
-  ctx.bindCapability('password_reset', async (action: any) => client.execute({ ...action, actionKind: 'password_reset' }));
+  ctx.bindCapability('create_user', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'create_user' }));
+  ctx.bindCapability('update_user', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'update_user' }));
+  ctx.bindCapability('delete_user', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'delete_user' }));
+  ctx.bindCapability('get_user', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'get_user' }));
+  ctx.bindCapability('assign_role', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'assign_role' }));
+  ctx.bindCapability('remove_role', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'remove_role' }));
+  ctx.bindCapability('assign_group', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'assign_group' }));
+  ctx.bindCapability('remove_group', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'remove_group' }));
+  ctx.bindCapability('password_reset', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'password_reset' }));
   
   ctx.bindCapability('health_check', async () => client.healthCheck());
-  ctx.bindCapability('validate', async (action: any) => client.validate(action));
+  ctx.bindCapability('validate', async (action: ConnectorAction) => client.validate(action));
 }
