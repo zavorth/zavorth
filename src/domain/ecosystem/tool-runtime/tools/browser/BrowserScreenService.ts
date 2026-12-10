@@ -60,7 +60,7 @@ export type BrowserScreenServiceOptions = {
     lease?: BrowserControlLease;
     /**
      * Injectable active-session accessor; defaults to the Playwright seam.
-     * Tests stub this â€” production never overrides it.
+     * Tests stub this — production never overrides it.
      */
     getActiveSession?: (sessionId: string) => BrowserSessionState | null;
     /** Injectable clock (ms) for ticket expiry; defaults to Date.now. */
@@ -88,7 +88,7 @@ export class BrowserScreenService implements IScreenService {
     private readonly tickets = new Map<string, ScreenTicket>();
     private readonly viewers = new Map<string, ScreenViewerConnection>();
     private readonly streams = new Map<string, ActiveStream>();
-    /** The viewer that drove screen.lease.acquire â€” the only input source. */
+    /** The viewer that drove screen.lease.acquire — the only input source. */
     private holderViewerId: string | null = null;
 
     public constructor(options?: BrowserScreenServiceOptions) {
@@ -128,7 +128,7 @@ export class BrowserScreenService implements IScreenService {
     }
 
     // ------------------------------------------------------------------
-    // screen.observe â€” single-use ticket minting
+    // screen.observe — single-use ticket minting
     // ------------------------------------------------------------------
 
     public mintTicket(viewerId: string, sessionId: string = DEFAULT_SCREEN_SESSION_KEY): ScreenTicket {
@@ -234,7 +234,7 @@ export class BrowserScreenService implements IScreenService {
     }
 
     // ------------------------------------------------------------------
-    // screen.thumbnail â€” one still; suppressed for non-holders under control
+    // screen.thumbnail — one still; suppressed for non-holders under control
     // ------------------------------------------------------------------
 
     public async thumbnail(
@@ -257,7 +257,7 @@ export class BrowserScreenService implements IScreenService {
     }
 
     // ------------------------------------------------------------------
-    // Human input â€” fail-closed translation to CDP Input.dispatch*
+    // Human input — fail-closed translation to CDP Input.dispatch*
     // ------------------------------------------------------------------
 
     public async dispatchInput(viewerId: string, message: ScreenInputMessage): Promise<boolean> {
@@ -451,7 +451,7 @@ export class BrowserScreenService implements IScreenService {
     /**
      * Lease transition push (wired to the lease's onTransition callback at
      * composition): every holder change reaches every viewer immediately,
-     * whatever path drove it â€” desktop takeover, /companion browser, crash
+     * whatever path drove it — desktop takeover, /companion browser, crash
      * recovery.
      */
     public handleLeaseTransition(snapshot: {

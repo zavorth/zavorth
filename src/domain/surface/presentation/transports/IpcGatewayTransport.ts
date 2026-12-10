@@ -7,7 +7,7 @@
 import type { GatewayTransportAdapter, TransportCapabilities, GatewayEvent, GatewayEventKind } from '@zavorth/domain/gateway/contracts/GatewayControlProtocol.js';
 import { logger } from '../../../../logger.js';
 
-// Tipos para Electron (evita dependência direta)
+// Types for Electron (avoids a direct dependency)
 interface ElectronIpcRenderer {
   invoke(channel: string, ...args: unknown[]): Promise<unknown>;
   on(channel: string, listener: (...args: unknown[]) => void): void;
@@ -38,8 +38,8 @@ type PendingRequest = {
 export interface IpcGatewayTransportOptions {
   channel: string;           // Ex: 'gateway-control'
   isRenderer: boolean;       // true = renderer process, false = main process
-  ipcRenderer?: ElectronIpcRenderer;  // Obrigatório se isRenderer
-  ipcMain?: ElectronIpcMain;          // Obrigatório se !isRenderer
+  ipcRenderer?: ElectronIpcRenderer;  // Required when isRenderer
+  ipcMain?: ElectronIpcMain;          // Required when !isRenderer
 }
 
 export class IpcGatewayTransport implements GatewayTransportAdapter {
@@ -128,8 +128,8 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
       if (this.isRenderer) {
         this.ipcRenderer!.send(`${this.channel}:request`, message);
       } else {
-        // No main process, call é para enviar para um renderer específico
-        // Isso exigiria um target - simplificação: não suportado no main
+        // In the main process, call targets a specific renderer
+        // That would require a target — simplification: unsupported in main
         throw new Error('call() not supported on main process; use notify() to broadcast');
       }
     });
@@ -143,7 +143,7 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
       this.ipcRenderer!.send(`${this.channel}:notify`, message);
     } else {
       // Broadcast para todos os renderers conectados
-      // Implementação real precisaria trackear renderers
+      // A real implementation would need to track renderers
       this.ipcMain!.on(`${this.channel}:broadcast`, (event, msg) => {
         event.sender.send(`${this.channel}:event`, msg);
       });
@@ -194,7 +194,7 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
   private async handleMainRequest(event: ElectronIpcMainInvokeEvent, message: { id: string; method: string; params?: Record<string, unknown> }): Promise<void> {
     try {
       // No main process, delega para o gateway real
-      // Aqui você chamaria o control socket handler
+      // Here you would call the control socket handler
       const result = await this.forwardToGateway(message.method, message.params);
       event.sender.send(`${this.channel}:response`, { id: message.id, ok: true, result });
     } catch (error) {
@@ -208,7 +208,7 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
 
   private handleMainSubscribe(event: ElectronIpcMainEvent, channel: string): void {
     // Subscribe handler - registra o renderer para eventos
-    // Implementação real trackearia renderers por channel
+    // A real implementation would track renderers per channel
   }
 
   // ==========================================
@@ -246,7 +246,7 @@ export class IpcGatewayTransport implements GatewayTransportAdapter {
 
   private async forwardToGateway(method: string, params?: Record<string, unknown>): Promise<unknown> {
     // No main process, isso chama o gateway control socket handler diretamente
-    // import dinâmico para evitar circular dependency
+    // Dynamic import to avoid a circular dependency
     const { handleGatewayControlSocketMessage } = await import('@zavorth/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.js');
 
     return new Promise((resolve, reject) => {

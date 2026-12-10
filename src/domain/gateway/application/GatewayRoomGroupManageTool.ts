@@ -1,15 +1,15 @@
 /**
- * GatewayRoomGroupManageTool — PluginCapabilityTool para o LLM operar a sala
- * pelo gateway.
+ * GatewayRoomGroupManageTool — PluginCapabilityTool for the LLM to operate
+ * rooms through the gateway.
  *
- * Esta tool é registrada no ZavorthToolRuntimeOrchestrator e expõe uma única
- * operação `group_manage` que aceita:
+ * This tool is registered in the ZavorthToolRuntimeOrchestrator and exposes a
+ * single `group_manage` operation that accepts:
  *  - op: 'create' | 'invite' | 'set_leader' | 'set_policy' | 'send'
- *  - groupId: id da sala (obrigatório exceto para create)
- *  - params: parâmetros específicos de cada operação
+ *  - groupId: room id (required except for create)
+ *  - params: per-operation parameters
  *
- * Todas as operações são executadas através dos handlers existentes do control
- * socket (sem caminho paralelo) e auditadas no GatewayRoomGroupManageService.
+ * All operations run through the existing control-socket handlers (no
+ * parallel path) and are audited in GatewayRoomGroupManageService.
  */
 import { PluginCapabilityTool } from '../../../domain/ecosystem/tools/PluginCapabilityTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';

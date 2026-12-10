@@ -1,10 +1,10 @@
 /**
- * UniversalGatewayClient — Cliente agnóstico que funciona com QUALQUER transporte.
+ * UniversalGatewayClient — Agnostic client that works over ANY transport.
  *
- * Não sabe se é WebSocket, HTTP, stdio, IPC, Telegram, Discord.
- * Só fala JSON-RPC sobre o GatewayControlProtocol.
+ * Does not know whether it is WebSocket, HTTP, stdio, IPC, Telegram, Discord.
+ * It only speaks JSON-RPC over the GatewayControlProtocol.
  *
- * Superfícies atuais e futuras usam ESTE client. Zero acoplamento a transporte.
+ * Current and future surfaces use THIS client. Zero transport coupling.
  */
 import type {
   GatewayTransportAdapter,
@@ -48,7 +48,7 @@ export class UniversalGatewayClient {
   }
 
   // ==========================================
-  // LOW-LEVEL: Método genérico (agentic/futuro)
+  // LOW-LEVEL: Generic method (agentic/future)
   // ==========================================
   async call<T>(method: GatewayMethod | string, params?: Record<string, unknown>): Promise<T> {
     const id = `${Date.now()}-${++this.requestId}`;
@@ -75,7 +75,7 @@ export class UniversalGatewayClient {
   }
 
   // ==========================================
-  // HIGH-LEVEL: API tipada por domínio (DX)
+  // HIGH-LEVEL: Domain-typed API (DX)
   // ==========================================
 
   // ---- Agents (Bots/Personas) ----
