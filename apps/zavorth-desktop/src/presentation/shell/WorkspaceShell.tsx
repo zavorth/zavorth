@@ -36,6 +36,7 @@ import { Titlebar } from '@/presentation/zones/chrome/Titlebar';
 import { Statusbar } from '@/presentation/zones/chrome/Statusbar';
 import { FindBar } from '@/presentation/zones/chrome/FindBar';
 import { FloatingSurfacesHost } from '@/presentation/surfaces';
+import { AmbientTipsHost } from '@/presentation/zones/chrome/AmbientTipsHost';
 import { GuidedTourOverlay } from '@/presentation/zones/chrome/GuidedTourOverlay';
 import {
   $workspaceSurfaceMode,
@@ -687,6 +688,7 @@ export const WorkspaceShell: React.FC = () => {
         );
       })()}
       {hasChrome('overlays') && <FloatingSurfacesHost />}
+      {hasChrome('overlays') && <AmbientTipsHost />}
       {hasChrome('overlays') && <GuidedTourOverlay />}
       <ZavorthLoadingScreen visible={bootSplashVisible} />
     </div>

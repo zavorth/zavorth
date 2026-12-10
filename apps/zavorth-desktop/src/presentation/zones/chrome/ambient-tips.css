@@ -1,0 +1,7 @@
+/* The tip bubble points at a live element; marking it is how the arrow's
+ * subject stays legible while the bubble is up. Attribute-based so React has
+ * nothing to clobber. */
+[data-tip-target] {
+  outline: 2px solid var(--zv-alias-accent-solid);
+  outline-offset: 3px;
+}

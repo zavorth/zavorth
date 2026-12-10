@@ -208,19 +208,19 @@ export async function handleRuntimeRoutes(
 
       if (pathname === '/api/external-agents/catalog' && req.method === 'GET') {
         const gateway = getSharedExternalAgentGateway();
-        const registeredProfiles = gateway.listProfiles();
-        const registeredById = new Map(registeredProfiles.map((p) => [p.id, p]));
+        const registeredProfiles = gateway.buildRegistrySnapshot().profiles;
+        const registeredById = new Map(registeredProfiles.map((p) => [p.id, p] as const));
         const defaults = DEFAULT_EXTERNAL_AGENT_PROFILES.map((p) => {
-          const live = registeredById.get(p.id);
+          const live = registeredById.get(p.id ?? '');
           return {
             id: p.id,
             label: live?.label ?? p.label,
             adapter: live?.adapter ?? p.adapter ?? 'cli',
             command: live?.command ?? p.command ?? null,
             endpoint: live?.endpoint ?? p.endpoint ?? null,
-            isolation: live?.isolation ?? p.isolation ?? 'local-supervised',
+            isolation: live?.isolation?.kind ?? p.isolation ?? 'local-supervised',
             capabilities: p.allowedCapabilities ?? [],
-            enabled: Boolean(live?.enableLive ?? p.enableLive),
+            enabled: Boolean(live?.liveExecutionEnabled ?? p.enableLive),
             registered: Boolean(live),
             source: live ? 'registered' : 'catalog',
           };
@@ -233,9 +233,9 @@ export async function handleRuntimeRoutes(
             adapter: p.adapter ?? 'cli',
             command: p.command ?? null,
             endpoint: p.endpoint ?? null,
-            isolation: p.isolation ?? 'local-supervised',
+            isolation: p.isolation.kind ?? 'local-supervised',
             capabilities: ['task-delegation', 'tool-introspection', 'approvals'],
-            enabled: Boolean(p.enableLive),
+            enabled: Boolean(p.liveExecutionEnabled),
             registered: true,
             source: 'registered',
           }));
@@ -721,9 +721,7 @@ export async function handleRuntimeRoutes(
                 : state === 'deny'
                   ? ('blocked' as const)
                   : ('pending_approval' as const),
-            firstSeenAt: existingTool?.firstSeenAt || new Date().toISOString(),
-            approvedAt: state === 'allow' ? new Date().toISOString() : existingTool?.approvedAt,
-            approvedBy: state === 'allow' ? 'operator-ui' : existingTool?.approvedBy,
+            lastSeenAt: new Date().toISOString(),
           },
         };
         policyService.savePolicy({
@@ -775,18 +773,18 @@ export async function handleRuntimeRoutes(
           return true;
         }
         const probe = new McpTransportProbe();
-        const detail = await probe.probe({ endpoint: urlValue }, 5000);
+        const detail = await probe.probe({ kind: 'mcp', endpoint: urlValue }, 5000);
         deps.writeJson(
           res,
           {
-            ok: detail.status === 'available',
-            reachable: detail.status === 'available',
+            ok: detail.status === 'ok',
+            reachable: detail.status === 'ok',
             latencyMs: Date.now() - startedAt,
             detail,
             summary:
-              detail.status === 'available'
+              detail.status === 'ok'
                 ? `MCP server responded successfully (${Date.now() - startedAt}ms).`
-                : detail.reason || 'MCP server unreachable at the specified endpoint.',
+                : detail.error || 'MCP server unreachable at the specified endpoint.',
           },
           200,
         );
@@ -988,7 +986,7 @@ export async function handleRuntimeRoutes(
                 kind: item.kind,
                 name: item.label || item.id,
                 description: item.summary || '',
-                riskLevel: item.riskLevel,
+                riskLevel: item.governance.risk,
               })),
               issues: snapshot.issues,
               receipts: snapshot.receipts,
@@ -1163,7 +1161,7 @@ export async function handleRuntimeRoutes(
         const channels = Object.entries(channelEnvChecks).map(([id, envKeys]) => {
           const gw = gatewayById.get(id);
           const hasEnv = envKeys.some((key) => Boolean(String(process.env[key] || '').trim()));
-          const connected = (id === 'whatsapp' && hasBaileysSession) || Boolean(gw?.isConfigured?.()) || hasEnv;
+          const connected = (id === 'whatsapp' && hasBaileysSession) || Boolean(gw?.resolveConfigured()) || hasEnv;
           return {
             id,
             registered: Boolean(gw) || defaultChannelGatewayRegistry.hasPlatformDescriptor(id),

@@ -26,9 +26,14 @@ function measureStepTarget(selector: string): AnchorRect | null {
   const rect = el.getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0) return null;
 
-  const pad = 4;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+
+  // A target parked outside the viewport has nothing useful to spotlight yet.
+  // Treat it as absent and let the poll below catch it once it scrolls in.
+  if (rect.bottom <= 0 || rect.top >= vh || rect.right <= 0 || rect.left >= vw) return null;
+
+  const pad = 4;
   const left = Math.max(4, rect.left - pad);
   const top = Math.max(4, rect.top - pad);
   const right = Math.min(vw - 4, rect.right + pad);
@@ -85,6 +90,27 @@ function computeCardPosition(anchor: AnchorRect | null): React.CSSProperties {
   return { top: `${Math.round(top)}px`, left: `${Math.round(left)}px` };
 }
 
+function sameAnchor(a: AnchorRect | null, b: AnchorRect | null): boolean {
+  if (a === null || b === null) return a === b;
+  return (
+    a.top === b.top &&
+    a.left === b.left &&
+    a.width === b.width &&
+    a.height === b.height &&
+    a.borderRadius === b.borderRadius
+  );
+}
+
+/**
+ * Keep the spotlight on its subject.
+ *
+ * The tour usually starts as the workspace mounts, so the target often appears
+ * a render or two after the first measurement — and panes resize, routes
+ * change, and the window can move under the card. Measuring once would leave
+ * the ring on empty screen; polling is what makes the spotlight follow.
+ */
+const TARGET_POLL_MS = 250;
+
 export const GuidedTourOverlay: React.FC = () => {
   const t = useTranslator();
   const isActive = useStore($guidedTourActive);
@@ -100,9 +126,31 @@ export const GuidedTourOverlay: React.FC = () => {
       setAnchor(null);
       return;
     }
-    const refresh = () => setAnchor(measureStepTarget(step.targetSelector));
-    refresh();
+    let revealed = false;
+    const revealTarget = () => {
+      if (revealed) return;
+      const target = document.querySelector<HTMLElement>(step.targetSelector);
+      if (!target) return;
+      revealed = true;
+      if (typeof target.scrollIntoView === 'function') {
+        // Once, when the target first exists: it usually mounts a render or two
+        // after the tour opens, and yanking the page back on every poll would
+        // fight the operator's own scrolling.
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    };
+    const refresh = () => {
+      const next = measureStepTarget(step.targetSelector);
+      setAnchor((previous) => (sameAnchor(previous, next) ? previous : next));
+    };
+    const tick = () => {
+      revealTarget();
+      refresh();
+    };
+    tick();
+    const poll = window.setInterval(tick, TARGET_POLL_MS);
     window.addEventListener('resize', refresh);
+    window.addEventListener('scroll', refresh, true);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         finishGuidedTour();
@@ -114,7 +162,9 @@ export const GuidedTourOverlay: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.clearInterval(poll);
       window.removeEventListener('resize', refresh);
+      window.removeEventListener('scroll', refresh, true);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [isActive, step.targetSelector]);
