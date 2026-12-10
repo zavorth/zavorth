@@ -14,6 +14,18 @@ describe('PlatformCapabilityService', () => {
     return require('../../../../src/domain/ecosystem/application/PlatformCapabilityService.js').PlatformCapabilityService as typeof PlatformCapabilityService;
   }
 
+  /**
+   * Status files are runtime artifacts written by other suites; point every
+   * channel at a path that cannot exist so a stray file never changes the
+   * readiness this suite asserts.
+   */
+  function missingStatusFile(channel: string): string {
+    return path.join(
+      os.tmpdir(),
+      `zavorth-platform-capability-${channel}-${Date.now()}-${Math.random().toString(36).slice(2)}.json`,
+    );
+  }
+
   beforeEach(() => {
     jest.resetModules();
     process.env = { ...originalEnv };
@@ -37,7 +49,7 @@ describe('PlatformCapabilityService', () => {
     process.env.DISCORD_BRIDGE_ALLOW_DMS = '';
     process.env.DISCORD_BRIDGE_SECRET = '';
     process.env.DISCORD_BRIDGE_SECRET_FILE = '';
-    process.env.DISCORD_BRIDGE_STATUS_FILE = '';
+    process.env.DISCORD_BRIDGE_STATUS_FILE = missingStatusFile('discord');
     process.env.WHATSAPP_ENABLED = '';
     process.env.WHATSAPP_BOT_TOKEN = '';
     process.env.WHATSAPP_PROVIDER = '';
@@ -48,7 +60,7 @@ describe('PlatformCapabilityService', () => {
     process.env.WHATSAPP_ALLOWED_CHAT_IDS = '';
     process.env.WHATSAPP_SESSION_DIR = '';
     process.env.WHATSAPP_OUTBOX_DIR = '';
-    process.env.WHATSAPP_STATUS_FILE = '';
+    process.env.WHATSAPP_STATUS_FILE = missingStatusFile('whatsapp');
     process.env.INSTAGRAM_ENABLED = '';
     process.env.INSTAGRAM_PROVIDER = '';
     process.env.INSTAGRAM_GRAPH_API_VERSION = '';
@@ -57,7 +69,7 @@ describe('PlatformCapabilityService', () => {
     process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN = '';
     process.env.INSTAGRAM_ALLOWED_RECIPIENT_IDS = '';
     process.env.INSTAGRAM_OUTBOX_DIR = '';
-    process.env.INSTAGRAM_STATUS_FILE = '';
+    process.env.INSTAGRAM_STATUS_FILE = missingStatusFile('instagram');
     process.env.SLACK_ENABLED = '';
     process.env.SLACK_BOT_TOKEN = '';
     process.env.SLACK_SIGNING_SECRET = '';
@@ -66,31 +78,31 @@ describe('PlatformCapabilityService', () => {
     process.env.SLACK_WORKSPACE_ID = '';
     process.env.SLACK_ALLOWED_CHANNEL_IDS = '';
     process.env.SLACK_OUTBOX_DIR = '';
-    process.env.SLACK_STATUS_FILE = '';
+    process.env.SLACK_STATUS_FILE = missingStatusFile('slack');
     process.env.SIGNAL_ENABLED = '';
     process.env.SIGNAL_CLI_PATH = '';
     process.env.SIGNAL_JSONRPC_URL = '';
     process.env.SIGNAL_ACCOUNT_NUMBER = '';
     process.env.SIGNAL_ALLOWED_RECIPIENTS = '';
-    process.env.SIGNAL_STATUS_FILE = '';
+    process.env.SIGNAL_STATUS_FILE = missingStatusFile('signal');
     process.env.IMESSAGE_ENABLED = '';
     process.env.IMESSAGE_NODE_ID = '';
     process.env.IMESSAGE_BRIDGE_SCRIPT = '';
     process.env.IMESSAGE_ALLOWED_RECIPIENTS = '';
     process.env.IMESSAGE_READ_ONLY = '';
-    process.env.IMESSAGE_STATUS_FILE = '';
+    process.env.IMESSAGE_STATUS_FILE = missingStatusFile('imessage');
     process.env.TEAMS_ENABLED = '';
     process.env.TEAMS_APP_ID = '';
     process.env.TEAMS_APP_PASSWORD = '';
     process.env.TEAMS_CLIENT_SECRET = '';
     process.env.TEAMS_TENANT_ID = '';
     process.env.TEAMS_ALLOWED_CONVERSATION_IDS = '';
-    process.env.TEAMS_STATUS_FILE = '';
+    process.env.TEAMS_STATUS_FILE = missingStatusFile('teams');
     process.env.EMAIL_ENABLED = '';
     process.env.EMAIL_SMTP_HOST = '';
     process.env.EMAIL_IMAP_HOST = '';
     process.env.EMAIL_ALLOWED_RECIPIENTS = '';
-    process.env.EMAIL_STATUS_FILE = '';
+    process.env.EMAIL_STATUS_FILE = missingStatusFile('email');
   });
 
   afterAll(() => {

@@ -11,6 +11,8 @@ jest.mock('../../../../../src/domain/providers/application/services/ProviderConf
     ProviderConfigService: {
       getInstance: jest.fn().mockReturnValue({
         getProviders: jest.fn(),
+        // The runtime factory resolves the secret pointer through getProvider;
+        // a mock that only knows getProviders would hide that path.
         getProvider: jest.fn(),
       })
     }
@@ -63,7 +65,7 @@ describe('ProviderRuntimeSecretLeak Check', () => {
       requiresApiKey: true,
       baseUrl: 'https://api.test/v1',
       secretRef: 'internal-ref-never-leak',
-      defaultModel: 'test-model'
+      defaultModel: 'test-model',
     };
     mockGetProviders.mockResolvedValue([providerRecord]);
     mockGetProvider.mockResolvedValue(providerRecord);

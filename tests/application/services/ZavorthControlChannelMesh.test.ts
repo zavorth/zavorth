@@ -106,6 +106,7 @@ describe('ZavorthControl channel mesh', () => {
   it('executes channel actions through the classic zavorthControl api', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-control-channel-actions-'));
     tempDirs.push(root);
+    config.zavorthWebAuthToken = 'channel-mesh-secret';
     config.zavorthControlRuntimeStateFile = path.join(root, 'zavorthControl-runtime.json');
 
     const channelMeshService = {
@@ -164,7 +165,7 @@ describe('ZavorthControl channel mesh', () => {
       service.getUrl(),
       '/api/operations/channels/actions',
       {
-        token: 'web-secret',
+        token: 'channel-mesh-secret',
         init: {
           method: 'POST',
           headers: {
@@ -254,6 +255,7 @@ describe('ZavorthControl channel mesh', () => {
     };
     const broadcast = jest.fn(async () => undefined);
     const resolveBroadcastRecipients = jest.fn(() => ['discord:owner']);
+    config.zavorthWebAuthToken = 'channel-mesh-secret';
     const service = new ZavorthControlService(logRepo, {
       channelMeshService: asPartial(channelMeshService),
     });
@@ -270,7 +272,7 @@ describe('ZavorthControl channel mesh', () => {
       service.getUrl(),
       '/api/operations/channels/actions',
       {
-        token: 'web-secret',
+        token: 'channel-mesh-secret',
         init: {
           method: 'POST',
           headers: {
@@ -356,6 +358,7 @@ describe('ZavorthControl channel mesh', () => {
     };
     const broadcast = jest.fn(async () => undefined);
     const resolveBroadcastRecipients = jest.fn(() => ['slack:ops']);
+    config.zavorthWebAuthToken = 'channel-mesh-secret';
     const service = new ZavorthControlService(logRepo, {
       channelMeshService: asPartial(channelMeshService),
     });
@@ -372,7 +375,7 @@ describe('ZavorthControl channel mesh', () => {
       service.getUrl(),
       '/api/operations/channels/actions',
       {
-        token: 'web-secret',
+        token: 'channel-mesh-secret',
         init: {
           method: 'POST',
           headers: {

@@ -44,7 +44,7 @@ describe('CanvasPreviewServer Universal CSP Policy', () => {
     };
   }
 
-  it('serves open universal HTTPS CSP without hardcoded domains', async () => {
+  it('serves an air-gapped CSP without external origins or hardcoded domains', async () => {
     const session = createTestSession('sess-universal-csp');
     const previewUrl = await previewServer.registerSession(session);
 
@@ -58,12 +58,15 @@ describe('CanvasPreviewServer Universal CSP Policy', () => {
     const csp = res.headers['content-security-policy'] as string;
     expect(csp).toBeDefined();
 
-    // Must allow open HTTPS embeds (Waze, OpenStreetMap, Google Maps, etc.)
-    expect(csp).toContain("frame-src 'self' https: blob:");
-    // Must allow open HTTPS APIs and WebSockets
-    expect(csp).toContain("connect-src 'self' https: wss:");
-    // Must allow open HTTPS images
-    expect(csp).toContain("img-src 'self' data: blob: https:");
+    // The preview is offline-complete: no external origins are trusted.
+    expect(csp).toContain("default-src 'none'");
+    // Frames stay local (blob/data) so embedded widgets cannot reach the network.
+    expect(csp).toContain("frame-src 'self' blob: data:");
+    // Connections are limited to the loopback gateway sockets.
+    expect(csp).toContain("connect-src 'self' ws://127.0.0.1:* ws://localhost:*");
+    // Images stay local; remote https images are not part of the contract.
+    expect(csp).toContain("img-src 'self' data: blob:");
+    expect(csp).not.toContain('https:');
     // Must NOT contain hardcoded domains
     expect(csp).not.toContain('google.com');
   });

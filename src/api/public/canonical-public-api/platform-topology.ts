@@ -288,7 +288,7 @@ export async function readArtifacts(
   });
 
   return {
-    data: (snapshot.memoryPlane.artifacts.recent || []).map((artifact) => ({
+    data: (snapshot?.memoryPlane?.artifacts?.recent ?? []).map((artifact) => ({
       id: artifact.id,
       sessionId: sessionId || chatId || 'unscoped',
       type: artifact.kind || 'artifact',

@@ -292,12 +292,12 @@ export function updateStudioContent(tabId: string, newContent: string): void {
   );
 }
 
-export function saveStudioTab(tabId: string): void {
+export function saveStudioTab(tabId: string): Promise<void> {
   const currentTabs = $studioOpenTabs.get();
   const tab = currentTabs.find((t) => t.id === tabId);
-  if (!tab) return;
+  if (!tab) return Promise.resolve();
 
-  void getWorkspaceGatewayPort()
+  return getWorkspaceGatewayPort()
     .writeWorkspaceFile(tab.path, tab.content)
     .then(() => {
       const latestTabs = $studioOpenTabs.get();

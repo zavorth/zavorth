@@ -3,47 +3,57 @@
  * Focused Plugin OS QA pack for marketplace, SDK, and runtime integration.
  */
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tests = [
-  'tests/services/PluginOsBootstrapCatalogService.test.ts',
-  'tests/services/PluginOsMcpRuntimeAccess.test.ts',
-  'tests/services/PluginOsObservabilityService.test.ts',
-  'tests/services/PluginOsAgentSurfaceService.test.ts',
-  'tests/services/PluginOsTelemetryService.test.ts',
-  'tests/services/PluginOsOnboardingService.test.ts',
-  'tests/services/PluginOsOnboardingWizardService.test.ts',
-  'tests/services/PluginOsPromptInjectionService.test.ts',
-  'tests/services/PluginOsHttpApiService.test.ts',
-  'tests/services/PluginCuratedMarketplaceService.remote.test.ts',
-  'tests/services/PluginForgeService.receipts.test.ts',
-  'tests/services/PluginMcpBridgeService.test.ts',
-  'tests/services/PluginRouterService.test.ts',
-  'tests/tools/PluginRecommendTool.test.ts',
-  'tests/tools/PluginSuggestTool.test.ts',
-  'tests/services/PluginOsSuggestService.test.ts',
-  'tests/services/PluginOsReceiptTimelineService.test.ts',
-  'tests/services/PluginOsPermissionPreviewService.test.ts',
+  'tests/domain/ecosystem/application/PluginOsBootstrapCatalogService.test.ts',
+  'tests/domain/ecosystem/application/PluginOsMcpRuntimeAccess.test.ts',
+  'tests/domain/ecosystem/application/PluginOsObservabilityService.test.ts',
+  'tests/domain/execution/application/PluginOsAgentSurfaceService.test.ts',
+  'tests/domain/ecosystem/application/PluginOsTelemetryService.test.ts',
+  'tests/domain/workspace/application/PluginOsOnboardingService.test.ts',
+  'tests/domain/workspace/application/PluginOsOnboardingWizardService.test.ts',
+  'tests/domain/ecosystem/application/PluginOsPromptInjectionService.test.ts',
+  'tests/domain/ecosystem/application/PluginOsHttpApiService.test.ts',
+  'tests/domain/ecosystem/application/PluginCuratedMarketplaceService.remote.test.ts',
+  'tests/domain/ecosystem/application/PluginForgeService.receipts.test.ts',
+  'tests/domain/ecosystem/application/PluginMcpBridgeService.test.ts',
+  'tests/domain/ecosystem/application/PluginRouterService.test.ts',
+  'tests/domain/ecosystem/tools/PluginRecommendTool.test.ts',
+  'tests/domain/ecosystem/tools/PluginSuggestTool.test.ts',
+  'tests/domain/ecosystem/application/PluginOsSuggestService.test.ts',
+  'tests/domain/ecosystem/application/PluginOsReceiptTimelineService.test.ts',
+  'tests/domain/execution/application/PluginOsPermissionPreviewService.test.ts',
   'tests/cli/plugins/ZavorthCliPluginsNamespace.os.test.ts',
-  'tests/plugins/first-party.validation.test.ts',
-  'tests/plugins/examples.validation.test.ts',
-  'tests/plugins/daily-ops.behavior.test.ts',
-  'tests/plugins/provider-pack.behavior.test.ts',
-  'tests/plugins/platform-pack.behavior.test.ts',
-  'tests/plugins/memory-pack.behavior.test.ts',
-  'tests/plugins/media-pack.behavior.test.ts',
-  'tests/plugins/browser-search-pack.behavior.test.ts',
-  'tests/plugins/trust-fabric-pack.behavior.test.ts',
-  'tests/plugins/lifestyle-pack.behavior.test.ts',
-  'tests/plugins/ecosystem-group-8.behavior.test.ts',
-  'tests/services/PluginOsMarketplaceService.test.ts',
-  'tests/services/PluginOsAgentReadiness.test.ts',
+  'tests/domain/ecosystem/plugins/first-party.validation.test.ts',
+  'tests/domain/ecosystem/plugins/examples.validation.test.ts',
+  'tests/domain/ecosystem/plugins/daily-ops.behavior.test.ts',
+  'tests/domain/ecosystem/plugins/provider-pack.behavior.test.ts',
+  'tests/domain/ecosystem/plugins/platform-pack.behavior.test.ts',
+  'tests/domain/ecosystem/plugins/memory-pack.behavior.test.ts',
+  'tests/domain/ecosystem/plugins/media-pack.behavior.test.ts',
+  'tests/domain/ecosystem/plugins/browser-search-pack.behavior.test.ts',
+  'tests/domain/ecosystem/plugins/trust-fabric-pack.behavior.test.ts',
+  'tests/domain/ecosystem/plugins/lifestyle-pack.behavior.test.ts',
+  'tests/domain/ecosystem/plugins/ecosystem-capability-groups.behavior.test.ts',
+  'tests/domain/ecosystem/application/PluginOsMarketplaceService.test.ts',
+  'tests/domain/execution/application/PluginOsAgentReadiness.test.ts',
   'tests/runtime/agent/ToolExposureProfile.test.ts',
-  'tests/services/SkillToolRegistryBridge.test.ts',
-  'tests/services/PluginSpecializedRegistrars.test.ts',
+  'tests/domain/ecosystem/application/SkillToolRegistryBridge.test.ts',
+  'tests/domain/ecosystem/application/PluginSpecializedRegistrars.test.ts',
 ];
+
+const missingTests = tests.filter((test) => !fs.existsSync(path.join(root, test)));
+if (missingTests.length > 0) {
+  console.error('Plugin OS QA pack is missing test files:');
+  for (const test of missingTests) {
+    console.error(`- ${test}`);
+  }
+  process.exit(1);
+}
 
 function run(cmd, args, cwd = root) {
   console.log(`\n> ${cmd} ${args.join(' ')}`);

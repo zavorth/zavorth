@@ -221,6 +221,8 @@ export class ZavorthQaControlPlaneService {
       stale: checks.filter((entry) => entry.stale).length,
       releaseReady:
         releaseGates.find((entry) => entry.profile === profile)?.ready === true
+        // A warning is not a release stamp: only a passed architecture gate
+        // may unlock the release summary.
         && architecture.gate.status === 'passed',
     } as const;
     const actions = this.buildActions(checks, releaseGates, profile);

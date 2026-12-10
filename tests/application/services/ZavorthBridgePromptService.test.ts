@@ -293,7 +293,7 @@ describe('ZavorthBridgePromptService', () => {
       targetInstanceId: 'bridge-1',
       processId: 321,
       expectedModel: 'gemini-3.1-flash',
-      stage: 'send',
+      phase: 'send',
     });
 
     expect(result.ready).toBe(true);

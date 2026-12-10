@@ -32,9 +32,27 @@ import {
   setStudioArtboardLayout,
   resolveFileType,
 } from '../../../apps/zavorth-desktop/src/core/studio/StudioStore';
+import {
+  setWorkspaceGatewayPortForTests,
+  type IWorkspaceGatewayPort,
+} from '../../../apps/zavorth-desktop/src/core/gateway/IWorkspaceGatewayPort';
 
 describe('Desktop Zavorth Studio - Full Parity & Universal Multi-File Engine (Etapa 2)', () => {
   beforeEach(() => {
+    setWorkspaceGatewayPortForTests({
+      writeWorkspaceFile: jest.fn(async () => ({ ok: true })),
+    } as unknown as IWorkspaceGatewayPort);
+    $studioSpatialNodes.set([
+      {
+        id: 'node-test',
+        title: 'Test Node',
+        kind: 'service',
+        status: 'active',
+        x: 0,
+        y: 0,
+        description: 'Fixture node for the spatial plane.',
+      },
+    ]);
     $studioOpenTabs.set([
       {
         id: 'test-tab-1',
@@ -51,6 +69,10 @@ describe('Desktop Zavorth Studio - Full Parity & Universal Multi-File Engine (Et
     $studioActiveTabId.set('test-tab-1');
     $studioViewMode.set('canvas');
     $studioA11yScore.set(92);
+  });
+
+  afterEach(() => {
+    setWorkspaceGatewayPortForTests(null);
   });
 
   describe('Universal Multi-File Type Resolution', () => {
@@ -255,13 +277,8 @@ describe('Desktop Zavorth Studio - Full Parity & Universal Multi-File Engine (Et
     });
 
     it('saves tab and increments revision number', async () => {
-      setWorkspaceGatewayPortForTests({
-        writeWorkspaceFile: async () => ({ ok: true }),
-      } as never);
-      try {
-        updateStudioContent('test-tab-1', '<h1>Saved Changes</h1>');
-        saveStudioTab('test-tab-1');
-        await new Promise((resolve) => setTimeout(resolve, 0));
+      updateStudioContent('test-tab-1', '<h1>Saved Changes</h1>');
+      await saveStudioTab('test-tab-1');
 
         const saved = $studioOpenTabs.get().find((t) => t.id === 'test-tab-1');
         expect(saved?.originalContent).toBe('<h1>Saved Changes</h1>');

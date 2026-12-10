@@ -127,6 +127,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-jest-test-core-
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
       - name: Security tests
         run: npm run test:ci:security --silent
 

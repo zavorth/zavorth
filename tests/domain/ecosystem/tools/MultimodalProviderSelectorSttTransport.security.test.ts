@@ -53,7 +53,9 @@ describe('Gemini STT transport (secret out of the URL)', () => {
 
   it('sends the key in the header and never in the URL or body', async () => {
     const originalKey = process.env.GEMINI_API_KEY;
+    const originalModel = process.env.GEMINI_STT_MODEL;
     process.env.GEMINI_API_KEY = FAKE_KEY;
+    delete process.env.GEMINI_STT_MODEL;
     try {
       let observedUrl = '';
       let observedInit: RequestInit | undefined;
@@ -74,12 +76,10 @@ describe('Gemini STT transport (secret out of the URL)', () => {
       });
 
       expect(result.text).toBe('transcribed audio');
-      // The model placeholder is resolved at request time; it must never
-      // survive into the URL and the key must never join it there.
-      expect(observedUrl).toBe(
-        config.transcribeUrl.replace('{model}', config.modelId ?? ''),
-      );
+      // The template placeholder is expanded at request time with the
+      // configured (or builtin default) model: the wire URL is concrete.
       expect(observedUrl).not.toContain('{model}');
+      expect(observedUrl).toContain('/models/gemini-2.5-flash:generateContent');
       expect(observedUrl).not.toContain('key=');
       expect(observedUrl).not.toContain(FAKE_KEY);
 
@@ -97,6 +97,11 @@ describe('Gemini STT transport (secret out of the URL)', () => {
         delete process.env.GEMINI_API_KEY;
       } else {
         process.env.GEMINI_API_KEY = originalKey;
+      }
+      if (originalModel === undefined) {
+        delete process.env.GEMINI_STT_MODEL;
+      } else {
+        process.env.GEMINI_STT_MODEL = originalModel;
       }
     }
   });

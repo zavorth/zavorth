@@ -49,9 +49,11 @@ export type GatewayAgentCreateInput = {
   readonly isolationMode?: string | null;
   /** Which other agents this agent may hand off work to. */
   readonly mayAddress?: readonly string[] | null;
-  readonly avatar?: string | null;
-  readonly systemPrompt?: string | null;
+  /** Tools the compiler granted to this persona. */
   readonly allowedTools?: readonly string[] | null;
+  /** Instruction set authored by the compiler, when one exists. */
+  readonly systemPrompt?: string | null;
+  readonly avatar?: string | null;
   readonly passiveInspectionEnabled?: boolean | null;
 };
 
@@ -102,11 +104,24 @@ function mapPersona(persona: Persona): GatewayAgentSummary {
   };
 }
 
+/**
+ * Composition seam for the directory. A caller that already owns a registry
+ * (the host runtime, or a test with an isolated storage root) can inject it so
+ * every surface shares one roster instead of opening a second one.
+ */
+export type GatewayAgentDirectoryOptions = {
+  readonly storageDir?: string;
+  readonly registry?: PersonaRegistryService;
+};
+
 export class GatewayAgentDirectoryService {
   private readonly registry: PersonaRegistryService;
 
-  constructor(storageDir?: string) {
-    this.registry = new PersonaRegistryService({ storageDir });
+  constructor(storageDirOrOptions?: string | GatewayAgentDirectoryOptions) {
+    const options = typeof storageDirOrOptions === 'string'
+      ? { storageDir: storageDirOrOptions }
+      : (storageDirOrOptions ?? {});
+    this.registry = options.registry ?? new PersonaRegistryService({ storageDir: options.storageDir });
   }
 
   /** Loads the registry from disk and returns every persona on the wire shape. */
@@ -184,8 +199,8 @@ export class GatewayAgentDirectoryService {
     return persona ? mapPersona(persona) : null;
   }
 
-  /** Deletes a persona; returns true if deleted, false if not found. */
-  async delete(agentId: string): Promise<boolean> {
+  /** Deletes a persona and reports the wire-shaped result. */
+  async delete(agentId: string): Promise<{ ok: boolean; agentId: string }> {
     const id = normalizeOptional(agentId);
     if (!id) {
       throw new Error('agents.delete requires agentId.');
@@ -193,10 +208,10 @@ export class GatewayAgentDirectoryService {
 
     await this.registry.initialize();
     if (!this.registry.hasPersona(id)) {
-      return false;
+      return { ok: false, agentId: id };
     }
 
-    return this.registry.deletePersona(id);
+    return { ok: await this.registry.deletePersona(id), agentId: id };
   }
 
   private async deriveUniqueId(name: string): Promise<string> {

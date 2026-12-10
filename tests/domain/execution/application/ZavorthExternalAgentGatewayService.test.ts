@@ -272,7 +272,14 @@ describe('ZavorthExternalAgentGatewayService', () => {
       stderr: '',
       signal: null,
     });
-    const service = createService({ spawnSync: asPartial(spawn) });
+    // WSL is a Windows host feature: on a POSIX runner wsl.exe is absent from
+    // PATH, so the resolvability probe is injected as present. The spawn is
+    // mocked anyway; what the test proves is the plan (distro, converted
+    // directory, command), not the host's WSL installation.
+    const service = createService({
+      spawnSync: asPartial(spawn),
+      existsSync: asPartial(() => true),
+    });
     service.registerProfile({
       id: 'wsl-cli',
       adapter: 'cli',

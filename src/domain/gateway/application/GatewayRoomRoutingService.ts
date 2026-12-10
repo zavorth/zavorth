@@ -42,6 +42,7 @@ export type GatewayRoomGroup = {
   readonly routing: GatewayRoomRoutingPolicy;
   readonly sessionIds: readonly string[];
   readonly leaderSessionId: string | null;
+  /** Optional profiles used by content-based routing. */
   readonly members?: readonly GatewayRoomMember[];
 };
 

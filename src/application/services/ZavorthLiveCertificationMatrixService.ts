@@ -55,14 +55,19 @@ export class ZavorthLiveCertificationMatrixService {
       cli,
       missionFlow,
       liveReadiness,
+      subagentSkill,
+      schedulerPerceptionDevice,
     ] = await Promise.all([
       Promise.resolve(this.zavorthControl.buildSnapshot()),
       Promise.resolve(this.cli.buildSnapshot()),
       this.missionFlow.buildSnapshot({ sessionId: 'gate-13-live-certification-matrix' }),
       this.liveReadiness.buildSnapshot({ includeAdvanced: true }),
+      // The matrix certifies each surface from its own reader. Falling back to
+      // the copies embedded in the mission flow would ignore the host's
+      // composition (and its deterministic test doubles).
+      this.subagentSkill.buildSnapshot(),
+      this.schedulerPerceptionDevice.buildSnapshot(),
     ]);
-    const subagentSkill = missionFlow.subagentSkillCompletion;
-    const schedulerPerceptionDevice = missionFlow.schedulerPerceptionDeviceCompletion;
     const sandbox = this.sandbox.buildSnapshot({
       command: 'npm test -- --runInBand',
       requestedBy: 'gate-13-live-certification-matrix',

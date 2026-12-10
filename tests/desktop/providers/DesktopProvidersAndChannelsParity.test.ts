@@ -44,12 +44,29 @@ import { desktopMarketplaceOperations } from '../../../apps/zavorth-desktop/src/
 import { PLATFORM_KEYS } from '../../../src/domain/channels/catalog/ChannelIdentifiers';
 import { REGISTRY } from '../../../src/ai-gateway/open-sse/config/providerRegistry';
 
+// The desktop vault is the production seam for provider secrets. Tests run
+// headless, so the vault is replaced by deterministic in-memory behavior; the
+// provider bus still exercises the same await/error contract.
+jest.mock('../../../apps/zavorth-desktop/src/core/settings/SecretsVaultClient', () => ({
+  getVaultCapability: jest.fn(async () => ({ available: true, backend: 'electron-safe-storage' })),
+  getVaultSecret: jest.fn(async () => ({ ok: true, value: null })),
+  setVaultSecret: jest.fn(async () => ({ ok: true })),
+  deleteVaultSecret: jest.fn(async () => ({ ok: true })),
+  listVaultSecretKeys: jest.fn(async () => ({ ok: true, keys: [], encrypted: true })),
+}));
+
 describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
   beforeEach(() => {
     // Reset providers and channels to initial canonical state
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.clear();
     }
+    // Probes must never reach a real network in unit tests.
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+    })) as unknown as typeof fetch;
     initProviders();
     initChannels();
   });
@@ -124,6 +141,8 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
       const updated = $providers.get()['ollama'];
       expect(updated.baseUrl).toBe('http://192.168.1.100:11434');
       expect(updated.priority).toBe(5);
+      expect(result.record?.baseUrl).toBe('http://192.168.1.100:11434');
+      expect(result.record?.priority).toBe(5);
     });
   });
 

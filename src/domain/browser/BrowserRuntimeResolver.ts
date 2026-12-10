@@ -213,6 +213,18 @@ export function resolveBrowserRuntime(input: BrowserResolutionInput): BrowserRun
   );
 }
 
+/**
+ * A Windows drive path is data, not a host path: when the host is POSIX the
+ * resolver must keep it intact instead of prefixing the current directory.
+ */
+function isForeignWindowsDrivePath(value: string): boolean {
+  return process.platform !== 'win32' && /^[a-zA-Z]:[\\/]/u.test(value);
+}
+
+function normalizeForeignWindowsDrivePath(value: string): string {
+  return value.replace(/\\/gu, '/').replace(/\/+$/u, '');
+}
+
 /** Builds an isolated profile directory and rejects traversal attempts. */
 export function resolveProfileDirectory(profileRoot: string, profileKey: string): string {
   const trimmed = profileKey.trim();
@@ -233,9 +245,15 @@ export function resolveProfileDirectory(profileRoot: string, profileKey: string)
     ? `_${withoutTrailingDots}`
     : withoutTrailingDots;
 
-  const root = path.resolve(profileRoot);
-  const directory = path.resolve(root, safeKey);
-  if (directory !== root && !directory.startsWith(`${root}${path.sep}`)) {
+  const foreignWindowsRoot = isForeignWindowsDrivePath(profileRoot);
+  const root = foreignWindowsRoot
+    ? normalizeForeignWindowsDrivePath(profileRoot)
+    : path.resolve(profileRoot);
+  const directory = foreignWindowsRoot
+    ? `${root}/${safeKey}`
+    : path.resolve(root, safeKey);
+  const separator = foreignWindowsRoot ? '/' : path.sep;
+  if (directory !== root && !directory.startsWith(`${root}${separator}`)) {
     throw new BrowserConfigurationError('Invalid browser profile key', [
       `profileKey "${profileKey}" escapes the configured profileRoot.`,
     ]);

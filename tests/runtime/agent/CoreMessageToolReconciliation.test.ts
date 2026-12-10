@@ -1,4 +1,5 @@
 import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
+import { TIER_0_INTRINSIC_META_TOOLS } from '../../../src/domain/execution/infrastructure/agent/IntrinsicMetaTools.js';
 import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import { ReplyPipeline } from '../../../src/domain/execution/infrastructure/reply/ReplyPipeline';;
 
@@ -40,11 +41,7 @@ describe('P0-002c CoreMessageTool reconciliation', () => {
 
     expect(result.ok).toBe(true);
     // Intrinsic meta-tools are always exposed (safe governance surface)
-    const intrinsicToolIds = new Set([
-      'system_introspect', 'system_config', 'ui_extension',
-      'subagent_spawn', 'selfmod', 'knowledge_recall',
-      'remember_fact', 'conversation_recall', 'update_steps',
-    ]);
+    const intrinsicToolIds = new Set(TIER_0_INTRINSIC_META_TOOLS);
     const exposedIds = result.run.toolExposure.tools.map(t => t.id);
     const nonIntrinsic = exposedIds.filter(id => !intrinsicToolIds.has(id));
     expect(nonIntrinsic).toEqual([]);

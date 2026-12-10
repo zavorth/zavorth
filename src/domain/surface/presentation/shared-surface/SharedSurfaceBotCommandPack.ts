@@ -548,7 +548,7 @@ export class SharedSurfaceBotCommandPack {
         name: agent.name,
         role: agent.role,
         avatar: compiled.avatar || '🤖',
-        systemPrompt: compiled.systemPrompt,
+        systemPrompt: compiled.systemPrompt || `You are ${agent.name}. ${agent.role || ''}`.trim(),
         modelPreference: agent.modelProfile ?? compiled.modelPreference ?? null,
         isolationMode: agent.isolationMode as 'direct' | 'docker',
         posture: compiled.posture ?? { caution: 0.5, directness: 0.8 },

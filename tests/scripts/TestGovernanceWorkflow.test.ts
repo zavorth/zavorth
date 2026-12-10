@@ -13,12 +13,21 @@ interface Step {
 }
 
 interface Job {
-  needs?: string[];
+  'timeout-minutes'?: number;
+  if?: string;
+  needs?: string | string[];
   steps: Step[];
 }
 
 interface Workflow {
   permissions?: Record<string, string>;
+  on?: {
+    schedule?: Array<Record<string, unknown>>;
+    workflow_dispatch?: unknown;
+    [key: string]: unknown;
+  };
+  concurrency?: Record<string, unknown>;
+  env?: Record<string, unknown>;
   jobs: Record<string, Job>;
 }
 
@@ -37,9 +46,14 @@ function step(job: Job, name: string): Step {
   return found;
 }
 
+function needsOf(job: Job): string[] {
+  if (Array.isArray(job.needs)) return job.needs;
+  return job.needs ? [job.needs] : [];
+}
+
 describe('test governance workflow contracts', () => {
   it('waits for the monorepo suite before aggregating its artifact', () => {
-    expect(workflow('ci.yml').jobs['test-metrics'].needs).toContain('monorepo-suite');
+    expect(needsOf(workflow('ci.yml').jobs['test-metrics'])).toContain('monorepo-suite');
   });
 
   it('keeps desktop installation failures and advisory canary outcomes visible', () => {
@@ -58,6 +72,56 @@ describe('test governance workflow contracts', () => {
       for (const job of Object.values(workflow(name).jobs)) {
         for (const checkout of job.steps.filter((entry) => entry.uses === 'actions/checkout@v4')) {
           expect(checkout.with?.['persist-credentials']).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('keeps the pull-request CI focused on the build and test lanes', () => {
+    const ci = workflow('ci.yml');
+    expect(Object.keys(ci.jobs)).toEqual(expect.arrayContaining([
+      'build',
+      'test-core',
+      'monorepo-suite',
+      'test-surfaces',
+      'test-platform',
+      'release-check',
+    ]));
+    expect(needsOf(ci.jobs['release-check'])).toEqual(
+      expect.arrayContaining(['test-core', 'test-surfaces', 'test-platform']),
+    );
+  });
+
+  it('schedules a full nightly run with budgets and retained evidence', () => {
+    const nightly = workflow('test-governance.yml');
+    expect(nightly.on?.schedule).toHaveLength(1);
+    expect(nightly.on?.workflow_dispatch).toBeDefined();
+    expect(nightly.concurrency?.['cancel-in-progress']).toBe(false);
+    expect(nightly.env?.ZAVORTH_JEST_REPORT_DIR).toBe('coverage/test-time');
+    expect(nightly.jobs['nightly-suite']['timeout-minutes']).toBe(240);
+
+    const steps = nightly.jobs['nightly-suite'].steps;
+    expect(steps.some((entry) => entry.run === 'node scripts/check-flaky-test-registry.mjs')).toBe(true);
+    expect(steps.some((entry) => entry.run === 'node scripts/audit-jest-group-coverage.mjs')).toBe(true);
+    expect(steps.some((entry) => entry.run === 'npm run test:ci --silent -- --timeout-ms=600000')).toBe(true);
+    expect(steps.some((entry) => (
+      entry.run === 'node scripts/test-time-ratchet.mjs --report=coverage/test-time/jest-groups.json'
+    ))).toBe(true);
+    expect(steps.some((entry) => entry.run?.includes('scripts/test-metrics.mjs'))).toBe(true);
+    expect(steps.some((entry) => entry.with?.['retention-days'] === 90)).toBe(true);
+  });
+
+  it('keeps the nightly governance additive instead of replacing the release gate', () => {
+    const releaseRuns = workflow('ci.yml').jobs['release-check'].steps.map((entry) => entry.run || '').join('\n');
+    expect(releaseRuns).not.toContain('test-metrics');
+    expect(releaseRuns).not.toContain('test-time-ratchet');
+  });
+
+  it('keeps every new workflow step executable', () => {
+    for (const current of [workflow('ci.yml'), workflow('test-governance.yml')]) {
+      for (const job of Object.values(current.jobs)) {
+        for (const entry of job.steps) {
+          expect(Boolean(entry.uses) !== Boolean(entry.run)).toBe(true);
         }
       }
     }

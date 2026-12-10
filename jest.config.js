@@ -86,11 +86,22 @@ module.exports = {
     // tsconfig paths declare @zavorth/config as src/shared/config; keep jest aligned.
     '^@zavorth/config/(.*)\\.js$': '<rootDir>/src/shared/config/$1',
     '^@zavorth/config/(.*)$': '<rootDir>/src/shared/config/$1',
-    // The desktop consumes @zavorth/core as source; map it before the generic
-    // @zavorth/* -> src/* fallback, which has no core package.
+    // @zavorth/core is the workspace package consumed by @zavorth/ui and the
+    // desktop renderer; its exports map points at TypeScript sources. Map it
+    // before the generic @zavorth/* -> src/* fallback, which has no core package.
     '^@zavorth/core/(.*)\\.js$': '<rootDir>/packages/zavorth-core/src/$1',
-    '^@zavorth/core/(.*)$': '<rootDir>/packages/zavorth-core/src/$1',
     '^@zavorth/core$': '<rootDir>/packages/zavorth-core/src/index.ts',
+    '^@zavorth/core/domain/effort$': '<rootDir>/packages/zavorth-core/src/domain/effort/index.ts',
+    '^@zavorth/core/domain/approval$': '<rootDir>/packages/zavorth-core/src/domain/approval/index.ts',
+    '^@zavorth/core/domain/agents$': '<rootDir>/packages/zavorth-core/src/domain/agents/index.ts',
+    '^@zavorth/core/domain/marketplace$': '<rootDir>/packages/zavorth-core/src/domain/marketplace/index.ts',
+    '^@zavorth/core/domain/failure$': '<rootDir>/packages/zavorth-core/src/domain/failure/index.ts',
+    '^@zavorth/core/domain/actions$': '<rootDir>/packages/zavorth-core/src/domain/actions/index.ts',
+    '^@zavorth/core/domain/keybinds$': '<rootDir>/packages/zavorth-core/src/domain/keybinds/index.ts',
+    '^@zavorth/core/domain/system-prompt$': '<rootDir>/packages/zavorth-core/src/domain/system-prompt/index.ts',
+    '^@zavorth/core/infrastructure/gateway$': '<rootDir>/packages/zavorth-core/src/infrastructure/gateway/index.ts',
+    '^@zavorth/core/contracts$': '<rootDir>/packages/zavorth-core/src/contracts/index.ts',
+    '^@zavorth/core/(.*)$': '<rootDir>/packages/zavorth-core/src/$1',
     '^@zavorth/(.*)\\.js$': '<rootDir>/src/$1',
     '^@zavorth/(.*)$': '<rootDir>/src/$1',
     '/presentation/(TerminalSpinner|TerminalPanel|TerminalMarkdown|TerminalDiff|TerminalPrompt|TerminalTimeline)\\.js$':

@@ -7,7 +7,6 @@ import type {
   GatewayConnectionState,
 } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketTypes.js';
 import { handleGatewayControlSocketMessage } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.js';
-import { GatewayRoomRoutingService } from '../../../../src/domain/gateway/application/GatewayRoomRoutingService.js';
 
 describe('room.send on the control socket', () => {
   let tempDir: string;
@@ -66,7 +65,7 @@ describe('room.send on the control socket', () => {
     events = [];
     responses = [];
     errors = [];
-    deps.roomRouting = undefined;
+    deps.roomContentRouter = undefined;
   });
 
   const send = async (method: string, params: Record<string, unknown>) => {
@@ -120,18 +119,17 @@ describe('room.send on the control socket', () => {
   });
 
   it('uses the semantic router supplied by host composition for auto rooms', async () => {
-    let evaluatedRoles: readonly string[] = [];
-    deps.roomRouting = new GatewayRoomRoutingService({
-      evaluate: async ({ candidates }) => {
-        evaluatedRoles = candidates.map((candidate) => candidate.role ?? '');
-        return candidates.map((candidate, index) => ({
-          candidate,
-          score: index === 1 ? 0.95 : 0.05,
-          matchedTerms: [],
-          rationale: index === 1 ? 'The request needs a security review.' : 'Database work was not requested.',
-        }));
+    const evaluated: { sessionId: string; name?: string; role?: string }[] = [];
+    deps.roomContentRouter = {
+      route: async (_message, members) => {
+        evaluated.push(...members);
+        return {
+          sessionId: 'session-b',
+          explain: 'The security auditor is the best fit for an access control review.',
+          source: 'content',
+        };
       },
-    });
+    };
     await send('sessions.groups.create', {
       name: 'Semantic Team',
       sessionIds: ['session-a', 'session-b'],
@@ -147,14 +145,15 @@ describe('room.send on the control socket', () => {
     await send('room.send', { groupId: created.id, message: 'Review our access control risks' });
 
     expect(errors).toEqual([]);
-    expect(evaluatedRoles).toEqual(['SQL and schema migrations', 'Permissions and threat analysis']);
+    expect(evaluated.map((member) => member.role)).toEqual([
+      'SQL and schema migrations',
+      'Permissions and threat analysis',
+    ]);
     expect(delivered).toEqual(['session-b']);
     expect(responses[0]?.result).toEqual(expect.objectContaining({
-      strategy: 'content',
+      source: 'content',
       recipients: ['session-b'],
-      evaluations: expect.arrayContaining([
-        expect.objectContaining({ sessionId: 'session-b', score: 0.95 }),
-      ]),
+      explain: 'The security auditor is the best fit for an access control review.',
     }));
   });
 

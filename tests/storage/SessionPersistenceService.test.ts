@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,10 +9,29 @@ import { SessionJournalProjection } from '../../src/domain/execution/infrastruct
 import { SessionForkService } from '../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
 import { SessionPickerModal } from '../../src/presentation/cli/presentation/SessionPickerModal.js';
 import { stripCliAnsi } from '../../src/presentation/cli/ZavorthCliVisualTheme.js';
+import { SessionEventJournal } from '../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import { SessionJournalProjection } from '../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
+import { SessionForkService } from '../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
+import { bindSessionForkRuntime } from '../../src/shared/infrastructure/storage/SessionForkRuntime.js';
 
 describe('SessionPersistenceService & SessionPickerModal', () => {
+  let journalDir: string;
+  let journal: SessionEventJournal;
+
   beforeEach(() => {
     SessionPersistenceService.resetForTesting();
+    // Forking is owned by the process-wide runtime. Bind the same
+    // journal-backed owner the CLI boots so the record store exercises the
+    // real lineage path instead of failing closed.
+    journalDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-session-fork-'));
+    journal = new SessionEventJournal({ dbPath: path.join(journalDir, 'events.db') });
+    bindSessionForkRuntime(new SessionForkService(journal, new SessionJournalProjection(journal)));
+  });
+
+  afterEach(() => {
+    bindSessionForkRuntime(null);
+    journal.close();
+    fs.rmSync(journalDir, { recursive: true, force: true });
   });
 
   it('should create and retrieve a session record', () => {
@@ -53,25 +72,17 @@ describe('SessionPersistenceService & SessionPickerModal', () => {
   });
 
   it('should fork a session into a child branch', () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-session-fork-'));
-    const journal = new SessionEventJournal({ dbPath: path.join(tempDir, 'events.db') });
-    bindSessionForkRuntime(new SessionForkService(journal, new SessionJournalProjection(journal)));
+    // The process-wide runtime bound in beforeEach owns the fork; binding a
+    // second one here would be refused by design.
+    const parent = SessionPersistenceService.createSession({
+      title: 'Main Pipeline Architecture',
+      cost: 1.5,
+    });
 
-    try {
-      const parent = SessionPersistenceService.createSession({
-        title: 'Main Pipeline Architecture',
-        cost: 1.5,
-      });
-
-      const forked = SessionPersistenceService.forkSession(parent.id, 'Alternative Refactor Branch');
-      expect(forked).not.toBeNull();
-      expect(forked?.parentId).toBe(parent.id);
-      expect(forked?.title).toBe('Alternative Refactor Branch');
-    } finally {
-      bindSessionForkRuntime(null);
-      journal.close();
-      fs.rmSync(tempDir, { recursive: true, force: true });
-    }
+    const forked = SessionPersistenceService.forkSession(parent.id, 'Alternative Refactor Branch');
+    expect(forked).not.toBeNull();
+    expect(forked?.parentId).toBe(parent.id);
+    expect(forked?.title).toBe('Alternative Refactor Branch');
   });
 
   it('should manage session todos', () => {

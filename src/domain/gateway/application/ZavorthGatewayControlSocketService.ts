@@ -93,7 +93,17 @@ export class ZavorthGatewayControlSocketService {
     ) {
       return this.handleConversationRealtimeUpgrade(req, socket, head, deps);
     }
-    if (url.pathname !== pathname && url.pathname !== '/api/ws' && url.pathname !== '/ws') {
+    // The canonical control plane lives under the domain-prefixed surface
+    // route; the unprefixed path stays accepted so already-installed clients
+    // keep working across the migration.
+    const acceptedGatewayPaths = new Set([
+      pathname,
+      '/api/domain/surface/web/gateway/ws',
+      '/api/web/gateway/ws',
+      '/api/ws',
+      '/ws',
+    ]);
+    if (!acceptedGatewayPaths.has(url.pathname)) {
       return false;
     }
 
