@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZavorthExternalAgentGatewayService } from '../../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { spawnCommandSync } from '../../../../src/shared/runtime/core/CommandSpawn.js';
 import type { AcpLiveSessionService } from '../../../../src/domain/sessions/application/AcpLiveSessionService.js';
 
 describe('ZavorthExternalAgentGatewayService unified receipt fields (T4)', () => {
@@ -22,6 +23,7 @@ describe('ZavorthExternalAgentGatewayService unified receipt fields (T4)', () =>
       projectRoot: tmpDir,
       registryFile,
       now: () => new Date('2026-08-31T00:00:00.000Z'),
+      spawnSync: spawnCommandSync,
       ...(acpSessionService ? { acpSessionService } : {}),
     });
   }
