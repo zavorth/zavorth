@@ -33,7 +33,7 @@ describe('Zavorth born-in-Docker (P8/S6) — structural honesty gate', () => {
   it('the build stage copies EXACTLY what npm run build consumes', () => {
     for (const required of [
       'COPY package.json package-lock.json ./',
-      'COPY tsconfig.json tsconfig.ops.json ./',
+      'COPY tsconfig.json tsconfig.base.json tsconfig.core.json tsconfig.ops.json ./',
       'COPY src ./src',
       'COPY devtools ./devtools',
       'scripts/check-surface-syntax.mjs',

@@ -157,8 +157,11 @@ describe('TypeScript Compilation', () => {
     expect(() => JSON.parse(content)).not.toThrow();
   });
 
-  it('tsconfig.json has compilerOptions', () => {
+  it('tsconfig.json is a solution referencing the core project, with compilerOptions in tsconfig.base.json', () => {
     const config = JSON.parse(fs.readFileSync('tsconfig.json', 'utf-8'));
-    expect(config.compilerOptions).toBeDefined();
+    expect(config.references).toBeDefined();
+    expect(config.references.some((r: { path: string }) => r.path === './tsconfig.core.json')).toBe(true);
+    const base = JSON.parse(fs.readFileSync('tsconfig.base.json', 'utf-8'));
+    expect(base.compilerOptions).toBeDefined();
   });
 });
