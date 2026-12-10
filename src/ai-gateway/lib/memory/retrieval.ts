@@ -1,3 +1,4 @@
+import { getEncoding } from "js-tiktoken";
 import { getDbInstance } from "../db/core";
 import { Memory, MemoryConfig, MemoryType } from "./types";
 import { MemoryConfigSchema } from "./schemas";
@@ -25,12 +26,17 @@ interface RetrievalOptions extends Partial<MemoryConfig> {
   sessionId?: string;
 }
 
-/**
- * Simple token estimation function (roughly 1 token per 4 characters)
- */
+let cachedEncoder: ReturnType<typeof getEncoding> | null = null;
+
+function tokenEncoder(): ReturnType<typeof getEncoding> {
+  cachedEncoder ??= getEncoding("cl100k_base");
+  return cachedEncoder;
+}
+
+/** Real BPE token count (cl100k_base) for budget enforcement. */
 export function estimateTokens(text: string): number {
   if (!text || typeof text !== "string") return 0;
-  return Math.ceil(text.length / 4);
+  return tokenEncoder().encode(text).length;
 }
 
 function hasTable(tableName: string): boolean {
@@ -168,11 +174,9 @@ export async function retrieveMemories(
   // Add ordering based on strategy
   switch (strategy) {
     case "semantic":
-      // For now, semantic search is same as exact (FTS5 not implemented yet)
-      query += ` ORDER BY ${columns.createdAt} DESC`;
-      break;
     case "hybrid":
-      // Hybrid is same as exact for now
+      // Ranking happens in JS below via getRelevanceScore (lexical relevance
+      // over content/key/metadata); SQL ordering here is recency only.
       query += ` ORDER BY ${columns.createdAt} DESC`;
       break;
     case "exact":

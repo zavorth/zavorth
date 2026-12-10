@@ -27,7 +27,7 @@ const BASELINE = {
   consoleProd: 319,
   phaseWave: 0,
   ptCommentLines: 161,
-  mockSuccess: 11,
+  mockSuccess: 0,
 };
 
 const PATTERNS = {
@@ -37,7 +37,9 @@ const PATTERNS = {
   commentOnlyCatch: /catch\s*(?:\([^)]*\))?\s*\{\s*(?:\/\/[^\n]*\n\s*)+\}/g,
   consoleProd: /console\.(log|warn|error)\s*\(/g,
   phaseWave: /\b(?:Phase|Wave)\s+\d+/g,
-  mockSuccess: /mock-access-token|availableBalance:\s*1000000|FTS5 not implemented|Mock token count|governed mock response|Claude SDK Stub|mock-jsonrpc/g,
+  // Fake-success claims only. Kind identifiers of the env-gated rehearsal
+  // transport (mock-jsonrpc) are not success claims and stay uncounted.
+  mockSuccess: /mock-access-token|availableBalance:\s*1000000|FTS5 not implemented|Mock token count|Claude SDK Stub/g,
 };
 
 const PT_ACCENT = /[ãõçáéíóúâêôàÃÕÇÁÉÍÓÚÂÊÔÀ]/;

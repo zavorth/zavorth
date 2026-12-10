@@ -1,3 +1,4 @@
+import { getEncoding } from "js-tiktoken";
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { v1CountTokensSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -10,8 +11,33 @@ export async function OPTIONS() {
 }
 
 /**
- * POST /v1/messages/count_tokens - Mock token count response
+ * POST /v1/messages/count_tokens - Real BPE token count (cl100k_base)
+ *
+ * Counts with a local tokenizer instead of a chars/4 estimate. Claude models
+ * use their own BPE internally; cl100k_base is the closest available local
+ * encoding and is exact for OpenAI-family tokenizers.
  */
+const encoder = getEncoding("cl100k_base");
+
+function countTextTokens(text: string): number {
+  return encoder.encode(text).length;
+}
+
+function collectText(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) {
+    const parts: string[] = [];
+    for (const part of value) {
+      if (typeof part === "string") {
+        parts.push(part);
+      } else if (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string") {
+        parts.push((part as { text: string }).text);
+      }
+    }
+    return parts;
+  }
+  return [];
+}
 export async function POST(request) {
   const policy = await enforceApiKeyPolicy(request, "messages");
   if (policy.rejection) return policy.rejection;
@@ -35,23 +61,11 @@ export async function POST(request) {
   }
   const body = validation.data;
 
-  // Estimate token count based on content length
-  const messages = body.messages || [];
-  let totalChars = 0;
-  for (const msg of messages) {
-    if (typeof msg.content === "string") {
-      totalChars += msg.content.length;
-    } else if (Array.isArray(msg.content)) {
-      for (const part of msg.content) {
-        if (part.type === "text" && part.text) {
-          totalChars += part.text.length;
-        }
-      }
-    }
+  const texts: string[] = [...collectText(body.system)];
+  for (const msg of body.messages || []) {
+    texts.push(...collectText(msg.content));
   }
-
-  // Rough estimate: ~4 chars per token
-  const inputTokens = Math.ceil(totalChars / 4);
+  const inputTokens = texts.reduce((sum, text) => sum + countTextTokens(text), 0);
 
   return new Response(
     JSON.stringify({

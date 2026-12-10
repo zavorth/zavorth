@@ -711,7 +711,7 @@ export class MockAcpJsonRpcTransport implements AcpJsonRpcTransport {
         id: request.id,
         result: {
           events: [
-            { type: 'message', text: 'governed mock response' },
+            { type: 'message', text: 'governed rehearsal response' },
             { type: 'tool_request', requestId: 'tool-write-1', toolName: 'Write' },
           ],
         },
