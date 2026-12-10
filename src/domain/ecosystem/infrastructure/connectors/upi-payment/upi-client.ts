@@ -4,7 +4,7 @@
  * Handles Indian UPI (Unified Payments Interface) via NPCI.
  */
 
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import type {
   ConnectorCapability,
   ConnectorExecutionResult,
@@ -14,6 +14,7 @@ import type {
   PluginContext,
 } from '../types.js';
 import { ConnectorNotConfiguredError } from '../types.js';
+import { RailRequestError, railGetText, railPostJson } from '../shared/rail-transport.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
 
 interface UPIConfig {
@@ -21,6 +22,9 @@ interface UPIConfig {
   merchantKey?: string;
   vpa?: string;
   baseUrl?: string;
+  payPath?: string;
+  refundPath?: string;
+  collectPath?: string;
 }
 
 interface UPIIntent {
@@ -199,26 +203,42 @@ class UPIPaymentClient {
 
   async compensate(action: any, result: any): Promise<any> {
     if (action.actionKind === 'pay' && result.data?.transactionId) {
-      await this.processRefund({ transactionId: result.data.transactionId, reason: 'compensation' });
-      return {
-        success: true,
-        actionId: action.metadata?.id ?? 'unknown',
-        executionId: `exec_compensate_${Date.now()}`,
-        startedAt: new Date().toISOString(),
-        completedAt: new Date().toISOString(),
-        durationMs: 0,
-        data: { message: 'Refund processed as compensation' },
-      };
+      try {
+        const refund = await this.processRefund({ transactionId: result.data.transactionId, amount: action.payload?.amount, reason: 'compensation' });
+        return {
+          success: true,
+          actionId: action.metadata?.id ?? 'unknown',
+          executionId: `exec_compensate_${Date.now()}`,
+          startedAt: new Date().toISOString(),
+          completedAt: new Date().toISOString(),
+          durationMs: 0,
+          data: { message: 'Refund processed as compensation', refundId: refund.refundId },
+        };
+      } catch (error) {
+        return {
+          success: false,
+          actionId: action.metadata?.id ?? 'unknown',
+          executionId: `exec_compensate_${Date.now()}`,
+          startedAt: new Date().toISOString(),
+          completedAt: new Date().toISOString(),
+          durationMs: 0,
+          error: error instanceof Error ? error.message : String(error),
+          errorCode: error instanceof ConnectorNotConfiguredError ? error.code : undefined,
+        };
+      }
     }
     if (action.actionKind === 'collect' && result.data?.collectRequestId) {
+      const error = new ConnectorNotConfiguredError(this.id, ['collect cancellation endpoint']);
       return {
-        success: true,
+        success: false,
         actionId: action.metadata?.id ?? 'unknown',
         executionId: `exec_compensate_${Date.now()}`,
         startedAt: new Date().toISOString(),
         completedAt: new Date().toISOString(),
         durationMs: 0,
-        data: { message: 'Collect request cancelled as compensation' },
+        error: error.message,
+        errorCode: error.code,
+        data: { collectRequestId: result.data.collectRequestId },
       };
     }
     return {
@@ -258,10 +278,7 @@ class UPIPaymentClient {
       }
 
       const startedAt = Date.now();
-      const response = await fetch(`${this.config.baseUrl}/health`, { signal: AbortSignal.timeout(5000) });
-      if (!response.ok) {
-        throw new Error(`Health check failed: ${response.status}`);
-      }
+      await railGetText(`${this.baseUrl()}/health`, this.signedHeaders(''));
 
       this._isHealthy = true;
       this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: Date.now() - startedAt };
@@ -289,18 +306,56 @@ class UPIPaymentClient {
     };
   }
 
+  private baseUrl(): string {
+    return (this.config.baseUrl ?? '').replace(/\/+$/, '');
+  }
+
+  private signedHeaders(body: string): Record<string, string> {
+    const timestamp = new Date().toISOString();
+    const signature = createHmac('sha256', this.config.merchantKey ?? '')
+      .update(`${timestamp}.${body}`)
+      .digest('hex');
+    return {
+      'X-Merchant-Id': this.config.merchantId ?? '',
+      'X-Timestamp': timestamp,
+      'X-Signature': signature,
+    };
+  }
+
+  private async postSigned(path: string, payload: Record<string, unknown>): Promise<Record<string, any>> {
+    const body = JSON.stringify(payload);
+    return railPostJson(`${this.baseUrl()}${path}`, payload, this.signedHeaders(body));
+  }
+
   async initPayment(payload: any): Promise<any> {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
     const transactionRef = `UPI${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
-    const receiptId = `rcpt-upi-${createHash('sha256').update(`${payload.intentId}:${transactionRef}:${now.toISOString()}`).digest('hex').slice(0, 16)}`;
 
-    // Generate UPI intent URL
-    const amount = payload.amount.toFixed(2);
+    const amount = Number(payload.amount).toFixed(2);
     const upiUrl = `upi://pay?pa=${this.config.vpa}&pn=${encodeURIComponent(payload.merchantName || 'Zavorth Merchant')}&am=${amount}&cu=${payload.currency}&tn=${encodeURIComponent(payload.description || 'Payment')}&tr=${transactionRef}`;
-
-    // Generate QR code data (base64 encoded UPI URL)
     const qrCode = Buffer.from(upiUrl).toString('base64');
+
+    const gateway = await this.postSigned(this.config.payPath ?? '/pay', {
+      txnRef: transactionRef,
+      intentId: payload.intentId,
+      payerVpa: payload.payerVpa,
+      payeeVpa: this.config.vpa,
+      amount,
+      currency: payload.currency,
+      merchantName: payload.merchantName || 'Zavorth Merchant',
+      note: payload.description || 'Payment',
+    });
+
+    const gatewayTxnId =
+      (typeof gateway.txnId === 'string' && gateway.txnId) ||
+      (typeof gateway.transactionId === 'string' && gateway.transactionId) ||
+      '';
+    if (!gatewayTxnId) {
+      throw new RailRequestError('UPI gateway pay response missing txnId');
+    }
+    const gatewayStatus = typeof gateway.status === 'string' ? gateway.status : 'PENDING';
+    const receiptId = `rcpt-upi-${createHash('sha256').update(`${payload.intentId}:${gatewayTxnId}:${now.toISOString()}`).digest('hex').slice(0, 16)}`;
 
     const stored: UPIIntent = {
       intentId: payload.intentId,
@@ -309,7 +364,7 @@ class UPIPaymentClient {
       payerVpa: payload.payerVpa,
       payeeVpa: this.config.vpa!,
       transactionRef,
-      status: 'initiated',
+      status: gatewayStatus === 'SUCCESS' ? 'settled' : 'initiated',
       qrCode,
       intentUrl: upiUrl,
       expiresAt,
@@ -318,14 +373,16 @@ class UPIPaymentClient {
 
     return {
       intentId: payload.intentId,
-      status: 'initiated',
+      status: stored.status,
+      gatewayStatus,
+      gatewayTxnId,
       amount: payload.amount,
       currency: payload.currency.toUpperCase(),
       merchantName: payload.merchantName,
       payerVpa: payload.payerVpa,
       connectorId: this.id,
       mode: 'live',
-      createdAt: stored.intentId ? new Date().toISOString() : new Date().toISOString(),
+      createdAt: new Date().toISOString(),
       expiresAt,
       receiptId,
       transactionRef,
@@ -335,12 +392,28 @@ class UPIPaymentClient {
   }
 
   async processRefund(payload: any): Promise<any> {
-    // In real implementation, this would call NPCI refund API
+    const gateway = await this.postSigned(this.config.refundPath ?? '/refund', {
+      txnRef: payload.transactionId,
+      amount: payload.amount !== undefined ? Number(payload.amount).toFixed(2) : undefined,
+      authorizationRef: payload.authorizationRef,
+    });
+
+    const gatewayStatus = typeof gateway.status === 'string' ? gateway.status : '';
+    if (gatewayStatus === 'FAILURE' || gatewayStatus === 'REJECTED') {
+      throw new RailRequestError(`UPI_REFUND_FAILED: gateway refund status ${gatewayStatus}`);
+    }
+
+    const refundId =
+      (typeof gateway.refundId === 'string' && gateway.refundId) ||
+      (typeof gateway.id === 'string' && gateway.id) ||
+      `ref_${randomUUID()}`;
+
     return {
       refunded: true,
       status: 'refunded',
+      gatewayStatus: gatewayStatus || 'ACCEPTED',
       transactionId: payload.transactionId,
-      refundId: `ref_${randomUUID()}`,
+      refundId,
     };
   }
 
@@ -348,17 +421,38 @@ class UPIPaymentClient {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
     const collectRequestId = `COL${randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
-    const receiptId = `rcpt-collect-${createHash('sha256').update(`${payload.intentId}:${collectRequestId}:${now.toISOString()}`).digest('hex').slice(0, 16)}`;
 
-    // Generate collect request UPI URL
-    const amount = payload.amount.toFixed(2);
+    const amount = Number(payload.amount).toFixed(2);
     const upiUrl = `upi://pay?pa=${this.config.vpa}&pn=${encodeURIComponent(payload.merchantName || 'Zavorth Merchant')}&am=${amount}&cu=${payload.currency}&tn=${encodeURIComponent(payload.description || 'Collect Request')}`;
-
     const qrCode = Buffer.from(upiUrl).toString('base64');
 
+    const gateway = await this.postSigned(this.config.collectPath ?? '/collect', {
+      txnRef: collectRequestId,
+      intentId: payload.intentId,
+      creditVpa: payload.payerVpa,
+      debitVpa: this.config.vpa,
+      amount,
+      currency: payload.currency,
+      merchantName: payload.merchantName || 'Zavorth Merchant',
+      note: payload.description || 'Collect Request',
+      expiry: expiresAt,
+    });
+
+    const gatewayCollectId =
+      (typeof gateway.collectId === 'string' && gateway.collectId) ||
+      (typeof gateway.txnId === 'string' && gateway.txnId) ||
+      '';
+    if (!gatewayCollectId) {
+      throw new RailRequestError('UPI gateway collect response missing collectId');
+    }
+
+    const receiptId = `rcpt-collect-${createHash('sha256').update(`${payload.intentId}:${gatewayCollectId}:${now.toISOString()}`).digest('hex').slice(0, 16)}`;
+
     return {
-      collectRequestId,
+      collectRequestId: gatewayCollectId,
+      localCollectRequestId: collectRequestId,
       status: 'initiated',
+      gatewayStatus: typeof gateway.status === 'string' ? gateway.status : 'PENDING',
       amount: payload.amount,
       currency: payload.currency.toUpperCase(),
       payerVpa: payload.payerVpa,
@@ -413,6 +507,9 @@ export async function register(ctx: PluginContext): Promise<void> {
     merchantKey: connectorCredentials.get('UPI_MERCHANT_KEY'),
     vpa: connectorCredentials.get('UPI_VPA'),
     baseUrl: (ctx.config.baseUrl ?? 'https://api.npci.org.in/upi') as string,
+    payPath: typeof ctx.config.payPath === 'string' ? ctx.config.payPath : undefined,
+    refundPath: typeof ctx.config.refundPath === 'string' ? ctx.config.refundPath : undefined,
+    collectPath: typeof ctx.config.collectPath === 'string' ? ctx.config.collectPath : undefined,
   };
 
   const client = new UPIPaymentClient(config);
