@@ -14,11 +14,57 @@ import type {
   PluginContext,
 } from '../types.js';
 import { connectorCredentials } from '@zavorth/config/credentials';
+import { ConnectorNotConfiguredError } from '../types.js';
 
 interface SendGridConfig {
   apiKey: string;
   fromEmail: string;
   fromName?: string;
+  baseUrl?: string;
+}
+
+interface ConnectorAction {
+  actionKind: string;
+  payload: Record<string, unknown>;
+  metadata?: { id?: string };
+}
+
+interface ValidationIssue {
+  field: string;
+  code: string;
+  message: string;
+}
+
+interface SendEmailPayload {
+  to: unknown;
+  subject: string;
+  text?: string;
+  html?: string;
+  fromEmail?: string;
+  fromName?: string;
+  customArgs?: Record<string, unknown>;
+  categories?: string[];
+  ipPoolName?: string;
+  [key: string]: unknown;
+}
+
+interface SendTemplatePayload {
+  to: unknown;
+  templateId: string;
+  dynamicTemplateData?: Record<string, unknown>;
+  fromEmail?: string;
+  fromName?: string;
+  [key: string]: unknown;
+}
+
+interface SendBatchPayload {
+  messages: SendEmailPayload[];
+  [key: string]: unknown;
+}
+
+interface SendMailResult {
+  messageId: string | null;
+  statusCode: number;
 }
 
 class SendGridEmailClient {
@@ -62,8 +108,12 @@ class SendGridEmailClient {
     };
   }
 
-  private async sendMail(body: unknown): Promise<{ messageId: string | null; statusCode: number }> {
-    const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+  private getBaseUrl(): string {
+    return (this.config.baseUrl ?? 'https://api.sendgrid.com').replace(/\/+$/, '');
+  }
+
+  private async sendMail(body: unknown): Promise<SendMailResult> {
+    const response = await fetch(`${this.getBaseUrl()}/v3/mail/send`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.config.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -86,7 +136,7 @@ class SendGridEmailClient {
     });
   }
 
-  private buildMessage(payload: any): Record<string, unknown> {
+  private buildMessage(payload: SendEmailPayload): Record<string, unknown> {
     const content: Array<{ type: string; value: string }> = [];
     if (payload.text) content.push({ type: 'text/plain', value: String(payload.text) });
     if (payload.html) content.push({ type: 'text/html', value: String(payload.html) });
@@ -101,9 +151,9 @@ class SendGridEmailClient {
     };
   }
 
-  async validate(action: any): Promise<any> {
-    const errors: any[] = [];
-    const warnings: any[] = [];
+  async validate(action: ConnectorAction): Promise<ConnectorValidationResult> {
+    const errors: ValidationIssue[] = [];
+    const warnings: ValidationIssue[] = [];
 
     if (!['send_email', 'send_template', 'send_batch'].includes(action.actionKind)) {
       return { valid: false, errors: [{ field: 'actionKind', code: 'UNSUPPORTED_ACTION', message: `Action ${action.actionKind} not supported` }], warnings: [] };
@@ -137,22 +187,26 @@ class SendGridEmailClient {
     return { valid: errors.length === 0, errors, warnings };
   }
 
-  async execute(action: any): Promise<any> {
+  async execute(action: ConnectorAction): Promise<ConnectorExecutionResult> {
     const startTime = Date.now();
     const executionId = this.generateExecutionId(action.actionKind);
 
     try {
-      let result: any;
+      if (!this.config.apiKey) {
+        throw new ConnectorNotConfiguredError(this.id, ['SENDGRID_API_KEY']);
+      }
+
+      let result: unknown;
 
       switch (action.actionKind) {
         case 'send_email':
-          result = await this.sendEmail(action.payload);
+          result = await this.sendEmail(action.payload as SendEmailPayload);
           break;
         case 'send_template':
-          result = await this.sendTemplate(action.payload);
+          result = await this.sendTemplate(action.payload as SendTemplatePayload);
           break;
         case 'send_batch':
-          result = await this.sendBatch(action.payload);
+          result = await this.sendBatch(action.payload as SendBatchPayload);
           break;
         default:
           throw new Error(`Unsupported action: ${action.actionKind}`);
@@ -177,14 +231,15 @@ class SendGridEmailClient {
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startTime,
         error: error instanceof Error ? error.message : String(error),
+        errorCode: error instanceof ConnectorNotConfiguredError ? error.code : undefined,
         metadata: { connector: this.id },
       };
     }
   }
 
-  async compensate(action: any, result: any): Promise<ConnectorExecutionResult> {
+  async compensate(action: ConnectorAction, result: ConnectorExecutionResult): Promise<ConnectorExecutionResult> {
     if (action.actionKind === 'send_email' && result.data?.messageId) {
-      await this.addToSuppressionList(action.payload.to);
+      await this.addToSuppressionList(action.payload.to as string);
       return {
         success: true,
         actionId: action.metadata?.id ?? 'unknown',
@@ -214,8 +269,10 @@ class SendGridEmailClient {
         return this._health;
       }
 
-      const response = await fetch('https://api.sendgrid.com/v3/user/profile', {
+      const startedAt = Date.now();
+      const response = await fetch(`${this.getBaseUrl()}/v3/user/profile`, {
         headers: { Authorization: `Bearer ${this.config.apiKey}` },
+        signal: AbortSignal.timeout(5000),
       });
 
       if (!response.ok) {
@@ -223,7 +280,7 @@ class SendGridEmailClient {
       }
 
       this._isHealthy = true;
-      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: 0 };
+      this._health = { healthy: true, lastCheck: new Date().toISOString(), latencyMs: Date.now() - startedAt };
       return this._health;
     } catch (error) {
       this._isHealthy = false;
@@ -248,11 +305,11 @@ class SendGridEmailClient {
     };
   }
 
-  private async sendEmail(payload: any): Promise<any> {
+  private async sendEmail(payload: SendEmailPayload): Promise<SendMailResult> {
     return await this.sendMail(this.buildMessage(payload));
   }
 
-  private async sendTemplate(payload: any): Promise<any> {
+  private async sendTemplate(payload: SendTemplatePayload): Promise<SendMailResult> {
     return await this.sendMail({
       personalizations: [{
         to: this.normalizeRecipients(payload.to),
@@ -263,14 +320,14 @@ class SendGridEmailClient {
     });
   }
 
-  private async sendBatch(payload: any): Promise<any> {
-    const messages = payload.messages.map((msg: any) => this.buildMessage(msg));
+  private async sendBatch(payload: SendBatchPayload): Promise<{ sent: number; results: SendMailResult[] }> {
+    const messages = payload.messages.map((msg: SendEmailPayload) => this.buildMessage(msg));
     const result = await this.sendMail(messages);
     return { sent: messages.length, results: messages.map(() => result) };
   }
 
   private async addToSuppressionList(email: string): Promise<void> {
-    const response = await fetch(`https://api.sendgrid.com/v3/asm/suppressions/global`, {
+    const response = await fetch(`${this.getBaseUrl()}/v3/asm/suppressions/global`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.config.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ recipient_emails: [email] }),
@@ -299,14 +356,15 @@ export async function register(ctx: PluginContext): Promise<void> {
     apiKey: connectorCredentials.require('SENDGRID_API_KEY'),
     fromEmail: connectorCredentials.get('SENDGRID_FROM_EMAIL') ?? 'noreply@zavorth.io',
     fromName: connectorCredentials.get('SENDGRID_FROM_NAME') ?? 'Zavorth',
+    baseUrl: typeof ctx.config.baseUrl === 'string' ? ctx.config.baseUrl : undefined,
   };
 
   const client = new SendGridEmailClient(config);
 
-  ctx.bindCapability('send_email', async (action: any) => client.execute({ ...action, actionKind: 'send_email' }));
-  ctx.bindCapability('send_template', async (action: any) => client.execute({ ...action, actionKind: 'send_template' }));
-  ctx.bindCapability('send_batch', async (action: any) => client.execute({ ...action, actionKind: 'send_batch' }));
+  ctx.bindCapability('send_email', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'send_email' }));
+  ctx.bindCapability('send_template', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'send_template' }));
+  ctx.bindCapability('send_batch', async (action: ConnectorAction) => client.execute({ ...action, actionKind: 'send_batch' }));
   
   ctx.bindCapability('health_check', async () => client.healthCheck());
-  ctx.bindCapability('validate', async (action: any) => client.validate(action));
+  ctx.bindCapability('validate', async (action: ConnectorAction) => client.validate(action));
 }
