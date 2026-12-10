@@ -69,10 +69,12 @@ describe('ZavorthFileWatcherTool', () => {
     expect(result).toContain('directory');
   });
 
-  it('returns error for non-existent directory', async () => {
+  it('starts a watcher for a non-existent directory (creation watch)', async () => {
     const result = await tool.execute({ action: 'start', directory: '/nonexistent/dir' });
-    expect(result).toContain('Error');
-    expect(result).toContain('not found');
+    expect(result).toContain('Zero-token watch started');
+    const idMatch = result.match(/ID:\s*(\S+)/);
+    expect(idMatch).toBeTruthy();
+    await tool.execute({ action: 'stop', watch_id: idMatch![1] });
   });
 
   it('event log is empty initially', async () => {
