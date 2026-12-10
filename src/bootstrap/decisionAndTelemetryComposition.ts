@@ -8,10 +8,14 @@ import { TelemetryLedgerService } from '../domain/governance/infrastructure/tele
 import { ZavorthTelemetryLedgerService } from '../domain/observability/application/ZavorthTelemetryLedgerService.js';
 import { DesktopBillingBridgeService } from '../domain/surface/infrastructure/adapters/desktop-bridge/DesktopBillingBridgeService.js';
 import { ValueHubApprovalIntegrationService } from '../domain/value-hub/chat/ValueHubApprovalIntegrationService.js';
+import { SqliteValueHubStore } from '../domain/value-hub/infrastructure/SqliteValueHubStore.js';
+import { DisposableVirtualCardService } from '../domain/governance/infrastructure/transaction/DisposableVirtualCardService.js';
+import { PixMultiSurfaceNegotiator } from '../domain/value-hub/chat/PixMultiSurfaceNegotiator.js';
 import { getUnifiedApprovalHarness } from '../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 
 export interface CanonicalDecisionAndTelemetryOptions {
   readonly decisionDbPath?: string;
+  readonly valueHubDbPath?: string;
 }
 
 export function registerCanonicalDecisionAndTelemetryServices(
@@ -58,5 +62,34 @@ export function registerCanonicalDecisionAndTelemetryServices(
       decisionService: ServiceRegistry.get(ServiceTokens.DecisionService),
     });
     ServiceRegistry.register(ServiceTokens.ValueHubApprovalIntegrationService, valueHub);
+  }
+
+  const valueHubDbPath =
+    options.valueHubDbPath ||
+    (options.decisionDbPath === ':memory:'
+      ? ':memory:'
+      : path.join(process.cwd(), 'data', 'runtime', 'value-hub.sqlite'));
+
+  if (!ServiceRegistry.has(ServiceTokens.ValueHubStore)) {
+    const valueHubStore = new SqliteValueHubStore(valueHubDbPath);
+    ServiceRegistry.registerDisposable(
+      ServiceTokens.ValueHubStore,
+      valueHubStore,
+      () => valueHubStore.close(),
+    );
+  }
+
+  if (!ServiceRegistry.has(ServiceTokens.DisposableVirtualCardService)) {
+    ServiceRegistry.register(
+      ServiceTokens.DisposableVirtualCardService,
+      new DisposableVirtualCardService(),
+    );
+  }
+
+  if (!ServiceRegistry.has(ServiceTokens.PixMultiSurfaceNegotiator)) {
+    ServiceRegistry.register(
+      ServiceTokens.PixMultiSurfaceNegotiator,
+      new PixMultiSurfaceNegotiator(),
+    );
   }
 }

@@ -34,6 +34,7 @@ import { ShortcutsSettingsPanel } from './panels/ShortcutsSettingsPanel';
 import { HapticsSettingsPanel } from './panels/HapticsSettingsPanel';
 import { VaultSettingsPanel } from './panels/VaultSettingsPanel';
 import { StandingGrantsPanel } from './panels/StandingGrantsPanel';
+import { ValueHubSettingsPanel } from './panels/ValueHubSettingsPanel';
 import { RemoteMachinesPanel } from './panels/RemoteMachinesPanel';
 import { InstructionsPanel } from './panels/InstructionsPanel';
 import { AppearancePanel } from './panels/AppearancePanel';
@@ -267,6 +268,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       render: () => <StandingGrantsPanel />,
     };
 
+    const valueHubTab: SettingsExtraTab = {
+      id: 'value-hub',
+      label: 'Value Hub',
+      icon: 'chrome.shield-check',
+      hidden: true,
+      keywords: ['value-hub', 'pix', 'card', 'virtual', 'limits', 'spending', 'payments'],
+      render: () => <ValueHubSettingsPanel />,
+    };
+
     const machinesTab: SettingsExtraTab = {
       id: 'machines',
       label: t('settings.machines.tabTitle'),
@@ -352,6 +362,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       machinesTab,
       ...domainTabs(['safety', 'memory', 'sessions']),
       grantsTab,
+      valueHubTab,
       vaultTab,
       ...domainTabs(['chat', 'workspace']),
       artifactsTab,

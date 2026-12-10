@@ -487,6 +487,26 @@ export class CanvasPreviewServer {
       this.respond(response, 400, 'text/plain; charset=utf-8', 'Invalid vendor module filename.');
       return;
     }
+    const pkgName = fileName.replace(/\.js$/, '');
+    const candidates = [
+      path.join(process.cwd(), 'node_modules', pkgName, 'dist', `${pkgName}.mjs`),
+      path.join(process.cwd(), 'node_modules', pkgName, 'dist', 'index.mjs'),
+      path.join(process.cwd(), 'node_modules', pkgName, 'dist', 'index.js'),
+    ];
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) {
+        try {
+          const content = fs.readFileSync(candidate, 'utf8');
+          response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+          response.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+          response.setHeader('Access-Control-Allow-Origin', '*');
+          this.respond(response, 200, 'text/javascript; charset=utf-8', content);
+          return;
+        } catch {
+          // Fall through to air-gapped fallback if local bundle read fails.
+        }
+      }
+    }
     response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
     response.setHeader('Cache-Control', 'public, max-age=86400, immutable');
     response.setHeader('Access-Control-Allow-Origin', '*');

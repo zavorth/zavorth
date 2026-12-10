@@ -218,6 +218,7 @@ export class WebAppService {
     this.composition.routeDepsFactory.shutdown();
     this.composition.sessionV2Sockets.shutdown();
     this.composition.screenWsService?.shutdown();
+    void this.composition.collabServer?.destroy();
   }
 
   public handleUpgrade(
@@ -242,6 +243,11 @@ export class WebAppService {
 
     // Bot Screen display WebSocket (/api/display/ws)
     if (this.composition.screenWsService?.handleUpgrade(req, socket, head)) {
+      return true;
+    }
+
+    // Studio CRDT Yjs/Hocuspocus WebSocket (/collab/:tenant/:docId)
+    if (this.composition.collabServer?.handleUpgrade(req, socket, head)) {
       return true;
     }
 

@@ -35,6 +35,11 @@ import { ZavorthControlSchedulerRoutes } from '../../domain/gateway/application/
 import type { ZavorthControlCoreRouteDeps } from '../../domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { TurnDeliverablesService } from '../../domain/workspace/snapshot/TurnDeliverablesService.js';
 import { ShadowCheckpointStoreService } from '../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';
+import { SqliteValueHubStore } from '../../domain/value-hub/infrastructure/SqliteValueHubStore.js';
+import { DisposableVirtualCardService } from '../../domain/governance/infrastructure/transaction/DisposableVirtualCardService.js';
+import { PixMultiSurfaceNegotiator } from '../../domain/value-hub/chat/PixMultiSurfaceNegotiator.js';
+import { PixPayloadGenerator } from '../../domain/governance/infrastructure/transaction/connectors/pix/PixPayloadGenerator.js';
+import type { PendingPixCharge } from '../../domain/governance/infrastructure/transaction/connectors/pix/PixUserPresenceRailAdapter.js';
 import { CronBlueprintSuggestionService, type ObservedRunPattern } from '../../domain/execution/infrastructure/agent/CronBlueprintSuggestionService.js';
 import { parseMoaCommand } from '../../domain/execution/orchestrator/MoaTurnRouter.js';
 import { envString } from '@zavorth/config/runtimeEnv';
@@ -1263,6 +1268,154 @@ export function configureCanonicalPublicApi(
     const parsed = parseMoaCommand(String(body?.text || ''));
     PublicApiRouter.sendJson(res, 200, { ok: true, isMoa: parsed !== null, command: parsed });
   }, { access: 'authenticated', authorization: { action: 'chat.moa.parse', effect: 'read', resource: { kind: 'chat-moa', owner: 'tenant' } } });
+
+  // 14. Value Hub (Spending Buckets, Disposable Virtual Cards, PIX & Payment Webhooks)
+  let fallbackValueHubStore: SqliteValueHubStore | null = null;
+  const getValueHubStore = (): SqliteValueHubStore => {
+    if (ServiceRegistry.has(ServiceTokens.ValueHubStore)) {
+      return ServiceRegistry.get(ServiceTokens.ValueHubStore);
+    }
+    if (!fallbackValueHubStore) {
+      fallbackValueHubStore = new SqliteValueHubStore(
+        path.join(envString('ZAVORTH_PROJECT_ROOT') || process.cwd(), 'data', 'runtime', 'value-hub.sqlite'),
+      );
+    }
+    return fallbackValueHubStore;
+  };
+  const getVirtualCardService = (): DisposableVirtualCardService =>
+    ServiceRegistry.has(ServiceTokens.DisposableVirtualCardService)
+      ? ServiceRegistry.get(ServiceTokens.DisposableVirtualCardService)
+      : new DisposableVirtualCardService();
+  const getPixNegotiator = (): PixMultiSurfaceNegotiator =>
+    ServiceRegistry.has(ServiceTokens.PixMultiSurfaceNegotiator)
+      ? ServiceRegistry.get(ServiceTokens.PixMultiSurfaceNegotiator)
+      : new PixMultiSurfaceNegotiator();
+
+  router.register('GET', /^\/api\/value-hub\/buckets$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, { ok: true, buckets: getValueHubStore().listBuckets() });
+  }, { access: 'authenticated', authorization: { action: 'value-hub.buckets.read', effect: 'read', resource: { kind: 'value-hub-buckets', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/value-hub\/buckets$/, async (req, res) => {
+    try {
+      const body = await readJsonBody(req as unknown as JsonBodyRequest);
+      const bucket = getValueHubStore().upsertBucket(body);
+      PublicApiRouter.sendJson(res, 200, { ok: true, bucket });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'value-hub.buckets.write', effect: 'write', resource: { kind: 'value-hub-buckets', owner: 'tenant' } } });
+
+  router.register('GET', /^\/api\/value-hub\/cards$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, { ok: true, cards: getValueHubStore().listCards() });
+  }, { access: 'authenticated', authorization: { action: 'value-hub.cards.read', effect: 'read', resource: { kind: 'value-hub-cards', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/value-hub\/cards$/, async (req, res) => {
+    try {
+      const body = await readJsonBody(req as unknown as JsonBodyRequest) as {
+        readonly personaId?: string;
+        readonly merchantDomain?: string;
+        readonly maxAmount?: number;
+        readonly currency?: string;
+        readonly ttlSeconds?: number;
+      };
+      const grant = getVirtualCardService().issueCard({
+        personaId: String(body?.personaId || 'default').trim(),
+        merchantDomain: String(body?.merchantDomain || 'example.com').trim(),
+        maxAmount: Number(body?.maxAmount || 100),
+        currency: String(body?.currency || 'BRL').trim(),
+        ttlSeconds: body?.ttlSeconds ? Number(body.ttlSeconds) : undefined,
+      });
+      const card = getValueHubStore().saveCard(grant);
+      PublicApiRouter.sendJson(res, 200, { ok: true, card });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'value-hub.cards.write', effect: 'write', resource: { kind: 'value-hub-cards', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/value-hub\/cards\/([^/]+)\/burn$/, async (req, res) => {
+    const grantId = readPathId(resolveUrl(req).pathname, /^\/api\/value-hub\/cards\/([^/]+)\/burn$/);
+    const burned = getValueHubStore().burnCard(grantId);
+    PublicApiRouter.sendJson(res, burned ? 200 : 404, { ok: burned, grantId, burned });
+  }, { access: 'authenticated', authorization: { action: 'value-hub.cards.burn', effect: 'write', resource: { kind: 'value-hub-cards', owner: 'tenant' } } });
+
+  router.register('GET', /^\/api\/value-hub\/pix$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, { ok: true, charges: getValueHubStore().listPixCharges() });
+  }, { access: 'authenticated', authorization: { action: 'value-hub.pix.read', effect: 'read', resource: { kind: 'value-hub-pix', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/value-hub\/pix$/, async (req, res) => {
+    try {
+      const body = await readJsonBody(req as unknown as JsonBodyRequest) as {
+        readonly key?: string;
+        readonly amount?: number;
+        readonly merchantName?: string;
+        readonly merchantCity?: string;
+        readonly description?: string;
+        readonly surface?: string;
+        readonly locale?: string;
+      };
+      const amount = Number(body?.amount || 0);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        PublicApiRouter.sendJson(res, 400, { ok: false, error: 'Amount must be positive.' });
+        return;
+      }
+      const key = String(body?.key || 'pix@zavorth.local').trim();
+      const merchantName = String(body?.merchantName || 'Zavorth Operator').trim();
+      const emv = PixPayloadGenerator.generateEmvPayload({
+        key,
+        amount,
+        merchantName,
+        merchantCity: body?.merchantCity ? String(body.merchantCity).trim() : 'Sao Paulo',
+        description: body?.description ? String(body.description).trim() : undefined,
+      });
+      const now = Date.now();
+      const charge: PendingPixCharge = {
+        txid: emv.txid,
+        amount,
+        currency: 'BRL',
+        merchantName,
+        pixKey: key,
+        emvPayload: emv.emvPayload,
+        copiaECola: emv.copiaECola,
+        qrVisual: PixPayloadGenerator.renderTerminalQrVisual(emv.copiaECola),
+        createdAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + 15 * 60 * 1000).toISOString(),
+        status: 'pending',
+      };
+      getValueHubStore().savePixCharge(charge);
+      const negotiated = getPixNegotiator().negotiate(charge, body?.surface || 'web', {
+        locale: body?.locale || 'en',
+      });
+      PublicApiRouter.sendJson(res, 200, { ok: true, charge, negotiated });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'value-hub.pix.write', effect: 'write', resource: { kind: 'value-hub-pix', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/value-hub\/pix\/([^/]+)\/confirm$/, async (req, res) => {
+    const txid = readPathId(resolveUrl(req).pathname, /^\/api\/value-hub\/pix\/([^/]+)\/confirm$/);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest) as { readonly status?: 'paid' | 'cancelled'; readonly endToEndId?: string };
+    const status = body?.status === 'cancelled' ? 'cancelled' : 'paid';
+    const updated = getValueHubStore().updatePixChargeStatus(txid, status, body?.endToEndId);
+    PublicApiRouter.sendJson(res, updated ? 200 : 404, { ok: updated, txid, status });
+  }, { access: 'authenticated', authorization: { action: 'value-hub.pix.confirm', effect: 'write', resource: { kind: 'value-hub-pix', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/webhooks\/payments\/([^/]+)$/, async (req, res) => {
+    const provider = readPathId(resolveUrl(req).pathname, /^\/api\/webhooks\/payments\/([^/]+)$/);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest) as {
+      readonly txid?: string;
+      readonly grantId?: string;
+      readonly status?: string;
+      readonly endToEndId?: string;
+    };
+    let updated = false;
+    if (body?.txid) {
+      const nextStatus = body.status === 'cancelled' ? 'cancelled' : 'reconciled';
+      updated = getValueHubStore().updatePixChargeStatus(String(body.txid), nextStatus, body.endToEndId);
+    } else if (body?.grantId && body.status === 'burned') {
+      updated = getValueHubStore().burnCard(String(body.grantId));
+    }
+    PublicApiRouter.sendJson(res, 200, { ok: true, received: true, provider, updated });
+  }, { access: 'authenticated', authorization: { action: 'webhooks.payments.ingest', effect: 'write', resource: { kind: 'payment-webhook', owner: 'tenant' } } });
 
   router.assertPublicSurfaceIntegrity();
   return router;

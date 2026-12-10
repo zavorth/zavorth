@@ -46,27 +46,29 @@ export function adaptInquiryToDecisionInput(
   const questions: readonly DecisionQuestion[] = [
     {
       id: 'q1',
-      prompt: input.question,
+      question: input.question,
+      isMultiSelect: false,
       options: (input.options ?? []).map((opt) => ({
         id: opt.id,
         label: opt.label,
       })),
       allowWriteIn: input.allowFreeText ?? true,
-      required: true,
     },
   ];
   return {
     id: input.id,
-    orgId: input.orgId,
     conversationId: input.conversationId as ConversationId,
-    kind: 'inquiry',
-    actionKey: 'inquiry:ask_user',
+    purpose: 'clarification',
+    optionSource: 'authored',
     title: input.question,
-    summary: input.question,
+    description: input.question,
     questions,
     requestedBy: input.requestedBy,
-    requestedTo: input.requestedTo,
-    metadata: { source: 'interactive_inquiry' },
+    approvers: { users: [input.requestedTo] },
+    execution: {
+      action: 'inquiry:ask_user',
+      payload: { source: 'interactive_inquiry', orgId: input.orgId },
+    },
   };
 }
 
@@ -75,15 +77,29 @@ export function adaptPermissionToDecisionInput(
 ): CreateDecisionInput {
   return {
     id: input.id,
-    orgId: input.orgId,
     conversationId: input.conversationId as ConversationId,
-    kind: 'approval',
-    actionKey: `permission:${input.toolName}`,
+    purpose: 'approval',
+    optionSource: 'constrained',
     title: input.action,
-    summary: input.summary,
+    description: input.summary,
+    questions: [
+      {
+        id: 'q_permission',
+        question: input.action,
+        isMultiSelect: false,
+        options: [
+          { id: 'allow', label: 'Allow', style: 'success' },
+          { id: 'deny', label: 'Deny', style: 'danger' },
+        ],
+        allowWriteIn: false,
+      },
+    ],
     requestedBy: input.requestedBy,
-    requestedTo: input.requestedTo,
-    metadata: { source: 'permission_service', toolName: input.toolName },
+    approvers: { users: [input.requestedTo] },
+    execution: {
+      action: `permission:${input.toolName}`,
+      payload: { source: 'permission_service', toolName: input.toolName, orgId: input.orgId },
+    },
   };
 }
 
@@ -92,20 +108,35 @@ export function adaptValueTransactionToDecisionInput(
 ): CreateDecisionInput {
   return {
     id: input.id,
-    orgId: input.orgId,
     conversationId: input.conversationId as ConversationId,
-    kind: 'approval',
-    actionKey: `value_hub:${input.railId}`,
+    purpose: 'transaction',
+    optionSource: 'constrained',
     title: `Authorize ${input.amount} ${input.currency} via ${input.railId}`,
-    summary: `Recipient: ${input.recipient}`,
+    description: `Recipient: ${input.recipient}`,
+    questions: [
+      {
+        id: 'q_tx',
+        question: `Authorize ${input.amount} ${input.currency} via ${input.railId}?`,
+        isMultiSelect: false,
+        options: [
+          { id: 'approve', label: 'Authorize', style: 'success' },
+          { id: 'reject', label: 'Reject', style: 'danger' },
+        ],
+        allowWriteIn: false,
+      },
+    ],
     requestedBy: input.requestedBy,
-    requestedTo: input.requestedTo,
-    metadata: {
-      source: 'value_hub',
-      railId: input.railId,
-      amount: input.amount,
-      currency: input.currency,
-      recipient: input.recipient,
+    approvers: { users: [input.requestedTo] },
+    execution: {
+      action: `value_hub:${input.railId}`,
+      payload: {
+        source: 'value_hub',
+        orgId: input.orgId,
+        railId: input.railId,
+        amount: input.amount,
+        currency: input.currency,
+        recipient: input.recipient,
+      },
     },
   };
 }

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useTranslator } from '@zavorth/ui';
 import {
   IconDownload,
@@ -6,6 +6,10 @@ import {
   IconMinimize,
   IconFileText,
   IconAlertCircle,
+  IconChevronLeft,
+  IconChevronRight,
+  IconZoomIn,
+  IconZoomOut,
 } from '@tabler/icons-react';
 
 export interface StudioPdfViewerProps {
@@ -66,9 +70,20 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
 }) => {
   const t = useTranslator();
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [numPages, setNumPages] = useState(0);
+  const [zoomScale, setZoomScale] = useState(1.1);
+  const [pdfJsReady, setPdfJsReady] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const pdfBytes = useMemo(() => resolvePdfBytes(binaryData, content), [binaryData, content]);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPageNumber(1);
+    setNumPages(0);
+    setPdfJsReady(false);
+  }, [pdfBytes]);
 
   useEffect(() => {
     if (!pdfBytes) {
@@ -82,6 +97,40 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
       URL.revokeObjectURL(objectUrl);
     };
   }, [pdfBytes]);
+
+  useEffect(() => {
+    if (!pdfBytes) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        const loadingTask = pdfjs.getDocument({ data: pdfBytes.slice() });
+        const doc = await loadingTask.promise;
+        if (cancelled) return;
+        setNumPages(doc.numPages);
+        const safePage = Math.max(1, Math.min(pageNumber, doc.numPages));
+        const page = await doc.getPage(safePage);
+        if (cancelled || !canvasRef.current) return;
+        const viewport = page.getViewport({ scale: zoomScale });
+        const canvas = canvasRef.current;
+        const context = canvas.getContext('2d');
+        if (!context) return;
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: context, viewport, canvas }).promise;
+        if (!cancelled) {
+          setPdfJsReady(true);
+        }
+      } catch {
+        if (!cancelled) {
+          setPdfJsReady(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [pdfBytes, pageNumber, zoomScale]);
 
   const byteSizeKb = pdfBytes ? Math.max(1, Math.round(pdfBytes.byteLength / 1024)) : null;
 
@@ -110,6 +159,47 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {numPages > 0 && (
+            <div className="flex items-center gap-1 mr-1">
+              <button
+                type="button"
+                disabled={pageNumber <= 1}
+                onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
+                className="size-6 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary disabled:opacity-40 cursor-pointer"
+                aria-label="Previous page"
+              >
+                <IconChevronLeft size={13} />
+              </button>
+              <span className="text-[11px] font-mono text-zv-muted">
+                {pageNumber}/{numPages}
+              </span>
+              <button
+                type="button"
+                disabled={pageNumber >= numPages}
+                onClick={() => setPageNumber((p) => Math.min(numPages, p + 1))}
+                className="size-6 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary disabled:opacity-40 cursor-pointer"
+                aria-label="Next page"
+              >
+                <IconChevronRight size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoomScale((z) => Math.max(0.6, Number((z - 0.15).toFixed(2))))}
+                className="size-6 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary cursor-pointer"
+                aria-label="Zoom out"
+              >
+                <IconZoomOut size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoomScale((z) => Math.min(2.4, Number((z + 0.15).toFixed(2))))}
+                className="size-6 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary cursor-pointer"
+                aria-label="Zoom in"
+              >
+                <IconZoomIn size={13} />
+              </button>
+            </div>
+          )}
           {blobUrl && (
             <button
               type="button"
@@ -133,14 +223,23 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
         </div>
       </header>
 
-      <div className="flex-1 flex flex-col min-h-0 bg-zv-code">
+      <div className="flex-1 flex flex-col min-h-0 bg-zv-code overflow-auto">
         {blobUrl ? (
-          <iframe
-            data-testid="studio-pdf-iframe"
-            src={`${blobUrl}#toolbar=1&navpanes=0`}
-            title={fileName}
-            className="w-full h-full border-none bg-zv-canvas"
-          />
+          <>
+            <canvas
+              ref={canvasRef}
+              data-testid="studio-pdf-canvas"
+              className={pdfJsReady ? 'mx-auto my-3 shadow-md bg-zv-canvas' : 'hidden'}
+            />
+            {!pdfJsReady && (
+              <iframe
+                data-testid="studio-pdf-iframe"
+                src={`${blobUrl}#toolbar=1&navpanes=0`}
+                title={fileName}
+                className="w-full h-full border-none bg-zv-canvas"
+              />
+            )}
+          </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center gap-2 p-8 text-center text-zv-muted">
             <IconAlertCircle size={22} className="text-zv-muted" />

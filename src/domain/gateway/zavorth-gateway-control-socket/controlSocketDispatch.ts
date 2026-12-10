@@ -1614,6 +1614,47 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (method.startsWith('value_hub.')) {
+      const { ServiceRegistry } = await import('../../../bootstrap/ServiceRegistry.js');
+      const { ServiceTokens } = await import('../../../bootstrap/ServiceTokens.js');
+      if (!ServiceRegistry.has(ServiceTokens.ValueHubStore)) {
+        input.sendError(requestId, 'value_hub_unavailable', 'Value Hub store is not initialized.');
+        return;
+      }
+      const store = ServiceRegistry.get(ServiceTokens.ValueHubStore);
+      if (method === 'value_hub.buckets.list') {
+        input.sendResponse(requestId, { buckets: store.listBuckets() });
+        return;
+      }
+      if (method === 'value_hub.buckets.upsert') {
+        const bucket = store.upsertBucket(params.bucket ?? params);
+        input.sendResponse(requestId, { bucket });
+        return;
+      }
+      if (method === 'value_hub.cards.list') {
+        input.sendResponse(requestId, { cards: store.listCards() });
+        return;
+      }
+      if (method === 'value_hub.cards.issue') {
+        const cardService = ServiceRegistry.get(ServiceTokens.DisposableVirtualCardService);
+        const grant = cardService.issueCard({
+          personaId: String(params.personaId || 'default').trim(),
+          merchantDomain: String(params.merchantDomain || 'example.com').trim(),
+          maxAmount: Number(params.maxAmount || 100),
+          currency: String(params.currency || 'BRL').trim(),
+          ttlSeconds: params.ttlSeconds ? Number(params.ttlSeconds) : undefined,
+        });
+        const card = store.saveCard(grant);
+        input.sendResponse(requestId, { card });
+        return;
+      }
+      if (method === 'value_hub.cards.burn') {
+        const grantId = String(params.grantId || '').trim();
+        input.sendResponse(requestId, { burned: store.burnCard(grantId), grantId });
+        return;
+      }
+    }
+
     if (method.startsWith('mcp.')) {
       const mcpHandler = input.deps.mcpControl ?? resolveDefaultMcpControlHandler(input.sendEvent);
       const outcome = await mcpHandler.handle(method, params);

@@ -107,9 +107,12 @@ describe('Phase 2 — Governance, Channels & Cloud Nodes', () => {
         container.querySelector('[data-testid="maintenance-run-doctor"]') as HTMLButtonElement
       ).click();
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 40));
-    });
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      if (container.querySelector('[data-testid="maintenance-reports"]')) break;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+    }
     expect(container.querySelector('[data-testid="maintenance-reports"]')).not.toBeNull();
 
     act(() => root.unmount());

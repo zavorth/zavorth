@@ -451,6 +451,18 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.ValueHubApprovalIntegrationService'),
     description: 'Value Hub approval integration wired to canonical DecisionService',
   } as ServiceToken<import('../domain/value-hub/chat/ValueHubApprovalIntegrationService.js').ValueHubApprovalIntegrationService>,
+  ValueHubStore: {
+    id: Symbol.for('zavorth.ValueHubStore'),
+    description: 'Canonical persistent SQLite store for Value Hub buckets, virtual cards, and PIX charges',
+  } as ServiceToken<import('../domain/value-hub/infrastructure/SqliteValueHubStore.js').SqliteValueHubStore>,
+  DisposableVirtualCardService: {
+    id: Symbol.for('zavorth.DisposableVirtualCardService'),
+    description: 'Canonical DisposableVirtualCardService for single-use masked virtual cards',
+  } as ServiceToken<import('../domain/governance/infrastructure/transaction/DisposableVirtualCardService.js').DisposableVirtualCardService>,
+  PixMultiSurfaceNegotiator: {
+    id: Symbol.for('zavorth.PixMultiSurfaceNegotiator'),
+    description: 'Canonical PixMultiSurfaceNegotiator for multi-surface PIX payloads',
+  } as ServiceToken<import('../domain/value-hub/chat/PixMultiSurfaceNegotiator.js').PixMultiSurfaceNegotiator>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

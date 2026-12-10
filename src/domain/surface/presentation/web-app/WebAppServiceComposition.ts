@@ -41,6 +41,7 @@ import { BrowserScreenService } from '../../../ecosystem/tool-runtime/tools/brow
 import { BrowserScreenWebSocketService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenWebSocketService.js';
 import { DesktopScreenService } from '../../../ecosystem/tool-runtime/tools/browser/DesktopScreenService.js';
 import { createDefaultScreenServiceRegistry } from '../../../ecosystem/tool-runtime/tools/browser/ScreenService.js';
+import { HocuspocusCollabServer } from '../../../channels/collab/HocuspocusCollabServer.js';
 import { resolveContainerRuntimeManager } from '../../../../bootstrap/sparkComposition.js';
 import { ToolRegistry } from '../../../ecosystem/tools/ToolRegistry.js';
 import { ToolExecutor } from '../../../execution/infrastructure/executors/ToolExecutor.js';
@@ -376,6 +377,7 @@ export type WebAppServiceComposition = {
   screenService?: BrowserScreenService;
   desktopScreenService?: DesktopScreenService;
   screenWsService?: BrowserScreenWebSocketService;
+  collabServer?: HocuspocusCollabServer;
   surfaceRoutes: WebAppSurfaceRouteService;
   nodeRoutes: WebAppNodeRouteService;
   channelInstall: ChannelInstallScaffoldService;
@@ -621,6 +623,7 @@ export function createWebAppServiceComposition(
   const desktopScreenService = new DesktopScreenService({ agentId: 'thea', crm });
   const screenServiceRegistry = createDefaultScreenServiceRegistry(screenService, desktopScreenService);
   const screenWsService = new BrowserScreenWebSocketService(screenServiceRegistry);
+  const collabServer = new HocuspocusCollabServer();
 
   // Wire ticket minting from screen.observe → screenWsService ticket store
   const originalMintTicket = screenService.mintTicket.bind(screenService);
@@ -831,6 +834,7 @@ export function createWebAppServiceComposition(
     screenService,
     desktopScreenService,
     screenWsService,
+    collabServer,
     surfaceRoutes,
     nodeRoutes,
     channelInstall,

@@ -691,6 +691,12 @@ export function routeRequest(
       pathname === '/icons.svg' ||
       pathname.startsWith('/api/v1') ||
       pathname.startsWith('/api/auth') ||
+      pathname.startsWith('/api/surface') ||
+      pathname.startsWith('/api/sessions') ||
+      pathname.startsWith('/api/memory') ||
+      pathname.startsWith('/api/identity') ||
+      pathname.startsWith('/api/runtimes') ||
+      pathname.startsWith('/api/approvals') ||
       isControlSessionRoutePath(pathname) ||
       (pathname.startsWith('/api/web') && !pathname.startsWith('/api/webhooks'))
     ) {

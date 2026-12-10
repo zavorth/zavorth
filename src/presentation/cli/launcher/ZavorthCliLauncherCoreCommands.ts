@@ -423,7 +423,7 @@ export async function runZavorthCliLauncherCoreCommands(
   if (command === 'v2') {
     const sub = String(restArgs[0] || '').trim().toLowerCase();
     if (sub === 'search' || sub === 'worktree' || sub === 'wt') {
-      return runZavorthCliLauncherCoreCommands(sub, restArgs.slice(1));
+      return runZavorthCliLauncherCoreCommands(sub, restArgs.slice(1), recurse);
     }
     return printCliPanel('Zavorth CLI v2', [
       'Usage: zavorth v2 <search|worktree> [args]',
@@ -449,9 +449,9 @@ export async function runZavorthCliLauncherCoreCommands(
       stateDbPath: path.join(projectRoot, 'data', 'zavorth-operational-state.sqlite'),
     });
     const result = recallService.recall({ query, limit: 10 });
-    const lines = result.sessions.length === 0
+    const lines = result.hits.length === 0
       ? [`No sessions matched "${query}".`]
-      : result.sessions.map((s) => `${s.id}  |  ${s.title}  (${s.updatedAt})`);
+      : result.hits.map((h) => `${h.sessionId}  |  ${h.title}  (${h.updatedAt})`);
     return printCliPanel(`Session search: ${query}`, lines, 'info');
   }
 
@@ -459,13 +459,13 @@ export async function runZavorthCliLauncherCoreCommands(
     const action = String(restArgs[0] || 'list').trim().toLowerCase();
     const targetId = String(restArgs[1] || '').trim();
     const { GitWorktreeManager } = await import('../../../domain/execution/agents/worktree/GitWorktreeManager.js');
-    const manager = new GitWorktreeManager({ repoRoot: projectRoot });
+    const manager = new GitWorktreeManager(projectRoot);
 
     if (action === 'list') {
       const active = manager.listActiveWorktrees();
       const lines = active.length === 0
         ? ['No active Zavorth worktrees.']
-        : active.map((wt) => `${wt.id}  [${wt.branchName}]  ->  ${wt.worktreePath}`);
+        : active.map((wt) => `${wt.id}  [${wt.branch}]  ->  ${wt.path}`);
       return printCliPanel('Zavorth worktrees', lines, 'info');
     }
     if (action === 'create') {
@@ -473,8 +473,8 @@ export async function runZavorthCliLauncherCoreCommands(
       const info = await manager.createWorktree(id);
       return printCliPanel('Worktree created', [
         `id: ${info.id}`,
-        `branch: ${info.branchName}`,
-        `path: ${info.worktreePath}`,
+        `branch: ${info.branch}`,
+        `path: ${info.path}`,
       ], 'success');
     }
     if (action === 'diff' && targetId) {
@@ -488,13 +488,13 @@ export async function runZavorthCliLauncherCoreCommands(
       }
       const { execFileSync } = await import('node:child_process');
       try {
-        const mergeOutput = execFileSync('git', ['merge', '--no-ff', target.branchName], {
+        const mergeOutput = execFileSync('git', ['merge', '--no-ff', target.branch], {
           cwd: projectRoot,
           encoding: 'utf8',
           windowsHide: true,
         });
         return printCliPanel(`Worktree merged (${targetId})`, [
-          `branch: ${target.branchName}`,
+          `branch: ${target.branch}`,
           mergeOutput.trim() || 'Merge completed.',
         ], 'success');
       } catch (error: unknown) {

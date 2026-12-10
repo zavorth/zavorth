@@ -113,7 +113,7 @@ export class ZavorthCli {
           chatId: flags.chatId,
           sessionId: flags.forkFromSessionId || null,
         });
-        const latestSession = snapshot.sessions?.[0];
+        const latestSession = (snapshot as unknown as { sessions?: Array<{ id?: string }> }).sessions?.[0];
         if (flags.resumeSessionId === 'latest' && latestSession?.id) {
           flags.sessionId = latestSession.id;
         }
