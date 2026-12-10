@@ -24,7 +24,7 @@ const BASELINE = {
   anyAssert: 49,
   emptyCatch: 0,
   commentOnlyCatch: 190,
-  consoleProd: 260,
+  consoleProd: 254,
   phaseWave: 0,
   ptCommentLines: 127,
   mockSuccess: 0,
