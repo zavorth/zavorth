@@ -232,16 +232,10 @@ export class UnifiedSlashCommandHandler {
       return { ok: false, handled: true, output: [error], error };
     }
 
-    const migratedDescriptor = globalCommandRegistry.getByAlias(command);
-    if (migratedDescriptor && migratedDescriptor.id.startsWith('plugin.')) {
-      return await UnifiedSlashCommandHandler.dispatchRegistryCommand(
-        command,
-        args,
-        currentSessionId,
-        writer,
-      );
-    }
-
+    // Native CLI implementations below take precedence over the pluginized
+    // registry descriptors: the descriptors mirror these commands for kernel
+    // and API surfaces, while the CLI keeps its richer UX. Commands without a
+    // native branch fall through to the registry in the default case.
     switch (command) {
       case 'models':
       case 'model': {
@@ -919,7 +913,7 @@ export class UnifiedSlashCommandHandler {
           for (let i = 0; i < macro.steps.length; i++) {
             const step = macro.steps[i];
             writer.line(`  ${TerminalTheme.colors.dim(`[${i + 1}/${macro.steps.length}]`)} ${TerminalTheme.colors.accent(step.command)}`);
-            await runtime.executePrompt?.(step.command) ?? Promise.resolve();
+            await runtime.executePrompt?.(step.command);
           }
           const output = `${TerminalTheme.symbols.check} Macro ${TerminalTheme.colors.accent(macro.name)} completed successfully.`;
           writer.line(output);
