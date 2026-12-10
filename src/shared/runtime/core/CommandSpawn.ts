@@ -25,11 +25,10 @@ function quoteWindowsArg(value: string): string {
   if (!requiresWindowsQuoting(normalized)) {
     return normalized;
   }
-  let escaped = '';
-  for (const character of normalized) {
-    escaped += WINDOWS_CMD_METACHARACTERS.includes(character) ? `^${character}` : character;
-  }
-  return `"${escaped}"`;
+  // Inside double quotes cmd.exe treats parentheses and other metacharacters
+  // literally; caret-escaping them would leak literal carets into argv.
+  // Only embedded quotes need doubling, mirroring quoteWindowsShellToken.
+  return `"${normalized.replace(/"/gu, '""')}"`;
 }
 
 /**
