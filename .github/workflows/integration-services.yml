@@ -1,0 +1,148 @@
+name: Integration Services
+
+# Manual/nightly lane only. This workflow is NOT part of the PR gate:
+# - postgres-redis-services proves real PostgreSQL/Redis service containers
+#   answer on the runner (production today is SQLite; see
+#   docs/runbooks/manual-certification.md, item 1/2).
+# - node-mesh-unit runs the mock/file-based Node Mesh suites separately
+#   because they take minutes (49 tests, ~5 min locally on 2026-12-10).
+# - node-mesh-smoke is the live two-node smoke. It is KNOWN-BROKEN by
+#   WebApp/gateway drift (first pairing call fails with "Web app not
+#   connected to the main gateway yet."). It runs with continue-on-error
+#   and a loud summary so the failure stays visible instead of silent;
+#   remove the flag once the smoke is rewired (see manual-certification doc).
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-redis-services:
+    name: PostgreSQL + Redis services smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: zavorth_test
+          POSTGRES_PASSWORD: zavorth_test
+          POSTGRES_DB: zavorth_test
+        ports:
+          - '5432:5432'
+        options: >-
+          --health-cmd "pg_isready -U zavorth_test -d zavorth_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - '6379:6379'
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: PostgreSQL answers a real query
+        run: |
+          docker run --rm --network host \
+            -e PGPASSWORD=zavorth_test \
+            postgres:16-alpine \
+            psql -h 127.0.0.1 -U zavorth_test -d zavorth_test -tAc "SELECT 1"
+
+      - name: Redis answers PING
+        run: |
+          docker run --rm --network host \
+            redis:7-alpine \
+            redis-cli -h 127.0.0.1 -p 6379 ping
+
+  node-mesh-unit:
+    name: Node Mesh unit (mock/file-based, separate lane)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Rebuild native modules
+        run: |
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+
+      - name: Run Node Mesh unit suites
+        run: npm run test:nodes:unit --silent
+
+  node-mesh-smoke:
+    name: Node Mesh live smoke (known-broken drift)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Rebuild native modules
+        run: |
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+
+      - name: Run Node Mesh live smoke
+        run: npx tsx scripts/node-mesh-smoke.ts --keep-artifacts
+
+      - name: Report known-broken smoke drift loudly
+        if: always()
+        run: |
+          {
+            echo "## Node Mesh live smoke — KNOWN-BROKEN DRIFT"
+            echo ""
+            echo "scripts/node-mesh-smoke.ts boots for real, but the first"
+            echo "pairing call fails: 'Web app not connected to the main gateway yet.'"
+            echo "(src/domain/surface/application/WebAppService.ts). The smoke still"
+            echo "targets /api/web/nodes/* while the passing transport suites use"
+            echo "the zavorthControl routes (/api/node-mesh/*)."
+            echo "See docs/runbooks/manual-certification.md before trusting this job."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload smoke artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: node-mesh-smoke-artifacts
+          path: tmp/node-mesh-smoke-*/
+          if-no-files-found: ignore
