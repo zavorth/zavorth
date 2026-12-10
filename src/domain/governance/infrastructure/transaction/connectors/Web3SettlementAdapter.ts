@@ -356,6 +356,49 @@ export class Web3SettlementAdapter {
     };
   }
 
+  public async probeWalletBalance(input: {
+    network: Web3Network;
+    token: Web3Token;
+    vaultService?: UserCredentialVaultService;
+    vaultCredentialId?: string;
+    rpcUrl?: string;
+    privateKey?: string;
+  }): Promise<{ address: string; balance: number; network: Web3Network; token: Web3Token }> {
+    if (input.network === 'solana') {
+      throw new Error('WEB3_SOLANA_NOT_IMPLEMENTED: Solana balance probe is not wired in this adapter');
+    }
+    const key = this.deriveSigningKey({
+      network: input.network,
+      recipient: 'probe',
+      vaultService: input.vaultService,
+      vaultCredentialId: input.vaultCredentialId,
+      privateKey: input.privateKey,
+    });
+    try {
+      const address = deriveEvmAddress(key);
+      const rpcUrl = this.resolveRpcUrl(input.rpcUrl);
+      if (!rpcUrl) {
+        throw new Error('NOT_CONFIGURED: Web3 RPC endpoint required (rpcUrl input or WEB3_RPC_URL env)');
+      }
+      const isNative =
+        (input.token === 'ETH' && input.network !== 'polygon') ||
+        (input.token === 'MATIC' && input.network === 'polygon');
+      if (isNative) {
+        const hex = await this.rpcCall<string>(rpcUrl, 'eth_getBalance', [address, 'latest']);
+        return { address, balance: Number(BigInt(hex)) / 1e18, network: input.network, token: input.token };
+      }
+      const contract = EVM_TOKEN_CONTRACTS[input.network]?.[input.token];
+      if (!contract) {
+        throw new Error(`WEB3_TOKEN_UNSUPPORTED: no verified ${input.token} contract configured for network "${input.network}"`);
+      }
+      const data = '0x70a08231' + address.replace(/^0x/, '').padStart(64, '0');
+      const hex = await this.rpcCall<string>(rpcUrl, 'eth_call', [{ to: contract, data }, 'latest']);
+      return { address, balance: Number(BigInt(hex)) / 1e6, network: input.network, token: input.token };
+    } finally {
+      key.fill(0);
+    }
+  }
+
   public async signAndBroadcast(input: Web3SignAndBroadcastInput): Promise<Web3SignedBroadcastResult> {
     if (input.amount <= 0) {
       throw new Error('Transfer amount must be positive.');

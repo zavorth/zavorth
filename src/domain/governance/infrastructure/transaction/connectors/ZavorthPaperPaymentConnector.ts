@@ -60,7 +60,7 @@ export class ZavorthPaperPaymentConnector implements ZavorthPaymentConnector {
     this.id = options.id ?? 'zavorth.connector.payment.paper-certified';
     this.name = options.name ?? 'Zavorth Certified Paper Payment Connector';
     this.mode = options.mode ?? 'paper';
-    this.supportsLive = true;
+    this.supportsLive = false;
     this.maxLiveSymbolicAmount = options.maxLiveSymbolicAmount ?? 5.0;
     this.ledgerService = options.ledgerService ?? new ZavorthTransactionApprovalLedgerService();
     this.policyService = options.policyService ?? new ZavorthTransactionPlanePolicyService();
@@ -217,6 +217,20 @@ export class ZavorthPaperPaymentConnector implements ZavorthPaymentConnector {
           error: `Live amount ${intent.amount} exceeds symbolic maximum ${this.maxLiveSymbolicAmount}`,
         };
       }
+
+      return {
+        executionId,
+        intentId: intent.intentId,
+        status: 'failed',
+        mode: 'live',
+        amount: intent.amount,
+        currency: intent.currency,
+        merchant: intent.merchant,
+        ledgerEntryId: 'none',
+        executedAt: now.toISOString(),
+        receipt: '',
+        error: 'Paper connector cannot settle live payments; configure a real payment rail (Open Banking, FedNow, UPI, Pix, SEPA Instant, CoDi, Stripe, or Web3)',
+      };
     }
 
     const preview = this.ledgerService.buildPreviewFromText({

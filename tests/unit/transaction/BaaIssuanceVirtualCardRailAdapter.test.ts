@@ -163,10 +163,12 @@ describe('BaaIssuanceVirtualCardRailAdapter', () => {
     it('returns available virtual card limit and readiness status', async () => {
       const probe = await adapter.probeBalance();
 
-      expect(probe.balance).toBe(1000);
+      // No BaaS balance API configured: honest unavailable, never a fabricated limit-as-balance.
+      expect(probe.balance).toBe(0);
       expect(probe.currency).toBe('USD');
-      expect(probe.isStale).toBe(false);
+      expect(probe.isStale).toBe(true);
       expect(probe.details?.burnAfterSpendEnforced).toBe(true);
+      expect(String(probe.details?.error ?? '')).toContain('NOT_CONFIGURED');
     });
   });
 });

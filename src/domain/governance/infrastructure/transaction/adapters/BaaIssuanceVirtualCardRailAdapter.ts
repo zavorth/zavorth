@@ -292,14 +292,16 @@ export class BaaIssuanceVirtualCardRailAdapter implements ZavorthValueRailAdapte
 
   public async probeBalance(): Promise<ValueRailBalanceProbeResult> {
     return {
-      balance: this.maxPerTransactionLimit,
+      balance: 0,
       currency: 'USD',
-      isStale: false,
+      isStale: true,
       probedAt: new Date().toISOString(),
       details: {
         providerId: this.id,
         cardIssuanceMode: 'disposable_single_use',
         burnAfterSpendEnforced: true,
+        balanceSource: 'unconfigured',
+        error: 'NOT_CONFIGURED: BaaS balance API is not configured; no balance is claimed',
       },
     };
   }

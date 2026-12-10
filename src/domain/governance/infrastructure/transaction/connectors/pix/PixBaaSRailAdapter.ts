@@ -291,15 +291,17 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
 
   public async probeBalance(): Promise<ValueRailBalanceProbeResult> {
     return {
-      balance: 100000,
+      balance: 0,
       currency: 'BRL',
-      isStale: false,
+      isStale: true,
       probedAt: new Date().toISOString(),
       details: {
         providerId: this.id,
         mode: 'baas_autonomous',
         settlementSpeed: 'instant',
         feeModel: 'zero_fee',
+        balanceSource: 'unconfigured',
+        error: 'NOT_CONFIGURED: Pix BaaS balance API is not configured; no balance is claimed',
       },
     };
   }
