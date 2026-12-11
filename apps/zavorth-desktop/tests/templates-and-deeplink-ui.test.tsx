@@ -149,7 +149,7 @@ afterEach(() => {
 });
 
 describe('TemplateCatalogSection', () => {
-  it('lists templates, shows the review plan, applies and persists the bot', async () => {
+  it('lists templates, shows instructions, applies and persists the bot', async () => {
     const container = renderWithI18n(<TemplateCatalogSection />);
     await flush();
 
@@ -157,17 +157,22 @@ describe('TemplateCatalogSection', () => {
     expect(container.textContent).toContain('Support 24/7');
 
     const card = container.querySelector('[data-testid="template-card-suporte-24h"]') as HTMLElement;
+    const applyButton = card.querySelector('button') as HTMLElement;
     act(() => {
-      card.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      applyButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     });
+    await flush();
+    expect(clickByText(container, 'Instructions')).toBe(true);
     await flush();
     expect(container.textContent).toContain('Diagnose before proposing a fix.');
 
-    expect(clickByText(container, 'Review plan')).toBe(true);
-    await flush();
-    expect(container.textContent).toContain('template-suporte-24h');
-
-    expect(clickByText(container, 'Apply template')).toBe(true);
+    const applyButtons = [...container.querySelectorAll('button')].filter((b) =>
+      (b.textContent ?? '').includes('Apply template'));
+    const footerApply = applyButtons[applyButtons.length - 1] as HTMLElement;
+    expect(footerApply).toBeDefined();
+    act(() => {
+      footerApply.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
     await flush(8);
 
     expect(container.textContent).toContain('Template applied');
