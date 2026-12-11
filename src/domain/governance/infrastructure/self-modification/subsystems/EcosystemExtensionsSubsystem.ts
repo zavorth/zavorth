@@ -143,7 +143,10 @@ export type DynamicModCondition = {
 
 export type DynamicModRule = {
   mode: 'transform' | 'veto' | 'inspect';
-  condition?: DynamicModCondition;
+  hook?: string;
+  condition?: DynamicModCondition | Record<string, unknown>;
+  transform?: string | Record<string, unknown>;
+  veto?: boolean;
   targetPath?: string;
   targetField?: string;
   operation?: 'set' | 'merge' | 'prefix' | 'suffix' | 'replace' | 'remove' | 'append' | 'filter';
@@ -845,12 +848,12 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
             {
               mode: rawMod.veto ? 'veto' : 'transform',
               hook: (rawMod.hook || rawMod.event || (Array.isArray(rawMod.hooks) ? (rawMod.hooks as string[])[0] : undefined)) as string | undefined,
-              condition: rawMod.condition as any,
-              transform: rawMod.transform as any,
+              condition: rawMod.condition as DynamicModCondition | Record<string, unknown> | undefined,
+              transform: rawMod.transform as string | Record<string, unknown> | undefined,
               transformValue: rawMod.transformValue,
               veto: rawMod.veto === true,
               vetoReason: rawMod.vetoReason as string | undefined,
-            } as any,
+            },
           ];
         }
 
@@ -1107,7 +1110,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
             continue;
           }
 
-          if (!evaluateCondition(currentContext, rule.condition as any)) {
+          if (!evaluateCondition(currentContext, rule.condition as DynamicModCondition | Record<string, unknown> | undefined)) {
             continue;
           }
 
