@@ -1109,7 +1109,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               data-testid="sidebar-triage-pills"
               role="tablist"
               aria-label={triageFilterLabel}
-              className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none"
+              className="zv-sidebar-triage-tabs"
             >
               {triagePills.map((pill) => {
                 const isSelected = activeTriageFilter === pill.id;
@@ -1121,21 +1121,13 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                     aria-selected={isSelected}
                     data-testid={`sidebar-triage-pill-${pill.id}`}
                     onClick={() => onSelectTriageFilter(pill.id)}
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-zv-primary text-zv-canvas'
-                        : 'bg-zv-sunken text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                    className={`zv-sidebar-triage-tab${
+                      isSelected ? ' is-active' : ''
                     }`}
                   >
-                    <span>{pill.label}</span>
+                    <span className="zv-sidebar-triage-tab__label">{pill.label}</span>
                     {pill.count > 0 && (
-                      <span
-                        className={`tabular-nums text-[10px] ${
-                          isSelected ? 'opacity-80' : 'text-zv-muted'
-                        }`}
-                      >
-                        {pill.count}
-                      </span>
+                      <span className="zv-sidebar-triage-tab__count">{pill.count}</span>
                     )}
                   </button>
                 );

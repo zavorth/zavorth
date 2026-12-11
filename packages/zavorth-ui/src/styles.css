@@ -14,6 +14,7 @@
 @import './features/bots/avatar.css';
 @import './features/avatar/avatar.css';
 @import './features/settings/settings.css';
+@import './features/sidebar/sidebar.css';
 @import './features/command-palette/command-palette.css';
 @import './effects/flip-text/flip-text.css';
 @import './effects/soft-reveal/soft-reveal.css';
