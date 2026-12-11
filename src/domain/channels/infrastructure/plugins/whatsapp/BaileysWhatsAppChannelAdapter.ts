@@ -201,13 +201,13 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
       const sock = makeWASocket({
         auth: state,
         printQRInTerminal: false,
-        logger: silentBaileysLogger as any,
+        logger: silentBaileysLogger as unknown as Parameters<typeof makeWASocket>[0]['logger'],
       });
       this.socketInstance = sock;
 
       sock.ev.on('creds.update', saveCreds);
 
-      sock.ev.on('connection.update', async (update: any) => {
+      sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
 
         if (qr) {
@@ -277,7 +277,7 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
         }
       });
 
-      sock.ev.on('messages.upsert', async (upsert: any) => {
+      sock.ev.on('messages.upsert', async (upsert) => {
         for (const msg of upsert.messages || []) {
           if (!msg.key || msg.key.fromMe) {
             continue;

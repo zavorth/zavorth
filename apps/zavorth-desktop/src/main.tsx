@@ -17,6 +17,7 @@ import {
 } from './core/i18n/LocaleBus';
 import { initializeGateway, shutdownGateway } from './core/gateway';
 import { initializeCustomTheme, syncThemeWithUi } from './core/theme/CustomThemeBus';
+import { rendererLogger } from './core/logging/rendererLogger.js';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -57,11 +58,11 @@ const Root: React.FC = () => {
       try {
         await initializeGateway({
           onConnectionChange: (state) => {
-            console.log('[Root] Gateway connection state:', state);
+            rendererLogger.info('[Root] Gateway connection state:', state);
           },
         });
       } catch (error) {
-        console.warn(
+        rendererLogger.warn(
           '[Root] Gateway initialization failed; continuing with offline surfaces:',
           error instanceof Error ? error.message : String(error),
         );

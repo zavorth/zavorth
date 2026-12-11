@@ -38,29 +38,32 @@ function withScope(scope: string | null, message: unknown): string {
   return `[${scope}] ${body}`;
 }
 
+/** The single console touchpoint for the shared logger (privacy-redacted output). */
+const consoleSink: Pick<Console, 'debug' | 'info' | 'warn' | 'error'> = console;
+
 function createLoggerInstance(scope: string | null = null): ZavorthLogger {
   const log: ZavorthLogger = {
     debug(message, ...metadata) {
       if (!shouldDebug()) return;
-      console.debug(
+      consoleSink.debug(
         redactPrivacyText(withScope(scope, message)),
         ...metadata.map((entry) => redactPrivacyValue(entry)),
       );
     },
     info(message, ...metadata) {
-      console.info(
+      consoleSink.info(
         redactPrivacyText(withScope(scope, message)),
         ...metadata.map((entry) => redactPrivacyValue(entry)),
       );
     },
     warn(message, ...metadata) {
-      console.warn(
+      consoleSink.warn(
         redactPrivacyText(withScope(scope, message)),
         ...metadata.map((entry) => redactPrivacyValue(entry)),
       );
     },
     error(message, ...metadata) {
-      console.error(
+      consoleSink.error(
         redactPrivacyText(withScope(scope, message)),
         ...metadata.map((entry) => redactPrivacyValue(entry)),
       );

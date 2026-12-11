@@ -10,6 +10,7 @@ import {
 } from '@zavorth/ui';
 
 import { desktopBridge } from '../bridge/DesktopBridge';
+import { rendererLogger } from '../logging/rendererLogger.js';
 import { activeSurfaceStore, closeSurface, openSurface } from '../shell/SurfaceBus';
 import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
 import type { SystemInfo } from '../../../electron/bridge/IpcContracts.js';
@@ -426,7 +427,7 @@ function replaceLocation(query: string): void {
       `${window.location.pathname}${suffix}${window.location.hash}`,
     );
   } catch (error) {
-    console.warn('[SettingsBus] The settings tab could not be written to the address bar:', error);
+    rendererLogger.warn('[SettingsBus] The settings tab could not be written to the address bar:', error);
   }
 }
 
@@ -610,7 +611,7 @@ export async function loadSystemInfo(): Promise<void> {
     systemInfoStore.set(info);
     systemInfoStatusStore.set('ready');
   } catch (error) {
-    console.error('[SettingsBus] Failed to read the system information:', error);
+    rendererLogger.error('[SettingsBus] Failed to read the system information:', error);
     systemInfoStore.set(null);
     systemInfoStatusStore.set('error');
   }

@@ -754,9 +754,7 @@ export class CanvasPreviewServer {
         if (validated.success) {
           parsedTree = validated.data;
         }
-      } catch {
-        // Fallback to static html or card
-      }
+      } catch (error) { logger.debug('Fallback to static html or card', error); }
     }
     if (!parsedTree && attempt.metadata && typeof attempt.metadata.artifactTree === 'object') {
       const validated = ArtifactTreeSchema.safeParse(attempt.metadata.artifactTree);

@@ -15,6 +15,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useTranslator, type BotSummary, type MessageKey } from '@zavorth/ui';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
 import { saveBot } from '@/core/session/SessionBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
@@ -133,9 +134,7 @@ async function templatesRequest<T>(
       if (body && typeof body === 'object') {
         return { ok: body.ok !== false, data: body };
       }
-    } catch {
-      // Fall through to direct HTTP.
-    }
+    } catch (error) { rendererLogger.debug('Fall through to direct HTTP.', error); }
   }
   const res = await fetchGatewayHttpJson<T>(httpPath, init);
   return { ok: res.ok, data: res.data };

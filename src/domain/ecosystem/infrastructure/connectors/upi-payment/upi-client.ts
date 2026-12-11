@@ -230,7 +230,7 @@ export class UPIPaymentClient {
     return { valid: errors.length === 0, errors, warnings };
   }
 
-  async execute(action: any): Promise<ConnectorExecutionResult> {
+  async execute(action: ConnectorAction): Promise<ConnectorExecutionResult> {
     const startTime = Date.now();
     const executionId = this.generateExecutionId(action.actionKind);
 
@@ -255,7 +255,7 @@ export class UPIPaymentClient {
           result = await this.createCollectRequest(action.payload as UPICollectPayload);
           break;
         case 'validate_vpa':
-          result = this.validateVPA(action.payload.vpa);
+          result = this.validateVPA(action.payload.vpa as string);
           break;
         default:
           throw new Error(`Unsupported action: ${action.actionKind}`);

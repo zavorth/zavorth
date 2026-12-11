@@ -11,6 +11,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { fetchGatewayHttpJson } from '@/core/gateway/gatewayHttpClient';
+import { rendererLogger } from '../../../core/logging/rendererLogger.js';
 
 export interface ValueHubPixCardData {
   readonly kind: 'pix';
@@ -80,9 +81,7 @@ export const ValueHubTransactionCard: React.FC<ValueHubTransactionCardProps> = (
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard may be restricted in headless test environments.
-    }
+    } catch (error) { rendererLogger.debug('Clipboard may be restricted in headless test environments.', error); }
   };
 
   const handlePixConfirm = async (status: 'paid' | 'cancelled') => {
