@@ -20,7 +20,7 @@ const scanBase = process.argv[2]
 const scanRoots = [path.join(scanBase, 'src'), path.join(scanBase, 'apps/zavorth-desktop/src')];
 
 const BASELINE = {
-  anyType: 61,
+  anyType: 56,
   anyAssert: 21,
   emptyCatch: 0,
   commentOnlyCatch: 4,

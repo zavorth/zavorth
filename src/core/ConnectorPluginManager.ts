@@ -6,15 +6,20 @@
  */
 
 // Minimal PluginManager implementation (avoids @zavorth/plugin-sdk/server which doesn't exist)
+type LoadedPlugin = {
+  manifest: PluginManifest;
+  config: Record<string, unknown>;
+};
+
 class PluginManager {
-  private plugins = new Map<string, any>();
-  private onPluginLoaded: (plugin: any) => void | Promise<void>;
+  private plugins = new Map<string, LoadedPlugin>();
+  private onPluginLoaded: (plugin: LoadedPlugin) => void | Promise<void>;
   private onPluginUnloaded: (id: string) => void | Promise<void>;
   private onPluginError: (id: string, error: Error) => void | Promise<void>;
 
   constructor(options: {
     pluginRoots: string[];
-    onPluginLoaded: (plugin: any) => void | Promise<void>;
+    onPluginLoaded: (plugin: LoadedPlugin) => void | Promise<void>;
     onPluginUnloaded: (id: string) => void | Promise<void>;
     onPluginError: (id: string, error: Error) => void | Promise<void>;
   }) {
@@ -27,11 +32,11 @@ class PluginManager {
     // No-op for built-in connectors
   }
 
-  async getPlugin(id: string): Promise<any> {
+  async getPlugin(id: string): Promise<LoadedPlugin | undefined> {
     return this.plugins.get(id);
   }
 
-  async loadPlugin(id: string, options: any): Promise<void> {
+  async loadPlugin(id: string, options?: Record<string, unknown>): Promise<void> {
     // Built-in connectors are loaded via ConnectorBridge, not plugin system
     // This is a no-op for native connectors
   }
@@ -391,11 +396,11 @@ export class ConnectorPluginManager {
     return config;
   }
 
-  private async onPluginLoaded(plugin: any): Promise<void> {
+  private async onPluginLoaded(plugin: LoadedPlugin): Promise<void> {
     if (plugin.manifest.kind !== 'connector') return;
 
     const id = plugin.manifest.id;
-    const capabilities = plugin.manifest.capabilities.map((c: any) => c.id);
+    const capabilities = plugin.manifest.capabilities.map((c) => c.id);
     
     this.loadedConnectors.set(id, {
       id,
