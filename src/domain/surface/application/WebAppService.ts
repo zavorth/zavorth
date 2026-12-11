@@ -21,6 +21,7 @@ import {
   createWebAppServiceComposition,
   type WebAppServiceComposition,
 } from '../presentation/web-app/WebAppServiceComposition.js';
+import { isWebAppRuntimeRouteAdmitted } from '../presentation/web-app/WebAppRuntimeRouteAdmissionPolicy.js';
 
 import { ExecutionEngineRouterService } from '../../execution/application/ExecutionEngineRouterService.js';
 import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/ProofLedgerComposition.js';
@@ -404,15 +405,7 @@ export class WebAppService {
       return true;
     }
 
-    const isDesktopCanonicalPrefix =
-      pathname.startsWith('/api/web') ||
-      pathname.startsWith('/api/templates') ||
-      pathname.startsWith('/api/surface') ||
-      pathname.startsWith('/api/sessions') ||
-      pathname.startsWith('/api/memory') ||
-      pathname.startsWith('/api/identity') ||
-      pathname.startsWith('/api/runtimes') ||
-      pathname.startsWith('/api/approvals');
+    const isDesktopCanonicalPrefix = isWebAppRuntimeRouteAdmitted(req.method, pathname);
 
     if (!isDesktopCanonicalPrefix) {
       return false;

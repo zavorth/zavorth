@@ -26,6 +26,7 @@ import { ZavorthControlOperationsDepsBridgeService } from '../ZavorthControlOper
 import type { WebAppOperationsDepsBridgeSource } from '../../../application/WebAppOperationsDepsBridgeService.js';
 import type { SharedSurfaceRuntime } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { isControlSessionRoutePath } from '../../../../../contracts/security/ControlSessionRouteContract.js';
+import { isWebAppRuntimeRouteAdmitted } from '../../web-app/WebAppRuntimeRouteAdmissionPolicy.js';
 import { WebAppOperationsDepsBridgeService } from './ZavorthControlServiceDependencies.js';
 import { ZavorthControlCoreRouteService } from '../../../../gateway/application/ZavorthControlCoreRouteService.js';
 import { ZavorthControlLegacyRouteService } from '../../../../gateway/application/ZavorthControlLegacyRouteService.js';
@@ -692,15 +693,8 @@ export function routeRequest(
       pathname.startsWith('/api/v1') ||
       pathname.startsWith('/api/value-hub') ||
       pathname.startsWith('/api/auth') ||
-      pathname.startsWith('/api/templates') ||
-      pathname.startsWith('/api/surface') ||
-      pathname.startsWith('/api/sessions') ||
-      pathname.startsWith('/api/memory') ||
-      pathname.startsWith('/api/identity') ||
-      pathname.startsWith('/api/runtimes') ||
-      pathname.startsWith('/api/approvals') ||
       isControlSessionRoutePath(pathname) ||
-      (pathname.startsWith('/api/web') && !pathname.startsWith('/api/webhooks'))
+      isWebAppRuntimeRouteAdmitted(req.method, pathname)
     ) {
       const handled = await service.webApp.handleRequest(req, res, url, pathname);
       if (handled) return;
