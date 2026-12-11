@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-10T09:57:10.370Z",
+  "updatedAt": "2026-12-11T07:49:09.914Z",
   "snapshot": {
     "controls": [
       {
@@ -72,7 +72,7 @@
       {
         "id": "domain/security/ToolApprovalEnvelope",
         "relativePath": "src/domain/security/ToolApprovalEnvelope.ts",
-        "sha256": "542c254a438d6e9d3aa2706d4b290aaea78e9cbf29d8c8604d0f3d98d331c6ff",
+        "sha256": "f4c62ae8161ee076f2c5531975656cc977edeaa58466905d8a97dc81703e15d5",
         "present": true
       },
       {
