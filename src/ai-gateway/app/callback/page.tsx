@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 /**
  * OAuth Callback Page Content
@@ -44,7 +45,7 @@ function CallbackContent() {
           window.opener.postMessage({ type: "oauth_callback", data: callbackData }, targetOrigin);
         }
         sent = true;
-      } catch (error: unknown) { const err = asErrorLike(error); console.log("postMessage failed:", err);
+      } catch (error: unknown) { const err = asErrorLike(error); clientLogger.info("postMessage failed:", err);
       }
     }
 
@@ -54,7 +55,7 @@ function CallbackContent() {
       channel.postMessage(callbackData);
       channel.close();
       sent = true;
-    } catch (error: unknown) { const err = asErrorLike(error); console.log("BroadcastChannel failed:", err);
+    } catch (error: unknown) { const err = asErrorLike(error); clientLogger.info("BroadcastChannel failed:", err);
     }
 
     // Method 3: localStorage event (fallback)
@@ -66,11 +67,10 @@ function CallbackContent() {
       storageCleanupTimer = window.setTimeout(() => {
         try {
           localStorage.removeItem("oauth_callback");
-        } catch (error: unknown) {// Ignore unavailable storage.
-        }
+        } catch (error: unknown) { clientLogger.debug('Ignore unavailable storage.', error); }
       }, 30000);
       sent = true;
-    } catch (error: unknown) { const err = asErrorLike(error); console.log("localStorage failed:", err);
+    } catch (error: unknown) { const err = asErrorLike(error); clientLogger.info("localStorage failed:", err);
     }
 
     if (sent && (code || error)) {
@@ -97,8 +97,7 @@ function CallbackContent() {
       if (storageCleanupTimer) window.clearTimeout(storageCleanupTimer);
       try {
         localStorage.removeItem("oauth_callback");
-      } catch (error: unknown) {// Ignore unavailable storage.
-      }
+      } catch (error: unknown) { clientLogger.debug('Ignore unavailable storage.', error); }
     };
   }, [searchParams]);
 

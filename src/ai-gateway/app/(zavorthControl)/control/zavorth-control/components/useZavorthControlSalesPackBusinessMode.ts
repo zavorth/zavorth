@@ -3,6 +3,7 @@
 "use client";
 
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 const BUSINESS_MODE_STORAGE_KEY = "zavorth.zavorthControl.businessMode.enabled";
 
@@ -345,7 +346,7 @@ async function readJsonResponse(response: Response): Promise<unknown> {
   }
   try {
     return JSON.parse(text);
-  } catch (error: unknown) {console.warn('[use Zavorth Control Sales Pack Business Mode] JSON parse failed', error); return text; }
+  } catch (error: unknown) {clientLogger.warn('[use Zavorth Control Sales Pack Business Mode] JSON parse failed', error); return text; }
 }
 
 function readErrorMessage(payload: unknown, fallback: string): string {

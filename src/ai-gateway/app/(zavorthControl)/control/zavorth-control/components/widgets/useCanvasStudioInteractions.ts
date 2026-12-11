@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type * as React from 'react';
 import type { CanvasDesignPin, CanvasInspectedElement } from './canvasPanelTypes.js';
-import { logger } from '@/shared/utils/logger';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export interface UseCanvasStudioInteractionsInputs {
   inspectedElement: CanvasInspectedElement | null | undefined;
@@ -73,7 +73,7 @@ export function useCanvasStudioInteractions({
       iframes.forEach((ifr) => {
         try {
           ifr.contentWindow?.postMessage(payload, '*');
-        } catch (error) { logger.debug('cross-origin safe', error); }
+        } catch (error) { clientLogger.debug('cross-origin safe', error); }
       });
     }
   }, [effectiveInspectedElement?.selector, effectiveInspectedElement?.stableId]);
@@ -285,7 +285,7 @@ export function useCanvasStudioInteractions({
           );
         }
       } catch (err) {
-        console.error('[ZavorthControlCanvasPanel] Failed to apply pin mutation:', err);
+        clientLogger.error('[ZavorthControlCanvasPanel] Failed to apply pin mutation:', err);
       } finally {
         setApplyingPinId(null);
       }
@@ -306,7 +306,7 @@ export function useCanvasStudioInteractions({
           );
         }
       } catch (err) {
-        console.error('[ZavorthControlCanvasPanel] Failed to revert pin mutation:', err);
+        clientLogger.error('[ZavorthControlCanvasPanel] Failed to revert pin mutation:', err);
       } finally {
         setApplyingPinId(null);
       }

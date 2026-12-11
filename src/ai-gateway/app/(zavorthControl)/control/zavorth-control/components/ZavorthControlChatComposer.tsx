@@ -1,3 +1,4 @@
+import { clientLogger } from '@/shared/utils/clientLogger';
 import React, {
   useCallback,
   useEffect,
@@ -214,9 +215,7 @@ export function ZavorthControlChatComposer({
         }
         preferenceSetting = localStorage.getItem('zavorth.suggestions.trigger_delay_ms') || 'auto';
       }
-    } catch {
-      // Storage unavailable, proceed with auto
-    }
+    } catch (error) { clientLogger.debug('Storage unavailable, proceed with auto', error); }
 
     const delayMs = calculateAdaptiveDelay(activePrompt, undefined, preferenceSetting);
 

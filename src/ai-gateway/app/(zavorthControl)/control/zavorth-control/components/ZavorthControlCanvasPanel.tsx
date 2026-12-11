@@ -142,6 +142,7 @@ export type {
   CanvasPanelProps,
   ZavorthControlCanvasPanelProps,
 } from './widgets/canvasPanelTypes.js';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 
 
@@ -580,7 +581,7 @@ export function ZavorthControlCanvasPanel({
       setCommentCardText('');
       setIsCommentCardOpen(false);
     } catch (err) {
-      console.error('[ZavorthStudio] Failed to send comment:', err);
+      clientLogger.error('[ZavorthStudio] Failed to send comment:', err);
     }
   }, [commentCardText, onPromptSubmit]);
 
@@ -678,9 +679,7 @@ export function ZavorthControlCanvasPanel({
         iframes.forEach((ifr) => {
           try {
             ifr.contentWindow?.postMessage({ type: 'zavorth:design:tweak-tokens', tokens: { [tokenName]: value } }, '*');
-          } catch {
-            // cross-origin safe
-          }
+          } catch (error) { clientLogger.debug('cross-origin safe', error); }
         });
       }
       return next;
@@ -973,9 +972,7 @@ export function ZavorthControlCanvasPanel({
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
             body: JSON.stringify({ action: 'ingest-telemetry', entries }),
           });
-        } catch {
-          // Fire-and-forget: telemetry transport failures are ignored.
-        }
+        } catch (error) { clientLogger.debug('Fire-and-forget: telemetry transport failures are ignored.', error); }
       })();
     }, 2000);
     return () => clearTimeout(timer);

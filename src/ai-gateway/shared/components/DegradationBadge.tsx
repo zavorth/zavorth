@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export default function DegradationBadge() {
   const [isDegraded, setDegraded] = useState(false);
@@ -17,8 +18,7 @@ export default function DegradationBadge() {
           const data = await res.json();
           setDegraded(data.isDegraded);
         }
-      } catch (error: unknown) {// Ignore error
-      }
+      } catch (error: unknown) { clientLogger.debug('Ignore error', error); }
     };
 
     checkDegradation();

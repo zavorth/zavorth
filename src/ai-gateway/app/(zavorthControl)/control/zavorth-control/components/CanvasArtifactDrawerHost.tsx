@@ -13,6 +13,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CanvasArtifactDrawer, type CanvasArtifact } from './CanvasArtifactDrawer.js';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export interface CanvasArtifactDrawerHostProps {
   /** Optional canvas session id; defaults to the shared default session. */
@@ -46,9 +47,7 @@ export function CanvasArtifactDrawerHost({
         setArtifact(artifact);
         setOpen(true);
       }
-    } catch {
-      // The drawer never breaks the chat on transport errors.
-    }
+    } catch (error) { clientLogger.debug('The drawer never breaks the chat on transport errors.', error); }
   }, [sessionId]);
 
   useEffect(() => {

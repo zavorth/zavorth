@@ -9,6 +9,7 @@ import Card from "./Card";
 import Badge from "./Badge";
 import { CardSkeleton } from "./Loading";
 import { fmtFull, fmtCost } from "@/shared/utils/formatting";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 function SortIcon({
   field,
@@ -216,7 +217,7 @@ export default function UsageStats() {
         }
         prevTotalRequestsRef.current = currentTotal;
       }
-    } catch (error: unknown) {console.error("Failed to fetch usage stats:", error);
+    } catch (error: unknown) {clientLogger.error("Failed to fetch usage stats:", error);
     } finally {
       if (showLoading) setLoading(false);
     }

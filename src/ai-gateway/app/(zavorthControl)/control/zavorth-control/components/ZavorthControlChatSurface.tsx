@@ -50,6 +50,7 @@ import {
 } from '../../../../../../domain/ecosystem/application/contracts/DesignConnectionCatalog.js';
 import { renderTextWithCitations } from './ZavorthControlCitationPill.js';
 import { ZavorthControlSourcesCluster } from './ZavorthControlSourcesCluster.js';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export interface ZavorthControlChatContextStripProps {
   viewModel?: Record<string, unknown>;
@@ -435,9 +436,7 @@ export function ZavorthControlChatSurface({
         if (typeof data.token === 'string') {
           setInternalStreamingText((prev) => prev + data.token);
         }
-      } catch {
-        // ignore parse error
-      }
+      } catch (error) { clientLogger.debug('ignore parse error', error); }
     });
 
     eventSource.addEventListener('tool_call', (evt: MessageEvent) => {
@@ -455,9 +454,7 @@ export function ZavorthControlChatSurface({
           });
           onToolCall?.(data.toolCall);
         }
-      } catch {
-        // ignore parse error
-      }
+      } catch (error) { clientLogger.debug('ignore parse error', error); }
     });
 
     eventSource.addEventListener('widget_render', (evt: MessageEvent) => {
@@ -469,9 +466,7 @@ export function ZavorthControlChatSurface({
           ...prev,
           [widget.widgetId]: mergeGeneratedWidgetEvent(prev[widget.widgetId], widget),
         }));
-      } catch {
-        // ignore parse error
-      }
+      } catch (error) { clientLogger.debug('ignore parse error', error); }
     });
 
     eventSource.addEventListener('done', () => {

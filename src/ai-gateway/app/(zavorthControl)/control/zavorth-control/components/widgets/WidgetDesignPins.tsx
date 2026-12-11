@@ -22,6 +22,7 @@ import type {
   CanvasDesignPin,
   CanvasInspectedElement,
 } from './canvasPanelTypes.js';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export interface WidgetDesignPinsProps {
   t: (key: string, fallback: string) => string;
@@ -405,13 +406,9 @@ export function WidgetDesignPins({
                           el.textContent = updatedText;
                         }
                       }
-                    } catch {
-                      // Skip if cross-origin boundary
-                    }
+                    } catch (error) { clientLogger.debug('Skip if cross-origin boundary', error); }
                   });
-                } catch {
-                  // Silent preview degradation
-                }
+                } catch (error) { clientLogger.debug('Silent preview degradation', error); }
               }}
               isStreaming={ghostCursor?.isStreaming}
               streamingToken={ghostCursor?.streamingToken}

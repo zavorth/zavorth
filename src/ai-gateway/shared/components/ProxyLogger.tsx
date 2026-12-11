@@ -95,7 +95,7 @@ export default function ProxyLogger() {
           const data = await res.json();
           setLogs(data);
         }
-      } catch (error: unknown) {console.error("Failed to fetch proxy logs:", error);
+      } catch (error: unknown) {clientLogger.error("Failed to fetch proxy logs:", error);
       } finally {
         if (showLoading) setLoading(false);
       }

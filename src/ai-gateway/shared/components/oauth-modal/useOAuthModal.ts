@@ -263,7 +263,7 @@ export function useOAuthModal({
 
           setPolling(false);
           throw new Error("Authorization timeout");
-        } catch (caughtError: unknown) {console.warn(
+        } catch (caughtError: unknown) {clientLogger.warn(
             "Codex callback server failed, falling back to standard manual flow",
             caughtError
           );
@@ -385,7 +385,7 @@ export function useOAuthModal({
       channel.onmessage = (event) => {
         void handleCallback(event.data);
       };
-    } catch (error: unknown) {console.log("BroadcastChannel not supported");
+    } catch (error: unknown) {clientLogger.info("BroadcastChannel not supported");
     }
 
     const handleStorage = (event: StorageEvent) => {
@@ -397,7 +397,7 @@ export function useOAuthModal({
         const data = JSON.parse(event.newValue);
         void handleCallback(data);
         localStorage.removeItem("oauth_callback");
-      } catch (error: unknown) {console.log("Failed to parse localStorage data");
+      } catch (error: unknown) {clientLogger.info("Failed to parse localStorage data");
       }
     };
     window.addEventListener("storage", handleStorage);

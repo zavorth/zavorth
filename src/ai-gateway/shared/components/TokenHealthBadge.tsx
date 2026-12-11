@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
  */
 
 import { useState, useEffect } from "react";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 const STATUS_MAP = {
   healthy: { icon: "check_circle", color: "var(--color-success)", tooltip: "All tokens healthy" },
@@ -31,8 +32,7 @@ export default function TokenHealthBadge() {
           const data = await res.json();
           setHealth(data);
         }
-      } catch (error: unknown) {// silent
-      }
+      } catch (error: unknown) { clientLogger.debug('silent', error); }
     };
 
     fetchHealth();

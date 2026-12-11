@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import Modal from "./Modal";
 import Button from "./Button";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export default function ManualConfigModal({
   isOpen,
@@ -35,7 +36,7 @@ export default function ManualConfigModal({
       setTimeout(() => setCopiedIndex(null), 2000);
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      console.log("Failed to copy:", err);
+      clientLogger.info("Failed to copy:", err);
     }
   };
 

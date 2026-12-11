@@ -19,6 +19,7 @@ import type {
   UiExtensionDescriptor,
   UiExtensionSlot,
 } from '../../../../contracts/ui/UiExtensionContract.js';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export interface ExtensionErrorBoundaryProps {
   readonly extensionId: string;
@@ -60,9 +61,7 @@ export class ExtensionErrorBoundary extends Component<
           // Ignore network errors on reporting
         });
       }
-    } catch {
-      // Best-effort reporting
-    }
+    } catch (error) { clientLogger.debug('Best-effort reporting', error); }
   }
 
   public override render(): ReactNode {
@@ -131,7 +130,7 @@ export const ExtensionSlotRenderer: React.FC<ExtensionSlotProps> = ({
               renderedContent = <Compiled {...context} />;
             }
           } else {
-            console.warn(
+            clientLogger.warn(
               `[ExtensionSlotRenderer] extension "${ext.id}" carries componentCode but no compileDynamic injector was provided; skipping.`,
             );
           }

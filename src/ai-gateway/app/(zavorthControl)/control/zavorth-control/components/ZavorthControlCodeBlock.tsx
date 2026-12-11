@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { IconFileText, IconCopy, IconCheck, IconX, IconPlayerPlay, IconLoader2 } from '@tabler/icons-react';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export interface ZavorthControlCodeBlockProps {
   code: string;
@@ -66,7 +67,7 @@ export function ZavorthControlCodeBlock({
         setCopied(false);
       }, 2000);
     } catch (err) {
-      console.error('[ZavorthControlCodeBlock] Failed to copy code to clipboard:', err);
+      clientLogger.error('[ZavorthControlCodeBlock] Failed to copy code to clipboard:', err);
     }
   };
 

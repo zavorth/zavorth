@@ -6,6 +6,7 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 import PropTypes from "prop-types";
 import Modal from "./Modal";
 import Button from "./Button";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 const ALL_PROXY_TYPES = [
   { value: "http", label: "HTTP" },
@@ -161,7 +162,7 @@ export default function ProxyConfigModal({
             }
           }
         }
-      } catch (error: unknown) {console.error("Error loading proxy config:", error);
+      } catch (error: unknown) {clientLogger.error("Error loading proxy config:", error);
       } finally {
         setLoading(false);
       }
@@ -249,7 +250,7 @@ export default function ProxyConfigModal({
       onClose();
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      console.error("Error saving proxy:", error);
+      clientLogger.error("Error saving proxy:", error);
       setFormError(err.message || "Failed to save proxy configuration");
     } finally {
       setSaving(false);
@@ -287,7 +288,7 @@ export default function ProxyConfigModal({
       onClose();
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      console.error("Error clearing proxy:", error);
+      clientLogger.error("Error clearing proxy:", error);
       setFormError(err.message || "Failed to clear proxy configuration");
     } finally {
       setSaving(false);

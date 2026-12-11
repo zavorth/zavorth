@@ -104,8 +104,7 @@ export default function Sidebar({
     setIsShuttingDown(true);
     try {
       await fetch("/api/shutdown", { method: "POST" });
-    } catch (error: unknown) {// Expected to fail as server shuts down; ignore error
-    }
+    } catch (error: unknown) { clientLogger.debug('Expected to fail as server shuts down; ignore error', error); }
     setIsShuttingDown(false);
     setShowShutdownModal(false);
     setIsDisconnected(true);
@@ -115,8 +114,7 @@ export default function Sidebar({
     setIsRestarting(true);
     try {
       await fetch("/api/restart", { method: "POST" });
-    } catch (error: unknown) {// Expected to fail as server restarts
-    }
+    } catch (error: unknown) { clientLogger.debug('Expected to fail as server restarts', error); }
     setIsRestarting(false);
     setShowRestartModal(false);
     setIsDisconnected(true);

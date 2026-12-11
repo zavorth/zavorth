@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { logger } from '@/shared/utils/logger';
 
 export type PrismWidgetTemplate =
   | 'metric-card'
@@ -86,7 +87,7 @@ export class PrismWidgetRuntimeService {
         try {
           listener(point);
         } catch (err) {
-          console.error('Failed to notify stream listener:', err);
+          logger.error('Failed to notify stream listener:', err);
         }
       }
     }

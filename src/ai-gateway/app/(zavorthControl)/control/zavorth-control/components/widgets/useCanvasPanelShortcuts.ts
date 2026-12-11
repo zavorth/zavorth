@@ -13,6 +13,7 @@ import type * as React from 'react';
 import type { RefObject } from 'react';
 import type { CanvasInspectedElement } from './canvasPanelTypes.js';
 import type { CanvasInteractionMode } from './canvasPanelTypes.js';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 /**
  * Tool shortcut keyboard effect: Space hold toggles the pan tool, V/F/H
@@ -273,7 +274,7 @@ export function useCanvasDesignMessages({
               newText: payload.newText,
             }),
           }).catch((err: unknown) => {
-            console.error('[ZavorthStudio] Failed to persist direct edit:', err);
+            clientLogger.error('[ZavorthStudio] Failed to persist direct edit:', err);
           });
         }
       }

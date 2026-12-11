@@ -6,14 +6,14 @@ import { useRouter } from "next/navigation";
 import { LANGUAGES, LOCALE_COOKIE, SYSTEM_LOCALE } from "@/i18n/config";
 import type { Locale } from "@/i18n/config";
 import { useLocale } from "next-intl";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 /** Persist locale preference in cookie + localStorage (outside component scope for ESLint) */
 function persistLocale(code: Locale | typeof SYSTEM_LOCALE) {
   document.cookie = `${LOCALE_COOKIE}=${code};path=/;max-age=${365 * 24 * 60 * 60};samesite=lax`;
   try {
     localStorage.setItem(LOCALE_COOKIE, code);
-  } catch (error: unknown) {// Ignore
-  }
+  } catch (error: unknown) { clientLogger.debug('Ignore', error); }
 }
 
 export default function LanguageSelector() {

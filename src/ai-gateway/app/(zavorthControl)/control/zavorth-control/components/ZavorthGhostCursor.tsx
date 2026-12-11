@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MousePointer2 } from '@/shared/lib/icons';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export type GhostCursorAction =
   | 'idle'
@@ -151,7 +152,7 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
           setPathLength(len);
         }
       } catch (error) {
-        console.warn('[ghost-cursor] path measurement failed', error);
+        clientLogger.warn('[ghost-cursor] path measurement failed', error);
       }
     }
   }, [state?.vectorPath]);

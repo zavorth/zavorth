@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Terminal as TerminalIcon, RotateCcw, Trash2, Check, Copy } from '@/shared/lib/icons';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export interface AnsiSpan {
   text: string;
@@ -152,9 +153,7 @@ export function ZavorthControlTerminal({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ sessionId, data }),
         });
-      } catch {
-        // network error handled via status
-      }
+      } catch (error) { clientLogger.debug('network error handled via status', error); }
     },
     [sessionId]
   );
@@ -203,9 +202,7 @@ export function ZavorthControlTerminal({
                 }
                 setOutputChunks((prev) => [...prev, eventData.chunk]);
               }
-            } catch {
-              // ignore malformed lines
-            }
+            } catch (error) { clientLogger.debug('ignore malformed lines', error); }
           }
         }
         setConnectionStatus('disconnected');
@@ -240,9 +237,7 @@ export function ZavorthControlTerminal({
       lastSeqRef.current = 0;
       setOutputChunks([]);
       connectSseStream();
-    } catch {
-      // ignore
-    }
+    } catch (error) { clientLogger.debug('ignore', error); }
   };
 
   const handleCopy = () => {

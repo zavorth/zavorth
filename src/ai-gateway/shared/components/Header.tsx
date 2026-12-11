@@ -26,6 +26,7 @@ import {
   OPENAI_COMPATIBLE_PREFIX,
   ANTHROPIC_COMPATIBLE_PREFIX,
 } from "@/shared/constants/providerPresentationConstants";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 const isE2EMode = process.env.NEXT_PUBLIC_ZavorthGateway_E2E_MODE === "1";
 
@@ -137,7 +138,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
       }
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      console.error("Failed to logout:", err);
+      clientLogger.error("Failed to logout:", err);
     }
   };
 

@@ -23,6 +23,7 @@ import type {
 import { CanvasStudioWorkspace } from '../../../../../../domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 import type { CanvasGenerationRequest } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 type CanvasWorkspaceClientProps = {
   panelProps?: CanvasPanelProps;
@@ -178,9 +179,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
           },
           '*',
         );
-      } catch {
-        // Cross-origin safe
-      }
+      } catch (error) { clientLogger.debug('Cross-origin safe', error); }
     });
   }, [remoteHumanCursors]);
 
@@ -250,7 +249,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
     try {
       await mutate('select-variant', { variantId });
     } catch (error: unknown) {
-      console.warn('[CanvasWorkspaceClient] select-variant mutation failed', { variantId, error: error instanceof Error ? error.message : String(error) });
+      clientLogger.warn('[CanvasWorkspaceClient] select-variant mutation failed', { variantId, error: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -264,7 +263,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
     try {
       await mutate('autofix-a11y', {});
     } catch (error: unknown) {
-      console.warn('[CanvasWorkspaceClient] autofix-a11y mutation failed', { error: error instanceof Error ? error.message : String(error) });
+      clientLogger.warn('[CanvasWorkspaceClient] autofix-a11y mutation failed', { error: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -274,7 +273,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
     try {
       await mutate('set-design-mode', { mode });
     } catch (error: unknown) {
-      console.warn('[CanvasWorkspaceClient] set-design-mode mutation failed', { mode, error: error instanceof Error ? error.message : String(error) });
+      clientLogger.warn('[CanvasWorkspaceClient] set-design-mode mutation failed', { mode, error: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -306,7 +305,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
           }
         }
       } catch (err: unknown) {
-        console.warn('[CanvasWorkspaceClient] Failed to fetch comments', err);
+        clientLogger.warn('[CanvasWorkspaceClient] Failed to fetch comments', err);
       }
     };
     void fetchComments();
@@ -322,7 +321,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
     try {
       await mutate('add-comment-pin', { pin, sessionId: panelProps.activeSessionId, autoSync: true });
     } catch (error: unknown) {
-      console.warn('[CanvasWorkspaceClient] add-comment-pin mutation failed', error);
+      clientLogger.warn('[CanvasWorkspaceClient] add-comment-pin mutation failed', error);
     }
   };
 
@@ -332,7 +331,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
     try {
       await mutate('remove-comment-pin', { pinId, sessionId: panelProps.activeSessionId });
     } catch (error: unknown) {
-      console.warn('[CanvasWorkspaceClient] remove-comment-pin mutation failed', error);
+      clientLogger.warn('[CanvasWorkspaceClient] remove-comment-pin mutation failed', error);
     }
   };
 
@@ -423,15 +422,13 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
               },
               '*',
             );
-          } catch {
-            // Cross-origin safe
-          }
+          } catch (error) { clientLogger.debug('Cross-origin safe', error); }
         });
       }
       await refresh();
       panelProps.onApplyPin?.(pinId);
     } catch (error: unknown) {
-      console.warn('[CanvasWorkspaceClient] apply-comment-pin mutation failed', error);
+      clientLogger.warn('[CanvasWorkspaceClient] apply-comment-pin mutation failed', error);
       setPins((prev) =>
         prev.map((p) => (p.id === pinId ? { ...p, status: 'open' as const } : p)),
       );
@@ -479,15 +476,13 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
               },
               '*',
             );
-          } catch {
-            // Cross-origin safe
-          }
+          } catch (error) { clientLogger.debug('Cross-origin safe', error); }
         });
       }
       await refresh();
       panelProps.onRevertPin?.(pinId);
     } catch (error: unknown) {
-      console.warn('[CanvasWorkspaceClient] revert-comment-pin mutation failed', error);
+      clientLogger.warn('[CanvasWorkspaceClient] revert-comment-pin mutation failed', error);
       setPins((prev) =>
         prev.map((p) => (p.id === pinId ? { ...p, status: 'applied' as const } : p)),
       );
